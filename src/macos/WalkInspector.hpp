@@ -17,6 +17,7 @@ struct InspectorRequest {
   bool trainTrial = false;
   bool carTrial = false;
   bool alleyTrial = false;
+  bool alleyDepartureTrial = false;
   std::optional<std::pair<std::size_t, DoorTrial>> trial;
   std::optional<AiTrial> aiTrial;
   std::optional<std::pair<CombatTrial, WeaponKind>> combatTrial;
@@ -31,7 +32,7 @@ public:
   void toggle();
   void render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
               id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport, const WalkRoom& room,
-              const WalkSession& player, float fade);
+              const WalkSession* walk, float fade);
   InspectorRequest takeRequest() { return std::exchange(request_, {}); }
   bool paused() const { return paused_; }
   bool invulnerable() const { return invulnerable_; }

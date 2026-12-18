@@ -81,6 +81,7 @@ struct EnemyState {
   bool active = true;
   bool executing = false;
   std::optional<EnemySprite> corpse;
+  int killPoints = 0;
 
   EnemySprite sprite() const;
   bool alerted() const { return mode == EnemyMode::Charge || mode == EnemyMode::Navigate; }

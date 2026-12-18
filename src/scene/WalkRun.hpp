@@ -1,6 +1,7 @@
 #pragma once
 
 #include "WalkSession.hpp"
+#include "Results.hpp"
 
 #include <map>
 
@@ -14,8 +15,9 @@ public:
 
   const WalkRoom& room() const { return room_; }
   const WalkSession& player() const { return player_; }
+  const std::optional<ResultsScreen>& results() const { return results_; }
 
-  // Returns true when the renderer needs to load a different room.
+  // Returns true when the renderer needs to load a different room or the results screen.
   bool step(const WalkInput& input);
   bool leaving() const { return leaving_; }
   float fade() const { return static_cast<float>(fade_) / fadeLimit; }
@@ -27,11 +29,13 @@ public:
   void startTrainTrial();
   void startCarTrial();
   void startAlleyTrial();
+  void startAlleyDepartureTrial();
   void resetRoom();
   void retry();
 
 private:
   void travel(std::filesystem::path nextPath);
+  KillTally killTally() const;
 
   static constexpr int fadeLimit = 180;
   std::filesystem::path path_;
@@ -39,6 +43,10 @@ private:
   WalkSession player_;
   WalkSession retry_;
   std::map<std::filesystem::path, WalkRoomState> savedRooms_;
+  KillTally completedFloors_;
+  std::optional<ResultsScreen> results_;
+  int elapsedSteps_ = 0;
+  int retrySteps_ = 0;
   int fade_ = 0;
   bool leaving_ = false;
   bool multiRoomTrial_ = false;

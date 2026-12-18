@@ -158,6 +158,9 @@ public:
   }
 
   void showStatic(const GmxScene& scene) {
+    waitForFrame();
+    walker_.reset();
+    if (residency_) [queue_ removeResidencySet:residency_];
     view_ = scene.camera;
     scene_ = renderStaticScene(scene, device_, queue_, spritePipeline_, shadowPipeline_);
     auto* arguments = [MTL4ArgumentTableDescriptor new];
@@ -174,6 +177,12 @@ public:
 
   void showWalkRoom(const WalkRoom& room) {
     waitForFrame();
+    if (residency_) {
+      [queue_ removeResidencySet:residency_];
+      residency_ = nil;
+      presentArguments_ = nil;
+      scene_ = nil;
+    }
     walker_ = std::make_unique<WalkRenderer>(room, device_, queue_, spritePipeline_, shadowPipeline_);
     view_ = room.view;
   }
@@ -223,7 +232,7 @@ public:
       [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
       [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
-    if (inspector_ && walk && room) inspector_->render(pass, commands_, encoder, viewport, *room, *walk, fade);
+    if (inspector_ && room) inspector_->render(pass, commands_, encoder, viewport, *room, walk, fade);
     [encoder endEncoding];
     [commands_ endCommandBuffer];
 
@@ -365,7 +374,7 @@ int runWalkApp(std::filesystem::path roomPath) {
               inspector.toggle();
               needsFrame = true;
             }
-            if (event.key.scancode == SDL_SCANCODE_R && !inspector.captureKeyboard()) retry = true;
+            if (event.key.scancode == SDL_SCANCODE_R && (run.results() || !inspector.captureKeyboard())) retry = true;
             if (event.key.scancode == SDL_SCANCODE_SPACE && !inspector.captureKeyboard()) pending.executePressed = true;
           }
           if (!inspector.captureMouse()) {
@@ -379,10 +388,13 @@ int runWalkApp(std::filesystem::path roomPath) {
 
         const auto request = inspector.takeRequest();
         if (request.reset || request.trial || request.aiTrial || request.combatTrial ||
-            request.stairTrial || request.briefcaseTrial || request.trainTrial || request.carTrial || request.alleyTrial || retry) {
+            request.stairTrial || request.briefcaseTrial || request.trainTrial || request.carTrial ||
+            request.alleyTrial || request.alleyDepartureTrial || retry) {
+          const bool wasShowingResults = run.results().has_value();
           if (request.briefcaseTrial) {
             if (run.startBriefcaseTrial()) renderer.showWalkRoom(room);
           } else if (request.carTrial) run.startCarTrial();
+          else if (request.alleyDepartureTrial) run.startAlleyDepartureTrial();
           else if (request.alleyTrial) run.startAlleyTrial();
           else if (request.trainTrial) run.startTrainTrial();
           else if (request.stairTrial) run.startStairTrial();
@@ -391,6 +403,7 @@ int runWalkApp(std::filesystem::path roomPath) {
           else if (request.trial) run.setTrial(makeDoorTrial(room, request.trial->first, request.trial->second));
           else if (request.reset) run.resetRoom();
           else run.retry();
+          if (wasShowingResults && !run.results()) renderer.showWalkRoom(room);
           pending = {};
           elapsed = 0;
           previous = SDL_GetTicksNS();
@@ -418,7 +431,8 @@ int runWalkApp(std::filesystem::path roomPath) {
           input.secondaryReleased = std::exchange(pending.secondaryReleased, false);
           input.executePressed = std::exchange(pending.executePressed, false);
           if (run.step(input)) {
-            renderer.showWalkRoom(room);
+            if (run.results()) renderer.showStatic(run.results()->scene);
+            else renderer.showWalkRoom(room);
             pending = {};
             elapsed = 0;
             previous = SDL_GetTicksNS();
@@ -427,7 +441,7 @@ int runWalkApp(std::filesystem::path roomPath) {
         };
         while (elapsed >= step) {
           elapsed -= step;
-          if (!inspector.paused()) stepPlayer();
+          if (!inspector.paused() || run.results()) stepPlayer();
           needsFrame = true;
         }
         if (inspector.paused()) {
@@ -436,15 +450,18 @@ int runWalkApp(std::filesystem::path roomPath) {
         }
 
         auto title = "OpenHotline — " + room.title;
-        if (player.dead()) title += " — R: Retry";
-        else if (player.alleyCleared()) title += " — Alley cleared";
-        else if (player.carReady() && player.car().phase == CarPhase::Parked) title += " — Walk into the car";
+        if (run.results()) title = "OpenHotline — The Metro — Results";
+        else if (player.dead()) title += " — R: Retry";
+        else {
+          if (player.alleyCleared()) title += " — Alley cleared";
+          if (player.carReady() && player.car().phase == CarPhase::Parked) title += " — Walk into the car";
+        }
         if (title != windowTitle) {
           windowTitle = std::move(title);
           window.setTitle(windowTitle);
         }
         if (needsFrame) {
-          renderer.draw(pixels, &player, &room, run.fade(), run.leaving());
+          renderer.draw(pixels, run.results() ? nullptr : &player, &room, run.fade(), run.leaving());
           needsFrame = false;
         }
         SDL_Delay(1);

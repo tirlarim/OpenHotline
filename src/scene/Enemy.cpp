@@ -169,11 +169,12 @@ void stunEnemy(EnemyState& enemy, float direction, float speed, std::mt19937& ra
   enemy.recovery = randomBetween(random, 100, 220);
 }
 
-void killEnemy(EnemyState& enemy, EnemySprite sprite, int frame, float direction, float speed) {
+void killEnemy(EnemyState& enemy, EnemySprite sprite, int frame, float direction, float speed, int points) {
   stopCombat(enemy);
   enemy.knockedOut = false;
   enemy.executing = false;
   enemy.corpse = sprite;
+  enemy.killPoints = points;
   enemy.frame = static_cast<float>(frame);
   enemy.direction = direction;
   enemy.speed = speed;
@@ -559,7 +560,7 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state) {
         dropEnemyWeapon(enemy, drops, random, dropDirection, randomBetween(random, 2, 4));
         if (weapon.kind == WeaponKind::Knife && std::round(randomBetween(random, 0, 5)) < 4) {
           killEnemy(enemy, EnemySprite::BackCut, randomInt(random, 5, 6), weapon.direction,
-                    randomBetween(random, 1.5F, 2.5F));
+                    randomBetween(random, 1.5F, 2.5F), 0);
           // scrKnifeThrowHits destroys the embedded knife.
           weapon.kind = WeaponKind::None;
           weapon.speed = 0;
@@ -648,7 +649,7 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Player
             randomInt(random, 0, 1) == 0 ? -1.0F : 1.0F, randomBetween(random, 0, 360)};
       }
       const auto frame = randomInt(random, 0, 1) + (weapon == WeaponKind::Knife ? 2 : 0);
-      killEnemy(enemy, EnemySprite::SubwayDead, frame, facing(enemy.position - player), 2);
+      killEnemy(enemy, EnemySprite::SubwayDead, frame, facing(enemy.position - player), 2, 0);
       continue;
     }
     if (!combatTarget(enemy)) continue;
@@ -666,15 +667,17 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Player
       const auto sprite = knife ? EnemySprite::BackCut :
           (randomInt(random, 0, 2) == 2 ? EnemySprite::FrontBlunt : EnemySprite::BackBlunt);
       killEnemy(enemy, sprite, knife ? randomInt(random, 2, 4) : randomInt(random, 4, 14),
-                impactDirection, randomBetween(random, 1.5F, 2.5F));
+                impactDirection, randomBetween(random, 1.5F, 2.5F), 300);
     }
   }
 }
 
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, std::mt19937& random) {
+  const int points = inventory.unarmed() ? 200 : 600;
   if (enemy.kind == EnemyKind::Hobo) {
     const bool punch = inventory.unarmed();
-    killEnemy(enemy, punch ? EnemySprite::HoboBashed : EnemySprite::HoboGround, punch ? 0 : 3, enemy.direction, 0);
+    killEnemy(enemy, punch ? EnemySprite::HoboBashed : EnemySprite::HoboGround, punch ? 0 : 3,
+              enemy.direction, 0, points);
     return;
   }
   const auto weapon = inventory.weapon;
@@ -682,7 +685,7 @@ void finishEnemy(EnemyState& enemy, PlayerInventory inventory, std::mt19937& ran
                       weapon == WeaponKind::Knife ? EnemySprite::FrontSlit : EnemySprite::BluntKill;
   const int frame = inventory.unarmed() ? randomInt(random, 0, 3) :
                     weapon == WeaponKind::Knife ? randomInt(random, 0, 1) : 11;
-  killEnemy(enemy, sprite, frame, enemy.direction, 0);
+  killEnemy(enemy, sprite, frame, enemy.direction, 0, points);
 }
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {

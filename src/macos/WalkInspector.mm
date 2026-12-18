@@ -135,7 +135,7 @@ bool WalkInspector::captureMouse() const {
 
 void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
                            id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport,
-                           const WalkRoom& room, const WalkSession& player, float fade) {
+                           const WalkRoom& room, const WalkSession* walk, float fade) {
   ImGui_ImplMetal4_NewFrame(pass, 0);
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
@@ -146,7 +146,9 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
                      static_cast<float>((viewport.originY + viewport.height) / scale.y));
     ImGui::GetBackgroundDrawList()->AddRectFilled(start, end, IM_COL32(0, 0, 0, static_cast<int>(fade * 255)));
   }
-  if (visible_) {
+  if (!walk) paused_ = false;
+  if (visible_ && walk) {
+    const auto& player = *walk;
     ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 375, 12), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(360, 650), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Metro inspector", &visible_)) {
@@ -212,15 +214,21 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       }
       if (room.car && !room.car->destination.empty()) {
         ImGui::SeparatorText("Car");
-        if (ImGui::Button("Car departure")) {
-          request_.carTrial = true;
+        const bool alley = room.dumpster.has_value();
+        if (ImGui::Button(alley ? "Alley departure" : "Car departure")) {
+          if (alley) request_.alleyDepartureTrial = true;
+          else request_.carTrial = true;
           paused_ = true;
           invulnerable_ = false;
         }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Close the inspector and walk south into the car.");
+        if (ImGui::IsItemHovered()) {
+          ImGui::SetTooltip("%s", alley ? "Close the inspector and walk north into the car." :
+                                         "Close the inspector and walk south into the car.");
+        }
         if (player.car().phase == CarPhase::Boarding) ImGui::TextUnformatted("Boarding");
         else if (player.car().phase == CarPhase::Departing) ImGui::TextUnformatted("Departing");
-        else ImGui::TextUnformatted(player.carReady() ? "Ready to board" : "Locked until the wave is cleared");
+        else if (player.carReady()) ImGui::TextUnformatted("Ready to board");
+        else ImGui::TextUnformatted(alley ? "Locked until the hobo is defeated" : "Locked until the wave is cleared");
       }
       if (room.dumpster) {
         ImGui::SeparatorText("Alley");

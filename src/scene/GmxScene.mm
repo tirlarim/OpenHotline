@@ -1,5 +1,8 @@
 #include "GmxScene.hpp"
+#include "Results.hpp"
 #include "WalkRoom.hpp"
+
+#include <glm/trigonometric.hpp>
 
 #import <Foundation/Foundation.h>
 #import <AppKit/NSBitmapImageRep.h>
@@ -453,6 +456,11 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
           walk->obstacles.push_back(bounds);
           continue;
         }
+        if (name == "objHorBarrier" && roomPath.filename() == "rmAlley.room.gmx" &&
+            scalar(values, "ylimit", 0) > 0) {
+          walk->alleyExitBarriers.push_back(placedMask(getSprite(mask).mask, draw));
+          continue;
+        }
         if (name == "objPlayerCarEnter") {
           if (walk->car) throw std::runtime_error("The Metro walk-through supports one car per room");
           const auto& bottomObject = getObject("objCarBottom");
@@ -472,8 +480,13 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
           std::filesystem::path destination;
           if (roomPath.filename() == "rmTrainstationEntrance.room.gmx") {
             destination = roomPath.parent_path() / "rmAlley.room.gmx";
+          } else if (roomPath.filename() == "rmAlley.room.gmx") {
+            destination = roomPath.parent_path() / "rmScore.room.gmx";
           }
-          walk->car = Car{std::move(bottom), std::move(frames), bounds, std::move(destination)};
+          const auto radians = glm::radians(draw.rotation);
+          const glm::vec2 boardingDirection{std::round(std::sin(radians)), std::round(std::cos(radians))};
+          walk->car = Car{std::move(bottom), std::move(frames), placedMask(sprite.mask, draw),
+                          std::move(destination), boardingDirection};
           walk->obstacles.push_back(bounds);
           continue;
         }
@@ -623,6 +636,80 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
 
 GmxScene loadGmxScene(const std::filesystem::path& roomPath, SceneView view) {
   return loadScene(roomPath, view, nullptr);
+}
+
+GmxScene loadResultsScene(const std::filesystem::path& path, const MissionResults& summary) {
+  @autoreleasepool {
+    auto scene = loadGmxScene(path);
+    const auto root = path.parent_path().parent_path();
+    const auto width = static_cast<float>(scene.camera.width);
+    const auto height = static_cast<float>(scene.camera.height);
+    scene.clearColor = 0xff2b55ed;
+    const auto shade = [&](int top, int bottom, std::uint32_t start, std::uint32_t end) {
+      scene.draws.push_back({{}, {0, 0, scene.camera.width, bottom - top},
+                             {0, static_cast<float>(top)}, {}, {1, 1}, 0, start, 0, ShadowGradient{end, false}});
+    };
+    // objScoreStats uses a shaded band between two black borders, with palms in silhouette.
+    shade(40, scene.camera.height - 40, 0xff2b4ed5, 0xff000000);
+    const auto palms = animation(readSprite(root / "sprites", "sprPalmTrees"), 0);
+    for (std::size_t index = 0; index < 5; ++index) {
+      auto palm = palms[index % palms.size()];
+      palm.position = {width / 4 * static_cast<float>(index), height + 65};
+      palm.color = 0xff000000;
+      scene.draws.push_back(std::move(palm));
+    }
+    shade(0, 40, 0xffffffff, 0xffffffff);
+    shade(scene.camera.height - 40, scene.camera.height, 0xffffffff, 0xffffffff);
+
+    struct Glyph {
+      PixelRect source;
+      float advance;
+      float offset;
+    };
+    const auto font = [&](std::string_view name) {
+      const auto directory = root / "fonts";
+      auto* definition = readXML(resourcePath(directory, name, ".font.gmx"), @"font");
+      const auto image = directory / localPath(text(field(definition, @"image")));
+      auto* glyphs = [[definition elementsForName:@"glyphs"] firstObject];
+      std::map<int, Glyph> atlas;
+      for (NSXMLElement* glyph in [glyphs elementsForName:@"glyph"]) {
+        atlas.emplace(number<int>(attribute(glyph, @"character")), Glyph{
+            {number<int>(attribute(glyph, @"x")), number<int>(attribute(glyph, @"y")),
+             number<int>(attribute(glyph, @"w")), number<int>(attribute(glyph, @"h"))},
+            number<float>(attribute(glyph, @"shift")), number<float>(attribute(glyph, @"offset"))});
+      }
+      return [&, image, atlas = std::move(atlas)](std::string_view label, glm::vec2 anchor, float scale,
+                                                float alignment, std::uint32_t tint) {
+        float advance = 0;
+        for (const char letter : label) advance += atlas.at(letter).advance;
+        auto cursor = anchor - glm::vec2(advance * scale * alignment, 0);
+        for (const char letter : label) {
+          const auto& glyph = atlas.at(letter);
+          if (letter != ' ') {
+            const auto position = cursor + glm::vec2(glyph.offset * scale, 0);
+            scene.draws.push_back({image, glyph.source, position + glm::vec2(1, 1), {},
+                                   {scale, scale}, 0, 0xff000000});
+            scene.draws.push_back({image, glyph.source, position, {}, {scale, scale}, 0, tint});
+          }
+          cursor.x += glyph.advance * scale;
+        }
+      };
+    };
+    const auto points = font("fntPointShow");
+    const auto chapter = font("fntChapter");
+    chapter("THE METRO", {width / 2, 8}, 0.54F, 0.5F, 0xffffffff);
+    const auto row = [&](std::string_view label, int value, float y) {
+      points(label, {60, y}, 0.75F, 0, 0xffdb97ff);
+      points(std::to_string(value), {width - 70, y}, 0.75F, 1, 0xfff5ffff);
+    };
+    row("KILLINGS", summary.kills.points, 58);
+    row("ENEMIES DEFEATED", summary.kills.defeated, 84);
+    row("TIME BONUS", summary.timeBonus(), 110);
+    points("TOTAL", {width / 2, 153}, 0.75F, 0.5F, 0xffedfbff);
+    chapter(std::to_string(summary.total()) + " PTS", {width / 2, 177}, 0.78F, 0.5F, 0xff8cffff);
+    points("R  RETRY", {width / 2, height - 28}, 0.6F, 0.5F, 0xffd5d5d5);
+    return scene;
+  }
 }
 
 WalkRoom loadWalkRoom(const std::filesystem::path& path) {

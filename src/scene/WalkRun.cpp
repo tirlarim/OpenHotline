@@ -11,13 +11,24 @@ WalkRun::WalkRun(std::filesystem::path path)
       player_(room_, room_.spawn, std::nullopt, room_.spawnInventory), retry_(player_) {}
 
 bool WalkRun::step(const WalkInput& input) {
+  if (results_) {
+    fade_ = std::max(0, fade_ - 5);
+    return false;
+  }
+  if (!player_.dead()) ++elapsedSteps_;
   // objEffector decreases amount by 10 on exit and restores it by 5 on entry.
   if (leaving_ || player_.car().phase == CarPhase::Departing) {
     if (leaving_) player_.stepStairs();
     else player_.step({});
     fade_ = std::min(fadeLimit, fade_ + 10);
     if (fade_ < fadeLimit) return false;
-    travel(leaving_ ? room_.stairs->destination : room_.car->destination);
+    const auto& destination = leaving_ ? room_.stairs->destination : room_.car->destination;
+    if (destination.filename() == "rmScore.room.gmx") {
+      const MissionResults summary{killTally(), elapsedSteps_};
+      results_ = ResultsScreen{summary, loadResultsScene(destination, summary)};
+    } else {
+      travel(destination);
+    }
     leaving_ = false;
     return true;
   }
@@ -26,9 +37,26 @@ bool WalkRun::step(const WalkInput& input) {
   const bool depositing = player_.depositingBriefcase();
   player_.step(input);
   // objHobo replaces the alley-entry checkpoint once the encounter begins.
-  if (depositing && !player_.depositingBriefcase()) retry_ = player_;
+  if (depositing && !player_.depositingBriefcase()) {
+    retry_ = player_;
+    retrySteps_ = elapsedSteps_;
+  }
   if (fade_ == 0 && player_.stairsContact()) leaving_ = true;
   return false;
+}
+
+KillTally WalkRun::killTally() const {
+  auto tally = completedFloors_;
+  const auto count = [&](const WalkRoomState& state) {
+    for (const auto& enemy : state.enemies) {
+      if (!enemy.active || !enemy.corpse) continue;
+      ++tally.defeated;
+      tally.points += enemy.killPoints;
+    }
+  };
+  count(player_.state());
+  for (const auto& [path, state] : savedRooms_) count(state);
+  return tally;
 }
 
 void WalkRun::travel(std::filesystem::path nextPath) {
@@ -43,18 +71,24 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   const auto inventory = leaving_ ? player_.inventory() : nextRoom.spawnInventory;
   const auto facing = leaving_ ? player_.facing() : 0;
   if (leaving_ && room_.persistent) savedRooms_.insert_or_assign(path_, player_.state());
-  if (!leaving_) savedRooms_.clear(); // objPlayerCarEnter leaves a non-persistent floor behind.
+  if (!leaving_) {
+    completedFloors_ = killTally();
+    savedRooms_.clear(); // objPlayerCarEnter leaves a non-persistent floor behind.
+  }
   path_ = std::move(nextPath);
   room_ = std::move(nextRoom);
   auto saved = savedRooms_.extract(path_);
   player_ = WalkSession(room_, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())), inventory, facing);
   if (leaving_) player_.startTrain();
   retry_ = player_;
+  retrySteps_ = elapsedSteps_;
 }
 
 void WalkRun::setTrial(WalkSession session) {
   player_ = std::move(session);
   retry_ = player_;
+  retrySteps_ = elapsedSteps_;
+  results_.reset();
   fade_ = 0;
   leaving_ = false;
 }
@@ -145,17 +179,34 @@ void WalkRun::startAlleyTrial() {
   setTrial(WalkSession(room_, approach, std::nullopt, {.briefcase = true}, 90));
 }
 
+void WalkRun::startAlleyDepartureTrial() {
+  if (!room_.dumpster || !room_.car) return;
+  const auto& car = *room_.car;
+  const auto approach = car.frames.front().position - car.boardingDirection * 96.0F;
+  auto state = WalkSession(room_, approach).state();
+  state.alley = AlleyEncounter{15};
+  auto hobo = spawnEnemy({EnemyKind::Hobo, {52, 304}, std::nullopt}, state.random);
+  finishEnemy(hobo, {.weapon = WeaponKind::Bat}, state.random);
+  state.enemies.push_back(std::move(hobo));
+  completedFloors_ = {};
+  elapsedSteps_ = 0;
+  setTrial(WalkSession(room_, approach, std::move(state), {}, 90));
+}
+
 void WalkRun::resetRoom() {
   const bool carriedFromAnotherRoom = !multiRoomTrial_ && !room_.briefcaseArt && player_.inventory().briefcase;
   if (multiRoomTrial_) savedRooms_.clear();
   multiRoomTrial_ = false;
   auto inventory = room_.spawnInventory;
   inventory.briefcase |= carriedFromAnotherRoom;
+  elapsedSteps_ = retrySteps_;
   setTrial(WalkSession(room_, room_.spawn, std::nullopt, inventory));
 }
 
 void WalkRun::retry() {
   player_ = retry_;
+  elapsedSteps_ = retrySteps_;
+  results_.reset();
   fade_ = 0;
   leaving_ = false;
 }

@@ -24,6 +24,7 @@ The GMX links below refer to files in this checkout. In an object XML file, read
 | [rmTrainstationEntrance](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmTrainstationEntrance.room.gmx>) | Player at (320, 472), three swinging doors, two idle enemies, stairs at (388, 160), two trains, four subway doors, one directional barrier, and a car |
 | [rmTrainstationDownstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmTrainstationDownstairs.room.gmx>) | Three locked vertical doors, two mobile and four stationary melee enemies, briefcase carrier at (152, 104), and return stairs at (388, 145) |
 | [rmAlley](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmAlley.room.gmx>) | Player carrying a bag at (152, 16), dumpster at (391, 230), three locked doors, three directional barriers, car and secret mask |
+| [rmScore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmScore.room.gmx>) | Fixed 480 × 270 results view driven by objScoreStats |
 
 ## Current baseline
 
@@ -135,16 +136,17 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Verify the sequence in **Train ambush**, GoogleTest, and offscreen Metal 4 captures.
   - GMX reference — [objTrain](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrain.object.gmx>) Room Start, Step and Alarms, [objSubwayDoor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSubwayDoor.object.gmx>), [objPlayerMouseHouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerMouseHouse.object.gmx>) camera Step, [sprSubwayDoor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sprites/sprSubwayDoor.sprite.gmx>)
 
-- [ ] **Car transitions and driving animation**. Board after the mission gate opens, animate the departure, and switch rooms through the transition fade.
+- [x] **Car transitions and driving animation**. Board after the mission gate opens, animate the departure, and switch rooms through the transition fade.
   - [x] Station to alley. Keep the door closed until the train wave is clear. Animate the GMX approach and boarding frames, then roll the car forward during the fade. Recreate the alley player at the GMX spawn with the briefcase.
-  - [ ] Alley to results after the dumpster encounter, plus car audio and the music transition.
-  - GMX reference — [objPlayerCarEnter](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerCarEnter.object.gmx>), [objCarBottom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCarBottom.object.gmx>), [sprPlayerCar](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sprites/sprPlayerCar.sprite.gmx>), [scrCarNextRoom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextRoom.gml>)
+  - [x] Alley to results. Release the directional barriers after the hobo execution. Board from the south, roll the 180-degree car left, and fade into rmScore. Add the **Alley departure** inspector trial.
+  - GMX reference — [objPlayerCarEnter](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerCarEnter.object.gmx>), [objCarBottom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCarBottom.object.gmx>), [objHorBarrier](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHorBarrier.object.gmx>), [sprPlayerCar](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sprites/sprPlayerCar.sprite.gmx>), [scrCarNextRoom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextRoom.gml>)
 
 - [ ] **Alley objective and encounter**
   - [x] Deposit the case with LMB and the 12-pixel forward contact probe. Play the deposit and lid animations, remove the marker, and spawn one hobo at (52, 304).
   - [x] Run the hobo's pursuit and bat attack. Allow fists or the bat to knock him out, release his bat, and let him recover and rearm. Set the alley clear flag after either execution.
   - [x] Restore the post-deposit checkpoint on R. Cover the approach from the alley entrance, both executions, and the retry snapshot with GoogleTest. Add the **Dumpster ambush** trial for manual checks.
-  - [ ] Add the GMX pre-fight conversation, music and combat effects. Apply the clear flag to the car and directional exit barriers when implementing the results transition.
+  - [x] Apply the clear flag to the car and directional exit barriers.
+  - [ ] Add the GMX pre-fight conversation, music and combat effects.
   - GMX reference — [objDumpster](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDumpster.object.gmx>), [objHobo](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHobo.object.gmx>), [scrHoboStep](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrHoboStep.gml>), [scrHoboGetWeapon](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrHoboGetWeapon.gml>), [objHoboKnockedOut](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHoboKnockedOut.object.gmx>), [objPHoboBash](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPHoboBash.object.gmx>), [objPHoboBlunt](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPHoboBlunt.object.gmx>)
 
 - [ ] **Checkpoints, restart, and pause**. Capture room instances, player state, mission flags, timers, inventory, and score. Restore the correct checkpoint on death or R, including after briefcase pickup, the train sequence, and the dumpster encounter. Verify that repeated restarts do not duplicate enemies or objectives.
@@ -152,6 +154,8 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - GMX reference — [scrCheckpoint](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCheckpoint.gml>), [objCheckpoint](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCheckpoint.object.gmx>), [objEffector](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffector.object.gmx>), [objEffectorHouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffectorHouse.object.gmx>)
 
 - [ ] **Mission results**. Track kills, combos, bonuses, score and completion, and open the results screen after the final car transition. Compare event-by-event score deltas and the final summary.
+  - [x] Open the 480 × 270 results view after the final car transition. Show defeated enemies, base melee and execution points, the GMX time bonus, and their total. Freeze the tally on arrival and restore the alley checkpoint on R.
+  - [ ] Port the remaining bonus categories, score reveal animation, par score and grade, unlocks, and the detailed results page.
   - GMX reference — [objScore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objScore.object.gmx>), [scrInitScore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrInitScore.gml>), [scrGetFactor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrGetFactor.gml>), [objScoreStats](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objScoreStats.object.gmx>), [objScoreDetails](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objScoreDetails.object.gmx>)
 
 ## P1 · Presentation and feature parity
@@ -186,7 +190,8 @@ For each milestone, run the same input sequence in the reference GMX game when a
 6. **Train ambush.** Start the inspector trial at the entrance. Check the camera pan, frames 0–12, two spawns, train collision, and closing doors. Defeat the fighters to enable the car. Retry and confirm the wave starts once.
 7. **Car departure.** Start the inspector trial near the car. Walk south into it, check the boarding pose, headlights, movement and fade, and verify that the alley player still holds the briefcase.
 8. **Dumpster ambush.** Start beside the dumpster and aim up. Use LMB to deposit the case. Walk south, then west around the building. Knock out the hobo and compare both execution variants. Check that R restores a single armed hobo and an already used dumpster.
-9. **Mission sequence.** Clear the entrance, descend, recover the briefcase, return upstairs, observe the train and enemy wave, leave by car, deposit the bag, resolve the alley encounter, and reach the results screen. Verify gates, live instance counts, and objective state at each transition.
+9. **Alley departure.** Select **Alley departure**, resume and walk north into the car. Check the boarding animation, leftward roll, fade and results. Press R to return to the trial checkpoint and verify the total starts from the same run state.
+10. **Mission sequence.** Clear the entrance, descend, recover the briefcase, return upstairs, observe the train and enemy wave, leave by car, deposit the bag, resolve the alley encounter, and reach the results screen. Verify gates, live instance counts, and objective state at each transition.
 
 Run the existing checks with `ctest --test-dir cmake-build-release-arm64-apple --output-on-failure`. Use GoogleTest for deterministic checks of the simulation. Use offscreen captures with Metal API Validation for rendering checks, and manual GUI runs for animation, input feel, audio, and timing. Keep a capture or short trace of each completed scenario for comparison.
 

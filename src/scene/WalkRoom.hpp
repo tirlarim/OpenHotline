@@ -35,8 +35,9 @@ struct DoorState {
 struct Car {
   SpriteDraw bottom;
   std::vector<SpriteDraw> frames;
-  CollisionBox bounds;
+  CollisionBox boardingBounds;
   std::filesystem::path destination;
+  glm::vec2 boardingDirection;
 };
 
 enum class CarPhase { Parked, Boarding, Departing };
@@ -136,6 +137,7 @@ struct WalkRoom {
   bool persistent = false;
   std::vector<CollisionBox> obstacles;
   std::vector<CollisionBox> furniture;
+  std::vector<CollisionBox> alleyExitBarriers;
   std::vector<DoorDefinition> doors;
   std::vector<EnemySpawn> enemies;
   EnemyAssets enemyAssets;

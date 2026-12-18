@@ -58,6 +58,10 @@ float WalkSession::sweep(float distance, bool horizontal) const {
   };
   for (const auto& box : room_->geometry(state_).obstacles) block(box);
   if (const auto* gate = blockedStairs()) block(*gate);
+  // objHorBarrier with ylimit=1 lets the player enter the alley before the objective is complete.
+  if (!horizontal && distance < 0 && !alleyCleared()) {
+    for (const auto& barrier : room_->alleyExitBarriers) block(barrier);
+  }
   return distance;
 }
 
@@ -73,6 +77,10 @@ bool WalkSession::placeFree(glm::vec2 position) const {
     return left < box.right && right > box.left && top < box.bottom && bottom > box.top;
   };
   const auto* gate = blockedStairs();
+  if (position.y < position_.y && !alleyCleared() &&
+      std::ranges::any_of(room_->alleyExitBarriers, [&](const auto& barrier) {
+        return position_.y + mask.top >= barrier.bottom && intersects(barrier);
+      })) return false;
   return (!gate || !intersects(*gate)) && std::ranges::none_of(room_->geometry(state_).obstacles, intersects);
 }
 
