@@ -23,6 +23,7 @@ public:
   void setInvulnerable(bool value) { player_.setInvulnerable(value); }
   void setTrial(WalkSession session);
   void startStairTrial();
+  bool startBriefcaseTrial();
   void resetRoom();
   void retry();
 
@@ -37,7 +38,7 @@ private:
   std::map<std::filesystem::path, WalkRoomState> savedRooms_;
   int fade_ = 0;
   bool leaving_ = false;
-  bool stairTrial_ = false;
+  bool multiRoomTrial_ = false;
 };
 
 }

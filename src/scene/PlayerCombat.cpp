@@ -21,6 +21,7 @@ struct AttackTiming {
 };
 
 // scrPlayerShoot: punch, club, pipe, bat, knife.
+constexpr AttackTiming bagTiming{1, 0.5F, 20};
 constexpr std::array<AttackTiming, 5> attackTimings{{
     {0, 0.5F, 20}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}
 }};
@@ -33,28 +34,33 @@ void WalkSession::stepCombat(const WalkInput& input) {
     return;
   }
   if (reload_ > 0) --reload_;
-  constexpr int dropHoldSteps = 20;
-  if (input.secondaryReleased) {
-    if (secondaryHold_ < dropHoldSteps && reload_ == 0) changeWeapon(false);
-    secondaryHold_ = 0;
-  } else if (input.secondaryHeld) {
-    if (secondaryHold_ < dropHoldSteps) ++secondaryHold_;
-    if (secondaryHold_ == dropHoldSteps && reload_ == 0) {
-      changeWeapon(true);
-      ++secondaryHold_; // Suppress a second interaction until the button is released.
+  if (input.secondaryPressed) pickUpBriefcase();
+  if (!inventory_.briefcase) {
+    constexpr int dropHoldSteps = 20;
+    if (input.secondaryReleased) {
+      if (secondaryHold_ < dropHoldSteps && reload_ == 0) changeWeapon(false);
+      secondaryHold_ = 0;
+    } else if (input.secondaryHeld) {
+      if (secondaryHold_ < dropHoldSteps) ++secondaryHold_;
+      if (secondaryHold_ == dropHoldSteps && reload_ == 0) {
+        changeWeapon(true);
+        ++secondaryHold_; // Suppress a second interaction until the button is released.
+      }
+    } else {
+      secondaryHold_ = 0;
     }
-  } else {
-    secondaryHold_ = 0;
   }
   if (input.executePressed && reload_ == 0) {
     startExecution();
     if (execution_) return;
   }
 
-  const auto& timing = attackTimings[weaponSlot(inventory_.weapon)];
+  const auto slot = weaponSlot(inventory_.weapon);
+  const auto& timing = inventory_.briefcase ? bagTiming : attackTimings[slot];
+  const auto& frames = inventory_.briefcase ? room_->bagAttack : room_->attacks[slot];
   if (attacking_) {
     attackFrame_ += timing.frameSpeed;
-    if (attackFrame_ >= static_cast<float>(room_->attacks[weaponSlot(inventory_.weapon)].size())) {
+    if (attackFrame_ >= static_cast<float>(frames.size())) {
       attacking_ = false;
       scaleY_ = -scaleY_;
     }
@@ -66,8 +72,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
   }
   // The source tests the two forward contact probes while the attack sprite is active.
   if (attacking_) {
-    playerMelee(*room_, position_, facing_, inventory_.weapon, state_.doors, state_.enemies,
-                state_.weapons, state_.random);
+    playerMelee(*room_, position_, facing_, inventory_, state_);
   }
 }
 
@@ -116,7 +121,7 @@ void WalkSession::startExecution() {
     attacking_ = false;
     secondaryHold_ = 0;
     enemy.executing = true;
-    const bool punch = inventory_.weapon == WeaponKind::None;
+    const bool punch = inventory_.unarmed();
     execution_ = Execution{index, punch ? 3.0F : 0.0F, 0, 0,
                            punch ? std::uniform_int_distribution<int>(1, 4)(state_.random) : 0, previous};
     return;
@@ -126,7 +131,7 @@ void WalkSession::startExecution() {
 void WalkSession::stepExecution(bool attackPressed) {
   auto& execution = *execution_;
   bool finished = false;
-  if (inventory_.weapon == WeaponKind::None) {
+  if (inventory_.unarmed()) {
     // objEnemyBash waits at frame 3 for each new left mouse press.
     if (execution.frame < 3) execution.frame = std::min(3.0F, execution.frame + 0.25F);
     else if (attackPressed) {
@@ -152,8 +157,8 @@ void WalkSession::stepExecution(bool attackPressed) {
   }
   if (!finished) return;
 
-  finishEnemy(state_.enemies[execution.target], inventory_.weapon, state_.random);
-  reload_ = inventory_.weapon == WeaponKind::None || inventory_.weapon == WeaponKind::Knife ? 30 : 10;
+  finishEnemy(state_.enemies[execution.target], inventory_, state_.random);
+  reload_ = inventory_.unarmed() || inventory_.weapon == WeaponKind::Knife ? 30 : 10;
   // Restore a legal standing position if the execution was next to a wall.
   if (!placeFree(position_)) {
     const auto away = -directionVector(facing_);
@@ -183,17 +188,19 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(pose));
   };
   if (execution_) {
-    if (inventory_.weapon != WeaponKind::None && inventory_.weapon != WeaponKind::Knife) {
+    const auto& executionFrames = inventory_.briefcase ? room_->bagExecution : room_->executions[slot];
+    if (!inventory_.unarmed() && inventory_.weapon != WeaponKind::Knife) {
       auto bottom = room_->enemyAssets.art(EnemySprite::BluntKill).frames[static_cast<std::size_t>(execution_->hurt)];
-      bottom.depth = room_->executions[slot].front().depth;
+      bottom.depth = executionFrames.front().depth;
       append(std::move(bottom), facing_, 1);
     }
-    append(room_->executions[slot][static_cast<std::size_t>(execution_->frame)], facing_, 1);
+    append(executionFrames[static_cast<std::size_t>(execution_->frame)], facing_, 1);
     return;
   }
   append(room_->legs[static_cast<std::size_t>(stride_)], strideDirection_, 1);
-  const auto& frames = attacking_ ? room_->attacks[slot] :
-                        slot == 0 ? room_->body : room_->armedWalks[slot];
+  const auto& attacks = inventory_.briefcase ? room_->bagAttack : room_->attacks[slot];
+  const auto& walks = inventory_.briefcase ? room_->bagWalk : slot == 0 ? room_->body : room_->armedWalks[slot];
+  const auto& frames = attacking_ ? attacks : walks;
   const auto frame = attacking_ ? static_cast<std::size_t>(attackFrame_) : static_cast<std::size_t>(stride_ * 0.5F);
   append(frames[frame % frames.size()], facing_, scaleY_);
 }

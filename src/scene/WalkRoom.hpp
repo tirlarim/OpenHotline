@@ -48,6 +48,29 @@ struct Stairway {
   SpriteDraw arrow;
 };
 
+struct BriefcaseDrop {
+  glm::vec2 position;
+  float speed;
+  float angle;
+  float spin;
+  float phase;
+};
+
+struct BriefcaseArt {
+  SpriteDraw item;
+  SpriteDraw arrow;
+  CollisionBox mask;
+};
+
+struct WalkRoomState {
+  std::vector<DoorState> doors;
+  std::vector<EnemyState> enemies;
+  std::vector<WeaponDrop> weapons;
+  std::mt19937 random{0x4d657472U};
+  std::optional<BriefcaseDrop> briefcase;
+  bool trainVisible = false;
+};
+
 struct WalkRoom {
   GmxScene scenery;
   PixelRect view;
@@ -63,12 +86,16 @@ struct WalkRoom {
   NavigationGrid navigation;
   std::vector<SpriteDraw> body;
   std::vector<SpriteDraw> legs;
+  std::vector<SpriteDraw> bagWalk;
+  std::vector<SpriteDraw> bagAttack;
+  std::vector<SpriteDraw> bagExecution;
   std::array<std::vector<SpriteDraw>, 5> armedWalks;
   std::array<std::vector<SpriteDraw>, 5> attacks;
   std::array<std::vector<SpriteDraw>, 5> executions;
   std::array<std::vector<SpriteDraw>, 3> deathFrames;
   std::vector<RoomExit> exits;
   std::optional<Stairway> stairs;
+  std::optional<BriefcaseArt> briefcaseArt;
   std::optional<SpriteDraw> arrivalTrain;
 
   glm::vec2 arrivalFrom(const std::filesystem::path& previous) const;

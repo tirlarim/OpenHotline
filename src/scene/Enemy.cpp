@@ -572,19 +572,26 @@ bool combatLineClear(const WalkRoom& room, const std::vector<DoorState>& doors, 
   return true;
 }
 
-void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, WeaponKind weapon,
-                 const std::vector<DoorState>& doors, std::vector<EnemyState>& enemies,
-                 std::vector<WeaponDrop>& weapons, std::mt19937& random) {
+void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, PlayerInventory inventory, WalkRoomState& state) {
+  auto& random = state.random;
+  const auto weapon = inventory.weapon;
   const auto offset = directionVector(direction) * 12.0F;
   const auto probe = collisionShape(room.playerMask, player + offset * 2.0F);
-  for (auto& enemy : enemies) {
+  for (auto& enemy : state.enemies) {
     if (enemy.kind == EnemyKind::Briefcase) {
       // objESubwayStatic has its own standing hit probe and death sprite.
-      if (!enemy.active || enemy.corpse) continue;
+      if (!enemy.active || enemy.corpse || inventory.briefcase) continue;
       const auto reach = weapon == WeaponKind::None ? 12.0F : 16.0F;
       const auto strike = collisionShape(room.playerMask, player + directionVector(direction) * reach);
       if (!overlaps(strike, enemyShape(room, enemy, enemy.position)) ||
-          !combatLineClear(room, doors, enemy.position, player)) continue;
+          !combatLineClear(room, state.doors, enemy.position, player)) continue;
+      if (!state.briefcase) {
+        // objESubwayStatic drops the case six pixels to its side. objBriefcase keeps the default direction of zero.
+        state.briefcase = BriefcaseDrop{
+            enemy.position + directionVector(enemy.direction - 90) * 6.0F,
+            randomBetween(random, 1, 2), randomBetween(random, 0, 360),
+            randomInt(random, 0, 1) == 0 ? -1.0F : 1.0F, randomBetween(random, 0, 360)};
+      }
       const auto frame = randomInt(random, 0, 1) + (weapon == WeaponKind::Knife ? 2 : 0);
       killEnemy(enemy, EnemySprite::SubwayDead, frame, facing(enemy.position - player), 2);
       continue;
@@ -592,11 +599,11 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Weapon
     if (!combatTarget(enemy)) continue;
     if (!overlaps(probe, enemyShape(room, enemy, enemy.position)) &&
         !overlaps(probe, enemyShape(room, enemy, enemy.position + offset))) continue;
-    if (!combatLineClear(room, doors, enemy.position, player)) continue;
+    if (!combatLineClear(room, state.doors, enemy.position, player)) continue;
 
     const auto impactDirection = facing(enemy.position - player);
     const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
-    dropEnemyWeapon(enemy, weapons, random, dropDirection, randomBetween(random, 2, 4));
+    dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));
     if (weapon == WeaponKind::None) {
       stunEnemy(enemy, impactDirection + randomBetween(random, -10, 10), 3, random);
     } else {
@@ -609,10 +616,11 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Weapon
   }
 }
 
-void finishEnemy(EnemyState& enemy, WeaponKind weapon, std::mt19937& random) {
-  const auto sprite = weapon == WeaponKind::None ? EnemySprite::BackBashed :
+void finishEnemy(EnemyState& enemy, PlayerInventory inventory, std::mt19937& random) {
+  const auto weapon = inventory.weapon;
+  const auto sprite = inventory.unarmed() ? EnemySprite::BackBashed :
                       weapon == WeaponKind::Knife ? EnemySprite::FrontSlit : EnemySprite::BluntKill;
-  const int frame = weapon == WeaponKind::None ? randomInt(random, 0, 3) :
+  const int frame = inventory.unarmed() ? randomInt(random, 0, 3) :
                     weapon == WeaponKind::Knife ? randomInt(random, 0, 1) : 11;
   killEnemy(enemy, sprite, frame, enemy.direction, 0);
 }

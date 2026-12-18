@@ -152,7 +152,8 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       const auto position = player.position();
       ImGui::Text("Player %.1f, %.1f", static_cast<double>(position.x), static_cast<double>(position.y));
       const auto inventory = player.inventory();
-      ImGui::Text("%s  Ammo %d  Reload %d", weaponName(inventory.weapon), inventory.ammo, player.reload());
+      if (inventory.briefcase) ImGui::Text("Carrying briefcase   Reload %d", player.reload());
+      else ImGui::Text("%s  Ammo %d  Reload %d", weaponName(inventory.weapon), inventory.ammo, player.reload());
       if (player.executing()) ImGui::TextUnformatted("Executing");
       else if (player.attacking()) ImGui::TextUnformatted("Attacking");
       ImGui::Checkbox("Pause simulation", &paused_);
@@ -180,6 +181,20 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
           if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("Close the inspector. Hold W until blocked. Aim right and strike, then use W and S to return.");
           }
+        }
+      }
+      if (room.stairs) {
+        if (const auto& item = player.state().briefcase) {
+          ImGui::Text("Briefcase on floor (%.0f, %.0f)", static_cast<double>(item->position.x),
+                      static_cast<double>(item->position.y));
+        }
+        if (ImGui::Button("Briefcase pickup")) {
+          request_.briefcaseTrial = true;
+          paused_ = true;
+          invulnerable_ = false;
+        }
+        if (ImGui::IsItemHovered()) {
+          ImGui::SetTooltip("Close the inspector. Aim down and strike. Touch the case, press RMB, then walk S up the stairs.");
         }
       }
       if (entrance || room.title == "The Metro — Downstairs") {

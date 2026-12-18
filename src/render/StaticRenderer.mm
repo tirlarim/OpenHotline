@@ -321,8 +321,10 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   for (const auto& frames : room.executions) layers.try_emplace(frames.front().depth);
   if (room.stairs) layers.try_emplace(room.stairs->arrow.depth);
   if (room.arrivalTrain) layers.try_emplace(room.arrivalTrain->depth);
+  if (room.briefcaseArt) layers.try_emplace(room.briefcaseArt->item.depth);
+  layers.try_emplace(room.bagExecution.front().depth);
   // Reserve space for the starting actors, their shadows and weapons.
-  const auto actorCapacity = 6 * room.enemies.size() + 10;
+  const auto actorCapacity = 6 * room.enemies.size() + 13;
   const auto quadCapacity = layers.size() + 1 + 2 * room.doors.size() + actorCapacity;
   const auto vertexCapacity = 6 * quadCapacity;
   resources.frame.reserve(vertexCapacity);
@@ -381,6 +383,13 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   };
   if (room.stairs) bindActor(room.stairs->arrow);
   if (room.arrivalTrain) bindActor(*room.arrivalTrain);
+  if (room.briefcaseArt) {
+    bindActor(room.briefcaseArt->item);
+    bindActor(room.briefcaseArt->arrow);
+  }
+  for (const auto& frame : room.bagWalk) bindActor(frame);
+  for (const auto& frame : room.bagAttack) bindActor(frame);
+  for (const auto& frame : room.bagExecution) bindActor(frame);
   for (const auto& frame : room.body) bindActor(frame);
   for (const auto& frame : room.legs) bindActor(frame);
   for (const auto& frames : room.armedWalks) for (const auto& frame : frames) bindActor(frame);

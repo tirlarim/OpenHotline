@@ -490,6 +490,13 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
         walk->playerMask = getSprite(player.mask).mask;
       }
       if (!walk->body.empty()) walk->legs = animation(getSprite("sprLegs"), walk->body.front().depth);
+      if (std::ranges::any_of(walk->enemies, [](const EnemySpawn& spawn) { return spawn.kind == EnemyKind::Briefcase; })) {
+        const auto& object = getObject("objBriefcase");
+        const auto& sprite = getSprite(object.sprite);
+        walk->briefcaseArt = BriefcaseArt{animation(sprite, object.depth).front(),
+                                         animation(getSprite("sprArrow"), object.depth).front(),
+                                         sprite.mask};
+      }
       if (!walk->enemies.empty()) {
         auto& assets = walk->enemyAssets;
         const auto loadArt = [&](EnemySprite kind, std::string_view objectName, std::string_view spriteName, bool legs) {
@@ -553,6 +560,9 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
             static_cast<float>(right) - frame.origin.x, static_cast<float>(bottom) - frame.origin.y};
         }
         const auto playerDepth = walk->body.front().depth;
+        walk->bagWalk = animation(getSprite("sprPWalkBag"), playerDepth);
+        walk->bagAttack = animation(getSprite("sprPAttackBag"), playerDepth);
+        walk->bagExecution = animation(getSprite("sprPBagKill"), getObject("objPBluntKill").depth);
         const std::array names{"Club", "Pipe", "Bat", "Knife"};
         walk->attacks[0] = animation(getSprite("sprPAttackPunch"), playerDepth);
         walk->executions[0] = animation(getSprite("sprPAttackBash"), getObject("objEnemyBash").depth);

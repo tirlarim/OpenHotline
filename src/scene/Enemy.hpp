@@ -24,6 +24,9 @@ constexpr std::size_t weaponSlot(WeaponKind weapon) {
 struct PlayerInventory {
   WeaponKind weapon = WeaponKind::None;
   int ammo = 0;
+  bool briefcase = false;
+
+  bool unarmed() const { return weapon == WeaponKind::None && !briefcase; }
 };
 
 enum class EnemyMode { Idle, Patrol, Standby, Charge, Navigate, Search, Return, SeekWeapon, Flee };
@@ -92,6 +95,7 @@ struct WeaponDrop {
 };
 
 struct WalkRoom;
+struct WalkRoomState;
 struct DoorState;
 
 struct EnemyHit {
@@ -102,10 +106,9 @@ struct EnemyHit {
 WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, float direction, float speed,
                            int ammo, std::mt19937& random);
 bool combatLineClear(const WalkRoom& room, const std::vector<DoorState>& doors, glm::vec2 from, glm::vec2 to);
-void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, WeaponKind weapon,
-                 const std::vector<DoorState>& doors, std::vector<EnemyState>& enemies,
-                 std::vector<WeaponDrop>& weapons, std::mt19937& random);
-void finishEnemy(EnemyState& enemy, WeaponKind weapon, std::mt19937& random);
+void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, PlayerInventory inventory,
+                 WalkRoomState& state);
+void finishEnemy(EnemyState& enemy, PlayerInventory inventory, std::mt19937& random);
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random);
 std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec2> player,

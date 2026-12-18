@@ -1,6 +1,7 @@
 #include "WalkRun.hpp"
 
 #include <algorithm>
+#include <stdexcept>
 #include <utility>
 
 namespace openhotline {
@@ -78,13 +79,41 @@ void WalkRun::startStairTrial() {
   auto cleared = lowerTrial.state();
   for (auto& enemy : cleared.enemies) enemy.active = false;
   savedRooms_.insert_or_assign(stairs.destination, std::move(cleared));
-  stairTrial_ = true;
+  multiRoomTrial_ = true;
+}
+
+bool WalkRun::startBriefcaseTrial() {
+  if (!room_.stairs) return false;
+  const bool fromEntrance = room_.stairs->direction.y < 0;
+  if (fromEntrance) {
+    auto lowerPath = room_.stairs->destination;
+    room_ = loadWalkRoom(lowerPath);
+    path_ = std::move(lowerPath);
+  }
+  const auto& stairs = *room_.stairs;
+  const auto spawn = stairs.arrow.position + glm::vec2(0, -60);
+  WalkSession initial(room_, spawn);
+  auto state = initial.state();
+  auto carrier = std::ranges::find(state.enemies, EnemyKind::Briefcase, &EnemyState::kind);
+  if (carrier == state.enemies.end()) throw std::runtime_error("Briefcase trial requires the Metro carrier");
+  for (auto& enemy : state.enemies) enemy.active = false;
+  *carrier = spawnEnemy({EnemyKind::Briefcase, spawn + glm::vec2(0, 24), 270}, state.random);
+  setTrial(WalkSession(room_, spawn, std::move(state), {WeaponKind::Bat, 12}, 270));
+
+  const auto entrance = loadWalkRoom(stairs.destination);
+  auto cleared = WalkSession(entrance, entrance.spawn).state();
+  for (auto& enemy : cleared.enemies) enemy.active = false;
+  savedRooms_.clear();
+  savedRooms_.emplace(stairs.destination, std::move(cleared));
+  multiRoomTrial_ = true;
+  return fromEntrance;
 }
 
 void WalkRun::resetRoom() {
-  if (stairTrial_) savedRooms_.clear();
-  stairTrial_ = false;
-  setTrial(WalkSession(room_, room_.spawn));
+  const bool carriedFromAnotherRoom = !multiRoomTrial_ && !room_.briefcaseArt && player_.inventory().briefcase;
+  if (multiRoomTrial_) savedRooms_.clear();
+  multiRoomTrial_ = false;
+  setTrial(WalkSession(room_, room_.spawn, std::nullopt, {.briefcase = carriedFromAnotherRoom}));
 }
 
 void WalkRun::retry() {

@@ -96,6 +96,7 @@ void WalkSession::moveAxis(bool horizontal, float walkSpeed) {
 }
 
 void WalkSession::step(const WalkInput& input) {
+  stepBriefcase();
   if (stairsOpen()) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
   for (std::size_t index = 0; index < state_.doors.size(); ++index) {
     state_.doors[index].step(room_->doors[index], room_->furniture);
@@ -227,6 +228,7 @@ void WalkSession::stepStairs() {
 }
 
 void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const {
+  appendBriefcaseDraws(draws);
   if (state_.trainVisible && room_->arrivalTrain) draws.push_back(*room_->arrivalTrain);
   if (!dead() && !leaving && stairsOpen()) {
     auto arrow = room_->stairs->arrow;

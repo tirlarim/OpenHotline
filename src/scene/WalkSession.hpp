@@ -10,6 +10,7 @@ struct WalkInput {
   bool lookFurther = false;
   bool attackHeld = false;
   bool attackPressed = false;
+  bool secondaryPressed = false;
   bool secondaryHeld = false;
   bool secondaryReleased = false;
   bool executePressed = false;
@@ -18,14 +19,6 @@ struct WalkInput {
 struct FollowCamera {
   glm::vec2 center;
   float angle = 0;
-};
-
-struct WalkRoomState {
-  std::vector<DoorState> doors;
-  std::vector<EnemyState> enemies;
-  std::vector<WeaponDrop> weapons;
-  std::mt19937 random{0x4d657472U};
-  bool trainVisible = false;
 };
 
 class WalkSession {
@@ -65,6 +58,9 @@ private:
   void stepDead();
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
+  void stepBriefcase();
+  void pickUpBriefcase();
+  void appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const;
   void stepExecution(bool attackPressed);
   void startExecution();
 

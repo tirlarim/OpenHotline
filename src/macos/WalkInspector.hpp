@@ -13,6 +13,7 @@ struct InspectorRequest {
   bool reset = false;
   bool step = false;
   bool stairTrial = false;
+  bool briefcaseTrial = false;
   std::optional<std::pair<std::size_t, DoorTrial>> trial;
   std::optional<AiTrial> aiTrial;
   std::optional<std::pair<CombatTrial, WeaponKind>> combatTrial;

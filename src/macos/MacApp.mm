@@ -372,13 +372,19 @@ int runWalkApp(std::filesystem::path roomPath) {
           }
           if (!inspector.captureMouse()) {
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) pending.attackPressed = true;
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_RIGHT) {
+              pending.secondaryPressed = true;
+            }
             if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT) pending.secondaryReleased = true;
           }
         }
 
         const auto request = inspector.takeRequest();
-        if (request.reset || request.trial || request.aiTrial || request.combatTrial || request.stairTrial || retry) {
-          if (request.stairTrial) run.startStairTrial();
+        if (request.reset || request.trial || request.aiTrial || request.combatTrial ||
+            request.stairTrial || request.briefcaseTrial || retry) {
+          if (request.briefcaseTrial) {
+            if (run.startBriefcaseTrial()) renderer.showWalkRoom(room);
+          } else if (request.stairTrial) run.startStairTrial();
           else if (request.combatTrial) run.setTrial(makeCombatTrial(room, request.combatTrial->first, request.combatTrial->second));
           else if (request.aiTrial) run.setTrial(makeAiTrial(room, *request.aiTrial));
           else if (request.trial) run.setTrial(makeDoorTrial(room, request.trial->first, request.trial->second));
@@ -404,10 +410,11 @@ int runWalkApp(std::filesystem::path roomPath) {
           input.look.reset();
           input.attackHeld = input.secondaryHeld = false;
         }
-        if (!input.look) pending.attackPressed = pending.secondaryReleased = false;
+        if (!input.look) pending.attackPressed = pending.secondaryPressed = pending.secondaryReleased = false;
         if (inspector.captureKeyboard() || SDL_GetKeyboardFocus() != window.handle()) pending.executePressed = false;
         const auto stepPlayer = [&] {
           input.attackPressed = std::exchange(pending.attackPressed, false);
+          input.secondaryPressed = std::exchange(pending.secondaryPressed, false);
           input.secondaryReleased = std::exchange(pending.secondaryReleased, false);
           input.executePressed = std::exchange(pending.executePressed, false);
           if (run.step(input, std::exchange(useCar, false))) {
