@@ -1,4 +1,5 @@
 #include "Enemy.hpp"
+#include "Results.hpp"
 #include "WalkRoom.hpp"
 
 #include <glm/geometric.hpp>
@@ -139,6 +140,17 @@ bool combatTarget(const EnemyState& enemy) {
          enemy.kind != EnemyKind::Briefcase && enemy.kind != EnemyKind::Hobo;
 }
 
+bool armed(const EnemyState& enemy) {
+  return isIdle(enemy) || enemy.weapon != WeaponKind::None;
+}
+
+int exposureFactor(const WalkRoomState& state) {
+  // scrGetFactor counts alert objEnemy instances, including an armed victim until it is replaced.
+  return static_cast<int>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
+    return combatTarget(enemy) && armed(enemy) && enemy.alerted();
+  }));
+}
+
 void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::mt19937& random,
                      float direction, float speed, WeaponKind idleWeapon = WeaponKind::Knife) {
   if (isIdle(enemy)) {
@@ -169,12 +181,11 @@ void stunEnemy(EnemyState& enemy, float direction, float speed, std::mt19937& ra
   enemy.recovery = randomBetween(random, 100, 220);
 }
 
-void killEnemy(EnemyState& enemy, EnemySprite sprite, int frame, float direction, float speed, int points) {
+void killEnemy(EnemyState& enemy, EnemySprite sprite, int frame, float direction, float speed) {
   stopCombat(enemy);
   enemy.knockedOut = false;
   enemy.executing = false;
   enemy.corpse = sprite;
-  enemy.killPoints = points;
   enemy.frame = static_cast<float>(frame);
   enemy.direction = direction;
   enemy.speed = speed;
@@ -515,7 +526,7 @@ bool lineClear(const EnemyEnvironment& world, glm::vec2 from, glm::vec2 to) {
   return true;
 }
 
-void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state) {
+void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionScore& score) {
   const auto& room = world.room;
   const auto& doors = world.doors;
   auto& weapons = state.weapons;
@@ -556,15 +567,20 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state) {
         if (!combatTarget(enemy) ||
             !overlaps(shape, enemyShape(room, enemy, enemy.position)) ||
             !lineClear(world, weapon.position, enemy.position)) continue;
+        const bool armedVictim = armed(enemy);
+        const int exposure = exposureFactor(state);
         const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
         dropEnemyWeapon(enemy, drops, random, dropDirection, randomBetween(random, 2, 4));
         if (weapon.kind == WeaponKind::Knife && std::round(randomBetween(random, 0, 5)) < 4) {
+          score.record(armedVictim ? CombatAward::KnifeThrowKillArmedEnemy : CombatAward::KnifeThrowKillUnarmedEnemy,
+                       enemy.position, exposure);
           killEnemy(enemy, EnemySprite::BackCut, randomInt(random, 5, 6), weapon.direction,
-                    randomBetween(random, 1.5F, 2.5F), 0);
+                    randomBetween(random, 1.5F, 2.5F));
           // scrKnifeThrowHits destroys the embedded knife.
           weapon.kind = WeaponKind::None;
           weapon.speed = 0;
         } else {
+          if (armedVictim) score.record(CombatAward::ThrowKnockout, enemy.position, exposure);
           stunEnemy(enemy, weapon.direction + randomBetween(random, -10, 10), weapon.speed * 0.25F, random);
           weapon.direction += 180;
           weapon.speed *= 0.8F;
@@ -617,7 +633,8 @@ bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2
   return lineClear({room, room.geometry(state), state.doors}, from, to);
 }
 
-void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, PlayerInventory inventory, WalkRoomState& state) {
+void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, PlayerInventory inventory,
+                 WalkRoomState& state, MissionScore& score) {
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   auto& random = state.random;
   const auto weapon = inventory.weapon;
@@ -649,7 +666,8 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Player
             randomInt(random, 0, 1) == 0 ? -1.0F : 1.0F, randomBetween(random, 0, 360)};
       }
       const auto frame = randomInt(random, 0, 1) + (weapon == WeaponKind::Knife ? 2 : 0);
-      killEnemy(enemy, EnemySprite::SubwayDead, frame, facing(enemy.position - player), 2, 0);
+      score.record(CombatAward::CarrierKill, enemy.position);
+      killEnemy(enemy, EnemySprite::SubwayDead, frame, facing(enemy.position - player), 2);
       continue;
     }
     if (!combatTarget(enemy)) continue;
@@ -657,35 +675,39 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Player
         !overlaps(probe, enemyShape(room, enemy, enemy.position + offset))) continue;
     if (!lineClear(world, enemy.position, player)) continue;
 
+    const bool armedVictim = armed(enemy);
+    const int exposure = exposureFactor(state);
     const auto impactDirection = facing(enemy.position - player);
     const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
     dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));
     if (weapon == WeaponKind::None) {
+      if (armedVictim) score.record(CombatAward::PunchKnockout, enemy.position, exposure);
       stunEnemy(enemy, impactDirection + randomBetween(random, -10, 10), 3, random);
     } else {
+      score.record(armedVictim ? CombatAward::MeleeKillArmedEnemy : CombatAward::MeleeKillUnarmedEnemy,
+                   enemy.position, exposure);
       const bool knife = weapon == WeaponKind::Knife;
       const auto sprite = knife ? EnemySprite::BackCut :
           (randomInt(random, 0, 2) == 2 ? EnemySprite::FrontBlunt : EnemySprite::BackBlunt);
       killEnemy(enemy, sprite, knife ? randomInt(random, 2, 4) : randomInt(random, 4, 14),
-                impactDirection, randomBetween(random, 1.5F, 2.5F), 300);
+                impactDirection, randomBetween(random, 1.5F, 2.5F));
     }
   }
 }
 
-void finishEnemy(EnemyState& enemy, PlayerInventory inventory, std::mt19937& random) {
-  const int points = inventory.unarmed() ? 200 : 600;
+void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score) {
+  const bool punch = inventory.unarmed();
+  score.record(punch ? CombatAward::PunchExecution : CombatAward::WeaponExecution, enemy.position, exposureFactor(state));
   if (enemy.kind == EnemyKind::Hobo) {
-    const bool punch = inventory.unarmed();
-    killEnemy(enemy, punch ? EnemySprite::HoboBashed : EnemySprite::HoboGround, punch ? 0 : 3,
-              enemy.direction, 0, points);
+    killEnemy(enemy, punch ? EnemySprite::HoboBashed : EnemySprite::HoboGround, punch ? 0 : 3, enemy.direction, 0);
     return;
   }
   const auto weapon = inventory.weapon;
-  const auto sprite = inventory.unarmed() ? EnemySprite::BackBashed :
+  const auto sprite = punch ? EnemySprite::BackBashed :
                       weapon == WeaponKind::Knife ? EnemySprite::FrontSlit : EnemySprite::BluntKill;
-  const int frame = inventory.unarmed() ? randomInt(random, 0, 3) :
-                    weapon == WeaponKind::Knife ? randomInt(random, 0, 1) : 11;
-  killEnemy(enemy, sprite, frame, enemy.direction, 0, points);
+  const int frame = punch ? randomInt(state.random, 0, 3) :
+                    weapon == WeaponKind::Knife ? randomInt(state.random, 0, 1) : 11;
+  killEnemy(enemy, sprite, frame, enemy.direction, 0);
 }
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
@@ -721,10 +743,10 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
 }
 
 std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec2> player,
-                                  WalkRoomState& state, bool lethal) {
+                                  WalkRoomState& state, MissionScore& score, bool lethal) {
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   std::optional<EnemyHit> hit;
-  stepWeapons(world, state);
+  stepWeapons(world, state, score);
   for (auto& enemy : state.enemies) {
     if (!enemy.active || enemy.executing) continue;
     if (enemy.corpse) {
@@ -764,6 +786,7 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
     const auto shape = enemyShape(room, enemy, enemy.position);
     for (std::size_t index = 0; index < state.doors.size(); ++index) {
       if (state.doors[index].contactEnemy(room.doors[index], enemy.position, shape) == DoorState::EnemyContact::KnockedOut) {
+        if (armed(enemy)) score.record(CombatAward::DoorSlam, room.doors[index].draw.position, exposureFactor(state));
         knockOut(enemy, room.doors[index], state.doors[index], state.weapons, state.random);
         break;
       }

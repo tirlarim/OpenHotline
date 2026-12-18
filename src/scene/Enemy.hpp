@@ -81,7 +81,6 @@ struct EnemyState {
   bool active = true;
   bool executing = false;
   std::optional<EnemySprite> corpse;
-  int killPoints = 0;
 
   EnemySprite sprite() const;
   bool alerted() const { return mode == EnemyMode::Charge || mode == EnemyMode::Navigate; }
@@ -101,6 +100,7 @@ struct WeaponDrop {
 struct WalkRoom;
 struct WalkRoomState;
 struct DoorState;
+class MissionScore;
 
 struct EnemyHit {
   WeaponKind weapon;
@@ -111,11 +111,11 @@ WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, float direction,
                            int ammo, std::mt19937& random);
 bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2 from, glm::vec2 to);
 void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, PlayerInventory inventory,
-                 WalkRoomState& state);
-void finishEnemy(EnemyState& enemy, PlayerInventory inventory, std::mt19937& random);
+                 WalkRoomState& state, MissionScore& score);
+void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score);
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random);
 std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec2> player,
-                                  WalkRoomState& state, bool lethal = true);
+                                  WalkRoomState& state, MissionScore& score, bool lethal = true);
 
 }

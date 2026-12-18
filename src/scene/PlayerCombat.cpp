@@ -73,7 +73,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
   }
   // The source tests the two forward contact probes while the attack sprite is active.
   if (attacking_) {
-    playerMelee(*room_, position_, facing_, inventory_, state_);
+    playerMelee(*room_, position_, facing_, inventory_, state_, score_);
   }
 }
 
@@ -85,6 +85,7 @@ void WalkSession::changeWeapon(bool drop) {
   });
   if (pickup != state_.weapons.end()) {
     next = {pickup->kind, pickup->ammo};
+    score_.pickUp(pickup->kind);
     state_.weapons.erase(pickup);
   }
 
@@ -161,7 +162,7 @@ void WalkSession::stepExecution(bool attackPressed) {
   }
   if (!finished) return;
 
-  finishEnemy(state_.enemies[execution.target], inventory_, state_.random);
+  finishEnemy(state_.enemies[execution.target], inventory_, state_, score_);
   reload_ = inventory_.unarmed() || inventory_.weapon == WeaponKind::Knife ? 30 : 10;
   // Restore a legal standing position if the execution was next to a wall.
   if (!placeFree(position_)) {

@@ -30,12 +30,13 @@ public:
   void startCarTrial();
   void startAlleyTrial();
   void startAlleyDepartureTrial();
+  void startScoreTrial();
   void resetRoom();
   void retry();
 
 private:
   void travel(std::filesystem::path nextPath);
-  KillTally killTally() const;
+  void showResults(const std::filesystem::path& path, MissionResults summary);
 
   static constexpr int fadeLimit = 180;
   std::filesystem::path path_;
@@ -43,7 +44,6 @@ private:
   WalkSession player_;
   WalkSession retry_;
   std::map<std::filesystem::path, WalkRoomState> savedRooms_;
-  KillTally completedFloors_;
   std::optional<ResultsScreen> results_;
   int elapsedSteps_ = 0;
   int retrySteps_ = 0;

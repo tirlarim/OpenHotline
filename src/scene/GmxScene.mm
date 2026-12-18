@@ -702,12 +702,21 @@ GmxScene loadResultsScene(const std::filesystem::path& path, const MissionResult
       points(label, {60, y}, 0.75F, 0, 0xffdb97ff);
       points(std::to_string(value), {width - 70, y}, 0.75F, 1, 0xfff5ffff);
     };
-    row("KILLINGS", summary.kills.points, 58);
-    row("ENEMIES DEFEATED", summary.kills.defeated, 84);
-    row("TIME BONUS", summary.timeBonus(), 110);
-    points("TOTAL", {width / 2, 153}, 0.75F, 0.5F, 0xffedfbff);
-    chapter(std::to_string(summary.total()) + " PTS", {width / 2, 177}, 0.78F, 0.5F, 0xff8cffff);
-    points("R  RETRY", {width / 2, height - 28}, 0.6F, 0.5F, 0xffd5d5d5);
+    row("KILLINGS", summary.kills.points, 51);
+    row("BOLDNESS", summary.boldness, 67);
+    row("COMBOS", summary.combos, 83);
+    row("TIME BONUS", summary.timeBonus(), 99);
+    row("FLEXIBILITY", summary.flexibility, 115);
+    row("MOBILITY", summary.mobility, 131);
+    row("SPECIAL", summary.special, 147);
+    const auto totalColor = summary.total() >= MissionResults::parScore ? 0xff8dffb0 : 0xffaaaaff;
+    points("TOTAL / PAR", {168, 171}, 0.72F, 0.5F, 0xffedfbff);
+    chapter(std::to_string(summary.total()) + "/" + std::to_string(MissionResults::parScore),
+            {168, 190}, 0.60F, 0.5F, totalColor);
+    points("GRADE", {352, 171}, 0.72F, 0.5F, 0xffedfbff);
+    chapter(summary.grade(), {352, 187}, 0.76F, 0.5F, 0xff8cffff);
+    points(std::to_string(summary.kills.defeated) + " DEFEATED", {60, height - 26}, 0.6F, 0, 0xffd5d5d5);
+    points("R  RETRY", {width - 70, height - 26}, 0.6F, 1, 0xffd5d5d5);
     return scene;
   }
 }

@@ -170,6 +170,10 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       ImGui::Checkbox("Show paths", &showPaths_);
       if (player.dead()) ImGui::TextColored(ImVec4(1, 0.4F, 0.3F, 1), "Player killed. R to retry.");
 
+      if (room.stairs || room.dumpster) {
+        if (ImGui::Button("Score preview")) request_.scoreTrial = true;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Show a fixed run with 13,808 points, a 13,000 par, and grade C-.");
+      }
       const bool entrance = room.title == "The Metro — Station entrance";
       if (room.stairs) {
         ImGui::SeparatorText("Stairs");

@@ -13,8 +13,8 @@
 namespace openhotline {
 
 WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved,
-                         PlayerInventory inventory, float facing)
-    : room_(&room), position_(spawn), camera_{spawn}, facing_(facing), inventory_(inventory) {
+                         PlayerInventory inventory, float facing, MissionScore score)
+    : room_(&room), score_(std::move(score)), position_(spawn), camera_{spawn}, facing_(facing), inventory_(inventory) {
   if (saved) {
     state_ = std::move(*saved);
     auto enemyCount = room.enemies.size();
@@ -112,7 +112,12 @@ void WalkSession::moveAxis(bool horizontal, float walkSpeed) {
   velocity = 0;
 }
 
-void WalkSession::step(const WalkInput& requestedInput) {
+void WalkSession::step(const WalkInput& input) {
+  stepWorld(input);
+  score_.advanceCombo();
+}
+
+void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (car_.phase != CarPhase::Parked) {
     stepCarRide();
     return;
@@ -127,7 +132,7 @@ void WalkSession::step(const WalkInput& requestedInput) {
   }
   if (death_) {
     stepDead();
-    stepEnemies(*room_, std::nullopt, state_);
+    stepEnemies(*room_, std::nullopt, state_, score_);
     updateTrain();
     return;
   }
@@ -171,7 +176,7 @@ void WalkSession::step(const WalkInput& requestedInput) {
 
   if (!locked) stepCombat(input);
   const auto hit = depositLocked || depositingBriefcase() ? std::nullopt :
-                   stepEnemies(*room_, position_, state_, !invulnerable_);
+                   stepEnemies(*room_, position_, state_, score_, !invulnerable_);
   updateTrain();
   if (hit && !invulnerable_) {
     die(*hit);

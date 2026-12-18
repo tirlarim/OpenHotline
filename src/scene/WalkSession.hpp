@@ -1,6 +1,7 @@
 #pragma once
 
 #include "WalkRoom.hpp"
+#include "Results.hpp"
 
 namespace openhotline {
 
@@ -24,7 +25,7 @@ struct FollowCamera {
 class WalkSession {
 public:
   WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved = std::nullopt,
-              PlayerInventory inventory = {}, float facing = 0);
+              PlayerInventory inventory = {}, float facing = 0, MissionScore score = {});
 
   void step(const WalkInput& input);
   bool carReady() const;
@@ -42,6 +43,7 @@ public:
   float facing() const { return facing_; }
   const FollowCamera& camera() const { return camera_; }
   const WalkRoomState& state() const { return state_; }
+  const MissionScore& score() const { return score_; }
   const std::vector<DoorState>& doors() const { return state_.doors; }
   bool dead() const { return death_.has_value(); }
   bool invulnerable() const { return invulnerable_; }
@@ -54,6 +56,7 @@ public:
   void appendEnemyDraws(std::vector<SpriteDraw>& draws) const;
 
 private:
+  void stepWorld(const WalkInput& input);
   const CollisionBox* blockedStairs() const;
   float sweep(float distance, bool horizontal) const;
   bool placeFree(glm::vec2 position) const;
@@ -95,6 +98,7 @@ private:
 
   const WalkRoom* room_;
   WalkRoomState state_;
+  MissionScore score_;
   glm::vec2 position_;
   glm::vec2 velocity_{0, 0};
   FollowCamera camera_;
