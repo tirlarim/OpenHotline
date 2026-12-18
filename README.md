@@ -1,6 +1,27 @@
 # OpenHotline
 
-The project is at the C++ scaffold stage. See the [macOS migration roadmap](ROADMAP.md) for current status, the first rendering milestone, and the checks for each stage.
+OpenHotline renders the bundled Service Bay GMX fixture in an SDL3 window using Metal 4. The [macOS migration roadmap](ROADMAP.md) records the current status, next milestone, and acceptance checks.
+
+## Build and run M1
+
+Use Apple Silicon, macOS 26 or later, and Xcode with its Metal Toolchain component. The vcpkg preset also needs `VCPKG_ROOT`, CMake 4.4 or later, Ninja, and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3 release on the first build configuration.
+
+```sh
+git submodule update --init --recursive
+cmake --preset release-arm64-apple
+cmake --build --preset release-arm64-apple
+open cmake-build-release-arm64-apple/OpenHotline.app
+```
+
+Capture the 352 × 224 logical frame after checking that Metal 4 presents it in the SDL window.
+
+```sh
+MTL_DEBUG_LAYER=1 cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline \
+  --capture "$PWD/cmake-build-release-arm64-apple/service-bay.png"
+ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
+```
+
+The editable fixture is in `fixtures/service_bay`. The loader uses the first visible camera, unscaled backgrounds, tile rectangles, and sprite frame zero. Instances contribute their origin, scale, rotation, tint, and object depth. The renderer sorts by depth and saves the frame before scaling it to the window. The tests check CLI startup and the fixture's camera, tile crop, texture paths, transforms, and depth order.
 
 A C++26 application using CMake, precompiled headers and Conan
 2 by default, with optional vcpkg compatibility and selectable Apple Clang or

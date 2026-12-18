@@ -8,21 +8,24 @@ OpenHotline is a native macOS C++ project. The migration replaces GameMaker runt
 | --- | --- |
 | Audit of GameMaker Studio 1.4 and Windows DLL usage | Complete |
 | C++ repository and CMake scaffold | Complete |
-| Native app bundle and static scene | Next |
-| Gameplay runtime, audio, effects, and release packaging | Planned |
+| Native app bundle and static GMX scene | Complete for the Service Bay fixture |
+| Scene data and C++ runtime | Next |
+| Playable scenarios, audio, effects, and release packaging | Planned |
 
-The audit covers the GameMaker Studio 1.4 project at commit `d7dc51008f3cfe7e9dcf4def6b7b9e809a0a9362`. It found 425 standalone GML scripts, 861 objects with event definitions, and 159 rooms configured at 60 steps per second. The current OpenHotline repository contains the generated scaffold. [Audited source tree](https://github.com/Pi0h1/HotlineMiami.gmx/tree/d7dc51008f3cfe7e9dcf4def6b7b9e809a0a9362/Source/GameMaker%20Studio%201.4)
+The audit covers the GameMaker Studio 1.4 project at commit `d7dc51008f3cfe7e9dcf4def6b7b9e809a0a9362`. It found 425 standalone GML scripts, 861 objects with event definitions, and 159 rooms configured at 60 steps per second. [Audited source tree](https://github.com/Pi0h1/HotlineMiami.gmx/tree/d7dc51008f3cfe7e9dcf4def6b7b9e809a0a9362/Source/GameMaker%20Studio%201.4)
 
 ## M1 · One static scene in a native app
 
 This is the first implementation milestone. Keep the scene static so that the PNG can reveal errors in data loading, placement, and drawing order.
 
-- [ ] **Create the macOS bundle.** Add SDL3, the Apple frameworks, and shader compilation to the generated CMake project. Create the SDL window with a `CAMetalLayer`, initialize a Metal 4 queue, and present a frame. The target is arm64 on macOS 26 or later.
-- [ ] **Define the scene input.** Make a small GMX-format fixture with a camera rectangle, a background, tiles, and overlapping sprite instances. Include a sprite with a nonzero origin. Read just the static fields needed to build a C++ scene, including source rectangles, transforms, visibility, and depth.
-- [ ] **Render and inspect the fixture.** Load its PNG textures and render to a texture at the logical scene resolution. Present that texture in the SDL window and save the logical frame as a PNG. Check frame selection, sprite origins, draw order, alpha, and scaling on Retina.
-- [ ] **Document the build.** Record the CMake preset, configure and build commands, bundle location, and command that captures the frame. Verify the steps from a fresh checkout. The generated vcpkg preset currently uses a private build-helper submodule and package registry. Include the access prerequisites in the build instructions if those dependencies are still in use.
+- [x] **Create the macOS bundle.** Add SDL3, the Apple frameworks, and shader compilation to the generated CMake project. Create the SDL window with a `CAMetalLayer`, initialize a Metal 4 queue, and present a frame. The target is arm64 on macOS 26 or later.
+- [x] **Define the scene input.** Make a small GMX-format fixture with a camera rectangle, a background, tiles, and overlapping sprite instances. Include a sprite with a nonzero origin. Read just the static fields needed to build a C++ scene, including source rectangles, transforms, visibility, and depth.
+- [x] **Render and inspect the fixture.** Load its PNG textures and render to a texture at the logical scene resolution. Present that texture in the SDL window and save the logical frame as a PNG. Check frame selection, sprite origins, draw order, alpha, and scaling on Retina.
+- [x] **Document the build.** Record the CMake preset, configure and build commands, bundle location, and command that captures the frame. Verify the steps from a fresh checkout. The generated vcpkg preset currently uses a private build-helper submodule and package registry. Include the access prerequisites in the build instructions if those dependencies are still in use.
 
 **Complete when** a teammate can build the app, open its window, and reproduce the still frame from the checked-in fixture. The captured frame is the review artifact for this milestone.
+
+**Verification.** Metal 4 presented the scene on an Apple M3 Max with API Validation enabled. The 352 × 224 capture matched a reference CPU composition at 78,846 of 78,848 pixels. The two differing samples were close to a texel boundary on rotated case sprites. Keep this case for the M5 filtering comparisons. [Build and capture commands](README.md#build-and-run-m1)
 
 ## M2 · Scene data and C++ runtime
 
