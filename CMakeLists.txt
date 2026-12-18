@@ -74,6 +74,7 @@ add_library(project_core STATIC)
 target_compile_features(project_core PUBLIC cxx_std_26)
 target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES}
   src/macos/MacApp.mm
+  src/render/StaticRenderer.mm
   src/scene/GmxScene.mm
 )
 target_include_directories(project_core PUBLIC "${SRC_DIR}")
@@ -93,6 +94,7 @@ target_link_libraries(project_core
   PRIVATE
     SDL3::SDL3-static
     "-framework AppKit"
+    "-framework ImageIO"
     "-framework Metal"
     "-framework QuartzCore"
 )
@@ -104,6 +106,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   OUTPUT_NAME "OpenHotline"
   MACOSX_BUNDLE_GUI_IDENTIFIER "org.openhotline.app"
   MACOSX_BUNDLE_BUNDLE_NAME "OpenHotline"
+  MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in"
   MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
 )
@@ -112,7 +115,40 @@ target_sources(${PROJECT_NAME} PRIVATE "${sdl3_SOURCE_DIR}/LICENSE.txt")
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_26)
 target_precompile_headers(${PROJECT_NAME} PRIVATE "${PCH_HEADER}")
 target_link_libraries(${PROJECT_NAME} PRIVATE project_core)
+find_program(XCRUN_EXECUTABLE xcrun REQUIRED)
+find_program(CODESIGN_EXECUTABLE codesign REQUIRED)
+set(metal_library "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.metallib")
+set(metal_object "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.air")
+add_custom_command(
+  OUTPUT "${metal_library}"
+  BYPRODUCTS "${metal_object}"
+  COMMAND "${XCRUN_EXECUTABLE}" --sdk macosx metal -std=metal4.0
+    "-mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}"
+    -c "${CMAKE_CURRENT_SOURCE_DIR}/src/render/OpenHotline.metal" -o "${metal_object}"
+  COMMAND "${XCRUN_EXECUTABLE}" --sdk macosx metallib "${metal_object}" -o "${metal_library}"
+  DEPENDS src/render/OpenHotline.metal
+  COMMENT "Compile the Metal 4 shaders"
+  VERBATIM
+)
+set_source_files_properties("${metal_library}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+
+file(GLOB_RECURSE fixture_files CONFIGURE_DEPENDS
+  "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/service_bay/*.gmx"
+  "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/service_bay/*.png"
+)
+foreach(fixture IN LISTS fixture_files)
+  file(RELATIVE_PATH fixture_path "${CMAKE_CURRENT_SOURCE_DIR}" "${fixture}")
+  get_filename_component(fixture_dir "${fixture_path}" DIRECTORY)
+  set_source_files_properties("${fixture}" PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/${fixture_dir}")
+endforeach()
+target_sources(${PROJECT_NAME} PRIVATE "${metal_library}" ${fixture_files})
+set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${metal_library}" ${fixture_files})
+
 apply_target_flags_for_stacktrace(${PROJECT_NAME})
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+  COMMAND "${CODESIGN_EXECUTABLE}" --force --sign - "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>"
+  VERBATIM
+)
 
 include(CTest)
 if(BUILD_TESTING)

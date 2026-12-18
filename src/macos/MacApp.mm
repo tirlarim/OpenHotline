@@ -1,5 +1,8 @@
 #include "MacApp.hpp"
 
+#include "render/StaticRenderer.hpp"
+#include "scene/GmxScene.hpp"
+
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
@@ -7,7 +10,9 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_metal.h>
 
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <memory>
@@ -34,12 +39,13 @@ public:
     SDL_Quit();
   }
 
-  void open() {
+  void open(PixelRect camera) {
     constexpr auto flags = SDL_WINDOW_METAL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    window_ = SDL_CreateWindow("OpenHotline", 960, 640, flags);
+    window_ = SDL_CreateWindow("OpenHotline", camera.width * 3, camera.height * 3, flags);
     if (!window_) throw sdlError("Could not create a window");
     view_ = SDL_Metal_CreateView(window_);
     if (!view_) throw sdlError("Could not create an SDL Metal view");
+    SDL_RaiseWindow(window_);
   }
 
   CAMetalLayer* layer() const {
@@ -62,15 +68,26 @@ private:
   SDL_MetalView view_ = nullptr;
 };
 
+MTLViewport fittedViewport(id<MTLTexture> drawable, id<MTLTexture> scene) {
+  const auto width = static_cast<double>(drawable.width);
+  const auto height = static_cast<double>(drawable.height);
+  const auto sceneWidth = static_cast<double>(scene.width);
+  const auto sceneHeight = static_cast<double>(scene.height);
+  const auto fit = std::min(width / sceneWidth, height / sceneHeight);
+  const auto scale = fit >= 1 ? std::floor(fit) : fit;
+  return {std::floor((width - sceneWidth * scale) / 2), std::floor((height - sceneHeight * scale) / 2),
+          sceneWidth * scale, sceneHeight * scale, 0, 1};
+}
+
 class MetalView {
 public:
-  explicit MetalView(CAMetalLayer* layer) : layer_(layer), device_(MTLCreateSystemDefaultDevice()) {
+  MetalView(CAMetalLayer* layer, const GmxScene& scene) : layer_(layer), device_(MTLCreateSystemDefaultDevice()) {
     if (!device_ || ![device_ supportsFamily:MTLGPUFamilyMetal4]) {
       throw std::runtime_error("The current GPU does not support Metal 4");
     }
 
     layer_.device = device_;
-    layer_.pixelFormat = MTLPixelFormatBGRA8Unorm;
+    layer_.pixelFormat = scenePixelFormat;
     CGColorSpaceRef colorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     layer_.colorspace = colorSpace;
     CGColorSpaceRelease(colorSpace);
@@ -82,6 +99,28 @@ public:
       throw std::runtime_error("Could not allocate Metal 4 submission resources");
     }
     [queue_ addResidencySet:layer_.residencySet];
+
+    auto* libraryURL = [NSBundle.mainBundle URLForResource:@"OpenHotline" withExtension:@"metallib"];
+    if (!libraryURL) throw std::runtime_error("The app bundle is missing OpenHotline.metallib");
+    NSError* error = nil;
+    id<MTLLibrary> library = [device_ newLibraryWithURL:libraryURL error:&error];
+    if (!library) throw std::runtime_error(error.localizedDescription.UTF8String);
+    id<MTL4Compiler> compiler = [device_ newCompilerWithDescriptor:[MTL4CompilerDescriptor new] error:&error];
+    if (!compiler) throw std::runtime_error(error.localizedDescription.UTF8String);
+
+    id<MTLRenderPipelineState> spritePipeline = makePipeline(compiler, library, @"staticSpriteVertex",
+                                                              @"staticSpriteFragment", true);
+    scene_ = renderStaticScene(scene, device_, queue_, spritePipeline);
+    presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", false);
+    auto* arguments = [MTL4ArgumentTableDescriptor new];
+    arguments.maxTextureBindCount = 1;
+    presentArguments_ = [device_ newArgumentTableWithDescriptor:arguments error:&error];
+    residency_ = [device_ newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
+    if (!presentArguments_ || !residency_) throw std::runtime_error("Could not bind the GMX frame");
+    [presentArguments_ setTexture:scene_.gpuResourceID atIndex:0];
+    [residency_ addAllocation:scene_];
+    [residency_ commit];
+    [queue_ addResidencySet:residency_];
   }
 
   ~MetalView() {
@@ -111,9 +150,13 @@ public:
     color.texture = drawable.texture;
     color.loadAction = MTLLoadActionClear;
     color.storeAction = MTLStoreActionStore;
-    color.clearColor = MTLClearColorMake(0.09, 0.14, 0.17, 1);
+    color.clearColor = MTLClearColorMake(0.04, 0.05, 0.07, 1);
     id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
     if (!encoder) throw std::runtime_error("Could not encode the Metal 4 render pass");
+    [encoder setRenderPipelineState:presentPipeline_];
+    [encoder setViewport:fittedViewport(drawable.texture, scene_)];
+    [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     [encoder endEncoding];
     [commands_ endCommandBuffer];
 
@@ -130,6 +173,8 @@ public:
 
   const char* deviceName() const { return device_.name.UTF8String; }
 
+  void capture(const std::filesystem::path& output) const { writeScenePNG(scene_, output); }
+
 private:
   CAMetalLayer* layer_;
   id<MTLDevice> device_;
@@ -137,6 +182,10 @@ private:
   id<MTL4CommandAllocator> allocator_;
   id<MTL4CommandBuffer> commands_;
   id<MTLSharedEvent> finished_;
+  id<MTLTexture> scene_;
+  id<MTLRenderPipelineState> presentPipeline_;
+  id<MTL4ArgumentTable> presentArguments_;
+  id<MTLResidencySet> residency_;
   std::uint64_t submitted_ = 0;
   std::shared_ptr<std::atomic_bool> presented_ = std::make_shared<std::atomic_bool>(false);
 };
@@ -159,27 +208,34 @@ bool windowEvent(const SDL_Event& event, bool& needsFrame) {
 
 }
 
-int runMacApp(bool checkWindow) {
+int runMacApp(bool checkWindow, const std::filesystem::path& capture) {
   @autoreleasepool {
+    auto* fixture = [NSBundle.mainBundle URLForResource:@"ServiceBay.room" withExtension:@"gmx"
+            subdirectory:@"fixtures/service_bay/rooms"];
+    if (!fixture) throw std::runtime_error("The app bundle is missing the ServiceBay GMX fixture");
+    const auto scene = loadGmxScene(fixture.fileSystemRepresentation);
     Window window;
-    window.open();
-    MetalView renderer(window.layer());
+    window.open(scene.camera);
+    MetalView renderer(window.layer(), scene);
+    if (!capture.empty()) renderer.capture(std::filesystem::absolute(capture));
     const auto deadline = SDL_GetTicks() + 3000;
     bool needsFrame = true;
 
     for (;;) {
       @autoreleasepool {
         SDL_Event event{};
-        if (SDL_WaitEventTimeout(&event, needsFrame || !renderer.presented() ? 16 : 250)) {
-          do {
-            if (!windowEvent(event, needsFrame)) return checkWindow ? 1 : 0;
-          } while (SDL_PollEvent(&event));
-        }
         if (needsFrame || !renderer.presented()) {
+          while (SDL_PollEvent(&event)) {
+            if (!windowEvent(event, needsFrame)) return checkWindow ? 1 : 0;
+          }
           needsFrame = !renderer.draw(window.pixelSize());
+          SDL_Delay(16);
+        } else if (SDL_WaitEventTimeout(&event, 250) && !windowEvent(event, needsFrame)) {
+          return checkWindow ? 1 : 0;
         }
         if (checkWindow && renderer.presented()) {
-          std::printf("OpenHotline presented a Metal 4 frame on %s\n", renderer.deviceName());
+          std::printf("OpenHotline presented the %dx%d GMX frame on %s\n",
+                      scene.camera.width, scene.camera.height, renderer.deviceName());
           return 0;
         }
         if (checkWindow && SDL_GetTicks() >= deadline) {
