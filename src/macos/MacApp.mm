@@ -234,7 +234,7 @@ int runMacApp(bool checkWindow, const std::filesystem::path& capture) {
           return checkWindow ? 1 : 0;
         }
         if (checkWindow && renderer.presented()) {
-          std::printf("OpenHotline presented the %dx%d GMX frame on %s\n",
+          std::printf("OpenHotline presented the %dx%d Service Bay test frame on %s\n",
                       scene.camera.width, scene.camera.height, renderer.deviceName());
           return 0;
         }

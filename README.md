@@ -1,8 +1,8 @@
 # OpenHotline
 
-OpenHotline renders the bundled Service Bay GMX fixture in an SDL3 window using Metal 4. The [macOS migration roadmap](ROADMAP.md) records the current status, next milestone, and acceptance checks.
+OpenHotline has an SDL3 window, a static GMX loader, and a Metal 4 renderer. Service Bay is a synthetic fixture used for renderer checks. M1 is still open for visual validation against a project-owned reference scene and its expected frame. See the [macOS migration roadmap](ROADMAP.md).
 
-## Build and run M1
+## Build and verify the renderer
 
 Use Apple Silicon, macOS 26 or later, and Xcode with its Metal Toolchain component. The vcpkg preset also needs `VCPKG_ROOT`, CMake 4.4 or later, Ninja, and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3 release on the first build configuration.
 
@@ -10,10 +10,10 @@ Use Apple Silicon, macOS 26 or later, and Xcode with its Metal Toolchain compone
 git submodule update --init --recursive
 cmake --preset release-arm64-apple
 cmake --build --preset release-arm64-apple
-open cmake-build-release-arm64-apple/OpenHotline.app
+cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline --fixture
 ```
 
-Capture the 352 × 224 logical frame after checking that Metal 4 presents it in the SDL window.
+Capture the 352 × 224 Service Bay test frame. The command also checks that Metal 4 presents it in the SDL window.
 
 ```sh
 MTL_DEBUG_LAYER=1 cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline \
