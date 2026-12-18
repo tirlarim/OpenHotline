@@ -4,7 +4,12 @@
 
 #import <Metal/Metal.h>
 
+#include <memory>
+
 namespace openhotline {
+
+class WalkSession;
+struct WalkRoom;
 
 inline constexpr auto scenePixelFormat = MTLPixelFormatBGRA8Unorm;
 
@@ -16,5 +21,18 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
                                   id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> spritePipeline,
                                   id<MTLRenderPipelineState> shadowPipeline);
 void writeScenePNG(id<MTLTexture> texture, const std::filesystem::path& output);
+
+class WalkRenderer {
+public:
+  WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4CommandQueue> queue,
+               id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
+  ~WalkRenderer();
+
+  void encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player);
+
+private:
+  struct Resources;
+  std::unique_ptr<Resources> resources_;
+};
 
 }

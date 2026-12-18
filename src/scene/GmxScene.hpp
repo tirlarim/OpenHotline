@@ -1,16 +1,13 @@
 #pragma once
 
+#include <glm/vec2.hpp>
+
 #include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <vector>
 
 namespace openhotline {
-
-struct Point {
-  float x = 0;
-  float y = 0;
-};
 
 struct PixelRect {
   int x = 0;
@@ -27,9 +24,9 @@ struct ShadowGradient {
 struct SpriteDraw {
   std::filesystem::path texture;
   PixelRect source;
-  Point position;
-  Point origin;
-  Point scale{1, 1};
+  glm::vec2 position{0, 0};
+  glm::vec2 origin{0, 0};
+  glm::vec2 scale{1, 1};
   float rotation = 0;
   std::uint32_t color = 0xffffffff;
   int depth = 0;

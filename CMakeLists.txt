@@ -30,7 +30,14 @@ FetchContent_Declare(SDL3
   URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
-FetchContent_MakeAvailable(SDL3)
+set(GLM_BUILD_LIBRARY OFF CACHE BOOL "Use GLM as a header-only dependency")
+FetchContent_Declare(glm
+  URL https://codeload.github.com/g-truc/glm/tar.gz/refs/tags/1.0.3
+  URL_HASH SHA256=6775e47231a446fd086d660ecc18bcd076531cfedd912fbd66e576b118607001
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  SYSTEM
+)
+FetchContent_MakeAvailable(SDL3 glm)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(VERBOSE_LINKAGE_WARNINGS "Show noisy Homebrew LLVM linkage warnings during local builds." OFF)
 
@@ -91,6 +98,7 @@ target_link_libraries(project_core
     absl::flat_hash_set
     absl::strings
     fmt::fmt
+    glm::glm
   PRIVATE
     SDL3::SDL3-static
     "-framework AppKit"
@@ -145,4 +153,10 @@ include(CTest)
 if(BUILD_TESTING)
   add_test(NAME app-startup COMMAND ${PROJECT_NAME} --help)
   set_tests_properties(app-startup PROPERTIES TIMEOUT 30)
+
+  add_executable(metro_walk_test tests/MetroWalk.cpp)
+  target_link_libraries(metro_walk_test PRIVATE project_core)
+  add_test(NAME metro-walk COMMAND metro_walk_test
+    "${CMAKE_CURRENT_SOURCE_DIR}/external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms")
+  set_tests_properties(metro-walk PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)
 endif()

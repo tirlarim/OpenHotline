@@ -1,12 +1,16 @@
 #include "StaticRenderer.hpp"
+#include "scene/WalkSession.hpp"
 
 #import <ImageIO/ImageIO.h>
+
+#include <glm/mat2x2.hpp>
+#include <glm/trigonometric.hpp>
 
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <map>
-#include <numbers>
 #include <simd/simd.h>
 #include <stdexcept>
 #include <string>
@@ -78,7 +82,8 @@ id<MTLTexture> readTexture(id<MTLDevice> device, const std::filesystem::path& pa
   return texture;
 }
 
-void appendQuad(std::vector<Vertex>& vertices, const SpriteDraw& draw, PixelRect camera, id<MTLTexture> texture) {
+void appendQuad(std::vector<Vertex>& vertices, const SpriteDraw& draw, PixelRect camera, id<MTLTexture> texture,
+                const FollowCamera* follow = nullptr) {
   const auto tw = texture ? static_cast<int>(texture.width) : draw.source.width;
   const auto th = texture ? static_cast<int>(texture.height) : draw.source.height;
   auto source = draw.source;
@@ -90,21 +95,28 @@ void appendQuad(std::vector<Vertex>& vertices, const SpriteDraw& draw, PixelRect
 
   const auto width = static_cast<float>(source.width);
   const auto height = static_cast<float>(source.height);
-  const auto radians = draw.rotation * std::numbers::pi_v<float> / 180;
+  const auto radians = glm::radians(draw.rotation);
   const auto cosine = std::cos(radians);
   const auto sine = std::sin(radians);
+  const glm::mat2 rotation(cosine, -sine, sine, cosine);
+  const auto viewAngle = follow ? glm::radians(follow->angle) : 0;
+  const auto viewCosine = std::cos(viewAngle);
+  const auto viewSine = std::sin(viewAngle);
+  const glm::mat2 viewRotation(viewCosine, viewSine, -viewSine, viewCosine);
+  const glm::vec2 viewSize(camera.width, camera.height);
+  const glm::vec2 sourceSize(width, height);
   const auto tint = rgba(draw.color);
-  constexpr std::array corners{Point{0, 0}, Point{1, 0}, Point{0, 1}, Point{0, 1}, Point{1, 0}, Point{1, 1}};
-  for (const auto [u, v] : corners) {
-    const float x = (u * width - draw.origin.x) * draw.scale.x;
-    const float y = (v * height - draw.origin.y) * draw.scale.y;
-    const float viewX = draw.position.x + x * cosine + y * sine - static_cast<float>(camera.x);
-    const float viewY = draw.position.y - x * sine + y * cosine - static_cast<float>(camera.y);
-    const bool end = draw.shadow && (draw.shadow->horizontal ? u : v) == 1;
+  constexpr std::array corners{glm::vec2{0, 0}, glm::vec2{1, 0}, glm::vec2{0, 1},
+                               glm::vec2{0, 1}, glm::vec2{1, 0}, glm::vec2{1, 1}};
+  for (const auto uv : corners) {
+    const auto world = draw.position + rotation * ((uv * sourceSize - draw.origin) * draw.scale);
+    const auto view = follow ? viewRotation * (world - follow->center) + viewSize * 0.5F
+                             : world - glm::vec2(camera.x, camera.y);
+    const bool end = draw.shadow && (draw.shadow->horizontal ? uv.x : uv.y) == 1;
     vertices.push_back({
-        {viewX * 2 / static_cast<float>(camera.width) - 1, 1 - viewY * 2 / static_cast<float>(camera.height)},
-        {(static_cast<float>(source.x) + u * width) / static_cast<float>(tw),
-         (static_cast<float>(source.y) + v * height) / static_cast<float>(th)},
+        {view.x * 2 / viewSize.x - 1, 1 - view.y * 2 / viewSize.y},
+        {(static_cast<float>(source.x) + uv.x * width) / static_cast<float>(tw),
+         (static_cast<float>(source.y) + uv.y * height) / static_cast<float>(th)},
         end ? rgba(draw.shadow->endColor) : tint
     });
   }
@@ -256,6 +268,97 @@ void writeScenePNG(id<MTLTexture> texture, const std::filesystem::path& output) 
   CGDataProviderRelease(provider);
   CGColorSpaceRelease(space);
   if (!saved) throw std::runtime_error("Could not save the GMX frame: " + output.string());
+}
+
+struct WalkRenderer::Resources {
+  struct Quad {
+    SpriteDraw draw;
+    TextureBinding binding;
+  };
+
+  id<MTL4CommandQueue> queue;
+  id<MTLRenderPipelineState> pipeline;
+  id<MTLBuffer> vertices;
+  id<MTLResidencySet> residency;
+  PixelRect view;
+  Quad room;
+  Quad foreground;
+  std::vector<Quad> body;
+  std::vector<Quad> legs;
+  std::vector<Vertex> frame;
+};
+
+WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4CommandQueue> queue,
+                           id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows)
+    : resources_(std::make_unique<Resources>()) {
+  auto& resources = *resources_;
+  resources.view = room.view;
+  resources.pipeline = sprites;
+  resources.frame.reserve(24);
+  resources.vertices = [device newBufferWithLength:24 * sizeof(Vertex) options:MTLResourceStorageModeShared];
+  NSError* error = nil;
+  resources.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
+  if (!resources.vertices || !resources.residency) throw std::runtime_error("Could not allocate the walk render pass");
+  [resources.residency addAllocation:resources.vertices];
+
+  auto* descriptor = [MTL4ArgumentTableDescriptor new];
+  descriptor.maxBufferBindCount = 1;
+  descriptor.maxTextureBindCount = 1;
+  const auto bind = [&](const SpriteDraw& draw, id<MTLTexture> texture) -> Resources::Quad {
+    id<MTL4ArgumentTable> arguments = [device newArgumentTableWithDescriptor:descriptor error:&error];
+    if (!arguments) throw std::runtime_error("Could not bind a walk texture");
+    [arguments setAddress:resources.vertices.gpuAddress atIndex:0];
+    [arguments setTexture:texture.gpuResourceID atIndex:0];
+    [resources.residency addAllocation:texture];
+    return {draw, {texture, arguments}};
+  };
+
+  // Keep scenery in front of the player separate so walls and trains can cover moving sprites.
+  GmxScene backdrop{room.scenery.camera, room.scenery.clearColor, {}};
+  GmxScene foreground{room.scenery.camera, 0, {}};
+  const auto playerDepth = room.body.front().depth;
+  for (const auto& draw : room.scenery.draws) {
+    auto& layer = draw.depth >= playerDepth ? backdrop : foreground;
+    layer.draws.push_back(draw);
+  }
+  resources.room = bind({}, renderStaticScene(backdrop, device, queue, sprites, shadows));
+  resources.foreground = bind({}, renderStaticScene(foreground, device, queue, sprites, shadows));
+  for (const auto& frame : room.body) resources.body.push_back(bind(frame, readTexture(device, frame.texture)));
+  for (const auto& frame : room.legs) resources.legs.push_back(bind(frame, readTexture(device, frame.texture)));
+  [resources.residency commit];
+  [queue addResidencySet:resources.residency];
+  resources.queue = queue;
+}
+
+WalkRenderer::~WalkRenderer() {
+  [resources_->queue removeResidencySet:resources_->residency];
+}
+
+void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player) {
+  auto& resources = *resources_;
+  const auto& legs = resources.legs[player.legsFrame()];
+  const auto& body = resources.body[player.bodyFrame()];
+  const auto& camera = player.camera();
+  resources.frame.clear();
+  appendQuad(resources.frame, resources.room.draw, resources.view, resources.room.binding.texture, &camera);
+  auto pose = legs.draw;
+  pose.position = player.position();
+  pose.rotation = player.strideDirection();
+  appendQuad(resources.frame, pose, resources.view, legs.binding.texture, &camera);
+  pose = body.draw;
+  pose.position = player.position();
+  pose.rotation = player.facing();
+  appendQuad(resources.frame, pose, resources.view, body.binding.texture, &camera);
+  appendQuad(resources.frame, resources.foreground.draw, resources.view, resources.foreground.binding.texture, &camera);
+  std::memcpy(resources.vertices.contents, resources.frame.data(), resources.frame.size() * sizeof(Vertex));
+
+  [encoder setRenderPipelineState:resources.pipeline];
+  const std::array bindings{resources.room.binding.arguments, legs.binding.arguments, body.binding.arguments,
+                            resources.foreground.binding.arguments};
+  for (std::size_t index = 0; index < bindings.size(); ++index) {
+    [encoder setArgumentTable:bindings[index] atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:6];
+  }
 }
 
 }

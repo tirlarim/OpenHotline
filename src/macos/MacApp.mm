@@ -2,6 +2,7 @@
 
 #include "render/StaticRenderer.hpp"
 #include "scene/GmxScene.hpp"
+#include "scene/WalkSession.hpp"
 
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
@@ -24,6 +25,17 @@ namespace {
 
 std::runtime_error sdlError(const char* operation) {
   return std::runtime_error(std::string(operation) + ": " + SDL_GetError());
+}
+
+MTLViewport fittedViewport(CGSize size, PixelRect scene) {
+  const auto width = static_cast<double>(size.width);
+  const auto height = static_cast<double>(size.height);
+  const auto sceneWidth = static_cast<double>(scene.width);
+  const auto sceneHeight = static_cast<double>(scene.height);
+  const auto fit = std::min(width / sceneWidth, height / sceneHeight);
+  const auto scale = fit >= 1 ? std::floor(fit) : fit;
+  return {std::floor((width - sceneWidth * scale) / 2), std::floor((height - sceneHeight * scale) / 2),
+          sceneWidth * scale, sceneHeight * scale, 0, 1};
 }
 
 class Window {
@@ -68,25 +80,43 @@ public:
     return CGSizeMake(width, height);
   }
 
+  WalkInput walkInput(PixelRect view, CGSize pixels) const {
+    WalkInput input;
+    if (SDL_GetKeyboardFocus() != window_) return input;
+    const auto keys = SDL_GetKeyboardState(nullptr);
+    const bool left = keys[SDL_SCANCODE_A] || keys[SDL_SCANCODE_LEFT];
+    const bool right = keys[SDL_SCANCODE_D] || keys[SDL_SCANCODE_RIGHT];
+    const bool up = keys[SDL_SCANCODE_W] || keys[SDL_SCANCODE_UP];
+    const bool down = keys[SDL_SCANCODE_S] || keys[SDL_SCANCODE_DOWN];
+    input.movement = {static_cast<float>(right - left), static_cast<float>(down - up)};
+    input.lookFurther = keys[SDL_SCANCODE_LSHIFT] || keys[SDL_SCANCODE_RSHIFT];
+
+    int width = 0;
+    int height = 0;
+    if (SDL_GetMouseFocus() != window_ || !SDL_GetWindowSize(window_, &width, &height) ||
+        width <= 0 || height <= 0 || pixels.width <= 0 || pixels.height <= 0) return input;
+    float x = 0;
+    float y = 0;
+    SDL_GetMouseState(&x, &y);
+    const auto viewport = fittedViewport(pixels, view);
+    const auto u = x * pixels.width / width - viewport.originX;
+    const auto v = y * pixels.height / height - viewport.originY;
+    if (u >= 0 && u < viewport.width && v >= 0 && v < viewport.height) {
+      input.look = glm::vec2((u / viewport.width - 0.5) * view.width, (v / viewport.height - 0.5) * view.height);
+    }
+    return input;
+  }
+
+  void setTitle(const std::string& title) const { SDL_SetWindowTitle(window_, title.c_str()); }
+
 private:
   SDL_Window* window_ = nullptr;
   SDL_MetalView view_ = nullptr;
 };
 
-MTLViewport fittedViewport(id<MTLTexture> drawable, id<MTLTexture> scene) {
-  const auto width = static_cast<double>(drawable.width);
-  const auto height = static_cast<double>(drawable.height);
-  const auto sceneWidth = static_cast<double>(scene.width);
-  const auto sceneHeight = static_cast<double>(scene.height);
-  const auto fit = std::min(width / sceneWidth, height / sceneHeight);
-  const auto scale = fit >= 1 ? std::floor(fit) : fit;
-  return {std::floor((width - sceneWidth * scale) / 2), std::floor((height - sceneHeight * scale) / 2),
-          sceneWidth * scale, sceneHeight * scale, 0, 1};
-}
-
 class MetalView {
 public:
-  MetalView(CAMetalLayer* layer, const GmxScene& scene) : layer_(layer), device_(MTLCreateSystemDefaultDevice()) {
+  explicit MetalView(CAMetalLayer* layer) : layer_(layer), device_(MTLCreateSystemDefaultDevice()) {
     if (!device_ || ![device_ supportsFamily:MTLGPUFamilyMetal4]) {
       throw std::runtime_error("The current GPU does not support Metal 4");
     }
@@ -113,14 +143,19 @@ public:
     id<MTL4Compiler> compiler = [device_ newCompilerWithDescriptor:[MTL4CompilerDescriptor new] error:&error];
     if (!compiler) throw std::runtime_error(error.localizedDescription.UTF8String);
 
-    id<MTLRenderPipelineState> spritePipeline = makePipeline(compiler, library, @"staticSpriteVertex",
+    spritePipeline_ = makePipeline(compiler, library, @"staticSpriteVertex",
         @"staticSpriteFragment", BlendMode::PremultipliedAlpha);
-    id<MTLRenderPipelineState> shadowPipeline = makePipeline(compiler, library, @"staticSpriteVertex",
+    shadowPipeline_ = makePipeline(compiler, library, @"staticSpriteVertex",
         @"staticShadowFragment", BlendMode::Subtract);
-    scene_ = renderStaticScene(scene, device_, queue_, spritePipeline, shadowPipeline);
     presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
+  }
+
+  void showStatic(const GmxScene& scene) {
+    view_ = scene.camera;
+    scene_ = renderStaticScene(scene, device_, queue_, spritePipeline_, shadowPipeline_);
     auto* arguments = [MTL4ArgumentTableDescriptor new];
     arguments.maxTextureBindCount = 1;
+    NSError* error = nil;
     presentArguments_ = [device_ newArgumentTableWithDescriptor:arguments error:&error];
     residency_ = [device_ newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
     if (!presentArguments_ || !residency_) throw std::runtime_error("Could not bind the GMX frame");
@@ -130,11 +165,17 @@ public:
     [queue_ addResidencySet:residency_];
   }
 
+  void showWalkRoom(const WalkRoom& room) {
+    waitForFrame();
+    walker_ = std::make_unique<WalkRenderer>(room, device_, queue_, spritePipeline_, shadowPipeline_);
+    view_ = room.view;
+  }
+
   ~MetalView() {
     if (submitted_) [finished_ waitUntilSignaledValue:submitted_ timeoutMS:2000];
   }
 
-  bool draw(CGSize size) {
+  bool draw(CGSize size, const WalkSession* walk = nullptr) {
     if (size.width <= 0 || size.height <= 0) return false;
     if (!CGSizeEqualToSize(layer_.drawableSize, size)) layer_.drawableSize = size;
     id<CAMetalDrawable> drawable = [layer_ nextDrawable];
@@ -147,9 +188,7 @@ public:
       }];
     }
 
-    if (submitted_ && ![finished_ waitUntilSignaledValue:submitted_ timeoutMS:2000]) {
-      throw std::runtime_error("Metal 4 did not finish the previous frame");
-    }
+    waitForFrame();
     [allocator_ reset];
     [commands_ beginCommandBufferWithAllocator:allocator_];
     auto* pass = [MTL4RenderPassDescriptor new];
@@ -160,10 +199,15 @@ public:
     color.clearColor = MTLClearColorMake(0.04, 0.05, 0.07, 1);
     id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
     if (!encoder) throw std::runtime_error("Could not encode the Metal 4 render pass");
-    [encoder setRenderPipelineState:presentPipeline_];
-    [encoder setViewport:fittedViewport(drawable.texture, scene_)];
-    [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder setViewport:fittedViewport(CGSizeMake(static_cast<double>(drawable.texture.width),
+                                                   static_cast<double>(drawable.texture.height)), view_)];
+    if (walk) {
+      walker_->encode(encoder, *walk);
+    } else {
+      [encoder setRenderPipelineState:presentPipeline_];
+      [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
+      [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    }
     [encoder endEncoding];
     [commands_ endCommandBuffer];
 
@@ -183,6 +227,12 @@ public:
   void capture(const std::filesystem::path& output) const { writeScenePNG(scene_, output); }
 
 private:
+  void waitForFrame() const {
+    if (submitted_ && ![finished_ waitUntilSignaledValue:submitted_ timeoutMS:2000]) {
+      throw std::runtime_error("Metal 4 did not finish the previous frame");
+    }
+  }
+
   CAMetalLayer* layer_;
   id<MTLDevice> device_;
   id<MTL4CommandQueue> queue_;
@@ -190,9 +240,13 @@ private:
   id<MTL4CommandBuffer> commands_;
   id<MTLSharedEvent> finished_;
   id<MTLTexture> scene_;
+  id<MTLRenderPipelineState> spritePipeline_;
+  id<MTLRenderPipelineState> shadowPipeline_;
   id<MTLRenderPipelineState> presentPipeline_;
   id<MTL4ArgumentTable> presentArguments_;
   id<MTLResidencySet> residency_;
+  std::unique_ptr<WalkRenderer> walker_;
+  PixelRect view_{};
   std::uint64_t submitted_ = 0;
   std::shared_ptr<std::atomic_bool> presented_ = std::make_shared<std::atomic_bool>(false);
 };
@@ -237,7 +291,8 @@ int runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
     const bool captureRequested = !capture.empty();
     Window window;
     window.open(scene.camera);
-    MetalView renderer(window.layer(), scene);
+    MetalView renderer(window.layer());
+    renderer.showStatic(scene);
     if (captureRequested) renderer.capture(std::filesystem::absolute(capture));
     const auto deadline = SDL_GetTicks() + 3000;
     bool needsFrame = true;
@@ -262,6 +317,74 @@ int runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
         if (captureRequested && SDL_GetTicks() >= deadline) {
           throw std::runtime_error("Metal 4 did not report a presented frame");
         }
+      }
+    }
+  }
+}
+
+int runWalkApp(std::filesystem::path roomPath) {
+  @autoreleasepool {
+    auto room = loadWalkRoom(roomPath);
+    WalkSession player(room, room.spawn);
+    Window window;
+    window.open(room.view);
+    MetalView renderer(window.layer());
+    renderer.showWalkRoom(room);
+
+    constexpr Uint64 step = 16'666'667;
+    auto previous = SDL_GetTicksNS();
+    Uint64 elapsed = 0;
+    bool needsFrame = true;
+    std::string windowTitle;
+    for (;;) {
+      @autoreleasepool {
+        bool travel = false;
+        SDL_Event event{};
+        while (SDL_PollEvent(&event)) {
+          if (!windowEvent(event, needsFrame)) return 0;
+          if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
+            if (event.key.scancode == SDL_SCANCODE_ESCAPE) return 0;
+            if (event.key.scancode == SDL_SCANCODE_E) travel = true;
+          }
+        }
+
+        const auto now = SDL_GetTicksNS();
+        elapsed += std::min(now - previous, 6 * step);
+        previous = now;
+        const auto pixels = window.pixelSize();
+        const auto input = window.walkInput(room.view, pixels);
+        while (elapsed >= step) {
+          elapsed -= step;
+          player.step(input);
+          needsFrame = true;
+        }
+
+        auto* exit = player.nearbyExit();
+        if (travel && exit) {
+          auto path = exit->destination;
+          auto destination = loadWalkRoom(path);
+          const auto spawn = destination.arrivalFrom(roomPath);
+          renderer.showWalkRoom(destination);
+          roomPath = std::move(path);
+          room = std::move(destination);
+          player = WalkSession(room, spawn);
+          exit = player.nearbyExit();
+          elapsed = 0;
+          previous = SDL_GetTicksNS();
+          needsFrame = true;
+        }
+
+        auto title = "OpenHotline — " + room.title;
+        if (exit) title += " — E: " + exit->label;
+        if (title != windowTitle) {
+          windowTitle = std::move(title);
+          window.setTitle(windowTitle);
+        }
+        if (needsFrame) {
+          renderer.draw(pixels, &player);
+          needsFrame = false;
+        }
+        SDL_Delay(1);
       }
     }
   }

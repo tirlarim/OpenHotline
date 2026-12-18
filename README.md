@@ -1,10 +1,10 @@
 # OpenHotline
 
-OpenHotline contains the native macOS app bundle, static GMX loader, and SDL3/Metal 4 rendering code. The [macOS migration roadmap](ROADMAP.md) tracks the remaining work.
+OpenHotline is a native macOS viewer and walk-through for GMX rooms. The [macOS migration roadmap](ROADMAP.md) tracks the remaining work.
 
 ## Build the macOS target
 
-Use Apple Silicon, macOS 26 or later, and Xcode with its Metal Toolchain component. The vcpkg preset also needs `VCPKG_ROOT`, CMake 4.4 or later, Ninja, and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3 release on the first configure.
+Use Apple Silicon, macOS 26 or later, and Xcode with its Metal Toolchain component. The vcpkg preset also needs `VCPKG_ROOT`, CMake 4.4 or later, Ninja, and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3 and GLM releases on the first configure.
 
 ```sh
 git submodule update --init --recursive
@@ -15,7 +15,7 @@ ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
 
 The build writes `cmake-build-release-arm64-apple/OpenHotline.app`.
 
-## View The Metro
+## Walk through The Metro
 
 Clone the GMX project once for local assets. OpenHotline reads the resources directly from this checkout.
 
@@ -24,7 +24,9 @@ git clone --depth 1 https://github.com/Pi0h1/HotlineMiami.gmx.git external/Hotli
 open cmake-build-release-arm64-apple/OpenHotline.app
 ```
 
-The default view shows the full entrance room. The command-line entry point can capture it at 640 × 512 or use the saved 480 × 270 GMX camera.
+The app starts at the station entrance. Walk with **WASD** or the **arrow keys**, aim with the **mouse**, and hold **Shift** to look further. Press **E** near the stairs to change floors or near the car to travel between the station and the alley. The window title shows the available destination.
+
+Use `--static` to inspect the full room. The command-line entry point can capture it at 640 × 512 or use the saved 480 × 270 GMX camera.
 
 ```sh
 app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
@@ -32,7 +34,19 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-Pass `--room PATH` to read a room from any GMX project checkout. In The Metro, `rmTrainstationDownstairs.room.gmx` and `rmAlley.room.gmx` are in the same `rooms` directory. The viewer draws a static frame with the saved room layout and supported appearance settings. The GameMaker event loop, moving camera, and animated effects are later milestones.
+Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. NPCs and story events are static in this milestone.
+
+## Project map
+
+| Path | Contents |
+| --- | --- |
+| [`src/App.cpp`](src/App.cpp) | Command-line options and mode selection |
+| [`src/scene/GmxScene.mm`](src/scene/GmxScene.mm) | GMX rooms, sprite frames, collision bounds, and Metro room links |
+| [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, collision, and camera |
+| [`src/render/`](src/render) | Metal 4 shaders, room layers, and player rendering |
+| [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
+| `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Local asset checkout with `rooms/`, `objects/`, `sprites/`, and `background/` |
+| [`tests/MetroWalk.cpp`](tests/MetroWalk.cpp) | Movement, wall collision, room links, and camera checks with the local GMX rooms |
 
 A C++26 application using CMake, precompiled headers and Conan
 2 by default, with optional vcpkg compatibility and selectable Apple Clang or

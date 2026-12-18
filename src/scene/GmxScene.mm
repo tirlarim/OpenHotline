@@ -1,6 +1,10 @@
 #include "GmxScene.hpp"
+#include "WalkRoom.hpp"
 
 #import <Foundation/Foundation.h>
+
+#include <glm/mat2x2.hpp>
+#include <glm/trigonometric.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -104,20 +108,24 @@ std::filesystem::path backgroundTexture(const std::filesystem::path& directory, 
 
 struct StaticObject {
   std::string sprite;
+  std::string mask;
   int depth = 0;
   bool visible = true;
+  bool solid = false;
 };
 
 StaticObject readObject(const std::filesystem::path& root, std::string_view objectName) {
   auto* object = readXML(resourcePath(root / "objects", objectName, ".object.gmx"), @"object");
-  return {text(field(object, @"spriteName")), number<int>(field(object, @"depth")),
-          number<int>(field(object, @"visible"), 1) != 0};
+  return {text(field(object, @"spriteName")), text(field(object, @"maskName")),
+          number<int>(field(object, @"depth")), number<int>(field(object, @"visible"), 1) != 0,
+          number<int>(field(object, @"solid")) != 0};
 }
 
 struct StaticSprite {
   std::map<int, std::filesystem::path> frames;
   PixelRect source;
-  Point origin;
+  glm::vec2 origin;
+  CollisionBox mask;
 };
 
 StaticSprite readSprite(const std::filesystem::path& directory, std::string_view name) {
@@ -130,6 +138,12 @@ StaticSprite readSprite(const std::filesystem::path& directory, std::string_view
   if (result.source.width <= 0 || result.source.height <= 0) {
     throw std::runtime_error("Invalid GMX sprite dimensions: " + std::string(name));
   }
+  result.mask = {
+      number<float>(field(sprite, @"bbox_left")) - result.origin.x,
+      number<float>(field(sprite, @"bbox_top")) - result.origin.y,
+      number<float>(field(sprite, @"bbox_right"), static_cast<float>(result.source.width - 1)) + 1 - result.origin.x,
+      number<float>(field(sprite, @"bbox_bottom"), static_cast<float>(result.source.height - 1)) + 1 - result.origin.y
+  };
 
   auto* frames = [[sprite elementsForName:@"frames"] firstObject];
   for (NSXMLElement* frame in [frames elementsForName:@"frame"]) {
@@ -138,11 +152,11 @@ StaticSprite readSprite(const std::filesystem::path& directory, std::string_view
   return result;
 }
 
-Point position(NSXMLElement* element) {
+glm::vec2 position(NSXMLElement* element) {
   return {number<float>(attribute(element, @"x")), number<float>(attribute(element, @"y"))};
 }
 
-Point scale(NSXMLElement* element) {
+glm::vec2 scale(NSXMLElement* element) {
   return {number<float>(attribute(element, @"scaleX"), 1), number<float>(attribute(element, @"scaleY"), 1)};
 }
 
@@ -214,21 +228,81 @@ std::uint32_t shadowColor(std::string_view value) {
   return 0xff000000;
 }
 
-Point spriteOffset(std::string_view object) {
+glm::vec2 spriteOffset(std::string_view object) {
   // These door objects shift their placed position in their Create event.
   if (object == "objDoorH") return {0, 5};
   if (object == "objDoorV") return {5, 0};
-  return {};
+  return {0, 0};
 }
 
+bool defined(std::string_view name) {
+  return !name.empty() && name != "<undefined>";
 }
 
-GmxScene loadGmxScene(const std::filesystem::path& roomPath, SceneView view) {
+CollisionBox placedMask(CollisionBox mask, const SpriteDraw& draw) {
+  const auto angle = glm::radians(draw.rotation);
+  const auto c = std::cos(angle);
+  const auto s = std::sin(angle);
+  const glm::mat2 rotation(c, -s, s, c);
+  constexpr auto limit = std::numeric_limits<float>::infinity();
+  CollisionBox bounds{limit, limit, -limit, -limit};
+  for (const auto cornerX : {mask.left, mask.right}) {
+    for (const auto cornerY : {mask.top, mask.bottom}) {
+      const auto corner = draw.position + rotation * (glm::vec2(cornerX, cornerY) * draw.scale);
+      bounds.left = std::min(bounds.left, corner.x);
+      bounds.right = std::max(bounds.right, corner.x);
+      bounds.top = std::min(bounds.top, corner.y);
+      bounds.bottom = std::max(bounds.bottom, corner.y);
+    }
+  }
+  return bounds;
+}
+
+std::vector<SpriteDraw> animation(const StaticSprite& sprite, int depth) {
+  std::vector<SpriteDraw> frames;
+  for (const auto& [index, texture] : sprite.frames) {
+    frames.push_back({texture, sprite.source, {}, sprite.origin, {1, 1}, 0, 0xffffffff, depth});
+  }
+  return frames;
+}
+
+void addExit(WalkRoom& room, const std::filesystem::path& path, std::string_view object, glm::vec2 position) {
+  const auto file = path.filename();
+  std::string_view destination;
+  std::string_view label;
+  auto arrival = position;
+  float reach = 28;
+  if (object == "objTransitioner" && file == "rmTrainstationEntrance.room.gmx") {
+    destination = "rmTrainstationDownstairs.room.gmx";
+    label = "Go downstairs";
+    arrival.y += 22;
+  } else if (object == "objTransitioner" && file == "rmTrainstationDownstairs.room.gmx") {
+    destination = "rmTrainstationEntrance.room.gmx";
+    label = "Go upstairs";
+    arrival.y -= 22;
+  } else if (object == "objPlayerCarEnter" && file == "rmTrainstationEntrance.room.gmx") {
+    destination = "rmAlley.room.gmx";
+    label = "Go to the alley";
+    arrival = {320, 472};
+    reach = 52;
+  } else if (object == "objPlayerCarEnter" && file == "rmAlley.room.gmx") {
+    destination = "rmTrainstationEntrance.room.gmx";
+    label = "Return to the station";
+    arrival = {152, 16};
+    reach = 52;
+  } else {
+    return;
+  }
+  room.exits.push_back({position, arrival, reach, path.parent_path() / destination, std::string(label)});
+}
+
+GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRoom* walk) {
   @autoreleasepool {
     auto* room = readXML(roomPath, @"room");
     const auto root = roomPath.parent_path().parent_path();
     GmxScene result;
     result.camera = camera(room, view);
+    if (walk) walk->view = camera(room, SceneView::Camera);
     if (result.camera.width <= 0 || result.camera.height <= 0) {
       throw std::runtime_error("Invalid GMX camera dimensions: " + roomPath.string());
     }
@@ -273,10 +347,13 @@ GmxScene loadGmxScene(const std::filesystem::path& roomPath, SceneView view) {
 
     std::map<std::string, StaticObject, std::less<>> objects;
     std::map<std::string, StaticSprite, std::less<>> sprites;
-    const auto setSprite = [&](SpriteDraw& draw, std::string_view name, int index) {
+    const auto getSprite = [&](std::string_view name) -> const StaticSprite& {
       auto found = sprites.find(name);
       if (found == sprites.end()) found = sprites.emplace(name, readSprite(root / "sprites", name)).first;
-      const auto& sprite = found->second;
+      return found->second;
+    };
+    const auto setSprite = [&](SpriteDraw& draw, std::string_view name, int index) {
+      const auto& sprite = getSprite(name);
       const auto frame = sprite.frames.find(index);
       if (frame == sprite.frames.end()) {
         throw std::runtime_error("GMX sprite " + std::string(name) + " has no frame " + std::to_string(index));
@@ -296,18 +373,32 @@ GmxScene loadGmxScene(const std::filesystem::path& roomPath, SceneView view) {
       const auto& object = found->second;
       const auto code = text(attribute(item, @"code"));
       const auto values = creationAssignments(code);
-      if (!literal(assigned(values, "visible"), static_cast<int>(object.visible))) continue;
 
       SpriteDraw draw;
-      const auto offset = spriteOffset(name);
-      draw.position = position(item);
-      draw.position.x += offset.x;
-      draw.position.y += offset.y;
+      draw.position = position(item) + spriteOffset(name);
       draw.scale = scale(item);
       draw.scale = {scalar(values, "image_xscale", draw.scale.x), scalar(values, "image_yscale", draw.scale.y)};
       draw.rotation = scalar(values, "image_angle", number<float>(attribute(item, @"rotation")));
       draw.color = color(attribute(item, @"colour"));
       draw.depth = literal(assigned(values, "depth"), object.depth);
+
+      const auto override = assigned(values, "sprite_index");
+      const std::string_view spriteName = identifier(override) ? override : std::string_view(object.sprite);
+      if (walk) {
+        addExit(*walk, roomPath, name, draw.position);
+        const std::string_view mask = defined(object.mask) ? std::string_view(object.mask) : spriteName;
+        if (name == "objPlayerMouse") {
+          walk->spawn = draw.position;
+          walk->body = animation(getSprite(spriteName), draw.depth);
+          walk->playerMask = getSprite(mask).mask;
+          continue;
+        }
+        const auto solid = literal(assigned(values, "solid"), static_cast<int>(object.solid));
+        if (defined(mask) && (solid || std::string_view(name).starts_with("objWall"))) {
+          walk->obstacles.push_back(placedMask(getSprite(mask).mask, draw));
+        }
+      }
+      if (!literal(assigned(values, "visible"), static_cast<int>(object.visible))) continue;
 
       if (name == "objShadowH" || name == "objShadowV") {
         // Their Draw events subtract a gradient from the floor.
@@ -318,17 +409,52 @@ GmxScene loadGmxScene(const std::filesystem::path& roomPath, SceneView view) {
         continue;
       }
 
-      const auto override = assigned(values, "sprite_index");
-      const std::string_view spriteName = identifier(override) ? override : std::string_view(object.sprite);
-      if (spriteName.empty() || spriteName == "<undefined>") continue;
+      if (!defined(spriteName)) continue;
       if (name == "objEnemyIdlePee") draw.rotation = scalar(values, "direction", draw.rotation);
       setSprite(draw, spriteName, literal(assigned(values, "image_index"), 0));
       result.draws.push_back(std::move(draw));
     }
 
+    if (walk) {
+      if (walk->body.empty() && !walk->exits.empty()) {
+        const auto player = readObject(root, "objPlayerMouse");
+        walk->spawn = walk->exits.front().arrival;
+        walk->body = animation(getSprite(player.sprite), player.depth);
+        walk->playerMask = getSprite(player.mask).mask;
+      }
+      if (!walk->body.empty()) walk->legs = animation(getSprite("sprLegs"), walk->body.front().depth);
+    }
     std::ranges::stable_sort(result.draws, std::ranges::greater{}, &SpriteDraw::depth);
     return result;
   }
+}
+
+}
+
+GmxScene loadGmxScene(const std::filesystem::path& roomPath, SceneView view) {
+  return loadScene(roomPath, view, nullptr);
+}
+
+WalkRoom loadWalkRoom(const std::filesystem::path& path) {
+  WalkRoom room;
+  const auto file = path.filename();
+  if (file == "rmTrainstationEntrance.room.gmx") room.title = "The Metro — Station entrance";
+  else if (file == "rmTrainstationDownstairs.room.gmx") room.title = "The Metro — Downstairs";
+  else if (file == "rmAlley.room.gmx") room.title = "The Metro — Alley";
+  else room.title = file.stem().stem().string();
+  room.scenery = loadScene(path, SceneView::Room, &room);
+  if (room.body.empty() || room.legs.empty()) {
+    throw std::runtime_error("The room has no supported player spawn and walking frames: " + path.string());
+  }
+  if (room.view.width <= 0 || room.view.height <= 0) throw std::runtime_error("Invalid walk camera: " + path.string());
+  return room;
+}
+
+glm::vec2 WalkRoom::arrivalFrom(const std::filesystem::path& previous) const {
+  for (const auto& exit : exits) {
+    if (exit.destination.filename() == previous.filename()) return exit.arrival;
+  }
+  return spawn;
 }
 
 }

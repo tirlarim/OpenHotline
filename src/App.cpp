@@ -7,8 +7,9 @@
 namespace {
 
 void printUsage() {
-  fmt::println("Usage: OpenHotline [--room PATH] [--camera] [--capture PATH]");
-  fmt::println("The default room is The Metro entrance. --camera uses the saved GMX view.");
+  fmt::println("Usage: OpenHotline [--room PATH] [--static | --camera] [--capture PATH]");
+  fmt::println("Walk with WASD or arrow keys. Aim with the mouse, hold Shift to look further, and press E to travel.");
+  fmt::println("--static shows the full room. --camera shows the saved GMX view. --capture exports a static frame.");
 }
 
 }
@@ -22,10 +23,15 @@ i32 App::run(const std::span<const std::string_view> args) {
   std::filesystem::path room;
   std::filesystem::path capture;
   bool useCamera = false;
+  bool staticView = false;
   for (std::size_t index = 0; index < args.size(); ++index) {
     const auto option = args[index];
     if (option == "--camera" && !useCamera) {
       useCamera = true;
+      continue;
+    }
+    if (option == "--static" && !staticView) {
+      staticView = true;
       continue;
     }
 
@@ -41,7 +47,10 @@ i32 App::run(const std::span<const std::string_view> args) {
   }
 
   if (room.empty()) room = openhotline::defaultGmxRoom();
+  room = std::filesystem::absolute(room);
+  if (!staticView && !useCamera && capture.empty()) return openhotline::runWalkApp(room);
+
   const auto view = useCamera ? openhotline::SceneView::Camera : openhotline::SceneView::Room;
-  const auto scene = openhotline::loadGmxScene(std::filesystem::absolute(room), view);
+  const auto scene = openhotline::loadGmxScene(room, view);
   return openhotline::runMacApp(scene, capture);
 }
