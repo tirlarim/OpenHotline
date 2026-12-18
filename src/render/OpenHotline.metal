@@ -11,7 +11,7 @@ struct Vertex {
 struct SpriteVertex {
   float4 position [[position]];
   float2 uv;
-  float4 tint [[flat]];
+  float4 tint;
 };
 
 vertex SpriteVertex staticSpriteVertex(const device Vertex* vertices [[buffer(0)]], uint index [[vertex_id]]) {
@@ -23,6 +23,10 @@ fragment float4 staticSpriteFragment(SpriteVertex input [[stage_in]], texture2d<
   constexpr sampler nearestPixel(filter::nearest, address::clamp_to_edge);
   const float4 pixel = pixels.sample(nearestPixel, input.uv);
   return float4(pixel.rgb * input.tint.rgb * input.tint.a, pixel.a * input.tint.a);
+}
+
+fragment float4 staticShadowFragment(SpriteVertex input [[stage_in]]) {
+  return input.tint;
 }
 
 struct PresentVertex {

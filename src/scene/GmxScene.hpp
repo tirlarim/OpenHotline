@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <vector>
 
 namespace openhotline {
@@ -18,6 +19,11 @@ struct PixelRect {
   int height = 0;
 };
 
+struct ShadowGradient {
+  std::uint32_t endColor;
+  bool horizontal;
+};
+
 struct SpriteDraw {
   std::filesystem::path texture;
   PixelRect source;
@@ -27,6 +33,7 @@ struct SpriteDraw {
   float rotation = 0;
   std::uint32_t color = 0xffffffff;
   int depth = 0;
+  std::optional<ShadowGradient> shadow;
 };
 
 struct GmxScene {
@@ -35,6 +42,8 @@ struct GmxScene {
   std::vector<SpriteDraw> draws;
 };
 
-GmxScene loadGmxScene(const std::filesystem::path& room);
+enum class SceneView { Camera, Room };
+
+GmxScene loadGmxScene(const std::filesystem::path& room, SceneView view = SceneView::Camera);
 
 }

@@ -41,7 +41,12 @@ public:
 
   void open(PixelRect camera) {
     constexpr auto flags = SDL_WINDOW_METAL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    window_ = SDL_CreateWindow("OpenHotline", camera.width * 3, camera.height * 3, flags);
+    int scale = 3;
+    SDL_Rect usable{};
+    if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &usable)) {
+      scale = std::max(1, std::min({scale, usable.w / camera.width, (usable.h - 32) / camera.height}));
+    }
+    window_ = SDL_CreateWindow("OpenHotline", camera.width * scale, camera.height * scale, flags);
     if (!window_) throw sdlError("Could not create a window");
     view_ = SDL_Metal_CreateView(window_);
     if (!view_) throw sdlError("Could not create an SDL Metal view");
@@ -109,9 +114,11 @@ public:
     if (!compiler) throw std::runtime_error(error.localizedDescription.UTF8String);
 
     id<MTLRenderPipelineState> spritePipeline = makePipeline(compiler, library, @"staticSpriteVertex",
-                                                              @"staticSpriteFragment", true);
-    scene_ = renderStaticScene(scene, device_, queue_, spritePipeline);
-    presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", false);
+        @"staticSpriteFragment", BlendMode::PremultipliedAlpha);
+    id<MTLRenderPipelineState> shadowPipeline = makePipeline(compiler, library, @"staticSpriteVertex",
+        @"staticShadowFragment", BlendMode::Subtract);
+    scene_ = renderStaticScene(scene, device_, queue_, spritePipeline, shadowPipeline);
+    presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
     auto* arguments = [MTL4ArgumentTableDescriptor new];
     arguments.maxTextureBindCount = 1;
     presentArguments_ = [device_ newArgumentTableWithDescriptor:arguments error:&error];
@@ -206,6 +213,23 @@ bool windowEvent(const SDL_Event& event, bool& needsFrame) {
   return true;
 }
 
+}
+
+std::filesystem::path defaultGmxRoom() {
+  @autoreleasepool {
+    const std::filesystem::path relative =
+        "external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmTrainstationEntrance.room.gmx";
+    if (std::filesystem::is_regular_file(relative)) return relative;
+
+    const std::filesystem::path bundle(NSBundle.mainBundle.bundleURL.fileSystemRepresentation);
+    for (auto directory = bundle.parent_path(); !directory.empty(); directory = directory.parent_path()) {
+      auto room = directory / relative;
+      if (std::filesystem::is_regular_file(room)) return room;
+      if (directory == directory.root_path()) break;
+    }
+    throw std::runtime_error("The Metro GMX room is missing. Clone HotlineMiami.gmx into external/HotlineMiami.gmx "
+                             "or pass a room file with --room PATH.");
+  }
 }
 
 int runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {

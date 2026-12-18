@@ -79,8 +79,8 @@ id<MTLTexture> readTexture(id<MTLDevice> device, const std::filesystem::path& pa
 }
 
 void appendQuad(std::vector<Vertex>& vertices, const SpriteDraw& draw, PixelRect camera, id<MTLTexture> texture) {
-  const auto tw = static_cast<int>(texture.width);
-  const auto th = static_cast<int>(texture.height);
+  const auto tw = texture ? static_cast<int>(texture.width) : draw.source.width;
+  const auto th = texture ? static_cast<int>(texture.height) : draw.source.height;
   auto source = draw.source;
   if (!source.width && !source.height) source = {0, 0, tw, th};
   if (source.width <= 0 || source.height <= 0 || source.x < 0 || source.y < 0 ||
@@ -100,11 +100,12 @@ void appendQuad(std::vector<Vertex>& vertices, const SpriteDraw& draw, PixelRect
     const float y = (v * height - draw.origin.y) * draw.scale.y;
     const float viewX = draw.position.x + x * cosine + y * sine - static_cast<float>(camera.x);
     const float viewY = draw.position.y - x * sine + y * cosine - static_cast<float>(camera.y);
+    const bool end = draw.shadow && (draw.shadow->horizontal ? u : v) == 1;
     vertices.push_back({
         {viewX * 2 / static_cast<float>(camera.width) - 1, 1 - viewY * 2 / static_cast<float>(camera.height)},
         {(static_cast<float>(source.x) + u * width) / static_cast<float>(tw),
          (static_cast<float>(source.y) + v * height) / static_cast<float>(th)},
-        tint
+        end ? rgba(draw.shadow->endColor) : tint
     });
   }
 }
@@ -117,18 +118,25 @@ struct TextureBinding {
 }
 
 id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary> library,
-                                        NSString* vertex, NSString* fragment, bool blend) {
+                                        NSString* vertex, NSString* fragment, BlendMode blend) {
   auto* descriptor = [MTL4RenderPipelineDescriptor new];
   descriptor.vertexFunctionDescriptor = function(library, vertex);
   descriptor.fragmentFunctionDescriptor = function(library, fragment);
   auto* color = descriptor.colorAttachments[0];
   color.pixelFormat = scenePixelFormat;
-  if (blend) {
+  if (blend == BlendMode::PremultipliedAlpha) {
     color.blendingState = MTL4BlendStateEnabled;
     color.sourceRGBBlendFactor = MTLBlendFactorOne;
     color.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
     color.sourceAlphaBlendFactor = MTLBlendFactorOne;
     color.destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+  } else if (blend == BlendMode::Subtract) {
+    color.blendingState = MTL4BlendStateEnabled;
+    color.rgbBlendOperation = MTLBlendOperationReverseSubtract;
+    color.sourceRGBBlendFactor = MTLBlendFactorOne;
+    color.destinationRGBBlendFactor = MTLBlendFactorOne;
+    color.sourceAlphaBlendFactor = MTLBlendFactorZero;
+    color.destinationAlphaBlendFactor = MTLBlendFactorOne;
   }
 
   NSError* error = nil;
@@ -140,7 +148,8 @@ id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary
 }
 
 id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
-                                  id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline) {
+                                  id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> spritePipeline,
+                                  id<MTLRenderPipelineState> shadowPipeline) {
   const auto width = static_cast<NSUInteger>(scene.camera.width);
   const auto height = static_cast<NSUInteger>(scene.camera.height);
   auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat
@@ -156,7 +165,7 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
   vertices.reserve(scene.draws.size() * 6);
   for (const auto& draw : scene.draws) {
     auto [entry, added] = textures.try_emplace(draw.texture);
-    if (added) entry->second.texture = readTexture(device, draw.texture);
+    if (added && !draw.shadow) entry->second.texture = readTexture(device, draw.texture);
     appendQuad(vertices, draw, scene.camera, entry->second.texture);
   }
 
@@ -179,8 +188,10 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
       entry.arguments = [device newArgumentTableWithDescriptor:bindings error:&error];
       if (!entry.arguments) throw std::runtime_error("Could not bind GMX texture: " + path.string());
       [entry.arguments setAddress:buffer.gpuAddress atIndex:0];
-      [entry.arguments setTexture:entry.texture.gpuResourceID atIndex:0];
-      [resources addAllocation:entry.texture];
+      if (entry.texture) {
+        [entry.arguments setTexture:entry.texture.gpuResourceID atIndex:0];
+        [resources addAllocation:entry.texture];
+      }
     }
   }
   [resources commit];
@@ -202,11 +213,15 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
   id<MTL4RenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
   if (!encoder) throw std::runtime_error("Could not begin the GMX static render pass");
 
-  [encoder setRenderPipelineState:pipeline];
-  for (std::size_t index = 0; index < scene.draws.size(); ++index) {
-    const auto& binding = textures.at(scene.draws[index].texture);
+  for (std::size_t index = 0; index < scene.draws.size();) {
+    const auto& draw = scene.draws[index];
+    auto end = index + 1;
+    while (end < scene.draws.size() && scene.draws[end].texture == draw.texture) ++end;
+    const auto& binding = textures.at(draw.texture);
+    [encoder setRenderPipelineState:draw.shadow ? shadowPipeline : spritePipeline];
     [encoder setArgumentTable:binding.arguments atStages:MTLRenderStageVertex | MTLRenderStageFragment];
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:6];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:(end - index) * 6];
+    index = end;
   }
   [encoder endEncoding];
   [commands endCommandBuffer];

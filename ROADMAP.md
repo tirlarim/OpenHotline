@@ -9,7 +9,7 @@ OpenHotline is a native macOS C++ project. The migration replaces GameMaker runt
 | Audit of GameMaker Studio 1.4 and Windows DLL usage | Complete |
 | C++ repository and CMake scaffold | Complete |
 | Native app bundle, static GMX loader, and Metal renderer | Implemented |
-| M1 static room frame | Open |
+| M1 static room frame | Complete |
 | M2 scene data and C++ runtime | Planned after M1 |
 | Playable scenarios, audio, effects, and release packaging | Planned |
 
@@ -19,7 +19,7 @@ The audit covers the GameMaker Studio 1.4 project at commit `d7dc51008f3cfe7e9dc
 
 - [x] **Create the macOS bundle.** Configure SDL3, the Apple frameworks, and Metal shader compilation. The target is arm64 on macOS 26 or later.
 - [x] **Implement static GMX loading and rendering.** Read the camera, background, tiles, and sprite instances into a C++ scene. Draw it at the camera's logical resolution and present it through SDL3 and Metal 4.
-- [ ] **Validate a reference scene.** Record the room, resource revision, and camera used for validation. Capture a still frame at the logical resolution and check layer order, texture coordinates, and transparency against the reference.
+- [x] **Validate a reference scene.** Use `rmTrainstationEntrance.room.gmx` from revision `d7dc51008f3cfe7e9dcf4def6b7b9e809a0a9362`. The full room is 640 × 512 and the saved camera is 480 × 270 at (0, 0). The entrance and downstairs captures matched a CPU composite of the GMX tiles, sprite frames, and static shadows pixel for pixel. The camera capture matched the corresponding full-room crop on an Apple M3 Max with Metal API Validation enabled. [Capture commands](README.md#view-the-metro)
 
 **Complete when** the native app displays the selected static room and a capture is available for review. [Build instructions](README.md#build-the-macos-target)
 
