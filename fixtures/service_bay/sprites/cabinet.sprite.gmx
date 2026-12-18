@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sprite>
+  <xorig>14</xorig>
+  <yorig>27</yorig>
+  <width>33</width>
+  <height>43</height>
+  <frames>
+    <frame index="0">images\cabinet_0.png</frame>
+  </frames>
+</sprite>

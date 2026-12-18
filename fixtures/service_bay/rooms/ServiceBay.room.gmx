@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<room>
+  <width>384</width>
+  <height>256</height>
+  <colour>1447446</colour>
+  <showcolour>-1</showcolour>
+  <enableViews>-1</enableViews>
+  <backgrounds>
+    <background visible="-1" foreground="0" name="bgFloor" x="0" y="0" htiled="0" vtiled="0" stretch="0" hspeed="0" vspeed="0" />
+  </backgrounds>
+  <views>
+    <view visible="-1" objName="&lt;undefined&gt;" xview="16" yview="16" wview="352" hview="224" xport="0" yport="0" wport="1056" hport="672" />
+  </views>
+  <tiles>
+    <tile bgName="bgWallAtlas" x="32" y="32" w="16" h="16" xo="0" yo="0" name="tile0" id="0" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="216" w="16" h="16" xo="0" yo="0" name="tile1" id="1" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="48" y="32" w="16" h="16" xo="0" yo="0" name="tile2" id="2" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="48" y="216" w="16" h="16" xo="0" yo="0" name="tile3" id="3" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="64" y="32" w="16" h="16" xo="0" yo="0" name="tile4" id="4" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="64" y="216" w="16" h="16" xo="0" yo="0" name="tile5" id="5" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="80" y="32" w="16" h="16" xo="16" yo="0" name="tile6" id="6" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="80" y="216" w="16" h="16" xo="0" yo="0" name="tile7" id="7" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="96" y="32" w="16" h="16" xo="0" yo="0" name="tile8" id="8" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="96" y="216" w="16" h="16" xo="0" yo="0" name="tile9" id="9" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="112" y="32" w="16" h="16" xo="0" yo="0" name="tile10" id="10" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="112" y="216" w="16" h="16" xo="0" yo="0" name="tile11" id="11" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="128" y="32" w="16" h="16" xo="0" yo="0" name="tile12" id="12" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="128" y="216" w="16" h="16" xo="0" yo="0" name="tile13" id="13" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="144" y="32" w="16" h="16" xo="0" yo="0" name="tile14" id="14" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="144" y="216" w="16" h="16" xo="0" yo="0" name="tile15" id="15" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="160" y="32" w="16" h="16" xo="0" yo="0" name="tile16" id="16" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="160" y="216" w="16" h="16" xo="48" yo="0" name="tile17" id="17" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="176" y="32" w="16" h="16" xo="0" yo="0" name="tile18" id="18" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="192" y="32" w="16" h="16" xo="0" yo="0" name="tile19" id="19" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="208" y="32" w="16" h="16" xo="16" yo="0" name="tile20" id="20" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="208" y="216" w="16" h="16" xo="48" yo="0" name="tile21" id="21" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="224" y="32" w="16" h="16" xo="0" yo="0" name="tile22" id="22" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="224" y="216" w="16" h="16" xo="0" yo="0" name="tile23" id="23" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="240" y="32" w="16" h="16" xo="0" yo="0" name="tile24" id="24" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="240" y="216" w="16" h="16" xo="0" yo="0" name="tile25" id="25" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="256" y="32" w="16" h="16" xo="0" yo="0" name="tile26" id="26" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="256" y="216" w="16" h="16" xo="0" yo="0" name="tile27" id="27" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="272" y="32" w="16" h="16" xo="0" yo="0" name="tile28" id="28" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="272" y="216" w="16" h="16" xo="0" yo="0" name="tile29" id="29" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="288" y="32" w="16" h="16" xo="16" yo="0" name="tile30" id="30" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="288" y="216" w="16" h="16" xo="0" yo="0" name="tile31" id="31" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="304" y="32" w="16" h="16" xo="0" yo="0" name="tile32" id="32" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="304" y="216" w="16" h="16" xo="0" yo="0" name="tile33" id="33" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="320" y="32" w="16" h="16" xo="0" yo="0" name="tile34" id="34" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="320" y="216" w="16" h="16" xo="0" yo="0" name="tile35" id="35" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="32" w="16" h="16" xo="0" yo="0" name="tile36" id="36" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="216" w="16" h="16" xo="0" yo="0" name="tile37" id="37" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="48" w="16" h="16" xo="32" yo="0" name="tile38" id="38" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="48" w="16" h="16" xo="32" yo="0" name="tile39" id="39" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="64" w="16" h="16" xo="32" yo="0" name="tile40" id="40" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="64" w="16" h="16" xo="32" yo="0" name="tile41" id="41" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="80" w="16" h="16" xo="32" yo="0" name="tile42" id="42" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="80" w="16" h="16" xo="32" yo="0" name="tile43" id="43" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="96" w="16" h="16" xo="32" yo="0" name="tile44" id="44" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="96" w="16" h="16" xo="32" yo="0" name="tile45" id="45" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="112" w="16" h="16" xo="32" yo="0" name="tile46" id="46" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="112" w="16" h="16" xo="32" yo="0" name="tile47" id="47" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="128" w="16" h="16" xo="32" yo="0" name="tile48" id="48" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="144" w="16" h="16" xo="32" yo="0" name="tile49" id="49" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="144" w="16" h="16" xo="32" yo="0" name="tile50" id="50" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="160" w="16" h="16" xo="32" yo="0" name="tile51" id="51" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="160" w="16" h="16" xo="32" yo="0" name="tile52" id="52" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="176" w="16" h="16" xo="32" yo="0" name="tile53" id="53" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="176" w="16" h="16" xo="32" yo="0" name="tile54" id="54" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="192" w="16" h="16" xo="32" yo="0" name="tile55" id="55" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="192" w="16" h="16" xo="32" yo="0" name="tile56" id="56" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="32" y="208" w="16" h="16" xo="32" yo="0" name="tile57" id="57" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="336" y="208" w="16" h="16" xo="32" yo="0" name="tile58" id="58" depth="100" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="80" y="60" w="16" h="16" xo="16" yo="0" name="tile59" id="59" depth="10" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="96" y="60" w="16" h="16" xo="16" yo="0" name="tile60" id="60" depth="10" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="112" y="60" w="16" h="16" xo="16" yo="0" name="tile61" id="61" depth="10" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="272" y="60" w="16" h="16" xo="16" yo="0" name="tile62" id="62" depth="10" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="288" y="60" w="16" h="16" xo="16" yo="0" name="tile63" id="63" depth="10" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+    <tile bgName="bgWallAtlas" x="304" y="60" w="16" h="16" xo="16" yo="0" name="tile64" id="64" depth="10" locked="0" colour="4294967295" scaleX="1" scaleY="1" />
+  </tiles>
+  <instances>
+    <instance objName="cabinet" x="66" y="111" name="inst0" locked="0" code="" scaleX="1" scaleY="1" colour="4294967295" rotation="0" />
+    <instance objName="cabinet" x="84" y="111" name="inst1" locked="0" code="" scaleX="1" scaleY="1" colour="4294967295" rotation="0" />
+    <instance objName="cabinet" x="303" y="103" name="inst2" locked="0" code="" scaleX="1" scaleY="1" colour="4293132287" rotation="90" />
+    <instance objName="cabinet" x="303" y="123" name="inst3" locked="0" code="" scaleX="1" scaleY="1" colour="4294967295" rotation="90" />
+    <instance objName="case" x="77" y="163" name="inst4" locked="0" code="" scaleX="1" scaleY="1" colour="4294967295" rotation="0" />
+    <instance objName="case" x="92" y="168" name="inst5" locked="0" code="" scaleX="1" scaleY="1" colour="4294115327" rotation="9" />
+    <instance objName="case" x="65" y="176" name="inst6" locked="0" code="" scaleX="1" scaleY="1" colour="4294967295" rotation="-7" />
+    <instance objName="case" x="288" y="173" name="inst7" locked="0" code="" scaleX="1" scaleY="1" colour="4294967295" rotation="0" />
+    <instance objName="case" x="306" y="176" name="inst8" locked="0" code="" scaleX="1" scaleY="1" colour="4294967295" rotation="0" />
+    <instance objName="case" x="306" y="190" name="inst9" locked="0" code="" scaleX="1" scaleY="1" colour="4294967295" rotation="-7" />
+    <instance objName="rack" x="178" y="113" name="inst10" locked="0" code="" scaleX="1" scaleY="1" colour="4294967295" rotation="0" />
+    <instance objName="rack" x="218" y="146" name="inst11" locked="0" code="" scaleX="1" scaleY="1" colour="4294967295" rotation="0" />
+    <instance objName="case" x="151" y="136" name="inst12" locked="0" code="" scaleX="1" scaleY="1" colour="4294967295" rotation="0" />
+    <instance objName="field" x="235" y="144" name="inst13" locked="0" code="" scaleX="1" scaleY="1" colour="2868903935" rotation="0" />
+    <instance objName="field" x="185" y="215" name="inst14" locked="0" code="" scaleX="1" scaleY="1" colour="3506438143" rotation="0" />
+  </instances>
+</room>

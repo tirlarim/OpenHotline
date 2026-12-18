@@ -72,7 +72,10 @@ find_package(absl CONFIG REQUIRED)
 
 add_library(project_core STATIC)
 target_compile_features(project_core PUBLIC cxx_std_26)
-target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES} src/macos/MacApp.mm)
+target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES}
+  src/macos/MacApp.mm
+  src/scene/GmxScene.mm
+)
 target_include_directories(project_core PUBLIC "${SRC_DIR}")
 target_precompile_headers(project_core PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${PCH_HEADER}>")
 target_compile_options(project_core PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
@@ -115,4 +118,9 @@ include(CTest)
 if(BUILD_TESTING)
   add_test(NAME app-startup COMMAND ${PROJECT_NAME} --help)
   set_tests_properties(app-startup PROPERTIES TIMEOUT 30)
+  add_executable(gmx_scene_test tests/GmxSceneTest.cpp)
+  target_link_libraries(gmx_scene_test PRIVATE project_core)
+  add_test(NAME gmx-scene-load COMMAND gmx_scene_test
+    "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/service_bay/rooms/ServiceBay.room.gmx"
+  )
 endif()
