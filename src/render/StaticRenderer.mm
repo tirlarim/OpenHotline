@@ -271,6 +271,98 @@ void writeScenePNG(id<MTLTexture> texture, const std::filesystem::path& output) 
   if (!saved) throw std::runtime_error("Could not save the GMX frame: " + output.string());
 }
 
+struct ResultsRenderer::Resources {
+  id<MTLDevice> device;
+  id<MTL4CommandQueue> queue;
+  id<MTLRenderPipelineState> sprites;
+  id<MTLRenderPipelineState> shadows;
+  id<MTLResidencySet> residency;
+  id<MTLBuffer> vertices;
+  id<MTLTexture> white;
+  std::map<std::filesystem::path, TextureBinding> textures;
+  std::vector<Vertex> frame;
+};
+
+ResultsRenderer::ResultsRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> sprites,
+                                 id<MTLRenderPipelineState> shadows)
+    : resources_(std::make_unique<Resources>()) {
+  auto& state = *resources_;
+  state.device = device;
+  state.queue = queue;
+  state.sprites = sprites;
+  state.shadows = shadows;
+  state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
+  auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat width:1 height:1 mipmapped:NO];
+  descriptor.storageMode = MTLStorageModeShared;
+  descriptor.usage = MTLTextureUsageShaderRead;
+  state.white = [device newTextureWithDescriptor:descriptor];
+  if (!state.residency || !state.white) throw std::runtime_error("Could not allocate the results screen resources");
+  constexpr std::uint32_t white = 0xffffffff;
+  [state.white replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&white bytesPerRow:4];
+  [queue addResidencySet:state.residency];
+}
+
+ResultsRenderer::~ResultsRenderer() {
+  [resources_->queue removeResidencySet:resources_->residency];
+}
+
+void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene) {
+  auto& state = *resources_;
+  const auto bytes = (scene.draws.size() + 1) * 6 * sizeof(Vertex);
+  bool newResources = false;
+  if (bytes > state.vertices.length) {
+    auto buffer = [state.device newBufferWithLength:std::max(bytes, state.vertices.length * 2)
+                                                options:MTLResourceStorageModeShared];
+    if (!buffer) throw std::runtime_error("Could not allocate the results screen vertices");
+    if (state.vertices) [state.residency removeAllocation:state.vertices];
+    state.vertices = buffer;
+    [state.residency addAllocation:buffer];
+    for (const auto& [path, binding] : state.textures) [binding.arguments setAddress:buffer.gpuAddress atIndex:0];
+    newResources = true;
+  }
+  state.frame.clear();
+  const auto add = [&](const SpriteDraw& draw) {
+    auto [iterator, inserted] = state.textures.try_emplace(draw.texture);
+    auto& binding = iterator->second;
+    if (inserted) {
+      binding.texture = draw.texture.empty() ? state.white : readTexture(state.device, draw.texture);
+      auto* descriptor = [MTL4ArgumentTableDescriptor new];
+      descriptor.maxBufferBindCount = 1;
+      descriptor.maxTextureBindCount = 1;
+      binding.arguments = [state.device newArgumentTableWithDescriptor:descriptor error:nil];
+      if (!binding.arguments) throw std::runtime_error("Could not bind a results texture");
+      [binding.arguments setAddress:state.vertices.gpuAddress atIndex:0];
+      [binding.arguments setTexture:binding.texture.gpuResourceID atIndex:0];
+      [state.residency addAllocation:binding.texture];
+      newResources = true;
+    }
+    appendQuad(state.frame, draw, scene.camera, draw.shadow ? nil : binding.texture);
+  };
+  const SpriteDraw backdrop{{}, {0, 0, 1, 1}, {}, {},
+                            {static_cast<float>(scene.camera.width), static_cast<float>(scene.camera.height)},
+                            0, scene.clearColor};
+  add(backdrop);
+  for (const auto& draw : scene.draws) add(draw);
+  if (newResources) [state.residency commit];
+  std::memcpy(state.vertices.contents, state.frame.data(), bytes);
+
+  const auto encode = [&](const SpriteDraw& draw, std::size_t index, std::size_t count) {
+    [encoder setRenderPipelineState:draw.shadow ? state.shadows : state.sprites];
+    [encoder setArgumentTable:state.textures.at(draw.texture).arguments
+                      atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:count * 6];
+  };
+  encode(backdrop, 0, 1);
+  for (std::size_t index = 0; index < scene.draws.size();) {
+    const auto& draw = scene.draws[index];
+    auto end = index + 1;
+    while (end < scene.draws.size() && scene.draws[end].texture == draw.texture &&
+           scene.draws[end].shadow.has_value() == draw.shadow.has_value()) ++end;
+    encode(draw, index + 1, end - index);
+    index = end;
+  }
+}
+
 struct WalkRenderer::Resources {
   struct Quad {
     SpriteDraw draw;

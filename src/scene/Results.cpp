@@ -5,18 +5,51 @@
 
 #include <array>
 #include <cmath>
+#include <utility>
 
 namespace openhotline {
 
-std::string_view MissionResults::grade() const {
+int MissionResults::gradeRank() const {
   // objScoreDetails uses strict comparisons against the unrounded score bands.
-  constexpr std::array<std::string_view, 13> grades{
-      "F+", "D-", "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+"};
   const auto scaled = static_cast<std::int64_t>(total()) * 15;
-  for (std::size_t index = grades.size(); index > 0; --index) {
-    if (scaled > maxPoints * static_cast<int>(index + 2)) return grades[index - 1];
+  for (int rank = 15; rank >= 3; --rank) {
+    if (scaled > maxPoints * rank) return rank;
   }
-  return scaled < maxPoints ? "F-" : "F";
+  return scaled < maxPoints ? 1 : 2;
+}
+
+std::string_view MissionResults::grade() const {
+  constexpr std::array<std::string_view, 15> grades{
+      "F-", "F", "F+", "D-", "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+"};
+  return grades[static_cast<std::size_t>(gradeRank() - 1)];
+}
+
+std::array<int, 7> MissionResults::categories() const {
+  return {kills.points, boldness, combos, timeBonus(), flexibility, mobility, special};
+}
+
+std::string_view MissionResults::playStyle() const {
+  const auto count = [&](std::string_view text) {
+    return std::ranges::count_if(feats, [&](const std::string& feat) { return feat.contains(text); });
+  };
+  const auto exposure = count("Exposure");
+  if (exposure == 0) return "INVISIBLE MAN";
+  const auto executions = count("Execution");
+  if (executions > 10) return "SADIST";
+  if (executions > 4) return "EXECUTIONER";
+  const auto comboIn = [&](int first, int last) {
+    for (int size = first; size <= last; ++size) {
+      if (count(std::to_string(size) + "x combo") > 0) return true;
+    }
+    return false;
+  };
+  if (comboIn(12, 15)) return "COMBO MASTER";
+  if (comboIn(8, 11)) return "COMBO SPECIALIST";
+  if (comboIn(4, 7)) return "COMBO TRAINEE";
+  if (count("Door Slam") > 4) return "DOOR MAN";
+  if (count("x combo") > 5) return "COMBO BREAKER";
+  if (exposure > 6) return "EXHIBITIONIST";
+  return "GENERIC";
 }
 
 void MissionScore::recordComboKill(int base, int boldness, glm::vec2 position) {
@@ -36,17 +69,31 @@ void MissionScore::recordKnockout(int boldness, glm::vec2 position) {
 
 void MissionScore::record(CombatAward award, glm::vec2 position, int exposure) {
   switch (award) {
-    case CombatAward::MeleeKillArmedEnemy: recordComboKill(200, 200 * exposure, position); break;
+    case CombatAward::MeleeKillArmedEnemy:
+      recordComboKill(200, 200 * exposure, position);
+      if (exposure >= 2) {
+        constexpr std::array names{"Exposure", "Double Exposure", "Triple Exposure", "Severe Exposure"};
+        feats_.emplace_back(names[static_cast<std::size_t>(std::min(5, exposure) - 2)]);
+      }
+      break;
     case CombatAward::MeleeKillUnarmedEnemy:
       // The armed strike branch in objPlayerMouse replaces boldscore for an unarmed victim.
       boldness_ = 0;
       recordComboKill(100, 100 * exposure, position);
       break;
     case CombatAward::PunchExecution: recordComboKill(200, 400 * exposure, position); break;
-    case CombatAward::WeaponExecution: recordComboKill(600, 400 * exposure, position); break;
+    case CombatAward::WeaponExecution:
+      feats_.emplace_back("Execution");
+      recordComboKill(600, 400 * exposure, position);
+      break;
+    case CombatAward::HoboBatExecution: recordComboKill(600, 400 * exposure, position); break;
     case CombatAward::PunchKnockout: recordKnockout(200 + 400 * exposure, position); break;
     case CombatAward::ThrowKnockout: recordKnockout(300 * exposure, position); break;
-    case CombatAward::DoorSlam: recordKnockout(180 + 300 * exposure, position); break;
+    case CombatAward::DoorSlam:
+      recordKnockout(180 + 300 * exposure, position);
+      feats_.emplace_back("Door Slam");
+      break;
+    case CombatAward::UnarmedDoorSlam: feats_.emplace_back("Door Slam"); break;
     case CombatAward::KnifeThrowKillUnarmedEnemy:
       boldness_ += 300 * exposure;
       ++kills_.defeated;
@@ -68,7 +115,10 @@ void MissionScore::advanceCombo() {
   } else if (comboSteps_ > 0) {
     comboSteps_ = std::min(comboSteps_, 120) - 1;
   } else {
-    if (comboSize_ > 1) comboPoints_ += (300 + comboSize_ * 125) * comboSize_;
+    if (comboSize_ > 1) {
+      comboPoints_ += (300 + comboSize_ * 125) * comboSize_;
+      feats_.push_back(std::to_string(comboSize_) + "x combo");
+    }
     comboSize_ = 0;
   }
 }
@@ -84,7 +134,115 @@ MissionResults MissionScore::summary(int elapsedSteps) const {
     }
   }
   // The Metro GMX initializes specialscore to zero and has no event awarding it.
-  return {kills_, elapsedSteps, boldness_, comboPoints_, 500 * static_cast<int>(pickups_.count()), mobility, 0};
+  return {kills_, elapsedSteps, boldness_, comboPoints_, 500 * static_cast<int>(pickups_.count()), mobility, 0, feats_};
+}
+
+namespace {
+
+constexpr int weaponLimit = 16;
+constexpr int weaponInterval = 50'000;
+
+}
+
+ResultsScreen::ResultsScreen(MissionResults result, MetroProgress progress, bool preview, ResultsArt art)
+    : summary(std::move(result)), progress_(progress), preview_(preview), art_(std::move(art)),
+      targets_(summary.categories()), firstWeapon_(std::clamp(progress.weapons, 0, weaponLimit)) {
+  progress_.weapons = firstWeapon_;
+  progress_.totalScore += summary.total();
+  progress_.highScore = std::max(progress_.highScore, summary.total());
+  progress_.bestGrade = std::max(progress_.bestGrade, summary.gradeRank());
+  // objScoreDetails uses its own 5000-point check and requires at least a C-.
+  newMask_ = !progress_.rasmus && summary.total() >= 5'000 && summary.gradeRank() >= 7;
+  for (int index = firstWeapon_; index < std::min(weaponLimit, firstWeapon_ + 2); ++index) {
+    const auto threshold = (index + 1) * weaponInterval;
+    if (progress.totalScore < threshold && progress_.totalScore > threshold) newWeapons_ = index - firstWeapon_ + 1;
+  }
+}
+
+void ResultsScreen::countScore(bool fastForward) {
+  // objScoreStats counts the first six. Special is included in the total.
+  if (row_ < countRows) {
+    if (rowEntrance_ < rowEntranceLimit) {
+      rowEntrance_ += fastForward ? 10 : 4;
+      return;
+    }
+    auto& shown = shown_[row_];
+    const int remaining = targets_[row_] - shown;
+    if (fastForward || remaining <= 5) shown = targets_[row_];
+    else if (remaining > 200) shown += 100;
+    else if (remaining > 100) shown += 10;
+    else shown += 5;
+    if (shown != targets_[row_]) return;
+    ++row_;
+    rowEntrance_ = row_ < countRows ? (fastForward ? 10 : 4) : 0;
+  }
+  if (row_ == countRows) {
+    shown_.back() = targets_.back();
+    totalTicks_ = std::min(totalRevealSteps, totalTicks_ + 1);
+  }
+}
+
+std::size_t ResultsScreen::shownFeats() const {
+  return std::min(summary.feats.size(), static_cast<std::size_t>(pageTicks_ / featRevealSteps));
+}
+
+bool ResultsScreen::canContinue() const {
+  switch (page_) {
+    case ResultsPage::Score: return totalTicks_ == totalRevealSteps;
+    case ResultsPage::Details: return pageTicks_ >= static_cast<int>(summary.feats.size()) * featRevealSteps + gradeSlideSteps;
+    case ResultsPage::Mask: return !rewardRevealed_ || rewardTicks_ >= maskRevealSteps;
+    case ResultsPage::Weapon: return !rewardRevealed_ || rewardTicks_ >= weaponRevealSteps;
+    case ResultsPage::Complete: return false;
+  }
+  return false;
+}
+
+bool ResultsScreen::step(bool held, bool pressed) {
+  const bool ready = canContinue();
+  ++pageTicks_;
+  switch (page_) {
+    case ResultsPage::Score: countScore(held || pressed); break;
+    case ResultsPage::Details: break;
+    case ResultsPage::Mask:
+    case ResultsPage::Weapon:
+      if (rewardRevealed_) ++rewardTicks_;
+      if (pressed && !rewardRevealed_) {
+        rewardRevealed_ = true;
+        if (page_ == ResultsPage::Mask) progress_.rasmus = true;
+        else ++progress_.weapons;
+        return false;
+      }
+      if (pressed && ready && page_ == ResultsPage::Weapon && weaponOffset_ + 1 < newWeapons_) {
+        ++weaponOffset_;
+        ++progress_.weapons;
+        rewardTicks_ = 0;
+        return false;
+      }
+      break;
+    case ResultsPage::Complete: return false;
+  }
+  return pressed && ready;
+}
+
+void ResultsScreen::nextPage() {
+  switch (page_) {
+    case ResultsPage::Score: page_ = ResultsPage::Details; break;
+    case ResultsPage::Details:
+      page_ = newMask_ ? ResultsPage::Mask : newWeapons_ > 0 ? ResultsPage::Weapon : ResultsPage::Complete;
+      progress_.metroCleared = true;
+      break;
+    case ResultsPage::Mask: page_ = newWeapons_ > 0 ? ResultsPage::Weapon : ResultsPage::Complete; break;
+    case ResultsPage::Weapon: page_ = ResultsPage::Complete; break;
+    case ResultsPage::Complete: return;
+  }
+  pageTicks_ = 0;
+  rewardRevealed_ = false;
+  rewardTicks_ = 0;
+}
+
+std::optional<std::int64_t> ResultsScreen::pointsToNextWeapon() const {
+  if (progress_.weapons >= weaponLimit) return std::nullopt;
+  return std::max<std::int64_t>(0, (progress_.weapons + 1) * weaponInterval - progress_.totalScore);
 }
 
 }

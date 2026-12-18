@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -177,6 +178,7 @@ public:
 
   void showWalkRoom(const WalkRoom& room) {
     waitForFrame();
+    resultsRenderer_.reset();
     if (residency_) {
       [queue_ removeResidencySet:residency_];
       residency_ = nil;
@@ -185,6 +187,13 @@ public:
     }
     walker_ = std::make_unique<WalkRenderer>(room, device_, queue_, spritePipeline_, shadowPipeline_);
     view_ = room.view;
+  }
+
+  void showResults(const ResultsScreen& results) {
+    waitForFrame();
+    walker_.reset();
+    resultsRenderer_ = std::make_unique<ResultsRenderer>(device_, queue_, spritePipeline_, shadowPipeline_);
+    view_ = results.view();
   }
 
   WalkInspector& enableInspector(SDL_Window* window) {
@@ -198,7 +207,7 @@ public:
   }
 
   bool draw(CGSize size, const WalkSession* walk = nullptr, const WalkRoom* room = nullptr,
-            float fade = 0, bool leaving = false) {
+            float fade = 0, bool leaving = false, const ResultsScreen* results = nullptr) {
     if (size.width <= 0 || size.height <= 0) return false;
     if (!CGSizeEqualToSize(layer_.drawableSize, size)) layer_.drawableSize = size;
     id<CAMetalDrawable> drawable = [layer_ nextDrawable];
@@ -225,7 +234,9 @@ public:
     const auto viewport = fittedViewport(CGSizeMake(static_cast<double>(drawable.texture.width),
                                                    static_cast<double>(drawable.texture.height)), view_);
     [encoder setViewport:viewport];
-    if (walk) {
+    if (results) {
+      resultsRenderer_->encode(encoder, results->scene());
+    } else if (walk) {
       walker_->encode(encoder, *walk, leaving);
     } else {
       [encoder setRenderPipelineState:presentPipeline_];
@@ -273,6 +284,7 @@ private:
   id<MTL4ArgumentTable> presentArguments_;
   id<MTLResidencySet> residency_;
   std::unique_ptr<WalkRenderer> walker_;
+  std::unique_ptr<ResultsRenderer> resultsRenderer_;
   std::unique_ptr<WalkInspector> inspector_;
   PixelRect view_{};
   std::uint64_t submitted_ = 0;
@@ -293,6 +305,31 @@ bool windowEvent(const SDL_Event& event, bool& needsFrame) {
       break;
   }
   return true;
+}
+
+NSString* const metroProgressKey = @"MetroProgress.v1";
+
+MetroProgress loadMetroProgress() {
+  const auto* saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:metroProgressKey];
+  return {
+    std::clamp<std::int64_t>([saved[@"totalScore"] longLongValue], 0, std::numeric_limits<std::int64_t>::max() / 2),
+    std::max(0, [saved[@"highScore"] intValue]),
+    std::clamp([saved[@"bestGrade"] intValue], 0, 15),
+    std::clamp([saved[@"weapons"] intValue], 0, 16),
+    [saved[@"metroCleared"] boolValue] != NO,
+    [saved[@"rasmus"] boolValue] != NO
+  };
+}
+
+void saveMetroProgress(const MetroProgress& progress) {
+  [NSUserDefaults.standardUserDefaults setObject:@{
+    @"totalScore": @(progress.totalScore),
+    @"highScore": @(progress.highScore),
+    @"bestGrade": @(progress.bestGrade),
+    @"weapons": @(progress.weapons),
+    @"metroCleared": @(progress.metroCleared),
+    @"rasmus": @(progress.rasmus)
+  } forKey:metroProgressKey];
 }
 
 }
@@ -346,7 +383,8 @@ int runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
 
 int runWalkApp(std::filesystem::path roomPath) {
   @autoreleasepool {
-    WalkRun run(std::move(roomPath));
+    auto storedProgress = loadMetroProgress();
+    WalkRun run(std::move(roomPath), storedProgress);
     const auto& room = run.room();
     const auto& player = run.player();
     Window window;
@@ -376,6 +414,7 @@ int runWalkApp(std::filesystem::path roomPath) {
             }
             if (event.key.scancode == SDL_SCANCODE_R && (run.results() || !inspector.captureKeyboard())) retry = true;
             if (event.key.scancode == SDL_SCANCODE_SPACE && !inspector.captureKeyboard()) pending.executePressed = true;
+            if (run.results() && event.key.scancode == SDL_SCANCODE_RETURN) pending.executePressed = true;
           }
           if (!inspector.captureMouse()) {
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) pending.attackPressed = true;
@@ -389,11 +428,11 @@ int runWalkApp(std::filesystem::path roomPath) {
         const auto request = inspector.takeRequest();
         if (request.reset || request.trial || request.aiTrial || request.combatTrial ||
             request.stairTrial || request.briefcaseTrial || request.trainTrial || request.carTrial ||
-            request.alleyTrial || request.alleyDepartureTrial || request.scoreTrial || retry) {
+            request.alleyTrial || request.alleyDepartureTrial || request.scoreTrial || request.unlockTrial || retry) {
           const bool wasShowingResults = run.results().has_value();
-          if (request.scoreTrial) {
-            run.startScoreTrial();
-            renderer.showStatic(run.results()->scene);
+          if (request.scoreTrial || request.unlockTrial) {
+            run.startScoreTrial(request.unlockTrial);
+            renderer.showResults(*run.results());
           } else if (request.briefcaseTrial) {
             if (run.startBriefcaseTrial()) renderer.showWalkRoom(room);
           } else if (request.carTrial) run.startCarTrial();
@@ -434,7 +473,7 @@ int runWalkApp(std::filesystem::path roomPath) {
           input.secondaryReleased = std::exchange(pending.secondaryReleased, false);
           input.executePressed = std::exchange(pending.executePressed, false);
           if (run.step(input)) {
-            if (run.results()) renderer.showStatic(run.results()->scene);
+            if (run.results()) renderer.showResults(*run.results());
             else renderer.showWalkRoom(room);
             pending = {};
             elapsed = 0;
@@ -451,6 +490,10 @@ int runWalkApp(std::filesystem::path roomPath) {
           if (request.step) stepPlayer();
           pending = {};
         }
+        if (run.progress() != storedProgress) {
+          storedProgress = run.progress();
+          saveMetroProgress(storedProgress);
+        }
 
         auto title = "OpenHotline — " + room.title;
         if (run.results()) title = "OpenHotline — The Metro — Results";
@@ -464,7 +507,8 @@ int runWalkApp(std::filesystem::path roomPath) {
           window.setTitle(windowTitle);
         }
         if (needsFrame) {
-          renderer.draw(pixels, run.results() ? nullptr : &player, &room, run.fade(), run.leaving());
+          const auto* results = run.results() ? &*run.results() : nullptr;
+          renderer.draw(pixels, results ? nullptr : &player, &room, run.fade(), run.leaving(), results);
           needsFrame = false;
         }
         SDL_Delay(1);

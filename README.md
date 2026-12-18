@@ -104,6 +104,12 @@ Select **Score preview** in the Metro inspector to open the results directly. Th
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
 | 800 | 2,180 | 1,100 | 8,400 | 1,000 | 328 | 0 | 13,808 | 13,000 | C- |
 
+Watch the categories count up in order. Hold **LMB** to speed up the count. When **LMB Continue** appears, release and click again to open the detailed results. Verify the 20-second time, feat list, play style and grade.
+
+Select **Unlock preview** to repeat the same result with 45,000 career points and a previous high score of 16,200. Continue from the details once the **C-** grade appears. Click to reveal **Rasmus**, wait for **LMB Continue**, then click again to see the weapon screen. Reveal **Samurai Sword** and continue to the completion screen. It should show 58,808 career points and a high score of 16,200. Press **R** to return to the inspector checkpoint.
+
+The game saves The Metro's completion, high score, best grade, and unlocked rewards in the local OpenHotline profile after the results sequence is complete. Inspector trials use temporary progress.
+
 Use `--static` to inspect the full room. Use `--capture` to export the 640 × 512 room or the saved 480 × 270 GMX camera to PNG. Capture renders offscreen and keeps focus on the current app.
 
 ```sh
@@ -123,6 +129,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
 | [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, and retry |
 | [`src/scene/Results.cpp`](src/scene/Results.cpp) | Combat awards, combo timing, bonus totals, and grade thresholds |
+| [`src/scene/ResultsPresentation.cpp`](src/scene/ResultsPresentation.cpp) | Animated score, detailed results, and mask and weapon reveal screens |
 | [`src/scene/Car.cpp`](src/scene/Car.cpp) | Contact-triggered boarding, car animation, and departure motion |
 | [`src/scene/Subway.cpp`](src/scene/Subway.cpp) | Train arrival timing, door frames, enemy spawns, and completion gate |
 | [`src/scene/Briefcase.cpp`](src/scene/Briefcase.cpp) | Briefcase motion, contact pickup, and floor sprites |

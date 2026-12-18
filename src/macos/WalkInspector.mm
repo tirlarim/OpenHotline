@@ -172,7 +172,10 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
 
       if (room.stairs || room.dumpster) {
         if (ImGui::Button("Score preview")) request_.scoreTrial = true;
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Show a fixed run with 13,808 points, a 13,000 par, and grade C-.");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Count up to 13,808 points and inspect grade C-.");
+        ImGui::SameLine();
+        if (ImGui::Button("Unlock preview")) request_.unlockTrial = true;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Replay results with 45,000 prior points. Reveal Rasmus and Samurai Sword.");
       }
       const bool entrance = room.title == "The Metro — Station entrance";
       if (room.stairs) {

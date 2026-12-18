@@ -1328,7 +1328,7 @@ TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
   EXPECT_EQ(summary.total(), summary.kills.points + (18'000 - summary.elapsedSteps) / 2);
   const auto steps = summary.elapsedSteps;
   EXPECT_GT(steps, 18);
-  const auto& scene = run.results()->scene;
+  const auto scene = run.results()->scene();
   EXPECT_EQ(scene.camera.width, 480);
   EXPECT_EQ(scene.camera.height, 270);
   EXPECT_TRUE(std::ranges::any_of(scene.draws, [](const SpriteDraw& draw) {
@@ -1480,6 +1480,151 @@ TEST_F(MetroTest, ScorePreviewShowsKnownGmxBonusesWithoutChangingTheRun) {
   run.retry();
   EXPECT_FALSE(run.results());
   EXPECT_EQ(run.player().score().summary(0).kills.defeated, 0);
+}
+
+TEST(ResultsTest, CountsRowsBeforeTheTotalAndAllowsHeldFastForward) {
+  MissionResults summary{.kills = {1, 450}, .elapsedSteps = 18'000, .boldness = 351, .special = 23};
+  EXPECT_FALSE(ResultsScreen(summary).step(false, true)) << "An early click must not open details";
+  ResultsScreen results(summary);
+  EXPECT_EQ(results.shownScores()[0], 0);
+  for (int tick = 0; tick < 45; ++tick) results.step(false, false);
+  EXPECT_EQ(results.shownScores()[0], 0);
+  results.step(false, false);
+  EXPECT_EQ(results.shownScores()[0], 100);
+  for (int tick = 0; tick < 3; ++tick) results.step(false, false);
+  EXPECT_EQ(results.shownScores()[0], 310);
+  EXPECT_EQ(results.shownScores()[1], 0);
+
+  for (int tick = 0; tick < 160 && !results.canContinue(); ++tick) EXPECT_FALSE(results.step(true, false));
+  ASSERT_TRUE(results.canContinue());
+  EXPECT_EQ(results.shownScores(), summary.categories());
+  EXPECT_EQ(results.page(), ResultsPage::Score);
+  EXPECT_TRUE(results.step(false, true));
+  results.nextPage();
+  EXPECT_EQ(results.page(), ResultsPage::Details);
+  EXPECT_FALSE(results.step(false, true)) << "The grade must arrive before continuing";
+}
+
+TEST(ResultsTest, UnlocksUseGradeAndStrictCareerThresholds) {
+  const auto result = [](int score) { return MissionResults{.kills = {1, score}, .elapsedSteps = 18'000}; };
+  EXPECT_FALSE(ResultsScreen(result(13'066)).newMask());
+  EXPECT_TRUE(ResultsScreen(result(13'067)).newMask());
+  EXPECT_FALSE(ResultsScreen(result(40'000), {.rasmus = true}).newMask());
+  EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 36'192}).newWeapons(), 0);
+  EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 36'193}).newWeapons(), 1);
+  EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 50'000}).newWeapons(), 0);
+  EXPECT_EQ(ResultsScreen(result(50'001), {.totalScore = 50'000}).newWeapons(), 2);
+  EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 95'000, .weapons = 1}).weaponIndex(), 1);
+  EXPECT_EQ(ResultsScreen(result(130'000), {.totalScore = 45'000}).newWeapons(), 2);
+  EXPECT_FALSE(ResultsScreen(result(13'808), {.totalScore = 805'000, .weapons = 16}).pointsToNextWeapon());
+}
+
+TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) {
+  const MetroProgress saved{.totalScore = 2'000, .highScore = 2'000, .bestGrade = 2};
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", saved);
+  run.startScoreTrial(true);
+  ASSERT_TRUE(run.results());
+  const auto& results = *run.results();
+  EXPECT_TRUE(results.preview());
+  EXPECT_EQ(results.newWeapons(), 1);
+  EXPECT_TRUE(results.newMask());
+  EXPECT_EQ(results.progress().highScore, 16'200);
+  EXPECT_EQ(results.summary.playStyle(), "GENERIC");
+  EXPECT_EQ(results.summary.feats.size(), 4u);
+
+  const auto settle = [&] {
+    for (int tick = 0; tick < 300 && (!results.canContinue() || run.fade() > 0); ++tick) {
+      run.step({.attackHeld = true});
+    }
+  };
+  const auto advance = [&](ResultsPage destination) {
+    run.step({.attackPressed = true});
+    for (int tick = 0; tick < 36; ++tick) run.step({});
+    EXPECT_EQ(results.page(), destination);
+  };
+  settle();
+  advance(ResultsPage::Details);
+  EXPECT_EQ(results.shownFeats(), 0u);
+  settle();
+  EXPECT_EQ(results.shownFeats(), 4u);
+  advance(ResultsPage::Mask);
+  settle();
+  run.step({.attackPressed = true});
+  EXPECT_TRUE(results.rewardRevealed());
+  EXPECT_TRUE(results.progress().rasmus);
+  EXPECT_FALSE(results.canContinue());
+  settle();
+  advance(ResultsPage::Weapon);
+  settle();
+  run.step({.attackPressed = true});
+  EXPECT_TRUE(results.rewardRevealed());
+  EXPECT_EQ(results.weaponIndex(), 0);
+  EXPECT_EQ(results.progress().weapons, 1);
+  EXPECT_FALSE(results.canContinue());
+  settle();
+  advance(ResultsPage::Complete);
+  EXPECT_TRUE(results.progress().metroCleared);
+  EXPECT_EQ(results.progress().totalScore, 58'808);
+  EXPECT_EQ(run.progress(), saved);
+  run.retry();
+  EXPECT_FALSE(run.results());
+  EXPECT_EQ(run.progress(), saved);
+}
+
+TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
+  const MetroProgress before{.totalScore = 49'950};
+  WalkRun run(rooms / "rmAlley.room.gmx", before);
+  walkTo(run, {0, 1}, 205);
+  walkTo(run, {-1, 0}, 52);
+  walkTo(run, {0, 1}, 391);
+  walkTo(run, {1, 0}, 420);
+  walkTo(run, {0, -1}, 288);
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().depositingBriefcase());
+  for (int tick = 0; tick < 15; ++tick) run.step({});
+  walkTo(run, {0, 1}, 388);
+  run.setInvulnerable(true);
+  walkTo(run, {-1, 0}, 54);
+
+  for (int tick = 0; tick < 140 && !run.player().state().enemies.front().knockedOut; ++tick) {
+    const auto& camera = run.player().camera();
+    const auto offset = run.player().state().enemies.front().position - camera.center;
+    const auto angle = camera.angle * 0.01745329252F;
+    const glm::vec2 cursor{offset.x * std::cos(angle) - offset.y * std::sin(angle),
+                           offset.x * std::sin(angle) + offset.y * std::cos(angle)};
+    run.step({.look = cursor, .attackHeld = true});
+  }
+  ASSERT_TRUE(run.player().state().enemies.front().knockedOut);
+  for (int tick = 0; tick < 30 && !run.player().executing(); ++tick) {
+    const auto offset = run.player().state().enemies.front().position - run.player().position();
+    run.step({.movement = offset, .executePressed = true});
+  }
+  ASSERT_TRUE(run.player().executing());
+  for (int tick = 0; tick < 65 && run.player().executing(); ++tick) run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().alleyCleared());
+
+  walkTo(run, {0, -1}, 214);
+  walkTo(run, {1, 0}, 145);
+  for (int tick = 0; tick < 165 && !run.results(); ++tick) run.step({.movement = {0, -1}});
+  ASSERT_TRUE(run.results());
+  EXPECT_FALSE(run.results()->preview());
+  EXPECT_EQ(run.results()->newWeapons(), 1);
+  EXPECT_FALSE(run.results()->newMask());
+  const auto score = run.results()->summary.total();
+  EXPECT_EQ(run.progress(), before);
+  for (int tick = 0; tick < 450 && run.results()->page() != ResultsPage::Complete; ++tick) {
+    const auto advance = run.results()->canContinue() && run.fade() == 0;
+    run.step({.attackHeld = true, .executePressed = advance});
+  }
+  ASSERT_EQ(run.results()->page(), ResultsPage::Complete);
+  const auto complete = run.progress();
+  EXPECT_EQ(complete.totalScore, 49'950 + score);
+  EXPECT_EQ(complete.highScore, score);
+  EXPECT_EQ(complete.weapons, 1);
+  EXPECT_TRUE(complete.metroCleared);
+  for (int tick = 0; tick < 60; ++tick) run.step({.attackPressed = true});
+  run.retry();
+  EXPECT_EQ(run.progress(), complete);
 }
 
 TEST_F(MetroTest, CameraFollowsAndShiftExtendsLookAhead) {

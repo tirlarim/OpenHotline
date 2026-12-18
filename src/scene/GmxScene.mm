@@ -638,86 +638,36 @@ GmxScene loadGmxScene(const std::filesystem::path& roomPath, SceneView view) {
   return loadScene(roomPath, view, nullptr);
 }
 
-GmxScene loadResultsScene(const std::filesystem::path& path, const MissionResults& summary) {
+ResultsArt loadResultsArt(const std::filesystem::path& directory) {
   @autoreleasepool {
-    auto scene = loadGmxScene(path);
-    const auto root = path.parent_path().parent_path();
-    const auto width = static_cast<float>(scene.camera.width);
-    const auto height = static_cast<float>(scene.camera.height);
-    scene.clearColor = 0xff2b55ed;
-    const auto shade = [&](int top, int bottom, std::uint32_t start, std::uint32_t end) {
-      scene.draws.push_back({{}, {0, 0, scene.camera.width, bottom - top},
-                             {0, static_cast<float>(top)}, {}, {1, 1}, 0, start, 0, ShadowGradient{end, false}});
-    };
-    // objScoreStats uses a shaded band between two black borders, with palms in silhouette.
-    shade(40, scene.camera.height - 40, 0xff2b4ed5, 0xff000000);
-    const auto palms = animation(readSprite(root / "sprites", "sprPalmTrees"), 0);
-    for (std::size_t index = 0; index < 5; ++index) {
-      auto palm = palms[index % palms.size()];
-      palm.position = {width / 4 * static_cast<float>(index), height + 65};
-      palm.color = 0xff000000;
-      scene.draws.push_back(std::move(palm));
+    ResultsArt art;
+    for (const auto name : {"rmScore", "rmScoreDetails", "rmUnlock", "rmWeaponUnlock"}) {
+      const auto file = resourcePath(directory, name, ".room.gmx");
+      const auto view = camera(readXML(file, @"room"), SceneView::Camera);
+      if (view.width != 480 || view.height != 270) throw std::runtime_error("Unexpected GMX results viewport");
+      art.view = view;
     }
-    shade(0, 40, 0xffffffff, 0xffffffff);
-    shade(scene.camera.height - 40, scene.camera.height, 0xffffffff, 0xffffffff);
-
-    struct Glyph {
-      PixelRect source;
-      float advance;
-      float offset;
-    };
-    const auto font = [&](std::string_view name) {
-      const auto directory = root / "fonts";
-      auto* definition = readXML(resourcePath(directory, name, ".font.gmx"), @"font");
-      const auto image = directory / localPath(text(field(definition, @"image")));
+    const auto root = directory.parent_path();
+    for (const auto name : {"fntPointShow", "fntChapter", "fntDetails", "fntFeats", "fntGrade", "fntGrading", "fntUnlock"}) {
+      const auto fonts = root / "fonts";
+      auto* definition = readXML(resourcePath(fonts, name, ".font.gmx"), @"font");
+      ResultsArt::Font font;
+      font.texture = fonts / localPath(text(field(definition, @"image")));
       auto* glyphs = [[definition elementsForName:@"glyphs"] firstObject];
-      std::map<int, Glyph> atlas;
       for (NSXMLElement* glyph in [glyphs elementsForName:@"glyph"]) {
-        atlas.emplace(number<int>(attribute(glyph, @"character")), Glyph{
+        font.glyphs.emplace(number<int>(attribute(glyph, @"character")), ResultsArt::Glyph{
             {number<int>(attribute(glyph, @"x")), number<int>(attribute(glyph, @"y")),
              number<int>(attribute(glyph, @"w")), number<int>(attribute(glyph, @"h"))},
             number<float>(attribute(glyph, @"shift")), number<float>(attribute(glyph, @"offset"))});
       }
-      return [&, image, atlas = std::move(atlas)](std::string_view label, glm::vec2 anchor, float scale,
-                                                float alignment, std::uint32_t tint) {
-        float advance = 0;
-        for (const char letter : label) advance += atlas.at(letter).advance;
-        auto cursor = anchor - glm::vec2(advance * scale * alignment, 0);
-        for (const char letter : label) {
-          const auto& glyph = atlas.at(letter);
-          if (letter != ' ') {
-            const auto position = cursor + glm::vec2(glyph.offset * scale, 0);
-            scene.draws.push_back({image, glyph.source, position + glm::vec2(1, 1), {},
-                                   {scale, scale}, 0, 0xff000000});
-            scene.draws.push_back({image, glyph.source, position, {}, {scale, scale}, 0, tint});
-          }
-          cursor.x += glyph.advance * scale;
-        }
-      };
-    };
-    const auto points = font("fntPointShow");
-    const auto chapter = font("fntChapter");
-    chapter("THE METRO", {width / 2, 8}, 0.54F, 0.5F, 0xffffffff);
-    const auto row = [&](std::string_view label, int value, float y) {
-      points(label, {60, y}, 0.75F, 0, 0xffdb97ff);
-      points(std::to_string(value), {width - 70, y}, 0.75F, 1, 0xfff5ffff);
-    };
-    row("KILLINGS", summary.kills.points, 51);
-    row("BOLDNESS", summary.boldness, 67);
-    row("COMBOS", summary.combos, 83);
-    row("TIME BONUS", summary.timeBonus(), 99);
-    row("FLEXIBILITY", summary.flexibility, 115);
-    row("MOBILITY", summary.mobility, 131);
-    row("SPECIAL", summary.special, 147);
-    const auto totalColor = summary.total() >= MissionResults::parScore ? 0xff8dffb0 : 0xffaaaaff;
-    points("TOTAL / PAR", {168, 171}, 0.72F, 0.5F, 0xffedfbff);
-    chapter(std::to_string(summary.total()) + "/" + std::to_string(MissionResults::parScore),
-            {168, 190}, 0.60F, 0.5F, totalColor);
-    points("GRADE", {352, 171}, 0.72F, 0.5F, 0xffedfbff);
-    chapter(summary.grade(), {352, 187}, 0.76F, 0.5F, 0xff8cffff);
-    points(std::to_string(summary.kills.defeated) + " DEFEATED", {60, height - 26}, 0.6F, 0, 0xffd5d5d5);
-    points("R  RETRY", {width - 70, height - 26}, 0.6F, 1, 0xffd5d5d5);
-    return scene;
+      art.fonts.emplace(name, std::move(font));
+    }
+    const auto sprites = root / "sprites";
+    art.palms = animation(readSprite(sprites, "sprPalmTrees"), 0);
+    art.houses = animation(readSprite(sprites, "sprHouseSilhouettes"), 0);
+    art.rasmus = animation(readSprite(sprites, "sprMasksBig"), 0).at(1);
+    art.weapons = animation(readSprite(sprites, "sprBigWeapons"), 0);
+    return art;
   }
 }
 

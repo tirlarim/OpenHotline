@@ -697,7 +697,9 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Player
 
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score) {
   const bool punch = inventory.unarmed();
-  score.record(punch ? CombatAward::PunchExecution : CombatAward::WeaponExecution, enemy.position, exposureFactor(state));
+  const auto award = punch ? CombatAward::PunchExecution :
+                     enemy.kind == EnemyKind::Hobo ? CombatAward::HoboBatExecution : CombatAward::WeaponExecution;
+  score.record(award, enemy.position, exposureFactor(state));
   if (enemy.kind == EnemyKind::Hobo) {
     killEnemy(enemy, punch ? EnemySprite::HoboBashed : EnemySprite::HoboGround, punch ? 0 : 3, enemy.direction, 0);
     return;
@@ -786,7 +788,8 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
     const auto shape = enemyShape(room, enemy, enemy.position);
     for (std::size_t index = 0; index < state.doors.size(); ++index) {
       if (state.doors[index].contactEnemy(room.doors[index], enemy.position, shape) == DoorState::EnemyContact::KnockedOut) {
-        if (armed(enemy)) score.record(CombatAward::DoorSlam, room.doors[index].draw.position, exposureFactor(state));
+        score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam,
+                     room.doors[index].draw.position, exposureFactor(state));
         knockOut(enemy, room.doors[index], state.doors[index], state.weapons, state.random);
         break;
       }
