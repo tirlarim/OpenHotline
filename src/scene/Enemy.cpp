@@ -578,6 +578,17 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Weapon
   const auto offset = directionVector(direction) * 12.0F;
   const auto probe = collisionShape(room.playerMask, player + offset * 2.0F);
   for (auto& enemy : enemies) {
+    if (enemy.kind == EnemyKind::Briefcase) {
+      // objESubwayStatic has its own standing hit probe and death sprite.
+      if (!enemy.active || enemy.corpse) continue;
+      const auto reach = weapon == WeaponKind::None ? 12.0F : 16.0F;
+      const auto strike = collisionShape(room.playerMask, player + directionVector(direction) * reach);
+      if (!overlaps(strike, enemyShape(room, enemy, enemy.position)) ||
+          !combatLineClear(room, doors, enemy.position, player)) continue;
+      const auto frame = randomInt(random, 0, 1) + (weapon == WeaponKind::Knife ? 2 : 0);
+      killEnemy(enemy, EnemySprite::SubwayDead, frame, facing(enemy.position - player), 2);
+      continue;
+    }
     if (!combatTarget(enemy)) continue;
     if (!overlaps(probe, enemyShape(room, enemy, enemy.position)) &&
         !overlaps(probe, enemyShape(room, enemy, enemy.position + offset))) continue;

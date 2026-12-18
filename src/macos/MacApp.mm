@@ -3,7 +3,7 @@
 
 #include "render/StaticRenderer.hpp"
 #include "scene/GmxScene.hpp"
-#include "scene/WalkSession.hpp"
+#include "scene/WalkRun.hpp"
 
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
@@ -17,7 +17,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <map>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -189,7 +188,8 @@ public:
     inspector_.reset();
   }
 
-  bool draw(CGSize size, const WalkSession* walk = nullptr, const WalkRoom* room = nullptr) {
+  bool draw(CGSize size, const WalkSession* walk = nullptr, const WalkRoom* room = nullptr,
+            float fade = 0, bool leaving = false) {
     if (size.width <= 0 || size.height <= 0) return false;
     if (!CGSizeEqualToSize(layer_.drawableSize, size)) layer_.drawableSize = size;
     id<CAMetalDrawable> drawable = [layer_ nextDrawable];
@@ -217,13 +217,13 @@ public:
                                                    static_cast<double>(drawable.texture.height)), view_);
     [encoder setViewport:viewport];
     if (walk) {
-      walker_->encode(encoder, *walk);
+      walker_->encode(encoder, *walk, leaving);
     } else {
       [encoder setRenderPipelineState:presentPipeline_];
       [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
       [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
-    if (inspector_ && walk && room) inspector_->render(pass, commands_, encoder, viewport, *room, *walk);
+    if (inspector_ && walk && room) inspector_->render(pass, commands_, encoder, viewport, *room, *walk, fade);
     [encoder endEncoding];
     [commands_ endCommandBuffer];
 
@@ -337,25 +337,24 @@ int runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
 
 int runWalkApp(std::filesystem::path roomPath) {
   @autoreleasepool {
-    auto room = loadWalkRoom(roomPath);
-    WalkSession player(room, room.spawn);
-    auto restart = player;
+    WalkRun run(std::move(roomPath));
+    const auto& room = run.room();
+    const auto& player = run.player();
     Window window;
     window.open(room.view);
     MetalView renderer(window.layer());
     renderer.showWalkRoom(room);
     auto& inspector = renderer.enableInspector(window.handle());
-    std::map<std::filesystem::path, WalkRoomState> savedRooms;
 
     constexpr Uint64 step = 16'666'667;
     auto previous = SDL_GetTicksNS();
     Uint64 elapsed = 0;
     bool needsFrame = true;
     WalkInput pending;
+    bool useCar = false;
     std::string windowTitle;
     for (;;) {
       @autoreleasepool {
-        bool travel = false;
         bool retry = false;
         SDL_Event event{};
         while (SDL_PollEvent(&event)) {
@@ -367,7 +366,7 @@ int runWalkApp(std::filesystem::path roomPath) {
               inspector.toggle();
               needsFrame = true;
             }
-            if (event.key.scancode == SDL_SCANCODE_E && !inspector.captureKeyboard()) travel = true;
+            if (event.key.scancode == SDL_SCANCODE_E && !inspector.captureKeyboard()) useCar = true;
             if (event.key.scancode == SDL_SCANCODE_R && !inspector.captureKeyboard()) retry = true;
             if (event.key.scancode == SDL_SCANCODE_SPACE && !inspector.captureKeyboard()) pending.executePressed = true;
           }
@@ -378,14 +377,15 @@ int runWalkApp(std::filesystem::path roomPath) {
         }
 
         const auto request = inspector.takeRequest();
-        if (request.reset || request.trial || request.aiTrial || request.combatTrial || retry) {
-          if (request.combatTrial) player = makeCombatTrial(room, request.combatTrial->first, request.combatTrial->second);
-          else if (request.aiTrial) player = makeAiTrial(room, *request.aiTrial);
-          else if (request.trial) player = makeDoorTrial(room, request.trial->first, request.trial->second);
-          else if (request.reset) player = WalkSession(room, room.spawn);
-          else player = restart;
-          restart = player;
+        if (request.reset || request.trial || request.aiTrial || request.combatTrial || request.stairTrial || retry) {
+          if (request.stairTrial) run.startStairTrial();
+          else if (request.combatTrial) run.setTrial(makeCombatTrial(room, request.combatTrial->first, request.combatTrial->second));
+          else if (request.aiTrial) run.setTrial(makeAiTrial(room, *request.aiTrial));
+          else if (request.trial) run.setTrial(makeDoorTrial(room, request.trial->first, request.trial->second));
+          else if (request.reset) run.resetRoom();
+          else run.retry();
           pending = {};
+          useCar = false;
           elapsed = 0;
           previous = SDL_GetTicksNS();
           needsFrame = true;
@@ -395,7 +395,7 @@ int runWalkApp(std::filesystem::path roomPath) {
         previous = now;
         const auto pixels = window.pixelSize();
         auto input = window.walkInput(room.view, pixels);
-        player.setInvulnerable(inspector.invulnerable());
+        run.setInvulnerable(inspector.invulnerable());
         if (inspector.captureKeyboard()) {
           input.movement = {0, 0};
           input.lookFurther = false;
@@ -410,7 +410,13 @@ int runWalkApp(std::filesystem::path roomPath) {
           input.attackPressed = std::exchange(pending.attackPressed, false);
           input.secondaryReleased = std::exchange(pending.secondaryReleased, false);
           input.executePressed = std::exchange(pending.executePressed, false);
-          player.step(input);
+          if (run.step(input, std::exchange(useCar, false))) {
+            renderer.showWalkRoom(room);
+            pending = {};
+            elapsed = 0;
+            previous = SDL_GetTicksNS();
+          }
+          needsFrame = true;
         };
         while (elapsed >= step) {
           elapsed -= step;
@@ -418,32 +424,12 @@ int runWalkApp(std::filesystem::path roomPath) {
           needsFrame = true;
         }
         if (inspector.paused()) {
-          if (request.step) {
-            stepPlayer();
-            needsFrame = true;
-          }
+          if (request.step) stepPlayer();
           pending = {};
+          useCar = false;
         }
 
-        auto* exit = player.nearbyExit();
-        if (travel && exit && !inspector.paused()) {
-          const auto inventory = player.inventory();
-          auto path = exit->destination;
-          auto destination = loadWalkRoom(path);
-          const auto spawn = destination.arrivalFrom(roomPath);
-          renderer.showWalkRoom(destination);
-          if (room.persistent) savedRooms.insert_or_assign(roomPath, player.state());
-          roomPath = std::move(path);
-          room = std::move(destination);
-          auto saved = savedRooms.extract(roomPath);
-          player = WalkSession(room, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())), inventory);
-          restart = player;
-          exit = player.nearbyExit();
-          elapsed = 0;
-          previous = SDL_GetTicksNS();
-          needsFrame = true;
-        }
-
+        const auto* exit = player.nearbyExit();
         auto title = "OpenHotline — " + room.title;
         if (player.dead()) title += " — R: Retry";
         else if (exit) title += " — E: " + exit->label;
@@ -452,7 +438,7 @@ int runWalkApp(std::filesystem::path roomPath) {
           window.setTitle(windowTitle);
         }
         if (needsFrame) {
-          renderer.draw(pixels, &player, &room);
+          renderer.draw(pixels, &player, &room, run.fade(), run.leaving());
           needsFrame = false;
         }
         SDL_Delay(1);

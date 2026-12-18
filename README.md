@@ -26,7 +26,7 @@ git clone --depth 1 https://github.com/Pi0h1/HotlineMiami.gmx.git external/Hotli
 open cmake-build-release-arm64-apple/OpenHotline.app
 ```
 
-The app starts at the station entrance. Walk with **WASD** or the **arrow keys**, aim with the **mouse**, and hold **Shift** to look further. Press **E** near the stairs to change floors or near the car to travel between the station and the alley. The window title shows the available destination.
+The app starts at the station entrance. Walk with **WASD** or the **arrow keys**, aim with the **mouse**, and hold **Shift** to look further. Defeat the enemies on the current floor to reveal the stair arrow. Idle and knocked-out enemies count until defeated. Walk into the open stairway to change floors. Press **E** near the car to travel between the station and the alley. The window title shows the car destination.
 
 Walk into an ordinary door to push it open. Locked doors on the lower floor and in the alley block movement. Door angles and swing speeds persist when leaving and returning to a room.
 
@@ -36,7 +36,7 @@ A fast player-driven door swing can knock an enemy out and dislodge its weapon. 
 
 Press **Space** near a knocked-out enemy to begin an execution. With fists or a blunt weapon, click the left mouse button again between strikes until the execution finishes. With a knife, the execution completes automatically.
 
-Tap **right mouse button** to pick up a settled weapon within 32 world pixels. If you are holding a weapon, a tap throws it toward the cursor and picks up another nearby weapon if available. Hold the right button for 20 simulation steps (about one third of a second) to drop the held weapon to the side. Fast blunt throws knock out enemies. A knife throw can kill or knock out. Held weapons and room corpses persist through the provisional stair travel. The scripted mission encounters and mission progression are covered by the [remaining P0 tasks](metro-features-todo.md).
+Tap **right mouse button** to pick up a settled weapon within 32 world pixels. If you are holding a weapon, a tap throws it toward the cursor and picks up another nearby weapon if available. Hold the right button for 20 simulation steps (about one third of a second) to drop the held weapon to the side. Fast blunt throws knock out enemies. A knife throw can kill or knock out. Held weapons, enemy corpses, and dropped weapons persist through stair travel. The scripted mission encounters and mission progression are covered by the [remaining P0 tasks](metro-features-todo.md).
 
 ### Metro inspector
 
@@ -64,7 +64,14 @@ The door trial buttons remain available at the station entrance:
 1. Select **Enemy opens** on the horizontal door at (288, 357) or the vertical door at (309, 96). The test starts paused. Clear **Pause simulation** and watch the enemy push the door and the swing attribution change to Enemy.
 2. Select **Player slam (W)** on the horizontal entrance door. Close the inspector with Tab and hold W for about one third of a second. Open the inspector again and pause. The weapon should be on the floor or still moving, and the enemy should be knocked out.
 3. Repeat **Player slam (D)** on the vertical door, using D instead of W. Resume simulation and watch the enemy recover after the 100–220 step wait and get-up animation.
-4. Reset the room, travel downstairs with E at the stairs, and observe the two mobile enemies and four stationary ones. The briefcase carrier has its own stationary behavior until its encounter is implemented.
+4. Reset the room and defeat both entrance enemies. Walk into the stairs and observe the two mobile enemies, four stationary enemies and briefcase carrier downstairs.
+
+To check stair travel from the station entrance, select **Stairs → Clear and return** in the inspector:
+
+1. Close the inspector with **Tab** and hold **W** until the invisible gate stops you. The stair arrow is hidden while the guard is alive.
+2. Aim right at the guard and click **LMB** once with the equipped bat. The guard drops a club and the stair arrow appears. Leave the club on the floor.
+3. Hold **W** until the scene fades and the lower floor appears. Release **W**, then hold **S** to return up the cleared staircase.
+4. Reopen the inspector. The guard should still be dead, the club should still be on the floor and the bat should still be equipped. Select **Reset room** to leave the trial.
 
 The trial buttons set up the player, test weapons and, where applicable, one enemy. Other enemies are suspended for a repeatable test. Reset the room before returning to the normal walk-through.
 
@@ -84,7 +91,8 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | --- | --- |
 | [`src/App.cpp`](src/App.cpp) | Command-line options and mode selection |
 | [`src/scene/GmxScene.mm`](src/scene/GmxScene.mm) | GMX rooms, sprite frames, collision bounds, and Metro room links |
-| [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, collision, and camera |
+| [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
+| [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, and retry |
 | [`src/scene/PlayerCombat.cpp`](src/scene/PlayerCombat.cpp) | Player attack timings, inventory transfer, executions and player pose selection |
 | [`src/scene/Door.cpp`](src/scene/Door.cpp) | Door rotation, player contact, and furniture rebounds |
 | [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | Enemy states, navigation, melee attacks, sight, door slams, recovery, and dropped weapons |
@@ -92,7 +100,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
 | [`src/render/`](src/render) | Metal 4 shaders, room layers, and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
-| [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI and player combat scenarios |
+| [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, player combat, and stair scenarios |
 | `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Local asset checkout with `rooms/`, `objects/`, `sprites/`, and `background/` |
 | [`tests/MetroWalk.cpp`](tests/MetroWalk.cpp) | Movement, door and wall collision, enemy states and drops, player combat, room links, and camera checks with the local GMX rooms |
 

@@ -260,34 +260,45 @@ std::optional<EnemyKind> enemyKind(std::string_view name) {
   return std::nullopt;
 }
 
-void addExit(WalkRoom& room, const std::filesystem::path& path, std::string_view object, glm::vec2 position) {
+void addCarExit(WalkRoom& room, const std::filesystem::path& path, std::string_view object, glm::vec2 position) {
   const auto file = path.filename();
   std::string_view destination;
   std::string_view label;
   auto arrival = position;
-  float reach = 28;
-  if (object == "objTransitioner" && file == "rmTrainstationEntrance.room.gmx") {
-    destination = "rmTrainstationDownstairs.room.gmx";
-    label = "Go downstairs";
-    arrival.y += 22;
-  } else if (object == "objTransitioner" && file == "rmTrainstationDownstairs.room.gmx") {
-    destination = "rmTrainstationEntrance.room.gmx";
-    label = "Go upstairs";
-    arrival.y -= 22;
-  } else if (object == "objPlayerCarEnter" && file == "rmTrainstationEntrance.room.gmx") {
+  constexpr float reach = 52;
+  if (object == "objPlayerCarEnter" && file == "rmTrainstationEntrance.room.gmx") {
     destination = "rmAlley.room.gmx";
     label = "Go to the alley";
     arrival = {320, 472};
-    reach = 52;
   } else if (object == "objPlayerCarEnter" && file == "rmAlley.room.gmx") {
     destination = "rmTrainstationEntrance.room.gmx";
     label = "Return to the station";
     arrival = {152, 16};
-    reach = 52;
   } else {
     return;
   }
   room.exits.push_back({position, arrival, reach, path.parent_path() / destination, std::string(label)});
+}
+
+// Both Metro transitions widen sprMask by 0.25 per iteration until its probe at x+1 hits a solid.
+CollisionBox stairTrigger(glm::vec2 position, CollisionBox mask, std::span<const CollisionBox> obstacles) {
+  const auto probe = position + glm::vec2(1, 0);
+  float scaleX = 1;
+  auto bounds = enclosingBox(collisionShape(mask, probe));
+  const auto overlapsProbe = [&](const CollisionBox& box) {
+    return bounds.left < box.right && bounds.right > box.left &&
+           bounds.top < box.bottom && bounds.bottom > box.top;
+  };
+  const bool hasWall = std::ranges::any_of(obstacles, [&](auto box) {
+    return box.left >= probe.x && box.top < bounds.bottom && box.bottom > bounds.top;
+  });
+  if (hasWall) {
+    while (std::ranges::none_of(obstacles, overlapsProbe)) {
+      scaleX += 0.25F;
+      bounds = enclosingBox(collisionShape(mask, probe, 0, {scaleX, 1}));
+    }
+  }
+  return enclosingBox(collisionShape(mask, position, 0, {scaleX, 1}));
 }
 
 GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRoom* walk) {
@@ -393,8 +404,29 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
       const std::string_view spriteName = identifier(override) ? override : std::string_view(object.sprite);
       const bool visible = literal(assigned(values, "visible"), static_cast<int>(object.visible)) != 0;
       if (walk) {
-        addExit(*walk, roomPath, name, draw.position);
+        addCarExit(*walk, roomPath, name, draw.position);
         const std::string_view mask = defined(object.mask) ? std::string_view(object.mask) : spriteName;
+        if (name == "objTransitioner") {
+          const auto file = roomPath.filename();
+          const bool entrance = file == "rmTrainstationEntrance.room.gmx";
+          if (entrance || file == "rmTrainstationDownstairs.room.gmx") {
+            // Parse the literal assignments after the mask widening loop.
+            const auto nextRoom = code.find("nextroom=");
+            if (nextRoom == std::string::npos) throw std::runtime_error("Metro stairs have no GMX destination");
+            const auto settings = creationAssignments(std::string_view(code).substr(nextRoom));
+            const auto vertical = scalar(settings, "addy", 0);
+            if (vertical != (entrance ? -1 : 1) ||
+                assigned(settings, "nextroom") != (entrance ? "room_next(room)" : "room_previous(room)")) {
+              throw std::runtime_error("Unexpected GMX Metro stair direction or destination");
+            }
+            const auto destination = entrance ? "rmTrainstationDownstairs.room.gmx" : "rmTrainstationEntrance.room.gmx";
+            const glm::vec2 direction{0, vertical};
+            const auto arrival = draw.position - direction * 22.0F;
+            setSprite(draw, "sprGoArrow", entrance ? 1 : 3);
+            walk->stairs = Stairway{roomPath.parent_path() / destination, arrival, direction, getSprite(mask).mask, draw};
+          }
+          continue;
+        }
         if (name == "objPlayerMouse") {
           walk->spawn = draw.position;
           walk->body = animation(getSprite(spriteName), draw.depth);
@@ -412,6 +444,14 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
           const auto bounds = getSprite(mask).mask;
           if (solid || std::string_view(name).starts_with("objWall")) {
             walk->obstacles.push_back(placedMask(bounds, draw));
+          }
+          if (name == "objTrain" && roomPath.filename() == "rmTrainstationEntrance.room.gmx") {
+            // objTrain Room Start hides both sprites until the left train is called by the briefcase.
+            if (draw.position.x < static_cast<float>(result.camera.width) * 0.5F) {
+              setSprite(draw, spriteName, 0);
+              walk->arrivalTrain = draw;
+            }
+            continue;
           }
           if (isFurniture(name)) walk->furniture.push_back(placedMask(bounds, draw));
           if ((name == "objDoorH" || name == "objDoorV") && defined(spriteName)) {
@@ -439,9 +479,13 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
     }
 
     if (walk) {
-      if (walk->body.empty() && !walk->exits.empty()) {
+      if (walk->stairs) {
+        auto& stairs = *walk->stairs;
+        stairs.trigger = stairTrigger(stairs.arrow.position, stairs.trigger, walk->obstacles);
+      }
+      if (walk->body.empty() && (walk->stairs || !walk->exits.empty())) {
         const auto player = readObject(root, "objPlayerMouse");
-        walk->spawn = walk->exits.front().arrival;
+        walk->spawn = walk->stairs ? walk->stairs->arrival : walk->exits.front().arrival;
         walk->body = animation(getSprite(player.sprite), player.depth);
         walk->playerMask = getSprite(player.mask).mask;
       }
@@ -477,6 +521,7 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
         loadArt(EnemySprite::BackBashed, "objDeadBody", "sprEBackBashed", false);
         loadArt(EnemySprite::BluntKill, "objDeadBody", "sprEBluntKill", false);
         loadArt(EnemySprite::FrontSlit, "objDeadBody", "sprEFrontSlit", false);
+        loadArt(EnemySprite::SubwayDead, "objDeadBody", "sprESubwayDead", false);
         assets.legs = animation(getSprite("sprELegs"), getObject("objEnemyMelee").depth);
       }
       if (!walk->body.empty()) {
@@ -553,6 +598,7 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
 }
 
 glm::vec2 WalkRoom::arrivalFrom(const std::filesystem::path& previous) const {
+  if (stairs && stairs->destination.filename() == previous.filename()) return stairs->arrival;
   for (const auto& exit : exits) {
     if (exit.destination.filename() == previous.filename()) return exit.arrival;
   }

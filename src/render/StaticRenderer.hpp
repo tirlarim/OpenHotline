@@ -28,7 +28,7 @@ public:
                id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
   ~WalkRenderer();
 
-  void encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player);
+  void encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving);
 
 private:
   struct Resources;

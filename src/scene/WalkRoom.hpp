@@ -40,6 +40,14 @@ struct RoomExit {
   std::string label;
 };
 
+struct Stairway {
+  std::filesystem::path destination;
+  glm::vec2 arrival;
+  glm::vec2 direction;
+  CollisionBox trigger;
+  SpriteDraw arrow;
+};
+
 struct WalkRoom {
   GmxScene scenery;
   PixelRect view;
@@ -60,6 +68,8 @@ struct WalkRoom {
   std::array<std::vector<SpriteDraw>, 5> executions;
   std::array<std::vector<SpriteDraw>, 3> deathFrames;
   std::vector<RoomExit> exits;
+  std::optional<Stairway> stairs;
+  std::optional<SpriteDraw> arrivalTrain;
 
   glm::vec2 arrivalFrom(const std::filesystem::path& previous) const;
 };

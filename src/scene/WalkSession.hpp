@@ -25,15 +25,21 @@ struct WalkRoomState {
   std::vector<EnemyState> enemies;
   std::vector<WeaponDrop> weapons;
   std::mt19937 random{0x4d657472U};
+  bool trainVisible = false;
 };
 
 class WalkSession {
 public:
   WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved = std::nullopt,
-              PlayerInventory inventory = {});
+              PlayerInventory inventory = {}, float facing = 0);
 
   void step(const WalkInput& input);
   const RoomExit* nearbyExit() const;
+  std::size_t remainingEnemies() const;
+  bool stairsOpen() const;
+  bool stairsContact() const;
+  void stepStairs();
+  void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
 
   glm::vec2 position() const { return position_; }
   float facing() const { return facing_; }
@@ -51,6 +57,7 @@ public:
   void appendEnemyDraws(std::vector<SpriteDraw>& draws) const;
 
 private:
+  const CollisionBox* blockedStairs() const;
   float sweep(float distance, bool horizontal) const;
   bool placeFree(glm::vec2 position) const;
   void moveAxis(bool horizontal, float walkSpeed);
@@ -86,6 +93,7 @@ private:
   float facing_ = 0;
   float strideDirection_ = 0;
   float stride_ = 0;
+  float arrowPhase_ = 0;
   std::optional<Death> death_;
   bool invulnerable_ = false;
   PlayerInventory inventory_;

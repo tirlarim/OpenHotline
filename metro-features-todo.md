@@ -31,9 +31,9 @@ The GMX links below refer to files in this checkout. In an object XML file, read
 - [x] Move the player with keyboard input at 60 simulation steps per second, independently of display refresh.
 - [x] Block movement against static wall and solid-object bounding boxes.
 - [x] Render body and leg frames and follow the player with the 480 × 270 camera, mouse aim, and Shift look-ahead.
-- [x] Provide provisional E-key travel between all three rooms.
+- [x] Travel by contact at open stairs and use provisional E-key travel between the station and alley.
 
-Existing code is in [WalkRoom.hpp](src/scene/WalkRoom.hpp), [WalkSession.cpp](src/scene/WalkSession.cpp), [Door.cpp](src/scene/Door.cpp), [GmxScene.mm](src/scene/GmxScene.mm), [StaticRenderer.mm](src/render/StaticRenderer.mm), and [MacApp.mm](src/macos/MacApp.mm). [MetroWalk.cpp](tests/MetroWalk.cpp) covers static and door collision, door motion, the provisional room links, and camera easing.
+Existing code is in [WalkRoom.hpp](src/scene/WalkRoom.hpp), [WalkSession.cpp](src/scene/WalkSession.cpp), [WalkRun.cpp](src/scene/WalkRun.cpp), [Door.cpp](src/scene/Door.cpp), [GmxScene.mm](src/scene/GmxScene.mm), [StaticRenderer.mm](src/render/StaticRenderer.mm), and [MacApp.mm](src/macos/MacApp.mm). [MetroWalk.cpp](tests/MetroWalk.cpp) covers static and door collision, door motion, stair gates, round-trip persistence, and camera easing.
 
 ## P0 · Shared runtime and doors
 
@@ -106,7 +106,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Weapons dropped by a door slam retain their GMX frame and ammunition, tumble, rebound, settle, and can be retrieved by unarmed enemies.
   - [x] Right mouse tap pickup within 32 pixels, exchanging weapons, forward throw at speed 8, 20-step hold to drop sideways, recovery and ammo transfer.
   - [x] Moving weapon impacts above speed 2.5, blunt knockout, reflected weapon motion, probabilistic lethal knife impact and knife consumption, including [scrKnifeThrowHits](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrKnifeThrowHits.gml>).
-  - [x] Player inventory persists through provisional room travel and is restored on room-entry retry.
+  - [x] Player inventory persists through room travel and is restored on room-entry retry.
   - GMX reference — [scrPlayerPickUp](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrPlayerPickUp.gml>), [scrPlayerPickUp2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrPlayerPickUp2.gml>), [scrCurrentWeaponExt](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCurrentWeaponExt.gml>), [scrGoGetWeapon](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrGoGetWeapon.gml>), [objWeapon](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objWeapon.object.gmx>), [objWeaponThrow](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objWeaponThrow.object.gmx>)
 
 - [x] **Enemy attacks and player death**. Implement the melee approach, attack animation and hit, cooldown, player death, and halted player input. In the melee step scripts the attack starts within 18 pixels with a 30-step reload. The enclosing Step event also decrements reload. Check the enemy mask at its position and eight pixels ahead as in the source. Verify a missed collision and a successful hit for the Metro melee weapons.
@@ -117,13 +117,18 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 - [ ] **Mask selection and start**. Set up the selected mask, player initial state, mask animation, and camera. Match the default Richard mask and prevent movement while selecting it.
   - GMX reference — [objMaskMenu](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objMaskMenu.object.gmx>), [scrDrawMaskMenu](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrDrawMaskMenu.gml>), [scrDrawMask](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrDrawMask.gml>)
 
-- [ ] **Floor clear and stair transitions**. Replace provisional E-key travel with the source's contact-triggered transitions, arrow visibility, collision gates, carried player state, and fade. The entrance stairs stay blocked while counted enemies remain or the train is visible. Verify that enemies and dropped items persist when returning upstairs.
-  - GMX reference — [objTransitioner](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTransitioner.object.gmx>) Step and Collision, [objEffector](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffector.object.gmx>)
+- [x] **Floor clear and stair transitions**. A solid gate spans the stairwell while any counted enemy remains, including idle and knocked-out enemies and the briefcase carrier. A visible train also blocks the entrance stairs. The GMX arrow bobs above an open trigger. Contact starts the automatic transition.
+  - [x] Fade out over 18 steps and fade in over 36 steps using a black overlay. Carry the stair lane, weapon and ammo into the destination. Preserve corpses, dropped weapons, and door state in each persistent room.
+  - [x] Verify the gate, automatic travel both ways, and persistence with GoogleTest. The inspector's **Clear and return** trial starts with one guard and a cleared lower floor.
+  - GMX reference — [objTransitioner](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTransitioner.object.gmx>) Step, Collision and Draw, [objEffector](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffector.object.gmx>) Step and Draw, [objPlayerMouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerMouse.object.gmx>) Step and Room Start, and both Metro rooms' stair creation code
 
 - [ ] **Briefcase carrier and pickup**. Implement the special downstairs carrier and its attack/knockout handling. Recover the dropped briefcase by using the source's pickup interaction, enter the bag-carrying state, and trigger the train sequence. Verify that there is exactly one briefcase and that its pickup survives the return upstairs.
+  - [x] Defeat the stationary carrier with the GMX fist or melee hit probe and show its matching corpse. Its removal counts toward floor clear.
+  - [ ] Spawn and collect the briefcase, and implement the encounter and bag state.
   - GMX reference — [objESubwayStatic](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objESubwayStatic.object.gmx>), [objBriefcase](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBriefcase.object.gmx>) Mouse event, [objTrainshake](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrainshake.object.gmx>)
 
 - [ ] **Subway train and animated subway doors**. On the return journey, apply the train's Room Start visibility logic and the bag/player transitions. Run door alarm delays, opening frames 0–12 at 0.5 frame per step, enemy spawns, closing, and changes to train solidity and pathfinding. Verify the four GMX door placements and their `on` overrides, one spawn per eligible door, and the completion gate.
+  - [x] Hide the train sprites on first entry. A visible arrival train blocks the entrance stairs.
   - GMX reference — [objTrain](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrain.object.gmx>) Room Start, Step and Alarms, [objSubwayDoor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSubwayDoor.object.gmx>), [sprSubwayDoor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sprites/sprSubwayDoor.sprite.gmx>)
 
 - [ ] **Car transitions and driving animation**. Gate car entry on the mission completion state, animate the car door and departure, play the transition fade, and switch from the station to the alley and then from the alley to the score room. Preserve the player inventory and mission state where required by the GML.
@@ -144,7 +149,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 - [ ] **Audio**. Port door, swing, hit, train, car, and pickup sounds. Stream mission music and switch tracks at the source's transition points. Compare trigger order, repeated playback, and fades.
   - GMX reference — [sndDoorOpen](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndDoorOpen.sound.gmx>), [sndSubwayDoor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndSubwayDoor.sound.gmx>), [sndTrain](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndTrain.sound.gmx>), [sxeasy_play](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/sxeasy_play.gml>), [datafiles/](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/datafiles>)
 
-- [ ] **Animated lighting and effects**. Add the changing background gradient, character light circles, sprite shadows, smoke, blood, impact effects, train shake, and fades. Compare fixed-time captures at the logical 480 × 270 resolution.
+- [ ] **Animated lighting and effects**. Add the changing background gradient, character light circles, sprite shadows, smoke, blood, impact effects, train shake, and the original subtractive fade colors. Compare fixed-time captures at the logical 480 × 270 resolution.
   - GMX reference — [objBackgroundColor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBackgroundColor.object.gmx>), [objGoreSurface](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGoreSurface.object.gmx>), [objBloodDrop](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBloodDrop.object.gmx>), [objTrainshake](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrainshake.object.gmx>), Draw events in actors and effectors
 
 - [ ] **HUD and feedback**. Show the mission title, aim cursor, weapon state, contextual arrows, stage-clear feedback, death/restart prompt, and score popups. Match visibility gates and animation timing.
@@ -166,7 +171,8 @@ For each milestone, run the same input sequence in the reference GMX game when a
 1. **Door behavior.** Push the entrance horizontal and vertical doors from either side. Repeat with a downstairs locked door. Record the angle, angular speed, solid state, and player position per step. Add an enemy in the swing path when combat is available.
 2. **Enemy AI.** Approach the entrance enemies with an obstruction, then expose the player. Record visibility checks, alert state, object replacement, chase path, and attack timing. Repeat for one mobile and one stationary downstairs enemy.
 3. **Combat and restart.** Use the inspector's Strike, Execution, Pickup and Throw trials with the weapon selector. Compare punches, each armed strike, misses, wall obstruction, body and weapon counts, repeated execution input, pickup, exchange, throw and sideways drop. Check recovery and the player death/retry snapshot. Repeat on a normal run across the stairs to check corpse and inventory persistence.
-4. **Mission sequence.** Clear the entrance, descend, recover the briefcase, return upstairs, observe the train and enemy wave, leave by car, deposit the bag, resolve the alley encounter, and reach the results screen. Verify gates, live instance counts, and objective state at each transition.
+4. **Stair round trip.** Select **Clear and return** at the entrance. Walk into the closed gate, defeat the guard, then walk downstairs and back up. Verify that the arrow appears after the kill, the room switches on contact, and the guard's corpse, dropped club and held bat survive the return.
+5. **Mission sequence.** Clear the entrance, descend, recover the briefcase, return upstairs, observe the train and enemy wave, leave by car, deposit the bag, resolve the alley encounter, and reach the results screen. Verify gates, live instance counts, and objective state at each transition.
 
 Run the existing checks with `ctest --test-dir cmake-build-release-arm64-apple --output-on-failure`. Use GoogleTest for deterministic checks of the simulation. Use offscreen captures with Metal API Validation for rendering checks, and manual GUI runs for animation, input feel, audio, and timing. Keep a capture or short trace of each completed scenario for comparison.
 

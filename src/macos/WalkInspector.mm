@@ -134,10 +134,17 @@ bool WalkInspector::captureMouse() const {
 
 void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
                            id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport,
-                           const WalkRoom& room, const WalkSession& player) {
+                           const WalkRoom& room, const WalkSession& player, float fade) {
   ImGui_ImplMetal4_NewFrame(pass, 0);
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
+  if (fade > 0) {
+    const auto scale = ImGui::GetIO().DisplayFramebufferScale;
+    const ImVec2 start(static_cast<float>(viewport.originX / scale.x), static_cast<float>(viewport.originY / scale.y));
+    const ImVec2 end(static_cast<float>((viewport.originX + viewport.width) / scale.x),
+                     static_cast<float>((viewport.originY + viewport.height) / scale.y));
+    ImGui::GetBackgroundDrawList()->AddRectFilled(start, end, IM_COL32(0, 0, 0, static_cast<int>(fade * 255)));
+  }
   if (visible_) {
     ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 375, 12), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(360, 650), ImGuiCond_FirstUseEver);
@@ -160,6 +167,21 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       if (player.dead()) ImGui::TextColored(ImVec4(1, 0.4F, 0.3F, 1), "Player killed. R to retry.");
 
       const bool entrance = room.title == "The Metro — Station entrance";
+      if (room.stairs) {
+        ImGui::SeparatorText("Stairs");
+        ImGui::Text("%s   Enemies remaining %zu", player.stairsOpen() ? "Open" : "Blocked", player.remainingEnemies());
+        if (player.state().trainVisible) ImGui::TextUnformatted("Train at the platform");
+        if (entrance) {
+          if (ImGui::Button("Clear and return")) {
+            request_.stairTrial = true;
+            paused_ = true;
+            invulnerable_ = false;
+          }
+          if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("Close the inspector. Hold W until blocked. Aim right and strike, then use W and S to return.");
+          }
+        }
+      }
       if (entrance || room.title == "The Metro — Downstairs") {
         ImGui::SeparatorText("AI trials");
         if (ImGui::Button("Wall chase")) {

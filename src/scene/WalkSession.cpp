@@ -13,8 +13,8 @@
 namespace openhotline {
 
 WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved,
-                         PlayerInventory inventory)
-    : room_(&room), position_(spawn), camera_{spawn}, inventory_(inventory) {
+                         PlayerInventory inventory, float facing)
+    : room_(&room), position_(spawn), camera_{spawn}, facing_(facing), inventory_(inventory) {
   if (saved) {
     state_ = std::move(*saved);
     if (state_.doors.size() != room.doors.size() || state_.enemies.size() != room.enemies.size()) {
@@ -38,15 +38,17 @@ float WalkSession::sweep(float distance, bool horizontal) const {
   const float limit = static_cast<float>(horizontal ? room_->scenery.camera.width : room_->scenery.camera.height);
   distance = std::clamp(distance, -back, limit - front);
 
-  for (const auto& box : room_->obstacles) {
+  const auto block = [&](const CollisionBox& box) {
     const float obstacleCrossMin = horizontal ? box.top : box.left;
     const float obstacleCrossMax = horizontal ? box.bottom : box.right;
-    if (obstacleCrossMin >= crossMax || obstacleCrossMax <= crossMin) continue;
+    if (obstacleCrossMin >= crossMax || obstacleCrossMax <= crossMin) return;
     const float near = horizontal ? box.left : box.top;
     const float far = horizontal ? box.right : box.bottom;
     if (distance > 0 && front <= near) distance = std::min(distance, near - front);
     if (distance < 0 && back >= far) distance = std::max(distance, far - back);
-  }
+  };
+  for (const auto& box : room_->obstacles) block(box);
+  if (const auto* gate = blockedStairs()) block(*gate);
   return distance;
 }
 
@@ -58,9 +60,11 @@ bool WalkSession::placeFree(glm::vec2 position) const {
   const auto bottom = position.y + mask.bottom;
   if (left < 0 || top < 0 || right > static_cast<float>(room_->scenery.camera.width) ||
       bottom > static_cast<float>(room_->scenery.camera.height)) return false;
-  return std::ranges::none_of(room_->obstacles, [&](const auto& box) {
+  const auto intersects = [&](const CollisionBox& box) {
     return left < box.right && right > box.left && top < box.bottom && bottom > box.top;
-  });
+  };
+  const auto* gate = blockedStairs();
+  return (!gate || !intersects(*gate)) && std::ranges::none_of(room_->obstacles, intersects);
 }
 
 void WalkSession::moveAxis(bool horizontal, float walkSpeed) {
@@ -92,6 +96,7 @@ void WalkSession::moveAxis(bool horizontal, float walkSpeed) {
 }
 
 void WalkSession::step(const WalkInput& input) {
+  if (stairsOpen()) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
   for (std::size_t index = 0; index < state_.doors.size(); ++index) {
     state_.doors[index].step(room_->doors[index], room_->furniture);
   }
@@ -193,6 +198,41 @@ const RoomExit* WalkSession::nearbyExit() const {
     if (glm::distance(position_, exit.position) <= exit.reach) return &exit;
   }
   return nullptr;
+}
+
+std::size_t WalkSession::remainingEnemies() const {
+  // objTransitioner counts idle and knocked-out enemies, including objESubwayStatic.
+  return static_cast<std::size_t>(std::ranges::count_if(state_.enemies, [](const EnemyState& enemy) {
+    return enemy.active && !enemy.corpse;
+  }));
+}
+
+bool WalkSession::stairsOpen() const {
+  return room_->stairs && !state_.trainVisible && remainingEnemies() == 0;
+}
+
+const CollisionBox* WalkSession::blockedStairs() const {
+  return room_->stairs && !stairsOpen() ? &room_->stairs->trigger : nullptr;
+}
+
+bool WalkSession::stairsContact() const {
+  return !dead() && !executing() && stairsOpen() &&
+         overlaps(collisionShape(room_->playerMask, position_), room_->stairs->trigger);
+}
+
+void WalkSession::stepStairs() {
+  // The persistent GMX player walks along addy * 3 while the room fades out.
+  velocity_ = room_->stairs->direction * 3.0F;
+  step({room_->stairs->direction});
+}
+
+void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const {
+  if (state_.trainVisible && room_->arrivalTrain) draws.push_back(*room_->arrivalTrain);
+  if (!dead() && !leaving && stairsOpen()) {
+    auto arrow = room_->stairs->arrow;
+    arrow.position.y -= 3.0F * std::sin(glm::radians(arrowPhase_));
+    draws.push_back(std::move(arrow));
+  }
 }
 
 void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {

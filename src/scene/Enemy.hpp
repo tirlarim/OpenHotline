@@ -14,7 +14,7 @@ enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
   SearchClub, SearchPipe, SearchBat, SearchKnife,
-  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, Count
+  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, Count
 };
 enum class WeaponKind : int { None = -1, Club = 2, Pipe = 3, Bat = 4, Knife = 5 };
 constexpr std::size_t weaponSlot(WeaponKind weapon) {

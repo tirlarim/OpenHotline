@@ -319,8 +319,10 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     if (!frames.empty()) layers.try_emplace(frames.front().depth);
   }
   for (const auto& frames : room.executions) layers.try_emplace(frames.front().depth);
+  if (room.stairs) layers.try_emplace(room.stairs->arrow.depth);
+  if (room.arrivalTrain) layers.try_emplace(room.arrivalTrain->depth);
   // Reserve space for the starting actors, their shadows and weapons.
-  const auto actorCapacity = 6 * room.enemies.size() + 8;
+  const auto actorCapacity = 6 * room.enemies.size() + 10;
   const auto quadCapacity = layers.size() + 1 + 2 * room.doors.size() + actorCapacity;
   const auto vertexCapacity = 6 * quadCapacity;
   resources.frame.reserve(vertexCapacity);
@@ -377,6 +379,8 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     auto [texture, added] = resources.actorTextures.try_emplace(frame.texture);
     if (added) texture->second = bind(frame, readTexture(device, frame.texture));
   };
+  if (room.stairs) bindActor(room.stairs->arrow);
+  if (room.arrivalTrain) bindActor(*room.arrivalTrain);
   for (const auto& frame : room.body) bindActor(frame);
   for (const auto& frame : room.legs) bindActor(frame);
   for (const auto& frames : room.armedWalks) for (const auto& frame : frames) bindActor(frame);
@@ -399,12 +403,13 @@ WalkRenderer::~WalkRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player) {
+void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving) {
   auto& resources = *resources_;
   const auto& camera = player.camera();
   resources.frame.clear();
   resources.bindings.clear();
   resources.actorDraws.clear();
+  player.appendRoomDraws(resources.actorDraws, leaving);
   player.appendEnemyDraws(resources.actorDraws);
   player.appendPlayerDraws(resources.actorDraws);
   std::ranges::stable_sort(resources.actorDraws, std::ranges::greater{}, &SpriteDraw::depth);
