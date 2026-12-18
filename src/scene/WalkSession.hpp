@@ -37,12 +37,25 @@ public:
   const FollowCamera& camera() const { return camera_; }
   const WalkRoomState& state() const { return state_; }
   const std::vector<DoorState>& doors() const { return state_.doors; }
+  bool dead() const { return death_.has_value(); }
+  bool invulnerable() const { return invulnerable_; }
+  void setInvulnerable(bool value) { invulnerable_ = value; }
   void appendEnemyDraws(std::vector<SpriteDraw>& draws) const;
 
 private:
   float sweep(float distance, bool horizontal) const;
   bool placeFree(glm::vec2 position) const;
   void moveAxis(bool horizontal, float walkSpeed);
+  void die(const EnemyHit& hit);
+  void stepDead();
+
+  struct Death {
+    std::size_t sprite;
+    std::size_t frame;
+    float direction;
+    float speed;
+    float scaleY;
+  };
 
   const WalkRoom* room_;
   WalkRoomState state_;
@@ -52,10 +65,16 @@ private:
   float facing_ = 0;
   float strideDirection_ = 0;
   float stride_ = 0;
+  std::optional<Death> death_;
+  bool invulnerable_ = false;
 };
 
 enum class DoorTrial { EnemyPush, PlayerSlam };
 
 WalkSession makeDoorTrial(const WalkRoom& room, std::size_t doorIndex, DoorTrial trial);
+
+enum class AiTrial { WallChase, MeleeAttack, ReturnToPost, LostTarget };
+
+WalkSession makeAiTrial(const WalkRoom& room, AiTrial trial);
 
 }

@@ -10,6 +10,7 @@ void printUsage() {
   fmt::println("Usage: OpenHotline [--room PATH] [--static | --camera] [--capture PATH]");
   fmt::println("Walk with WASD or arrow keys. Aim with the mouse, hold Shift to look further, and press E to travel.");
   fmt::println("Press Tab or F1 to open the Metro inspector.");
+  fmt::println("Press R to retry the room or current inspector trial.");
   fmt::println("--static shows the full room. --camera shows the saved GMX view. --capture exports a static frame.");
 }
 

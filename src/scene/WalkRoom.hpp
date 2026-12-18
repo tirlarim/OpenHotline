@@ -3,6 +3,7 @@
 #include "GmxScene.hpp"
 #include "Collision.hpp"
 #include "Enemy.hpp"
+#include "NavigationGrid.hpp"
 
 #include <span>
 #include <string>
@@ -51,8 +52,10 @@ struct WalkRoom {
   std::vector<DoorDefinition> doors;
   std::vector<EnemySpawn> enemies;
   EnemyAssets enemyAssets;
+  NavigationGrid navigation;
   std::vector<SpriteDraw> body;
   std::vector<SpriteDraw> legs;
+  std::array<std::vector<SpriteDraw>, 3> deathFrames;
   std::vector<RoomExit> exits;
 
   glm::vec2 arrivalFrom(const std::filesystem::path& previous) const;

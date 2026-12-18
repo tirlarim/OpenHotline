@@ -208,8 +208,9 @@ public:
     color.clearColor = MTLClearColorMake(0.04, 0.05, 0.07, 1);
     id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
     if (!encoder) throw std::runtime_error("Could not encode the Metal 4 render pass");
-    [encoder setViewport:fittedViewport(CGSizeMake(static_cast<double>(drawable.texture.width),
-                                                   static_cast<double>(drawable.texture.height)), view_)];
+    const auto viewport = fittedViewport(CGSizeMake(static_cast<double>(drawable.texture.width),
+                                                   static_cast<double>(drawable.texture.height)), view_);
+    [encoder setViewport:viewport];
     if (walk) {
       walker_->encode(encoder, *walk);
     } else {
@@ -217,7 +218,7 @@ public:
       [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
       [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
-    if (inspector_ && walk && room) inspector_->render(pass, commands_, encoder, *room, *walk);
+    if (inspector_ && walk && room) inspector_->render(pass, commands_, encoder, viewport, *room, *walk);
     [encoder endEncoding];
     [commands_ endCommandBuffer];
 
@@ -337,6 +338,7 @@ int runWalkApp(std::filesystem::path roomPath) {
   @autoreleasepool {
     auto room = loadWalkRoom(roomPath);
     WalkSession player(room, room.spawn);
+    auto restart = player;
     Window window;
     window.open(room.view);
     MetalView renderer(window.layer());
@@ -352,6 +354,7 @@ int runWalkApp(std::filesystem::path roomPath) {
     for (;;) {
       @autoreleasepool {
         bool travel = false;
+        bool retry = false;
         SDL_Event event{};
         while (SDL_PollEvent(&event)) {
           inspector.processEvent(event);
@@ -363,13 +366,17 @@ int runWalkApp(std::filesystem::path roomPath) {
               needsFrame = true;
             }
             if (event.key.scancode == SDL_SCANCODE_E && !inspector.captureKeyboard()) travel = true;
+            if (event.key.scancode == SDL_SCANCODE_R && !inspector.captureKeyboard()) retry = true;
           }
         }
 
         const auto request = inspector.takeRequest();
-        if (request.reset || request.trial) {
-          player = request.trial ? makeDoorTrial(room, request.trial->first, request.trial->second)
-                                 : WalkSession(room, room.spawn);
+        if (request.reset || request.trial || request.aiTrial || retry) {
+          if (request.aiTrial) player = makeAiTrial(room, *request.aiTrial);
+          else if (request.trial) player = makeDoorTrial(room, request.trial->first, request.trial->second);
+          else if (request.reset) player = WalkSession(room, room.spawn);
+          else player = restart;
+          restart = player;
           elapsed = 0;
           previous = SDL_GetTicksNS();
           needsFrame = true;
@@ -379,6 +386,7 @@ int runWalkApp(std::filesystem::path roomPath) {
         previous = now;
         const auto pixels = window.pixelSize();
         auto input = window.walkInput(room.view, pixels);
+        player.setInvulnerable(inspector.invulnerable());
         if (inspector.captureKeyboard()) {
           input.movement = {0, 0};
           input.lookFurther = false;
@@ -405,6 +413,7 @@ int runWalkApp(std::filesystem::path roomPath) {
           room = std::move(destination);
           auto saved = savedRooms.extract(roomPath);
           player = WalkSession(room, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())));
+          restart = player;
           exit = player.nearbyExit();
           elapsed = 0;
           previous = SDL_GetTicksNS();
@@ -412,7 +421,8 @@ int runWalkApp(std::filesystem::path roomPath) {
         }
 
         auto title = "OpenHotline — " + room.title;
-        if (exit) title += " — E: " + exit->label;
+        if (player.dead()) title += " — R: Retry";
+        else if (exit) title += " — E: " + exit->label;
         if (title != windowTitle) {
           windowTitle = std::move(title);
           window.setTitle(windowTitle);

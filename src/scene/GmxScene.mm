@@ -461,9 +461,21 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
         loadArt(EnemySprite::Briefcase, "objESubwayStatic", "sprESubwayBriefcase", true);
         loadArt(EnemySprite::Unarmed, "objEnemy", "sprEWalkUnarmed", true);
         loadArt(EnemySprite::KnockedOut, "objKnockedOut", "sprEGetUp", false);
+        loadArt(EnemySprite::AttackClub, "objEnemyMelee", "sprEAttackClub", true);
+        loadArt(EnemySprite::AttackPipe, "objEnemyMelee", "sprEAttackPipe", true);
+        loadArt(EnemySprite::AttackBat, "objEnemyMelee", "sprEAttackBat", true);
+        loadArt(EnemySprite::AttackKnife, "objEnemyMelee", "sprEAttackKnife", true);
+        loadArt(EnemySprite::SearchClub, "objEnemyMelee", "sprESearchClub", false);
+        loadArt(EnemySprite::SearchPipe, "objEnemyMelee", "sprESearchPipe", false);
+        loadArt(EnemySprite::SearchBat, "objEnemyMelee", "sprESearchBat", false);
+        loadArt(EnemySprite::SearchKnife, "objEnemyMelee", "sprESearchKnife", false);
         assets.legs = animation(getSprite("sprELegs"), getObject("objEnemyMelee").depth);
         assets.weapons = animation(getSprite("sprWeapons"), getObject("objWeaponThrow").depth);
         assets.weaponMask = getSprite("sprWeaponMask").mask;
+        const auto depth = getObject("objPlayerDead").depth;
+        walk->deathFrames = {animation(getSprite("sprPBackBlunt"), depth),
+                             animation(getSprite("sprPFrontBlunt"), depth),
+                             animation(getSprite("sprPBackCut"), depth)};
       }
     }
     std::ranges::stable_sort(result.draws, std::ranges::greater{}, &SpriteDraw::depth);
@@ -485,6 +497,12 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
   else if (file == "rmAlley.room.gmx") room.title = "The Metro — Alley";
   else room.title = file.stem().stem().string();
   room.scenery = loadScene(path, SceneView::Room, &room);
+  if (!room.enemies.empty()) {
+    const auto& mask = room.enemyAssets.art(EnemySprite::Club).mask;
+    const auto clearance = std::max({std::abs(mask.left), std::abs(mask.right),
+                                     std::abs(mask.top), std::abs(mask.bottom)});
+    room.navigation = NavigationGrid(room.scenery.camera.width, room.scenery.camera.height, room.obstacles, clearance);
+  }
   if (room.body.empty() || room.legs.empty()) {
     throw std::runtime_error("The room has no supported player spawn and walking frames: " + path.string());
   }

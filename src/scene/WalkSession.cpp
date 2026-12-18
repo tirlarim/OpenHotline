@@ -94,6 +94,11 @@ void WalkSession::step(const WalkInput& input) {
   for (std::size_t index = 0; index < state_.doors.size(); ++index) {
     state_.doors[index].step(room_->doors[index], room_->furniture);
   }
+  if (death_) {
+    stepDead();
+    stepEnemies(*room_, std::nullopt, state_.doors, state_.enemies, state_.weapons, state_.random);
+    return;
+  }
 
   constexpr float walkSpeed = 3.0F;
   constexpr float acceleration = 0.5F;
@@ -107,7 +112,12 @@ void WalkSession::step(const WalkInput& input) {
   for (std::size_t index = 0; index < state_.doors.size(); ++index) {
     state_.doors[index].contactPlayer(room_->doors[index], position_, room_->playerMask);
   }
-  stepEnemies(*room_, position_, state_.doors, state_.enemies, state_.weapons, state_.random);
+  const auto hit = stepEnemies(*room_, position_, state_.doors, state_.enemies, state_.weapons, state_.random,
+                               !invulnerable_);
+  if (hit && !invulnerable_) {
+    die(*hit);
+    return;
+  }
   const auto movement = position_ - previousPosition;
   const float travel = glm::length(movement);
   if (travel > 0) strideDirection_ = glm::degrees(std::atan2(-movement.y, movement.x));
@@ -132,7 +142,37 @@ void WalkSession::step(const WalkInput& input) {
   camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
 }
 
+void WalkSession::die(const EnemyHit& hit) {
+  // scrPlayerDieMelee uses a cut frame for knives, or a front/back blunt frame for other melee weapons.
+  const bool cut = hit.weapon == WeaponKind::Knife;
+  const auto sprite = cut ? std::size_t{2} :
+      (std::uniform_int_distribution<int>(0, 2)(state_.random) == 2 ? std::size_t{1} : std::size_t{0});
+  const auto frame = cut ? std::uniform_int_distribution<int>(2, 4)(state_.random)
+                         : std::uniform_int_distribution<int>(4, 14)(state_.random);
+  const auto delta = position_ - hit.attacker;
+  const auto direction = glm::degrees(std::atan2(-delta.y, delta.x));
+  death_ = Death{sprite, static_cast<std::size_t>(frame) % room_->deathFrames[sprite].size(),
+                 direction, std::uniform_real_distribution<float>(1.5F, 2.5F)(state_.random),
+                 std::uniform_int_distribution<int>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F};
+  velocity_ = {0, 0};
+}
+
+void WalkSession::stepDead() {
+  // objPlayerDead comes to rest with friction 0.1. The camera stops tracking the destroyed player.
+  auto& corpse = *death_;
+  if (corpse.speed == 0) return;
+  const auto angle = glm::radians(corpse.direction);
+  const auto delta = corpse.speed * glm::vec2(std::cos(angle), -std::sin(angle));
+  if (placeFree(position_ + delta)) {
+    position_ += delta;
+    corpse.speed = std::max(0.0F, corpse.speed - 0.1F);
+  } else {
+    corpse.speed = 0;
+  }
+}
+
 const RoomExit* WalkSession::nearbyExit() const {
+  if (death_) return nullptr;
   for (const auto& exit : room_->exits) {
     if (glm::distance(position_, exit.position) <= exit.reach) return &exit;
   }
@@ -157,6 +197,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
   };
   const auto& assets = room_->enemyAssets;
   for (const auto& enemy : state_.enemies) {
+    if (!enemy.active) continue;
     const auto& art = assets.art(enemy.sprite());
     if (art.legs) {
       const auto& legFrames = enemy.kind == EnemyKind::Briefcase ? room_->legs : assets.legs;
@@ -164,12 +205,14 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
       auto legs = legFrames[index];
       legs.position = enemy.position;
       legs.rotation = enemy.direction;
+      legs.scale.y = enemy.scaleY;
       legs.depth = art.frames.front().depth;
       appendWithShadow(std::move(legs));
     }
     auto body = art.frames[static_cast<std::size_t>(enemy.frame) % art.frames.size()];
     body.position = enemy.position;
     body.rotation = enemy.direction;
+    body.scale.y = enemy.scaleY;
     appendWithShadow(std::move(body));
   }
   for (const auto& weapon : state_.weapons) {
@@ -178,6 +221,13 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     pose.rotation = weapon.angle;
     pose.scale.y = weapon.scaleY;
     if (weapon.speed == 0) pose.depth = 1;
+    appendWithShadow(std::move(pose));
+  }
+  if (death_) {
+    auto pose = room_->deathFrames[death_->sprite][death_->frame];
+    pose.position = position_;
+    pose.rotation = death_->direction;
+    pose.scale.y = death_->scaleY;
     appendWithShadow(std::move(pose));
   }
   std::ranges::stable_sort(draws, std::ranges::greater{}, &SpriteDraw::depth);
@@ -196,10 +246,51 @@ WalkSession makeDoorTrial(const WalkRoom& room, std::size_t doorIndex, DoorTrial
   const auto nearest = std::ranges::min_element(state.enemies, {}, [&](const EnemyState& enemy) {
     return glm::distance(enemy.position, center);
   });
+  for (auto& enemy : state.enemies) enemy.active = false;
   const auto kind = trial == DoorTrial::EnemyPush ? EnemyKind::Mobile : EnemyKind::Stationary;
   const auto direction = door.horizontal ? 270.0F : 180.0F;
   *nearest = spawnEnemy({kind, enemyPosition, direction}, state.random);
+  nearest->weapon = WeaponKind::Club;
   nearest->checkDelay = 30;
+  return WalkSession(room, playerPosition, std::move(state));
+}
+
+WalkSession makeAiTrial(const WalkRoom& room, AiTrial trial) {
+  const bool downstairs = room.title == "The Metro — Downstairs";
+  const bool entrance = room.title == "The Metro — Station entrance";
+  const bool available = (entrance && trial != AiTrial::LostTarget) ||
+                         (downstairs && (trial == AiTrial::WallChase || trial == AiTrial::LostTarget));
+  if (room.enemies.empty() || !available) {
+    throw std::runtime_error("The AI trial is unavailable in this room");
+  }
+  glm::vec2 enemyPosition{320, 260};
+  glm::vec2 playerPosition{320, 295};
+  glm::vec2 post = enemyPosition;
+  if (trial == AiTrial::WallChase) {
+    enemyPosition = downstairs ? glm::vec2(384, 224) : glm::vec2(232, 152);
+    playerPosition = downstairs ? glm::vec2(384, 304) : glm::vec2(240, 240);
+    post = enemyPosition;
+  } else if (trial == AiTrial::ReturnToPost) {
+    playerPosition = {320, 230};
+    post = {320, 310};
+  } else if (trial == AiTrial::LostTarget) {
+    enemyPosition = {460, 144};
+    playerPosition = {510, 144};
+    post = {448, 112};
+  }
+  WalkSession initial(room, playerPosition);
+  auto state = initial.state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  auto& enemy = downstairs ? *std::ranges::min_element(state.enemies, {}, [&](const EnemyState& candidate) {
+    return glm::distance(candidate.position, enemyPosition);
+  }) : state.enemies.front();
+  const auto delta = playerPosition - enemyPosition;
+  const auto direction = glm::degrees(std::atan2(-delta.y, delta.x));
+  enemy = spawnEnemy({EnemyKind::Stationary, enemyPosition, direction}, state.random);
+  enemy.spawn = post;
+  enemy.weapon = WeaponKind::Club;
+  enemy.mode = EnemyMode::Charge;
+  enemy.frame = 0;
   return WalkSession(room, playerPosition, std::move(state));
 }
 

@@ -28,20 +28,30 @@ The app starts at the station entrance. Walk with **WASD** or the **arrow keys**
 
 Walk into an ordinary door to push it open. Locked doors on the lower floor and in the alley block movement. Door angles and swing speeds persist when leaving and returning to a room.
 
-Enemies animate, patrol, detect the player, and approach them with basic steering. A fast player-driven door swing can knock an enemy out and dislodge its weapon. The enemy recovers after its timer and can retrieve a settled weapon. Enemy attacks, pathfinding around obstacles, player-held combat, and story progression are covered by the [remaining P0 tasks](metro-features-todo.md).
+Enemies patrol or stay at their posts, detect and pursue the player, navigate around walls and lockers using the 16-pixel grid, search after losing sight, and return to their posts. Armed melee enemies attack with the matching GMX animation and collision mask. A successful hit kills the player. Press **R** to retry from the room entry or current inspector trial.
+
+A fast player-driven door swing can knock an enemy out and dislodge its weapon. The enemy recovers after its timer and can retrieve a settled weapon. Player-held combat, the scripted mission encounters, and mission progression are covered by the [remaining P0 tasks](metro-features-todo.md).
 
 ### Metro inspector
 
-Press **Tab** or **F1** to open the Dear ImGui inspector. It uses the upstream Metal 4 and SDL3 backends from v1.93.1. Inspect enemy positions, alerts, door angles, swing attribution, recovery timers, and dropped weapons. Pause the simulation, advance one step, or reset the current room. Closing the inspector resumes simulation.
+Press **Tab** or **F1** to open the Dear ImGui inspector. It uses the upstream Metal 4 and SDL3 backends from v1.93.1. Inspect enemy positions, AI states, paths, attack frames, door angles, swing attribution, recovery timers, and dropped weapons. Pause the simulation, advance one step, or reset the current room. Closing the inspector resumes simulation. The **Invulnerable** checkbox permits testing pursuit and dodging without dying.
 
-Use the following repeatable checks at the station entrance:
+The AI trial buttons start paused. Use **Step** to inspect individual simulation steps or clear **Pause simulation** to let the trial run.
+
+1. **Wall chase** at the entrance. The enemy starts in the bathroom with the player across the wall. The yellow path passes through the door and into the hall. Try moving the player while Invulnerable is enabled to observe route updates.
+2. **Melee attack** at the entrance. Allow the enemy to approach and attack. The player dies when the forward or current body mask contacts the player. Press R to repeat the trial.
+3. **Return to post** at the entrance. After the enemy kills the player, observe its return path and the At post state.
+4. **Wall chase** on the lower floor. The enemy must navigate around the horizontal wall and locker rows to reach the player.
+5. **Lost target** on the lower floor. A locked door separates the enemy and player. The enemy searches, then returns to its post.
+
+The door trial buttons remain available at the station entrance:
 
 1. Select **Enemy opens** on the horizontal door at (288, 357) or the vertical door at (309, 96). The test starts paused. Clear **Pause simulation** and watch the enemy push the door and the swing attribution change to Enemy.
 2. Select **Player slam (W)** on the horizontal entrance door. Close the inspector with Tab and hold W for about one third of a second. Open the inspector again and pause. The weapon should be on the floor or still moving, and the enemy should be knocked out.
 3. Repeat **Player slam (D)** on the vertical door, using D instead of W. Resume simulation and watch the enemy recover after the 100–220 step wait and get-up animation.
 4. Reset the room, travel downstairs with E at the stairs, and observe the two mobile enemies and four stationary ones. The briefcase carrier has its own stationary behavior until its encounter is implemented.
 
-The trial buttons reposition one of the room's real enemies and the player for a repeatable test. Reset the room before returning to the normal walk-through.
+The trial buttons reposition one of the room's real enemies and the player, and suspend the other enemies for a repeatable test. Reset the room before returning to the normal walk-through.
 
 Use `--static` to inspect the full room. The command-line entry point can capture it at 640 × 512 or use the saved 480 × 270 GMX camera.
 
@@ -61,11 +71,12 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/GmxScene.mm`](src/scene/GmxScene.mm) | GMX rooms, sprite frames, collision bounds, and Metro room links |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, collision, and camera |
 | [`src/scene/Door.cpp`](src/scene/Door.cpp) | Door rotation, player contact, and furniture rebounds |
-| [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | Enemy movement, door slams, recovery, and dropped weapons |
+| [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | Enemy states, navigation, melee attacks, sight, door slams, recovery, and dropped weapons |
 | [`src/scene/Collision.cpp`](src/scene/Collision.cpp) | Shared rotated collision shapes |
+| [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
 | [`src/render/`](src/render) | Metal 4 shaders, room layers, and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
-| [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection and repeatable door scenarios |
+| [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door and AI scenarios |
 | `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Local asset checkout with `rooms/`, `objects/`, `sprites/`, and `background/` |
 | [`tests/MetroWalk.cpp`](tests/MetroWalk.cpp) | Movement, door and wall collision, enemy states and drops, room links, and camera checks with the local GMX rooms |
 

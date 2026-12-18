@@ -20,6 +20,13 @@ void walk(WalkSession& player, glm::vec2 direction, int steps) {
   for (int i = 0; i < steps; ++i) player.step({direction});
 }
 
+WalkSession movementSession(const WalkRoom& room, glm::vec2 position) {
+  WalkSession initial(room, position);
+  auto state = initial.state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  return WalkSession(room, position, std::move(state));
+}
+
 bool overlaps(const WalkRoom& room, glm::vec2 player) {
   const auto& mask = room.playerMask;
   for (const auto& solid : room.obstacles) {
@@ -88,22 +95,22 @@ void checkOpenDoors(const WalkRoom& room) {
   rebound.step(horizontal, {});
   require(rebound.angle == 0 && rebound.swingSpeed == 0, "Door did not snap closed near its resting angle");
 
-  WalkSession fromOutside(room, {304, 395});
+  auto fromOutside = movementSession(room, {304, 395});
   walk(fromOutside, {0, -1}, 28);
   require(fromOutside.position().y < 340 && fromOutside.doors()[first].angle > 0,
           "The player did not open the entrance door and pass through it");
-  WalkSession fromInside(room, {304, 320});
+  auto fromInside = movementSession(room, {304, 320});
   walk(fromInside, {0, 1}, 28);
   require(fromInside.position().y > 375 && fromInside.doors()[first].angle < 0,
           "The entrance door did not swing when approached from the other side");
 
-  WalkSession nearJamb(room, {291, 395});
+  auto nearJamb = movementSession(room, {291, 395});
   walk(nearJamb, {0, -1}, 40);
   require(nearJamb.position().x > 295 && nearJamb.position().y < 340,
           "The player could not slide around the door jamb");
   require(!overlaps(room, nearJamb.position()), "The player slid into a solid wall");
 
-  WalkSession throughStall(room, {280, 112});
+  auto throughStall = movementSession(room, {280, 112});
   walk(throughStall, {1, 0}, 20);
   require(throughStall.position().x > 315 && throughStall.doors()[stall].angle > 0,
           "The vertical door did not open when the player walked through it");
@@ -120,7 +127,7 @@ void checkLockedDoor(const WalkRoom& room, glm::vec2 hinge, glm::vec2 spawn, glm
   const auto index = doorAt(room, hinge);
   require(room.doors[index].solid, "The door solid=1 creation override was ignored");
   require(!overlaps(room, spawn), "Locked-door test starts inside a solid");
-  WalkSession player(room, spawn);
+  auto player = movementSession(room, spawn);
   walk(player, direction, 60);
   require(glm::distance(player.position(), expectedPosition) < 0.01F, "The player passed through a locked door");
   require(player.doors()[index].angle == room.doors[index].draw.rotation && player.doors()[index].swingSpeed == 0,
@@ -185,11 +192,134 @@ void checkIdleDetection(const WalkRoom& room) {
   require(behindDoor.state().enemies[1].kind == EnemyKind::Smoke,
           "The idle enemy detected the player through the closed entrance door");
   WalkSession exposed(room, {304, 300});
+  exposed.setInvulnerable(true);
   walk(exposed, {0, 0}, 20);
   require(exposed.state().enemies[1].kind == EnemyKind::Stationary &&
-          exposed.state().enemies[1].alert, "The smoker did not activate on a clear line of sight");
+          exposed.state().enemies[1].alerted(), "The smoker did not activate on a clear line of sight");
   require(glm::distance(exposed.state().enemies[1].position, room.enemies[1].position) > 1,
           "The alerted enemy did not move toward the player");
+}
+
+void checkNavigationGrid() {
+  const std::array partial{CollisionBox{40, 0, 56, 64}};
+  const NavigationGrid grid(96, 96, partial, 8);
+  const glm::vec2 start(24, 24);
+  const glm::vec2 goal(72, 24);
+  require(!grid.segmentClear(start, goal), "Navigation failed to detect the intervening wall");
+  const auto route = grid.path(start, goal);
+  require(!route.empty() && route.back() == goal, "Navigation cannot find the route around a wall");
+  auto previous = start;
+  for (const auto point : route) {
+    require(grid.segmentClear(previous, point), "Navigation route crosses a wall");
+    previous = point;
+  }
+  const std::array barrier{CollisionBox{40, 0, 56, 96}};
+  const NavigationGrid blocked(96, 96, barrier, 8);
+  require(blocked.path(start, goal).empty(), "Navigation crossed a sealed partition");
+}
+
+void checkAiTrials(const WalkRoom& room) {
+  auto chase = makeAiTrial(room, AiTrial::WallChase);
+  bool usedPath = false;
+  bool reachedHall = false;
+  for (int tick = 0; tick < 300 && !chase.dead(); ++tick) {
+    chase.step({});
+    const auto& enemy = chase.state().enemies.front();
+    if (enemy.mode == EnemyMode::Navigate && !enemy.path.empty()) usedPath = true;
+    if (enemy.position.y > 205) reachedHall = true;
+    const auto mask = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction);
+    for (const auto obstacle : room.obstacles) {
+      require(!openhotline::overlaps(mask, obstacle), "A pursuing enemy entered a solid obstacle");
+    }
+  }
+  require(usedPath && reachedHall && chase.dead(), "Enemy could not navigate around the bathroom wall and attack");
+
+  auto movingTarget = makeAiTrial(room, AiTrial::WallChase);
+  movingTarget.setInvulnerable(true);
+  walk(movingTarget, {0, 0}, 10);
+  const auto firstGoal = movingTarget.state().enemies.front().pathGoal;
+  walk(movingTarget, {1, 0}, 30);
+  const auto& pursuit = movingTarget.state().enemies.front();
+  require(pursuit.mode == EnemyMode::Charge || glm::distance(pursuit.pathGoal, firstGoal) > 16,
+          "Enemy did not update its route when the target moved");
+
+  auto attack = makeAiTrial(room, AiTrial::MeleeAttack);
+  bool attacked = false;
+  for (int tick = 0; tick < 90 && !attack.dead(); ++tick) {
+    attack.step({});
+    attacked |= attack.state().enemies.front().attacking;
+  }
+  require(attacked && attack.dead(), "Melee contact did not enter the attack and kill the player");
+  require(!attack.nearbyExit(), "A dead player could still travel");
+  walk(attack, {1, 0}, 60);
+  const auto corpse = attack.position();
+  walk(attack, {1, 0}, 20);
+  require(attack.position() == corpse, "Input moved the dead player");
+
+  for (const auto weapon : {WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife}) {
+    auto trial = makeAiTrial(room, AiTrial::MeleeAttack);
+    auto state = trial.state();
+    state.enemies.front().weapon = weapon;
+    WalkSession variant(room, trial.position(), std::move(state));
+    for (int tick = 0; tick < 90 && !variant.dead(); ++tick) variant.step({});
+    require(variant.dead(), "A Metro melee weapon could not kill");
+    std::vector<SpriteDraw> draws;
+    variant.appendEnemyDraws(draws);
+    const auto deathSprite = weapon == WeaponKind::Knife ? "sprPBackCut" : "Blunt";
+    require(std::ranges::any_of(draws, [&](const auto& draw) {
+      return draw.texture.filename().string().find(deathSprite) != std::string::npos;
+    }), "The player's death sprite did not match the melee weapon");
+  }
+
+  auto missed = makeAiTrial(room, AiTrial::MeleeAttack);
+  auto missedState = missed.state();
+  missedState.enemies.front().direction = 0;
+  missedState.enemies.front().speed = 3;
+  WalkSession sidestep(room, {320, 277}, std::move(missedState));
+  sidestep.step({{0, 1}});
+  require(sidestep.state().enemies.front().attacking && !sidestep.dead(),
+          "A melee attack outside its collision mask incorrectly killed the player");
+
+  auto returning = makeAiTrial(room, AiTrial::ReturnToPost);
+  bool returned = false;
+  for (int tick = 0; tick < 330; ++tick) {
+    returning.step({});
+    const auto& enemy = returning.state().enemies.front();
+    if (returning.dead() && enemy.mode == EnemyMode::Standby &&
+        glm::distance(enemy.position, enemy.spawn) <= 4) returned = true;
+  }
+  require(returned, "Stationary enemy did not return to its post after losing its target");
+}
+
+void checkDownstairsChase(const WalkRoom& room) {
+  auto chase = makeAiTrial(room, AiTrial::WallChase);
+  const auto active = [](const WalkSession& session) -> const EnemyState& {
+    const auto it = std::ranges::find_if(session.state().enemies, &EnemyState::active);
+    if (it == session.state().enemies.end()) throw std::runtime_error("AI trial has no active enemy");
+    return *it;
+  };
+  bool usedPath = false;
+  for (int tick = 0; tick < 350 && !chase.dead(); ++tick) {
+    chase.step({});
+    const auto& enemy = active(chase);
+    usedPath |= enemy.mode == EnemyMode::Navigate && !enemy.path.empty();
+    const auto shape = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction);
+    for (const auto obstacle : room.obstacles) {
+      require(!openhotline::overlaps(shape, obstacle), "Downstairs enemy hit a wall or locker during pursuit");
+    }
+  }
+  require(usedPath && chase.dead(), "Enemy could not route around the lower-floor wall and lockers");
+
+  auto lost = makeAiTrial(room, AiTrial::LostTarget);
+  bool searched = false;
+  bool returned = false;
+  for (int tick = 0; tick < 250; ++tick) {
+    lost.step({});
+    const auto& enemy = active(lost);
+    searched |= enemy.mode == EnemyMode::Search;
+    returned |= enemy.mode == EnemyMode::Standby && glm::distance(enemy.position, enemy.spawn) <= 4;
+  }
+  require(searched && returned && !lost.dead(), "Enemy did not search and return after a locked door blocked its target");
 }
 
 void checkEnemyMovement(const WalkRoom& room) {
@@ -219,12 +349,14 @@ int main(int argc, char* argv[]) try {
   if (!std::filesystem::is_regular_file(entrancePath)) return 77;
 
   const auto entrance = loadWalkRoom(entrancePath);
+  checkNavigationGrid();
+  checkAiTrials(entrance);
   checkIdleDetection(entrance);
   checkEnemyDoors(entrance);
   checkOpenDoors(entrance);
   require(entrance.view.width == 480 && entrance.view.height == 270, "Incorrect GMX walk camera size");
   require(!overlaps(entrance, entrance.spawn), "Entrance spawn intersects a solid");
-  WalkSession player(entrance, entrance.spawn);
+  auto player = movementSession(entrance, entrance.spawn);
   require(player.nearbyExit() && player.nearbyExit()->destination.filename() == "rmAlley.room.gmx",
           "The car does not lead to the alley");
 
@@ -241,6 +373,7 @@ int main(int argc, char* argv[]) try {
           "The entrance stairs do not reach the lower floor");
 
   const auto downstairs = loadWalkRoom(stairs->destination);
+  checkDownstairsChase(downstairs);
   checkEnemyMovement(downstairs);
   require(downstairs.doors.size() == 3, "Incorrect number of downstairs doors");
   require(std::ranges::all_of(downstairs.doors, [](const auto& door) { return door.solid; }),

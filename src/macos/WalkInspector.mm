@@ -4,6 +4,9 @@
 #include <imgui_impl_metal4.h>
 #include <imgui_impl_sdl3.h>
 
+#include <glm/mat2x2.hpp>
+#include <glm/trigonometric.hpp>
+#include <cmath>
 #include <stdexcept>
 
 namespace openhotline {
@@ -39,6 +42,53 @@ const char* weaponName(WeaponKind kind) {
     case WeaponKind::Knife: return "Knife";
   }
   return "";
+}
+
+const char* modeName(EnemyMode mode) {
+  switch (mode) {
+    case EnemyMode::Idle: return "Idle";
+    case EnemyMode::Patrol: return "Patrol";
+    case EnemyMode::Standby: return "At post";
+    case EnemyMode::Charge: return "Charge";
+    case EnemyMode::Navigate: return "Path chase";
+    case EnemyMode::Search: return "Search";
+    case EnemyMode::Return: return "Return";
+    case EnemyMode::SeekWeapon: return "Seek weapon";
+    case EnemyMode::Flee: return "Flee";
+  }
+  return "";
+}
+
+void drawPaths(const WalkRoom& room, const WalkSession& player, MTLViewport viewport) {
+  const auto scale = ImGui::GetIO().DisplayFramebufferScale;
+  if (scale.x <= 0 || scale.y <= 0) return;
+  const auto& camera = player.camera();
+  const auto radians = glm::radians(camera.angle);
+  const auto c = std::cos(radians);
+  const auto s = std::sin(radians);
+  const glm::mat2 rotation(c, s, -s, c);
+  const glm::vec2 viewSize(room.view.width, room.view.height);
+  const auto project = [&](glm::vec2 world) {
+    const auto logical = (rotation * (world - camera.center) + viewSize * 0.5F) / viewSize;
+    return ImVec2(static_cast<float>((viewport.originX + logical.x * viewport.width) / scale.x),
+                  static_cast<float>((viewport.originY + logical.y * viewport.height) / scale.y));
+  };
+  auto* draw = ImGui::GetBackgroundDrawList();
+  const ImVec2 minimum(static_cast<float>(viewport.originX / scale.x), static_cast<float>(viewport.originY / scale.y));
+  const ImVec2 maximum(static_cast<float>((viewport.originX + viewport.width) / scale.x),
+                       static_cast<float>((viewport.originY + viewport.height) / scale.y));
+  draw->PushClipRect(minimum, maximum, true);
+  for (const auto& enemy : player.state().enemies) {
+    if (!enemy.active || enemy.knockedOut) continue;
+    auto previous = project(enemy.position);
+    for (std::size_t waypoint = enemy.waypoint; waypoint < enemy.path.size(); ++waypoint) {
+      const auto point = project(enemy.path[waypoint]);
+      draw->AddLine(previous, point, IM_COL32(255, 200, 60, 230), 2);
+      draw->AddCircleFilled(point, 3, IM_COL32(255, 200, 60, 230));
+      previous = point;
+    }
+  }
+  draw->PopClipRect();
 }
 
 }
@@ -83,13 +133,14 @@ bool WalkInspector::captureMouse() const {
 }
 
 void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
-                           id<MTL4RenderCommandEncoder> encoder, const WalkRoom& room, const WalkSession& player) {
+                           id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport,
+                           const WalkRoom& room, const WalkSession& player) {
   ImGui_ImplMetal4_NewFrame(pass, 0);
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
   if (visible_) {
     ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 375, 12), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(360, 540), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(360, 650), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Metro inspector", &visible_)) {
       const auto position = player.position();
       ImGui::Text("Player %.1f, %.1f", static_cast<double>(position.x), static_cast<double>(position.y));
@@ -99,6 +150,41 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       if (ImGui::Button("Step")) request_.step = true;
       ImGui::EndDisabled();
       if (ImGui::Button("Reset room")) request_.reset = true;
+      ImGui::Checkbox("Invulnerable", &invulnerable_);
+      ImGui::SameLine();
+      ImGui::Checkbox("Show paths", &showPaths_);
+      if (player.dead()) ImGui::TextColored(ImVec4(1, 0.4F, 0.3F, 1), "Player killed. R to retry.");
+
+      const bool entrance = room.title == "The Metro — Station entrance";
+      if (entrance || room.title == "The Metro — Downstairs") {
+        ImGui::SeparatorText("AI trials");
+        if (ImGui::Button("Wall chase")) {
+          request_.aiTrial = AiTrial::WallChase;
+          paused_ = true;
+          invulnerable_ = false;
+        }
+        if (entrance) {
+          ImGui::SameLine();
+          if (ImGui::Button("Melee attack")) {
+            request_.aiTrial = AiTrial::MeleeAttack;
+            paused_ = true;
+            invulnerable_ = false;
+          }
+          ImGui::SameLine();
+          if (ImGui::Button("Return to post")) {
+            request_.aiTrial = AiTrial::ReturnToPost;
+            paused_ = true;
+            invulnerable_ = false;
+          }
+        } else {
+          ImGui::SameLine();
+          if (ImGui::Button("Lost target")) {
+            request_.aiTrial = AiTrial::LostTarget;
+            paused_ = true;
+            invulnerable_ = false;
+          }
+        }
+      }
 
       ImGui::SeparatorText("Doors");
       for (std::size_t index = 0; index < room.doors.size(); ++index) {
@@ -114,25 +200,30 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
           if (ImGui::Button("Enemy opens")) {
             request_.trial = std::pair(index, DoorTrial::EnemyPush);
             paused_ = true;
+            invulnerable_ = false;
           }
           ImGui::SameLine();
           if (ImGui::Button(door.horizontal ? "Player slam (W)" : "Player slam (D)")) {
             request_.trial = std::pair(index, DoorTrial::PlayerSlam);
             paused_ = true;
+            invulnerable_ = false;
           }
         }
         ImGui::PopID();
       }
       ImGui::SeparatorText("Enemies");
       for (const auto& enemy : player.state().enemies) {
+        if (!enemy.active) continue;
         ImGui::Text("%s (%.0f, %.0f)", enemyName(enemy.kind),
                     static_cast<double>(enemy.position.x), static_cast<double>(enemy.position.y));
         if (enemy.knockedOut) {
           if (enemy.recovery > 0) ImGui::Text("Knocked out  Recovery %.0f", static_cast<double>(enemy.recovery));
           else ImGui::TextUnformatted("Getting up");
         } else {
-          ImGui::Text("%s  %s  Speed %.1f", enemy.alert ? "Alert" : "Idle",
+          ImGui::Text("%s  %s  Speed %.1f", modeName(enemy.mode),
                       weaponName(enemy.weapon), static_cast<double>(enemy.speed));
+          if (enemy.attacking) ImGui::Text("Attack frame %.1f / reload %d", static_cast<double>(enemy.frame), enemy.attackReload);
+          if (!enemy.path.empty()) ImGui::Text("Path %zu/%zu", enemy.waypoint, enemy.path.size());
         }
       }
       ImGui::SeparatorText("Dropped weapons");
@@ -143,6 +234,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       }
     }
     ImGui::End();
+    if (showPaths_) drawPaths(room, player, viewport);
     if (!visible_) paused_ = false;
   }
   ImGui::Render();

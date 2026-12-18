@@ -317,6 +317,9 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     }
     layers.try_emplace(room.enemyAssets.weapons.front().depth);
     layers.try_emplace(1); // objWeapon after objWeaponThrow settles.
+    for (const auto& frames : room.deathFrames) {
+      if (!frames.empty()) layers.try_emplace(frames.front().depth);
+    }
   }
   const auto enemyCapacity = 6 * room.enemies.size(); // Body, legs and at most one dropped weapon per enemy, with shadows.
   const auto quadCapacity = layers.size() + 3 + 2 * room.doors.size() + enemyCapacity;
@@ -383,6 +386,9 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   }
   for (const auto& frame : room.enemyAssets.legs) bindEnemy(frame);
   for (const auto& frame : room.enemyAssets.weapons) bindEnemy(frame);
+  for (const auto& frames : room.deathFrames) {
+    for (const auto& frame : frames) bindEnemy(frame);
+  }
   [resources.residency commit];
   [queue addResidencySet:resources.residency];
   resources.queue = queue;
@@ -422,7 +428,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
       append(resources.enemyTextures.at(enemy->texture), *enemy);
       ++enemy;
     }
-    if (layer.player) {
+    if (layer.player && !player.dead()) {
       auto pose = legs.draw;
       pose.position = player.position();
       pose.rotation = player.strideDirection();

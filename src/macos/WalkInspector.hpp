@@ -13,6 +13,7 @@ struct InspectorRequest {
   bool reset = false;
   bool step = false;
   std::optional<std::pair<std::size_t, DoorTrial>> trial;
+  std::optional<AiTrial> aiTrial;
 };
 
 class WalkInspector {
@@ -23,15 +24,19 @@ public:
   void processEvent(const SDL_Event& event);
   void toggle();
   void render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
-              id<MTL4RenderCommandEncoder> encoder, const WalkRoom& room, const WalkSession& player);
+              id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport, const WalkRoom& room,
+              const WalkSession& player);
   InspectorRequest takeRequest() { return std::exchange(request_, {}); }
   bool paused() const { return paused_; }
+  bool invulnerable() const { return invulnerable_; }
   bool captureKeyboard() const;
   bool captureMouse() const;
 
 private:
   bool visible_ = false;
   bool paused_ = false;
+  bool invulnerable_ = false;
+  bool showPaths_ = true;
   InspectorRequest request_;
 };
 
