@@ -109,6 +109,7 @@ std::filesystem::path backgroundTexture(const std::filesystem::path& directory, 
 struct StaticObject {
   std::string sprite;
   std::string mask;
+  std::string parent;
   int depth = 0;
   bool visible = true;
   bool solid = false;
@@ -116,7 +117,7 @@ struct StaticObject {
 
 StaticObject readObject(const std::filesystem::path& root, std::string_view objectName) {
   auto* object = readXML(resourcePath(root / "objects", objectName, ".object.gmx"), @"object");
-  return {text(field(object, @"spriteName")), text(field(object, @"maskName")),
+  return {text(field(object, @"spriteName")), text(field(object, @"maskName")), text(field(object, @"parentName")),
           number<int>(field(object, @"depth")), number<int>(field(object, @"visible"), 1) != 0,
           number<int>(field(object, @"solid")) != 0};
 }
@@ -302,7 +303,10 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
     const auto root = roomPath.parent_path().parent_path();
     GmxScene result;
     result.camera = camera(room, view);
-    if (walk) walk->view = camera(room, SceneView::Camera);
+    if (walk) {
+      walk->view = camera(room, SceneView::Camera);
+      walk->persistent = number<int>(field(room, @"persistent")) != 0;
+    }
     if (result.camera.width <= 0 || result.camera.height <= 0) {
       throw std::runtime_error("Invalid GMX camera dimensions: " + roomPath.string());
     }
@@ -347,6 +351,18 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
 
     std::map<std::string, StaticObject, std::less<>> objects;
     std::map<std::string, StaticSprite, std::less<>> sprites;
+    const auto getObject = [&](std::string_view name) -> const StaticObject& {
+      auto found = objects.find(name);
+      if (found == objects.end()) found = objects.emplace(name, readObject(root, name)).first;
+      return found->second;
+    };
+    const auto isFurniture = [&](std::string_view name) {
+      while (defined(name)) {
+        if (name == "objFurniture") return true;
+        name = getObject(name).parent;
+      }
+      return false;
+    };
     const auto getSprite = [&](std::string_view name) -> const StaticSprite& {
       auto found = sprites.find(name);
       if (found == sprites.end()) found = sprites.emplace(name, readSprite(root / "sprites", name)).first;
@@ -368,9 +384,7 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
       const auto name = text(attribute(item, @"objName"));
       // These objects draw interface elements at runtime.
       if (name == "objMaskMenu" || name == "objEffector" || name == "objEffectorHouse") continue;
-      auto found = objects.find(name);
-      if (found == objects.end()) found = objects.emplace(name, readObject(root, name)).first;
-      const auto& object = found->second;
+      const auto& object = getObject(name);
       const auto code = text(attribute(item, @"code"));
       const auto values = creationAssignments(code);
 
@@ -384,6 +398,7 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
 
       const auto override = assigned(values, "sprite_index");
       const std::string_view spriteName = identifier(override) ? override : std::string_view(object.sprite);
+      const bool visible = literal(assigned(values, "visible"), static_cast<int>(object.visible)) != 0;
       if (walk) {
         addExit(*walk, roomPath, name, draw.position);
         const std::string_view mask = defined(object.mask) ? std::string_view(object.mask) : spriteName;
@@ -393,12 +408,21 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
           walk->playerMask = getSprite(mask).mask;
           continue;
         }
-        const auto solid = literal(assigned(values, "solid"), static_cast<int>(object.solid));
-        if (defined(mask) && (solid || std::string_view(name).starts_with("objWall"))) {
-          walk->obstacles.push_back(placedMask(getSprite(mask).mask, draw));
+        const bool solid = literal(assigned(values, "solid"), static_cast<int>(object.solid)) != 0;
+        if (defined(mask)) {
+          const auto bounds = getSprite(mask).mask;
+          if (solid || std::string_view(name).starts_with("objWall")) {
+            walk->obstacles.push_back(placedMask(bounds, draw));
+          }
+          if (isFurniture(name)) walk->furniture.push_back(placedMask(bounds, draw));
+          if ((name == "objDoorH" || name == "objDoorV") && defined(spriteName)) {
+            setSprite(draw, spriteName, literal(assigned(values, "image_index"), 0));
+            walk->doors.push_back({std::move(draw), bounds, name == "objDoorH", solid, visible});
+            continue;
+          }
         }
       }
-      if (!literal(assigned(values, "visible"), static_cast<int>(object.visible))) continue;
+      if (!visible) continue;
 
       if (name == "objShadowH" || name == "objShadowV") {
         // Their Draw events subtract a gradient from the floor.

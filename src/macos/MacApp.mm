@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <map>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -330,6 +331,7 @@ int runWalkApp(std::filesystem::path roomPath) {
     window.open(room.view);
     MetalView renderer(window.layer());
     renderer.showWalkRoom(room);
+    std::map<std::filesystem::path, std::vector<DoorState>> savedDoors;
 
     constexpr Uint64 step = 16'666'667;
     auto previous = SDL_GetTicksNS();
@@ -365,9 +367,10 @@ int runWalkApp(std::filesystem::path roomPath) {
           auto destination = loadWalkRoom(path);
           const auto spawn = destination.arrivalFrom(roomPath);
           renderer.showWalkRoom(destination);
+          if (room.persistent) savedDoors[roomPath] = player.doors();
           roomPath = std::move(path);
           room = std::move(destination);
-          player = WalkSession(room, spawn);
+          player = WalkSession(room, spawn, std::move(savedDoors[roomPath]));
           exit = player.nearbyExit();
           elapsed = 0;
           previous = SDL_GetTicksNS();

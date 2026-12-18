@@ -33,7 +33,7 @@ The GMX links below refer to files in this checkout. In an object XML file, read
 - [x] Render body and leg frames and follow the player with the 480 × 270 camera, mouse aim, and Shift look-ahead.
 - [x] Provide provisional E-key travel between all three rooms.
 
-Existing code is in [WalkRoom.hpp](src/scene/WalkRoom.hpp), [WalkSession.cpp](src/scene/WalkSession.cpp), [GmxScene.mm](src/scene/GmxScene.mm), [StaticRenderer.mm](src/render/StaticRenderer.mm), and [MacApp.mm](src/macos/MacApp.mm). [MetroWalk.cpp](tests/MetroWalk.cpp) covers static collision, the provisional room links, and camera easing.
+Existing code is in [WalkRoom.hpp](src/scene/WalkRoom.hpp), [WalkSession.cpp](src/scene/WalkSession.cpp), [Door.cpp](src/scene/Door.cpp), [GmxScene.mm](src/scene/GmxScene.mm), [StaticRenderer.mm](src/render/StaticRenderer.mm), and [MacApp.mm](src/macos/MacApp.mm). [MetroWalk.cpp](tests/MetroWalk.cpp) covers static and door collision, door motion, the provisional room links, and camera easing.
 
 ## P0 · Shared runtime and doors
 
@@ -43,18 +43,25 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - GMX reference — The three room files above, [objGame](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGame.object.gmx>), [objEffector](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffector.object.gmx>), [objTransitioner](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTransitioner.object.gmx>)
 
 - [ ] **Dynamic Metal 4 rendering**. Draw doors, actors, projectiles, and other moving sprites at their current position, rotation, frame, alpha, tint, and depth. Keep static tiles and immutable scenery cached. Check that moving an object leaves no old sprite and that walls still occlude actors correctly.
+  - [x] Draw rotating doors and their moving shadows at the GMX depth, with scenery cached between dynamic layers.
   - GMX reference — Draw events in [objDoorH](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDoorH.object.gmx>) and [objPlayerMouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerMouse.object.gmx>), [sprDoorH](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sprites/sprDoorH.sprite.gmx>)
 
 - [ ] **Collision and masks**. Add entity overlap and line-of-sight queries, rotated door masks, parent-type filtering, and the distinction between solid walls and other collision targets. Verify horizontal, vertical, and diagonal contacts with room geometry and moving entities.
+  - [x] Test player contact with rotated rectangular door masks and use furniture bounds for swing rebounds.
   - GMX reference — [scrCollisionLineExt](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCollisionLineExt.gml>), [scrMoveSolidOn](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrMoveSolidOn.gml>), [scrMoveSolidOff](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrMoveSolidOff.gml>), [sprMask](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sprites/sprMask.sprite.gmx>)
 
 - [ ] **Swinging doors**. Make unlocked horizontal and vertical doors swing away when the player or an enemy contacts them. Use their sprite origin and updated collision shape. In the source, player contact starts a swing at ±7 or ±8 degrees per step, angular speed decays in 0.25 increments, and the swing bounces at ±135 degrees or on furniture. Test both sides of a door, its rebound, and its eventual stop.
+  - [x] Player-driven horizontal and vertical swings, speed decay, angle limits, furniture rebounds, near-closed snap, and saved door state on return to persistent rooms. Tests cover both swing directions and the GMX resting angles.
+  - [ ] Enemy-driven contact and door-slam combat.
   - GMX reference — [objDoorH](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDoorH.object.gmx>) and [objDoorV](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDoorV.object.gmx>) (Create, Step, Collision, Draw), [sprDoorV](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sprites/sprDoorV.sprite.gmx>)
 
 - [ ] **Locked doors and directional barriers**. Respect instance creation overrides such as `solid=1` on downstairs and alley doors. Implement the one-way entrance and alley barriers with their `ylimit` rules and completion flag. Compare movement from both directions before and after stage completion.
+  - [x] Load the six locked doors from GMX and block player movement through them.
+  - [ ] Directional barriers and mission completion gates.
   - GMX reference — Door objects above, [objHorBarrier](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHorBarrier.object.gmx>), and room instance creation code
 
 - [ ] **Player movement parity**. Match acceleration, diagonal speed limiting, door/corner navigation, stair speed, and camera-look rules in the original script. Verify input at matching simulation steps and test against both open and locked doors.
+  - [x] Apply the source's 8-pixel side probe to slide past door jambs during single-axis movement.
   - GMX reference — [scrPlayerMoveKeyboard](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrPlayerMoveKeyboard.gml>), [objPlayerMouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerMouse.object.gmx>) Step and Draw
 
 ## P0 · Enemies and basic combat

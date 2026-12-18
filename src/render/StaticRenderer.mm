@@ -276,16 +276,23 @@ struct WalkRenderer::Resources {
     TextureBinding binding;
   };
 
+  struct Layer {
+    Quad scenery;
+    std::vector<std::size_t> doors;
+    bool player = false;
+  };
+
   id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> pipeline;
   id<MTLBuffer> vertices;
   id<MTLResidencySet> residency;
   PixelRect view;
-  Quad room;
-  Quad foreground;
+  std::vector<Layer> layers;
+  std::vector<Quad> doors;
   std::vector<Quad> body;
   std::vector<Quad> legs;
   std::vector<Vertex> frame;
+  std::vector<id<MTL4ArgumentTable>> bindings;
 };
 
 WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4CommandQueue> queue,
@@ -294,8 +301,18 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   auto& resources = *resources_;
   resources.view = room.view;
   resources.pipeline = sprites;
-  resources.frame.reserve(24);
-  resources.vertices = [device newBufferWithLength:24 * sizeof(Vertex) options:MTLResourceStorageModeShared];
+  std::map<int, Resources::Layer, std::greater<>> layers;
+  layers[room.body.front().depth].player = true;
+  for (std::size_t index = 0; index < room.doors.size(); ++index) {
+    const auto& door = room.doors[index];
+    if (door.visible) layers[door.draw.depth].doors.push_back(index);
+  }
+  const auto quadCapacity = layers.size() + 3 + 2 * room.doors.size();
+  const auto vertexCapacity = 6 * quadCapacity;
+  resources.frame.reserve(vertexCapacity);
+  resources.bindings.reserve(quadCapacity);
+  resources.vertices = [device newBufferWithLength:vertexCapacity * sizeof(Vertex)
+                                          options:MTLResourceStorageModeShared];
   NSError* error = nil;
   resources.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
   if (!resources.vertices || !resources.residency) throw std::runtime_error("Could not allocate the walk render pass");
@@ -313,16 +330,32 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     return {draw, {texture, arguments}};
   };
 
-  // Keep scenery in front of the player separate so walls and trains can cover moving sprites.
-  GmxScene backdrop{room.scenery.camera, room.scenery.clearColor, {}};
-  GmxScene foreground{room.scenery.camera, 0, {}};
-  const auto playerDepth = room.body.front().depth;
-  for (const auto& draw : room.scenery.draws) {
-    auto& layer = draw.depth >= playerDepth ? backdrop : foreground;
-    layer.draws.push_back(draw);
+  // Cache the static scenery between dynamic depth layers.
+  auto draw = room.scenery.draws.begin();
+  auto clearColor = room.scenery.clearColor;
+  for (auto& [depth, layer] : layers) {
+    GmxScene scenery{room.scenery.camera, clearColor, {}};
+    while (draw != room.scenery.draws.end() && draw->depth >= depth) {
+      scenery.draws.push_back(*draw++);
+    }
+    layer.scenery = bind({}, renderStaticScene(scenery, device, queue, sprites, shadows));
+    resources.layers.push_back(std::move(layer));
+    clearColor = 0;
   }
-  resources.room = bind({}, renderStaticScene(backdrop, device, queue, sprites, shadows));
-  resources.foreground = bind({}, renderStaticScene(foreground, device, queue, sprites, shadows));
+  GmxScene foreground{room.scenery.camera, 0, {draw, room.scenery.draws.end()}};
+  Resources::Layer lastLayer;
+  lastLayer.scenery = bind({}, renderStaticScene(foreground, device, queue, sprites, shadows));
+  resources.layers.push_back(std::move(lastLayer));
+
+  resources.doors.resize(room.doors.size());
+  std::map<std::filesystem::path, id<MTLTexture>> doorTextures;
+  for (std::size_t index = 0; index < room.doors.size(); ++index) {
+    const auto& door = room.doors[index];
+    if (!door.visible) continue;
+    auto [texture, added] = doorTextures.try_emplace(door.draw.texture);
+    if (added) texture->second = readTexture(device, door.draw.texture);
+    resources.doors[index] = bind(door.draw, texture->second);
+  }
   for (const auto& frame : room.body) resources.body.push_back(bind(frame, readTexture(device, frame.texture)));
   for (const auto& frame : room.legs) resources.legs.push_back(bind(frame, readTexture(device, frame.texture)));
   [resources.residency commit];
@@ -340,23 +373,39 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   const auto& body = resources.body[player.bodyFrame()];
   const auto& camera = player.camera();
   resources.frame.clear();
-  appendQuad(resources.frame, resources.room.draw, resources.view, resources.room.binding.texture, &camera);
-  auto pose = legs.draw;
-  pose.position = player.position();
-  pose.rotation = player.strideDirection();
-  appendQuad(resources.frame, pose, resources.view, legs.binding.texture, &camera);
-  pose = body.draw;
-  pose.position = player.position();
-  pose.rotation = player.facing();
-  appendQuad(resources.frame, pose, resources.view, body.binding.texture, &camera);
-  appendQuad(resources.frame, resources.foreground.draw, resources.view, resources.foreground.binding.texture, &camera);
+  resources.bindings.clear();
+  const auto append = [&](const Resources::Quad& quad, const SpriteDraw& pose) {
+    appendQuad(resources.frame, pose, resources.view, quad.binding.texture, &camera);
+    resources.bindings.push_back(quad.binding.arguments);
+  };
+  for (const auto& layer : resources.layers) {
+    append(layer.scenery, layer.scenery.draw);
+    for (const auto index : layer.doors) {
+      const auto& door = resources.doors[index];
+      auto pose = door.draw;
+      pose.rotation = player.doors()[index].angle;
+      auto shadow = pose;
+      shadow.position += glm::vec2(2, 3);
+      shadow.color = 0x80000000;
+      append(door, shadow);
+      append(door, pose);
+    }
+    if (layer.player) {
+      auto pose = legs.draw;
+      pose.position = player.position();
+      pose.rotation = player.strideDirection();
+      append(legs, pose);
+      pose = body.draw;
+      pose.position = player.position();
+      pose.rotation = player.facing();
+      append(body, pose);
+    }
+  }
   std::memcpy(resources.vertices.contents, resources.frame.data(), resources.frame.size() * sizeof(Vertex));
 
   [encoder setRenderPipelineState:resources.pipeline];
-  const std::array bindings{resources.room.binding.arguments, legs.binding.arguments, body.binding.arguments,
-                            resources.foreground.binding.arguments};
-  for (std::size_t index = 0; index < bindings.size(); ++index) {
-    [encoder setArgumentTable:bindings[index] atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+  for (std::size_t index = 0; index < resources.bindings.size(); ++index) {
+    [encoder setArgumentTable:resources.bindings[index] atStages:MTLRenderStageVertex | MTLRenderStageFragment];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:6];
   }
 }

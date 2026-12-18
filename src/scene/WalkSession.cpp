@@ -7,11 +7,19 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
+#include <utility>
 
 namespace openhotline {
 
-WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn)
-    : room_(&room), position_(spawn), camera_{spawn} {}
+WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::vector<DoorState> doors)
+    : room_(&room), doors_(std::move(doors)), position_(spawn), camera_{spawn} {
+  if (doors_.empty()) {
+    for (const auto& door : room.doors) doors_.push_back({door.draw.rotation});
+  } else if (doors_.size() != room.doors.size()) {
+    throw std::runtime_error("Saved doors do not match the room");
+  }
+}
 
 float WalkSession::sweep(float distance, bool horizontal) const {
   if (distance == 0) return 0;
@@ -37,21 +45,67 @@ float WalkSession::sweep(float distance, bool horizontal) const {
   return distance;
 }
 
+bool WalkSession::placeFree(glm::vec2 position) const {
+  const auto& mask = room_->playerMask;
+  const auto left = position.x + mask.left;
+  const auto top = position.y + mask.top;
+  const auto right = position.x + mask.right;
+  const auto bottom = position.y + mask.bottom;
+  if (left < 0 || top < 0 || right > static_cast<float>(room_->scenery.camera.width) ||
+      bottom > static_cast<float>(room_->scenery.camera.height)) return false;
+  return std::ranges::none_of(room_->obstacles, [&](const auto& box) {
+    return left < box.right && right > box.left && top < box.bottom && bottom > box.top;
+  });
+}
+
+void WalkSession::moveAxis(bool horizontal, float walkSpeed) {
+  auto& velocity = horizontal ? velocity_.x : velocity_.y;
+  const auto otherVelocity = horizontal ? velocity_.y : velocity_.x;
+  auto& coordinate = horizontal ? position_.x : position_.y;
+  const auto movement = sweep(velocity, horizontal);
+  if (movement == velocity) {
+    coordinate += movement;
+    return;
+  }
+
+  // scrPlayerMoveKeyboard tries an 8-pixel side offset at a wall or doorway before stopping.
+  if (otherVelocity == 0) {
+    for (const auto side : {-1.0F, 1.0F}) {
+      auto target = position_;
+      if (horizontal) target += glm::vec2(velocity, side * 8);
+      else target += glm::vec2(side * 8, velocity);
+      const auto nudge = side * walkSpeed;
+      if (placeFree(target) && sweep(nudge, !horizontal) == nudge) {
+        auto& crossCoordinate = horizontal ? position_.y : position_.x;
+        crossCoordinate += nudge;
+        return;
+      }
+    }
+  }
+  coordinate += movement;
+  velocity = 0;
+}
+
 void WalkSession::step(const WalkInput& input) {
+  for (std::size_t index = 0; index < doors_.size(); ++index) {
+    doors_[index].step(room_->doors[index], room_->furniture);
+  }
+
   constexpr float walkSpeed = 3.0F;
   constexpr float acceleration = 0.5F;
   auto direction = input.movement;
   if (glm::length(direction) > 1) direction = glm::normalize(direction);
   velocity_ += glm::clamp(direction * walkSpeed - velocity_, -acceleration, acceleration);
 
-  const float dx = sweep(velocity_.x, true);
-  position_.x += dx;
-  if (dx != velocity_.x) velocity_.x = 0;
-  const float dy = sweep(velocity_.y, false);
-  position_.y += dy;
-  if (dy != velocity_.y) velocity_.y = 0;
-  const float travel = glm::length(glm::vec2(dx, dy));
-  if (travel > 0) strideDirection_ = glm::degrees(std::atan2(-dy, dx));
+  const auto previousPosition = position_;
+  moveAxis(true, walkSpeed);
+  moveAxis(false, walkSpeed);
+  for (std::size_t index = 0; index < doors_.size(); ++index) {
+    doors_[index].contactPlayer(room_->doors[index], position_, room_->playerMask);
+  }
+  const auto movement = position_ - previousPosition;
+  const float travel = glm::length(movement);
+  if (travel > 0) strideDirection_ = glm::degrees(std::atan2(-movement.y, movement.x));
   stride_ = travel > 0 ? std::fmod(stride_ + travel * 0.12F, static_cast<float>(room_->legs.size())) : 0;
 
   auto aim = input.look.value_or(direction);
