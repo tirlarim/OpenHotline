@@ -9,7 +9,28 @@ list(APPEND CMAKE_MODULE_PATH
     "${CMAKE_CURRENT_SOURCE_DIR}/external/cmake-helpers/cmake"
 )
 
-project(openhotline LANGUAGES CXX)
+if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+  set(CMAKE_OSX_DEPLOYMENT_TARGET "26.0" CACHE STRING "Minimum macOS version" FORCE)
+endif()
+if(CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "26.0")
+  message(FATAL_ERROR "OpenHotline requires macOS 26 or later for Metal 4.")
+endif()
+
+project(openhotline VERSION 0.1.0 LANGUAGES C CXX OBJC OBJCXX)
+set(CMAKE_OBJCXX_STANDARD 20)
+set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+
+include(FetchContent)
+set(SDL_SHARED OFF CACHE BOOL "Build the SDL shared library")
+set(SDL_STATIC ON CACHE BOOL "Build the SDL static library")
+set(SDL_INSTALL OFF CACHE BOOL "Install SDL separately")
+set(SDL_TEST_LIBRARY OFF CACHE BOOL "Build the SDL test library")
+FetchContent_Declare(SDL3
+  URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+  URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(SDL3)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(VERBOSE_LINKAGE_WARNINGS "Show noisy Homebrew LLVM linkage warnings during local builds." OFF)
 
@@ -51,9 +72,10 @@ find_package(absl CONFIG REQUIRED)
 
 add_library(project_core STATIC)
 target_compile_features(project_core PUBLIC cxx_std_26)
-target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES})
+target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES} src/macos/MacApp.mm)
 target_include_directories(project_core PUBLIC "${SRC_DIR}")
-target_precompile_headers(project_core PRIVATE "${PCH_HEADER}")
+target_precompile_headers(project_core PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${PCH_HEADER}>")
+target_compile_options(project_core PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
 target_link_libraries(project_core
     PUBLIC
     tlr::types
@@ -65,11 +87,25 @@ target_link_libraries(project_core
     absl::flat_hash_set
     absl::strings
     fmt::fmt
+  PRIVATE
+    SDL3::SDL3-static
+    "-framework AppKit"
+    "-framework Metal"
+    "-framework QuartzCore"
 )
 apply_target_flags_for_stacktrace(project_core)
 enable_clang_time_trace(project_core)
 
-add_executable(${PROJECT_NAME} "${MAIN_SOURCE}")
+add_executable(${PROJECT_NAME} MACOSX_BUNDLE "${MAIN_SOURCE}")
+set_target_properties(${PROJECT_NAME} PROPERTIES
+  OUTPUT_NAME "OpenHotline"
+  MACOSX_BUNDLE_GUI_IDENTIFIER "org.openhotline.app"
+  MACOSX_BUNDLE_BUNDLE_NAME "OpenHotline"
+  MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+  MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+)
+set_source_files_properties("${sdl3_SOURCE_DIR}/LICENSE.txt" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+target_sources(${PROJECT_NAME} PRIVATE "${sdl3_SOURCE_DIR}/LICENSE.txt")
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_26)
 target_precompile_headers(${PROJECT_NAME} PRIVATE "${PCH_HEADER}")
 target_link_libraries(${PROJECT_NAME} PRIVATE project_core)
@@ -77,6 +113,6 @@ apply_target_flags_for_stacktrace(${PROJECT_NAME})
 
 include(CTest)
 if(BUILD_TESTING)
-  add_test(NAME app-startup COMMAND ${PROJECT_NAME})
+  add_test(NAME app-startup COMMAND ${PROJECT_NAME} --help)
   set_tests_properties(app-startup PROPERTIES TIMEOUT 30)
 endif()
