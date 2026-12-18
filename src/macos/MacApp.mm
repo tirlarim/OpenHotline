@@ -121,24 +121,13 @@ private:
 
 class MetalView {
 public:
-  explicit MetalView(CAMetalLayer* layer) : layer_(layer), device_(MTLCreateSystemDefaultDevice()) {
+  explicit MetalView(CAMetalLayer* layer = nil) : layer_(layer), device_(MTLCreateSystemDefaultDevice()) {
     if (!device_ || ![device_ supportsFamily:MTLGPUFamilyMetal4]) {
       throw std::runtime_error("The current GPU does not support Metal 4");
     }
 
-    layer_.device = device_;
-    layer_.pixelFormat = scenePixelFormat;
-    CGColorSpaceRef colorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-    layer_.colorspace = colorSpace;
-    CGColorSpaceRelease(colorSpace);
     queue_ = [device_ newMTL4CommandQueue];
-    allocator_ = [device_ newCommandAllocator];
-    commands_ = [device_ newCommandBuffer];
-    finished_ = [device_ newSharedEvent];
-    if (!queue_ || !allocator_ || !commands_ || !finished_) {
-      throw std::runtime_error("Could not allocate Metal 4 submission resources");
-    }
-    [queue_ addResidencySet:layer_.residencySet];
+    if (!queue_) throw std::runtime_error("Could not create the Metal 4 command queue");
 
     auto* libraryURL = [NSBundle.mainBundle URLForResource:@"OpenHotline" withExtension:@"metallib"];
     if (!libraryURL) throw std::runtime_error("The app bundle is missing OpenHotline.metallib");
@@ -152,6 +141,20 @@ public:
         @"staticSpriteFragment", BlendMode::PremultipliedAlpha);
     shadowPipeline_ = makePipeline(compiler, library, @"staticSpriteVertex",
         @"staticShadowFragment", BlendMode::Subtract);
+
+    if (!layer_) return;
+    layer_.device = device_;
+    layer_.pixelFormat = scenePixelFormat;
+    CGColorSpaceRef colorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    layer_.colorspace = colorSpace;
+    CGColorSpaceRelease(colorSpace);
+    allocator_ = [device_ newCommandAllocator];
+    commands_ = [device_ newCommandBuffer];
+    finished_ = [device_ newSharedEvent];
+    if (!allocator_ || !commands_ || !finished_) {
+      throw std::runtime_error("Could not allocate Metal 4 submission resources");
+    }
+    [queue_ addResidencySet:layer_.residencySet];
     presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
   }
 
@@ -235,9 +238,11 @@ public:
 
   bool presented() const { return presented_->load(); }
 
-  const char* deviceName() const { return device_.name.UTF8String; }
-
-  void capture(const std::filesystem::path& output) const { writeScenePNG(scene_, output); }
+  void capture(const GmxScene& scene, const std::filesystem::path& output) const {
+    writeScenePNG(renderStaticScene(scene, device_, queue_, spritePipeline_, shadowPipeline_), output);
+    std::printf("OpenHotline captured the %dx%d GMX frame on %s\n",
+                scene.camera.width, scene.camera.height, device_.name.UTF8String);
+  }
 
 private:
   void waitForFrame() const {
@@ -302,13 +307,15 @@ std::filesystem::path defaultGmxRoom() {
 
 int runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
   @autoreleasepool {
-    const bool captureRequested = !capture.empty();
+    if (!capture.empty()) {
+      MetalView().capture(scene, std::filesystem::absolute(capture));
+      return 0;
+    }
+
     Window window;
     window.open(scene.camera);
     MetalView renderer(window.layer());
     renderer.showStatic(scene);
-    if (captureRequested) renderer.capture(std::filesystem::absolute(capture));
-    const auto deadline = SDL_GetTicks() + 3000;
     bool needsFrame = true;
 
     for (;;) {
@@ -316,20 +323,12 @@ int runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
         SDL_Event event{};
         if (needsFrame || !renderer.presented()) {
           while (SDL_PollEvent(&event)) {
-            if (!windowEvent(event, needsFrame)) return captureRequested ? 1 : 0;
+            if (!windowEvent(event, needsFrame)) return 0;
           }
           needsFrame = !renderer.draw(window.pixelSize());
           SDL_Delay(16);
         } else if (SDL_WaitEventTimeout(&event, 250) && !windowEvent(event, needsFrame)) {
-          return captureRequested ? 1 : 0;
-        }
-        if (captureRequested && renderer.presented()) {
-          std::printf("OpenHotline presented the %dx%d GMX frame on %s\n",
-                      scene.camera.width, scene.camera.height, renderer.deviceName());
           return 0;
-        }
-        if (captureRequested && SDL_GetTicks() >= deadline) {
-          throw std::runtime_error("Metal 4 did not report a presented frame");
         }
       }
     }

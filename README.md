@@ -15,6 +15,8 @@ ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
 
 The build writes `cmake-build-release-arm64-apple/OpenHotline.app`.
 
+CTest discovers the GoogleTest cases in [MetroWalk.cpp](tests/MetroWalk.cpp) and runs the separate `app-startup` command-line check. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The room tests skip if the local GMX checkout is absent. The navigation grid test runs independently of that checkout.
+
 ## Walk through The Metro
 
 Clone the GMX project once for local assets. OpenHotline reads the resources directly from this checkout.
@@ -66,7 +68,7 @@ The door trial buttons remain available at the station entrance:
 
 The trial buttons set up the player, test weapons and, where applicable, one enemy. Other enemies are suspended for a repeatable test. Reset the room before returning to the normal walk-through.
 
-Use `--static` to inspect the full room. The command-line entry point can capture it at 640 × 512 or use the saved 480 × 270 GMX camera.
+Use `--static` to inspect the full room. Use `--capture` to export the 640 × 512 room or the saved 480 × 270 GMX camera to PNG. Capture renders offscreen and keeps focus on the current app.
 
 ```sh
 app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
