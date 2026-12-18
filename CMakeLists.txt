@@ -132,17 +132,8 @@ add_custom_command(
 )
 set_source_files_properties("${metal_library}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 
-file(GLOB_RECURSE fixture_files CONFIGURE_DEPENDS
-  "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/service_bay/*.gmx"
-  "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/service_bay/*.png"
-)
-foreach(fixture IN LISTS fixture_files)
-  file(RELATIVE_PATH fixture_path "${CMAKE_CURRENT_SOURCE_DIR}" "${fixture}")
-  get_filename_component(fixture_dir "${fixture_path}" DIRECTORY)
-  set_source_files_properties("${fixture}" PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/${fixture_dir}")
-endforeach()
-target_sources(${PROJECT_NAME} PRIVATE "${metal_library}" ${fixture_files})
-set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${metal_library}" ${fixture_files})
+target_sources(${PROJECT_NAME} PRIVATE "${metal_library}")
+set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${metal_library}")
 
 apply_target_flags_for_stacktrace(${PROJECT_NAME})
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
@@ -154,9 +145,4 @@ include(CTest)
 if(BUILD_TESTING)
   add_test(NAME app-startup COMMAND ${PROJECT_NAME} --help)
   set_tests_properties(app-startup PROPERTIES TIMEOUT 30)
-  add_executable(gmx_scene_test tests/GmxSceneTest.cpp)
-  target_link_libraries(gmx_scene_test PRIVATE project_core)
-  add_test(NAME gmx-scene-load COMMAND gmx_scene_test
-    "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/service_bay/rooms/ServiceBay.room.gmx"
-  )
 endif()

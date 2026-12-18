@@ -1,27 +1,19 @@
 # OpenHotline
 
-OpenHotline has an SDL3 window, a static GMX loader, and a Metal 4 renderer. Service Bay is a synthetic fixture used for renderer checks. M1 is still open for visual validation against a project-owned reference scene and its expected frame. See the [macOS migration roadmap](ROADMAP.md).
+OpenHotline contains the native macOS app bundle, static GMX loader, and SDL3/Metal 4 rendering code. The [macOS migration roadmap](ROADMAP.md) tracks the remaining work for M1.
 
-## Build and verify the renderer
+## Build the macOS target
 
-Use Apple Silicon, macOS 26 or later, and Xcode with its Metal Toolchain component. The vcpkg preset also needs `VCPKG_ROOT`, CMake 4.4 or later, Ninja, and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3 release on the first build configuration.
+Use Apple Silicon, macOS 26 or later, and Xcode with its Metal Toolchain component. The vcpkg preset also needs `VCPKG_ROOT`, CMake 4.4 or later, Ninja, and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3 release on the first configure.
 
 ```sh
 git submodule update --init --recursive
 cmake --preset release-arm64-apple
 cmake --build --preset release-arm64-apple
-cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline --fixture
-```
-
-Capture the 352 × 224 Service Bay test frame. The command also checks that Metal 4 presents it in the SDL window.
-
-```sh
-MTL_DEBUG_LAYER=1 cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline \
-  --capture "$PWD/cmake-build-release-arm64-apple/service-bay.png"
 ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
 ```
 
-The editable fixture is in `fixtures/service_bay`. The loader uses the first visible camera, unscaled backgrounds, tile rectangles, and sprite frame zero. Instances contribute their origin, scale, rotation, tint, and object depth. The renderer sorts by depth and saves the frame before scaling it to the window. The tests check CLI startup and the fixture's camera, tile crop, texture paths, transforms, and depth order.
+The build writes `cmake-build-release-arm64-apple/OpenHotline.app`. Its CLI currently exposes `--help`. The native rendering entry point receives a loaded scene from the application.
 
 A C++26 application using CMake, precompiled headers and Conan
 2 by default, with optional vcpkg compatibility and selectable Apple Clang or

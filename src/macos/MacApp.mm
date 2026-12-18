@@ -208,16 +208,13 @@ bool windowEvent(const SDL_Event& event, bool& needsFrame) {
 
 }
 
-int runMacApp(bool checkWindow, const std::filesystem::path& capture) {
+int runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
   @autoreleasepool {
-    auto* fixture = [NSBundle.mainBundle URLForResource:@"ServiceBay.room" withExtension:@"gmx"
-            subdirectory:@"fixtures/service_bay/rooms"];
-    if (!fixture) throw std::runtime_error("The app bundle is missing the ServiceBay GMX fixture");
-    const auto scene = loadGmxScene(fixture.fileSystemRepresentation);
+    const bool captureRequested = !capture.empty();
     Window window;
     window.open(scene.camera);
     MetalView renderer(window.layer(), scene);
-    if (!capture.empty()) renderer.capture(std::filesystem::absolute(capture));
+    if (captureRequested) renderer.capture(std::filesystem::absolute(capture));
     const auto deadline = SDL_GetTicks() + 3000;
     bool needsFrame = true;
 
@@ -226,19 +223,19 @@ int runMacApp(bool checkWindow, const std::filesystem::path& capture) {
         SDL_Event event{};
         if (needsFrame || !renderer.presented()) {
           while (SDL_PollEvent(&event)) {
-            if (!windowEvent(event, needsFrame)) return checkWindow ? 1 : 0;
+            if (!windowEvent(event, needsFrame)) return captureRequested ? 1 : 0;
           }
           needsFrame = !renderer.draw(window.pixelSize());
           SDL_Delay(16);
         } else if (SDL_WaitEventTimeout(&event, 250) && !windowEvent(event, needsFrame)) {
-          return checkWindow ? 1 : 0;
+          return captureRequested ? 1 : 0;
         }
-        if (checkWindow && renderer.presented()) {
-          std::printf("OpenHotline presented the %dx%d Service Bay test frame on %s\n",
+        if (captureRequested && renderer.presented()) {
+          std::printf("OpenHotline presented the %dx%d GMX frame on %s\n",
                       scene.camera.width, scene.camera.height, renderer.deviceName());
           return 0;
         }
-        if (checkWindow && SDL_GetTicks() >= deadline) {
+        if (captureRequested && SDL_GetTicks() >= deadline) {
           throw std::runtime_error("Metal 4 did not report a presented frame");
         }
       }
