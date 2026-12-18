@@ -1,20 +1,26 @@
 #include "scene/WalkSession.hpp"
 
 #include <glm/geometric.hpp>
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdio>
+#include <filesystem>
 #include <stdexcept>
 
 namespace {
 
 using namespace openhotline;
 
-void require(bool result, const char* message) {
-  if (!result) throw std::runtime_error(message);
-}
+class MetroTest : public testing::Test {
+protected:
+  const std::filesystem::path rooms{OPENHOTLINE_TEST_ROOMS};
+
+  void SetUp() override {
+    if (!std::filesystem::is_directory(rooms)) GTEST_SKIP() << "Missing GMX room assets at " << rooms;
+  }
+};
 
 void walk(WalkSession& player, glm::vec2 direction, int steps) {
   for (int i = 0; i < steps; ++i) player.step({direction});
@@ -47,21 +53,22 @@ void checkSwing(const DoorDefinition& door, CollisionBox playerMask,
                 glm::vec2 contact, float expectedSpeed) {
   DoorState state;
   state.contactPlayer(door, contact, playerMask);
-  require(state.swingSpeed == expectedSpeed, "Door collision selects the wrong swing direction");
+  EXPECT_EQ(state.swingSpeed, expectedSpeed) << "Door collision selects the wrong swing direction";
   state.step(door, {});
-  require(state.angle == expectedSpeed, "Door does not rotate by its GMX swing speed");
+  EXPECT_EQ(state.angle, expectedSpeed) << "Door does not rotate by its GMX swing speed";
   const auto decay = std::copysign(0.25F, expectedSpeed);
-  require(state.swingSpeed == expectedSpeed - decay, "Door has incorrect angular damping");
+  EXPECT_EQ(state.swingSpeed, expectedSpeed - decay) << "Door has incorrect angular damping";
   for (int frame = 1; frame < static_cast<int>(std::abs(expectedSpeed) * 4); ++frame) state.step(door, {});
   const auto steps = std::abs(expectedSpeed) * 4;
   const auto finalAngle = std::copysign(steps * (std::abs(expectedSpeed) + 0.25F) / 2, expectedSpeed);
-  require(state.swingSpeed == 0 && state.angle == finalAngle, "Door did not settle at its GMX resting angle");
+  EXPECT_TRUE(state.swingSpeed == 0 && state.angle == finalAngle) << "Door did not settle at its GMX resting angle";
 }
 
-void checkOpenDoors(const WalkRoom& room) {
-  require(room.doors.size() == 3, "The entrance should have three doors");
-  require(std::ranges::none_of(room.doors, [](const auto& door) { return door.solid; }),
-          "The entrance doors should be non-solid");
+TEST_F(MetroTest, UnlockedDoorsSwingAndPersist) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  EXPECT_EQ(room.doors.size(), 3u) << "The entrance should have three doors";
+  EXPECT_TRUE(std::ranges::none_of(room.doors, [](const auto& door) { return door.solid; }))
+      << "The entrance doors should be non-solid";
 
   const auto first = doorAt(room, {288, 357});
   const auto bathroom = doorAt(room, {256, 197});
@@ -77,98 +84,104 @@ void checkOpenDoors(const WalkRoom& room) {
   // A rotated rectangle must leave the empty corner of its enclosing AABB free.
   DoorState rotated{45, 0};
   rotated.contactPlayer(horizontal, {280, 195}, room.playerMask);
-  require(rotated.swingSpeed == 0, "Door collision used its enclosing AABB");
+  EXPECT_EQ(rotated.swingSpeed, 0) << "Door collision used its enclosing AABB";
   rotated.contactPlayer(horizontal, {270, 182}, room.playerMask);
-  require(rotated.swingSpeed != 0, "Door collision missed its rotated leaf");
+  EXPECT_NE(rotated.swingSpeed, 0) << "Door collision missed its rotated leaf";
 
   // Both bounce branches and the near-closed snap in the GMX Step event.
   DoorState limit{134, 7};
   limit.step(horizontal, {});
-  require(limit.angle == 135 && limit.swingSpeed == -6.75F, "Door failed to rebound from +135 degrees");
+  EXPECT_TRUE(limit.angle == 135 && limit.swingSpeed == -6.75F) << "Door failed to rebound from +135 degrees";
   limit = {-134, -7};
   limit.step(horizontal, {});
-  require(limit.angle == -135 && limit.swingSpeed == 6.75F, "Door failed to rebound from -135 degrees");
+  EXPECT_TRUE(limit.angle == -135 && limit.swingSpeed == 6.75F) << "Door failed to rebound from -135 degrees";
   const std::array furniture{CollisionBox{284, 192, 290, 195}};
   DoorState rebound{0, 7};
   rebound.step(horizontal, furniture);
-  require(rebound.angle == 0 && rebound.swingSpeed == -3.25F, "Door failed to rebound from furniture");
+  EXPECT_TRUE(rebound.angle == 0 && rebound.swingSpeed == -3.25F) << "Door failed to rebound from furniture";
   rebound.step(horizontal, {});
-  require(rebound.angle == 0 && rebound.swingSpeed == 0, "Door did not snap closed near its resting angle");
+  EXPECT_TRUE(rebound.angle == 0 && rebound.swingSpeed == 0) << "Door did not snap closed near its resting angle";
 
   auto fromOutside = movementSession(room, {304, 395});
   walk(fromOutside, {0, -1}, 28);
-  require(fromOutside.position().y < 340 && fromOutside.doors()[first].angle > 0,
-          "The player did not open the entrance door and pass through it");
+  EXPECT_TRUE(fromOutside.position().y < 340 && fromOutside.doors()[first].angle > 0)
+      << "The player did not open the entrance door and pass through it";
   auto fromInside = movementSession(room, {304, 320});
   walk(fromInside, {0, 1}, 28);
-  require(fromInside.position().y > 375 && fromInside.doors()[first].angle < 0,
-          "The entrance door did not swing when approached from the other side");
+  EXPECT_TRUE(fromInside.position().y > 375 && fromInside.doors()[first].angle < 0)
+      << "The entrance door did not swing when approached from the other side";
 
   auto nearJamb = movementSession(room, {291, 395});
   walk(nearJamb, {0, -1}, 40);
-  require(nearJamb.position().x > 295 && nearJamb.position().y < 340,
-          "The player could not slide around the door jamb");
-  require(!overlaps(room, nearJamb.position()), "The player slid into a solid wall");
+  EXPECT_TRUE(nearJamb.position().x > 295 && nearJamb.position().y < 340)
+      << "The player could not slide around the door jamb";
+  EXPECT_FALSE(overlaps(room, nearJamb.position())) << "The player slid into a solid wall";
 
   auto throughStall = movementSession(room, {280, 112});
   walk(throughStall, {1, 0}, 20);
-  require(throughStall.position().x > 315 && throughStall.doors()[stall].angle > 0,
-          "The vertical door did not open when the player walked through it");
+  EXPECT_TRUE(throughStall.position().x > 315 && throughStall.doors()[stall].angle > 0)
+      << "The vertical door did not open when the player walked through it";
 
-  require(room.persistent, "The entrance GMX room should be persistent");
+  EXPECT_TRUE(room.persistent) << "The entrance GMX room should be persistent";
   WalkSession restored(room, room.spawn, fromOutside.state());
-  require(restored.doors()[first].angle == fromOutside.doors()[first].angle &&
-          restored.doors()[first].swingSpeed == fromOutside.doors()[first].swingSpeed,
-          "Door state was lost on returning to the room");
+  EXPECT_TRUE(restored.doors()[first].angle == fromOutside.doors()[first].angle &&
+      restored.doors()[first].swingSpeed == fromOutside.doors()[first].swingSpeed)
+      << "Door state was lost on returning to the room";
 }
 
 void checkLockedDoor(const WalkRoom& room, glm::vec2 hinge, glm::vec2 spawn, glm::vec2 direction,
                      glm::vec2 expectedPosition) {
   const auto index = doorAt(room, hinge);
-  require(room.doors[index].solid, "The door solid=1 creation override was ignored");
-  require(!overlaps(room, spawn), "Locked-door test starts inside a solid");
+  EXPECT_TRUE(room.doors[index].solid) << "The door solid=1 creation override was ignored";
+  EXPECT_FALSE(overlaps(room, spawn)) << "Locked-door test starts inside a solid";
   auto player = movementSession(room, spawn);
   walk(player, direction, 60);
-  require(glm::distance(player.position(), expectedPosition) < 0.01F, "The player passed through a locked door");
-  require(player.doors()[index].angle == room.doors[index].draw.rotation && player.doors()[index].swingSpeed == 0,
-          "A locked door swung when contacted");
+  EXPECT_TRUE(glm::distance(player.position(), expectedPosition) < 0.01F) << "The player passed through a locked door";
+  EXPECT_TRUE(player.doors()[index].angle == room.doors[index].draw.rotation && player.doors()[index].swingSpeed == 0)
+      << "A locked door swung when contacted";
 }
 
-void checkEnemyDoors(const WalkRoom& room) {
-  require(room.enemies.size() == 2, "The entrance does not contain the two GMX idle enemies");
+TEST_F(MetroTest, EnemiesOpenDoorsAndPlayerSlamsKnockOut) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  EXPECT_EQ(room.enemies.size(), 2u) << "The entrance does not contain the two GMX idle enemies";
   const auto horizontal = doorAt(room, {288, 357});
   const auto bathroom = doorAt(room, {256, 197});
   const auto vertical = doorAt(room, {309, 96});
   for (const auto index : {horizontal, bathroom, vertical}) {
+    SCOPED_TRACE(index);
     const auto& door = room.doors[index];
     auto enemyPush = makeDoorTrial(room, index, DoorTrial::EnemyPush);
     walk(enemyPush, {0, 0}, 17);
-    require(enemyPush.doors()[index].swinger == DoorState::Swinger::Enemy &&
-            std::abs(enemyPush.doors()[index].angle) > 0, "The enemy could not open the door");
-    require(enemyPush.state().weapons.empty() &&
-            std::ranges::none_of(enemyPush.state().enemies, &EnemyState::knockedOut),
-            "The enemy knocked itself out opening a door");
+    EXPECT_TRUE(enemyPush.doors()[index].swinger == DoorState::Swinger::Enemy &&
+        std::abs(enemyPush.doors()[index].angle) > 0)
+        << "The enemy could not open the door";
+    EXPECT_TRUE(enemyPush.state().weapons.empty() &&
+        std::ranges::none_of(enemyPush.state().enemies, &EnemyState::knockedOut))
+        << "The enemy knocked itself out opening a door";
 
     auto slam = makeDoorTrial(room, index, DoorTrial::PlayerSlam);
     walk(slam, door.horizontal ? glm::vec2(0, -1) : glm::vec2(1, 0), 20);
-    require(std::ranges::any_of(slam.state().enemies, &EnemyState::knockedOut), "The player door slam missed the enemy");
-    require(slam.state().weapons.size() == 1 && slam.state().weapons.front().kind == WeaponKind::Club,
-            "The knocked-out melee enemy did not drop its club exactly once");
-    require(slam.doors()[index].swinger == DoorState::Swinger::Player, "The door lost its player swing attribution");
+    EXPECT_TRUE(std::ranges::any_of(slam.state().enemies, &EnemyState::knockedOut))
+        << "The player door slam missed the enemy";
+    EXPECT_TRUE(slam.state().weapons.size() == 1 && slam.state().weapons.front().kind == WeaponKind::Club)
+        << "The knocked-out melee enemy did not drop its club exactly once";
+    EXPECT_TRUE(slam.doors()[index].swinger == DoorState::Swinger::Player)
+        << "The door lost its player swing attribution";
 
     auto state = slam.state();
     WalkSession returned(room, room.spawn, state);
     walk(returned, {0, 0}, 45);
-    require(returned.state().weapons.size() == 1 && returned.state().weapons.front().speed == 0,
-            "The dropped weapon did not settle on the floor");
-    require(std::ranges::any_of(returned.state().enemies, &EnemyState::knockedOut),
-            "The enemy recovered too soon or disappeared when returning");
+    EXPECT_TRUE(returned.state().weapons.size() == 1 && returned.state().weapons.front().speed == 0)
+        << "The dropped weapon did not settle on the floor";
+    EXPECT_TRUE(std::ranges::any_of(returned.state().enemies, &EnemyState::knockedOut))
+        << "The enemy recovered too soon or disappeared when returning";
     walk(returned, {0, 0}, 300);
-    require(std::ranges::none_of(returned.state().enemies, &EnemyState::knockedOut),
-            "The enemy did not recover after the GMX timer and animation");
+    EXPECT_TRUE(std::ranges::none_of(returned.state().enemies, &EnemyState::knockedOut))
+        << "The enemy did not recover after the GMX timer and animation";
   }
 
   for (const auto index : {horizontal, vertical}) {
+    SCOPED_TRACE(index);
     const auto& door = room.doors[index];
     const auto trial = makeDoorTrial(room, index, DoorTrial::PlayerSlam);
     auto state = trial.state();
@@ -181,44 +194,48 @@ void checkEnemyDoors(const WalkRoom& room) {
     WalkSession idle(room, trial.position(), state);
     walk(idle, door.horizontal ? glm::vec2(0, -1) : glm::vec2(1, 0), 20);
     const auto expected = door.horizontal ? WeaponKind::Bat : WeaponKind::Knife;
-    require(idle.state().weapons.size() == 1 && idle.state().weapons.front().kind == expected,
-            "The idle enemy did not drop the Metro-specific door weapon");
+    EXPECT_TRUE(idle.state().weapons.size() == 1 && idle.state().weapons.front().kind == expected)
+        << "The idle enemy did not drop the Metro-specific door weapon";
   }
 }
 
-void checkIdleDetection(const WalkRoom& room) {
+TEST_F(MetroTest, IdleEnemiesRequireLineOfSight) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  ASSERT_EQ(room.enemies.size(), 2u);
   WalkSession behindDoor(room, {304, 395});
   walk(behindDoor, {0, 0}, 40);
-  require(behindDoor.state().enemies[1].kind == EnemyKind::Smoke,
-          "The idle enemy detected the player through the closed entrance door");
+  EXPECT_EQ(behindDoor.state().enemies[1].kind, EnemyKind::Smoke)
+      << "The idle enemy detected the player through the closed entrance door";
   WalkSession exposed(room, {304, 300});
   exposed.setInvulnerable(true);
   walk(exposed, {0, 0}, 20);
-  require(exposed.state().enemies[1].kind == EnemyKind::Stationary &&
-          exposed.state().enemies[1].alerted(), "The smoker did not activate on a clear line of sight");
-  require(glm::distance(exposed.state().enemies[1].position, room.enemies[1].position) > 1,
-          "The alerted enemy did not move toward the player");
+  EXPECT_TRUE(exposed.state().enemies[1].kind == EnemyKind::Stationary &&
+      exposed.state().enemies[1].alerted())
+      << "The smoker did not activate on a clear line of sight";
+  EXPECT_TRUE(glm::distance(exposed.state().enemies[1].position, room.enemies[1].position) > 1)
+      << "The alerted enemy did not move toward the player";
 }
 
-void checkNavigationGrid() {
+TEST(NavigationGridTest, RoutesAroundWallsAndRejectsSealedPartitions) {
   const std::array partial{CollisionBox{40, 0, 56, 64}};
   const NavigationGrid grid(96, 96, partial, 8);
   const glm::vec2 start(24, 24);
   const glm::vec2 goal(72, 24);
-  require(!grid.segmentClear(start, goal), "Navigation failed to detect the intervening wall");
+  EXPECT_FALSE(grid.segmentClear(start, goal)) << "Navigation failed to detect the intervening wall";
   const auto route = grid.path(start, goal);
-  require(!route.empty() && route.back() == goal, "Navigation cannot find the route around a wall");
+  EXPECT_TRUE(!route.empty() && route.back() == goal) << "Navigation cannot find the route around a wall";
   auto previous = start;
   for (const auto point : route) {
-    require(grid.segmentClear(previous, point), "Navigation route crosses a wall");
+    EXPECT_TRUE(grid.segmentClear(previous, point)) << "Navigation route crosses a wall";
     previous = point;
   }
   const std::array barrier{CollisionBox{40, 0, 56, 96}};
   const NavigationGrid blocked(96, 96, barrier, 8);
-  require(blocked.path(start, goal).empty(), "Navigation crossed a sealed partition");
+  EXPECT_TRUE(blocked.path(start, goal).empty()) << "Navigation crossed a sealed partition";
 }
 
-void checkAiTrials(const WalkRoom& room) {
+TEST_F(MetroTest, EntrancePursuitRoutesAroundWallAndReplans) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
   auto chase = makeAiTrial(room, AiTrial::WallChase);
   bool usedPath = false;
   bool reachedHall = false;
@@ -229,10 +246,10 @@ void checkAiTrials(const WalkRoom& room) {
     if (enemy.position.y > 205) reachedHall = true;
     const auto mask = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction);
     for (const auto obstacle : room.obstacles) {
-      require(!openhotline::overlaps(mask, obstacle), "A pursuing enemy entered a solid obstacle");
+      EXPECT_FALSE(openhotline::overlaps(mask, obstacle)) << "A pursuing enemy entered a solid obstacle";
     }
   }
-  require(usedPath && reachedHall && chase.dead(), "Enemy could not navigate around the bathroom wall and attack");
+  EXPECT_TRUE(usedPath && reachedHall && chase.dead()) << "Enemy could not navigate around the bathroom wall and attack";
 
   auto movingTarget = makeAiTrial(room, AiTrial::WallChase);
   movingTarget.setInvulnerable(true);
@@ -240,35 +257,40 @@ void checkAiTrials(const WalkRoom& room) {
   const auto firstGoal = movingTarget.state().enemies.front().pathGoal;
   walk(movingTarget, {1, 0}, 30);
   const auto& pursuit = movingTarget.state().enemies.front();
-  require(pursuit.mode == EnemyMode::Charge || glm::distance(pursuit.pathGoal, firstGoal) > 16,
-          "Enemy did not update its route when the target moved");
+  EXPECT_TRUE(pursuit.mode == EnemyMode::Charge || glm::distance(pursuit.pathGoal, firstGoal) > 16)
+      << "Enemy did not update its route when the target moved";
+}
 
+TEST_F(MetroTest, EnemyMeleeContactAndDeathSprites) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
   auto attack = makeAiTrial(room, AiTrial::MeleeAttack);
   bool attacked = false;
   for (int tick = 0; tick < 90 && !attack.dead(); ++tick) {
     attack.step({});
     attacked |= attack.state().enemies.front().attacking;
   }
-  require(attacked && attack.dead(), "Melee contact did not enter the attack and kill the player");
-  require(!attack.nearbyExit(), "A dead player could still travel");
+  EXPECT_TRUE(attacked && attack.dead()) << "Melee contact did not enter the attack and kill the player";
+  EXPECT_FALSE(attack.nearbyExit()) << "A dead player could still travel";
   walk(attack, {1, 0}, 60);
   const auto corpse = attack.position();
   walk(attack, {1, 0}, 20);
-  require(attack.position() == corpse, "Input moved the dead player");
+  EXPECT_EQ(attack.position(), corpse) << "Input moved the dead player";
 
   for (const auto weapon : {WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife}) {
+    SCOPED_TRACE(static_cast<int>(weapon));
     auto trial = makeAiTrial(room, AiTrial::MeleeAttack);
     auto state = trial.state();
     state.enemies.front().weapon = weapon;
     WalkSession variant(room, trial.position(), std::move(state));
     for (int tick = 0; tick < 90 && !variant.dead(); ++tick) variant.step({});
-    require(variant.dead(), "A Metro melee weapon could not kill");
+    EXPECT_TRUE(variant.dead()) << "A Metro melee weapon could not kill";
     std::vector<SpriteDraw> draws;
     variant.appendEnemyDraws(draws);
     const auto deathSprite = weapon == WeaponKind::Knife ? "sprPBackCut" : "Blunt";
-    require(std::ranges::any_of(draws, [&](const auto& draw) {
+    const bool drewDeathSprite = std::ranges::any_of(draws, [&](const auto& draw) {
       return draw.texture.filename().string().find(deathSprite) != std::string::npos;
-    }), "The player's death sprite did not match the melee weapon");
+    });
+    EXPECT_TRUE(drewDeathSprite) << "The player's death sprite did not match the melee weapon";
   }
 
   auto missed = makeAiTrial(room, AiTrial::MeleeAttack);
@@ -277,9 +299,12 @@ void checkAiTrials(const WalkRoom& room) {
   missedState.enemies.front().speed = 3;
   WalkSession sidestep(room, {320, 277}, std::move(missedState));
   sidestep.step({{0, 1}});
-  require(sidestep.state().enemies.front().attacking && !sidestep.dead(),
-          "A melee attack outside its collision mask incorrectly killed the player");
+  EXPECT_TRUE(sidestep.state().enemies.front().attacking && !sidestep.dead())
+      << "A melee attack outside its collision mask incorrectly killed the player";
+}
 
+TEST_F(MetroTest, EnemyReturnsToPostAfterPlayerDeath) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
   auto returning = makeAiTrial(room, AiTrial::ReturnToPost);
   bool returned = false;
   for (int tick = 0; tick < 330; ++tick) {
@@ -288,10 +313,11 @@ void checkAiTrials(const WalkRoom& room) {
     if (returning.dead() && enemy.mode == EnemyMode::Standby &&
         glm::distance(enemy.position, enemy.spawn) <= 4) returned = true;
   }
-  require(returned, "Stationary enemy did not return to its post after losing its target");
+  EXPECT_TRUE(returned) << "Stationary enemy did not return to its post after losing its target";
 }
 
-void checkDownstairsChase(const WalkRoom& room) {
+TEST_F(MetroTest, LowerFloorPursuitAndLostTarget) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
   auto chase = makeAiTrial(room, AiTrial::WallChase);
   const auto active = [](const WalkSession& session) -> const EnemyState& {
     const auto it = std::ranges::find_if(session.state().enemies, &EnemyState::active);
@@ -305,10 +331,10 @@ void checkDownstairsChase(const WalkRoom& room) {
     usedPath |= enemy.mode == EnemyMode::Navigate && !enemy.path.empty();
     const auto shape = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction);
     for (const auto obstacle : room.obstacles) {
-      require(!openhotline::overlaps(shape, obstacle), "Downstairs enemy hit a wall or locker during pursuit");
+      EXPECT_FALSE(openhotline::overlaps(shape, obstacle)) << "Downstairs enemy hit a wall or locker during pursuit";
     }
   }
-  require(usedPath && chase.dead(), "Enemy could not route around the lower-floor wall and lockers");
+  EXPECT_TRUE(usedPath && chase.dead()) << "Enemy could not route around the lower-floor wall and lockers";
 
   auto lost = makeAiTrial(room, AiTrial::LostTarget);
   bool searched = false;
@@ -319,11 +345,13 @@ void checkDownstairsChase(const WalkRoom& room) {
     searched |= enemy.mode == EnemyMode::Search;
     returned |= enemy.mode == EnemyMode::Standby && glm::distance(enemy.position, enemy.spawn) <= 4;
   }
-  require(searched && returned && !lost.dead(), "Enemy did not search and return after a locked door blocked its target");
+  EXPECT_TRUE(searched && returned && !lost.dead())
+      << "Enemy did not search and return after a locked door blocked its target";
 }
 
-void checkEnemyMovement(const WalkRoom& room) {
-  require(room.enemies.size() == 7, "The lower floor should have six melee enemies and a carrier");
+TEST_F(MetroTest, MobileEnemiesPatrolWhileStationaryEnemiesHoldPost) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  EXPECT_EQ(room.enemies.size(), 7u) << "The lower floor should have six melee enemies and a carrier";
   WalkSession session(room, {620, 470});
   const auto initial = session.state().enemies;
   walk(session, {0, 0}, 24);
@@ -334,209 +362,243 @@ void checkEnemyMovement(const WalkRoom& room) {
     if (before.kind == EnemyKind::Mobile) {
       if (glm::distance(before.position, after.position) > 1) ++moved;
     } else {
-      require(before.position == after.position, "An undetected stationary enemy left its post");
+      EXPECT_EQ(before.position, after.position) << "An undetected stationary enemy left its post";
     }
   }
-  require(moved == 2, "The mobile enemies did not patrol");
+  EXPECT_EQ(moved, 2) << "The mobile enemies did not patrol";
 }
 
-void checkPlayerCombat(const WalkRoom& room) {
-  WalkInput attack;
-  attack.attackPressed = true;
-  WalkInput use;
-  use.secondaryReleased = true;
-  WalkInput execute;
-  execute.executePressed = true;
+constexpr std::array meleeWeapons{WeaponKind::None, WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife};
 
-  constexpr std::array weapons{WeaponKind::None, WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife};
+TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  constexpr WalkInput attack{.attackPressed = true};
   constexpr std::array reloadSteps{20, 19, 22, 25, 10};
-  for (std::size_t index = 0; index < weapons.size(); ++index) {
-    const auto weapon = weapons[index];
+  for (std::size_t index = 0; index < meleeWeapons.size(); ++index) {
+    const auto weapon = meleeWeapons[index];
+    SCOPED_TRACE(static_cast<int>(weapon));
     auto player = makeCombatTrial(room, CombatTrial::Strike, weapon);
     const auto entry = player;
-    require(!overlaps(room, player.position()), "The combat trial starts inside a wall");
+    EXPECT_FALSE(overlaps(room, player.position())) << "The combat trial starts inside a wall";
     player.step(attack);
     const auto& enemy = player.state().enemies.front();
-    require(player.attacking() && player.reload() == reloadSteps[index], "Wrong GMX cooldown on attack");
-    require(player.state().weapons.size() == 1 && player.state().weapons.front().kind == WeaponKind::Club,
-            "A struck enemy did not drop its weapon");
-    require(weapon == WeaponKind::None ? enemy.knockedOut && !enemy.corpse : enemy.corpse.has_value(),
-            "Fists must stun and an armed strike must kill");
+    EXPECT_TRUE(player.attacking());
+    EXPECT_EQ(player.reload(), reloadSteps[index]) << "Wrong GMX cooldown on attack";
+    EXPECT_TRUE(player.state().weapons.size() == 1 && player.state().weapons.front().kind == WeaponKind::Club)
+        << "A struck enemy did not drop its weapon";
+    EXPECT_TRUE(weapon == WeaponKind::None ? enemy.knockedOut && !enemy.corpse : enemy.corpse.has_value())
+        << "Fists must stun and an armed strike must kill";
     std::vector<SpriteDraw> sprites;
     player.appendPlayerDraws(sprites);
-    require(sprites.back().texture.filename().string().starts_with("sprPAttack"), "The player attack sprite was not drawn");
+    ASSERT_FALSE(sprites.empty());
+    EXPECT_TRUE(sprites.back().texture.filename().string().starts_with("sprPAttack"))
+        << "The player attack sprite was not drawn";
     player.step(attack);
-    require(player.state().weapons.size() == 1, "A repeated hit duplicated an enemy weapon");
+    EXPECT_EQ(player.state().weapons.size(), 1u) << "A repeated hit duplicated an enemy weapon";
     if (weapon != WeaponKind::None) {
       const WalkSession returned(room, entry.position(), player.state(), player.inventory());
-      require(returned.state().enemies.front().corpse == enemy.corpse &&
-              returned.inventory().weapon == weapon, "Death or inventory was lost in the room snapshot");
+      EXPECT_TRUE(returned.state().enemies.front().corpse == enemy.corpse &&
+          returned.inventory().weapon == weapon)
+          << "Death or inventory was lost in the room snapshot";
       sprites.clear();
       returned.appendEnemyDraws(sprites);
-      require(std::ranges::any_of(sprites, [](const auto& draw) { return draw.depth == 2; }),
-              "The slain enemy has no corpse at the GMX depth");
+      EXPECT_TRUE(std::ranges::any_of(sprites, [](const auto& draw) { return draw.depth == 2; }))
+          << "The slain enemy has no corpse at the GMX depth";
     }
+  }
+}
 
+TEST_F(MetroTest, PlayerExecutesKnockedOutEnemies) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  constexpr WalkInput execute{.executePressed = true};
+  for (const auto weapon : meleeWeapons) {
+    SCOPED_TRACE(static_cast<int>(weapon));
     auto finish = makeCombatTrial(room, CombatTrial::Execution, weapon);
     finish.step(execute);
-    require(finish.executing() && finish.state().enemies.front().executing, "Space did not begin an execution");
+    EXPECT_TRUE(finish.executing() && finish.state().enemies.front().executing) << "Space did not begin an execution";
     const auto position = finish.position();
-    require(!finish.nearbyExit(), "Room travel was available during an execution");
+    EXPECT_FALSE(finish.nearbyExit()) << "Room travel was available during an execution";
     for (int tick = 0; tick < 150 && finish.executing(); ++tick) {
       WalkInput input;
       input.movement = {0, 1};
       input.attackPressed = tick % 16 == 0;
       finish.step(input);
-      require(glm::distance(finish.position(), position) < 0.1F, "A player could move during an execution");
+      EXPECT_TRUE(glm::distance(finish.position(), position) < 0.1F) << "A player could move during an execution";
       if (tick == 0) {
-        sprites.clear();
+        std::vector<SpriteDraw> sprites;
         finish.appendPlayerDraws(sprites);
-        require(sprites.back().depth == 0, "The execution sprites are not drawn at the GMX depth");
+        ASSERT_FALSE(sprites.empty());
+        EXPECT_EQ(sprites.back().depth, 0) << "The execution sprites are not drawn at the GMX depth";
       }
     }
-    require(!finish.executing() && finish.state().enemies.front().corpse.has_value(), "Execution did not leave a body");
-    require(finish.inventory().weapon == weapon && finish.reload() > 0, "Execution lost the player's weapon or cooldown");
+    EXPECT_TRUE(!finish.executing() && finish.state().enemies.front().corpse.has_value())
+        << "Execution did not leave a body";
+    EXPECT_TRUE(finish.inventory().weapon == weapon && finish.reload() > 0)
+        << "Execution lost the player's weapon or cooldown";
   }
+}
 
+TEST_F(MetroTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkInput attack{.attackPressed = true};
+  constexpr WalkInput execute{.executePressed = true};
   auto miss = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   attack.look = glm::vec2(-80, 0);
   miss.step(attack);
-  require(!miss.state().enemies.front().corpse && miss.state().weapons.empty(), "A backwards attack hit the enemy");
+  EXPECT_TRUE(!miss.state().enemies.front().corpse && miss.state().weapons.empty()) << "A backwards attack hit the enemy";
   attack.look.reset();
 
   auto blockedRoom = room;
   blockedRoom.obstacles.push_back({310, 270, 314, 290});
   auto blocked = makeCombatTrial(blockedRoom, CombatTrial::Strike, WeaponKind::Bat);
   blocked.step(attack);
-  require(!blocked.state().enemies.front().corpse, "A melee strike passed through a solid wall");
+  EXPECT_FALSE(blocked.state().enemies.front().corpse) << "A melee strike passed through a solid wall";
   auto blockedFinish = makeCombatTrial(blockedRoom, CombatTrial::Execution, WeaponKind::None);
   blockedFinish.step(execute);
-  require(!blockedFinish.executing(), "An execution passed through a solid wall");
+  EXPECT_FALSE(blockedFinish.executing()) << "An execution passed through a solid wall";
+}
 
+TEST_F(MetroTest, PlayerPicksUpExchangesAndDropsWeapons) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  constexpr WalkInput use{.secondaryReleased = true};
   auto pickup = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Pipe);
   pickup.step(use);
-  require(pickup.inventory().weapon == WeaponKind::Pipe && pickup.inventory().ammo == 24 &&
-          pickup.state().weapons.empty(), "Pickup did not transfer the weapon and ammo");
+  EXPECT_TRUE(pickup.inventory().weapon == WeaponKind::Pipe && pickup.inventory().ammo == 24 &&
+      pickup.state().weapons.empty())
+      << "Pickup did not transfer the weapon and ammo";
   pickup.step(use);
-  require(pickup.inventory().weapon == WeaponKind::None && pickup.state().weapons.size() == 1 &&
-          pickup.state().weapons.front().ammo == 24 && pickup.state().weapons.front().speed > 0,
-          "Throw did not transfer the held weapon into a moving object");
+  EXPECT_TRUE(pickup.inventory().weapon == WeaponKind::None && pickup.state().weapons.size() == 1 &&
+      pickup.state().weapons.front().ammo == 24 && pickup.state().weapons.front().speed > 0)
+      << "Throw did not transfer the held weapon into a moving object";
 
   auto exchange = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Pipe);
   exchange = WalkSession(room, exchange.position(), exchange.state(), {WeaponKind::Club, 8});
   exchange.step(use);
-  require(exchange.inventory().weapon == WeaponKind::Pipe && exchange.state().weapons.size() == 1 &&
-          exchange.state().weapons.front().kind == WeaponKind::Club &&
-          exchange.state().weapons.front().ammo == 8, "Swapping weapons lost an item or ammo");
+  EXPECT_TRUE(exchange.inventory().weapon == WeaponKind::Pipe && exchange.state().weapons.size() == 1 &&
+      exchange.state().weapons.front().kind == WeaponKind::Club &&
+      exchange.state().weapons.front().ammo == 8)
+      << "Swapping weapons lost an item or ammo";
 
   auto drop = makeCombatTrial(room, CombatTrial::Throw, WeaponKind::Bat);
   WalkInput hold;
   hold.secondaryHeld = true;
   for (int i = 0; i < 19; ++i) drop.step(hold);
-  require(drop.inventory().weapon == WeaponKind::Bat, "Long press dropped too early");
+  EXPECT_EQ(drop.inventory().weapon, WeaponKind::Bat) << "Long press dropped too early";
   drop.step(hold);
-  require(drop.inventory().weapon == WeaponKind::None && drop.state().weapons.size() == 1 &&
-          drop.state().weapons.front().speed < 3 && drop.state().weapons.front().position.y < drop.position().y,
-          "Long press did not drop the weapon to the side");
+  EXPECT_TRUE(drop.inventory().weapon == WeaponKind::None && drop.state().weapons.size() == 1 &&
+      drop.state().weapons.front().speed < 3 && drop.state().weapons.front().position.y < drop.position().y)
+      << "Long press did not drop the weapon to the side";
   drop.step(use);
-  require(drop.inventory().weapon == WeaponKind::None, "Releasing a long press triggered another pickup");
+  EXPECT_EQ(drop.inventory().weapon, WeaponKind::None) << "Releasing a long press triggered another pickup";
+}
 
+TEST_F(MetroTest, ThrownWeaponsHitEnemiesAndBounceOffWalls) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  constexpr WalkInput use{.secondaryReleased = true};
   auto thrown = makeCombatTrial(room, CombatTrial::Throw, WeaponKind::Bat);
   thrown.step(use);
   for (int i = 0; i < 15 && !thrown.state().enemies.front().knockedOut; ++i) thrown.step({});
-  require(thrown.state().enemies.front().knockedOut && thrown.state().weapons.size() == 2,
-          "The thrown bat did not knock out and disarm the enemy");
+  EXPECT_TRUE(thrown.state().enemies.front().knockedOut && thrown.state().weapons.size() == 2)
+      << "The thrown bat did not knock out and disarm the enemy";
 
-  blockedRoom.obstacles.back() = {349, 265, 353, 295};
+  auto blockedRoom = room;
+  blockedRoom.obstacles.push_back({349, 265, 353, 295});
   auto blockedThrow = makeCombatTrial(blockedRoom, CombatTrial::Throw, WeaponKind::Bat);
   blockedThrow.step(use);
   for (int i = 0; i < 15; ++i) blockedThrow.step({});
-  require(!blockedThrow.state().enemies.front().knockedOut && blockedThrow.state().weapons.size() == 1 &&
-          blockedThrow.state().weapons.front().position.x < 349, "The weapon passed through a wall");
-
-  auto attackOnPlayer = makeAiTrial(room, AiTrial::MeleeAttack);
-  auto armedPlayer = WalkSession(room, attackOnPlayer.position(), attackOnPlayer.state(), {WeaponKind::Pipe, 12});
-  const auto armedEntry = armedPlayer;
-  for (int i = 0; i < 60 && !armedPlayer.dead(); ++i) armedPlayer.step({});
-  require(armedPlayer.dead() && armedPlayer.inventory().weapon == WeaponKind::None &&
-          armedPlayer.state().weapons.size() == 1 && armedPlayer.state().weapons.front().ammo == 12,
-          "Dying while armed did not drop exactly one weapon with its ammo");
-  armedPlayer = armedEntry;
-  require(!armedPlayer.dead() && armedPlayer.inventory().weapon == WeaponKind::Pipe &&
-          armedPlayer.state().weapons.empty(), "Retry lost or duplicated the weapon");
+  EXPECT_TRUE(!blockedThrow.state().enemies.front().knockedOut && blockedThrow.state().weapons.size() == 1 &&
+      blockedThrow.state().weapons.front().position.x < 349)
+      << "The weapon passed through a wall";
 
   auto knifeTrial = makeCombatTrial(room, CombatTrial::Throw, WeaponKind::Knife);
   knifeTrial.step(use);
   for (int i = 0; i < 15; ++i) knifeTrial.step({});
   const auto& victim = knifeTrial.state().enemies.front();
-  require(victim.knockedOut || victim.corpse, "A thrown knife missed its target");
-  require(knifeTrial.state().weapons.size() == (victim.corpse ? 1 : 2), "Thrown knife impact duplicated a weapon");
+  EXPECT_TRUE(victim.knockedOut || victim.corpse) << "A thrown knife missed its target";
+  EXPECT_EQ(knifeTrial.state().weapons.size(), victim.corpse ? 1u : 2u) << "Thrown knife impact duplicated a weapon";
 }
 
+TEST_F(MetroTest, DeathDropsHeldWeaponAndRetryRestoresIt) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  auto attackOnPlayer = makeAiTrial(room, AiTrial::MeleeAttack);
+  auto armedPlayer = WalkSession(room, attackOnPlayer.position(), attackOnPlayer.state(), {WeaponKind::Pipe, 12});
+  const auto armedEntry = armedPlayer;
+  for (int i = 0; i < 60 && !armedPlayer.dead(); ++i) armedPlayer.step({});
+  EXPECT_TRUE(armedPlayer.dead() && armedPlayer.inventory().weapon == WeaponKind::None &&
+      armedPlayer.state().weapons.size() == 1 && armedPlayer.state().weapons.front().ammo == 12)
+      << "Dying while armed did not drop exactly one weapon with its ammo";
+  armedPlayer = armedEntry;
+  EXPECT_TRUE(!armedPlayer.dead() && armedPlayer.inventory().weapon == WeaponKind::Pipe &&
+      armedPlayer.state().weapons.empty())
+      << "Retry lost or duplicated the weapon";
 }
 
-int main(int argc, char* argv[]) try {
-  if (argc != 2) return 1;
-  const std::filesystem::path directory(argv[1]);
-  const auto entrancePath = directory / "rmTrainstationEntrance.room.gmx";
-  if (!std::filesystem::is_regular_file(entrancePath)) return 77;
-
-  const auto entrance = loadWalkRoom(entrancePath);
-  checkNavigationGrid();
-  checkAiTrials(entrance);
-  checkPlayerCombat(entrance);
-  checkIdleDetection(entrance);
-  checkEnemyDoors(entrance);
-  checkOpenDoors(entrance);
-  require(entrance.view.width == 480 && entrance.view.height == 270, "Incorrect GMX walk camera size");
-  require(!overlaps(entrance, entrance.spawn), "Entrance spawn intersects a solid");
-  auto player = movementSession(entrance, entrance.spawn);
-  require(player.nearbyExit() && player.nearbyExit()->destination.filename() == "rmAlley.room.gmx",
-          "The car does not lead to the alley");
-
+TEST_F(MetroTest, PlayerWalksAroundWallsToReachStairs) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  EXPECT_EQ(room.view.width, 480);
+      EXPECT_EQ(room.view.height, 270);
+      EXPECT_FALSE(overlaps(room, room.spawn))
+      << "Entrance spawn intersects a solid";
+  auto player = movementSession(room, room.spawn);
   walk(player, {-1, 0}, 5);
   walk(player, {0, -1}, 110);
-  require(std::abs(player.position().y - 208) < 0.01F, "The player crossed the station wall or missed the door");
-  require(!overlaps(entrance, player.position()), "The player intersects the station wall");
+  EXPECT_NEAR(player.position().y, 208, 0.01F) << "The player crossed the station wall or missed the door";
+  EXPECT_FALSE(overlaps(room, player.position())) << "The player intersects the station wall";
   const auto before = player.position().x;
   walk(player, {1, -1}, 41);
-  require(player.position().x > before + 55, "The player did not slide along the wall");
-  require(player.position().y < 198, "The player could not round the corner to the stairs");
+  EXPECT_GT(player.position().x, before + 55) << "The player did not slide along the wall";
+  EXPECT_LT(player.position().y, 198) << "The player could not round the corner to the stairs";
   const auto* stairs = player.nearbyExit();
-  require(stairs && stairs->destination.filename() == "rmTrainstationDownstairs.room.gmx",
-          "The entrance stairs do not reach the lower floor");
+  EXPECT_TRUE(stairs && stairs->destination.filename() == "rmTrainstationDownstairs.room.gmx")
+      << "The entrance stairs do not reach the lower floor";
+}
 
-  const auto downstairs = loadWalkRoom(stairs->destination);
-  checkDownstairsChase(downstairs);
-  checkEnemyMovement(downstairs);
-  require(downstairs.doors.size() == 3, "Incorrect number of downstairs doors");
-  require(std::ranges::all_of(downstairs.doors, [](const auto& door) { return door.solid; }),
-          "The downstairs door solid overrides were lost");
+TEST_F(MetroTest, LowerFloorAndAlleyDoorsStayLocked) {
+  const auto downstairs = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  EXPECT_EQ(downstairs.doors.size(), 3u) << "Incorrect number of downstairs doors";
+  EXPECT_TRUE(std::ranges::all_of(downstairs.doors, [](const auto& door) { return door.solid; }))
+      << "The downstairs door solid overrides were lost";
   checkLockedDoor(downstairs, {485, 128}, {456, 144}, {1, 0}, {475, 144});
   checkLockedDoor(downstairs, {485, 128}, {512, 144}, {-1, 0}, {495, 144});
-  const auto landing = downstairs.arrivalFrom(entrancePath);
-  require(!overlaps(downstairs, landing), "The lower-floor landing intersects a solid");
-  WalkSession lowerPlayer(downstairs, landing);
-  require(lowerPlayer.nearbyExit() && lowerPlayer.nearbyExit()->destination.filename() == entrancePath.filename(),
-          "The lower-floor stairs do not return to the entrance");
 
-  const auto alleyPath = directory / "rmAlley.room.gmx";
-  const auto alley = loadWalkRoom(alleyPath);
-  require(alley.doors.size() == 3, "Incorrect number of alley doors");
-  require(std::ranges::all_of(alley.doors, [](const auto& door) { return door.solid; }),
-          "The alley door solid overrides were lost");
+  const auto alley = loadWalkRoom(rooms / "rmAlley.room.gmx");
+  EXPECT_EQ(alley.doors.size(), 3u) << "Incorrect number of alley doors";
+  EXPECT_TRUE(std::ranges::all_of(alley.doors, [](const auto& door) { return door.solid; }))
+      << "The alley door solid overrides were lost";
   checkLockedDoor(alley, {128, 261}, {144, 284}, {0, -1}, {144, 271});
   checkLockedDoor(alley, {128, 261}, {144, 237}, {0, 1}, {144, 251});
-  require(!overlaps(alley, alley.arrivalFrom(entrancePath)), "Alley arrival intersects a solid");
-  require(!overlaps(entrance, entrance.arrivalFrom(alleyPath)), "Station arrival intersects a solid");
+}
+
+TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
+  const auto entrancePath = rooms / "rmTrainstationEntrance.room.gmx";
+  const auto entrance = loadWalkRoom(entrancePath);
+  const auto player = movementSession(entrance, entrance.spawn);
+  EXPECT_TRUE(player.nearbyExit() && player.nearbyExit()->destination.filename() == "rmAlley.room.gmx")
+      << "The car does not lead to the alley";
+
+  const auto downstairs = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  const auto landing = downstairs.arrivalFrom(entrancePath);
+  EXPECT_FALSE(overlaps(downstairs, landing)) << "The lower-floor landing intersects a solid";
+  const WalkSession lowerPlayer(downstairs, landing);
+  EXPECT_TRUE(lowerPlayer.nearbyExit() && lowerPlayer.nearbyExit()->destination.filename() == entrancePath.filename())
+      << "The lower-floor stairs do not return to the entrance";
+
+  const auto alleyPath = rooms / "rmAlley.room.gmx";
+  const auto alley = loadWalkRoom(alleyPath);
+  EXPECT_FALSE(overlaps(alley, alley.arrivalFrom(entrancePath))) << "Alley arrival intersects a solid";
+  EXPECT_FALSE(overlaps(entrance, entrance.arrivalFrom(alleyPath))) << "Station arrival intersects a solid";
+}
+
+TEST_F(MetroTest, CameraFollowsAndShiftExtendsLookAhead) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  auto player = movementSession(room, room.spawn);
   for (int i = 0; i < 100; ++i) player.step({{0, 0}, glm::vec2(80, 0)});
-  const auto target = player.position() + 24.0F * glm::normalize(glm::vec2(80, 0));
-  require(glm::distance(player.camera().center, target) < 2.0F, "The camera did not settle near its look-ahead target");
+  const auto target = player.position() + glm::vec2(24, 0);
+  EXPECT_LT(glm::distance(player.camera().center, target), 2.0F)
+      << "The camera did not settle near its look-ahead target";
   const auto follow = player.camera().center;
   for (int i = 0; i < 100; ++i) player.step({{0, 0}, glm::vec2(80, 0), true});
-  require(player.camera().center.x > follow.x + 45, "Shift did not extend the camera look-ahead");
-  return 0;
-} catch (const std::exception& error) {
-  std::fprintf(stderr, "%s\n", error.what());
-  return 1;
+  EXPECT_GT(player.camera().center.x, follow.x + 45) << "Shift did not extend the camera look-ahead";
+}
+
 }

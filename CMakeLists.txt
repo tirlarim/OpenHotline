@@ -172,9 +172,19 @@ if(BUILD_TESTING)
   add_test(NAME app-startup COMMAND ${PROJECT_NAME} --help)
   set_tests_properties(app-startup PROPERTIES TIMEOUT 30)
 
+  FetchContent_Declare(googletest
+    URL https://codeload.github.com/google/googletest/tar.gz/refs/tags/v1.17.0
+    URL_HASH SHA256=65fab701d9829d38cb77c14acdc431d2108bfdbf8979e40eb8ae567edf10b27c
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    EXCLUDE_FROM_ALL
+    SYSTEM
+  )
+  FetchContent_MakeAvailable(googletest)
+
   add_executable(metro_walk_test tests/MetroWalk.cpp)
-  target_link_libraries(metro_walk_test PRIVATE project_core)
-  add_test(NAME metro-walk COMMAND metro_walk_test
-    "${CMAKE_CURRENT_SOURCE_DIR}/external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms")
-  set_tests_properties(metro-walk PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)
+  target_link_libraries(metro_walk_test PRIVATE project_core GTest::gtest_main)
+  target_compile_definitions(metro_walk_test PRIVATE
+    OPENHOTLINE_TEST_ROOMS="${CMAKE_CURRENT_SOURCE_DIR}/external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms")
+  include(GoogleTest)
+  gtest_discover_tests(metro_walk_test DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 30)
 endif()
