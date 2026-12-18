@@ -34,6 +34,8 @@ The audit covers the GameMaker Studio 1.4 project at commit `d7dc51008f3cfe7e9dc
 
 ## M3 · First playable scenario
 
+The [Metro feature checklist](metro-features-todo.md) defines the implementation order, GMX reference files, and acceptance scenarios for this milestone.
+
 - [ ] Read the relevant GML scripts and object events together. Port each behavior to C++ in reviewable changes.
 - [ ] Add movement and the collision queries the scenario exercises. Use the source's mask and grid behavior as a technical reference for collision queries and pathfinding.
 - [ ] Verify room transitions, restart, and checkpoint state. Add separate scenarios as coverage grows.
