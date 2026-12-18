@@ -24,6 +24,7 @@ public:
   void setTrial(WalkSession session);
   void startStairTrial();
   bool startBriefcaseTrial();
+  void startTrainTrial();
   void resetRoom();
   void retry();
 

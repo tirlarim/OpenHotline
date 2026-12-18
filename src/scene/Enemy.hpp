@@ -105,15 +105,13 @@ struct EnemyHit {
 
 WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, float direction, float speed,
                            int ammo, std::mt19937& random);
-bool combatLineClear(const WalkRoom& room, const std::vector<DoorState>& doors, glm::vec2 from, glm::vec2 to);
+bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2 from, glm::vec2 to);
 void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, PlayerInventory inventory,
                  WalkRoomState& state);
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, std::mt19937& random);
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random);
 std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec2> player,
-                                  std::vector<DoorState>& doors, std::vector<EnemyState>& enemies,
-                                  std::vector<WeaponDrop>& weapons, std::mt19937& random,
-                                  bool lethal = true);
+                                  WalkRoomState& state, bool lethal = true);
 
 }

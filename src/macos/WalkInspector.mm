@@ -171,7 +171,6 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       if (room.stairs) {
         ImGui::SeparatorText("Stairs");
         ImGui::Text("%s   Enemies remaining %zu", player.stairsOpen() ? "Open" : "Blocked", player.remainingEnemies());
-        if (player.state().trainVisible) ImGui::TextUnformatted("Train at the platform");
         if (entrance) {
           if (ImGui::Button("Clear and return")) {
             request_.stairTrial = true;
@@ -195,6 +194,19 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         }
         if (ImGui::IsItemHovered()) {
           ImGui::SetTooltip("Close the inspector. Aim down and strike. Touch the case, press RMB, then walk S up the stairs.");
+        }
+      }
+      if (room.train) {
+        ImGui::SeparatorText("Subway");
+        if (ImGui::Button("Train ambush")) {
+          request_.trainTrial = true;
+          paused_ = true;
+          invulnerable_ = true;
+        }
+        if (const auto& train = player.state().train) {
+          ImGui::Text("Step %d   Door frame %zu", train->ticks, train->doorFrame());
+          if (train->controlsLocked()) ImGui::TextUnformatted("Controls paused for arrival");
+          else if (train->cleared) ImGui::TextUnformatted("Wave cleared");
         }
       }
       if (entrance || room.title == "The Metro — Downstairs") {

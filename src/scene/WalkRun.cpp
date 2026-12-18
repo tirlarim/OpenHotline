@@ -48,6 +48,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   room_ = std::move(nextRoom);
   auto saved = savedRooms_.extract(path_);
   player_ = WalkSession(room_, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())), inventory, facing);
+  if (leaving_) player_.startTrain();
   retry_ = player_;
 }
 
@@ -107,6 +108,17 @@ bool WalkRun::startBriefcaseTrial() {
   savedRooms_.emplace(stairs.destination, std::move(cleared));
   multiRoomTrial_ = true;
   return fromEntrance;
+}
+
+void WalkRun::startTrainTrial() {
+  if (!room_.train) return;
+  const glm::vec2 platform{176, 288};
+  auto cleared = WalkSession(room_, platform).state();
+  for (auto& enemy : cleared.enemies) enemy.active = false;
+  WalkSession trial(room_, platform, std::move(cleared), {.briefcase = true}, 180);
+  trial.startTrain();
+  setTrial(std::move(trial));
+  multiRoomTrial_ = true;
 }
 
 void WalkRun::resetRoom() {

@@ -594,7 +594,7 @@ TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
 TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
   ASSERT_TRUE(room.stairs);
-  ASSERT_TRUE(room.arrivalTrain);
+  ASSERT_TRUE(room.train);
   const auto spawn = room.arrivalFrom(room.stairs->destination);
   const auto gateY = room.stairs->trigger.bottom - room.playerMask.top;
   const auto walkToGate = [&](WalkSession& player) {
@@ -619,12 +619,12 @@ TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
 
   state.enemies.back().knockedOut = false;
   state.enemies.back().corpse = EnemySprite::BackCut;
-  state.trainVisible = true;
+  state.train.emplace();
   WalkSession train(room, spawn, state);
   EXPECT_EQ(train.remainingEnemies(), 0u);
   walkToGate(train);
 
-  state.trainVisible = false;
+  state.train.reset();
   WalkSession cleared(room, spawn, state);
   EXPECT_TRUE(cleared.stairsOpen());
   EXPECT_FALSE(cleared.stairsContact());
@@ -700,6 +700,7 @@ TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
   ASSERT_TRUE(returned);
   ASSERT_TRUE(run.room().stairs);
   EXPECT_EQ(run.room().stairs->direction.y, -1);
+  EXPECT_FALSE(run.player().state().train);
   EXPECT_FALSE(run.player().stairsContact());
   EXPECT_TRUE(run.player().stairsOpen());
   EXPECT_EQ(run.player().state().enemies.front().corpse, before.enemies.front().corpse);
@@ -794,7 +795,7 @@ TEST_F(MetroTest, BriefcaseExecutionUsesBagSpritesAndKeepsTheCase) {
   EXPECT_TRUE(carrying.inventory().briefcase);
 }
 
-TEST_F(MetroTest, BriefcaseTrialCarriesTheCaseUpstairsAndBackWithoutDuplication) {
+TEST_F(MetroTest, ReturningUpstairsWithTheBriefcaseStartsTheTrain) {
   WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
   ASSERT_TRUE(run.startBriefcaseTrial());
   ASSERT_TRUE(run.room().briefcaseArt);
@@ -838,24 +839,155 @@ TEST_F(MetroTest, BriefcaseTrialCarriesTheCaseUpstairsAndBackWithoutDuplication)
   EXPECT_FALSE(run.room().briefcaseArt);
   EXPECT_TRUE(run.player().inventory().briefcase);
   EXPECT_FALSE(run.player().state().briefcase);
-  EXPECT_FALSE(run.player().state().trainVisible);
+  EXPECT_TRUE(run.player().state().train);
   draws.clear();
   run.player().appendPlayerDraws(draws);
   ASSERT_FALSE(draws.empty());
   EXPECT_TRUE(draws.back().texture.filename().string().starts_with("sprPWalkBag_"));
 
+  EXPECT_FALSE(run.player().stairsOpen());
   run.retry();
   EXPECT_TRUE(run.player().inventory().briefcase);
-  constexpr WalkInput up{.movement = {0, -1}};
-  bool downstairs = false;
-  for (int tick = 0; tick < 60 && !downstairs; ++tick) downstairs = run.step(up);
-  ASSERT_TRUE(downstairs);
-  EXPECT_TRUE(run.room().briefcaseArt);
-  EXPECT_TRUE(run.player().inventory().briefcase);
-  EXPECT_FALSE(run.player().state().briefcase);
+  ASSERT_TRUE(run.player().state().train);
+  EXPECT_EQ(run.player().state().train->ticks, 0);
   EXPECT_EQ(run.player().remainingEnemies(), 0u);
-  ASSERT_EQ(run.player().state().weapons.size(), 1u);
-  EXPECT_EQ(run.player().state().weapons.front().ammo, 12);
+}
+
+TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  ASSERT_TRUE(run.room().train);
+  const auto& train = *run.room().train;
+  EXPECT_EQ(train.draw.position, glm::vec2(104, 244));
+  ASSERT_EQ(train.doors.size(), 4u);
+  EXPECT_EQ(train.doors[0].position, glm::vec2(140, 300));
+  EXPECT_EQ(train.doors[1].position, glm::vec2(140, 184));
+  EXPECT_EQ(train.doors[2].position, glm::vec2(140, 92));
+  EXPECT_EQ(train.doors[3].position, glm::vec2(140, 392));
+  EXPECT_FALSE(train.doors[0].opens);
+  EXPECT_TRUE(train.doors[1].opens);
+  EXPECT_FALSE(train.doors[2].opens);
+  EXPECT_TRUE(train.doors[3].opens);
+  EXPECT_FALSE(run.player().state().train);
+  std::vector<SpriteDraw> draws;
+  run.player().appendRoomDraws(draws, false);
+  EXPECT_TRUE(draws.empty()) << "The train and doors start hidden before the briefcase return";
+
+  run.startTrainTrial();
+  run.setInvulnerable(true);
+  ASSERT_TRUE(run.player().state().train);
+  const auto& subway = *run.player().state().train;
+  const auto& room = run.room();
+  EXPECT_FALSE(room.geometry(run.player().state()).navigation.freeCell(7, 11));
+  run.player().appendRoomDraws(draws, false);
+  ASSERT_EQ(draws.size(), 5u);
+  EXPECT_EQ(draws.front().texture.filename(), "sprSubwayTrain_0.png");
+  EXPECT_EQ(draws.back().texture.filename(), "sprSubwayDoor_0.png");
+
+  for (int step = 0; step < 39; ++step) EXPECT_FALSE(run.step({}));
+  EXPECT_FALSE(subway.controlsLocked());
+  const auto position = run.player().position();
+  const WalkInput moveAndStrike{.movement = {1, 0}, .attackPressed = true};
+  EXPECT_FALSE(run.step(moveAndStrike));
+  EXPECT_TRUE(subway.controlsLocked());
+  EXPECT_EQ(run.player().position(), position);
+  EXPECT_FALSE(run.player().attacking());
+
+  for (int tick = 41; tick <= 100; ++tick) EXPECT_FALSE(run.step({}));
+  EXPECT_EQ(subway.ticks, 100);
+  EXPECT_NEAR(run.player().camera().center.x, 217.6F, 1.0F);
+  EXPECT_NEAR(run.player().camera().center.y, 246.4F, 1.0F);
+  EXPECT_EQ(subway.doorFrame(), 0u);
+  EXPECT_EQ(run.player().remainingEnemies(), 0u);
+  for (int tick = 101; tick <= 124; ++tick) EXPECT_FALSE(run.step({}));
+  EXPECT_EQ(subway.doorFrame(), 12u);
+  EXPECT_EQ(run.player().remainingEnemies(), 0u);
+  EXPECT_FALSE(run.step(moveAndStrike));
+  EXPECT_EQ(subway.ticks, 125);
+  EXPECT_EQ(run.player().position(), position);
+  EXPECT_FALSE(run.player().attacking());
+  EXPECT_EQ(run.player().remainingEnemies(), 2u);
+  ASSERT_EQ(run.player().state().enemies.size(), room.enemies.size() + 2);
+  const auto& wave = run.player().state().enemies;
+  EXPECT_EQ(wave[room.enemies.size()].kind, EnemyKind::Mobile);
+  EXPECT_EQ(wave[room.enemies.size()].spawn, glm::vec2(120, 184));
+  EXPECT_EQ(wave.back().kind, EnemyKind::Mobile);
+  EXPECT_EQ(wave.back().spawn, glm::vec2(120, 392));
+  EXPECT_FALSE(subway.solid);
+  EXPECT_TRUE(room.geometry(run.player().state()).navigation.freeCell(7, 11));
+
+  draws.clear();
+  run.player().appendRoomDraws(draws, false);
+  ASSERT_EQ(draws.size(), 5u);
+  EXPECT_EQ(draws[1].texture.filename(), "sprSubwayDoor_0.png");
+  EXPECT_EQ(draws[2].texture.filename(), "sprSubwayDoor_12.png");
+  EXPECT_EQ(draws[3].texture.filename(), "sprSubwayDoor_0.png");
+  EXPECT_EQ(draws[4].texture.filename(), "sprSubwayDoor_12.png");
+
+  for (int tick = 126; tick < 140; ++tick) EXPECT_FALSE(run.step({}));
+  EXPECT_TRUE(subway.controlsLocked());
+  EXPECT_FALSE(run.step(moveAndStrike));
+  EXPECT_FALSE(subway.controlsLocked());
+  EXPECT_GT(run.player().position().x, position.x);
+  EXPECT_TRUE(run.player().attacking());
+  for (int tick = 141; tick <= 224; ++tick) EXPECT_FALSE(run.step({}));
+  EXPECT_TRUE(subway.solid) << "The train must become solid once both enemies are outside";
+  EXPECT_FALSE(room.geometry(run.player().state()).navigation.freeCell(7, 11));
+  EXPECT_GT(wave[room.enemies.size()].position.x, train.bounds.right);
+  EXPECT_GT(wave.back().position.x, train.bounds.right);
+  EXPECT_FALSE(subway.doorsClosing());
+  EXPECT_EQ(subway.doorFrame(), 12u);
+  EXPECT_FALSE(run.step({}));
+  EXPECT_TRUE(subway.doorsClosing());
+  EXPECT_EQ(subway.doorFrame(), 11u);
+  for (int tick = 226; tick <= 260; ++tick) EXPECT_FALSE(run.step({}));
+  EXPECT_EQ(subway.doorFrame(), 0u);
+  EXPECT_EQ(wave.size(), room.enemies.size() + 2);
+  EXPECT_FALSE(subway.cleared);
+
+  run.retry();
+  ASSERT_TRUE(run.player().state().train);
+  EXPECT_EQ(run.player().state().train->ticks, 0);
+  EXPECT_EQ(run.player().remainingEnemies(), 0u);
+  for (int tick = 0; tick < 125; ++tick) EXPECT_FALSE(run.step({}));
+  EXPECT_EQ(run.player().state().enemies.size(), room.enemies.size() + 2);
+}
+
+TEST_F(MetroTest, SubwayWaveBlocksCarUntilClearedAndPersistsAcrossTravel) {
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  run.startTrainTrial();
+  run.setInvulnerable(true);
+  for (int tick = 0; tick < 125; ++tick) EXPECT_FALSE(run.step({}));
+  auto state = run.player().state();
+  const auto& room = run.room();
+  ASSERT_TRUE(state.train);
+  ASSERT_EQ(state.enemies.size(), room.enemies.size() + 2);
+  auto& survivor = state.enemies.back();
+  survivor.knockedOut = true;
+  survivor.speed = 0;
+  survivor.recovery = 1000;
+  state.enemies[room.enemies.size()].corpse = EnemySprite::BackBlunt;
+  run.setTrial(WalkSession(room, room.spawn, std::move(state), {.briefcase = true}));
+
+  for (int tick = 125; tick < 248; ++tick) EXPECT_FALSE(run.step({}, true));
+  EXPECT_FALSE(run.player().state().train->cleared);
+  EXPECT_EQ(run.player().remainingEnemies(), 1u);
+  EXPECT_FALSE(run.player().nearbyExit());
+
+  auto resolved = run.player().state();
+  resolved.enemies.back().knockedOut = false;
+  resolved.enemies.back().corpse = EnemySprite::BackBashed;
+  run.setTrial(WalkSession(room, room.spawn, std::move(resolved), {.briefcase = true}));
+  EXPECT_FALSE(run.step({}));
+  ASSERT_TRUE(run.player().state().train->cleared);
+  EXPECT_TRUE(run.player().nearbyExit());
+  EXPECT_FALSE(run.player().stairsOpen()) << "The train remains visible after the wave";
+  ASSERT_TRUE(run.step({}, true));
+  EXPECT_FALSE(run.room().train);
+  ASSERT_TRUE(run.step({}, true));
+  ASSERT_TRUE(run.player().state().train);
+  EXPECT_TRUE(run.player().state().train->cleared);
+  EXPECT_EQ(run.player().state().enemies.size(), run.room().enemies.size() + 2);
+  EXPECT_EQ(run.player().remainingEnemies(), 0u);
 }
 
 TEST_F(MetroTest, CameraFollowsAndShiftExtendsLookAhead) {

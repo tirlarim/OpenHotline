@@ -17,7 +17,12 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     : room_(&room), position_(spawn), camera_{spawn}, facing_(facing), inventory_(inventory) {
   if (saved) {
     state_ = std::move(*saved);
-    if (state_.doors.size() != room.doors.size() || state_.enemies.size() != room.enemies.size()) {
+    auto enemyCount = room.enemies.size();
+    if (state_.train && !room.train) throw std::runtime_error("Saved train does not match the room");
+    if (state_.train && state_.train->enemiesSpawned()) {
+      enemyCount += static_cast<std::size_t>(std::ranges::count(room.train->doors, true, &SubwayDoor::opens));
+    }
+    if (state_.doors.size() != room.doors.size() || state_.enemies.size() != enemyCount) {
       throw std::runtime_error("Saved instances do not match the room");
     }
   } else {
@@ -47,7 +52,7 @@ float WalkSession::sweep(float distance, bool horizontal) const {
     if (distance > 0 && front <= near) distance = std::min(distance, near - front);
     if (distance < 0 && back >= far) distance = std::max(distance, far - back);
   };
-  for (const auto& box : room_->obstacles) block(box);
+  for (const auto& box : room_->geometry(state_).obstacles) block(box);
   if (const auto* gate = blockedStairs()) block(*gate);
   return distance;
 }
@@ -64,7 +69,7 @@ bool WalkSession::placeFree(glm::vec2 position) const {
     return left < box.right && right > box.left && top < box.bottom && bottom > box.top;
   };
   const auto* gate = blockedStairs();
-  return (!gate || !intersects(*gate)) && std::ranges::none_of(room_->obstacles, intersects);
+  return (!gate || !intersects(*gate)) && std::ranges::none_of(room_->geometry(state_).obstacles, intersects);
 }
 
 void WalkSession::moveAxis(bool horizontal, float walkSpeed) {
@@ -95,7 +100,8 @@ void WalkSession::moveAxis(bool horizontal, float walkSpeed) {
   velocity = 0;
 }
 
-void WalkSession::step(const WalkInput& input) {
+void WalkSession::step(const WalkInput& requestedInput) {
+  stepTrain();
   stepBriefcase();
   if (stairsOpen()) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
   for (std::size_t index = 0; index < state_.doors.size(); ++index) {
@@ -103,8 +109,17 @@ void WalkSession::step(const WalkInput& input) {
   }
   if (death_) {
     stepDead();
-    stepEnemies(*room_, std::nullopt, state_.doors, state_.enemies, state_.weapons, state_.random);
+    stepEnemies(*room_, std::nullopt, state_);
+    updateTrain();
     return;
+  }
+
+  const bool locked = state_.train && state_.train->controlsLocked();
+  const WalkInput input = locked ? WalkInput{} : requestedInput;
+  if (locked) {
+    velocity_ = {0, 0};
+    attacking_ = false;
+    secondaryHold_ = 0;
   }
 
   constexpr float walkSpeed = 3.0F;
@@ -135,9 +150,9 @@ void WalkSession::step(const WalkInput& input) {
   }
   if (!executing() && glm::length(aim) > 0.5F) facing_ = glm::degrees(std::atan2(-aim.y, aim.x));
 
-  stepCombat(input);
-  const auto hit = stepEnemies(*room_, position_, state_.doors, state_.enemies, state_.weapons, state_.random,
-                               !invulnerable_);
+  if (!locked) stepCombat(input);
+  const auto hit = stepEnemies(*room_, position_, state_, !invulnerable_);
+  updateTrain();
   if (hit && !invulnerable_) {
     die(*hit);
     return;
@@ -146,8 +161,13 @@ void WalkSession::step(const WalkInput& input) {
   // Use the GMX camera's look-ahead distance and per-step easing.
   const auto facing = glm::radians(facing_);
   const auto lookAhead = input.lookFurther && input.look ? aim : 24.0F * glm::vec2(std::cos(facing), -std::sin(facing));
-  camera_.center = glm::mix(camera_.center, position_ + lookAhead, 0.1F);
-  const auto offset = position_ - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
+  const auto roomCenter = glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
+  const auto trainFraming = glm::vec2(88, 0);
+  const auto subject = locked ? room_->train->draw.position : position_;
+  const auto offset = subject - (locked ? roomCenter - trainFraming : roomCenter);
+  // objPlayerMouseHouse pans to the visible train, with an 88-pixel horizontal framing offset.
+  const auto target = locked ? subject - offset * 0.2F + trainFraming : position_ + lookAhead;
+  camera_.center = glm::mix(camera_.center, target, 0.1F);
   camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
 }
 
@@ -194,7 +214,7 @@ void WalkSession::stepDead() {
 }
 
 const RoomExit* WalkSession::nearbyExit() const {
-  if (death_ || executing()) return nullptr;
+  if (death_ || executing() || (state_.train && !state_.train->cleared)) return nullptr;
   for (const auto& exit : room_->exits) {
     if (glm::distance(position_, exit.position) <= exit.reach) return &exit;
   }
@@ -209,7 +229,7 @@ std::size_t WalkSession::remainingEnemies() const {
 }
 
 bool WalkSession::stairsOpen() const {
-  return room_->stairs && !state_.trainVisible && remainingEnemies() == 0;
+  return room_->stairs && !state_.train && remainingEnemies() == 0;
 }
 
 const CollisionBox* WalkSession::blockedStairs() const {
@@ -229,7 +249,7 @@ void WalkSession::stepStairs() {
 
 void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const {
   appendBriefcaseDraws(draws);
-  if (state_.trainVisible && room_->arrivalTrain) draws.push_back(*room_->arrivalTrain);
+  appendTrainDraws(draws);
   if (!dead() && !leaving && stairsOpen()) {
     auto arrow = room_->stairs->arrow;
     arrow.position.y -= 3.0F * std::sin(glm::radians(arrowPhase_));

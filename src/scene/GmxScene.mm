@@ -439,19 +439,32 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
               std::isfinite(direction) ? std::optional(direction) : std::nullopt});
           continue;
         }
+        if (roomPath.filename() == "rmTrainstationEntrance.room.gmx") {
+          if (name == "objTrain" && draw.position.x < static_cast<float>(result.camera.width) * 0.5F) {
+            // The left train is hidden on first entry and needs a separate collision state during the wave.
+            setSprite(draw, spriteName, 0);
+            if (!walk->train) walk->train.emplace();
+            walk->train->draw = draw;
+            walk->train->bounds = placedMask(getSprite(mask).mask, draw);
+            continue;
+          }
+          if (name == "objSubwayDoor") {
+            if (!walk->train) walk->train.emplace();
+            walk->train->doors.push_back({draw.position, literal(assigned(values, "on"), -1) == 0});
+            if (walk->train->frames.empty()) walk->train->frames = animation(getSprite(spriteName), draw.depth);
+            continue;
+          }
+          // The right train remains hidden. GMX leaves its body solid.
+          if (name == "objTrain") {
+            walk->obstacles.push_back(placedMask(getSprite(mask).mask, draw));
+            continue;
+          }
+        }
         const bool solid = literal(assigned(values, "solid"), static_cast<int>(object.solid)) != 0;
         if (defined(mask)) {
           const auto bounds = getSprite(mask).mask;
           if (solid || std::string_view(name).starts_with("objWall")) {
             walk->obstacles.push_back(placedMask(bounds, draw));
-          }
-          if (name == "objTrain" && roomPath.filename() == "rmTrainstationEntrance.room.gmx") {
-            // objTrain Room Start hides both sprites until the left train is called by the briefcase.
-            if (draw.position.x < static_cast<float>(result.camera.width) * 0.5F) {
-              setSprite(draw, spriteName, 0);
-              walk->arrivalTrain = draw;
-            }
-            continue;
           }
           if (isFurniture(name)) walk->furniture.push_back(placedMask(bounds, draw));
           if ((name == "objDoorH" || name == "objDoorV") && defined(spriteName)) {
@@ -598,6 +611,16 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
     const auto& mask = room.enemyAssets.art(EnemySprite::Club).mask;
     const auto clearance = std::max({std::abs(mask.left), std::abs(mask.right),
                                      std::abs(mask.top), std::abs(mask.bottom)});
+    if (room.train) {
+      auto& train = *room.train;
+      if (train.draw.texture.empty() || train.frames.size() != 13) {
+        throw std::runtime_error("Missing Metro train sprite or subway door frames");
+      }
+      train.openObstacles = room.obstacles;
+      train.openNavigation = NavigationGrid(room.scenery.camera.width, room.scenery.camera.height,
+                                             train.openObstacles, clearance);
+      room.obstacles.push_back(train.bounds);
+    }
     room.navigation = NavigationGrid(room.scenery.camera.width, room.scenery.camera.height, room.obstacles, clearance);
   }
   if (room.body.empty() || room.legs.empty()) {
@@ -605,6 +628,11 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
   }
   if (room.view.width <= 0 || room.view.height <= 0) throw std::runtime_error("Invalid walk camera: " + path.string());
   return room;
+}
+
+WalkGeometry WalkRoom::geometry(const WalkRoomState& state) const {
+  if (train && state.train && !state.train->solid) return {train->openObstacles, train->openNavigation};
+  return {obstacles, navigation};
 }
 
 glm::vec2 WalkRoom::arrivalFrom(const std::filesystem::path& previous) const {

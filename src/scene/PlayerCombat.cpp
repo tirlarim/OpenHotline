@@ -94,7 +94,7 @@ void WalkSession::changeWeapon(bool drop) {
     // Advance to the throw origin, stopping at the first solid mask or door.
     for (int pixel = 0; pixel < (drop ? 8 : 12); ++pixel) {
       const auto target = position + delta;
-      if (!combatLineClear(*room_, state_.doors, position, target)) break;
+      if (!combatLineClear(*room_, state_, position, target)) break;
       position = target;
     }
     const auto direction = angle + std::uniform_real_distribution<float>(drop ? -20 : -5, drop ? 20 : 5)(state_.random);
@@ -112,7 +112,7 @@ void WalkSession::startExecution() {
     if (!enemy.active || !enemy.knockedOut || enemy.executing) continue;
     const auto shape = collisionShape(room_->enemyAssets.art(EnemySprite::KnockedOut).mask,
                                       enemy.position, enemy.direction, {3, 3});
-    if (!overlaps(playerShape, shape) || !combatLineClear(*room_, state_.doors, position_, enemy.position)) continue;
+    if (!overlaps(playerShape, shape) || !combatLineClear(*room_, state_, position_, enemy.position)) continue;
     // The execution object takes the knocked-out instance's position and angle.
     auto previous = position_;
     position_ = enemy.position;

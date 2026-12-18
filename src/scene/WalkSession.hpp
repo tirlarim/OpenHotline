@@ -32,6 +32,7 @@ public:
   bool stairsOpen() const;
   bool stairsContact() const;
   void stepStairs();
+  void startTrain();
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
 
   glm::vec2 position() const { return position_; }
@@ -59,6 +60,9 @@ private:
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
   void stepBriefcase();
+  void stepTrain();
+  void updateTrain();
+  void appendTrainDraws(std::vector<SpriteDraw>& draws) const;
   void pickUpBriefcase();
   void appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const;
   void stepExecution(bool attackPressed);

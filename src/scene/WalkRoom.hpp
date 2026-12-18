@@ -62,13 +62,43 @@ struct BriefcaseArt {
   CollisionBox mask;
 };
 
+struct SubwayDoor {
+  glm::vec2 position;
+  bool opens;
+};
+
+struct SubwayTrain {
+  SpriteDraw draw;
+  CollisionBox bounds;
+  std::vector<SubwayDoor> doors;
+  std::vector<SpriteDraw> frames;
+  std::vector<CollisionBox> openObstacles;
+  NavigationGrid openNavigation;
+};
+
+struct SubwayTrainState {
+  int ticks = 0;
+  bool solid = true;
+  bool cleared = false;
+
+  bool controlsLocked() const;
+  bool enemiesSpawned() const;
+  bool doorsClosing() const;
+  std::size_t doorFrame() const;
+};
+
+struct WalkGeometry {
+  std::span<const CollisionBox> obstacles;
+  const NavigationGrid& navigation;
+};
+
 struct WalkRoomState {
   std::vector<DoorState> doors;
   std::vector<EnemyState> enemies;
   std::vector<WeaponDrop> weapons;
   std::mt19937 random{0x4d657472U};
   std::optional<BriefcaseDrop> briefcase;
-  bool trainVisible = false;
+  std::optional<SubwayTrainState> train;
 };
 
 struct WalkRoom {
@@ -96,8 +126,9 @@ struct WalkRoom {
   std::vector<RoomExit> exits;
   std::optional<Stairway> stairs;
   std::optional<BriefcaseArt> briefcaseArt;
-  std::optional<SpriteDraw> arrivalTrain;
+  std::optional<SubwayTrain> train;
 
+  WalkGeometry geometry(const WalkRoomState& state) const;
   glm::vec2 arrivalFrom(const std::filesystem::path& previous) const;
 };
 

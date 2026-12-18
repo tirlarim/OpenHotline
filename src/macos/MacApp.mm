@@ -381,10 +381,11 @@ int runWalkApp(std::filesystem::path roomPath) {
 
         const auto request = inspector.takeRequest();
         if (request.reset || request.trial || request.aiTrial || request.combatTrial ||
-            request.stairTrial || request.briefcaseTrial || retry) {
+            request.stairTrial || request.briefcaseTrial || request.trainTrial || retry) {
           if (request.briefcaseTrial) {
             if (run.startBriefcaseTrial()) renderer.showWalkRoom(room);
-          } else if (request.stairTrial) run.startStairTrial();
+          } else if (request.trainTrial) run.startTrainTrial();
+          else if (request.stairTrial) run.startStairTrial();
           else if (request.combatTrial) run.setTrial(makeCombatTrial(room, request.combatTrial->first, request.combatTrial->second));
           else if (request.aiTrial) run.setTrial(makeAiTrial(room, *request.aiTrial));
           else if (request.trial) run.setTrial(makeDoorTrial(room, request.trial->first, request.trial->second));
