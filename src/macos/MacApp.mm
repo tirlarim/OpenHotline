@@ -99,11 +99,13 @@ public:
         width <= 0 || height <= 0 || pixels.width <= 0 || pixels.height <= 0) return input;
     float x = 0;
     float y = 0;
-    SDL_GetMouseState(&x, &y);
+    const auto buttons = SDL_GetMouseState(&x, &y);
     const auto viewport = fittedViewport(pixels, view);
     const auto u = x * pixels.width / width - viewport.originX;
     const auto v = y * pixels.height / height - viewport.originY;
     if (u >= 0 && u < viewport.width && v >= 0 && v < viewport.height) {
+      input.attackHeld = (buttons & SDL_BUTTON_LMASK) != 0;
+      input.secondaryHeld = (buttons & SDL_BUTTON_RMASK) != 0;
       input.look = glm::vec2((u / viewport.width - 0.5) * view.width, (v / viewport.height - 0.5) * view.height);
     }
     return input;
@@ -350,6 +352,7 @@ int runWalkApp(std::filesystem::path roomPath) {
     auto previous = SDL_GetTicksNS();
     Uint64 elapsed = 0;
     bool needsFrame = true;
+    WalkInput pending;
     std::string windowTitle;
     for (;;) {
       @autoreleasepool {
@@ -367,16 +370,23 @@ int runWalkApp(std::filesystem::path roomPath) {
             }
             if (event.key.scancode == SDL_SCANCODE_E && !inspector.captureKeyboard()) travel = true;
             if (event.key.scancode == SDL_SCANCODE_R && !inspector.captureKeyboard()) retry = true;
+            if (event.key.scancode == SDL_SCANCODE_SPACE && !inspector.captureKeyboard()) pending.executePressed = true;
+          }
+          if (!inspector.captureMouse()) {
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) pending.attackPressed = true;
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT) pending.secondaryReleased = true;
           }
         }
 
         const auto request = inspector.takeRequest();
-        if (request.reset || request.trial || request.aiTrial || retry) {
-          if (request.aiTrial) player = makeAiTrial(room, *request.aiTrial);
+        if (request.reset || request.trial || request.aiTrial || request.combatTrial || retry) {
+          if (request.combatTrial) player = makeCombatTrial(room, request.combatTrial->first, request.combatTrial->second);
+          else if (request.aiTrial) player = makeAiTrial(room, *request.aiTrial);
           else if (request.trial) player = makeDoorTrial(room, request.trial->first, request.trial->second);
           else if (request.reset) player = WalkSession(room, room.spawn);
           else player = restart;
           restart = player;
+          pending = {};
           elapsed = 0;
           previous = SDL_GetTicksNS();
           needsFrame = true;
@@ -391,19 +401,34 @@ int runWalkApp(std::filesystem::path roomPath) {
           input.movement = {0, 0};
           input.lookFurther = false;
         }
-        if (inspector.captureMouse()) input.look.reset();
+        if (inspector.captureMouse()) {
+          input.look.reset();
+          input.attackHeld = input.secondaryHeld = false;
+        }
+        if (!input.look) pending.attackPressed = pending.secondaryReleased = false;
+        if (inspector.captureKeyboard() || SDL_GetKeyboardFocus() != window.handle()) pending.executePressed = false;
+        const auto stepPlayer = [&] {
+          input.attackPressed = std::exchange(pending.attackPressed, false);
+          input.secondaryReleased = std::exchange(pending.secondaryReleased, false);
+          input.executePressed = std::exchange(pending.executePressed, false);
+          player.step(input);
+        };
         while (elapsed >= step) {
           elapsed -= step;
-          if (!inspector.paused()) player.step(input);
+          if (!inspector.paused()) stepPlayer();
           needsFrame = true;
         }
-        if (request.step && inspector.paused()) {
-          player.step(input);
-          needsFrame = true;
+        if (inspector.paused()) {
+          if (request.step) {
+            stepPlayer();
+            needsFrame = true;
+          }
+          pending = {};
         }
 
         auto* exit = player.nearbyExit();
         if (travel && exit && !inspector.paused()) {
+          const auto inventory = player.inventory();
           auto path = exit->destination;
           auto destination = loadWalkRoom(path);
           const auto spawn = destination.arrivalFrom(roomPath);
@@ -412,7 +437,7 @@ int runWalkApp(std::filesystem::path roomPath) {
           roomPath = std::move(path);
           room = std::move(destination);
           auto saved = savedRooms.extract(roomPath);
-          player = WalkSession(room, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())));
+          player = WalkSession(room, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())), inventory);
           restart = player;
           exit = player.nearbyExit();
           elapsed = 0;

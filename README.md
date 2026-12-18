@@ -30,7 +30,11 @@ Walk into an ordinary door to push it open. Locked doors on the lower floor and 
 
 Enemies patrol or stay at their posts, detect and pursue the player, navigate around walls and lockers using the 16-pixel grid, search after losing sight, and return to their posts. Armed melee enemies attack with the matching GMX animation and collision mask. A successful hit kills the player. Press **R** to retry from the room entry or current inspector trial.
 
-A fast player-driven door swing can knock an enemy out and dislodge its weapon. The enemy recovers after its timer and can retrieve a settled weapon. Player-held combat, the scripted mission encounters, and mission progression are covered by the [remaining P0 tasks](metro-features-todo.md).
+A fast player-driven door swing can knock an enemy out and dislodge its weapon. The enemy recovers after its timer and can retrieve a settled weapon. Punch with **left mouse button** to knock out an enemy. With a club, pipe, bat or knife equipped, the same input swings the weapon and can kill. Hold the button to attack again after the cooldown. Attacks require a forward hit and a clear path to the target.
+
+Press **Space** near a knocked-out enemy to begin an execution. With fists or a blunt weapon, click the left mouse button again between strikes until the execution finishes. With a knife, the execution completes automatically.
+
+Tap **right mouse button** to pick up a settled weapon within 32 world pixels. If you are holding a weapon, a tap throws it toward the cursor and picks up another nearby weapon if available. Hold the right button for 20 simulation steps (about one third of a second) to drop the held weapon to the side. Fast blunt throws knock out enemies. A knife throw can kill or knock out. Held weapons and room corpses persist through the provisional stair travel. The scripted mission encounters and mission progression are covered by the [remaining P0 tasks](metro-features-todo.md).
 
 ### Metro inspector
 
@@ -44,6 +48,15 @@ The AI trial buttons start paused. Use **Step** to inspect individual simulation
 4. **Wall chase** on the lower floor. The enemy must navigate around the horizontal wall and locker rows to reach the player.
 5. **Lost target** on the lower floor. A locked door separates the enemy and player. The enemy searches, then returns to its post.
 
+At the entrance, the **Player combat trials** use the selected weapon in the combo box. Each trial starts paused with a fixed setup. Close the inspector with Tab to resume and aim at the target to the right of the player.
+
+| Trial | Check |
+| --- | --- |
+| Strike | Select Fists and click LMB. The enemy falls and drops a club. Repeat with Club, Pipe, Bat and Knife to check lethal strikes. Aim away to check a miss. |
+| Execution | Press Space. With fists, click between punches until the enemy dies. With a blunt weapon, click three times, waiting for each swing. With a knife, wait for the automatic animation. |
+| Pickup | Tap RMB near the weapon on the floor, then tap again to throw it. Press R to repeat and hold RMB to drop the weapon after picking it up. |
+| Throw | Select a blunt weapon and tap RMB. The target falls and drops its own weapon. Select Knife to test the knife impact. |
+
 The door trial buttons remain available at the station entrance:
 
 1. Select **Enemy opens** on the horizontal door at (288, 357) or the vertical door at (309, 96). The test starts paused. Clear **Pause simulation** and watch the enemy push the door and the swing attribution change to Enemy.
@@ -51,7 +64,7 @@ The door trial buttons remain available at the station entrance:
 3. Repeat **Player slam (D)** on the vertical door, using D instead of W. Resume simulation and watch the enemy recover after the 100–220 step wait and get-up animation.
 4. Reset the room, travel downstairs with E at the stairs, and observe the two mobile enemies and four stationary ones. The briefcase carrier has its own stationary behavior until its encounter is implemented.
 
-The trial buttons reposition one of the room's real enemies and the player, and suspend the other enemies for a repeatable test. Reset the room before returning to the normal walk-through.
+The trial buttons set up the player, test weapons and, where applicable, one enemy. Other enemies are suspended for a repeatable test. Reset the room before returning to the normal walk-through.
 
 Use `--static` to inspect the full room. The command-line entry point can capture it at 640 × 512 or use the saved 480 × 270 GMX camera.
 
@@ -70,15 +83,16 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/App.cpp`](src/App.cpp) | Command-line options and mode selection |
 | [`src/scene/GmxScene.mm`](src/scene/GmxScene.mm) | GMX rooms, sprite frames, collision bounds, and Metro room links |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, collision, and camera |
+| [`src/scene/PlayerCombat.cpp`](src/scene/PlayerCombat.cpp) | Player attack timings, inventory transfer, executions and player pose selection |
 | [`src/scene/Door.cpp`](src/scene/Door.cpp) | Door rotation, player contact, and furniture rebounds |
 | [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | Enemy states, navigation, melee attacks, sight, door slams, recovery, and dropped weapons |
 | [`src/scene/Collision.cpp`](src/scene/Collision.cpp) | Shared rotated collision shapes |
 | [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
 | [`src/render/`](src/render) | Metal 4 shaders, room layers, and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
-| [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door and AI scenarios |
+| [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI and player combat scenarios |
 | `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Local asset checkout with `rooms/`, `objects/`, `sprites/`, and `background/` |
-| [`tests/MetroWalk.cpp`](tests/MetroWalk.cpp) | Movement, door and wall collision, enemy states and drops, room links, and camera checks with the local GMX rooms |
+| [`tests/MetroWalk.cpp`](tests/MetroWalk.cpp) | Movement, door and wall collision, enemy states and drops, player combat, room links, and camera checks with the local GMX rooms |
 
 A C++26 application using CMake, precompiled headers and Conan
 2 by default, with optional vcpkg compatibility and selectable Apple Clang or

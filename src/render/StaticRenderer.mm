@@ -281,9 +281,9 @@ struct WalkRenderer::Resources {
     Quad scenery;
     std::vector<std::size_t> doors;
     int depth = 0;
-    bool player = false;
   };
 
+  id<MTLDevice> device;
   id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> pipeline;
   id<MTLBuffer> vertices;
@@ -291,10 +291,8 @@ struct WalkRenderer::Resources {
   PixelRect view;
   std::vector<Layer> layers;
   std::vector<Quad> doors;
-  std::vector<Quad> body;
-  std::vector<Quad> legs;
-  std::map<std::filesystem::path, Quad> enemyTextures;
-  std::vector<SpriteDraw> enemyDraws;
+  std::map<std::filesystem::path, Quad> actorTextures;
+  std::vector<SpriteDraw> actorDraws;
   std::vector<Vertex> frame;
   std::vector<id<MTL4ArgumentTable>> bindings;
 };
@@ -303,30 +301,31 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
                            id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows)
     : resources_(std::make_unique<Resources>()) {
   auto& resources = *resources_;
+  resources.device = device;
   resources.view = room.view;
   resources.pipeline = sprites;
   std::map<int, Resources::Layer, std::greater<>> layers;
-  layers[room.body.front().depth].player = true;
+  layers.try_emplace(room.body.front().depth);
   for (std::size_t index = 0; index < room.doors.size(); ++index) {
     const auto& door = room.doors[index];
     if (door.visible) layers[door.draw.depth].doors.push_back(index);
   }
-  if (!room.enemies.empty()) {
-    for (const auto& art : room.enemyAssets.actors) {
-      if (!art.frames.empty()) layers.try_emplace(art.frames.front().depth);
-    }
-    layers.try_emplace(room.enemyAssets.weapons.front().depth);
-    layers.try_emplace(1); // objWeapon after objWeaponThrow settles.
-    for (const auto& frames : room.deathFrames) {
-      if (!frames.empty()) layers.try_emplace(frames.front().depth);
-    }
+  for (const auto& art : room.enemyAssets.actors) {
+    if (!art.frames.empty()) layers.try_emplace(art.frames.front().depth);
   }
-  const auto enemyCapacity = 6 * room.enemies.size(); // Body, legs and at most one dropped weapon per enemy, with shadows.
-  const auto quadCapacity = layers.size() + 3 + 2 * room.doors.size() + enemyCapacity;
+  layers.try_emplace(room.enemyAssets.weapons.front().depth);
+  layers.try_emplace(1); // objWeapon after objWeaponThrow settles.
+  for (const auto& frames : room.deathFrames) {
+    if (!frames.empty()) layers.try_emplace(frames.front().depth);
+  }
+  for (const auto& frames : room.executions) layers.try_emplace(frames.front().depth);
+  // Reserve space for the starting actors, their shadows and weapons.
+  const auto actorCapacity = 6 * room.enemies.size() + 8;
+  const auto quadCapacity = layers.size() + 1 + 2 * room.doors.size() + actorCapacity;
   const auto vertexCapacity = 6 * quadCapacity;
   resources.frame.reserve(vertexCapacity);
   resources.bindings.reserve(quadCapacity);
-  resources.enemyDraws.reserve(enemyCapacity);
+  resources.actorDraws.reserve(actorCapacity);
   resources.vertices = [device newBufferWithLength:vertexCapacity * sizeof(Vertex)
                                           options:MTLResourceStorageModeShared];
   NSError* error = nil;
@@ -374,20 +373,22 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     if (added) texture->second = readTexture(device, door.draw.texture);
     resources.doors[index] = bind(door.draw, texture->second);
   }
-  for (const auto& frame : room.body) resources.body.push_back(bind(frame, readTexture(device, frame.texture)));
-  for (const auto& frame : room.legs) resources.legs.push_back(bind(frame, readTexture(device, frame.texture)));
-  for (const auto& frame : resources.legs) resources.enemyTextures.try_emplace(frame.draw.texture, frame);
-  const auto bindEnemy = [&](const SpriteDraw& frame) {
-    auto [texture, added] = resources.enemyTextures.try_emplace(frame.texture);
+  const auto bindActor = [&](const SpriteDraw& frame) {
+    auto [texture, added] = resources.actorTextures.try_emplace(frame.texture);
     if (added) texture->second = bind(frame, readTexture(device, frame.texture));
   };
+  for (const auto& frame : room.body) bindActor(frame);
+  for (const auto& frame : room.legs) bindActor(frame);
+  for (const auto& frames : room.armedWalks) for (const auto& frame : frames) bindActor(frame);
+  for (const auto& frames : room.attacks) for (const auto& frame : frames) bindActor(frame);
+  for (const auto& frames : room.executions) for (const auto& frame : frames) bindActor(frame);
   for (const auto& art : room.enemyAssets.actors) {
-    for (const auto& frame : art.frames) bindEnemy(frame);
+    for (const auto& frame : art.frames) bindActor(frame);
   }
-  for (const auto& frame : room.enemyAssets.legs) bindEnemy(frame);
-  for (const auto& frame : room.enemyAssets.weapons) bindEnemy(frame);
+  for (const auto& frame : room.enemyAssets.legs) bindActor(frame);
+  for (const auto& frame : room.enemyAssets.weapons) bindActor(frame);
   for (const auto& frames : room.deathFrames) {
-    for (const auto& frame : frames) bindEnemy(frame);
+    for (const auto& frame : frames) bindActor(frame);
   }
   [resources.residency commit];
   [queue addResidencySet:resources.residency];
@@ -400,14 +401,14 @@ WalkRenderer::~WalkRenderer() {
 
 void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player) {
   auto& resources = *resources_;
-  const auto& legs = resources.legs[player.legsFrame()];
-  const auto& body = resources.body[player.bodyFrame()];
   const auto& camera = player.camera();
   resources.frame.clear();
   resources.bindings.clear();
-  resources.enemyDraws.clear();
-  player.appendEnemyDraws(resources.enemyDraws);
-  auto enemy = resources.enemyDraws.begin();
+  resources.actorDraws.clear();
+  player.appendEnemyDraws(resources.actorDraws);
+  player.appendPlayerDraws(resources.actorDraws);
+  std::ranges::stable_sort(resources.actorDraws, std::ranges::greater{}, &SpriteDraw::depth);
+  auto actor = resources.actorDraws.begin();
   const auto append = [&](const Resources::Quad& quad, const SpriteDraw& pose) {
     appendQuad(resources.frame, pose, resources.view, quad.binding.texture, &camera);
     resources.bindings.push_back(quad.binding.arguments);
@@ -424,25 +425,29 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
       append(door, shadow);
       append(door, pose);
     }
-    while (enemy != resources.enemyDraws.end() && enemy->depth == layer.depth) {
-      append(resources.enemyTextures.at(enemy->texture), *enemy);
-      ++enemy;
-    }
-    if (layer.player && !player.dead()) {
-      auto pose = legs.draw;
-      pose.position = player.position();
-      pose.rotation = player.strideDirection();
-      append(legs, pose);
-      pose = body.draw;
-      pose.position = player.position();
-      pose.rotation = player.facing();
-      append(body, pose);
+    while (actor != resources.actorDraws.end() && actor->depth == layer.depth) {
+      append(resources.actorTextures.at(actor->texture), *actor);
+      ++actor;
     }
   }
-  if (resources.frame.size() * sizeof(Vertex) > resources.vertices.length || enemy != resources.enemyDraws.end()) {
-    throw std::runtime_error("Dynamic sprite count or depth exceeds the walk render layers");
+  if (actor != resources.actorDraws.end()) throw std::runtime_error("A sprite depth is missing from the walk render layers");
+  const auto bytes = resources.frame.size() * sizeof(Vertex);
+  if (bytes > resources.vertices.length) {
+    // Weapons can accumulate in a persistent room as the player carries them between floors.
+    // MetalView has waited for the previous frame, so these bindings can be replaced.
+    auto vertices = [resources.device newBufferWithLength:std::max(bytes, resources.vertices.length * 2)
+                                                 options:MTLResourceStorageModeShared];
+    if (!vertices) throw std::runtime_error("Could not grow the walk vertex buffer");
+    const auto address = vertices.gpuAddress;
+    for (const auto& layer : resources.layers) [layer.scenery.binding.arguments setAddress:address atIndex:0];
+    for (const auto& door : resources.doors) [door.binding.arguments setAddress:address atIndex:0];
+    for (const auto& [path, quad] : resources.actorTextures) [quad.binding.arguments setAddress:address atIndex:0];
+    [resources.residency removeAllocation:resources.vertices];
+    resources.vertices = vertices;
+    [resources.residency addAllocation:vertices];
+    [resources.residency commit];
   }
-  std::memcpy(resources.vertices.contents, resources.frame.data(), resources.frame.size() * sizeof(Vertex));
+  std::memcpy(resources.vertices.contents, resources.frame.data(), bytes);
 
   [encoder setRenderPipelineState:resources.pipeline];
   for (std::size_t index = 0; index < resources.bindings.size(); ++index) {

@@ -121,34 +121,62 @@ bool isIdle(const EnemyState& enemy) {
   return enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Smoke;
 }
 
-void knockOut(EnemyState& enemy, const DoorDefinition& door, const DoorState& state,
-              std::vector<WeaponDrop>& weapons, std::mt19937& random) {
-  // In the Metro, a slammed idle enemy drops a bat (horizontal door) or knife (vertical door).
-  auto weapon = enemy.weapon;
+bool combatTarget(const EnemyState& enemy) {
+  return enemy.active && !enemy.corpse && !enemy.knockedOut && enemy.kind != EnemyKind::Briefcase;
+}
+
+void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::mt19937& random,
+                     float direction, float speed, WeaponKind idleWeapon = WeaponKind::Knife) {
   if (isIdle(enemy)) {
-    weapon = door.horizontal ? WeaponKind::Bat : WeaponKind::Knife;
-    enemy.ammo = door.horizontal ? 0 : 24;
+    enemy.weapon = idleWeapon;
+    enemy.ammo = idleWeapon == WeaponKind::Bat ? 0 : 24;
   }
-  const float base = door.horizontal ? (state.swingSpeed > 0 ? 90.0F : 270.0F)
-                                    : (state.swingSpeed > 0 ? 0.0F : 180.0F);
-  if (weapon != WeaponKind::None) {
-    weapons.push_back({weapon, enemy.position, base + randomBetween(random, -15, 15) + 25,
-                       randomBetween(random, 1, 3), randomBetween(random, 0, 360),
-                       randomInt(random, 0, 1) == 0 ? -1.0F : 1.0F,
-                       randomInt(random, 0, 1) == 0 ? -1.0F : 1.0F, enemy.ammo});
+  if (enemy.weapon != WeaponKind::None) {
+    weapons.push_back(spawnWeaponDrop(enemy.weapon, enemy.position, direction, speed, enemy.ammo, random));
   }
   enemy.weapon = WeaponKind::None;
   enemy.ammo = 0;
-  enemy.knockedOut = true;
+}
+
+void stopCombat(EnemyState& enemy) {
   enemy.mode = EnemyMode::Idle;
   enemy.alertDelay = -1;
   enemy.attacking = false;
   enemy.path.clear();
   enemy.waypoint = 0;
-  enemy.direction = base + randomBetween(random, -15, 15);
-  enemy.speed = std::abs(state.swingSpeed) * 0.5F;
+}
+
+void stunEnemy(EnemyState& enemy, float direction, float speed, std::mt19937& random) {
+  stopCombat(enemy);
+  enemy.knockedOut = true;
+  enemy.direction = direction;
+  enemy.speed = speed;
   enemy.frame = 1;
   enemy.recovery = randomBetween(random, 100, 220);
+}
+
+void killEnemy(EnemyState& enemy, EnemySprite sprite, int frame, float direction, float speed) {
+  stopCombat(enemy);
+  enemy.knockedOut = false;
+  enemy.executing = false;
+  enemy.corpse = sprite;
+  enemy.frame = static_cast<float>(frame);
+  enemy.direction = direction;
+  enemy.speed = speed;
+  enemy.recovery = 0;
+  enemy.scaleY = 1;
+}
+
+void knockOut(EnemyState& enemy, const DoorDefinition& door, const DoorState& state,
+              std::vector<WeaponDrop>& weapons, std::mt19937& random) {
+  // In the Metro, a slammed idle enemy drops a bat (horizontal door) or knife (vertical door).
+  const float base = door.horizontal ? (state.swingSpeed > 0 ? 90.0F : 270.0F)
+                                    : (state.swingSpeed > 0 ? 0.0F : 180.0F);
+  const auto dropDirection = base + randomBetween(random, -15, 15) + 25;
+  const auto dropSpeed = randomBetween(random, 1, 3);
+  dropEnemyWeapon(enemy, weapons, random, dropDirection, dropSpeed,
+                  door.horizontal ? WeaponKind::Bat : WeaponKind::Knife);
+  stunEnemy(enemy, base + randomBetween(random, -15, 15), std::abs(state.swingSpeed) * 0.5F, random);
 }
 
 void stepKnockedOut(const WalkRoom& room, EnemyState& enemy) {
@@ -440,12 +468,13 @@ void stepUnarmed(const WalkRoom& room, EnemyState& enemy, std::optional<glm::vec
   }
 }
 
-void stepWeapons(const WalkRoom& room, const std::vector<DoorState>& doors, std::vector<WeaponDrop>& weapons) {
+void stepWeapons(const WalkRoom& room, const std::vector<DoorState>& doors,
+                 std::vector<EnemyState>& enemies, std::vector<WeaponDrop>& weapons, std::mt19937& random) {
+  std::vector<WeaponDrop> drops;
   for (auto& weapon : weapons) {
     if (weapon.speed <= 0) continue;
     weapon.angle += weapon.speed * 5 * weapon.spin;
     const auto delta = weapon.speed * directionVector(weapon.direction);
-    const auto target = weapon.position + delta;
     const auto blocked = [&](glm::vec2 position) {
       const auto shape = collisionShape(room.enemyAssets.weaponMask, position, weapon.angle);
       if (!freePosition(room, shape)) return true;
@@ -454,24 +483,57 @@ void stepWeapons(const WalkRoom& room, const std::vector<DoorState>& doors, std:
       }
       return false;
     };
-    if (blocked(target)) {
-      // objWeaponThrow uses a simple collision bounce followed by speed *= 0.6.
-      const bool blockedX = blocked(weapon.position + glm::vec2(delta.x, 0));
-      const bool blockedY = blocked(weapon.position + glm::vec2(0, delta.y));
-      const auto reflected = glm::vec2(blockedX || !blockedY ? -delta.x : delta.x,
-                                      blockedY || !blockedX ? -delta.y : delta.y);
-      weapon.direction = facing(reflected);
-      weapon.speed *= 0.6F;
-    } else {
+    // Sweep at the GMX collision-line spacing so a fast throw cannot skip a thin obstacle.
+    const int steps = std::max(1, static_cast<int>(std::ceil(weapon.speed / 4)));
+    const auto movement = delta / static_cast<float>(steps);
+    for (int step = 0; step < steps; ++step) {
+      const auto target = weapon.position + movement;
+      if (blocked(target)) {
+        const bool blockedX = blocked(weapon.position + glm::vec2(movement.x, 0));
+        const bool blockedY = blocked(weapon.position + glm::vec2(0, movement.y));
+        const auto reflected = glm::vec2(blockedX || !blockedY ? -delta.x : delta.x,
+                                        blockedY || !blockedX ? -delta.y : delta.y);
+        weapon.direction = facing(reflected);
+        weapon.speed *= 0.6F;
+        break;
+      }
       weapon.position = target;
+      if (weapon.speed <= 2.5F) continue;
+      const auto shape = collisionShape(room.enemyAssets.weaponHitMasks[weaponSlot(weapon.kind)],
+                                        weapon.position, weapon.angle, {1, weapon.scaleY});
+      bool impacted = false;
+      for (auto& enemy : enemies) {
+        if (!combatTarget(enemy) ||
+            !overlaps(shape, enemyShape(room, enemy, enemy.position)) ||
+            !combatLineClear(room, doors, weapon.position, enemy.position)) continue;
+        const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
+        dropEnemyWeapon(enemy, drops, random, dropDirection, randomBetween(random, 2, 4));
+        if (weapon.kind == WeaponKind::Knife && std::round(randomBetween(random, 0, 5)) < 4) {
+          killEnemy(enemy, EnemySprite::BackCut, randomInt(random, 5, 6), weapon.direction,
+                    randomBetween(random, 1.5F, 2.5F));
+          // scrKnifeThrowHits destroys the embedded knife.
+          weapon.kind = WeaponKind::None;
+          weapon.speed = 0;
+        } else {
+          stunEnemy(enemy, weapon.direction + randomBetween(random, -10, 10), weapon.speed * 0.25F, random);
+          weapon.direction += 180;
+          weapon.speed *= 0.8F;
+        }
+        impacted = true;
+        break;
+      }
+      if (impacted) break;
     }
     weapon.speed = std::max(0.0F, weapon.speed - 0.1F);
   }
+  std::erase_if(weapons, [](const auto& weapon) { return weapon.kind == WeaponKind::None; });
+  weapons.insert(weapons.end(), drops.begin(), drops.end());
 }
 
 }
 
 EnemySprite EnemyState::sprite() const {
+  if (corpse) return *corpse;
   if (knockedOut) return EnemySprite::KnockedOut;
   if (kind == EnemyKind::Pee) return EnemySprite::Pee;
   if (kind == EnemyKind::Smoke) return EnemySprite::Smoke;
@@ -488,6 +550,60 @@ EnemySprite EnemyState::sprite() const {
     case WeaponKind::None: return EnemySprite::Unarmed;
   }
   return EnemySprite::Unarmed;
+}
+
+WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, float direction, float speed,
+                           int ammo, std::mt19937& random) {
+  return {kind, position, direction, speed, randomBetween(random, 0, 360),
+          randomInt(random, 0, 1) == 0 ? -1.0F : 1.0F, randomInt(random, 0, 1) == 0 ? -1.0F : 1.0F, ammo};
+}
+
+bool combatLineClear(const WalkRoom& room, const std::vector<DoorState>& doors, glm::vec2 from, glm::vec2 to) {
+  const auto delta = to - from;
+  const int steps = std::max(1, static_cast<int>(std::ceil(glm::length(delta) / 4)));
+  for (int index = 0; index <= steps; ++index) {
+    const float progress = static_cast<float>(index) / static_cast<float>(steps);
+    const auto shape = collisionShape(room.enemyAssets.weaponMask, from + delta * progress);
+    if (!freePosition(room, shape)) return false;
+    for (std::size_t door = 0; door < doors.size(); ++door) {
+      if (overlaps(shape, doors[door].shape(room.doors[door]))) return false;
+    }
+  }
+  return true;
+}
+
+void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, WeaponKind weapon,
+                 const std::vector<DoorState>& doors, std::vector<EnemyState>& enemies,
+                 std::vector<WeaponDrop>& weapons, std::mt19937& random) {
+  const auto offset = directionVector(direction) * 12.0F;
+  const auto probe = collisionShape(room.playerMask, player + offset * 2.0F);
+  for (auto& enemy : enemies) {
+    if (!combatTarget(enemy)) continue;
+    if (!overlaps(probe, enemyShape(room, enemy, enemy.position)) &&
+        !overlaps(probe, enemyShape(room, enemy, enemy.position + offset))) continue;
+    if (!combatLineClear(room, doors, enemy.position, player)) continue;
+
+    const auto impactDirection = facing(enemy.position - player);
+    const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
+    dropEnemyWeapon(enemy, weapons, random, dropDirection, randomBetween(random, 2, 4));
+    if (weapon == WeaponKind::None) {
+      stunEnemy(enemy, impactDirection + randomBetween(random, -10, 10), 3, random);
+    } else {
+      const bool knife = weapon == WeaponKind::Knife;
+      const auto sprite = knife ? EnemySprite::BackCut :
+          (randomInt(random, 0, 2) == 2 ? EnemySprite::FrontBlunt : EnemySprite::BackBlunt);
+      killEnemy(enemy, sprite, knife ? randomInt(random, 2, 4) : randomInt(random, 4, 14),
+                impactDirection, randomBetween(random, 1.5F, 2.5F));
+    }
+  }
+}
+
+void finishEnemy(EnemyState& enemy, WeaponKind weapon, std::mt19937& random) {
+  const auto sprite = weapon == WeaponKind::None ? EnemySprite::BackBashed :
+                      weapon == WeaponKind::Knife ? EnemySprite::FrontSlit : EnemySprite::BluntKill;
+  const int frame = weapon == WeaponKind::None ? randomInt(random, 0, 3) :
+                    weapon == WeaponKind::Knife ? randomInt(random, 0, 1) : 11;
+  killEnemy(enemy, sprite, frame, enemy.direction, 0);
 }
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
@@ -520,9 +636,19 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
                                   std::vector<DoorState>& doors, std::vector<EnemyState>& enemies,
                                   std::vector<WeaponDrop>& weapons, std::mt19937& random, bool lethal) {
   std::optional<EnemyHit> hit;
-  stepWeapons(room, doors, weapons);
+  stepWeapons(room, doors, enemies, weapons, random);
   for (auto& enemy : enemies) {
-    if (!enemy.active) continue;
+    if (!enemy.active || enemy.executing) continue;
+    if (enemy.corpse) {
+      if (enemy.speed > 0) {
+        if (moveEnemy(room, enemy, enemy.speed * directionVector(enemy.direction))) {
+          enemy.speed = std::max(0.0F, enemy.speed - 0.1F);
+        } else {
+          enemy.speed = 0;
+        }
+      }
+      continue;
+    }
     if (enemy.knockedOut) {
       stepKnockedOut(room, enemy);
       continue;

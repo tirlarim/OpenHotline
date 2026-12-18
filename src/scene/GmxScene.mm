@@ -2,6 +2,8 @@
 #include "WalkRoom.hpp"
 
 #import <Foundation/Foundation.h>
+#import <AppKit/NSBitmapImageRep.h>
+#import <AppKit/NSColor.h>
 
 #include <algorithm>
 #include <charconv>
@@ -469,13 +471,53 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
         loadArt(EnemySprite::SearchPipe, "objEnemyMelee", "sprESearchPipe", false);
         loadArt(EnemySprite::SearchBat, "objEnemyMelee", "sprESearchBat", false);
         loadArt(EnemySprite::SearchKnife, "objEnemyMelee", "sprESearchKnife", false);
+        loadArt(EnemySprite::BackBlunt, "objDeadBody", "sprEBackBlunt", false);
+        loadArt(EnemySprite::FrontBlunt, "objDeadBody", "sprEFrontBlunt", false);
+        loadArt(EnemySprite::BackCut, "objDeadBody", "sprEBackCut", false);
+        loadArt(EnemySprite::BackBashed, "objDeadBody", "sprEBackBashed", false);
+        loadArt(EnemySprite::BluntKill, "objDeadBody", "sprEBluntKill", false);
+        loadArt(EnemySprite::FrontSlit, "objDeadBody", "sprEFrontSlit", false);
         assets.legs = animation(getSprite("sprELegs"), getObject("objEnemyMelee").depth);
+      }
+      if (!walk->body.empty()) {
+        auto& assets = walk->enemyAssets;
         assets.weapons = animation(getSprite("sprWeapons"), getObject("objWeaponThrow").depth);
         assets.weaponMask = getSprite("sprWeaponMask").mask;
         const auto depth = getObject("objPlayerDead").depth;
         walk->deathFrames = {animation(getSprite("sprPBackBlunt"), depth),
                              animation(getSprite("sprPFrontBlunt"), depth),
                              animation(getSprite("sprPBackCut"), depth)};
+
+        // GMX sprWeapons uses a separate collision mask for each frame.
+        for (const auto weapon : {WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife}) {
+          const auto& frame = assets.weapons[static_cast<std::size_t>(weapon)];
+          auto* bitmap = [[NSBitmapImageRep alloc] initWithData:[NSData dataWithContentsOfFile:@(frame.texture.c_str())]];
+          if (!bitmap) throw std::runtime_error("Could not read weapon collision bounds");
+          NSInteger left = bitmap.pixelsWide, top = bitmap.pixelsHigh, right = 0, bottom = 0;
+          for (NSInteger y = 0; y < bitmap.pixelsHigh; ++y) {
+            for (NSInteger x = 0; x < bitmap.pixelsWide; ++x) {
+              if ([bitmap colorAtX:x y:y].alphaComponent == 0) continue;
+              left = std::min(left, x);
+              top = std::min(top, y);
+              right = std::max(right, x + 1);
+              bottom = std::max(bottom, y + 1);
+            }
+          }
+          assets.weaponHitMasks[weaponSlot(weapon)] = {
+            static_cast<float>(left) - frame.origin.x, static_cast<float>(top) - frame.origin.y,
+            static_cast<float>(right) - frame.origin.x, static_cast<float>(bottom) - frame.origin.y};
+        }
+        const auto playerDepth = walk->body.front().depth;
+        const std::array names{"Club", "Pipe", "Bat", "Knife"};
+        walk->attacks[0] = animation(getSprite("sprPAttackPunch"), playerDepth);
+        walk->executions[0] = animation(getSprite("sprPAttackBash"), getObject("objEnemyBash").depth);
+        for (std::size_t index = 0; index < names.size(); ++index) {
+          const auto name = std::string(names[index]);
+          walk->armedWalks[index + 1] = animation(getSprite("sprPWalk" + name), playerDepth);
+          walk->attacks[index + 1] = animation(getSprite("sprPAttack" + name), playerDepth);
+          walk->executions[index + 1] = animation(getSprite("sprP" + name + "Kill"),
+              getObject(name == "Knife" ? "objPKnifeKill" : "objPBluntKill").depth);
+        }
       }
     }
     std::ranges::stable_sort(result.draws, std::ranges::greater{}, &SpriteDraw::depth);

@@ -340,6 +340,139 @@ void checkEnemyMovement(const WalkRoom& room) {
   require(moved == 2, "The mobile enemies did not patrol");
 }
 
+void checkPlayerCombat(const WalkRoom& room) {
+  WalkInput attack;
+  attack.attackPressed = true;
+  WalkInput use;
+  use.secondaryReleased = true;
+  WalkInput execute;
+  execute.executePressed = true;
+
+  constexpr std::array weapons{WeaponKind::None, WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife};
+  constexpr std::array reloadSteps{20, 19, 22, 25, 10};
+  for (std::size_t index = 0; index < weapons.size(); ++index) {
+    const auto weapon = weapons[index];
+    auto player = makeCombatTrial(room, CombatTrial::Strike, weapon);
+    const auto entry = player;
+    require(!overlaps(room, player.position()), "The combat trial starts inside a wall");
+    player.step(attack);
+    const auto& enemy = player.state().enemies.front();
+    require(player.attacking() && player.reload() == reloadSteps[index], "Wrong GMX cooldown on attack");
+    require(player.state().weapons.size() == 1 && player.state().weapons.front().kind == WeaponKind::Club,
+            "A struck enemy did not drop its weapon");
+    require(weapon == WeaponKind::None ? enemy.knockedOut && !enemy.corpse : enemy.corpse.has_value(),
+            "Fists must stun and an armed strike must kill");
+    std::vector<SpriteDraw> sprites;
+    player.appendPlayerDraws(sprites);
+    require(sprites.back().texture.filename().string().starts_with("sprPAttack"), "The player attack sprite was not drawn");
+    player.step(attack);
+    require(player.state().weapons.size() == 1, "A repeated hit duplicated an enemy weapon");
+    if (weapon != WeaponKind::None) {
+      const WalkSession returned(room, entry.position(), player.state(), player.inventory());
+      require(returned.state().enemies.front().corpse == enemy.corpse &&
+              returned.inventory().weapon == weapon, "Death or inventory was lost in the room snapshot");
+      sprites.clear();
+      returned.appendEnemyDraws(sprites);
+      require(std::ranges::any_of(sprites, [](const auto& draw) { return draw.depth == 2; }),
+              "The slain enemy has no corpse at the GMX depth");
+    }
+
+    auto finish = makeCombatTrial(room, CombatTrial::Execution, weapon);
+    finish.step(execute);
+    require(finish.executing() && finish.state().enemies.front().executing, "Space did not begin an execution");
+    const auto position = finish.position();
+    require(!finish.nearbyExit(), "Room travel was available during an execution");
+    for (int tick = 0; tick < 150 && finish.executing(); ++tick) {
+      WalkInput input;
+      input.movement = {0, 1};
+      input.attackPressed = tick % 16 == 0;
+      finish.step(input);
+      require(glm::distance(finish.position(), position) < 0.1F, "A player could move during an execution");
+      if (tick == 0) {
+        sprites.clear();
+        finish.appendPlayerDraws(sprites);
+        require(sprites.back().depth == 0, "The execution sprites are not drawn at the GMX depth");
+      }
+    }
+    require(!finish.executing() && finish.state().enemies.front().corpse.has_value(), "Execution did not leave a body");
+    require(finish.inventory().weapon == weapon && finish.reload() > 0, "Execution lost the player's weapon or cooldown");
+  }
+
+  auto miss = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
+  attack.look = glm::vec2(-80, 0);
+  miss.step(attack);
+  require(!miss.state().enemies.front().corpse && miss.state().weapons.empty(), "A backwards attack hit the enemy");
+  attack.look.reset();
+
+  auto blockedRoom = room;
+  blockedRoom.obstacles.push_back({310, 270, 314, 290});
+  auto blocked = makeCombatTrial(blockedRoom, CombatTrial::Strike, WeaponKind::Bat);
+  blocked.step(attack);
+  require(!blocked.state().enemies.front().corpse, "A melee strike passed through a solid wall");
+  auto blockedFinish = makeCombatTrial(blockedRoom, CombatTrial::Execution, WeaponKind::None);
+  blockedFinish.step(execute);
+  require(!blockedFinish.executing(), "An execution passed through a solid wall");
+
+  auto pickup = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Pipe);
+  pickup.step(use);
+  require(pickup.inventory().weapon == WeaponKind::Pipe && pickup.inventory().ammo == 24 &&
+          pickup.state().weapons.empty(), "Pickup did not transfer the weapon and ammo");
+  pickup.step(use);
+  require(pickup.inventory().weapon == WeaponKind::None && pickup.state().weapons.size() == 1 &&
+          pickup.state().weapons.front().ammo == 24 && pickup.state().weapons.front().speed > 0,
+          "Throw did not transfer the held weapon into a moving object");
+
+  auto exchange = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Pipe);
+  exchange = WalkSession(room, exchange.position(), exchange.state(), {WeaponKind::Club, 8});
+  exchange.step(use);
+  require(exchange.inventory().weapon == WeaponKind::Pipe && exchange.state().weapons.size() == 1 &&
+          exchange.state().weapons.front().kind == WeaponKind::Club &&
+          exchange.state().weapons.front().ammo == 8, "Swapping weapons lost an item or ammo");
+
+  auto drop = makeCombatTrial(room, CombatTrial::Throw, WeaponKind::Bat);
+  WalkInput hold;
+  hold.secondaryHeld = true;
+  for (int i = 0; i < 19; ++i) drop.step(hold);
+  require(drop.inventory().weapon == WeaponKind::Bat, "Long press dropped too early");
+  drop.step(hold);
+  require(drop.inventory().weapon == WeaponKind::None && drop.state().weapons.size() == 1 &&
+          drop.state().weapons.front().speed < 3 && drop.state().weapons.front().position.y < drop.position().y,
+          "Long press did not drop the weapon to the side");
+  drop.step(use);
+  require(drop.inventory().weapon == WeaponKind::None, "Releasing a long press triggered another pickup");
+
+  auto thrown = makeCombatTrial(room, CombatTrial::Throw, WeaponKind::Bat);
+  thrown.step(use);
+  for (int i = 0; i < 15 && !thrown.state().enemies.front().knockedOut; ++i) thrown.step({});
+  require(thrown.state().enemies.front().knockedOut && thrown.state().weapons.size() == 2,
+          "The thrown bat did not knock out and disarm the enemy");
+
+  blockedRoom.obstacles.back() = {349, 265, 353, 295};
+  auto blockedThrow = makeCombatTrial(blockedRoom, CombatTrial::Throw, WeaponKind::Bat);
+  blockedThrow.step(use);
+  for (int i = 0; i < 15; ++i) blockedThrow.step({});
+  require(!blockedThrow.state().enemies.front().knockedOut && blockedThrow.state().weapons.size() == 1 &&
+          blockedThrow.state().weapons.front().position.x < 349, "The weapon passed through a wall");
+
+  auto attackOnPlayer = makeAiTrial(room, AiTrial::MeleeAttack);
+  auto armedPlayer = WalkSession(room, attackOnPlayer.position(), attackOnPlayer.state(), {WeaponKind::Pipe, 12});
+  const auto armedEntry = armedPlayer;
+  for (int i = 0; i < 60 && !armedPlayer.dead(); ++i) armedPlayer.step({});
+  require(armedPlayer.dead() && armedPlayer.inventory().weapon == WeaponKind::None &&
+          armedPlayer.state().weapons.size() == 1 && armedPlayer.state().weapons.front().ammo == 12,
+          "Dying while armed did not drop exactly one weapon with its ammo");
+  armedPlayer = armedEntry;
+  require(!armedPlayer.dead() && armedPlayer.inventory().weapon == WeaponKind::Pipe &&
+          armedPlayer.state().weapons.empty(), "Retry lost or duplicated the weapon");
+
+  auto knifeTrial = makeCombatTrial(room, CombatTrial::Throw, WeaponKind::Knife);
+  knifeTrial.step(use);
+  for (int i = 0; i < 15; ++i) knifeTrial.step({});
+  const auto& victim = knifeTrial.state().enemies.front();
+  require(victim.knockedOut || victim.corpse, "A thrown knife missed its target");
+  require(knifeTrial.state().weapons.size() == (victim.corpse ? 1 : 2), "Thrown knife impact duplicated a weapon");
+}
+
 }
 
 int main(int argc, char* argv[]) try {
@@ -351,6 +484,7 @@ int main(int argc, char* argv[]) try {
   const auto entrance = loadWalkRoom(entrancePath);
   checkNavigationGrid();
   checkAiTrials(entrance);
+  checkPlayerCombat(entrance);
   checkIdleDetection(entrance);
   checkEnemyDoors(entrance);
   checkOpenDoors(entrance);

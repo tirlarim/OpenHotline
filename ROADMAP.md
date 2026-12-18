@@ -10,7 +10,7 @@ OpenHotline is a native macOS C++ project. The migration replaces GameMaker runt
 | C++ repository and CMake scaffold | Complete |
 | Native app bundle, static GMX loader, and Metal renderer | Implemented |
 | M1 static room frame | Complete |
-| M2 scene data and C++ runtime | The Metro walk-through, dynamic doors, melee AI and navigation implemented |
+| M2 scene data and C++ runtime | The Metro walk-through, dynamic doors, melee AI, navigation and player melee combat implemented |
 | Playable scenarios, audio, effects, and release packaging | Planned |
 
 The audit covers the GameMaker Studio 1.4 project at commit `d7dc51008f3cfe7e9dcf4def6b7b9e809a0a9362`. It found 425 standalone GML scripts, 861 objects with event definitions, and 159 rooms configured at 60 steps per second. [Audited source tree](https://github.com/Pi0h1/HotlineMiami.gmx/tree/d7dc51008f3cfe7e9dcf4def6b7b9e809a0a9362/Source/GameMaker%20Studio%201.4)

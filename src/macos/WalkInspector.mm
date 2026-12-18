@@ -144,6 +144,10 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
     if (ImGui::Begin("Metro inspector", &visible_)) {
       const auto position = player.position();
       ImGui::Text("Player %.1f, %.1f", static_cast<double>(position.x), static_cast<double>(position.y));
+      const auto inventory = player.inventory();
+      ImGui::Text("%s  Ammo %d  Reload %d", weaponName(inventory.weapon), inventory.ammo, player.reload());
+      if (player.executing()) ImGui::TextUnformatted("Executing");
+      else if (player.attacking()) ImGui::TextUnformatted("Attacking");
       ImGui::Checkbox("Pause simulation", &paused_);
       ImGui::SameLine();
       ImGui::BeginDisabled(!paused_);
@@ -186,6 +190,26 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         }
       }
 
+      if (entrance) {
+        ImGui::SeparatorText("Player combat trials");
+        constexpr std::array choices{WeaponKind::None, WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife};
+        ImGui::Combo("Weapon", &trialWeapon_, "Fists\0Club\0Pipe\0Bat\0Knife\0");
+        const auto trial = [&](const char* name, CombatTrial type) {
+          if (ImGui::Button(name)) {
+            request_.combatTrial = std::pair(type, choices[static_cast<std::size_t>(trialWeapon_)]);
+            paused_ = true;
+            invulnerable_ = false;
+          }
+        };
+        trial("Strike", CombatTrial::Strike);
+        ImGui::SameLine();
+        trial("Execution", CombatTrial::Execution);
+        ImGui::SameLine();
+        trial("Pickup", CombatTrial::Pickup);
+        ImGui::SameLine();
+        trial("Throw", CombatTrial::Throw);
+        ImGui::TextWrapped("Tab to resume. Aim right. LMB attack, Space execute, RMB pick up/throw, hold RMB to drop.");
+      }
       ImGui::SeparatorText("Doors");
       for (std::size_t index = 0; index < room.doors.size(); ++index) {
         const auto& door = room.doors[index];
@@ -216,7 +240,9 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         if (!enemy.active) continue;
         ImGui::Text("%s (%.0f, %.0f)", enemyName(enemy.kind),
                     static_cast<double>(enemy.position.x), static_cast<double>(enemy.position.y));
-        if (enemy.knockedOut) {
+        if (enemy.corpse) ImGui::TextUnformatted("Dead");
+        else if (enemy.executing) ImGui::TextUnformatted("Being executed");
+        else if (enemy.knockedOut) {
           if (enemy.recovery > 0) ImGui::Text("Knocked out  Recovery %.0f", static_cast<double>(enemy.recovery));
           else ImGui::TextUnformatted("Getting up");
         } else {

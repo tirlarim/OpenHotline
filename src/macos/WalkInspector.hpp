@@ -14,6 +14,7 @@ struct InspectorRequest {
   bool step = false;
   std::optional<std::pair<std::size_t, DoorTrial>> trial;
   std::optional<AiTrial> aiTrial;
+  std::optional<std::pair<CombatTrial, WeaponKind>> combatTrial;
 };
 
 class WalkInspector {
@@ -37,6 +38,7 @@ private:
   bool paused_ = false;
   bool invulnerable_ = false;
   bool showPaths_ = true;
+  int trialWeapon_ = 0;
   InspectorRequest request_;
 };
 

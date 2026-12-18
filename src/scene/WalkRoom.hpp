@@ -55,6 +55,9 @@ struct WalkRoom {
   NavigationGrid navigation;
   std::vector<SpriteDraw> body;
   std::vector<SpriteDraw> legs;
+  std::array<std::vector<SpriteDraw>, 5> armedWalks;
+  std::array<std::vector<SpriteDraw>, 5> attacks;
+  std::array<std::vector<SpriteDraw>, 5> executions;
   std::array<std::vector<SpriteDraw>, 3> deathFrames;
   std::vector<RoomExit> exits;
 

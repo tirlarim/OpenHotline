@@ -13,9 +13,19 @@ enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
-  SearchClub, SearchPipe, SearchBat, SearchKnife, Count
+  SearchClub, SearchPipe, SearchBat, SearchKnife,
+  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, Count
 };
 enum class WeaponKind : int { None = -1, Club = 2, Pipe = 3, Bat = 4, Knife = 5 };
+constexpr std::size_t weaponSlot(WeaponKind weapon) {
+  return weapon == WeaponKind::None ? 0 : static_cast<std::size_t>(weapon) - 1;
+}
+
+struct PlayerInventory {
+  WeaponKind weapon = WeaponKind::None;
+  int ammo = 0;
+};
+
 enum class EnemyMode { Idle, Patrol, Standby, Charge, Navigate, Search, Return, SeekWeapon, Flee };
 
 struct EnemySpawn {
@@ -35,6 +45,7 @@ struct EnemyAssets {
   std::vector<SpriteDraw> legs;
   std::vector<SpriteDraw> weapons;
   CollisionBox weaponMask{};
+  std::array<CollisionBox, 5> weaponHitMasks{};
 
   const EnemyArt& art(EnemySprite sprite) const { return actors[static_cast<std::size_t>(sprite)]; }
 };
@@ -62,6 +73,8 @@ struct EnemyState {
   bool attacking = false;
   bool knockedOut = false;
   bool active = true;
+  bool executing = false;
+  std::optional<EnemySprite> corpse;
 
   EnemySprite sprite() const;
   bool alerted() const { return mode == EnemyMode::Charge || mode == EnemyMode::Navigate; }
@@ -85,6 +98,14 @@ struct EnemyHit {
   WeaponKind weapon;
   glm::vec2 attacker;
 };
+
+WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, float direction, float speed,
+                           int ammo, std::mt19937& random);
+bool combatLineClear(const WalkRoom& room, const std::vector<DoorState>& doors, glm::vec2 from, glm::vec2 to);
+void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, WeaponKind weapon,
+                 const std::vector<DoorState>& doors, std::vector<EnemyState>& enemies,
+                 std::vector<WeaponDrop>& weapons, std::mt19937& random);
+void finishEnemy(EnemyState& enemy, WeaponKind weapon, std::mt19937& random);
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random);
 std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec2> player,

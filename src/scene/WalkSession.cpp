@@ -12,8 +12,9 @@
 
 namespace openhotline {
 
-WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved)
-    : room_(&room), position_(spawn), camera_{spawn} {
+WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved,
+                         PlayerInventory inventory)
+    : room_(&room), position_(spawn), camera_{spawn}, inventory_(inventory) {
   if (saved) {
     state_ = std::move(*saved);
     if (state_.doors.size() != room.doors.size() || state_.enemies.size() != room.enemies.size()) {
@@ -104,19 +105,14 @@ void WalkSession::step(const WalkInput& input) {
   constexpr float acceleration = 0.5F;
   auto direction = input.movement;
   if (glm::length(direction) > 1) direction = glm::normalize(direction);
-  velocity_ += glm::clamp(direction * walkSpeed - velocity_, -acceleration, acceleration);
-
   const auto previousPosition = position_;
-  moveAxis(true, walkSpeed);
-  moveAxis(false, walkSpeed);
-  for (std::size_t index = 0; index < state_.doors.size(); ++index) {
-    state_.doors[index].contactPlayer(room_->doors[index], position_, room_->playerMask);
-  }
-  const auto hit = stepEnemies(*room_, position_, state_.doors, state_.enemies, state_.weapons, state_.random,
-                               !invulnerable_);
-  if (hit && !invulnerable_) {
-    die(*hit);
-    return;
+  if (!executing()) {
+    velocity_ += glm::clamp(direction * walkSpeed - velocity_, -acceleration, acceleration);
+    moveAxis(true, walkSpeed);
+    moveAxis(false, walkSpeed);
+    for (std::size_t index = 0; index < state_.doors.size(); ++index) {
+      state_.doors[index].contactPlayer(room_->doors[index], position_, room_->playerMask);
+    }
   }
   const auto movement = position_ - previousPosition;
   const float travel = glm::length(movement);
@@ -124,14 +120,21 @@ void WalkSession::step(const WalkInput& input) {
   stride_ = travel > 0 ? std::fmod(stride_ + travel * 0.12F, static_cast<float>(room_->legs.size())) : 0;
 
   auto aim = input.look.value_or(direction);
-  if (glm::length(aim) > 0.5F) {
-    if (input.look) {
-      const auto radians = glm::radians(camera_.angle);
-      const auto c = std::cos(radians);
-      const auto s = std::sin(radians);
-      aim = glm::mat2(c, -s, s, c) * aim;
-    }
-    facing_ = glm::degrees(std::atan2(-aim.y, aim.x));
+  if (input.look) {
+    const auto radians = glm::radians(camera_.angle);
+    const auto c = std::cos(radians);
+    const auto s = std::sin(radians);
+    // Convert the cursor from viewport coordinates to a vector from the player to the world cursor.
+    aim = glm::mat2(c, -s, s, c) * aim + camera_.center - position_;
+  }
+  if (!executing() && glm::length(aim) > 0.5F) facing_ = glm::degrees(std::atan2(-aim.y, aim.x));
+
+  stepCombat(input);
+  const auto hit = stepEnemies(*room_, position_, state_.doors, state_.enemies, state_.weapons, state_.random,
+                               !invulnerable_);
+  if (hit && !invulnerable_) {
+    die(*hit);
+    return;
   }
 
   // Use the GMX camera's look-ahead distance and per-step easing.
@@ -154,6 +157,19 @@ void WalkSession::die(const EnemyHit& hit) {
   death_ = Death{sprite, static_cast<std::size_t>(frame) % room_->deathFrames[sprite].size(),
                  direction, std::uniform_real_distribution<float>(1.5F, 2.5F)(state_.random),
                  std::uniform_int_distribution<int>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F};
+  if (execution_) {
+    state_.enemies[execution_->target].executing = false;
+    execution_.reset();
+  }
+  if (inventory_.weapon != WeaponKind::None) {
+    // scrPlayerDieMelee releases the held weapon at the player, in the direction of the hit.
+    const auto dropDirection = direction + std::uniform_real_distribution<float>(-25, 25)(state_.random);
+    const auto dropSpeed = std::uniform_real_distribution<float>(2, 3)(state_.random);
+    state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position_, dropDirection, dropSpeed,
+                                             inventory_.ammo, state_.random));
+    inventory_ = {};
+  }
+  attacking_ = false;
   velocity_ = {0, 0};
 }
 
@@ -172,19 +188,11 @@ void WalkSession::stepDead() {
 }
 
 const RoomExit* WalkSession::nearbyExit() const {
-  if (death_) return nullptr;
+  if (death_ || executing()) return nullptr;
   for (const auto& exit : room_->exits) {
     if (glm::distance(position_, exit.position) <= exit.reach) return &exit;
   }
   return nullptr;
-}
-
-std::size_t WalkSession::bodyFrame() const {
-  return static_cast<std::size_t>(stride_ * 0.5F) % room_->body.size();
-}
-
-std::size_t WalkSession::legsFrame() const {
-  return static_cast<std::size_t>(stride_);
 }
 
 void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
@@ -197,7 +205,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
   };
   const auto& assets = room_->enemyAssets;
   for (const auto& enemy : state_.enemies) {
-    if (!enemy.active) continue;
+    if (!enemy.active || enemy.executing) continue;
     const auto& art = assets.art(enemy.sprite());
     if (art.legs) {
       const auto& legFrames = enemy.kind == EnemyKind::Briefcase ? room_->legs : assets.legs;
@@ -230,7 +238,6 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     pose.scale.y = death_->scaleY;
     appendWithShadow(std::move(pose));
   }
-  std::ranges::stable_sort(draws, std::ranges::greater{}, &SpriteDraw::depth);
 }
 
 WalkSession makeDoorTrial(const WalkRoom& room, std::size_t doorIndex, DoorTrial trial) {
