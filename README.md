@@ -1,5 +1,7 @@
 # OpenHotline
 
+The project is at the C++ scaffold stage. See the [macOS migration roadmap](ROADMAP.md) for current status, the first rendering milestone, and the checks for each stage.
+
 A C++26 application using CMake, precompiled headers and Conan
 2 by default, with optional vcpkg compatibility and selectable Apple Clang or
 Homebrew LLVM stable/trunk toolchains.
