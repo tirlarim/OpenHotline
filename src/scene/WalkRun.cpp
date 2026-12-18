@@ -7,28 +7,24 @@
 namespace openhotline {
 
 WalkRun::WalkRun(std::filesystem::path path)
-    : path_(std::move(path)), room_(loadWalkRoom(path_)), player_(room_, room_.spawn), retry_(player_) {}
+    : path_(std::move(path)), room_(loadWalkRoom(path_)),
+      player_(room_, room_.spawn, std::nullopt, room_.spawnInventory), retry_(player_) {}
 
-bool WalkRun::step(const WalkInput& input, bool useCar) {
+bool WalkRun::step(const WalkInput& input) {
   // objEffector decreases amount by 10 on exit and restores it by 5 on entry.
-  if (leaving_) {
-    player_.stepStairs();
+  if (leaving_ || player_.car().phase == CarPhase::Departing) {
+    if (leaving_) player_.stepStairs();
+    else player_.step({});
     fade_ = std::min(fadeLimit, fade_ + 10);
     if (fade_ < fadeLimit) return false;
-    travel(room_.stairs->destination);
+    travel(leaving_ ? room_.stairs->destination : room_.car->destination);
     leaving_ = false;
     return true;
   }
 
   fade_ = std::max(0, fade_ - 5);
   player_.step(input);
-  if (fade_ > 0) return false;
-  if (player_.stairsContact()) {
-    leaving_ = true;
-  } else if (const auto* car = player_.nearbyExit(); useCar && car) {
-    travel(car->destination);
-    return true;
-  }
+  if (fade_ == 0 && player_.stairsContact()) leaving_ = true;
   return false;
 }
 
@@ -41,9 +37,10 @@ void WalkRun::travel(std::filesystem::path nextPath) {
     const auto shape = collisionShape(nextRoom.playerMask, landing);
     if (std::ranges::none_of(nextRoom.obstacles, [&](auto box) { return overlaps(shape, box); })) spawn = landing;
   }
-  const auto inventory = player_.inventory();
-  const auto facing = player_.facing();
-  if (room_.persistent) savedRooms_.insert_or_assign(path_, player_.state());
+  const auto inventory = leaving_ ? player_.inventory() : nextRoom.spawnInventory;
+  const auto facing = leaving_ ? player_.facing() : 0;
+  if (leaving_ && room_.persistent) savedRooms_.insert_or_assign(path_, player_.state());
+  if (!leaving_) savedRooms_.clear(); // objPlayerCarEnter leaves a non-persistent floor behind.
   path_ = std::move(nextPath);
   room_ = std::move(nextRoom);
   auto saved = savedRooms_.extract(path_);
@@ -121,11 +118,31 @@ void WalkRun::startTrainTrial() {
   multiRoomTrial_ = true;
 }
 
+void WalkRun::startCarTrial() {
+  if (!room_.train || !room_.car || room_.car->destination.empty()) return;
+  startTrainTrial();
+  while (!player_.state().train->enemiesSpawned()) player_.step({});
+  auto state = player_.state();
+  for (auto& enemy : state.enemies) {
+    if (!enemy.active) continue;
+    enemy.corpse = EnemySprite::BackBlunt;
+    enemy.speed = 0;
+    enemy.frame = 4;
+  }
+
+  const auto approach = room_.car->frames.front().position - glm::vec2(0, 48);
+  WalkSession trial(room_, approach, std::move(state), {.briefcase = true}, 270);
+  while (!trial.carReady()) trial.step({});
+  setTrial(std::move(trial));
+}
+
 void WalkRun::resetRoom() {
   const bool carriedFromAnotherRoom = !multiRoomTrial_ && !room_.briefcaseArt && player_.inventory().briefcase;
   if (multiRoomTrial_) savedRooms_.clear();
   multiRoomTrial_ = false;
-  setTrial(WalkSession(room_, room_.spawn, std::nullopt, {.briefcase = carriedFromAnotherRoom}));
+  auto inventory = room_.spawnInventory;
+  inventory.briefcase |= carriedFromAnotherRoom;
+  setTrial(WalkSession(room_, room_.spawn, std::nullopt, inventory));
 }
 
 void WalkRun::retry() {

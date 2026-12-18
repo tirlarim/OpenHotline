@@ -26,7 +26,7 @@ git clone --depth 1 https://github.com/Pi0h1/HotlineMiami.gmx.git external/Hotli
 open cmake-build-release-arm64-apple/OpenHotline.app
 ```
 
-The app starts at the station entrance. Walk with **WASD** or the **arrow keys**, aim with the **mouse**, and hold **Shift** to look further. Defeat the enemies on the current floor to reveal the stair arrow. Idle and knocked-out enemies count until defeated. Walk into the open stairway to change floors. Press **E** near the car to travel between the station and the alley. The window title shows the car destination.
+The app starts at the station entrance. Walk with **WASD** or the **arrow keys**, aim with the **mouse**, and hold **Shift** to look further. Defeat the enemies on the current floor to reveal the stair arrow. Idle and knocked-out enemies count until defeated. Walk into the open stairway to change floors.
 
 Walk into an ordinary door to push it open. Locked doors on the lower floor and in the alley block movement. Door angles and swing speeds persist when leaving and returning to a room.
 
@@ -40,7 +40,7 @@ Tap **right mouse button** to pick up a settled weapon within 32 world pixels. I
 
 The downstairs carrier drops a briefcase when defeated. Get close enough to touch it and press **RMB**. Picking up the case drops your weapon and switches to the carrying animation. Walk up the stairs with the case. **LMB** still swings the briefcase while carrying it.
 
-On returning with the briefcase, the left train appears at the platform. The camera pans to the train and pauses player input during the arrival. Two doors open, release one fighter each, then close. Defeat both fighters to unlock the car.
+On returning with the briefcase, the left train appears at the platform. The camera pans to the train and pauses player input during the arrival. Two doors open, release one fighter each, then close. Defeat both fighters to unlock the car. Walk toward it at the south end of the station. The door opens as you approach and boarding starts on contact. The car lights turn on, it pulls away, and the scene fades to the alley. The player arrives at the alley entrance with the briefcase.
 
 ### Metro inspector
 
@@ -87,6 +87,8 @@ To inspect the arrival without clearing both floors, select **Subway → Train a
 
 The trial buttons set up the player, test weapons and, where applicable, one enemy. Other enemies are suspended for a repeatable test. Reset the room before returning to the normal walk-through.
 
+Select **Car → Car departure** at the station entrance to start after the wave, near the car. Close the inspector with **Tab** and press **S** to walk into the open door. The player should board, the headlights should come on, and the car should move right during the fade. Check that the player arrives in **The Metro — Alley** with the briefcase.
+
 Use `--static` to inspect the full room. Use `--capture` to export the 640 × 512 room or the saved 480 × 270 GMX camera to PNG. Capture renders offscreen and keeps focus on the current app.
 
 ```sh
@@ -105,6 +107,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/GmxScene.mm`](src/scene/GmxScene.mm) | GMX rooms, sprite frames, collision bounds, and Metro room links |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
 | [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, and retry |
+| [`src/scene/Car.cpp`](src/scene/Car.cpp) | Contact-triggered boarding, car animation, and departure motion |
 | [`src/scene/Subway.cpp`](src/scene/Subway.cpp) | Train arrival timing, door frames, enemy spawns, and completion gate |
 | [`src/scene/Briefcase.cpp`](src/scene/Briefcase.cpp) | Briefcase motion, contact pickup, and floor sprites |
 | [`src/scene/PlayerCombat.cpp`](src/scene/PlayerCombat.cpp) | Player attack timings, inventory transfer, executions and player pose selection |
@@ -114,7 +117,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
 | [`src/render/`](src/render) | Metal 4 shaders, room layers, and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
-| [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, player combat, stair, briefcase, and train scenarios |
+| [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, and car scenarios |
 | `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Local asset checkout with `rooms/`, `objects/`, `sprites/`, and `background/` |
 | [`tests/MetroWalk.cpp`](tests/MetroWalk.cpp) | Movement, door and wall collision, enemy states and drops, player combat, room links, and camera checks with the local GMX rooms |
 

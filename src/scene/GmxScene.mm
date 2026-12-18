@@ -260,26 +260,6 @@ std::optional<EnemyKind> enemyKind(std::string_view name) {
   return std::nullopt;
 }
 
-void addCarExit(WalkRoom& room, const std::filesystem::path& path, std::string_view object, glm::vec2 position) {
-  const auto file = path.filename();
-  std::string_view destination;
-  std::string_view label;
-  auto arrival = position;
-  constexpr float reach = 52;
-  if (object == "objPlayerCarEnter" && file == "rmTrainstationEntrance.room.gmx") {
-    destination = "rmAlley.room.gmx";
-    label = "Go to the alley";
-    arrival = {320, 472};
-  } else if (object == "objPlayerCarEnter" && file == "rmAlley.room.gmx") {
-    destination = "rmTrainstationEntrance.room.gmx";
-    label = "Return to the station";
-    arrival = {152, 16};
-  } else {
-    return;
-  }
-  room.exits.push_back({position, arrival, reach, path.parent_path() / destination, std::string(label)});
-}
-
 // Both Metro transitions widen sprMask by 0.25 per iteration until its probe at x+1 hits a solid.
 CollisionBox stairTrigger(glm::vec2 position, CollisionBox mask, std::span<const CollisionBox> obstacles) {
   const auto probe = position + glm::vec2(1, 0);
@@ -404,7 +384,6 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
       const std::string_view spriteName = identifier(override) ? override : std::string_view(object.sprite);
       const bool visible = literal(assigned(values, "visible"), static_cast<int>(object.visible)) != 0;
       if (walk) {
-        addCarExit(*walk, roomPath, name, draw.position);
         const std::string_view mask = defined(object.mask) ? std::string_view(object.mask) : spriteName;
         if (name == "objTransitioner") {
           const auto file = roomPath.filename();
@@ -429,6 +408,7 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
         }
         if (name == "objPlayerMouse") {
           walk->spawn = draw.position;
+          walk->spawnInventory.briefcase = spriteName == "sprPWalkBag";
           walk->body = animation(getSprite(spriteName), draw.depth);
           walk->playerMask = getSprite(mask).mask;
           continue;
@@ -459,6 +439,30 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
             walk->obstacles.push_back(placedMask(getSprite(mask).mask, draw));
             continue;
           }
+        }
+        if (name == "objPlayerCarEnter") {
+          if (walk->car) throw std::runtime_error("The Metro walk-through supports one car per room");
+          const auto& bottomObject = getObject("objCarBottom");
+          auto bottom = draw;
+          bottom.depth = bottomObject.depth;
+          setSprite(bottom, bottomObject.sprite, 0);
+          const auto& sprite = getSprite(spriteName);
+          auto frames = animation(sprite, draw.depth);
+          if (frames.size() != 13) throw std::runtime_error("Missing GMX car frames");
+          for (auto& frame : frames) {
+            frame.position = draw.position;
+            frame.rotation = draw.rotation;
+            frame.scale = draw.scale;
+            frame.color = draw.color;
+          }
+          const auto bounds = placedMask(getSprite(mask).mask, draw);
+          std::filesystem::path destination;
+          if (roomPath.filename() == "rmTrainstationEntrance.room.gmx") {
+            destination = roomPath.parent_path() / "rmAlley.room.gmx";
+          }
+          walk->car = Car{std::move(bottom), std::move(frames), bounds, std::move(destination)};
+          walk->obstacles.push_back(bounds);
+          continue;
         }
         const bool solid = literal(assigned(values, "solid"), static_cast<int>(object.solid)) != 0;
         if (defined(mask)) {
@@ -496,9 +500,9 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
         auto& stairs = *walk->stairs;
         stairs.trigger = stairTrigger(stairs.arrow.position, stairs.trigger, walk->obstacles);
       }
-      if (walk->body.empty() && (walk->stairs || !walk->exits.empty())) {
+      if (walk->body.empty() && walk->stairs) {
         const auto player = readObject(root, "objPlayerMouse");
-        walk->spawn = walk->stairs ? walk->stairs->arrival : walk->exits.front().arrival;
+        walk->spawn = walk->stairs->arrival;
         walk->body = animation(getSprite(player.sprite), player.depth);
         walk->playerMask = getSprite(player.mask).mask;
       }
@@ -637,9 +641,6 @@ WalkGeometry WalkRoom::geometry(const WalkRoomState& state) const {
 
 glm::vec2 WalkRoom::arrivalFrom(const std::filesystem::path& previous) const {
   if (stairs && stairs->destination.filename() == previous.filename()) return stairs->arrival;
-  for (const auto& exit : exits) {
-    if (exit.destination.filename() == previous.filename()) return exit.arrival;
-  }
   return spawn;
 }
 

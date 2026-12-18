@@ -31,7 +31,7 @@ The GMX links below refer to files in this checkout. In an object XML file, read
 - [x] Move the player with keyboard input at 60 simulation steps per second, independently of display refresh.
 - [x] Block movement against static wall and solid-object bounding boxes.
 - [x] Render body and leg frames and follow the player with the 480 × 270 camera, mouse aim, and Shift look-ahead.
-- [x] Travel by contact at open stairs and use provisional E-key travel between the station and alley.
+- [x] Travel by contact at open stairs and board the car after clearing the station wave to reach the alley.
 
 Existing code is in [WalkRoom.hpp](src/scene/WalkRoom.hpp), [WalkSession.cpp](src/scene/WalkSession.cpp), [WalkRun.cpp](src/scene/WalkRun.cpp), [Door.cpp](src/scene/Door.cpp), [GmxScene.mm](src/scene/GmxScene.mm), [StaticRenderer.mm](src/render/StaticRenderer.mm), and [MacApp.mm](src/macos/MacApp.mm). [MetroWalk.cpp](tests/MetroWalk.cpp) covers static and door collision, door motion, stair gates, round-trip persistence, and camera easing.
 
@@ -131,12 +131,14 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 
 - [x] **Subway train and animated subway doors**. A return with the briefcase reveals the left train. The camera pans to the platform and player control pauses from step 40 through step 139. The train stays visible after the wave.
   - [x] Load the four GMX door placements and the `on` overrides. The two eligible doors wait 100 steps, open at 0.5 frames per step, and spawn one melee fighter each at `x - 20` after reaching frame 12. They close after the 100-step hold.
-  - [x] Make the left train passable while fighters emerge and restore its collision when they leave. Block the car during the wave, count knocked-out enemies, and preserve the finished wave on return. Retry restores the arrival snapshot.
+  - [x] Make the left train passable while fighters emerge and restore its collision when they leave. Block the car during the wave and count knocked-out enemies. Retry restores the arrival snapshot.
   - [x] Verify the sequence in **Train ambush**, GoogleTest, and offscreen Metal 4 captures.
   - GMX reference — [objTrain](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrain.object.gmx>) Room Start, Step and Alarms, [objSubwayDoor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSubwayDoor.object.gmx>), [objPlayerMouseHouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerMouseHouse.object.gmx>) camera Step, [sprSubwayDoor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sprites/sprSubwayDoor.sprite.gmx>)
 
-- [ ] **Car transitions and driving animation**. Gate car entry on the mission completion state, animate the car door and departure, play the transition fade, and switch from the station to the alley and then from the alley to the score room. Preserve the player inventory and mission state where required by the GML.
-  - GMX reference — [objPlayerCarEnter](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerCarEnter.object.gmx>), [objCarBottom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCarBottom.object.gmx>), [scrCarNextRoom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextRoom.gml>)
+- [ ] **Car transitions and driving animation**. Board after the mission gate opens, animate the departure, and switch rooms through the transition fade.
+  - [x] Station to alley. Keep the door closed until the train wave is clear. Animate the GMX approach and boarding frames, then roll the car forward during the fade. Recreate the alley player at the GMX spawn with the briefcase.
+  - [ ] Alley to results after the dumpster encounter, plus car audio and the music transition.
+  - GMX reference — [objPlayerCarEnter](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerCarEnter.object.gmx>), [objCarBottom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCarBottom.object.gmx>), [sprPlayerCar](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sprites/sprPlayerCar.sprite.gmx>), [scrCarNextRoom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextRoom.gml>)
 
 - [ ] **Alley objective and encounter**. Implement the dumpster interaction, bag deposit animation, dumpster opening, scripted hobo spawn at (52, 304), hobo attacks, knockouts and the final execution. Check that the car becomes available at the correct completion state.
   - GMX reference — [objDumpster](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDumpster.object.gmx>), [objHobo](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHobo.object.gmx>), [objHoboKnockedOut](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHoboKnockedOut.object.gmx>), [objPHoboBash](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPHoboBash.object.gmx>), [objPHoboBlunt](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPHoboBlunt.object.gmx>)
@@ -178,7 +180,8 @@ For each milestone, run the same input sequence in the reference GMX game when a
 4. **Stair round trip.** Select **Clear and return** at the entrance. Walk into the closed gate, defeat the guard, then walk downstairs and back up. Verify that the arrow appears after the kill, the room switches on contact, and the guard's corpse, dropped club and held bat survive the return.
 5. **Briefcase transport.** Start **Briefcase pickup**. Defeat the carrier, check the pickup arrow, and pick up the case by contact and RMB. Check that the equipped bat drops once. Carry the case upstairs and verify that the player keeps it as the train appears.
 6. **Train ambush.** Start the inspector trial at the entrance. Check the camera pan, frames 0–12, two spawns, train collision, and closing doors. Defeat the fighters to enable the car. Retry and confirm the wave starts once.
-7. **Mission sequence.** Clear the entrance, descend, recover the briefcase, return upstairs, observe the train and enemy wave, leave by car, deposit the bag, resolve the alley encounter, and reach the results screen. Verify gates, live instance counts, and objective state at each transition.
+7. **Car departure.** Start the inspector trial near the car. Walk south into it, check the boarding pose, headlights, movement and fade, and verify that the alley player still holds the briefcase.
+8. **Mission sequence.** Clear the entrance, descend, recover the briefcase, return upstairs, observe the train and enemy wave, leave by car, deposit the bag, resolve the alley encounter, and reach the results screen. Verify gates, live instance counts, and objective state at each transition.
 
 Run the existing checks with `ctest --test-dir cmake-build-release-arm64-apple --output-on-failure`. Use GoogleTest for deterministic checks of the simulation. Use offscreen captures with Metal API Validation for rendering checks, and manual GUI runs for animation, input feel, audio, and timing. Keep a capture or short trace of each completed scenario for comparison.
 

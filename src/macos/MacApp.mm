@@ -351,7 +351,6 @@ int runWalkApp(std::filesystem::path roomPath) {
     Uint64 elapsed = 0;
     bool needsFrame = true;
     WalkInput pending;
-    bool useCar = false;
     std::string windowTitle;
     for (;;) {
       @autoreleasepool {
@@ -366,7 +365,6 @@ int runWalkApp(std::filesystem::path roomPath) {
               inspector.toggle();
               needsFrame = true;
             }
-            if (event.key.scancode == SDL_SCANCODE_E && !inspector.captureKeyboard()) useCar = true;
             if (event.key.scancode == SDL_SCANCODE_R && !inspector.captureKeyboard()) retry = true;
             if (event.key.scancode == SDL_SCANCODE_SPACE && !inspector.captureKeyboard()) pending.executePressed = true;
           }
@@ -381,10 +379,11 @@ int runWalkApp(std::filesystem::path roomPath) {
 
         const auto request = inspector.takeRequest();
         if (request.reset || request.trial || request.aiTrial || request.combatTrial ||
-            request.stairTrial || request.briefcaseTrial || request.trainTrial || retry) {
+            request.stairTrial || request.briefcaseTrial || request.trainTrial || request.carTrial || retry) {
           if (request.briefcaseTrial) {
             if (run.startBriefcaseTrial()) renderer.showWalkRoom(room);
-          } else if (request.trainTrial) run.startTrainTrial();
+          } else if (request.carTrial) run.startCarTrial();
+          else if (request.trainTrial) run.startTrainTrial();
           else if (request.stairTrial) run.startStairTrial();
           else if (request.combatTrial) run.setTrial(makeCombatTrial(room, request.combatTrial->first, request.combatTrial->second));
           else if (request.aiTrial) run.setTrial(makeAiTrial(room, *request.aiTrial));
@@ -392,7 +391,6 @@ int runWalkApp(std::filesystem::path roomPath) {
           else if (request.reset) run.resetRoom();
           else run.retry();
           pending = {};
-          useCar = false;
           elapsed = 0;
           previous = SDL_GetTicksNS();
           needsFrame = true;
@@ -418,7 +416,7 @@ int runWalkApp(std::filesystem::path roomPath) {
           input.secondaryPressed = std::exchange(pending.secondaryPressed, false);
           input.secondaryReleased = std::exchange(pending.secondaryReleased, false);
           input.executePressed = std::exchange(pending.executePressed, false);
-          if (run.step(input, std::exchange(useCar, false))) {
+          if (run.step(input)) {
             renderer.showWalkRoom(room);
             pending = {};
             elapsed = 0;
@@ -434,13 +432,11 @@ int runWalkApp(std::filesystem::path roomPath) {
         if (inspector.paused()) {
           if (request.step) stepPlayer();
           pending = {};
-          useCar = false;
         }
 
-        const auto* exit = player.nearbyExit();
         auto title = "OpenHotline — " + room.title;
         if (player.dead()) title += " — R: Retry";
-        else if (exit) title += " — E: " + exit->label;
+        else if (player.carReady() && player.car().phase == CarPhase::Parked) title += " — Walk into the car";
         if (title != windowTitle) {
           windowTitle = std::move(title);
           window.setTitle(windowTitle);

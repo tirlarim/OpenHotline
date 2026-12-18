@@ -16,7 +16,7 @@ public:
   const WalkSession& player() const { return player_; }
 
   // Returns true when the renderer needs to load a different room.
-  bool step(const WalkInput& input, bool useCar = false);
+  bool step(const WalkInput& input);
   bool leaving() const { return leaving_; }
   float fade() const { return static_cast<float>(fade_) / fadeLimit; }
 
@@ -25,6 +25,7 @@ public:
   void startStairTrial();
   bool startBriefcaseTrial();
   void startTrainTrial();
+  void startCarTrial();
   void resetRoom();
   void retry();
 

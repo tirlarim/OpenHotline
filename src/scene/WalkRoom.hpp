@@ -32,12 +32,21 @@ struct DoorState {
   CollisionShape shape(const DoorDefinition& door) const;
 };
 
-struct RoomExit {
-  glm::vec2 position;
-  glm::vec2 arrival;
-  float reach;
+struct Car {
+  SpriteDraw bottom;
+  std::vector<SpriteDraw> frames;
+  CollisionBox bounds;
   std::filesystem::path destination;
-  std::string label;
+};
+
+enum class CarPhase { Parked, Boarding, Departing };
+
+struct CarState {
+  CarPhase phase = CarPhase::Parked;
+  int animationSteps = 0;
+  int departureSteps = 0;
+
+  std::size_t frame() const;
 };
 
 struct Stairway {
@@ -106,6 +115,7 @@ struct WalkRoom {
   PixelRect view;
   std::string title;
   glm::vec2 spawn{0, 0};
+  PlayerInventory spawnInventory;
   CollisionBox playerMask{-8, -8, 8, 8};
   bool persistent = false;
   std::vector<CollisionBox> obstacles;
@@ -123,7 +133,7 @@ struct WalkRoom {
   std::array<std::vector<SpriteDraw>, 5> attacks;
   std::array<std::vector<SpriteDraw>, 5> executions;
   std::array<std::vector<SpriteDraw>, 3> deathFrames;
-  std::vector<RoomExit> exits;
+  std::optional<Car> car;
   std::optional<Stairway> stairs;
   std::optional<BriefcaseArt> briefcaseArt;
   std::optional<SubwayTrain> train;

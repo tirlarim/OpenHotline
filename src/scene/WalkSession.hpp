@@ -27,7 +27,8 @@ public:
               PlayerInventory inventory = {}, float facing = 0);
 
   void step(const WalkInput& input);
-  const RoomExit* nearbyExit() const;
+  bool carReady() const;
+  const CarState& car() const { return car_; }
   std::size_t remainingEnemies() const;
   bool stairsOpen() const;
   bool stairsContact() const;
@@ -59,6 +60,9 @@ private:
   void stepDead();
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
+  void stepParkedCar();
+  void stepCarRide();
+  void appendCarDraws(std::vector<SpriteDraw>& draws) const;
   void stepBriefcase();
   void stepTrain();
   void updateTrain();
@@ -90,6 +94,7 @@ private:
   glm::vec2 position_;
   glm::vec2 velocity_{0, 0};
   FollowCamera camera_;
+  CarState car_;
   float facing_ = 0;
   float strideDirection_ = 0;
   float stride_ = 0;

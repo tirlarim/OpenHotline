@@ -101,6 +101,10 @@ void WalkSession::moveAxis(bool horizontal, float walkSpeed) {
 }
 
 void WalkSession::step(const WalkInput& requestedInput) {
+  if (car_.phase != CarPhase::Parked) {
+    stepCarRide();
+    return;
+  }
   stepTrain();
   stepBriefcase();
   if (stairsOpen()) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
@@ -169,6 +173,7 @@ void WalkSession::step(const WalkInput& requestedInput) {
   const auto target = locked ? subject - offset * 0.2F + trainFraming : position_ + lookAhead;
   camera_.center = glm::mix(camera_.center, target, 0.1F);
   camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
+  stepParkedCar();
 }
 
 void WalkSession::die(const EnemyHit& hit) {
@@ -213,14 +218,6 @@ void WalkSession::stepDead() {
   }
 }
 
-const RoomExit* WalkSession::nearbyExit() const {
-  if (death_ || executing() || (state_.train && !state_.train->cleared)) return nullptr;
-  for (const auto& exit : room_->exits) {
-    if (glm::distance(position_, exit.position) <= exit.reach) return &exit;
-  }
-  return nullptr;
-}
-
 std::size_t WalkSession::remainingEnemies() const {
   // objTransitioner counts idle and knocked-out enemies, including objESubwayStatic.
   return static_cast<std::size_t>(std::ranges::count_if(state_.enemies, [](const EnemyState& enemy) {
@@ -250,6 +247,7 @@ void WalkSession::stepStairs() {
 void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const {
   appendBriefcaseDraws(draws);
   appendTrainDraws(draws);
+  appendCarDraws(draws);
   if (!dead() && !leaving && stairsOpen()) {
     auto arrow = room_->stairs->arrow;
     arrow.position.y -= 3.0F * std::sin(glm::radians(arrowPhase_));

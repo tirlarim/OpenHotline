@@ -175,7 +175,7 @@ void WalkSession::stepExecution(bool attackPressed) {
 }
 
 void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
-  if (dead()) return;
+  if (dead() || car_.phase == CarPhase::Departing) return;
   const auto slot = weaponSlot(inventory_.weapon);
   const auto append = [&](SpriteDraw pose, float direction, float scaleY) {
     pose.position = position_;
@@ -199,7 +199,9 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   }
   append(room_->legs[static_cast<std::size_t>(stride_)], strideDirection_, 1);
   const auto& attacks = inventory_.briefcase ? room_->bagAttack : room_->attacks[slot];
-  const auto& walks = inventory_.briefcase ? room_->bagWalk : slot == 0 ? room_->body : room_->armedWalks[slot];
+  const auto& walks = car_.phase == CarPhase::Boarding ? room_->body :
+                      inventory_.briefcase ? room_->bagWalk :
+                      slot == 0 ? room_->body : room_->armedWalks[slot];
   const auto& frames = attacking_ ? attacks : walks;
   const auto frame = attacking_ ? static_cast<std::size_t>(attackFrame_) : static_cast<std::size_t>(stride_ * 0.5F);
   append(frames[frame % frames.size()], facing_, scaleY_);

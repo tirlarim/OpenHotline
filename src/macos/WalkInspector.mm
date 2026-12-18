@@ -209,6 +209,18 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
           else if (train->cleared) ImGui::TextUnformatted("Wave cleared");
         }
       }
+      if (room.car && !room.car->destination.empty()) {
+        ImGui::SeparatorText("Car");
+        if (ImGui::Button("Car departure")) {
+          request_.carTrial = true;
+          paused_ = true;
+          invulnerable_ = false;
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Close the inspector and walk south into the car.");
+        if (player.car().phase == CarPhase::Boarding) ImGui::TextUnformatted("Boarding");
+        else if (player.car().phase == CarPhase::Departing) ImGui::TextUnformatted("Departing");
+        else ImGui::TextUnformatted(player.carReady() ? "Ready to board" : "Locked until the wave is cleared");
+      }
       if (entrance || room.title == "The Metro — Downstairs") {
         ImGui::SeparatorText("AI trials");
         if (ImGui::Button("Wall chase")) {

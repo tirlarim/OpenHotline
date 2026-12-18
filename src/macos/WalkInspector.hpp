@@ -15,6 +15,7 @@ struct InspectorRequest {
   bool stairTrial = false;
   bool briefcaseTrial = false;
   bool trainTrial = false;
+  bool carTrial = false;
   std::optional<std::pair<std::size_t, DoorTrial>> trial;
   std::optional<AiTrial> aiTrial;
   std::optional<std::pair<CombatTrial, WeaponKind>> combatTrial;
