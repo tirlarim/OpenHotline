@@ -9,12 +9,13 @@
 
 namespace openhotline {
 
-enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed };
+enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
   SearchClub, SearchPipe, SearchBat, SearchKnife,
-  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, Count
+  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead,
+  HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround, Count
 };
 enum class WeaponKind : int { None = -1, Club = 2, Pipe = 3, Bat = 4, Knife = 5 };
 constexpr std::size_t weaponSlot(WeaponKind weapon) {
@@ -46,6 +47,8 @@ struct EnemyArt {
 struct EnemyAssets {
   std::array<EnemyArt, static_cast<std::size_t>(EnemySprite::Count)> actors;
   std::vector<SpriteDraw> legs;
+  std::vector<SpriteDraw> hoboLegs;
+  std::vector<SpriteDraw> hoboBash;
   std::vector<SpriteDraw> weapons;
   CollisionBox weaponMask{};
   std::array<CollisionBox, 5> weaponHitMasks{};

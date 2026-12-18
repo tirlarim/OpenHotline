@@ -34,6 +34,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
     return;
   }
   if (reload_ > 0) --reload_;
+  if ((input.attackHeld || input.attackPressed) && tryDepositBriefcase()) return;
   if (input.secondaryPressed) pickUpBriefcase();
   if (!inventory_.briefcase) {
     constexpr int dropHoldSteps = 20;
@@ -50,7 +51,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
       secondaryHold_ = 0;
     }
   }
-  if (input.executePressed && reload_ == 0) {
+  if (input.executePressed) {
     startExecution();
     if (execution_) return;
   }
@@ -110,8 +111,10 @@ void WalkSession::startExecution() {
   for (std::size_t index = 0; index < state_.enemies.size(); ++index) {
     auto& enemy = state_.enemies[index];
     if (!enemy.active || !enemy.knockedOut || enemy.executing) continue;
-    const auto shape = collisionShape(room_->enemyAssets.art(EnemySprite::KnockedOut).mask,
-                                      enemy.position, enemy.direction, {3, 3});
+    const bool hobo = enemy.kind == EnemyKind::Hobo;
+    if (hobo ? !(inventory_.unarmed() || inventory_.weapon == WeaponKind::Bat) : reload_ > 0) continue;
+    const auto shape = collisionShape(room_->enemyAssets.art(enemy.sprite()).mask,
+                                      enemy.position, enemy.direction, glm::vec2(hobo ? 2 : 3));
     if (!overlaps(playerShape, shape) || !combatLineClear(*room_, state_, position_, enemy.position)) continue;
     // The execution object takes the knocked-out instance's position and angle.
     auto previous = position_;
@@ -145,15 +148,16 @@ void WalkSession::stepExecution(bool attackPressed) {
     execution.frame += 0.15F;
     finished = execution.frame >= 7;
   } else {
-    // objPBluntKill uses three swings, advancing the bottom corpse to frames 4, 8 and 11.
+    // objPHoboBlunt needs one swing. objPBluntKill uses three.
+    const int lastHurt = state_.enemies[execution.target].kind == EnemyKind::Hobo ? 4 : 11;
     if (execution.frame == 0 && execution.hurt == static_cast<float>(execution.targetHurt) && attackPressed) {
-      execution.targetHurt = std::min(11, execution.targetHurt + 4);
+      execution.targetHurt = std::min(lastHurt, execution.targetHurt + 4);
       execution.hurt += 1;
       execution.frame = 7;
     }
     execution.hurt = std::min(static_cast<float>(execution.targetHurt), execution.hurt + 0.25F);
     execution.frame = std::max(0.0F, execution.frame - 0.5F);
-    finished = execution.hurt == 11 && execution.frame == 0;
+    finished = execution.hurt == static_cast<float>(lastHurt) && execution.frame == 0;
   }
   if (!finished) return;
 
@@ -187,10 +191,18 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(shade));
     draws.push_back(std::move(pose));
   };
+  if (depositingBriefcase()) {
+    const auto frame = static_cast<std::size_t>(1 + state_.alley->ticks / 2);
+    append(room_->dumpster->depositFrames[frame], facing_, 1);
+    return;
+  }
   if (execution_) {
-    const auto& executionFrames = inventory_.briefcase ? room_->bagExecution : room_->executions[slot];
+    const bool hobo = state_.enemies[execution_->target].kind == EnemyKind::Hobo;
+    const auto& executionFrames = hobo && inventory_.unarmed() ? room_->enemyAssets.hoboBash :
+                                  inventory_.briefcase ? room_->bagExecution : room_->executions[slot];
     if (!inventory_.unarmed() && inventory_.weapon != WeaponKind::Knife) {
-      auto bottom = room_->enemyAssets.art(EnemySprite::BluntKill).frames[static_cast<std::size_t>(execution_->hurt)];
+      const auto& frames = room_->enemyAssets.art(hobo ? EnemySprite::HoboGround : EnemySprite::BluntKill).frames;
+      auto bottom = frames[std::min(static_cast<std::size_t>(execution_->hurt), frames.size() - 1)];
       bottom.depth = executionFrames.front().depth;
       append(std::move(bottom), facing_, 1);
     }

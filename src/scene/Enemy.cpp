@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace openhotline {
 namespace {
@@ -134,7 +135,8 @@ bool isIdle(const EnemyState& enemy) {
 }
 
 bool combatTarget(const EnemyState& enemy) {
-  return enemy.active && !enemy.corpse && !enemy.knockedOut && enemy.kind != EnemyKind::Briefcase;
+  return enemy.active && !enemy.corpse && !enemy.knockedOut &&
+         enemy.kind != EnemyKind::Briefcase && enemy.kind != EnemyKind::Hobo;
 }
 
 void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::mt19937& random,
@@ -206,9 +208,14 @@ void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
     return;
   }
   enemy.frame += 0.35F;
-  if (enemy.frame < static_cast<float>(room.enemyAssets.art(EnemySprite::KnockedOut).frames.size())) return;
+  if (enemy.frame < static_cast<float>(room.enemyAssets.art(enemy.sprite()).frames.size())) return;
   enemy.knockedOut = false;
-  enemy.kind = EnemyKind::Unarmed;
+  if (enemy.kind == EnemyKind::Hobo) {
+    enemy.spawn = enemy.position;
+    enemy.attackReload = 13;
+  } else {
+    enemy.kind = EnemyKind::Unarmed;
+  }
   enemy.mode = EnemyMode::Idle;
   enemy.direction -= 180;
   enemy.frame = 0;
@@ -305,7 +312,7 @@ void resumePost(const EnemyEnvironment& world, EnemyState& enemy) {
   enemy.alertDelay = -1;
   enemy.attacking = false;
   enemy.frame = 0;
-  if (enemy.kind == EnemyKind::Stationary) {
+  if (enemy.kind == EnemyKind::Stationary || enemy.kind == EnemyKind::Hobo) {
     if (glm::distance(enemy.position, enemy.spawn) > 4 &&
         startPath(world, enemy, enemy.spawn, EnemyMode::Return)) return;
     enemy.mode = EnemyMode::Standby;
@@ -343,11 +350,12 @@ void charge(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player) 
   const auto delta = player - enemy.position;
   const auto distance = glm::length(delta);
   if (distance > 12) {
-    // scrAttack uses motion_add with acceleration 0.5 and a speed cap of 3.
+    // scrHoboStep passes a higher speed cap to scrAttack than the Metro guards.
+    const float speedCap = enemy.kind == EnemyKind::Hobo ? 4.0F : 3.0F;
     auto velocity = enemy.speed * directionVector(enemy.direction) + delta / distance * 0.5F;
     const auto length = glm::length(velocity);
-    if (length > 3) velocity *= 3 / length;
-    enemy.speed = std::min(3.0F, length);
+    if (length > speedCap) velocity *= speedCap / length;
+    enemy.speed = std::min(speedCap, length);
     if (length > 0) enemy.direction = facing(velocity);
   } else {
     enemy.speed = std::max(0.0F, enemy.speed - 0.25F);
@@ -438,7 +446,7 @@ void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<g
   if (enemy.attacking) {
     advanceAttack(room, enemy);
   } else if (enemy.mode == EnemyMode::Search) {
-    enemy.frame += enemy.kind == EnemyKind::Stationary ? 0.15F : 0.2F;
+    enemy.frame += enemy.kind == EnemyKind::Mobile ? 0.2F : 0.15F;
     if (enemy.frame >= static_cast<float>(room.enemyAssets.art(enemy.sprite()).frames.size())) resumePost(world, enemy);
   } else if (enemy.speed > 0) {
     animate(room, enemy, enemy.speed * 0.1F);
@@ -448,10 +456,11 @@ void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<g
 void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player,
                  std::vector<WeaponDrop>& weapons) {
   const auto& room = world.room;
+  const bool hobo = enemy.kind == EnemyKind::Hobo;
   auto nearest = weapons.end();
-  float nearestDistance = 220;
+  float nearestDistance = hobo ? std::numeric_limits<float>::infinity() : 220;
   for (auto it = weapons.begin(); it != weapons.end(); ++it) {
-    if (it->speed > 0) continue;
+    if (it->speed > 0 || (hobo && it->kind != WeaponKind::Bat)) continue;
     const auto distance = glm::distance(enemy.position, it->position);
     if (distance < nearestDistance && clearSight(world, enemy, it->position, 4)) {
       nearest = it;
@@ -467,8 +476,14 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
     if (glm::distance(enemy.position, nearest->position) < 8) {
       enemy.weapon = nearest->kind;
       enemy.ammo = nearest->ammo;
-      enemy.kind = EnemyKind::Mobile;
-      enemy.mode = EnemyMode::Patrol;
+      if (hobo) {
+        enemy.mode = EnemyMode::Standby;
+        enemy.speed = 0;
+        enemy.frame = 0;
+      } else {
+        enemy.kind = EnemyKind::Mobile;
+        enemy.mode = EnemyMode::Patrol;
+      }
       weapons.erase(nearest);
     }
   } else if (player && glm::distance(enemy.position, *player) < 64) {
@@ -568,6 +583,11 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state) {
 
 EnemySprite EnemyState::sprite() const {
   if (corpse) return *corpse;
+  if (kind == EnemyKind::Hobo) {
+    if (knockedOut) return EnemySprite::HoboKnockedOut;
+    if (attacking) return EnemySprite::HoboAttack;
+    return weapon == WeaponKind::Bat ? EnemySprite::HoboBat : EnemySprite::HoboUnarmed;
+  }
   if (knockedOut) return EnemySprite::KnockedOut;
   if (kind == EnemyKind::Pee) return EnemySprite::Pee;
   if (kind == EnemyKind::Smoke) return EnemySprite::Smoke;
@@ -603,6 +623,16 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Player
   const auto offset = directionVector(direction) * 12.0F;
   const auto probe = collisionShape(room.playerMask, player + offset * 2.0F);
   for (auto& enemy : state.enemies) {
+    if (enemy.kind == EnemyKind::Hobo) {
+      if (!enemy.active || enemy.corpse || enemy.knockedOut ||
+          !(inventory.unarmed() || weapon == WeaponKind::Bat)) continue;
+      const auto strike = collisionShape(room.playerMask, player + directionVector(direction) * 16.0F);
+      if (!overlaps(strike, enemyShape(room, enemy, enemy.position)) ||
+          !lineClear(world, enemy.position, player)) continue;
+      dropEnemyWeapon(enemy, state.weapons, random, randomBetween(random, 0, 360), randomBetween(random, 0, 2));
+      stunEnemy(enemy, facing(enemy.position - player), 2, random);
+      continue;
+    }
     if (enemy.kind == EnemyKind::Briefcase) {
       // objESubwayStatic has its own standing hit probe and death sprite.
       if (!enemy.active || enemy.corpse || inventory.briefcase) continue;
@@ -642,6 +672,11 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Player
 }
 
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, std::mt19937& random) {
+  if (enemy.kind == EnemyKind::Hobo) {
+    const bool punch = inventory.unarmed();
+    killEnemy(enemy, punch ? EnemySprite::HoboBashed : EnemySprite::HoboGround, punch ? 0 : 3, enemy.direction, 0);
+    return;
+  }
   const auto weapon = inventory.weapon;
   const auto sprite = inventory.unarmed() ? EnemySprite::BackBashed :
                       weapon == WeaponKind::Knife ? EnemySprite::FrontSlit : EnemySprite::BluntKill;
@@ -653,7 +688,9 @@ void finishEnemy(EnemyState& enemy, PlayerInventory inventory, std::mt19937& ran
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
   EnemyState enemy{spawn.kind, spawn.position, spawn.position};
   if (spawn.direction) enemy.direction = *spawn.direction;
-  else if (spawn.kind == EnemyKind::Briefcase) enemy.direction = randomBetween(random, 260, 280);
+  else if (spawn.kind == EnemyKind::Briefcase || spawn.kind == EnemyKind::Hobo) {
+    enemy.direction = randomBetween(random, 260, 280);
+  }
   else if (spawn.kind == EnemyKind::Smoke || spawn.kind == EnemyKind::Stationary) {
     enemy.direction = randomBetween(random, 0, 360);
   }
@@ -668,6 +705,10 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     enemy.weapon = static_cast<WeaponKind>(randomInt(random, 2, 5));
     enemy.ammo = 0;
     enemy.mode = EnemyMode::Standby;
+  } else if (spawn.kind == EnemyKind::Hobo) {
+    enemy.weapon = WeaponKind::Bat;
+    enemy.mode = EnemyMode::Standby;
+    enemy.attackReload = 13;
   }
   if (spawn.kind == EnemyKind::Pee || spawn.kind == EnemyKind::Mobile ||
       spawn.kind == EnemyKind::Stationary) enemy.frame = randomBetween(random, 0, 1000);
@@ -699,9 +740,23 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
     }
     // objESubwayStatic has its own encounter and does not inherit objEnemy.
     if (enemy.kind == EnemyKind::Briefcase) continue;
+    const bool hobo = enemy.kind == EnemyKind::Hobo;
     if (isIdle(enemy)) stepIdle(world, enemy, player, state.random);
-    else if (enemy.kind == EnemyKind::Unarmed) stepUnarmed(world, enemy, player, state.weapons);
-    else stepMelee(world, enemy, player);
+    else if (enemy.kind == EnemyKind::Unarmed || (hobo && enemy.weapon == WeaponKind::None)) {
+      stepUnarmed(world, enemy, player, state.weapons);
+    } else stepMelee(world, enemy, player);
+
+    if (hobo) {
+      // objHobo only hits with its forward probe while the attack plays at full speed.
+      const auto ahead = enemy.position + 8.0F * directionVector(enemy.direction);
+      if (player && enemy.attacking && enemy.speed == 0 &&
+          overlaps(enemyShape(room, enemy, ahead), collisionShape(room.playerMask, *player)) &&
+          lineClear(world, enemy.position, *player)) {
+        if (!hit) hit = EnemyHit{enemy.weapon, enemy.position};
+        if (lethal) player.reset();
+      }
+      continue;
+    }
 
     const auto shape = enemyShape(room, enemy, enemy.position);
     for (std::size_t index = 0; index < state.doors.size(); ++index) {

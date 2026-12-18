@@ -329,11 +329,16 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     layers.try_emplace(room.train->frames.front().depth);
   }
   if (room.briefcaseArt) layers.try_emplace(room.briefcaseArt->item.depth);
+  if (room.dumpster) {
+    layers.try_emplace(room.dumpster->frames.front().depth);
+    layers.try_emplace(room.enemyAssets.hoboBash.front().depth);
+  }
   layers.try_emplace(room.bagExecution.front().depth);
   // Reserve space for the starting actors, their shadows and weapons.
   const auto subwayCapacity = room.train ? 1 + 7 * room.train->doors.size() : 0;
   const auto carCapacity = room.car ? 2u : 0u;
-  const auto actorCapacity = 6 * room.enemies.size() + 13 + subwayCapacity + carCapacity;
+  const auto alleyCapacity = room.dumpster ? 10u : 0u;
+  const auto actorCapacity = 6 * room.enemies.size() + 13 + subwayCapacity + carCapacity + alleyCapacity;
   const auto quadCapacity = layers.size() + 1 + 2 * room.doors.size() + actorCapacity;
   const auto vertexCapacity = 6 * quadCapacity;
   resources.frame.reserve(vertexCapacity);
@@ -402,6 +407,13 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   if (room.briefcaseArt) {
     bindActor(room.briefcaseArt->item);
     bindActor(room.briefcaseArt->arrow);
+  }
+  if (room.dumpster) {
+    bindActor(room.dumpster->arrow);
+    for (const auto& frame : room.dumpster->frames) bindActor(frame);
+    for (const auto& frame : room.dumpster->depositFrames) bindActor(frame);
+    for (const auto& frame : room.enemyAssets.hoboLegs) bindActor(frame);
+    for (const auto& frame : room.enemyAssets.hoboBash) bindActor(frame);
   }
   for (const auto& frame : room.bagWalk) bindActor(frame);
   for (const auto& frame : room.bagAttack) bindActor(frame);

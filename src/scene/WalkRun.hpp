@@ -26,6 +26,7 @@ public:
   bool startBriefcaseTrial();
   void startTrainTrial();
   void startCarTrial();
+  void startAlleyTrial();
   void resetRoom();
   void retry();
 

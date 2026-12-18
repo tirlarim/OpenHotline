@@ -1077,6 +1077,173 @@ TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
   EXPECT_FALSE(run.player().carReady()) << "The alley car belongs to the later encounter";
 }
 
+TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
+  WalkRun run(rooms / "rmAlley.room.gmx");
+  ASSERT_TRUE(run.room().dumpster);
+  const WalkInput attack{.attackPressed = true};
+  run.step(attack);
+  EXPECT_FALSE(run.player().state().alley);
+  run.startAlleyTrial();
+  const auto approach = run.player().position();
+  EXPECT_FALSE(overlaps(run.room(), approach));
+
+  WalkSession empty(run.room(), approach, std::nullopt, {}, 90);
+  empty.step(attack);
+  EXPECT_FALSE(empty.state().alley);
+  run.step({.look = glm::vec2(0, 50), .attackPressed = true});
+  EXPECT_FALSE(run.player().state().alley);
+  EXPECT_TRUE(run.player().inventory().briefcase);
+  run.step({.look = glm::vec2(0, -50), .attackPressed = true});
+  ASSERT_TRUE(run.player().depositingBriefcase());
+  EXPECT_TRUE(run.player().inventory().unarmed());
+  ASSERT_EQ(run.player().remainingEnemies(), 1u);
+  EXPECT_EQ(run.player().state().enemies.front().position, glm::vec2(52, 304));
+  EXPECT_EQ(run.player().state().enemies.front().sprite(), EnemySprite::HoboBat);
+
+  std::vector<SpriteDraw> draws;
+  run.player().appendPlayerDraws(draws);
+  ASSERT_FALSE(draws.empty());
+  EXPECT_EQ(draws.back().texture.filename(), "sprPLeaveBag_1.png");
+  for (int tick = 1; tick <= 15; ++tick) {
+    const auto input = tick <= 10 ? WalkInput{.movement = {-1, 0}, .attackHeld = true} : WalkInput{};
+    run.step(input);
+    EXPECT_EQ(run.player().position(), approach);
+    EXPECT_EQ(run.player().state().alley->lidFrame(), static_cast<std::size_t>(tick / 5));
+    EXPECT_EQ(run.player().depositingBriefcase(), tick < 10);
+  }
+  draws.clear();
+  run.player().appendRoomDraws(draws, false);
+  EXPECT_EQ(std::ranges::count_if(draws, [](const SpriteDraw& draw) {
+    return draw.texture.filename() == "sprDumpster_3.png";
+  }), 2);
+  draws.clear();
+  run.player().appendPlayerDraws(draws);
+  ASSERT_FALSE(draws.empty());
+  EXPECT_EQ(draws.back().texture.filename(), "sprPWalkUnarmed_0.png");
+  EXPECT_EQ(run.player().state().enemies.size(), 1u);
+
+  WalkSession walker(run.room(), approach, std::nullopt, {.briefcase = true}, 90);
+  walk(walker, {0, -1}, 60);
+  EXPECT_GE(walker.position().y + run.room().playerMask.top, run.room().dumpster->bounds.bottom);
+}
+
+TEST_F(MetroTest, WalkFromAlleyEntranceToDumpsterAndRetryTheActualAmbush) {
+  WalkRun run(rooms / "rmAlley.room.gmx");
+  const auto approach = [&](glm::vec2 direction, float coordinate) {
+    for (int tick = 0; tick < 170; ++tick) {
+      const auto position = run.player().position();
+      const float distance = direction.x != 0 ? (coordinate - position.x) * direction.x :
+                                                (coordinate - position.y) * direction.y;
+      if (distance < 2) break;
+      run.step({.movement = direction});
+    }
+    for (int tick = 0; tick < 6; ++tick) run.step({});
+  };
+  approach({0, 1}, 205);
+  approach({-1, 0}, 52);
+  approach({0, 1}, 391);
+  approach({1, 0}, 420);
+  approach({0, -1}, 288);
+  EXPECT_LT(glm::distance(run.player().position(), glm::vec2(423, 287)), 15);
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().depositingBriefcase()) << run.player().position().x << ' ' << run.player().position().y;
+  const auto checkpoint = run.player().position();
+  for (int tick = 0; tick < 10; ++tick) run.step({});
+  approach({0, 1}, 388);
+  approach({-1, 0}, 54);
+  for (int tick = 0; tick < 150 && !run.player().dead(); ++tick) run.step({});
+  ASSERT_TRUE(run.player().dead());
+  EXPECT_GT(run.player().state().enemies.front().position.y, 320) << "The hobo must leave his spawn and reach the player";
+
+  for (int repeat = 0; repeat < 2; ++repeat) {
+    run.retry();
+    EXPECT_EQ(run.player().position(), checkpoint);
+    EXPECT_FALSE(run.player().dead());
+    EXPECT_FALSE(run.player().inventory().briefcase);
+    ASSERT_EQ(run.player().state().enemies.size(), 1u);
+    EXPECT_EQ(run.player().state().enemies.front().position, glm::vec2(52, 304));
+    EXPECT_EQ(run.player().state().enemies.front().weapon, WeaponKind::Bat);
+    EXPECT_TRUE(run.player().state().weapons.empty());
+  }
+}
+
+TEST_F(MetroTest, HoboDropsOnlyOneBatAndFistsNeedMultipleExecutionClicks) {
+  WalkRun run(rooms / "rmAlley.room.gmx");
+  run.startAlleyTrial();
+  run.step({.attackPressed = true});
+  for (int tick = 0; tick < 10; ++tick) run.step({});
+  ASSERT_EQ(run.player().state().enemies.size(), 1u);
+  const auto& room = run.room();
+  const auto& state = run.player().state();
+  const auto approach = state.enemies.front().position + glm::vec2(0, 21);
+  const WalkInput attack{.attackPressed = true};
+  WalkSession withKnife(room, approach, state, {.weapon = WeaponKind::Knife}, 90);
+  withKnife.step(attack);
+  EXPECT_FALSE(withKnife.state().enemies.front().knockedOut);
+  EXPECT_TRUE(withKnife.state().weapons.empty());
+
+  WalkSession withBat(room, approach, state, {.weapon = WeaponKind::Bat}, 90);
+  withBat.step(attack);
+  EXPECT_TRUE(withBat.state().enemies.front().knockedOut);
+  EXPECT_FALSE(withBat.alleyCleared());
+
+  WalkSession player(room, approach, state, {}, 90);
+  player.step(attack);
+  ASSERT_TRUE(player.state().enemies.front().knockedOut);
+  EXPECT_FALSE(player.alleyCleared());
+  ASSERT_EQ(player.state().weapons.size(), 1u);
+  EXPECT_EQ(player.state().weapons.front().kind, WeaponKind::Bat);
+  EXPECT_EQ(player.state().weapons.front().ammo, 0);
+  player.step({.executePressed = true});
+  ASSERT_TRUE(player.executing());
+  player.step(attack);
+  ASSERT_TRUE(player.executing());
+  for (int tick = 0; tick < 60 && player.executing(); ++tick) player.step(attack);
+  EXPECT_FALSE(player.executing());
+  EXPECT_TRUE(player.alleyCleared());
+  EXPECT_EQ(player.state().enemies.front().sprite(), EnemySprite::HoboBashed);
+  EXPECT_EQ(player.state().weapons.size(), 1u);
+}
+
+TEST_F(MetroTest, HoboRecoversAndCanFinishWithHisOwnBat) {
+  WalkRun run(rooms / "rmAlley.room.gmx");
+  run.startAlleyTrial();
+  run.step({.attackHeld = true});
+  for (int tick = 0; tick < 10; ++tick) run.step({});
+  ASSERT_EQ(run.player().state().enemies.size(), 1u);
+  const auto& room = run.room();
+  const auto& state = run.player().state();
+  const auto approach = state.enemies.front().position + glm::vec2(0, 21);
+  WalkSession player(room, approach, state, {}, 90);
+  player.step({.attackPressed = true});
+  ASSERT_TRUE(player.state().enemies.front().knockedOut);
+  auto knockedOut = player.state();
+
+  for (int tick = 0; tick < 300 && player.state().enemies.front().weapon == WeaponKind::None; ++tick) {
+    player.step({});
+  }
+  EXPECT_FALSE(player.state().enemies.front().knockedOut);
+  EXPECT_EQ(player.state().enemies.front().kind, EnemyKind::Hobo);
+  EXPECT_EQ(player.state().enemies.front().weapon, WeaponKind::Bat);
+  EXPECT_TRUE(player.state().weapons.empty());
+
+  WalkSession withBat(room, approach, std::move(knockedOut), {}, 90);
+  for (int tick = 0; tick < 24; ++tick) withBat.step({});
+  ASSERT_EQ(withBat.state().weapons.size(), 1u);
+  withBat.step({.secondaryReleased = true});
+  ASSERT_EQ(withBat.inventory().weapon, WeaponKind::Bat);
+  walk(withBat, {0, -1}, 12);
+  withBat.step({.executePressed = true});
+  ASSERT_TRUE(withBat.executing());
+  withBat.step({.attackPressed = true});
+  for (int tick = 0; tick < 20 && withBat.executing(); ++tick) withBat.step({});
+  EXPECT_TRUE(withBat.alleyCleared());
+  EXPECT_EQ(withBat.state().enemies.front().sprite(), EnemySprite::HoboGround);
+  EXPECT_EQ(withBat.state().enemies.front().frame, 3);
+  EXPECT_EQ(withBat.inventory().weapon, WeaponKind::Bat);
+  EXPECT_TRUE(withBat.state().weapons.empty());
+}
+
 TEST_F(MetroTest, CameraFollowsAndShiftExtendsLookAhead) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
   auto player = movementSession(room, room.spawn);

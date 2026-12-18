@@ -71,6 +71,21 @@ struct BriefcaseArt {
   CollisionBox mask;
 };
 
+struct Dumpster {
+  std::vector<SpriteDraw> frames;
+  CollisionBox bounds;
+  SpriteDraw arrow;
+  std::vector<SpriteDraw> depositFrames;
+};
+
+struct AlleyEncounter {
+  int ticks = 0;
+
+  // The deposit pose starts at frame 1 and advances by 0.5; the lid advances by 0.2.
+  bool depositing() const { return ticks < 10; }
+  std::size_t lidFrame() const { return static_cast<std::size_t>(ticks / 5); }
+};
+
 struct SubwayDoor {
   glm::vec2 position;
   bool opens;
@@ -108,6 +123,7 @@ struct WalkRoomState {
   std::mt19937 random{0x4d657472U};
   std::optional<BriefcaseDrop> briefcase;
   std::optional<SubwayTrainState> train;
+  std::optional<AlleyEncounter> alley;
 };
 
 struct WalkRoom {
@@ -137,6 +153,7 @@ struct WalkRoom {
   std::optional<Stairway> stairs;
   std::optional<BriefcaseArt> briefcaseArt;
   std::optional<SubwayTrain> train;
+  std::optional<Dumpster> dumpster;
 
   WalkGeometry geometry(const WalkRoomState& state) const;
   glm::vec2 arrivalFrom(const std::filesystem::path& previous) const;

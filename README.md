@@ -89,6 +89,13 @@ The trial buttons set up the player, test weapons and, where applicable, one ene
 
 Select **Car → Car departure** at the station entrance to start after the wave, near the car. Close the inspector with **Tab** and press **S** to walk into the open door. The player should board, the headlights should come on, and the car should move right during the fade. Check that the player arrives in **The Metro — Alley** with the briefcase.
 
+In the alley, select **Alley → Dumpster ambush** to start beside the dumpster with the briefcase.
+
+1. Close the inspector with **Tab**, aim up at the dumpster, and click **LMB**. Check that the lid moves, the arrow disappears, and the player puts away the case.
+2. Walk south to the cross street, then west around the building. The hobo approaches with a bat. Aim at him and punch with **LMB** when he is close. He falls and drops one bat.
+3. Step up to him, press **Space**, and click **LMB** each time the fist animation returns to its ready pose. To check the bat variant, wait for the bat to settle, pick it up with **RMB**, then use **Space** and one **LMB** click. Both executions end with **Alley cleared**.
+4. Press **R** after the deposit to restart beside the dumpster with the case already deposited and one armed hobo. Select **Dumpster ambush** again to replay the deposit.
+
 Use `--static` to inspect the full room. Use `--capture` to export the 640 × 512 room or the saved 480 × 270 GMX camera to PNG. Capture renders offscreen and keeps focus on the current app.
 
 ```sh
@@ -110,6 +117,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/Car.cpp`](src/scene/Car.cpp) | Contact-triggered boarding, car animation, and departure motion |
 | [`src/scene/Subway.cpp`](src/scene/Subway.cpp) | Train arrival timing, door frames, enemy spawns, and completion gate |
 | [`src/scene/Briefcase.cpp`](src/scene/Briefcase.cpp) | Briefcase motion, contact pickup, and floor sprites |
+| [`src/scene/Alley.cpp`](src/scene/Alley.cpp) | Dumpster interaction, lid and marker sprites, and hobo spawn |
 | [`src/scene/PlayerCombat.cpp`](src/scene/PlayerCombat.cpp) | Player attack timings, inventory transfer, executions and player pose selection |
 | [`src/scene/Door.cpp`](src/scene/Door.cpp) | Door rotation, player contact, and furniture rebounds |
 | [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | Enemy states, navigation, melee attacks, sight, door slams, recovery, and dropped weapons |
@@ -117,7 +125,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
 | [`src/render/`](src/render) | Metal 4 shaders, room layers, and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
-| [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, and car scenarios |
+| [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
 | `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Local asset checkout with `rooms/`, `objects/`, `sprites/`, and `background/` |
 | [`tests/MetroWalk.cpp`](tests/MetroWalk.cpp) | Movement, door and wall collision, enemy states and drops, player combat, room links, and camera checks with the local GMX rooms |
 

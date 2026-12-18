@@ -23,7 +23,10 @@ bool WalkRun::step(const WalkInput& input) {
   }
 
   fade_ = std::max(0, fade_ - 5);
+  const bool depositing = player_.depositingBriefcase();
   player_.step(input);
+  // objHobo replaces the alley-entry checkpoint once the encounter begins.
+  if (depositing && !player_.depositingBriefcase()) retry_ = player_;
   if (fade_ == 0 && player_.stairsContact()) leaving_ = true;
   return false;
 }
@@ -134,6 +137,12 @@ void WalkRun::startCarTrial() {
   WalkSession trial(room_, approach, std::move(state), {.briefcase = true}, 270);
   while (!trial.carReady()) trial.step({});
   setTrial(std::move(trial));
+}
+
+void WalkRun::startAlleyTrial() {
+  if (!room_.dumpster) return;
+  const auto approach = room_.dumpster->frames.front().position + glm::vec2(32, 57);
+  setTrial(WalkSession(room_, approach, std::nullopt, {.briefcase = true}, 90));
 }
 
 void WalkRun::resetRoom() {

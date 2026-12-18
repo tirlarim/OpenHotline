@@ -34,6 +34,8 @@ public:
   bool stairsContact() const;
   void stepStairs();
   void startTrain();
+  bool depositingBriefcase() const { return state_.alley && state_.alley->depositing(); }
+  bool alleyCleared() const { return state_.alley && remainingEnemies() == 0; }
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
 
   glm::vec2 position() const { return position_; }
@@ -69,6 +71,8 @@ private:
   void appendTrainDraws(std::vector<SpriteDraw>& draws) const;
   void pickUpBriefcase();
   void appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const;
+  bool tryDepositBriefcase();
+  void appendDumpsterDraws(std::vector<SpriteDraw>& draws) const;
   void stepExecution(bool attackPressed);
   void startExecution();
 

@@ -409,7 +409,7 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
         if (name == "objPlayerMouse") {
           walk->spawn = draw.position;
           walk->spawnInventory.briefcase = spriteName == "sprPWalkBag";
-          walk->body = animation(getSprite(spriteName), draw.depth);
+          walk->body = animation(getSprite(walk->spawnInventory.briefcase ? object.sprite : spriteName), draw.depth);
           walk->playerMask = getSprite(mask).mask;
           continue;
         }
@@ -439,6 +439,19 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
             walk->obstacles.push_back(placedMask(getSprite(mask).mask, draw));
             continue;
           }
+        }
+        if (name == "objDumpster" && roomPath.filename() == "rmAlley.room.gmx") {
+          auto frames = animation(getSprite(spriteName), draw.depth);
+          for (auto& frame : frames) frame.position = draw.position;
+          const auto bounds = placedMask(getSprite(mask).mask, draw);
+          auto arrow = animation(getSprite("sprArrow"), draw.depth).front();
+          arrow.position = draw.position + glm::vec2(32, 60);
+          arrow.rotation = 180;
+          auto deposit = animation(getSprite("sprPLeaveBag"), getObject("objPlayerMouse").depth);
+          if (frames.size() != 4 || deposit.size() != 6) throw std::runtime_error("Missing GMX dumpster or deposit frames");
+          walk->dumpster = Dumpster{std::move(frames), bounds, std::move(arrow), std::move(deposit)};
+          walk->obstacles.push_back(bounds);
+          continue;
         }
         if (name == "objPlayerCarEnter") {
           if (walk->car) throw std::runtime_error("The Metro walk-through supports one car per room");
@@ -514,14 +527,14 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
                                          animation(getSprite("sprArrow"), object.depth).front(),
                                          sprite.mask};
       }
+      auto& assets = walk->enemyAssets;
+      const auto loadArt = [&](EnemySprite kind, std::string_view objectName, std::string_view spriteName, bool legs) {
+        const auto& object = getObject(objectName);
+        const auto& sprite = getSprite(spriteName);
+        const auto mask = defined(object.mask) ? getSprite(object.mask).mask : sprite.mask;
+        assets.actors[static_cast<std::size_t>(kind)] = {animation(sprite, object.depth), mask, legs};
+      };
       if (!walk->enemies.empty()) {
-        auto& assets = walk->enemyAssets;
-        const auto loadArt = [&](EnemySprite kind, std::string_view objectName, std::string_view spriteName, bool legs) {
-          const auto& object = getObject(objectName);
-          const auto& sprite = getSprite(spriteName);
-          const auto mask = defined(object.mask) ? getSprite(object.mask).mask : sprite.mask;
-          assets.actors[static_cast<std::size_t>(kind)] = {animation(sprite, object.depth), mask, legs};
-        };
         loadArt(EnemySprite::Pee, "objEnemyIdlePee", "sprEIdlePee", false);
         loadArt(EnemySprite::Smoke, "objEnemyIdleSmoke", "sprEIdleSmoke", false);
         loadArt(EnemySprite::Club, "objEnemyMelee", "sprEWalkClub", true);
@@ -548,8 +561,17 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
         loadArt(EnemySprite::SubwayDead, "objDeadBody", "sprESubwayDead", false);
         assets.legs = animation(getSprite("sprELegs"), getObject("objEnemyMelee").depth);
       }
+      if (walk->dumpster) {
+        loadArt(EnemySprite::HoboBat, "objHobo", "sprHoboWalkBat", true);
+        loadArt(EnemySprite::HoboUnarmed, "objHobo", "sprHoboWalk", true);
+        loadArt(EnemySprite::HoboAttack, "objHobo", "sprHoboAttack", true);
+        loadArt(EnemySprite::HoboKnockedOut, "objHoboKnockedOut", "sprHoboGetUp", false);
+        loadArt(EnemySprite::HoboBashed, "objDeadBody", "sprHoboBashed", false);
+        loadArt(EnemySprite::HoboGround, "objDeadBody", "sprHoboGround", false);
+        assets.hoboLegs = animation(getSprite("sprHoboLegs"), getObject("objHobo").depth);
+        assets.hoboBash = animation(getSprite("sprPBashHobo"), getObject("objPHoboBash").depth);
+      }
       if (!walk->body.empty()) {
-        auto& assets = walk->enemyAssets;
         assets.weapons = animation(getSprite("sprWeapons"), getObject("objWeaponThrow").depth);
         assets.weaponMask = getSprite("sprWeaponMask").mask;
         const auto depth = getObject("objPlayerDead").depth;
@@ -611,8 +633,8 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
   else if (file == "rmAlley.room.gmx") room.title = "The Metro — Alley";
   else room.title = file.stem().stem().string();
   room.scenery = loadScene(path, SceneView::Room, &room);
-  if (!room.enemies.empty()) {
-    const auto& mask = room.enemyAssets.art(EnemySprite::Club).mask;
+  if (!room.enemies.empty() || room.dumpster) {
+    const auto& mask = room.enemyAssets.art(room.dumpster ? EnemySprite::HoboBat : EnemySprite::Club).mask;
     const auto clearance = std::max({std::abs(mask.left), std::abs(mask.right),
                                      std::abs(mask.top), std::abs(mask.bottom)});
     if (room.train) {

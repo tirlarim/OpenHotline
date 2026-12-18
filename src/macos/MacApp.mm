@@ -379,10 +379,11 @@ int runWalkApp(std::filesystem::path roomPath) {
 
         const auto request = inspector.takeRequest();
         if (request.reset || request.trial || request.aiTrial || request.combatTrial ||
-            request.stairTrial || request.briefcaseTrial || request.trainTrial || request.carTrial || retry) {
+            request.stairTrial || request.briefcaseTrial || request.trainTrial || request.carTrial || request.alleyTrial || retry) {
           if (request.briefcaseTrial) {
             if (run.startBriefcaseTrial()) renderer.showWalkRoom(room);
           } else if (request.carTrial) run.startCarTrial();
+          else if (request.alleyTrial) run.startAlleyTrial();
           else if (request.trainTrial) run.startTrainTrial();
           else if (request.stairTrial) run.startStairTrial();
           else if (request.combatTrial) run.setTrial(makeCombatTrial(room, request.combatTrial->first, request.combatTrial->second));
@@ -436,6 +437,7 @@ int runWalkApp(std::filesystem::path roomPath) {
 
         auto title = "OpenHotline — " + room.title;
         if (player.dead()) title += " — R: Retry";
+        else if (player.alleyCleared()) title += " — Alley cleared";
         else if (player.carReady() && player.car().phase == CarPhase::Parked) title += " — Walk into the car";
         if (title != windowTitle) {
           windowTitle = std::move(title);

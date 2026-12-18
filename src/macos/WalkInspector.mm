@@ -20,6 +20,7 @@ const char* enemyName(EnemyKind kind) {
     case EnemyKind::Stationary: return "Melee stationary";
     case EnemyKind::Briefcase: return "Briefcase carrier";
     case EnemyKind::Unarmed: return "Unarmed";
+    case EnemyKind::Hobo: return "Hobo";
   }
   return "";
 }
@@ -220,6 +221,20 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         if (player.car().phase == CarPhase::Boarding) ImGui::TextUnformatted("Boarding");
         else if (player.car().phase == CarPhase::Departing) ImGui::TextUnformatted("Departing");
         else ImGui::TextUnformatted(player.carReady() ? "Ready to board" : "Locked until the wave is cleared");
+      }
+      if (room.dumpster) {
+        ImGui::SeparatorText("Alley");
+        if (ImGui::Button("Dumpster ambush")) {
+          request_.alleyTrial = true;
+          paused_ = true;
+          invulnerable_ = false;
+        }
+        if (ImGui::IsItemHovered()) {
+          ImGui::SetTooltip("Close the inspector. Aim up and click. Go south, then west around the building.");
+        }
+        if (player.depositingBriefcase()) ImGui::TextUnformatted("Depositing briefcase");
+        else if (player.alleyCleared()) ImGui::TextUnformatted("Alley cleared");
+        else if (player.state().alley) ImGui::TextUnformatted("Defeat the hobo");
       }
       if (entrance || room.title == "The Metro — Downstairs") {
         ImGui::SeparatorText("AI trials");
