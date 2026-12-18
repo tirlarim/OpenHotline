@@ -4,7 +4,7 @@ OpenHotline is a native macOS viewer and walk-through for GMX rooms. The [macOS 
 
 ## Build the macOS target
 
-Use Apple Silicon, macOS 26 or later, and Xcode with its Metal Toolchain component. The vcpkg preset also needs `VCPKG_ROOT`, CMake 4.4 or later, Ninja, and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3 and GLM releases on the first configure.
+Use Apple Silicon, macOS 26 or later, and Xcode with its Metal Toolchain component. The vcpkg preset also needs `VCPKG_ROOT`, CMake 4.4 or later, Ninja, and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3, GLM, and Dear ImGui releases on the first configure.
 
 ```sh
 git submodule update --init --recursive
@@ -28,6 +28,21 @@ The app starts at the station entrance. Walk with **WASD** or the **arrow keys**
 
 Walk into an ordinary door to push it open. Locked doors on the lower floor and in the alley block movement. Door angles and swing speeds persist when leaving and returning to a room.
 
+Enemies animate, patrol, detect the player, and approach them with basic steering. A fast player-driven door swing can knock an enemy out and dislodge its weapon. The enemy recovers after its timer and can retrieve a settled weapon. Enemy attacks, pathfinding around obstacles, player-held combat, and story progression are covered by the [remaining P0 tasks](metro-features-todo.md).
+
+### Metro inspector
+
+Press **Tab** or **F1** to open the Dear ImGui inspector. It uses the upstream Metal 4 and SDL3 backends from v1.93.1. Inspect enemy positions, alerts, door angles, swing attribution, recovery timers, and dropped weapons. Pause the simulation, advance one step, or reset the current room. Closing the inspector resumes simulation.
+
+Use the following repeatable checks at the station entrance:
+
+1. Select **Enemy opens** on the horizontal door at (288, 357) or the vertical door at (309, 96). The test starts paused. Clear **Pause simulation** and watch the enemy push the door and the swing attribution change to Enemy.
+2. Select **Player slam (W)** on the horizontal entrance door. Close the inspector with Tab and hold W for about one third of a second. Open the inspector again and pause. The weapon should be on the floor or still moving, and the enemy should be knocked out.
+3. Repeat **Player slam (D)** on the vertical door, using D instead of W. Resume simulation and watch the enemy recover after the 100–220 step wait and get-up animation.
+4. Reset the room, travel downstairs with E at the stairs, and observe the two mobile enemies and four stationary ones. The briefcase carrier has its own stationary behavior until its encounter is implemented.
+
+The trial buttons reposition one of the room's real enemies and the player for a repeatable test. Reset the room before returning to the normal walk-through.
+
 Use `--static` to inspect the full room. The command-line entry point can capture it at 640 × 512 or use the saved 480 × 270 GMX camera.
 
 ```sh
@@ -36,7 +51,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. NPCs and story events are static in this milestone.
+Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ## Project map
 
@@ -46,10 +61,13 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/GmxScene.mm`](src/scene/GmxScene.mm) | GMX rooms, sprite frames, collision bounds, and Metro room links |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, collision, and camera |
 | [`src/scene/Door.cpp`](src/scene/Door.cpp) | Door rotation, player contact, and furniture rebounds |
+| [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | Enemy movement, door slams, recovery, and dropped weapons |
+| [`src/scene/Collision.cpp`](src/scene/Collision.cpp) | Shared rotated collision shapes |
 | [`src/render/`](src/render) | Metal 4 shaders, room layers, and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
+| [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection and repeatable door scenarios |
 | `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Local asset checkout with `rooms/`, `objects/`, `sprites/`, and `background/` |
-| [`tests/MetroWalk.cpp`](tests/MetroWalk.cpp) | Movement, wall collision, room links, and camera checks with the local GMX rooms |
+| [`tests/MetroWalk.cpp`](tests/MetroWalk.cpp) | Movement, door and wall collision, enemy states and drops, room links, and camera checks with the local GMX rooms |
 
 A C++26 application using CMake, precompiled headers and Conan
 2 by default, with optional vcpkg compatibility and selectable Apple Clang or

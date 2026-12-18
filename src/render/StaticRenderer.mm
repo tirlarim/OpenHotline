@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <map>
 #include <simd/simd.h>
 #include <stdexcept>
@@ -279,6 +280,7 @@ struct WalkRenderer::Resources {
   struct Layer {
     Quad scenery;
     std::vector<std::size_t> doors;
+    int depth = 0;
     bool player = false;
   };
 
@@ -291,6 +293,8 @@ struct WalkRenderer::Resources {
   std::vector<Quad> doors;
   std::vector<Quad> body;
   std::vector<Quad> legs;
+  std::map<std::filesystem::path, Quad> enemyTextures;
+  std::vector<SpriteDraw> enemyDraws;
   std::vector<Vertex> frame;
   std::vector<id<MTL4ArgumentTable>> bindings;
 };
@@ -307,10 +311,19 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     const auto& door = room.doors[index];
     if (door.visible) layers[door.draw.depth].doors.push_back(index);
   }
-  const auto quadCapacity = layers.size() + 3 + 2 * room.doors.size();
+  if (!room.enemies.empty()) {
+    for (const auto& art : room.enemyAssets.actors) {
+      if (!art.frames.empty()) layers.try_emplace(art.frames.front().depth);
+    }
+    layers.try_emplace(room.enemyAssets.weapons.front().depth);
+    layers.try_emplace(1); // objWeapon after objWeaponThrow settles.
+  }
+  const auto enemyCapacity = 6 * room.enemies.size(); // Body, legs and at most one dropped weapon per enemy, with shadows.
+  const auto quadCapacity = layers.size() + 3 + 2 * room.doors.size() + enemyCapacity;
   const auto vertexCapacity = 6 * quadCapacity;
   resources.frame.reserve(vertexCapacity);
   resources.bindings.reserve(quadCapacity);
+  resources.enemyDraws.reserve(enemyCapacity);
   resources.vertices = [device newBufferWithLength:vertexCapacity * sizeof(Vertex)
                                           options:MTLResourceStorageModeShared];
   NSError* error = nil;
@@ -339,11 +352,13 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
       scenery.draws.push_back(*draw++);
     }
     layer.scenery = bind({}, renderStaticScene(scenery, device, queue, sprites, shadows));
+    layer.depth = depth;
     resources.layers.push_back(std::move(layer));
     clearColor = 0;
   }
   GmxScene foreground{room.scenery.camera, 0, {draw, room.scenery.draws.end()}};
   Resources::Layer lastLayer;
+  lastLayer.depth = std::numeric_limits<int>::min();
   lastLayer.scenery = bind({}, renderStaticScene(foreground, device, queue, sprites, shadows));
   resources.layers.push_back(std::move(lastLayer));
 
@@ -358,6 +373,16 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   }
   for (const auto& frame : room.body) resources.body.push_back(bind(frame, readTexture(device, frame.texture)));
   for (const auto& frame : room.legs) resources.legs.push_back(bind(frame, readTexture(device, frame.texture)));
+  for (const auto& frame : resources.legs) resources.enemyTextures.try_emplace(frame.draw.texture, frame);
+  const auto bindEnemy = [&](const SpriteDraw& frame) {
+    auto [texture, added] = resources.enemyTextures.try_emplace(frame.texture);
+    if (added) texture->second = bind(frame, readTexture(device, frame.texture));
+  };
+  for (const auto& art : room.enemyAssets.actors) {
+    for (const auto& frame : art.frames) bindEnemy(frame);
+  }
+  for (const auto& frame : room.enemyAssets.legs) bindEnemy(frame);
+  for (const auto& frame : room.enemyAssets.weapons) bindEnemy(frame);
   [resources.residency commit];
   [queue addResidencySet:resources.residency];
   resources.queue = queue;
@@ -374,6 +399,9 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   const auto& camera = player.camera();
   resources.frame.clear();
   resources.bindings.clear();
+  resources.enemyDraws.clear();
+  player.appendEnemyDraws(resources.enemyDraws);
+  auto enemy = resources.enemyDraws.begin();
   const auto append = [&](const Resources::Quad& quad, const SpriteDraw& pose) {
     appendQuad(resources.frame, pose, resources.view, quad.binding.texture, &camera);
     resources.bindings.push_back(quad.binding.arguments);
@@ -390,6 +418,10 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
       append(door, shadow);
       append(door, pose);
     }
+    while (enemy != resources.enemyDraws.end() && enemy->depth == layer.depth) {
+      append(resources.enemyTextures.at(enemy->texture), *enemy);
+      ++enemy;
+    }
     if (layer.player) {
       auto pose = legs.draw;
       pose.position = player.position();
@@ -400,6 +432,9 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
       pose.rotation = player.facing();
       append(body, pose);
     }
+  }
+  if (resources.frame.size() * sizeof(Vertex) > resources.vertices.length || enemy != resources.enemyDraws.end()) {
+    throw std::runtime_error("Dynamic sprite count or depth exceeds the walk render layers");
   }
   std::memcpy(resources.vertices.contents, resources.frame.data(), resources.frame.size() * sizeof(Vertex));
 

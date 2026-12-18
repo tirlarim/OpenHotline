@@ -1,18 +1,13 @@
 #pragma once
 
 #include "GmxScene.hpp"
+#include "Collision.hpp"
+#include "Enemy.hpp"
 
 #include <span>
 #include <string>
 
 namespace openhotline {
-
-struct CollisionBox {
-  float left;
-  float top;
-  float right;
-  float bottom;
-};
 
 struct DoorDefinition {
   SpriteDraw draw;
@@ -23,11 +18,17 @@ struct DoorDefinition {
 };
 
 struct DoorState {
+  enum class Swinger { None, Player, Enemy };
+  enum class EnemyContact { None, Opened, KnockedOut };
+
   float angle = 0;
   float swingSpeed = 0;
+  Swinger swinger = Swinger::None;
 
   void step(const DoorDefinition& door, std::span<const CollisionBox> furniture);
   void contactPlayer(const DoorDefinition& door, glm::vec2 position, CollisionBox playerMask);
+  EnemyContact contactEnemy(const DoorDefinition& door, glm::vec2 position, const CollisionShape& shape);
+  CollisionShape shape(const DoorDefinition& door) const;
 };
 
 struct RoomExit {
@@ -48,6 +49,8 @@ struct WalkRoom {
   std::vector<CollisionBox> obstacles;
   std::vector<CollisionBox> furniture;
   std::vector<DoorDefinition> doors;
+  std::vector<EnemySpawn> enemies;
+  EnemyAssets enemyAssets;
   std::vector<SpriteDraw> body;
   std::vector<SpriteDraw> legs;
   std::vector<RoomExit> exits;

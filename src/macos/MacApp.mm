@@ -1,4 +1,5 @@
 #include "MacApp.hpp"
+#include "WalkInspector.hpp"
 
 #include "render/StaticRenderer.hpp"
 #include "scene/GmxScene.hpp"
@@ -109,6 +110,7 @@ public:
   }
 
   void setTitle(const std::string& title) const { SDL_SetWindowTitle(window_, title.c_str()); }
+  SDL_Window* handle() const { return window_; }
 
 private:
   SDL_Window* window_ = nullptr;
@@ -172,11 +174,17 @@ public:
     view_ = room.view;
   }
 
-  ~MetalView() {
-    if (submitted_) [finished_ waitUntilSignaledValue:submitted_ timeoutMS:2000];
+  WalkInspector& enableInspector(SDL_Window* window) {
+    inspector_ = std::make_unique<WalkInspector>(window, device_, queue_);
+    return *inspector_;
   }
 
-  bool draw(CGSize size, const WalkSession* walk = nullptr) {
+  ~MetalView() {
+    if (submitted_) [finished_ waitUntilSignaledValue:submitted_ timeoutMS:2000];
+    inspector_.reset();
+  }
+
+  bool draw(CGSize size, const WalkSession* walk = nullptr, const WalkRoom* room = nullptr) {
     if (size.width <= 0 || size.height <= 0) return false;
     if (!CGSizeEqualToSize(layer_.drawableSize, size)) layer_.drawableSize = size;
     id<CAMetalDrawable> drawable = [layer_ nextDrawable];
@@ -209,6 +217,7 @@ public:
       [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
       [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
+    if (inspector_ && walk && room) inspector_->render(pass, commands_, encoder, *room, *walk);
     [encoder endEncoding];
     [commands_ endCommandBuffer];
 
@@ -247,6 +256,7 @@ private:
   id<MTL4ArgumentTable> presentArguments_;
   id<MTLResidencySet> residency_;
   std::unique_ptr<WalkRenderer> walker_;
+  std::unique_ptr<WalkInspector> inspector_;
   PixelRect view_{};
   std::uint64_t submitted_ = 0;
   std::shared_ptr<std::atomic_bool> presented_ = std::make_shared<std::atomic_bool>(false);
@@ -331,7 +341,8 @@ int runWalkApp(std::filesystem::path roomPath) {
     window.open(room.view);
     MetalView renderer(window.layer());
     renderer.showWalkRoom(room);
-    std::map<std::filesystem::path, std::vector<DoorState>> savedDoors;
+    auto& inspector = renderer.enableInspector(window.handle());
+    std::map<std::filesystem::path, WalkRoomState> savedRooms;
 
     constexpr Uint64 step = 16'666'667;
     auto previous = SDL_GetTicksNS();
@@ -343,34 +354,57 @@ int runWalkApp(std::filesystem::path roomPath) {
         bool travel = false;
         SDL_Event event{};
         while (SDL_PollEvent(&event)) {
+          inspector.processEvent(event);
           if (!windowEvent(event, needsFrame)) return 0;
           if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
             if (event.key.scancode == SDL_SCANCODE_ESCAPE) return 0;
-            if (event.key.scancode == SDL_SCANCODE_E) travel = true;
+            if (event.key.scancode == SDL_SCANCODE_F1 || event.key.scancode == SDL_SCANCODE_TAB) {
+              inspector.toggle();
+              needsFrame = true;
+            }
+            if (event.key.scancode == SDL_SCANCODE_E && !inspector.captureKeyboard()) travel = true;
           }
         }
 
+        const auto request = inspector.takeRequest();
+        if (request.reset || request.trial) {
+          player = request.trial ? makeDoorTrial(room, request.trial->first, request.trial->second)
+                                 : WalkSession(room, room.spawn);
+          elapsed = 0;
+          previous = SDL_GetTicksNS();
+          needsFrame = true;
+        }
         const auto now = SDL_GetTicksNS();
         elapsed += std::min(now - previous, 6 * step);
         previous = now;
         const auto pixels = window.pixelSize();
-        const auto input = window.walkInput(room.view, pixels);
+        auto input = window.walkInput(room.view, pixels);
+        if (inspector.captureKeyboard()) {
+          input.movement = {0, 0};
+          input.lookFurther = false;
+        }
+        if (inspector.captureMouse()) input.look.reset();
         while (elapsed >= step) {
           elapsed -= step;
+          if (!inspector.paused()) player.step(input);
+          needsFrame = true;
+        }
+        if (request.step && inspector.paused()) {
           player.step(input);
           needsFrame = true;
         }
 
         auto* exit = player.nearbyExit();
-        if (travel && exit) {
+        if (travel && exit && !inspector.paused()) {
           auto path = exit->destination;
           auto destination = loadWalkRoom(path);
           const auto spawn = destination.arrivalFrom(roomPath);
           renderer.showWalkRoom(destination);
-          if (room.persistent) savedDoors[roomPath] = player.doors();
+          if (room.persistent) savedRooms.insert_or_assign(roomPath, player.state());
           roomPath = std::move(path);
           room = std::move(destination);
-          player = WalkSession(room, spawn, std::move(savedDoors[roomPath]));
+          auto saved = savedRooms.extract(roomPath);
+          player = WalkSession(room, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())));
           exit = player.nearbyExit();
           elapsed = 0;
           previous = SDL_GetTicksNS();
@@ -384,7 +418,7 @@ int runWalkApp(std::filesystem::path roomPath) {
           window.setTitle(windowTitle);
         }
         if (needsFrame) {
-          renderer.draw(pixels, &player);
+          renderer.draw(pixels, &player, &room);
           needsFrame = false;
         }
         SDL_Delay(1);

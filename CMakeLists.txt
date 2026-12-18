@@ -37,7 +37,23 @@ FetchContent_Declare(glm
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE
   SYSTEM
 )
-FetchContent_MakeAvailable(SDL3 glm)
+FetchContent_Declare(imgui
+  URL https://codeload.github.com/ocornut/imgui/tar.gz/1ddd7ee13d12cf2663ca175141e38398fab39711
+  URL_HASH SHA256=746b8d9c2e5c636cb539b5495db4085b58bf724ec6d3f91d4a2dd2e02780196f
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(SDL3 glm imgui)
+add_library(openhotline_imgui STATIC
+  "${imgui_SOURCE_DIR}/imgui.cpp"
+  "${imgui_SOURCE_DIR}/imgui_draw.cpp"
+  "${imgui_SOURCE_DIR}/imgui_tables.cpp"
+  "${imgui_SOURCE_DIR}/imgui_widgets.cpp"
+  "${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp"
+  "${imgui_SOURCE_DIR}/backends/imgui_impl_metal4.mm"
+)
+target_include_directories(openhotline_imgui SYSTEM PUBLIC "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends")
+target_compile_options(openhotline_imgui PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
+target_link_libraries(openhotline_imgui PRIVATE SDL3::SDL3-static "-framework Metal" "-framework QuartzCore")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(VERBOSE_LINKAGE_WARNINGS "Show noisy Homebrew LLVM linkage warnings during local builds." OFF)
 
@@ -81,6 +97,7 @@ add_library(project_core STATIC)
 target_compile_features(project_core PUBLIC cxx_std_26)
 target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES}
   src/macos/MacApp.mm
+  src/macos/WalkInspector.mm
   src/render/StaticRenderer.mm
   src/scene/GmxScene.mm
 )
@@ -101,6 +118,7 @@ target_link_libraries(project_core
     glm::glm
   PRIVATE
     SDL3::SDL3-static
+    openhotline_imgui
     "-framework AppKit"
     "-framework ImageIO"
     "-framework Metal"

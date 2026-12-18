@@ -109,7 +109,7 @@ void checkOpenDoors(const WalkRoom& room) {
           "The vertical door did not open when the player walked through it");
 
   require(room.persistent, "The entrance GMX room should be persistent");
-  WalkSession restored(room, room.spawn, fromOutside.doors());
+  WalkSession restored(room, room.spawn, fromOutside.state());
   require(restored.doors()[first].angle == fromOutside.doors()[first].angle &&
           restored.doors()[first].swingSpeed == fromOutside.doors()[first].swingSpeed,
           "Door state was lost on returning to the room");
@@ -127,6 +127,89 @@ void checkLockedDoor(const WalkRoom& room, glm::vec2 hinge, glm::vec2 spawn, glm
           "A locked door swung when contacted");
 }
 
+void checkEnemyDoors(const WalkRoom& room) {
+  require(room.enemies.size() == 2, "The entrance does not contain the two GMX idle enemies");
+  const auto horizontal = doorAt(room, {288, 357});
+  const auto bathroom = doorAt(room, {256, 197});
+  const auto vertical = doorAt(room, {309, 96});
+  for (const auto index : {horizontal, bathroom, vertical}) {
+    const auto& door = room.doors[index];
+    auto enemyPush = makeDoorTrial(room, index, DoorTrial::EnemyPush);
+    walk(enemyPush, {0, 0}, 17);
+    require(enemyPush.doors()[index].swinger == DoorState::Swinger::Enemy &&
+            std::abs(enemyPush.doors()[index].angle) > 0, "The enemy could not open the door");
+    require(enemyPush.state().weapons.empty() &&
+            std::ranges::none_of(enemyPush.state().enemies, &EnemyState::knockedOut),
+            "The enemy knocked itself out opening a door");
+
+    auto slam = makeDoorTrial(room, index, DoorTrial::PlayerSlam);
+    walk(slam, door.horizontal ? glm::vec2(0, -1) : glm::vec2(1, 0), 20);
+    require(std::ranges::any_of(slam.state().enemies, &EnemyState::knockedOut), "The player door slam missed the enemy");
+    require(slam.state().weapons.size() == 1 && slam.state().weapons.front().kind == WeaponKind::Club,
+            "The knocked-out melee enemy did not drop its club exactly once");
+    require(slam.doors()[index].swinger == DoorState::Swinger::Player, "The door lost its player swing attribution");
+
+    auto state = slam.state();
+    WalkSession returned(room, room.spawn, state);
+    walk(returned, {0, 0}, 45);
+    require(returned.state().weapons.size() == 1 && returned.state().weapons.front().speed == 0,
+            "The dropped weapon did not settle on the floor");
+    require(std::ranges::any_of(returned.state().enemies, &EnemyState::knockedOut),
+            "The enemy recovered too soon or disappeared when returning");
+    walk(returned, {0, 0}, 300);
+    require(std::ranges::none_of(returned.state().enemies, &EnemyState::knockedOut),
+            "The enemy did not recover after the GMX timer and animation");
+  }
+
+  for (const auto index : {horizontal, vertical}) {
+    const auto& door = room.doors[index];
+    const auto trial = makeDoorTrial(room, index, DoorTrial::PlayerSlam);
+    auto state = trial.state();
+    for (auto& enemy : state.enemies) {
+      if (enemy.kind != EnemyKind::Stationary) continue;
+      enemy.kind = door.horizontal ? EnemyKind::Smoke : EnemyKind::Pee;
+      enemy.weapon = WeaponKind::None;
+      enemy.checkDelay = 60;
+    }
+    WalkSession idle(room, trial.position(), state);
+    walk(idle, door.horizontal ? glm::vec2(0, -1) : glm::vec2(1, 0), 20);
+    const auto expected = door.horizontal ? WeaponKind::Bat : WeaponKind::Knife;
+    require(idle.state().weapons.size() == 1 && idle.state().weapons.front().kind == expected,
+            "The idle enemy did not drop the Metro-specific door weapon");
+  }
+}
+
+void checkIdleDetection(const WalkRoom& room) {
+  WalkSession behindDoor(room, {304, 395});
+  walk(behindDoor, {0, 0}, 40);
+  require(behindDoor.state().enemies[1].kind == EnemyKind::Smoke,
+          "The idle enemy detected the player through the closed entrance door");
+  WalkSession exposed(room, {304, 300});
+  walk(exposed, {0, 0}, 20);
+  require(exposed.state().enemies[1].kind == EnemyKind::Stationary &&
+          exposed.state().enemies[1].alert, "The smoker did not activate on a clear line of sight");
+  require(glm::distance(exposed.state().enemies[1].position, room.enemies[1].position) > 1,
+          "The alerted enemy did not move toward the player");
+}
+
+void checkEnemyMovement(const WalkRoom& room) {
+  require(room.enemies.size() == 7, "The lower floor should have six melee enemies and a carrier");
+  WalkSession session(room, {620, 470});
+  const auto initial = session.state().enemies;
+  walk(session, {0, 0}, 24);
+  int moved = 0;
+  for (std::size_t index = 0; index < initial.size(); ++index) {
+    const auto& before = initial[index];
+    const auto& after = session.state().enemies[index];
+    if (before.kind == EnemyKind::Mobile) {
+      if (glm::distance(before.position, after.position) > 1) ++moved;
+    } else {
+      require(before.position == after.position, "An undetected stationary enemy left its post");
+    }
+  }
+  require(moved == 2, "The mobile enemies did not patrol");
+}
+
 }
 
 int main(int argc, char* argv[]) try {
@@ -136,6 +219,8 @@ int main(int argc, char* argv[]) try {
   if (!std::filesystem::is_regular_file(entrancePath)) return 77;
 
   const auto entrance = loadWalkRoom(entrancePath);
+  checkIdleDetection(entrance);
+  checkEnemyDoors(entrance);
   checkOpenDoors(entrance);
   require(entrance.view.width == 480 && entrance.view.height == 270, "Incorrect GMX walk camera size");
   require(!overlaps(entrance, entrance.spawn), "Entrance spawn intersects a solid");
@@ -156,6 +241,7 @@ int main(int argc, char* argv[]) try {
           "The entrance stairs do not reach the lower floor");
 
   const auto downstairs = loadWalkRoom(stairs->destination);
+  checkEnemyMovement(downstairs);
   require(downstairs.doors.size() == 3, "Incorrect number of downstairs doors");
   require(std::ranges::all_of(downstairs.doors, [](const auto& door) { return door.solid; }),
           "The downstairs door solid overrides were lost");

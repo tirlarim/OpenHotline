@@ -12,12 +12,16 @@
 
 namespace openhotline {
 
-WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::vector<DoorState> doors)
-    : room_(&room), doors_(std::move(doors)), position_(spawn), camera_{spawn} {
-  if (doors_.empty()) {
-    for (const auto& door : room.doors) doors_.push_back({door.draw.rotation});
-  } else if (doors_.size() != room.doors.size()) {
-    throw std::runtime_error("Saved doors do not match the room");
+WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved)
+    : room_(&room), position_(spawn), camera_{spawn} {
+  if (saved) {
+    state_ = std::move(*saved);
+    if (state_.doors.size() != room.doors.size() || state_.enemies.size() != room.enemies.size()) {
+      throw std::runtime_error("Saved instances do not match the room");
+    }
+  } else {
+    for (const auto& door : room.doors) state_.doors.push_back({door.draw.rotation});
+    for (const auto& enemy : room.enemies) state_.enemies.push_back(spawnEnemy(enemy, state_.random));
   }
 }
 
@@ -87,8 +91,8 @@ void WalkSession::moveAxis(bool horizontal, float walkSpeed) {
 }
 
 void WalkSession::step(const WalkInput& input) {
-  for (std::size_t index = 0; index < doors_.size(); ++index) {
-    doors_[index].step(room_->doors[index], room_->furniture);
+  for (std::size_t index = 0; index < state_.doors.size(); ++index) {
+    state_.doors[index].step(room_->doors[index], room_->furniture);
   }
 
   constexpr float walkSpeed = 3.0F;
@@ -100,9 +104,10 @@ void WalkSession::step(const WalkInput& input) {
   const auto previousPosition = position_;
   moveAxis(true, walkSpeed);
   moveAxis(false, walkSpeed);
-  for (std::size_t index = 0; index < doors_.size(); ++index) {
-    doors_[index].contactPlayer(room_->doors[index], position_, room_->playerMask);
+  for (std::size_t index = 0; index < state_.doors.size(); ++index) {
+    state_.doors[index].contactPlayer(room_->doors[index], position_, room_->playerMask);
   }
+  stepEnemies(*room_, position_, state_.doors, state_.enemies, state_.weapons, state_.random);
   const auto movement = position_ - previousPosition;
   const float travel = glm::length(movement);
   if (travel > 0) strideDirection_ = glm::degrees(std::atan2(-movement.y, movement.x));
@@ -140,6 +145,62 @@ std::size_t WalkSession::bodyFrame() const {
 
 std::size_t WalkSession::legsFrame() const {
   return static_cast<std::size_t>(stride_);
+}
+
+void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
+  const auto appendWithShadow = [&](SpriteDraw pose) {
+    auto shadow = pose;
+    shadow.position += glm::vec2(1, 1);
+    shadow.color = 0x80000000;
+    draws.push_back(std::move(shadow));
+    draws.push_back(std::move(pose));
+  };
+  const auto& assets = room_->enemyAssets;
+  for (const auto& enemy : state_.enemies) {
+    const auto& art = assets.art(enemy.sprite());
+    if (art.legs) {
+      const auto& legFrames = enemy.kind == EnemyKind::Briefcase ? room_->legs : assets.legs;
+      const auto index = static_cast<std::size_t>(enemy.frame * 2) % legFrames.size();
+      auto legs = legFrames[index];
+      legs.position = enemy.position;
+      legs.rotation = enemy.direction;
+      legs.depth = art.frames.front().depth;
+      appendWithShadow(std::move(legs));
+    }
+    auto body = art.frames[static_cast<std::size_t>(enemy.frame) % art.frames.size()];
+    body.position = enemy.position;
+    body.rotation = enemy.direction;
+    appendWithShadow(std::move(body));
+  }
+  for (const auto& weapon : state_.weapons) {
+    auto pose = assets.weapons[static_cast<std::size_t>(weapon.kind)];
+    pose.position = weapon.position;
+    pose.rotation = weapon.angle;
+    pose.scale.y = weapon.scaleY;
+    if (weapon.speed == 0) pose.depth = 1;
+    appendWithShadow(std::move(pose));
+  }
+  std::ranges::stable_sort(draws, std::ranges::greater{}, &SpriteDraw::depth);
+}
+
+WalkSession makeDoorTrial(const WalkRoom& room, std::size_t doorIndex, DoorTrial trial) {
+  const auto& door = room.doors.at(doorIndex);
+  if (door.solid || room.enemies.empty()) throw std::runtime_error("The door trial needs an unlocked door and an enemy");
+  const auto along = door.horizontal ? glm::vec2(1, 0) : glm::vec2(0, 1);
+  const auto playerSide = door.horizontal ? glm::vec2(0, 1) : glm::vec2(-1, 0);
+  const auto center = door.draw.position + along * 16.0F;
+  const auto enemyPosition = center - playerSide * 18.0F;
+  const auto playerPosition = center + playerSide * (trial == DoorTrial::EnemyPush ? 48.0F : 26.0F);
+  WalkSession initial(room, playerPosition);
+  auto state = initial.state();
+  const auto nearest = std::ranges::min_element(state.enemies, {}, [&](const EnemyState& enemy) {
+    return glm::distance(enemy.position, center);
+  });
+  const auto kind = trial == DoorTrial::EnemyPush ? EnemyKind::Mobile : EnemyKind::Stationary;
+  const auto direction = door.horizontal ? 270.0F : 180.0F;
+  *nearest = spawnEnemy({kind, enemyPosition, direction}, state.random);
+  nearest->checkDelay = 30;
+  return WalkSession(room, playerPosition, std::move(state));
 }
 
 }

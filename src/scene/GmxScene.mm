@@ -3,9 +3,6 @@
 
 #import <Foundation/Foundation.h>
 
-#include <glm/mat2x2.hpp>
-#include <glm/trigonometric.hpp>
-
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -241,22 +238,7 @@ bool defined(std::string_view name) {
 }
 
 CollisionBox placedMask(CollisionBox mask, const SpriteDraw& draw) {
-  const auto angle = glm::radians(draw.rotation);
-  const auto c = std::cos(angle);
-  const auto s = std::sin(angle);
-  const glm::mat2 rotation(c, -s, s, c);
-  constexpr auto limit = std::numeric_limits<float>::infinity();
-  CollisionBox bounds{limit, limit, -limit, -limit};
-  for (const auto cornerX : {mask.left, mask.right}) {
-    for (const auto cornerY : {mask.top, mask.bottom}) {
-      const auto corner = draw.position + rotation * (glm::vec2(cornerX, cornerY) * draw.scale);
-      bounds.left = std::min(bounds.left, corner.x);
-      bounds.right = std::max(bounds.right, corner.x);
-      bounds.top = std::min(bounds.top, corner.y);
-      bounds.bottom = std::max(bounds.bottom, corner.y);
-    }
-  }
-  return bounds;
+  return enclosingBox(collisionShape(mask, draw.position, draw.rotation, draw.scale));
 }
 
 std::vector<SpriteDraw> animation(const StaticSprite& sprite, int depth) {
@@ -265,6 +247,15 @@ std::vector<SpriteDraw> animation(const StaticSprite& sprite, int depth) {
     frames.push_back({texture, sprite.source, {}, sprite.origin, {1, 1}, 0, 0xffffffff, depth});
   }
   return frames;
+}
+
+std::optional<EnemyKind> enemyKind(std::string_view name) {
+  if (name == "objEnemyIdlePee") return EnemyKind::Pee;
+  if (name == "objEnemyIdleSmoke") return EnemyKind::Smoke;
+  if (name == "objEnemyMelee") return EnemyKind::Mobile;
+  if (name == "objEnemyMeleeStationary") return EnemyKind::Stationary;
+  if (name == "objESubwayStatic") return EnemyKind::Briefcase;
+  return std::nullopt;
 }
 
 void addExit(WalkRoom& room, const std::filesystem::path& path, std::string_view object, glm::vec2 position) {
@@ -408,6 +399,12 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
           walk->playerMask = getSprite(mask).mask;
           continue;
         }
+        if (const auto kind = enemyKind(name); kind && visible) {
+          const auto direction = scalar(values, "direction", std::numeric_limits<float>::quiet_NaN());
+          walk->enemies.push_back({*kind, draw.position,
+              std::isfinite(direction) ? std::optional(direction) : std::nullopt});
+          continue;
+        }
         const bool solid = literal(assigned(values, "solid"), static_cast<int>(object.solid)) != 0;
         if (defined(mask)) {
           const auto bounds = getSprite(mask).mask;
@@ -447,6 +444,27 @@ GmxScene loadScene(const std::filesystem::path& roomPath, SceneView view, WalkRo
         walk->playerMask = getSprite(player.mask).mask;
       }
       if (!walk->body.empty()) walk->legs = animation(getSprite("sprLegs"), walk->body.front().depth);
+      if (!walk->enemies.empty()) {
+        auto& assets = walk->enemyAssets;
+        const auto loadArt = [&](EnemySprite kind, std::string_view objectName, std::string_view spriteName, bool legs) {
+          const auto& object = getObject(objectName);
+          const auto& sprite = getSprite(spriteName);
+          const auto mask = defined(object.mask) ? getSprite(object.mask).mask : sprite.mask;
+          assets.actors[static_cast<std::size_t>(kind)] = {animation(sprite, object.depth), mask, legs};
+        };
+        loadArt(EnemySprite::Pee, "objEnemyIdlePee", "sprEIdlePee", false);
+        loadArt(EnemySprite::Smoke, "objEnemyIdleSmoke", "sprEIdleSmoke", false);
+        loadArt(EnemySprite::Club, "objEnemyMelee", "sprEWalkClub", true);
+        loadArt(EnemySprite::Pipe, "objEnemyMelee", "sprEWalkPipe", true);
+        loadArt(EnemySprite::Bat, "objEnemyMelee", "sprEWalkBat", true);
+        loadArt(EnemySprite::Knife, "objEnemyMelee", "sprEWalkKnife", true);
+        loadArt(EnemySprite::Briefcase, "objESubwayStatic", "sprESubwayBriefcase", true);
+        loadArt(EnemySprite::Unarmed, "objEnemy", "sprEWalkUnarmed", true);
+        loadArt(EnemySprite::KnockedOut, "objKnockedOut", "sprEGetUp", false);
+        assets.legs = animation(getSprite("sprELegs"), getObject("objEnemyMelee").depth);
+        assets.weapons = animation(getSprite("sprWeapons"), getObject("objWeaponThrow").depth);
+        assets.weaponMask = getSprite("sprWeaponMask").mask;
+      }
     }
     std::ranges::stable_sort(result.draws, std::ranges::greater{}, &SpriteDraw::depth);
     return result;

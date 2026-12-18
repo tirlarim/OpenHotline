@@ -1,0 +1,38 @@
+#pragma once
+
+#include "scene/WalkSession.hpp"
+
+#import <Metal/Metal.h>
+
+#include <SDL3/SDL.h>
+#include <utility>
+
+namespace openhotline {
+
+struct InspectorRequest {
+  bool reset = false;
+  bool step = false;
+  std::optional<std::pair<std::size_t, DoorTrial>> trial;
+};
+
+class WalkInspector {
+public:
+  WalkInspector(SDL_Window* window, id<MTLDevice> device, id<MTL4CommandQueue> queue);
+  ~WalkInspector();
+
+  void processEvent(const SDL_Event& event);
+  void toggle();
+  void render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
+              id<MTL4RenderCommandEncoder> encoder, const WalkRoom& room, const WalkSession& player);
+  InspectorRequest takeRequest() { return std::exchange(request_, {}); }
+  bool paused() const { return paused_; }
+  bool captureKeyboard() const;
+  bool captureMouse() const;
+
+private:
+  bool visible_ = false;
+  bool paused_ = false;
+  InspectorRequest request_;
+};
+
+}
