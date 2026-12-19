@@ -89,6 +89,8 @@ void appendTreasure(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 phase);
 void hitWall(EffectState& effects, glm::vec2 position, f32 direction);
 // The shards fly along the vertical direction of the shot.
 void shatterGlass(EffectState& effects, const CollisionBox& panel, f32 vertical);
+// The glass of an aquarium falls out along its right side.
+void spillAquarium(EffectState& effects, glm::vec2 position, f32 rotation);
 void exhaleSmoke(EffectState& effects, glm::vec2 position, f32 direction);
 
 // A body bleeds once, when it stops sliding.

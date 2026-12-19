@@ -159,6 +159,14 @@ struct GlassPanel {
   CollisionBox bounds;
 };
 
+// A fish tank that bursts. Its frame stays in the way.
+struct Aquarium {
+  std::vector<SpriteDraw> intact;
+  std::vector<SpriteDraw> broken;
+  std::vector<SpriteDraw> water;
+  CollisionBox bounds;
+};
+
 // The walls of a room after a door was unlocked or a window was broken.
 struct OpenedGeometry {
   std::vector<CollisionBox> obstacles;
@@ -214,6 +222,8 @@ struct WalkRoomState {
   std::vector<WeaponDrop> weapons;
   std::vector<Bullet> bullets;
   std::vector<bool> brokenGlass;
+  // Steps since the aquarium burst.
+  std::optional<i32> aquariumBurst;
   // Empty while the room has its first walls.
   std::shared_ptr<const OpenedGeometry> opened;
   std::mt19937 random{0x4d657472U};
@@ -249,6 +259,7 @@ struct WalkRoom {
   std::vector<CollisionBox> exitBarriers;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
+  std::optional<Aquarium> aquarium;
   std::vector<WeaponDrop> weapons;
   // Places of weapons that are different in every session.
   std::vector<glm::vec2> randomWeapons;

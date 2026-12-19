@@ -189,5 +189,29 @@ TEST_F(MetroTest, NoTalkCountsForTheProfileAndGoesHome) {
   EXPECT_TRUE(run.finished()) << "The next chapter is not ported yet";
 }
 
+TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {
+  const auto room = loadWalkRoom(rooms / upstairs);
+  ASSERT_TRUE(room.aquarium);
+  const auto tank = room.aquarium->intact.front().position;
+  const auto fire = [&](PlayerInventory inventory, bool throws) {
+    auto state = WalkSession(room, room.spawn).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    WalkSession player(room, tank + glm::vec2(50, 0), std::move(state), inventory, 180);
+    usize heard = 0;
+    for (i32 tick = 0; tick < 60; ++tick) {
+      WalkInput input{.look = glm::vec2(-50, 0)};
+      if (throws) input.secondaryPressed = input.secondaryHeld = tick == 0, input.secondaryReleased = tick == 1;
+      else input.attackPressed = tick == 0;
+      player.step(input);
+      heard += static_cast<usize>(std::ranges::count(player.state().sounds, Sound::Glass));
+    }
+    EXPECT_EQ(player.state().aquariumBurst.has_value(), heard == 1);
+    return player.state().aquariumBurst.has_value();
+  };
+  EXPECT_FALSE(fire({}, false)) << "A fist does not reach it";
+  EXPECT_TRUE(fire({.weapon = WeaponKind::Rifle, .ammo = 24}, false));
+  EXPECT_TRUE(fire({.weapon = WeaponKind::Bat}, true));
+}
+
 }
 }

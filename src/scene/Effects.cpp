@@ -283,19 +283,39 @@ void hitWall(EffectState& effects, glm::vec2 position, f32 direction) {
   effects.particles.push_back(smoke);
 }
 
+namespace {
+
+void addShard(EffectState& effects, glm::vec2 position, f32 direction, f32 speed) {
+  const Dice dice{effects.random};
+  auto shard = effectAt(EffectSprite::Shard, position);
+  shard.direction = direction;
+  shard.speed = speed;
+  shard.friction = 0.1F;
+  shard.angle = dice.below(360);
+  shard.spin = dice.between(-8, 8);
+  shard.frame = std::floor(dice.below(11));
+  // Half transparent aqua.
+  shard.color = 0x80ffff00;
+  effects.stains.push_back(shard);
+}
+
+}
+
 void shatterGlass(EffectState& effects, const CollisionBox& panel, f32 vertical) {
   const Dice dice{effects.random};
   for (f32 x = panel.left; x < panel.right; x += 1.5F) {
-    auto shard = effectAt(EffectSprite::Shard, {x, panel.top});
-    shard.direction = (vertical > 0 ? -90.0F : 90.0F) + dice.between(-8, 8);
-    shard.speed = dice.below(5);
-    shard.friction = 0.1F;
-    shard.angle = dice.below(360);
-    shard.spin = dice.between(-8, 8);
-    shard.frame = std::floor(dice.below(11));
-    // Half transparent aqua.
-    shard.color = 0x80ffff00;
-    effects.stains.push_back(shard);
+    const auto direction = (vertical > 0 ? -90.0F : 90.0F) + dice.between(-8, 8);
+    addShard(effects, {x, panel.top}, direction, dice.below(5));
+  }
+}
+
+void spillAquarium(EffectState& effects, glm::vec2 position, f32 rotation) {
+  const Dice dice{effects.random};
+  constexpr i32 shards = 16;
+  const auto corner = 9.0F * directionVector(rotation) + 28.0F * directionVector(rotation - 90);
+  for (i32 index = 0; index < shards; ++index) {
+    const auto place = corner + directionVector(rotation + 90) * (56.0F / shards * static_cast<f32>(index));
+    addShard(effects, position + place, directionOf(place), dice.between(1, 2));
   }
 }
 

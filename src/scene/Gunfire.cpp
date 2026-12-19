@@ -64,6 +64,15 @@ void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape
   }
 }
 
+void burstAquarium(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape) {
+  if (!room.aquarium || state.aquariumBurst || !overlaps(shape, room.aquarium->bounds)) return;
+  state.aquariumBurst = 0;
+  state.sounds.push_back(Sound::Glass);
+  shakeCamera(state.effects, 2);
+  const auto& tank = room.aquarium->intact.front();
+  spillAquarium(state.effects, tank.position, tank.rotation);
+}
+
 void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, WalkRoomState& state) {
   const auto& gun = *playerGun(weapon);
   shakeCamera(state.effects, gun.shake);

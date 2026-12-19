@@ -762,6 +762,9 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     if (room.home->form) layers.try_emplace(room.home->form->depth);
   }
   if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
+  if (room.aquarium) {
+    for (const auto* frames : {&room.aquarium->intact, &room.aquarium->broken, &room.aquarium->water}) layers.try_emplace(frames->front().depth);
+  }
   if (!room.glass.empty()) layers.try_emplace(room.glass.front().intact.depth);
   if (room.stairs) layers.try_emplace(room.stairs->arrow.depth);
   if (room.car) {
@@ -881,6 +884,11 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     for (const auto& frame : room.token->frames) bindActor(frame);
   }
   for (const auto& frame : room.bullet) bindActor(frame);
+  if (room.aquarium) {
+    for (const auto* frames : {&room.aquarium->intact, &room.aquarium->broken, &room.aquarium->water}) {
+      for (const auto& frame : *frames) bindActor(frame);
+    }
+  }
   for (const auto& panel : room.glass) {
     bindActor(panel.intact);
     bindActor(panel.broken);

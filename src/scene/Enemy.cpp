@@ -396,6 +396,7 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
         break;
       }
       weapon.position = target;
+      burstAquarium(room, state, collisionShape(room.enemyAssets.weaponMask, weapon.position, weapon.angle));
       if (weapon.speed <= 2.5F) continue;
       const auto shape = collisionShape(room.enemyAssets.weaponHitMasks[weaponSlot(weapon.kind)],
                                         weapon.position, weapon.angle, {1, weapon.scaleY});
@@ -625,6 +626,7 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
       bullet.position += along * bullet.speed / static_cast<f32>(parts);
       const auto shape = collisionShape(room.enemyAssets.bulletMask, bullet.position, bullet.direction);
       breakGlass(room, state, shape, along.y);
+      if (!bullet.hostile) burstAquarium(room, state, shape);
       if (bullet.hostile && player && overlaps(shape, collisionShape(room.playerMask, *player, 0, glm::vec2(playerHit ? 1.5F : 1.0F)))) {
         playerHit = BulletHit{playerHit ? playerHit->bullets + 1 : 1, bullet.direction};
         addBloodCloud(state.effects, *player, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);

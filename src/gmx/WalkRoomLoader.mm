@@ -452,6 +452,21 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
                               placedMask(resources_.sprite(instance.sprite).mask, instance.draw)};
     return true;
   }
+  if (instance.name == "objAquarium") {
+    const auto placed = [&](std::string_view sprite, i32 depth, u32 color) {
+      auto frames = resources_.animation(sprite, depth);
+      for (auto& frame : frames) {
+        frame.position = instance.draw.position;
+        frame.rotation = instance.draw.rotation;
+        frame.color = color;
+      }
+      return frames;
+    };
+    room_.aquarium = Aquarium{placed(instance.sprite, instance.draw.depth, 0xffffffff),
+                              placed("sprAquariumBreak", resources_.object("objAquariumBreak").depth, 0xffffffff),
+                              placed("sprAquariumWater", resources_.object("objAquariumWater").depth, 0x80ffffff), maskBounds(instance)};
+    return true;
+  }
   if (!instance.visible || instance.frameSpeed == 0) return false;
   const auto& draw = instance.draw;
   auto frames = resources_.animation(instance.sprite, draw.depth);

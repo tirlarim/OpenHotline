@@ -51,7 +51,6 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
     const auto frame = pick(7);
     return {.frame = frame, .rotation = below(360)};
   }
-  if (object == "objAquarium") return {.frameSpeed = 0.2F};
   if (object == "objShirts" || object == "objJackets") {
     const auto frame = pick(object == "objShirts" ? 12 : 8);
     return {.frame = frame, .rotation = below(360)};

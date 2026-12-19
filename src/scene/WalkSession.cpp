@@ -160,6 +160,7 @@ void WalkSession::step(const WalkInput& input) {
 }
 
 void WalkSession::stepWorld(const WalkInput& requestedInput) {
+  if (state_.aquariumBurst) ++*state_.aquariumBurst;
   if (muzzleLight_ > 3) muzzleLight_ -= 3;
   else muzzleLight_ = 0;
   const bool exposed = !death_ && !invulnerable_ && car_.phase == CarPhase::Parked;
@@ -405,6 +406,18 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
       draws.push_back(std::move(shade));
     }
     draws.push_back(state_.brokenGlass[index] ? panel.broken : panel.intact);
+  }
+  if (room_->aquarium) {
+    const auto& tank = *room_->aquarium;
+    const auto frameAt = [](const std::vector<SpriteDraw>& frames, i32 steps) {
+      return frames[std::min(static_cast<usize>(steps / 5), frames.size() - 1)];
+    };
+    if (state_.aquariumBurst) {
+      draws.push_back(frameAt(tank.water, *state_.aquariumBurst));
+      draws.push_back(frameAt(tank.broken, *state_.aquariumBurst));
+    } else {
+      draws.push_back(tank.intact[static_cast<usize>(state_.effects.ticks / 5) % tank.intact.size()]);
+    }
   }
   for (const auto& bullet : state_.bullets) {
     auto pose = room_->bullet[static_cast<usize>(state_.effects.ticks / 2) % room_->bullet.size()];
