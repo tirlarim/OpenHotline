@@ -222,6 +222,9 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   }
   stepWater(*room_, state_);
   steamPots();
+  for (usize index = 0; index < state_.doors.size(); ++index) {
+    state_.doors[index].step(room_->doors[index], room_->furniture);
+  }
   if (car_.phase != CarPhase::Parked) {
     stepCarRide();
     // The police do not stop to shoot at the car.
@@ -233,9 +236,6 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const bool depositLocked = depositingBriefcase();
   if (state_.alley && state_.alley->lidFrame() < 3) ++state_.alley->ticks;
   if (stairsOpen() || room_->dumpster) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
-  for (usize index = 0; index < state_.doors.size(); ++index) {
-    state_.doors[index].step(room_->doors[index], room_->furniture);
-  }
   stepBomb();
   quietJanitor();
   if (stepLedge(requestedInput)) {

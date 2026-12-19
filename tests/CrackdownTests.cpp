@@ -541,6 +541,24 @@ TEST_F(CrackdownTest, StairsWaitForThePolice) {
   EXPECT_TRUE(run.player().stairsOpen());
 }
 
+TEST_F(CrackdownTest, DoorsSwingOnBehindTheCar) {
+  // The officers run through them while the player gets in.
+  const auto front = doorAt(downstairs, {288, 549});
+  auto state = WalkSession(downstairs, downstairs.spawn).state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  WalkSession player(downstairs, {304, 520}, std::move(state));
+  player.finishMission();
+  player.surroundDen();
+  player.setInvulnerable(true);
+  for (i32 tick = 0; tick < 100 && player.car().phase == CarPhase::Parked; ++tick) player.step({.movement = {0, 1}});
+  ASSERT_NE(player.car().phase, CarPhase::Parked);
+  const auto& door = player.state().doors[front];
+  ASSERT_NE(door.swingSpeed, 0);
+  const auto before = door.angle;
+  player.step({});
+  EXPECT_NE(door.angle, before);
+}
+
 TEST_F(CrackdownTest, NobodyDiesOnTheWayOut) {
   // Three officers shoot at a player who has just reached the stairs. He used to fall and to stand up again on the next floor.
   WalkRun run(rooms / "rmSwatUpstairs.room");
