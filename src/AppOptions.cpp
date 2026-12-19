@@ -11,7 +11,7 @@ std::string roomList() {
   std::string list = "Rooms, by number or name, with their levels:\n";
   for (usize index = 0; index < openhotline::walkRooms.size(); ++index) {
     const auto room = openhotline::walkRooms[index];
-    list += fmt::format("  {:>2}  {:<20}{}\n", index + 1, openhotline::roomName(room), openhotline::chapterInfo(openhotline::chapterOf(room)).name);
+    list += fmt::format("  {:>2}  {:<22}{}\n", index + 1, openhotline::roomName(room), openhotline::chapterInfo(openhotline::chapterOf(room)).name);
   }
   list += "Levels, which start at the first room of the mission:\n";
   for (usize index = 0; index < openhotline::playableChapters; ++index) {
