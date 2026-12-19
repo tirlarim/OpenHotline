@@ -26,7 +26,8 @@ std::optional<FrontEndChoice> FrontEnd::step(const MenuInput& input) {
     }
   } else if (auto* chapters = std::get_if<ChapterScreen>(&screen_)) {
     if (const auto choice = chapters->step(orders)) {
-      leaveFor(*choice == ChapterScreen::Choice::Play ? Target::Chapter : Target::Title);
+      leaveFor(*choice == ChapterScreen::Choice::Back ? Target::Title :
+               chapters->intro() ? Target::ChapterWithIntro : Target::Chapter);
     }
   } else if (std::get<CreditsScreen>(screen_).step(orders) && !leaving) {
     leaveFor(Target::Quit);
@@ -43,6 +44,7 @@ std::optional<FrontEndChoice> FrontEnd::arrive() {
     case Target::Credits: screen_.emplace<CreditsScreen>(); break;
     case Target::NewGame: return FrontEndChoice::NewGame;
     case Target::Chapter: return FrontEndChoice::Chapter;
+    case Target::ChapterWithIntro: return FrontEndChoice::ChapterWithIntro;
     case Target::Quit: return FrontEndChoice::Quit;
     case Target::None: break;
   }

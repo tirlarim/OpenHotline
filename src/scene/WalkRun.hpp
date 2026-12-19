@@ -1,6 +1,7 @@
 #pragma once
 
 #include "WalkSession.hpp"
+#include "PartTitle.hpp"
 #include "Results.hpp"
 
 #include <types/types.h>
@@ -20,6 +21,10 @@ public:
   // The player session to draw between the last two steps. The optional cursor position updates the aim at once.
   WalkSession view(f32 amount, std::optional<glm::vec2> look = {}) const;
   const std::optional<ResultsScreen>& results() const { return results_; }
+  const std::optional<PartTitle>& partTitle() const { return partTitle_; }
+  // The results and the title of a part fill the view instead of the room.
+  bool showsScene() const { return results_ || partTitle_; }
+  GmxScene scene(f32 amount, f32 visibleWidth) const;
   const MetroProgress& progress() const { return progress_; }
   // The mission time. Menus and conversations do not count.
   i32 elapsedSteps() const { return elapsedSteps_; }
@@ -68,6 +73,9 @@ private:
   void travel(std::filesystem::path nextPath);
   void showResults(const std::filesystem::path& path, MissionResults summary, std::optional<MetroProgress> preview = {});
   void stepResults(const WalkInput& input);
+  // Goes on from the tutorial to the dream, and from the dream to the mission.
+  void endStory();
+  void enterMission(RoomId room);
 
   static constexpr i32 fadeLimit = 180;
   std::filesystem::path missionPath_;
@@ -77,6 +85,7 @@ private:
   WalkSession retry_;
   std::map<std::filesystem::path, WalkRoomState> savedRooms_;
   std::optional<ResultsScreen> results_;
+  std::optional<PartTitle> partTitle_;
   MetroProgress progress_;
   i32 elapsedSteps_ = 0;
   i32 retrySteps_ = 0;

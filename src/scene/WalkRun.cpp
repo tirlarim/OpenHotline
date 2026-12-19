@@ -16,7 +16,9 @@ WalkRun::WalkRun(std::filesystem::path path, MetroProgress progress)
 }
 
 void WalkRun::applyProgress(WalkSession& session) const {
-  session.wearMask(progress_.mask);
+  // The tutorial has no choice of masks, and nobody wears one in his own dream.
+  session.wearMask(room_.id == RoomId::Tutorial ? richardMask : progress_.mask);
+  if (room_.id == RoomId::Dream) session.removeMask();
   if (room_.token && progress_.letters.test(room_.token->letter)) session.removeLetter();
 }
 
@@ -61,7 +63,7 @@ f32 WalkRun::fade(f32 amount) const {
 }
 
 f32 WalkRun::roomFade(f32 amount) const {
-  return leaving_ || player_.car().phase == CarPhase::Departing ? -fade(amount) : fade(amount);
+  return leaving_ || player_.car().phase == CarPhase::Departing || player_.storyOver() ? -fade(amount) : fade(amount);
 }
 
 f32 WalkRun::resultsFade(f32 amount) const {
@@ -70,17 +72,27 @@ f32 WalkRun::resultsFade(f32 amount) const {
   return resultsLeaving_ ? -value : value;
 }
 
+GmxScene WalkRun::scene(f32 amount, f32 visibleWidth) const {
+  if (partTitle_) return partTitle_->scene(amount, visibleWidth);
+  return results_->scene(resultsFade(amount), amount, visibleWidth);
+}
+
 std::span<const Sound> WalkRun::sounds() const {
+  static constexpr Sound typewriter[]{Sound::Typewriter};
+  if (partTitle_) return partTitle_->typed() ? std::span(typewriter) : std::span<const Sound>{};
   if (results_) return {};
   return player_.state().sounds;
 }
 
 std::optional<Music> WalkRun::music() const {
+  if (partTitle_) return std::nullopt;
   if (results_) return results_->page() == ResultsPage::Complete ? Music::Daisuke : Music::Miami2;
   switch (room_.id) {
     case RoomId::StationEntrance:
     case RoomId::StationDownstairs: return Music::Paris2;
     case RoomId::Alley: return player_.state().alley && !player_.alleyCleared() ? Music::Release : Music::Static;
+    case RoomId::Tutorial: return Music::Static;
+    case RoomId::Dream: return Music::SilverLights;
     case RoomId::Score:
     case RoomId::Other: return std::nullopt;
   }
@@ -89,7 +101,7 @@ std::optional<Music> WalkRun::music() const {
 
 f32 WalkRun::musicVolume() const {
   const bool changes = results_ ? resultsLeaving_ && results_->followingPage() == ResultsPage::Complete
-                                : player_.car().phase == CarPhase::Departing;
+                                : player_.car().phase == CarPhase::Departing || player_.storyOver();
   return changes ? 1 - fade() : 1;
 }
 
@@ -103,6 +115,19 @@ bool WalkRun::advance(const WalkInput& input) {
   if (results_) {
     stepResults(input);
     return false;
+  }
+  if (partTitle_) {
+    partTitle_->step();
+    if (!partTitle_->finished()) return false;
+    enterMission(RoomId::Dream);
+    return true;
+  }
+  if (player_.storyOver()) {
+    player_.step({});
+    fade_ = std::min(fadeLimit, fade_ + 5);
+    if (fade_ < fadeLimit) return false;
+    endStory();
+    return true;
   }
   if (player_.choosingMask()) {
     fade_ = std::max(0, fade_ - 5);
@@ -147,6 +172,16 @@ bool WalkRun::advance(const WalkInput& input) {
   }
   if (fade_ == 0 && player_.stairsContact()) leaving_ = true;
   return false;
+}
+
+void WalkRun::endStory() {
+  if (room_.id == RoomId::Tutorial) partTitle_.emplace(loadPartTitleArt(path_.parent_path()));
+  else enterMission(RoomId::StationEntrance);
+}
+
+void WalkRun::enterMission(RoomId room) {
+  startMission(roomPath(path_.parent_path(), room));
+  fade_ = fadeLimit;
 }
 
 void WalkRun::showResults(const std::filesystem::path& path, MissionResults summary, std::optional<MetroProgress> preview) {
@@ -202,6 +237,7 @@ void WalkRun::setTrial(WalkSession session) {
   retry_ = player_;
   retrySteps_ = elapsedSteps_;
   results_.reset();
+  partTitle_.reset();
   finished_ = false;
   fade_ = 0;
   leaving_ = false;
@@ -243,7 +279,7 @@ void WalkRun::restartMission() {
 }
 
 void WalkRun::retry() {
-  if (player_.choosingMask()) return;
+  if (player_.choosingMask() || partTitle_) return;
   if (results_ && results_->page() == ResultsPage::Complete && !results_->preview()) {
     restartMission();
     return;

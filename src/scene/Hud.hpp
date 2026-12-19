@@ -4,6 +4,7 @@
 
 #include <types/types.h>
 
+#include <array>
 #include <optional>
 #include <string>
 #include <utility>
@@ -24,6 +25,8 @@ struct HudArt {
   // Large masks for the menu.
   std::vector<SpriteDraw> masks;
   SpriteDraw phoneLine;
+  // Talking heads, by Face.
+  std::array<std::vector<SpriteDraw>, 2> faces;
 };
 
 // What the rest of the interface needs to know about the game in one step.
@@ -33,6 +36,8 @@ struct HudStatus {
   bool dead = false;
   // The objective is complete and the car is waiting.
   bool done = false;
+  // The rooms of the story do not count points on the screen.
+  bool story = false;
   std::string_view hint;
   // Rounds left in the gun and its capacity.
   std::optional<std::pair<i32, i32>> ammo;

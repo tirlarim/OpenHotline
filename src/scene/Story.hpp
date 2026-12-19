@@ -1,0 +1,47 @@
+#pragma once
+
+#include <types/types.h>
+
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+
+#include <vector>
+
+namespace openhotline {
+
+// objLight: a colored spotlight in a dark room. The story switches it on and off.
+struct RoomLight {
+  glm::vec2 position;
+  glm::vec3 color;
+  f32 radius;
+};
+
+struct LightState {
+  f32 strength = 0;
+  f32 target = 0;
+};
+
+// A room where the player follows somebody's words: the tutorial and the dream.
+struct StoryState {
+  i32 stage = 0;
+  // Steps until the next words.
+  i32 wait = 0;
+  // Steps with the skip button down.
+  i32 skip = 0;
+  // One for each light of the room.
+  std::vector<LightState> lights;
+  // The man in the tutorial turns to the player.
+  f32 speakerAngle = 270;
+  bool over = false;
+};
+
+// Light at a point of the view. Everything else in a dark room stays almost black.
+struct ViewLight {
+  glm::vec2 position;
+  f32 radius;
+  glm::vec3 color;
+  // The lights of people and the lights of the room flicker in different ways.
+  bool person;
+};
+
+}

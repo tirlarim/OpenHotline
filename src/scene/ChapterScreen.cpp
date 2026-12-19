@@ -43,6 +43,7 @@ std::optional<ChapterScreen::Choice> ChapterScreen::step(const MenuInput& input)
   const auto vertical = vertical_.step(input.direction.y);
   if (vertical != 0) shownLayers_ = std::clamp(shownLayers_ - static_cast<f32>(vertical) * 8, 8.0F, 16.0F);
   const auto sideways = sideways_.step(input.direction.x);
+  if (sideways != 0 && details_) intro_ = !intro_;
   if (sideways != 0 && !details_) {
     chapter_ = (chapter_ + chapterCount + static_cast<usize>(sideways)) % chapterCount;
     mapAngle_ = 180;
@@ -99,6 +100,10 @@ void ChapterScreen::append(std::vector<SpriteDraw>& draws, const ChapterArt& art
     line(art.date, "HIGHSCORE:", {0, 0}, yellow);
     line(art.date, played ? fmt::format("{}", progress_.highScore) : "-", {textWidth(art.date, "HIGHSCORE: "), 0}, white);
     line(art.date, "GRADE:", {0, 15}, lime);
+    line(art.date, "START WITH INTRO:", {0, 44}, yellow);
+    line(art.date, "YES", {0, 54}, intro_ ? white : gray);
+    line(art.date, "/", {textWidth(art.date, "YES"), 54}, gray);
+    line(art.date, "NO", {textWidth(art.date, "YES/"), 54}, intro_ ? gray : white);
     line(art.grade, played ? MissionResults::gradeName(progress_.bestGrade) : "-", {46, 3}, red);
   }
 

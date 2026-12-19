@@ -40,6 +40,11 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     for (const auto& enemy : room.enemies) state_.enemies.push_back(spawnEnemy(enemy, state_.random));
     state_.weapons = room.weapons;
     state_.brokenGlass.resize(room.glass.size());
+    if (!room.lights.empty()) {
+      state_.story.emplace();
+      if (room.id == RoomId::Tutorial) state_.story->wait = 30;
+      state_.story->lights.resize(room.lights.size());
+    }
   }
   hud_ = Hud(score_.points());
   wasClear_ = stageClear();
@@ -164,9 +169,10 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   // The click that ends the conversation belongs to it, so the player stays locked for that step.
   const bool listening = talking();
   stepConversation(requestedInput);
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening;
+  stepStory(requestedInput);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked();
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = menu_ || (listening && !depositLocked);
+  const bool onlyLooks = menu_ || ((listening || storyLocked()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
@@ -214,11 +220,11 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const auto lookAhead = input.lookFurther && input.look ? aim : 24.0F * directionVector(facing_);
   const auto roomCenter = glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
   const auto panelFraming = glm::vec2(88, 0);
-  const auto speaker = listening ? std::ranges::find(state_.enemies, EnemyKind::Hobo, &EnemyState::kind) : state_.enemies.end();
-  const bool framed = trainLocked || speaker != state_.enemies.end();
-  const auto subject = trainLocked ? room_->train->draw.position : framed ? speaker->position : position_;
+  const auto speaker = listening ? speakerPosition() : std::nullopt;
+  const bool framed = trainLocked || speaker;
+  const auto subject = trainLocked ? room_->train->draw.position : framed ? *speaker : position_;
   const auto offset = subject - (framed ? roomCenter - panelFraming : roomCenter);
-  // objPlayerMouseHouse pans to the visible train or the speaking hobo, with an 88-pixel horizontal framing offset.
+  // objPlayerMouseHouse pans to the visible train or to the speaker, with an 88-pixel horizontal framing offset.
   const auto target = framed ? subject - offset * 0.2F + panelFraming : position_ + lookAhead;
   // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
   if (!framed && (depositLocked || depositingBriefcase() || menu_)) camera_.center = position_ - offset * 0.2F;
@@ -305,6 +311,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendTrainDraws(draws);
   appendCarDraws(draws);
   appendDumpsterDraws(draws);
+  appendStoryDraws(draws);
   if (!dead() && !leaving && stairsOpen()) {
     auto arrow = room_->stairs->arrow;
     arrow.position.y -= 3.0F * std::sin(glm::radians(arrowPhase_));

@@ -14,7 +14,10 @@ protected:
 
   // A player with a loaded shotgun who looks down from the middle room at the window.
   WalkSession shooter(glm::vec2 position, f32 facing, i32 shells = shotgunShells) const {
-    return {room, position, std::nullopt, {.weapon = WeaponKind::Shotgun, .ammo = shells}, facing};
+    auto state = WalkSession(room, position).state();
+    // Nobody interrupts the shots with a lesson.
+    state.story.reset();
+    return {room, position, std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = shells}, facing};
   }
 
   WalkRoom room;

@@ -10,6 +10,7 @@
 #include "NavigationGrid.hpp"
 #include "RoomId.hpp"
 #include "Sound.hpp"
+#include "Story.hpp"
 
 #include <types/types.h>
 
@@ -96,8 +97,6 @@ struct Dumpster {
   SpriteDraw arrow;
   std::vector<SpriteDraw> depositFrames;
   std::vector<SpriteDraw> vomitFrames;
-  // The talking head of the conversation.
-  std::vector<SpriteDraw> hoboFace;
 };
 
 struct AlleyEncounter {
@@ -161,6 +160,14 @@ struct OpenedGeometry {
   NavigationGrid navigation;
 };
 
+// The man who explains the game.
+struct Speaker {
+  glm::vec2 position;
+  std::vector<SpriteDraw> frames;
+  // Points at whatever he talks about.
+  SpriteDraw arrow;
+};
+
 struct WalkGeometry {
   std::span<const CollisionBox> obstacles;
   const NavigationGrid& navigation;
@@ -180,6 +187,7 @@ struct WalkRoomState {
   std::optional<AlleyEncounter> alley;
   // The hidden letter is no longer in the room.
   bool letterTaken = false;
+  std::optional<StoryState> story;
   EffectState effects;
   // What the last step made audible.
   std::vector<Sound> sounds;
@@ -227,6 +235,8 @@ struct WalkRoom {
   std::optional<Dumpster> dumpster;
   std::vector<Decoration> decorations;
   std::optional<HiddenToken> token;
+  std::vector<RoomLight> lights;
+  std::optional<Speaker> speaker;
   EffectArt effectArt;
   HudArt hudArt;
   // The room has the pulsing GMX gradient behind its tiles.

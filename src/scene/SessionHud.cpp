@@ -7,6 +7,7 @@
 namespace openhotline {
 
 bool WalkSession::stageClear() const {
+  if (state_.story) return false;
   if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
   // The lower floor is clear only after the briefcase is taken, which shows its own banner.
@@ -14,12 +15,13 @@ bool WalkSession::stageClear() const {
 }
 
 bool WalkSession::objectiveDone() const {
+  if (state_.story) return false;
   if (room_->dumpster) return alleyCleared();
   return state_.train ? state_.train->cleared : inventory_.briefcase;
 }
 
 std::string_view WalkSession::hint() const {
-  if (room_->id == RoomId::Other || dead() || objectiveDone()) return {};
+  if (room_->id == RoomId::Other || state_.story || dead() || objectiveDone()) return {};
   const auto knockedOut = [](const EnemyState& enemy) { return enemy.active && enemy.knockedOut && !enemy.executing; };
   if (std::ranges::any_of(state_.enemies, knockedOut)) return "[SPACE] FOR GROUND KILLS";
   if (!inventory_.unarmed()) {
@@ -74,7 +76,7 @@ void WalkSession::stepHud() {
     else hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .hint = hint(),
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value(), .hint = hint(),
              .ammo = inventory_.weapon == WeaponKind::Shotgun ? std::optional(std::pair(inventory_.ammo, shotgunShells)) : std::nullopt});
 }
 
@@ -85,7 +87,7 @@ void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
 void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const {
   hud_.appendOverlay(draws, room_->hudArt, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
-  if (conversation_) conversation_->append(draws, room_->hudArt, room_->dumpster->hoboFace, viewSize);
+  if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, panelColor());
   if (cursor) hud_.appendCursor(draws, room_->hudArt, viewSize * 0.5F + *cursor, cursorAction());
 }
 

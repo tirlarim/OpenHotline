@@ -4,6 +4,13 @@
 // <simd/simd.h> gives the same vector types, sizes and alignments to C++ and to Metal.
 #include <simd/simd.h>
 
+// Metal needs an address space for constants at file scope.
+#ifdef __METAL_VERSION__
+#define OPENHOTLINE_CONSTANT constant constexpr
+#else
+#define OPENHOTLINE_CONSTANT inline constexpr
+#endif
+
 namespace openhotline {
 
 struct SpriteVertex {
@@ -20,6 +27,24 @@ struct ScanlineUniforms {
   simd_float2 guiSize;
   // In GUI pixels.
   simd_float2 offset;
+};
+
+struct DarknessSpot {
+  simd_float4 color;
+  // In GMX pixels from the top-left corner of the view.
+  simd_float2 center;
+  float radius;
+};
+
+OPENHOTLINE_CONSTANT unsigned int darknessLights = 16;
+OPENHOTLINE_CONSTANT unsigned int darknessSpecks = 29;
+
+struct DarknessUniforms {
+  simd_float4 base;
+  simd_float2 view;
+  unsigned int lightCount;
+  DarknessSpot lights[darknessLights];
+  DarknessSpot specks[darknessSpecks];
 };
 
 struct PauseUniforms {

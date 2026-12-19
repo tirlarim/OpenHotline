@@ -20,7 +20,7 @@ struct FrontEndArt {
 
 FrontEndArt loadFrontEndArt(const std::filesystem::path& directory);
 
-enum class FrontEndChoice { NewGame, Chapter, Quit };
+enum class FrontEndChoice { NewGame, Chapter, ChapterWithIntro, Quit };
 
 // Everything before and after the game: the title, the list of chapters and the credits at the exit.
 class FrontEnd {
@@ -41,7 +41,7 @@ public:
   const CreditsScreen* credits() const { return std::get_if<CreditsScreen>(&screen_); }
 
 private:
-  enum class Target { None, Title, Chapters, Credits, NewGame, Chapter, Quit };
+  enum class Target { None, Title, Chapters, Credits, NewGame, Chapter, ChapterWithIntro, Quit };
 
   void leaveFor(Target target);
   // Opens the next page or returns the choice that ends the front end.

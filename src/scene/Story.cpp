@@ -1,0 +1,278 @@
+#include "WalkSession.hpp"
+
+#include "Angles.hpp"
+#include "Palette.hpp"
+
+#include <glm/geometric.hpp>
+
+#include <algorithm>
+#include <ranges>
+
+namespace openhotline {
+namespace {
+
+// The stages of objTutorialHobo.
+enum TutorialStage { Arrive, Welcome, PunchSomebody, ExplainBat, UseBat, ExplainGun, UseGun, Farewell, Leave };
+
+// scrGetMessage in rmTutorial. GMX also explains the lock on enemies, which this port does not have.
+constexpr SpeechPage welcome[]{
+    {"I'm here to tell you how", "to kill people."},
+    {"This game is controlled with", "your WASD-keys and MOUSE."},
+    {"Press the left mouse button", "to punch. Aim for the face!"},
+    {"Once you've knocked someone", "out you have to finish him!"},
+    {"To do this you press space.", "You got it? Are you sure?"},
+    {"Left mouse button to punch!", "Space to finish!"},
+    {"Do you understand me?", "Don't mess this up!"}};
+constexpr SpeechPage explainBat[]{
+    {"Alright, now you should try", "killing the next guy."},
+    {"But use the bat in the", "red room over here, ok?"},
+    {"Press the right mouse button", "when next to it to take it."},
+    {"Then you press the left", "mouse button to swing it!"},
+    {"Did that get through your", "thick skull? Did it?"},
+    {"Right mouse to pick up!", "Left mouse to swing it!"},
+    {"Are you even listening?", "Well get to it then!"}};
+constexpr SpeechPage explainGun[]{
+    {"Well done! so let's get", "to the guns, shall we?"},
+    {"You go and get the shotgun", "in the blue room."},
+    {"You do it the same way you", "picked up the bat..."},
+    {"Just press the right mouse", "button, can you handle that?"},
+    {"Use the shift button to look ", "for enemies out of view!"},
+    {"It is very useful for not", "getting yourself killed!"},
+    {"Right mouse button to grab!", "Shift to look!"},
+    {"Left mouse button to shoot!", ""},
+    {"Now go ahead and kill the", "guy in the yellow room!"}};
+constexpr SpeechPage farewell[]{
+    {"Alright, that about sums", "up the basics. However..."},
+    {"There's always more tricks", "to learn!"},
+    {"You can throw any weapon", "you pick up..."},
+    {"By pressing your right", "mouse button."},
+    {"You can use doors to", "knock enemies over."},
+    {"Guns are very loud, and will", "alert your foes."},
+    {"So plan your moves and use", "melee weapons when you can."},
+    {"Goddamn it, you'll just get", "yourself killed anyway..."},
+    {"Won't you?", "..."}};
+
+// scrGetMessage in rmDream1. Each mask has its own light and its own face.
+constexpr SpeechPage horseGreets[]{
+    {"AND WHO DO WE HAVE HERE?", ""}, {"OH, YOU DON'T KNOW", "WHO YOU ARE..?"}, {"MAYBE WE SHOULD LEAVE", "IT THAT WAY?"}};
+constexpr SpeechPage roosterKnows[]{
+    {"BUT I KNOW YOU.", ""}, {"Look at my face.", "WE'VE MET BEFORE..."}, {"HAVEN'T WE?", ""}};
+constexpr SpeechPage owlRejects[]{
+    {"I don't know you!", ""}, {"Why are you here?", ""}, {"You're no guest", "of mine!"}};
+constexpr SpeechPage horseWarns[]{
+    {"Do you really want me to", "reveal who you are?"},
+    {"Knowing oneself means", "acknowledging ones actions."},
+    {"As of lately you've done ", "some terrible things..."}};
+constexpr SpeechPage roosterHints[]{
+    {"You don't remember me?", "I'll give you a clue..."},
+    {"Does April the 3rd mean", "anything to you?"},
+    {"I believe that was the day", "of our first encounter."},
+    {"You look like you might be", "remembering something..."},
+    {"...", ""}};
+
+struct DreamSpeech {
+  std::span<const SpeechPage> pages;
+  usize face;
+  glm::vec3 light;
+};
+constexpr DreamSpeech dream[]{{horseGreets, 1, gm::aqua}, {roosterKnows, 0, gm::yellow}, {owlRejects, 2, gm::red},
+                              {horseWarns, 1, gm::aqua}, {roosterHints, 0, gm::yellow}};
+
+// The player stops in front of the three chairs.
+constexpr f32 dreamLine = 148;
+constexpr i32 dreamPause = 20;
+constexpr i32 skipDelay = 30;
+
+constexpr i32 tutorialPause = 30;
+
+}
+
+void WalkSession::say(const Speech& speech) {
+  if (conversation_) conversation_->say(speech);
+  else conversation_.emplace(speech);
+}
+
+void WalkSession::aimLight(glm::vec3 color, f32 target) {
+  for (usize index = 0; index < room_->lights.size(); ++index) {
+    if (room_->lights[index].color == color) state_.story->lights[index].target = target;
+  }
+}
+
+bool WalkSession::storyLocked() const {
+  return state_.story && (state_.story->over || (room_->id == RoomId::Dream && state_.story->stage > 0));
+}
+
+void WalkSession::stepStory(const WalkInput& input) {
+  if (!state_.story) return;
+  auto& story = *state_.story;
+  for (auto& light : story.lights) light.strength += std::clamp(light.target - light.strength, -0.05F, 0.05F);
+  if (story.over) return;
+  if (room_->id == RoomId::Tutorial) stepTutorial();
+  else stepDream(input);
+}
+
+void WalkSession::stepTutorial() {
+  auto& story = *state_.story;
+  const auto turn = std::remainder(directionOf(position_ - room_->speaker->position) - story.speakerAngle, 360.0F);
+  story.speakerAngle += std::clamp(turn, -5.0F, 5.0F);
+
+  const auto unlockDoors = [&](auto&& chosen) {
+    for (usize index = 0; index < state_.doors.size(); ++index) {
+      if (chosen(room_->doors[index])) state_.doors[index].unlocked = true;
+    }
+    room_->updateGeometry(state_);
+  };
+  // Counts the steps while the condition holds.
+  const auto waited = [&] { return story.wait-- <= 0; };
+  const auto next = [&](i32 stage) {
+    story.stage = stage;
+    story.wait = tutorialPause;
+  };
+  const auto speakerX = room_->speaker->position.x;
+  switch (story.stage) {
+    case Arrive:
+      if (!waited()) break;
+      say({welcome, Face::Hobo});
+      next(Welcome);
+      break;
+    case Welcome:
+      if (!talking()) next(PunchSomebody);
+      break;
+    case PunchSomebody:
+      if (remainingEnemies() >= 3 || executing() || !waited()) break;
+      say({explainBat, Face::Hobo});
+      aimLight(gm::red, 1);
+      next(ExplainBat);
+      break;
+    case ExplainBat:
+      if (talking()) break;
+      aimLight(gm::red, 0.8F);
+      unlockDoors([&](const DoorDefinition& door) { return !door.horizontal && door.draw.position.x > speakerX; });
+      next(UseBat);
+      break;
+    case UseBat:
+      if (remainingEnemies() >= 2 || executing() || !waited()) break;
+      say({explainGun, Face::Hobo});
+      aimLight(gm::aqua, 1);
+      next(ExplainGun);
+      break;
+    case ExplainGun:
+      if (talking()) break;
+      aimLight(gm::aqua, 0.8F);
+      // GMX opens the yellow room in the first step of the next stage.
+      unlockDoors([](const DoorDefinition&) { return true; });
+      next(UseGun);
+      break;
+    case UseGun:
+      if (inventory_.weapon == WeaponKind::Shotgun) aimLight(gm::yellow, 0.8F);
+      if (remainingEnemies() > 0 || executing()) break;
+      say({farewell, Face::Hobo});
+      next(Farewell);
+      break;
+    case Farewell:
+      if (talking()) break;
+      story.over = true;
+      story.stage = Leave;
+      break;
+    default: break;
+  }
+}
+
+void WalkSession::stepDream(const WalkInput& input) {
+  auto& story = *state_.story;
+  // Holding RMB wakes the player up. It also skips the words of the moment.
+  story.skip = input.secondaryHeld ? story.skip + 1 : 0;
+  if (story.skip > skipDelay) {
+    story.over = true;
+    return;
+  }
+  if (story.stage == 0) {
+    if (position_.y >= dreamLine) return;
+    story.stage = 1;
+  }
+  if (talking() || story.wait-- > 0) return;
+  story.wait = dreamPause;
+  const auto index = static_cast<usize>(story.stage) - 1;
+  if (index >= std::size(dream)) {
+    story.over = true;
+    return;
+  }
+  const auto& speech = dream[index];
+  for (const auto& light : room_->lights) aimLight(light.color, light.color == speech.light ? 1.0F : 0.0F);
+  say({speech.pages, Face::Dream, speech.face});
+  ++story.stage;
+}
+
+std::optional<glm::vec2> WalkSession::speakerPosition() const {
+  if (state_.story) {
+    // The camera prefers a bright light to the person who speaks.
+    for (usize index = 0; index < room_->lights.size(); ++index) {
+      if (state_.story->lights[index].target == 1) return room_->lights[index].position;
+    }
+    return room_->speaker ? std::optional(room_->speaker->position) : std::nullopt;
+  }
+  const auto hobo = std::ranges::find(state_.enemies, EnemyKind::Hobo, &EnemyState::kind);
+  return hobo == state_.enemies.end() ? std::nullopt : std::optional(hobo->position);
+}
+
+std::optional<glm::vec3> WalkSession::panelColor() const {
+  if (!state_.story || room_->id != RoomId::Dream) return std::nullopt;
+  for (usize index = 0; index < room_->lights.size(); ++index) {
+    if (state_.story->lights[index].target == 1) return room_->lights[index].color;
+  }
+  return std::nullopt;
+}
+
+std::vector<ViewLight> WalkSession::viewLights(glm::vec2 viewSize) const {
+  std::vector<ViewLight> result;
+  if (!state_.story) return result;
+  const auto c = gm::cosine(camera_.angle);
+  const auto s = gm::sine(camera_.angle);
+  const auto add = [&](glm::vec2 position, f32 radius, glm::vec3 color, bool person) {
+    const auto offset = position - camera_.center;
+    result.push_back({glm::vec2(offset.x * c - offset.y * s, offset.x * s + offset.y * c) + viewSize * 0.5F, radius, color, person});
+  };
+  for (usize index = 0; index < room_->lights.size(); ++index) {
+    const auto& light = room_->lights[index];
+    if (const auto strength = state_.story->lights[index].strength; strength > 0) add(light.position, light.radius, light.color * strength, false);
+  }
+  constexpr f32 personRadius = 32;
+  if (!dead()) add(position_, personRadius, gm::gray, true);
+  if (room_->speaker) add(room_->speaker->position, personRadius, gm::gray, true);
+  for (const auto& enemy : state_.enemies) {
+    if (enemy.active && !enemy.corpse && !enemy.knockedOut) add(enemy.position, personRadius, gm::gray, true);
+  }
+  return result;
+}
+
+void WalkSession::appendStoryDraws(std::vector<SpriteDraw>& draws) const {
+  if (!state_.story || !room_->speaker) return;
+  const auto& speaker = *room_->speaker;
+  const auto ticks = static_cast<f32>(state_.effects.ticks);
+  auto pose = speaker.frames[talking() ? static_cast<usize>(ticks * 0.1F) % speaker.frames.size() : 0];
+  pose.position = speaker.position;
+  pose.rotation = state_.story->speakerAngle;
+  draws.push_back(std::move(pose));
+
+  const auto bob = 3 * gm::cosine(ticks * 8);
+  const auto arrow = [&](glm::vec2 position) {
+    auto sign = speaker.arrow;
+    sign.position = position + glm::vec2(0, bob);
+    draws.push_back(std::move(sign));
+  };
+  const auto overWeapon = [&](WeaponKind kind) {
+    for (const auto& weapon : state_.weapons) {
+      if (weapon.kind == kind && weapon.speed == 0) arrow(weapon.position - glm::vec2(0, 6));
+    }
+  };
+  const auto stage = state_.story->stage;
+  if (stage == ExplainBat || stage == UseBat) overWeapon(WeaponKind::Bat);
+  if (stage == ExplainGun || stage == UseGun) overWeapon(WeaponKind::Shotgun);
+  if (stage == UseGun) {
+    for (const auto& enemy : state_.enemies) {
+      if (enemy.active && !enemy.corpse && !enemy.knockedOut) arrow({enemy.position.x, 208});
+    }
+  }
+}
+
+}

@@ -35,6 +35,8 @@ public:
   bool locked() const { return chapter_ != 0; }
   // The score and the finds of the chapter are open.
   bool details() const { return details_; }
+  // Start with the story before the mission.
+  bool intro() const { return intro_; }
   void append(std::vector<SpriteDraw>& draws, const ChapterArt& art, glm::vec2 view, f32 amount) const;
 
 private:
@@ -44,6 +46,7 @@ private:
   PalmRoad palms_{5};
   usize chapter_ = 0;
   bool details_ = false;
+  bool intro_ = false;
   // The building moves to the left for the details.
   f32 slide_ = 0;
   // The building grows layer by layer. W and S show more or fewer of them.

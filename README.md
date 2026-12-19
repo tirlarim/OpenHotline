@@ -28,8 +28,8 @@ open cmake-build-release-arm64-apple/OpenHotline.app
 
 The app opens the title screen. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
 
-- **Start game** begins The Metro.
-- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. The other chapters are locked because they are not ported yet.
+- **Start game** begins with the tutorial. The title of the first part, the dream and The Metro follow.
+- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with the dream. The other chapters are locked because they are not ported yet.
 - **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
 
 With `--room PATH` the app skips the title and starts in that room.
@@ -51,6 +51,12 @@ Tap **right mouse button** to pick up a settled weapon within 32 world pixels. I
 The downstairs carrier drops a briefcase when defeated. Get close enough to touch it and press **RMB**. Picking up the case drops your weapon and switches to the carrying animation. Walk up the stairs with the case. **LMB** still swings the briefcase while carrying it.
 
 On returning with the briefcase, the left train appears at the platform. The camera pans to the train and pauses player input during the arrival. Two doors open, release one fighter each, then close. Defeat both fighters to unlock the car. Walk toward it at the south end of the station. The door opens as you approach and boarding starts on contact. The car lights turn on, it pulls away, and the scene fades to the alley. The player arrives at the alley entrance with the briefcase.
+
+### Tutorial and dream
+
+In the tutorial a man explains the game. Read his words with **LMB**, **Space** or **Enter**, or hold **RMB** to skip them. Kill one person with your fists, the second with the bat from the red room, and the third with the shotgun from the blue one. A colored light and an arrow show the next goal. The shotgun breaks the window to the yellow room, and the bottom of the view shows its rounds.
+
+In the dream, walk up through the door and listen to the three masks. Hold **RMB** to wake up at once. Both rooms are dark except around people and under the spotlights. **R** starts the room again.
 
 ### Masks
 
@@ -164,7 +170,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTutorial.room.gmx`, `rmDream1.room.gmx`, `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ## Project map
 
@@ -179,6 +185,8 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
 | [`src/scene/Hud.cpp`](src/scene/Hud.cpp) | Crosshair, score, banners, hints, and prompts |
 | [`src/scene/Mask.cpp`](src/scene/Mask.cpp) | Mask positions for each animation |
+| [`src/scene/Story.cpp`](src/scene/Story.cpp) | The tutorial and the dream: their words, lights and doors |
+| [`src/scene/PartTitle.cpp`](src/scene/PartTitle.cpp) | The typed title of a part |
 | [`src/scene/Conversation.cpp`](src/scene/Conversation.cpp) | Talking head, its text, and turning the pages |
 | [`src/scene/LetterPuzzle.cpp`](src/scene/LetterPuzzle.cpp) | The puzzle of the hidden letters in the pause menu |
 | [`src/scene/FrontEnd.cpp`](src/scene/FrontEnd.cpp) | The way through the title, the chapter list and the exit credits |

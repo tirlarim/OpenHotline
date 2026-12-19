@@ -191,8 +191,10 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
   const auto score = scoreText();
   const auto& scoreFont = rising_ ? art.scoreRising : art.score;
   const auto scoreWidth = textWidth(scoreFont, score);
-  appendRectangle(draws, {view.x - 24 - scoreWidth, 8}, {view.x, 32}, blackColor);
-  label(scoreFont, score, {view.x - 18 - scoreWidth * 0.5F, 20}, 1, 0);
+  if (!status_.story || status_.dead) {
+    appendRectangle(draws, {view.x - 24 - scoreWidth, 8}, {view.x, 32}, blackColor);
+    label(scoreFont, score, {view.x - 18 - scoreWidth * 0.5F, 20}, 1, 0);
+  }
 
   if (const auto text = prompt(); !text.empty()) {
     const auto width = textWidth(art.score, text);

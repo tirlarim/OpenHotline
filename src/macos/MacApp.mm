@@ -163,6 +163,7 @@ public:
         @"staticSpriteFragment", BlendMode::PremultipliedAlpha);
     shadowPipeline_ = makePipeline(compiler, library, @"staticSpriteVertex",
         @"staticShadowFragment", BlendMode::Subtract);
+    darknessPipeline_ = makePipeline(compiler, library, @"darknessVertex", @"darknessFragment", BlendMode::Subtract);
 
     if (!layer_) return;
     layer_.device = device_;
@@ -220,7 +221,7 @@ public:
       presentArguments_ = nil;
       scene_ = nil;
     }
-    walker_ = std::make_unique<WalkRenderer>(room, device_, queue_, spritePipeline_, shadowPipeline_);
+    walker_ = std::make_unique<WalkRenderer>(room, device_, queue_, spritePipeline_, shadowPipeline_, darknessPipeline_);
     view_ = room.view;
   }
 
@@ -359,6 +360,7 @@ private:
   id<MTLTexture> scene_;
   id<MTLRenderPipelineState> spritePipeline_;
   id<MTLRenderPipelineState> shadowPipeline_;
+  id<MTLRenderPipelineState> darknessPipeline_;
   id<MTLRenderPipelineState> presentPipeline_;
   id<MTL4ArgumentTable> presentArguments_;
   id<MTLResidencySet> residency_;
@@ -550,7 +552,7 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
         } else if (back && pause) {
           pause->back = true;
         } else if (back) {
-          const bool frozen = inspector.paused() && !run.results();
+          const bool frozen = inspector.paused() && !run.showsScene();
           pause = Pause{.menu = PauseMenu(run.progress().letters), .amount = frozen ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step), .look = look};
           pending = {};
           needsFrame = true;
@@ -559,7 +561,7 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
         const auto request = inspector.takeRequest();
         if (request.restarts() || retry) {
           pause.reset();
-          const bool wasShowingResults = run.results().has_value();
+          const bool wasShowingResults = run.showsScene();
           bool reload = false;
           if (request.runTrial) reload = startTrial(run, *request.runTrial);
           else if (request.combatTrial) run.setTrial(makeCombatTrial(room, request.combatTrial->first, request.combatTrial->second));
@@ -567,8 +569,8 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
           else if (request.doorTrial) run.setTrial(makeDoorTrial(room, request.doorTrial->first, request.doorTrial->second));
           else if (request.reset) run.resetRoom();
           else run.retry();
-          if (run.results() && reload) renderer.showScenes();
-          else if (reload || (wasShowingResults && !run.results())) renderer.showWalkRoom(room);
+          if (run.showsScene() && reload) renderer.showScenes();
+          else if (reload || (wasShowingResults && !run.showsScene())) renderer.showWalkRoom(room);
           pending = {};
           elapsed = 0;
           previous = SDL_GetTicksNS();
@@ -598,7 +600,7 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
           const bool reload = run.step(input);
           sounds.play(run.sounds());
           if (reload) {
-            if (run.results()) renderer.showScenes();
+            if (run.showsScene()) renderer.showScenes();
             else renderer.showWalkRoom(room);
             pending = {};
             elapsed = 0;
@@ -616,7 +618,8 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
             if (!choice) continue;
             if (choice == FrontEndChoice::Quit) return 0;
             front.reset();
-            run.startMission(firstRoom);
+            run.startMission(choice == FrontEndChoice::NewGame ? openhotline::roomPath(rooms, RoomId::Tutorial) :
+                             choice == FrontEndChoice::ChapterWithIntro ? openhotline::roomPath(rooms, RoomId::Dream) : firstRoom);
             renderer.showWalkRoom(room);
             elapsed = 0;
             break;
@@ -646,7 +649,7 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
             }
             break;
           }
-          if (!inspector.paused() || run.results()) stepPlayer();
+          if (!inspector.paused() || run.showsScene()) stepPlayer();
           if (run.finished()) {
             showTitle();
             break;
@@ -678,18 +681,17 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
         // The game draws its own crosshair. The system cursor returns for menus and outside the view.
         // The pause menu needs no pointer either, because a click anywhere confirms the choice.
         look = pause ? pause->look : input.look;
-        const bool crosshair = !front && look && !run.results() && !inspector.paused();
+        const bool crosshair = !front && look && !run.showsScene() && !inspector.paused();
         window.showCursor(!crosshair && !front && (!pause || inspector.captureMouse()));
         if (display.takeRefresh() || needsFrame) {
-          const bool paused = inspector.paused() && !run.results();
+          const bool paused = inspector.paused() && !run.showsScene();
           const auto amount = pause ? pause->amount : paused ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step);
           const auto* menu = pause ? &pause->menu : nullptr;
           if (front) {
             const auto motion = static_cast<f32>(elapsed) / static_cast<f32>(step);
             renderer.draw(pixels, {.scene = [&](f32 width) { return front->scene(motion, width); }, .step = steps});
-          } else if (run.results()) {
-            renderer.draw(pixels, {.room = &room,
-                                   .scene = [&](f32 width) { return run.results()->scene(run.resultsFade(amount), amount, width); },
+          } else if (run.showsScene()) {
+            renderer.draw(pixels, {.room = &room, .scene = [&](f32 width) { return run.scene(amount, width); },
                                    .step = steps, .pause = menu});
           } else {
             const auto view = run.view(amount, paused ? std::nullopt : look);

@@ -77,6 +77,12 @@ void appendInstance(std::vector<SpriteDraw>& draws, RoomInstance& instance, Reso
   draws.push_back(std::move(draw));
 }
 
+// Guests of the dream sit in the chairs and wear the masks of three animals.
+void appendDreamMask(std::vector<SpriteDraw>& draws, const Assignments& values, SpriteDraw pose, Resources& resources) {
+  resources.setSprite(pose, "sprMasks", literal(assigned(values, "maskindex"), 0));
+  draws.push_back(std::move(pose));
+}
+
 void appendInstances(std::vector<SpriteDraw>& draws, NSXMLElement* room, Resources& resources,
                      const InstancePlacer& place) {
   auto* list = [[room elementsForName:@"instances"] firstObject];
@@ -109,7 +115,9 @@ void appendInstances(std::vector<SpriteDraw>& draws, NSXMLElement* room, Resourc
     RoomInstance instance{name, object, code, values, std::move(draw), sprite, mask, visible,
                           frame, look.frameSpeed, shadowOffset(name)};
     if (place && place(instance)) continue;
+    const auto seat = instance.draw;
     appendInstance(draws, instance, resources);
+    if (name == "objDreamPeople") appendDreamMask(draws, values, seat, resources);
   }
 }
 

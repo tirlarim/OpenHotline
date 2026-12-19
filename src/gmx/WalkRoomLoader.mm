@@ -1,6 +1,7 @@
 #include "Fonts.hpp"
 #include "SceneLoader.hpp"
 
+#include "scene/Palette.hpp"
 #include "scene/WalkRoom.hpp"
 
 #include <glm/trigonometric.hpp>
@@ -131,6 +132,7 @@ private:
   bool placeAlley(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
+  bool placeStory(const RoomInstance& instance);
   bool placeWeapon(const RoomInstance& instance);
   bool placeGlass(const RoomInstance& instance);
   bool placeDecoration(const RoomInstance& instance);
@@ -153,7 +155,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeCar(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -181,7 +183,7 @@ bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
-  if (instance.name != "objPlayerMouse") return false;
+  if (instance.name != "objPlayerMouse" && instance.name != "objPlayerMouseHouse") return false;
   room_.spawn = instance.draw.position;
   room_.spawnInventory.briefcase = instance.sprite == "sprPWalkBag";
   room_.body = resources_.animation(room_.spawnInventory.briefcase ? std::string_view(instance.object.sprite) : instance.sprite,
@@ -242,8 +244,7 @@ bool WalkRoomBuilder::placeAlley(const RoomInstance& instance) {
   auto deposit = resources_.animation("sprPLeaveBag", resources_.object("objPlayerMouse").depth);
   if (frames.size() != 4 || deposit.size() != 6) throw RuntimeError("Missing GMX dumpster or deposit frames");
   room_.dumpster = Dumpster{std::move(frames), bounds, std::move(arrow), std::move(deposit),
-                            resources_.animation("sprPVomit", resources_.object("objPVomit").depth),
-                            resources_.animation("sprHoboFace", 0)};
+                            resources_.animation("sprPVomit", resources_.object("objPVomit").depth)};
   room_.obstacles.push_back(bounds);
   return true;
 }
@@ -286,6 +287,20 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   if ((!horizontal && instance.name != "objDoorV") || !defined(instance.sprite)) return false;
   resources_.setSprite(instance.draw, instance.sprite, literal(assigned(instance.values, "image_index"), 0));
   room_.doors.push_back({instance.draw, bounds, resources_.sprite(instance.mask).mask, horizontal, solid, instance.visible});
+  return true;
+}
+
+bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
+  if (instance.name == "objLight") {
+    const auto name = assigned(instance.values, "color");
+    const auto color = name == "c_yellow" ? gm::yellow : name == "c_aqua" ? gm::aqua : gm::red;
+    room_.lights.push_back({instance.draw.position, color, scalar(instance.values, "radius", 96)});
+    return true;
+  }
+  if (instance.name != "objTutorialHobo") return false;
+  const auto depth = instance.draw.depth;
+  room_.speaker = Speaker{instance.draw.position, resources_.animation(instance.sprite, depth), resources_.animation("sprArrow", depth).front()};
+  room_.obstacles.push_back(maskBounds(instance));
   return true;
 }
 
@@ -410,7 +425,8 @@ void WalkRoomBuilder::loadHudArt() {
                   .description = loadFont(root, "fntDescription"), .cursor = resources_.animation("sprCursor", 0),
                   .actions = resources_.animation("sprCursorAction", 0),
                   .masks = resources_.animation("sprMasksBig", 0),
-                  .phoneLine = resources_.animation("sprPhoneLine", 0).front()};
+                  .phoneLine = resources_.animation("sprPhoneLine", 0).front(),
+                  .faces = {resources_.animation("sprHoboFace", 0), resources_.animation("sprDreamPeople", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }

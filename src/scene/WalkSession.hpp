@@ -76,12 +76,17 @@ public:
   void removeLetter() { state_.letterTaken = true; }
 
   void wearMask(i32 mask);
+  void removeMask() { masked_ = false; }
   // Takes the mask off and opens the menu. The player can move again when it has closed.
   void chooseMask(UnlockedMasks unlocked, i32 selected);
   bool choosingMask() const { return menu_.has_value(); }
   const std::optional<MaskMenu>& maskMenu() const { return menu_; }
   i32 mask() const { return mask_; }
   bool masked() const { return masked_; }
+  // The story of this room has ended, and the next one begins.
+  bool storyOver() const { return state_.story && state_.story->over; }
+  // The lights of a dark room, from the top-left corner of the view. A bright room has none.
+  std::vector<ViewLight> viewLights(glm::vec2 viewSize) const;
   // Somebody speaks to the player, who can only look around.
   bool talking() const { return conversation_ && conversation_->talking(); }
   const std::optional<Conversation>& conversation() const { return conversation_; }
@@ -96,6 +101,17 @@ private:
   void stepHud();
   void stepMask(const WalkInput& input);
   void stepConversation(const WalkInput& input);
+  void say(const Speech& speech);
+  void stepStory(const WalkInput& input);
+  void stepTutorial();
+  void stepDream(const WalkInput& input);
+  // Sets the brightness that the lights of this color change to.
+  void aimLight(glm::vec3 color, f32 target);
+  // The player can look around but not act.
+  bool storyLocked() const;
+  std::optional<glm::vec2> speakerPosition() const;
+  std::optional<glm::vec3> panelColor() const;
+  void appendStoryDraws(std::vector<SpriteDraw>& draws) const;
   void stepSickness();
   // All enemies of this stage are defeated.
   bool stageClear() const;

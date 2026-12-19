@@ -69,6 +69,20 @@ TEST_F(FrontEndTest, ContinueOffersOnlyTheUnlockedChapter) {
   EXPECT_EQ(settle(front), FrontEndChoice::Chapter);
 }
 
+TEST_F(FrontEndTest, ChapterCanStartWithItsStory) {
+  FrontEnd front(art, {});
+  settle(front);
+  front.step(down);
+  front.step(confirm);
+  settle(front);
+  front.step(confirm);
+  front.step(right);
+  ASSERT_TRUE(front.chapters()->intro());
+  EXPECT_EQ(front.chapters()->chapter(), 0u) << "The details stay on their chapter";
+  front.step(confirm);
+  EXPECT_EQ(settle(front), FrontEndChoice::ChapterWithIntro);
+}
+
 TEST_F(FrontEndTest, EscapeReturnsToTheTitleAndThenToTheCredits) {
   FrontEnd front(art, {});
   settle(front);
