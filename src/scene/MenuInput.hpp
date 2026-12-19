@@ -1,8 +1,12 @@
 #pragma once
 
+#include "Settings.hpp"
+
 #include <types/types.h>
 
 #include <glm/vec2.hpp>
+
+#include <optional>
 
 namespace openhotline {
 
@@ -11,6 +15,8 @@ struct MenuInput {
   glm::vec2 direction{0, 0};
   bool confirm = false;
   bool back = false;
+  // The key that was pressed in this step, for the page that changes the keys.
+  std::optional<Key> key;
 };
 
 // Turns a held direction into single presses. A key that is down at the start does not count.

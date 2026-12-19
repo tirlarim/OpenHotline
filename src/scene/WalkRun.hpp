@@ -51,6 +51,8 @@ public:
   f32 roomFade(f32 amount = 1) const;
   f32 resultsFade(f32 amount = 1) const;
 
+  // The names of the keys in the hints follow the settings.
+  void setSettings(const Settings& settings) { settings_ = settings; }
   void setInvulnerable(bool value) { player_.setInvulnerable(value); }
   void setTrial(WalkSession session);
   // Lets the player choose a mask now and on every new start of the mission from the station.
@@ -97,6 +99,7 @@ private:
   std::optional<ChapterTitle> chapterTitle_;
   std::optional<CityDrive> drive_;
   MetroProgress progress_;
+  Settings settings_;
   i32 elapsedSteps_ = 0;
   i32 retrySteps_ = 0;
   std::optional<WalkSession> previous_;

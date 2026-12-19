@@ -97,7 +97,7 @@ void text(GmxScene& scene, const Font& font, std::string_view label, glm::vec2 a
 
 }
 
-GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
+GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Settings& settings) const {
   GmxScene scene{art_.view, 0xff2b55ed};
   scene.camera.width = std::max(scene.camera.width, static_cast<i32>(std::ceil(visibleWidth - 0.01F)));
   const auto width = static_cast<f32>(scene.camera.width);
@@ -130,7 +130,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
   const auto ground = [&] {
     shade(220, 231, 0xffc4c4c4, 0xff000000);
   };
-  std::string_view prompt;
+  std::string prompt;
   if (page_ == ResultsPage::Score) {
     scene.clearColor = 0xff000000;
     band(scene, 40, 231, skyTop, sky);
@@ -236,7 +236,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
     label("fntChapter", "CHAPTER COMPLETE", {center, 85}, 0.67F, 0.5F, yellow);
     points("HIGH SCORE " + std::to_string(progress_.highScore), {center, 148}, 0.85F, 0.5F, mint);
     points("CAREER SCORE " + std::to_string(progress_.totalScore), {center, 176}, 0.8F, 0.5F, white);
-    prompt = "LMB CONTINUE     R REPLAY";
+    prompt = withKeys("LMB CONTINUE     {restart} REPLAY", settings);
   } else if (page_ == ResultsPage::Details) {
     scene.clearColor = 0xff000000;
     constexpr i32 horizon = 162;

@@ -30,6 +30,7 @@ The app opens the title screen. Choose with **W** and **S** or the arrow keys an
 
 - **Start game** begins with the tutorial. The title of the first part, the dream, the apartment and The Metro follow.
 - **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with the dream. The other chapters are locked because they are not ported yet.
+- **Options** has the volume and the controls. Hold **A** or **D** to change the volume of the music or the sounds. The controls have a page for each action. Press **Enter** on the pages for walking, finishing, looking, locking and restarting, then press the new keys. A key that is already in use changes places with the old one, and **Esc** cancels. The arrow keys, **Esc**, **Enter** and the mouse buttons stay as they are. Hints in the game name the new keys, and the app remembers everything.
 - **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
 
 With `--room PATH` the app skips the title and starts in that room.
@@ -203,6 +204,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/LetterPuzzle.cpp`](src/scene/LetterPuzzle.cpp) | The puzzle of the hidden letters in the pause menu |
 | [`src/scene/FrontEnd.cpp`](src/scene/FrontEnd.cpp) | The way through the title, the chapter list and the exit credits |
 | [`src/scene/TitleScreen.cpp`](src/scene/TitleScreen.cpp), [`ChapterScreen.cpp`](src/scene/ChapterScreen.cpp), [`CreditsScreen.cpp`](src/scene/CreditsScreen.cpp) | The three pages of the front end |
+| [`src/scene/Settings.cpp`](src/scene/Settings.cpp), [`ControlsScreen.cpp`](src/scene/ControlsScreen.cpp) | Volume and keys, and the page that changes the keys |
 | [`src/scene/PauseMenu.cpp`](src/scene/PauseMenu.cpp) | Pause menu over the frozen game |
 | [`src/scene/MaskMenu.cpp`](src/scene/MaskMenu.cpp) | Mask selection at the start of the mission |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |

@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 
 namespace openhotline {
@@ -123,7 +124,7 @@ std::string Hud::scoreText() const {
 }
 
 std::string_view Hud::prompt() const {
-  if (status_.dead) return "R TO RESTART!";
+  if (status_.dead) return "{restart} TO RESTART!";
   return status_.done ? "GO TO CAR!" : "";
 }
 
@@ -176,7 +177,7 @@ void Hud::appendBanner(std::vector<SpriteDraw>& draws, const HudArt& art, glm::v
   }
 }
 
-void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const {
+void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings) const {
   const auto outer = outerColor(phase_, -1);
   const auto inner = innerColor(phase_);
   const auto label = [&](const Font& font, std::string_view text, glm::vec2 center, f32 scale, f32 sway) {
@@ -196,7 +197,13 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
     label(scoreFont, score, {view.x - 18 - scoreWidth * 0.5F, 20}, 1, 0);
   }
 
-  if (const auto text = prompt(); !text.empty()) {
+  // The font of the hints has no small letters that match the original.
+  const auto named = [&](std::string_view value) {
+    auto text = withKeys(value, settings);
+    std::ranges::transform(text, text.begin(), [](u8 letter) { return static_cast<char>(std::toupper(letter)); });
+    return text;
+  };
+  if (const auto text = named(prompt()); !text.empty()) {
     const auto width = textWidth(art.score, text);
     const auto y = view.y - promptHeight_;
     appendRectangle(draws, {0, y - 11}, {24 + width, y + 11}, blackColor);
@@ -212,9 +219,10 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
   }
   if (!status_.hint.empty()) {
     constexpr f32 scale = 0.75F;
-    const auto half = textWidth(art.score, status_.hint) * scale * 0.5F + 3;
+    const auto hint = named(status_.hint);
+    const auto half = textWidth(art.score, hint) * scale * 0.5F + 3;
     appendRectangle(draws, {view.x * 0.5F - half, view.y - 22}, {view.x * 0.5F + half, view.y}, blackColor);
-    label(art.score, status_.hint, {view.x * 0.5F, view.y - 11}, scale, 90);
+    label(art.score, hint, {view.x * 0.5F, view.y - 11}, scale, 90);
   }
   if (titleSteps_ > 0) {
     const auto steps = static_cast<f32>(titleSteps_);

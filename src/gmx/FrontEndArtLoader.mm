@@ -21,7 +21,13 @@ FrontEndArt loadFrontEndArt(const std::filesystem::path& directory) {
                      .maps = {}, .masks = resources.animation("sprMaskDropFront", 0),
                      .letter = resources.animation("sprToken", 0).front()},
         .credits = {.heading = gmx::loadFont(root, "fntCredits"), .names = gmx::loadFont(root, "fntBands"),
-                    .wave = resources.animation("sprWave", 0)}};
+                    .wave = resources.animation("sprWave", 0)},
+        .controls = {.menu = menu, .palms = palms, .poses = {}, .items = {}}};
+    constexpr std::array<std::string_view, ControlsArt::PoseCount> poses{
+        "sprPWalkUnarmed", "sprPAttackPunch", "sprPWalkBat", "sprPAttackBat", "sprPAttackShotgun", "sprPWalkKnife", "sprPAttackBash", "sprPTakePhone"};
+    for (usize pose = 0; pose < poses.size(); ++pose) art.controls.poses[pose] = resources.animation(poses[pose], 0);
+    const auto weapons = resources.animation("sprWeapons", 0);
+    art.controls.items = {weapons.at(4), weapons.at(5), resources.animation("sprEGetUp", 0).front(), resources.animation("sprDrawersH24Phone", 0).front()};
     for (usize chapter = 0; chapter < maps.size(); ++chapter) art.chapters.maps[chapter] = resources.animation(maps[chapter], 0);
     return art;
   }

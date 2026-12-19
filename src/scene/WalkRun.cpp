@@ -56,6 +56,7 @@ bool WalkRun::step(const WalkInput& input) {
 WalkSession WalkRun::view(f32 amount, std::optional<glm::vec2> look) const {
   auto session = player_.between(previous_ ? *previous_ : player_, amount);
   if (look && !leaving_) session.aimAt(*look);
+  session.showKeys(settings_);
   return session;
 }
 
@@ -77,7 +78,7 @@ GmxScene WalkRun::scene(f32 amount, f32 visibleWidth) const {
   if (partTitle_) return partTitle_->scene(amount, visibleWidth);
   if (chapterTitle_) return chapterTitle_->scene(amount, visibleWidth);
   if (drive_) return drive_->scene(amount, visibleWidth);
-  return results_->scene(resultsFade(amount), amount, visibleWidth);
+  return results_->scene(resultsFade(amount), amount, visibleWidth, settings_);
 }
 
 std::span<const Sound> WalkRun::sounds() const {

@@ -59,6 +59,11 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
   wasClear_ = stageClear();
 }
 
+const Settings& WalkSession::defaultSettings() {
+  static const Settings settings;
+  return settings;
+}
+
 f32 WalkSession::sweep(f32 distance, bool horizontal) const {
   if (distance == 0) return 0;
   const auto& mask = room_->playerMask;

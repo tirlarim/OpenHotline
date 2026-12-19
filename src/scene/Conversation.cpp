@@ -54,7 +54,7 @@ void Conversation::step(bool advance, bool skip) {
   reload_ = pageDelay;
 }
 
-void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view,
+void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings,
                           std::optional<glm::vec3> light) const {
   const auto phase = static_cast<f32>(steps_);
   const auto rectangle = [&](glm::vec2 first, glm::vec2 last, u32 color) -> SpriteDraw& {
@@ -103,7 +103,7 @@ void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm
   const auto sway = 0.5F * cosine(phase * 4);
   const auto layer = [&](glm::vec2 position, u32 color) {
     for (const auto line : speech_.pages[page_]) {
-      std::string text(line);
+      auto text = withKeys(line, settings);
       std::ranges::transform(text, text.begin(), [](u8 letter) { return static_cast<char>(std::toupper(letter)); });
       appendText(draws, art.score, text, {.anchor = position}, color);
       position.y += 18;

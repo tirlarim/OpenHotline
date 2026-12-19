@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Settings.hpp"
 #include "Text.hpp"
 
 #include <types/types.h>
@@ -74,12 +75,13 @@ public:
   // The points in the room. An amount below 1 draws them between the previous step and this one.
   void appendPopups(std::vector<SpriteDraw>& draws, const HudArt& art, f32 amount) const;
   // Everything fixed to the view, with the origin in its top-left corner.
-  void appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const;
+  void appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings) const;
   void appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 position, CursorAction action, bool locked) const;
 
   const std::vector<ScorePopup>& popups() const { return popups_; }
   i32 shownScore() const { return shownScore_; }
   std::string scoreText() const;
+  // These name the keys as placeholders for withKeys.
   std::string_view prompt() const;
   std::string_view bannerText() const { return banner_ ? banner_->text : std::string_view{}; }
   std::string_view title() const { return titleSteps_ > 0 ? title_ : std::string_view{}; }

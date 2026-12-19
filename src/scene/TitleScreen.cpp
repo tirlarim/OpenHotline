@@ -5,38 +5,82 @@
 
 #include <glm/common.hpp>
 
-#include <array>
-#include <string_view>
+#include <fmt/format.h>
+
+#include <string>
 
 namespace openhotline {
 namespace {
 
 using namespace gm;
 
-// GMX also offers leaderboards and options.
-constexpr std::array<std::string_view, 3> labels{"START GAME", "CONTINUE", "EXIT GAME"};
+// The lines of the menus, in their order.
+enum MainLine : usize { NewGame, Continue, Options, Exit };
+enum OptionsLine : usize { Controls, Volume, OptionsBack };
+enum VolumeLine : usize { Music, Sounds, VolumeBack };
 
 }
 
-TitleScreen::TitleScreen(TitleChoice selected) : selected_(selected) {
+TitleScreen::TitleScreen(TitleChoice selected) {
+  if (selected == TitleChoice::Controls) open(Menu::Options, Controls);
+  else open(Menu::Main, static_cast<usize>(selected));
   std::mt19937 random{std::random_device{}()};
   phase_ = std::uniform_real_distribution<f32>(0, 10'000)(random);
 }
 
-std::optional<TitleChoice> TitleScreen::step(const MenuInput& input) {
-  ++steps_;
-  palms_.step();
-  if (reveal_ < 180) reveal_ += reveal_ < 90 ? 5 : 2;
-  constexpr auto count = static_cast<i32>(labels.size());
-  selected_ = static_cast<TitleChoice>((static_cast<i32>(selected_) + press_.step(input.direction.y) + count) % count);
-  if (input.back) {
-    selected_ = TitleChoice::Exit;
-    return selected_;
-  }
-  return input.confirm ? std::optional(selected_) : std::nullopt;
+void TitleScreen::open(Menu menu, usize line) {
+  menu_ = menu;
+  line_ = line;
 }
 
-void TitleScreen::append(std::vector<SpriteDraw>& draws, const TitleArt& art, glm::vec2 view, f32 amount) const {
+std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings) {
+  switch (menu) {
+    case Menu::Main: return {"START GAME", "CONTINUE", "OPTIONS", "EXIT GAME"};
+    case Menu::Options: return {"CONTROLS", "VOLUME", "BACK"};
+    case Menu::Volume: return {fmt::format("MUSIC {}%", settings.music), fmt::format("SOUND {}%", settings.sound), "BACK"};
+  }
+  return {};
+}
+
+std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& settings) {
+  ++steps_;
+  testsSound_ = false;
+  palms_.step();
+  if (reveal_ < 180) reveal_ += reveal_ < 90 ? 5 : 2;
+  const auto count = labels(menu_, settings).size();
+  line_ = (line_ + count + static_cast<usize>(press_.step(input.direction.y))) % count;
+
+  if (menu_ == Menu::Volume) {
+    if (input.back || (input.confirm && line_ == VolumeBack)) {
+      open(Menu::Options, Volume);
+    } else if (line_ != VolumeBack && input.direction.x != 0 && steps_ % 2 == 0) {
+      // objTitleUpdated changes one percent every second step while the key is down.
+      auto& value = line_ == Music ? settings.music : settings.sound;
+      const auto changed = std::clamp(value + (input.direction.x > 0 ? 1 : -1), 0, 100);
+      testsSound_ = line_ == Sounds && changed != value && changed % 10 == 0;
+      value = changed;
+    }
+    return std::nullopt;
+  }
+  if (menu_ == Menu::Options) {
+    if (input.back || (input.confirm && line_ == OptionsBack)) open(Menu::Main, Options);
+    else if (input.confirm && line_ == Volume) open(Menu::Volume, Music);
+    else if (input.confirm) return TitleChoice::Controls;
+    return std::nullopt;
+  }
+  if (input.back) {
+    line_ = Exit;
+    return TitleChoice::Exit;
+  }
+  if (!input.confirm) return std::nullopt;
+  if (line_ == Options) {
+    open(Menu::Options, Controls);
+    return std::nullopt;
+  }
+  return static_cast<TitleChoice>(line_);
+}
+
+void TitleScreen::append(std::vector<SpriteDraw>& draws, const TitleArt& art, const Settings& settings, glm::vec2 view, f32 amount) const {
   const auto dir = phase_ + (static_cast<f32>(steps_) + amount - 1) * 0.25F;
   const auto middle = view * 0.5F;
   const auto first = draws.size();
@@ -50,12 +94,13 @@ void TitleScreen::append(std::vector<SpriteDraw>& draws, const TitleArt& art, gl
 
   std::vector<SpriteDraw> sprites;
   const glm::vec2 center{middle.x, view.y / 3 - 12};
-  for (usize index = 0; index < labels.size(); ++index) {
+  const auto lines = labels(menu_, settings);
+  for (usize index = 0; index < lines.size(); ++index) {
     const glm::vec2 anchor{center.x, center.y + 66 + static_cast<f32>(index) * 20};
     const auto label = [&](glm::vec2 shift, glm::vec3 color) {
-      appendText(sprites, art.menu, labels[index], {.anchor = anchor + shift, .alignment = {0.5F, 0.5F}}, pack(color));
+      appendText(sprites, art.menu, lines[index], {.anchor = anchor + shift, .alignment = {0.5F, 0.5F}}, pack(color));
     };
-    if (index == static_cast<usize>(selected_)) {
+    if (index == line_) {
       const auto length = std::lround(6 + 5 * cosine(dir * 10));
       for (i32 layer = 0; layer < length; ++layer) {
         const auto level = static_cast<f32>(layer);

@@ -3,6 +3,7 @@
 #include "Conversation.hpp"
 #include "WalkRoom.hpp"
 #include "Results.hpp"
+#include "Settings.hpp"
 
 #include <types/types.h>
 
@@ -79,6 +80,8 @@ public:
   void showDate() { dateSteps_ = 0; }
   // The fade that belongs to the date, from 0 to 1.
   std::optional<f32> dateFade() const;
+  // The hints and the tutorial name the keys of these settings, which must outlive the session.
+  void showKeys(const Settings& settings) { settings_ = &settings; }
   // Text over everything, even over the fade.
   void appendDateDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 
@@ -206,6 +209,8 @@ private:
   f32 arrowPhase_ = 0;
   std::optional<i32> dateSteps_;
   std::optional<usize> lock_;
+  static const Settings& defaultSettings();
+  const Settings* settings_ = &defaultSettings();
   std::optional<Death> death_;
   // Brightens the light around the player after a shot.
   f32 muzzleLight_ = 0;

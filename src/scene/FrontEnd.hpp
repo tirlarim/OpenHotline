@@ -1,8 +1,10 @@
 #pragma once
 
 #include "ChapterScreen.hpp"
+#include "ControlsScreen.hpp"
 #include "CreditsScreen.hpp"
 #include "Results.hpp"
+#include "Sound.hpp"
 #include "TitleScreen.hpp"
 
 #include <types/types.h>
@@ -16,6 +18,7 @@ struct FrontEndArt {
   TitleArt title;
   ChapterArt chapters;
   CreditsArt credits;
+  ControlsArt controls;
 };
 
 FrontEndArt loadFrontEndArt(const std::filesystem::path& directory);
@@ -26,7 +29,7 @@ enum class FrontEndChoice { NewGame, Chapter, ChapterWithIntro, Quit };
 class FrontEnd {
 public:
   // The art must outlive the front end.
-  FrontEnd(const FrontEndArt& art, const MetroProgress& progress);
+  FrontEnd(const FrontEndArt& art, const MetroProgress& progress, Settings settings = {});
 
   // Returns the choice in the step in which the picture has faded out.
   std::optional<FrontEndChoice> step(const MenuInput& input);
@@ -35,13 +38,18 @@ public:
   GmxScene scene(f32 amount, f32 visibleWidth) const;
   // The music fades out with the picture, except between two pages.
   f32 volume() const;
+  // The options change them at once.
+  const Settings& settings() const { return settings_; }
+  // The player hears the new volume.
+  std::span<const Sound> sounds() const;
 
   const TitleScreen* title() const { return std::get_if<TitleScreen>(&screen_); }
   const ChapterScreen* chapters() const { return std::get_if<ChapterScreen>(&screen_); }
   const CreditsScreen* credits() const { return std::get_if<CreditsScreen>(&screen_); }
+  const ControlsScreen* controls() const { return std::get_if<ControlsScreen>(&screen_); }
 
 private:
-  enum class Target { None, Title, Chapters, Credits, NewGame, Chapter, ChapterWithIntro, Quit };
+  enum class Target { None, Title, Options, Chapters, Credits, Controls, NewGame, Chapter, ChapterWithIntro, Quit };
 
   void leaveFor(Target target);
   // Opens the next page or returns the choice that ends the front end.
@@ -50,7 +58,8 @@ private:
 
   const FrontEndArt* art_;
   MetroProgress progress_;
-  std::variant<TitleScreen, ChapterScreen, CreditsScreen> screen_;
+  Settings settings_;
+  std::variant<TitleScreen, ChapterScreen, CreditsScreen, ControlsScreen> screen_;
   Target target_ = Target::None;
   // From 1 for black to 0 for a clear picture.
   f32 fade_ = 1;

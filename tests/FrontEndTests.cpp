@@ -31,7 +31,7 @@ TEST_F(FrontEndTest, StartGameFadesOutWithTheMusic) {
   FrontEnd front(art, {});
   EXPECT_FALSE(settle(front));
   ASSERT_TRUE(front.title());
-  EXPECT_EQ(front.title()->selected(), TitleChoice::NewGame);
+  EXPECT_EQ(front.title()->line(), 0u);
   EXPECT_EQ(front.volume(), 1);
   front.step(confirm);
   i32 steps = 1;
@@ -93,7 +93,7 @@ TEST_F(FrontEndTest, EscapeReturnsToTheTitleAndThenToTheCredits) {
   front.step(back);
   EXPECT_FALSE(settle(front));
   ASSERT_TRUE(front.title());
-  EXPECT_EQ(front.title()->selected(), TitleChoice::Continue);
+  EXPECT_EQ(front.title()->line(), 1u);
   front.step(back);
   EXPECT_FALSE(settle(front));
   ASSERT_TRUE(front.credits());
@@ -121,6 +121,117 @@ TEST_F(FrontEndTest, ScenesFillWideWindows) {
     EXPECT_EQ(scene.camera.height, 270);
     EXPECT_TRUE(std::ranges::any_of(scene.draws, [](const SpriteDraw& draw) { return draw.additive; })) << "The palms glow";
   }
+}
+
+TEST(SettingsTest, KeysChangePlacesAndReservedKeysStayFree) {
+  Settings settings;
+  settings.bind(Control::Execute, {9, "F"});
+  EXPECT_EQ(settings.key(Control::Execute).name, "F");
+  settings.bind(Control::Up, {7, "D"});
+  EXPECT_EQ(settings.key(Control::Up).name, "D");
+  EXPECT_EQ(settings.key(Control::Right).name, "W") << "The right key must not be lost";
+  EXPECT_FALSE(Settings::bindable({41, "Escape"}));
+  EXPECT_FALSE(Settings::bindable({40, "Return"}));
+  EXPECT_FALSE(Settings::bindable({100, "\xC2\xA7"})) << "The fonts have no such letter";
+  EXPECT_TRUE(Settings::bindable({82, "Up"}));
+  EXPECT_EQ(withKeys("your {move}-keys, {execute}, {look}, {lock}, {restart}", {}), "your WASD-keys, Space, Shift, E, R");
+  Settings arrows;
+  arrows.keys[0] = {82, "Up"};
+  arrows.keys[1] = {80, "Left"};
+  EXPECT_EQ(withKeys("{move}", arrows), "Up/Left/S/D");
+}
+
+TEST_F(FrontEndTest, VolumeChangesWhileTheKeyIsDown) {
+  FrontEnd front(art, {});
+  settle(front);
+  const auto choose = [&](i32 line) {
+    for (i32 press = 0; press < line; ++press) {
+      front.step(down);
+      front.step({});
+    }
+    front.step(confirm);
+    front.step({});
+  };
+  choose(2);
+  ASSERT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
+  choose(1);
+  ASSERT_EQ(front.title()->menu(), TitleScreen::Menu::Volume);
+  for (i32 tick = 0; tick < 60; ++tick) front.step({.direction = {-1, 0}});
+  EXPECT_EQ(front.settings().music, 70);
+  EXPECT_EQ(front.settings().sound, 100);
+  front.step(down);
+  usize heard = 0;
+  for (i32 tick = 0; tick < 400; ++tick) {
+    front.step({.direction = {-1, 0}});
+    heard += front.sounds().size();
+  }
+  EXPECT_EQ(front.settings().sound, 0);
+  EXPECT_EQ(heard, 10u) << "The player hears every tenth percent";
+  front.step(back);
+  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
+  front.step({});
+  front.step(back);
+  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Main);
+  EXPECT_EQ(front.title()->line(), 2u);
+}
+
+TEST_F(FrontEndTest, ControlsGetNewKeysOneAfterTheOther) {
+  FrontEnd front(art, {});
+  settle(front);
+  for (i32 press = 0; press < 2; ++press) {
+    front.step(down);
+    front.step({});
+  }
+  front.step(confirm);
+  front.step({});
+  front.step(confirm);
+  EXPECT_FALSE(settle(front));
+  ASSERT_TRUE(front.controls());
+
+  front.step({.confirm = true, .key = Key{40, "Return"}});
+  ASSERT_EQ(front.controls()->editing(), Control::Up);
+  front.step({.key = Key{43, "Tab"}});
+  EXPECT_EQ(front.controls()->editing(), Control::Up) << "Tab opens the inspector";
+  for (const auto& key : {Key{12, "I"}, Key{13, "J"}, Key{14, "K"}}) front.step({.key = key});
+  EXPECT_EQ(front.controls()->editing(), Control::Right);
+  front.step({.direction = {1, 0}, .key = Key{15, "L"}});
+  EXPECT_FALSE(front.controls()->editing());
+  for (i32 tick = 0; tick < 30; ++tick) front.step({.direction = {1, 0}});
+  EXPECT_EQ(front.controls()->page(), 0u) << "The new key does not turn the page while it is still down";
+  EXPECT_EQ(front.settings().key(Control::Down).name, "K");
+
+  // Escape brings the old keys back.
+  front.step({});
+  front.step(confirm);
+  front.step({.key = Key{20, "Q"}});
+  EXPECT_EQ(front.settings().key(Control::Up).name, "Q");
+  front.step(back);
+  EXPECT_EQ(front.settings().key(Control::Up).name, "I");
+  for (i32 tick = 0; tick < 12; ++tick) front.step({});
+
+  front.step(right);
+  front.step(confirm);
+  EXPECT_FALSE(front.controls()->editing()) << "The mouse buttons stay";
+  front.step({});
+  front.step(back);
+  EXPECT_FALSE(settle(front));
+  ASSERT_TRUE(front.title());
+  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
+}
+
+TEST_F(MetroTest, HintsNameTheBoundKeys) {
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  run.step({});
+  const auto letters = [&] {
+    std::vector<SpriteDraw> draws;
+    run.view(1).appendHudDraws(draws, {480, 270}, std::nullopt);
+    return draws.size();
+  };
+  const auto before = letters();
+  Settings settings;
+  settings.bind(Control::Look, {10, "G"});
+  run.setSettings(settings);
+  EXPECT_EQ(before - letters(), 2u * 4) << "[SHIFT] became [G] in both layers";
 }
 
 TEST_F(MetroTest, AnotherMissionStartsFromItsFirstRoom) {

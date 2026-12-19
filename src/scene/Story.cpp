@@ -17,11 +17,11 @@ enum TutorialStage { Arrive, Welcome, PunchSomebody, ExplainBat, UseBat, Explain
 // scrGetMessage in rmTutorial.
 constexpr SpeechPage welcome[]{
     {"I'm here to tell you how", "to kill people."},
-    {"This game is controlled with", "your WASD-keys and MOUSE."},
+    {"This game is controlled with", "your {move}-keys and MOUSE."},
     {"Press the left mouse button", "to punch. Aim for the face!"},
     {"Once you've knocked someone", "out you have to finish him!"},
-    {"To do this you press space.", "You got it? Are you sure?"},
-    {"Left mouse button to punch!", "Space to finish!"},
+    {"To do this you press {execute}.", "You got it? Are you sure?"},
+    {"Left mouse button to punch!", "{execute} to finish!"},
     {"Do you understand me?", "Don't mess this up!"}};
 constexpr SpeechPage explainBat[]{
     {"Alright, now you should try", "killing the next guy."},
@@ -36,11 +36,11 @@ constexpr SpeechPage explainGun[]{
     {"You go and get the shotgun", "in the blue room."},
     {"You do it the same way you", "picked up the bat..."},
     {"Just press the right mouse", "button, can you handle that?"},
-    {"Use the shift button to look ", "for enemies out of view!"},
+    {"Use the {look} button to look ", "for enemies out of view!"},
     {"It is very useful for not", "getting yourself killed!"},
     {"You can press the scroll", "wheel to lock on to enemies."},
     {"Just make sure to place your", "crosshair over them first!"},
-    {"Right mouse button to grab!", "Shift to look!"},
+    {"Right mouse button to grab!", "{look} to look!"},
     {"Left mouse button to shoot!", "Scroll wheel to lock on!"},
     {"Now go ahead and kill the", "guy in the yellow room!"}};
 constexpr SpeechPage farewell[]{

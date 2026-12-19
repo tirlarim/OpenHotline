@@ -42,7 +42,8 @@ public:
   usize page() const { return page_; }
 
   // A spotlight can replace the colors of the panel.
-  void append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, std::optional<glm::vec3> light = {}) const;
+  void append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings,
+              std::optional<glm::vec3> light = {}) const;
 
 private:
   Speech speech_;

@@ -41,6 +41,8 @@ glm::dvec2 sizeOf(CGSize size) {
   return {size.width, size.height};
 }
 
+bool isShift(i32 code) { return code == SDL_SCANCODE_LSHIFT || code == SDL_SCANCODE_RSHIFT; }
+
 class Window {
 public:
   Window() {
@@ -83,16 +85,21 @@ public:
     return CGSizeMake(width, height);
   }
 
-  WalkInput walkInput(PixelRect view, CGSize pixels) const {
+  WalkInput walkInput(PixelRect view, CGSize pixels, const Settings& settings) const {
     WalkInput input;
     if (SDL_GetKeyboardFocus() != window_) return input;
     const auto keys = SDL_GetKeyboardState(nullptr);
-    const bool left = keys[SDL_SCANCODE_A] || keys[SDL_SCANCODE_LEFT];
-    const bool right = keys[SDL_SCANCODE_D] || keys[SDL_SCANCODE_RIGHT];
-    const bool up = keys[SDL_SCANCODE_W] || keys[SDL_SCANCODE_UP];
-    const bool down = keys[SDL_SCANCODE_S] || keys[SDL_SCANCODE_DOWN];
+    const auto held = [&](Control control) { return keys[settings.key(control).code]; };
+    // The arrow keys always walk, unless the player gave one of them another task.
+    const auto walks = [&](Control control, i32 arrow) {
+      return held(control) || (keys[arrow] && !std::ranges::contains(settings.keys, arrow, &Key::code));
+    };
+    const bool left = walks(Control::Left, SDL_SCANCODE_LEFT);
+    const bool right = walks(Control::Right, SDL_SCANCODE_RIGHT);
+    const bool up = walks(Control::Up, SDL_SCANCODE_UP);
+    const bool down = walks(Control::Down, SDL_SCANCODE_DOWN);
     input.movement = {static_cast<f32>(right - left), static_cast<f32>(down - up)};
-    input.lookFurther = keys[SDL_SCANCODE_LSHIFT] || keys[SDL_SCANCODE_RSHIFT];
+    input.lookFurther = held(Control::Look) || (isShift(settings.key(Control::Look).code) && (keys[SDL_SCANCODE_LSHIFT] || keys[SDL_SCANCODE_RSHIFT]));
 
     i32 width = 0;
     i32 height = 0;
@@ -394,6 +401,37 @@ bool windowEvent(const SDL_Event& event, bool& needsFrame) {
   return true;
 }
 
+// Scancode names stay the same in every language of the keyboard.
+Key keyFor(SDL_Scancode code) {
+  return {code, isShift(code) ? "Shift" : SDL_GetScancodeName(code)};
+}
+
+NSString* const settingsKey = @"Settings.v1";
+
+Settings loadSettings() {
+  Settings settings;
+  const auto* saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:settingsKey];
+  if (!saved) return settings;
+  settings.music = std::clamp([saved[@"music"] intValue], 0, 100);
+  settings.sound = std::clamp([saved[@"sound"] intValue], 0, 100);
+  const NSArray<NSNumber*>* codes = saved[@"keys"];
+  if (codes.count != controlCount) return settings;
+  Settings changed = settings;
+  for (usize index = 0; index < controlCount; ++index) changed.keys[index] = keyFor(static_cast<SDL_Scancode>(codes[index].intValue));
+  // Ignore damaged keys, which could leave a control without one.
+  for (usize index = 0; index < controlCount; ++index) {
+    if (!Settings::bindable(changed.keys[index]) || std::ranges::count(changed.keys, changed.keys[index].code, &Key::code) != 1) return settings;
+  }
+  return changed;
+}
+
+void saveSettings(const Settings& settings) {
+  auto* codes = [NSMutableArray<NSNumber*> array];
+  for (const auto& key : settings.keys) [codes addObject:@(key.code)];
+  [NSUserDefaults.standardUserDefaults setObject:@{@"music": @(settings.music), @"sound": @(settings.sound), @"keys": codes}
+                                          forKey:settingsKey];
+}
+
 NSString* const metroProgressKey = @"MetroProgress.v1";
 
 MetroProgress loadMetroProgress() {
@@ -475,12 +513,14 @@ i32 runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
 i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
   @autoreleasepool {
     auto storedProgress = loadMetroProgress();
+    auto settings = loadSettings();
     const auto scanlineArt = loadGmxScanlines(roomPath.parent_path());
     const auto rooms = roomPath.parent_path();
     const auto pauseArt = loadPauseArt(rooms);
     const auto frontArt = loadFrontEndArt(rooms);
     WalkRun run(std::move(roomPath), storedProgress);
     run.startWithMaskMenu();
+    run.setSettings(settings);
     const auto& room = run.room();
     const auto& player = run.player();
     Window window;
@@ -490,7 +530,7 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
     std::optional<FrontEnd> front;
     const auto showTitle = [&] {
       inspector.hide();
-      front.emplace(frontArt, run.progress());
+      front.emplace(frontArt, run.progress(), settings);
       renderer.showScenes();
     };
     if (titleScreen) showTitle();
@@ -519,6 +559,7 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
     std::optional<Pause> pause;
     std::optional<glm::vec2> look;
     bool frontBack = false;
+    std::optional<Key> frontKey;
     for (;;) {
       @autoreleasepool {
         bool retry = false;
@@ -528,16 +569,21 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
           inspector.processEvent(event);
           if (!windowEvent(event, needsFrame)) return 0;
           if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
-            if (event.key.scancode == SDL_SCANCODE_ESCAPE) back = true;
+            const auto code = event.key.scancode;
+            const auto is = [&](Control control) { return code == settings.key(control).code; };
+            // Enter and Space confirm in every menu, whatever the player bound.
+            const bool menu = front || pause || run.results() || player.choosingMask() || player.talking();
+            if (front) frontKey = keyFor(code);
+            if (code == SDL_SCANCODE_ESCAPE) back = true;
             if (!front && (event.key.scancode == SDL_SCANCODE_F1 || event.key.scancode == SDL_SCANCODE_TAB)) {
               inspector.toggle();
               needsFrame = true;
             }
-            if (event.key.scancode == SDL_SCANCODE_R && !front && !pause && (run.results() || !inspector.captureKeyboard())) retry = true;
-            if (event.key.scancode == SDL_SCANCODE_SPACE && !inspector.captureKeyboard()) pending.executePressed = true;
+            if (is(Control::Restart) && !front && !pause && (run.results() || !inspector.captureKeyboard())) retry = true;
+            if (is(Control::Execute) && !inspector.captureKeyboard()) pending.executePressed = true;
             // A trackpad has no wheel to press.
-            if (event.key.scancode == SDL_SCANCODE_E && !inspector.captureKeyboard()) pending.lockPressed = true;
-            if ((front || pause || run.results() || player.choosingMask() || player.talking()) && event.key.scancode == SDL_SCANCODE_RETURN) pending.executePressed = true;
+            if (is(Control::Lock) && !inspector.captureKeyboard()) pending.lockPressed = true;
+            if (menu && (code == SDL_SCANCODE_RETURN || code == SDL_SCANCODE_SPACE)) pending.executePressed = true;
           }
           if (!inspector.captureMouse()) {
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) pending.attackPressed = true;
@@ -582,7 +628,7 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
         elapsed += std::min(now - previous, 6 * step);
         previous = now;
         const auto pixels = window.pixelSize();
-        auto input = window.walkInput(room.view, pixels);
+        auto input = window.walkInput(room.view, pixels, settings);
         run.setInvulnerable(inspector.invulnerable());
         if (inspector.captureKeyboard()) {
           input.movement = {0, 0};
@@ -601,7 +647,7 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
           input.executePressed = std::exchange(pending.executePressed, false);
           input.lockPressed = std::exchange(pending.lockPressed, false);
           const bool reload = run.step(input);
-          sounds.play(run.sounds());
+          sounds.play(run.sounds(), static_cast<f32>(settings.sound) / 100);
           if (reload) {
             if (run.showsScene()) renderer.showScenes();
             else renderer.showWalkRoom(room);
@@ -616,8 +662,15 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
           if (front) {
             const auto choice = front->step({.direction = input.movement,
                                              .confirm = pending.attackPressed || pending.executePressed,
-                                             .back = std::exchange(frontBack, false)});
+                                             .back = std::exchange(frontBack, false),
+                                             .key = std::exchange(frontKey, std::nullopt)});
             pending = {};
+            sounds.play(front->sounds(), static_cast<f32>(front->settings().sound) / 100);
+            if (front->settings() != settings) {
+              settings = front->settings();
+              saveSettings(settings);
+              run.setSettings(settings);
+            }
             if (!choice) continue;
             if (choice == FrontEndChoice::Quit) return 0;
             front.reset();
@@ -666,8 +719,9 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
           if (request.step) stepPlayer();
           pending = {};
         }
-        if (front) music.play(Music::HorseSteppin, front->volume());
-        else music.play(run.music(), run.musicVolume() * (pause ? pause->menu.volume() : 1));
+        const auto musicLevel = static_cast<f32>(settings.music) / 100;
+        if (front) music.play(Music::HorseSteppin, front->volume() * musicLevel);
+        else music.play(run.music(), run.musicVolume() * (pause ? pause->menu.volume() : 1) * musicLevel);
         if (run.progress() != storedProgress) {
           storedProgress = run.progress();
           saveMetroProgress(storedProgress);

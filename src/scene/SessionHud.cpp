@@ -23,12 +23,12 @@ bool WalkSession::objectiveDone() const {
 std::string_view WalkSession::hint() const {
   if (room_->id == RoomId::Other || state_.story || dead() || objectiveDone()) return {};
   const auto knockedOut = [](const EnemyState& enemy) { return enemy.active && enemy.knockedOut && !enemy.executing; };
-  if (std::ranges::any_of(state_.enemies, knockedOut)) return "[SPACE] FOR GROUND KILLS";
+  if (std::ranges::any_of(state_.enemies, knockedOut)) return "[{execute}] FOR GROUND KILLS";
   if (!inventory_.unarmed()) {
-    return room_->id == RoomId::StationDownstairs ? "[RIGHT MOUSE] TO THROW WEAPON" : "[SHIFT] TO AIM";
+    return room_->id == RoomId::StationDownstairs ? "[RIGHT MOUSE] TO THROW WEAPON" : "[{look}] TO AIM";
   }
   const bool weapons = std::ranges::any_of(state_.weapons, [](const WeaponDrop& weapon) { return weapon.speed == 0; });
-  return weapons ? "[RIGHT MOUSE] TO TAKE WEAPON" : "[SHIFT] TO AIM";
+  return weapons ? "[RIGHT MOUSE] TO TAKE WEAPON" : "[{look}] TO AIM";
 }
 
 CursorAction WalkSession::cursorAction() const {
@@ -85,9 +85,9 @@ void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
 }
 
 void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const {
-  hud_.appendOverlay(draws, room_->hudArt, viewSize);
+  hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
-  if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, panelColor());
+  if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
   if (!cursor) return;
   const auto position = lock_ ? viewPosition(state_.enemies[*lock_].position, viewSize) : viewSize * 0.5F + *cursor;
   hud_.appendCursor(draws, room_->hudArt, position, cursorAction(), lock_.has_value());
