@@ -6,6 +6,6 @@
 
 namespace openhotline {
 
-id<MTLTexture> readAstcTexture(id<MTLDevice> device, const std::filesystem::path& path);
+id<MTLTexture> readKtxTexture(id<MTLDevice> device, const std::filesystem::path& path);
 
 }

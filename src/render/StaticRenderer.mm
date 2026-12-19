@@ -79,7 +79,7 @@ id<MTLTexture> readTexture(id<MTLDevice> device, const std::filesystem::path& pa
   if (path.extension() == ".png") {
     auto compressed = path;
     compressed.replace_extension(".ktx2");
-    if (std::filesystem::is_regular_file(compressed)) return readAstcTexture(device, compressed);
+    if (std::filesystem::is_regular_file(compressed)) return readKtxTexture(device, compressed);
   }
   auto* url = [NSURL fileURLWithPath:@(path.c_str())];
   CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, nullptr);

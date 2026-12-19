@@ -42,7 +42,21 @@ FetchContent_Declare(imgui
   URL_HASH SHA256=746b8d9c2e5c636cb539b5495db4085b58bf724ec6d3f91d4a2dd2e02780196f
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
-FetchContent_MakeAvailable(SDL3 glm imgui)
+FetchContent_Declare(basisu
+  URL https://codeload.github.com/BinomialLLC/basis_universal/tar.gz/refs/tags/v2_1_0
+  URL_HASH SHA256=ee1dbeb4c16699b577a0c78dce337bbede268e04bd2d463946971f8cb1e9c8df
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  SOURCE_SUBDIR transcoder
+)
+FetchContent_MakeAvailable(SDL3 glm imgui basisu)
+add_library(openhotline_basis_transcoder STATIC
+  "${basisu_SOURCE_DIR}/transcoder/basisu_transcoder.cpp"
+  "${basisu_SOURCE_DIR}/zstd/zstddeclib.c"
+)
+target_include_directories(openhotline_basis_transcoder SYSTEM PUBLIC "${basisu_SOURCE_DIR}/transcoder")
+# Basis Universal requires this flag for the transcoder.
+target_compile_options(openhotline_basis_transcoder PRIVATE -fno-strict-aliasing)
+set_target_properties(openhotline_basis_transcoder PROPERTIES CXX_STANDARD 17)
 add_library(openhotline_imgui STATIC
   "${imgui_SOURCE_DIR}/imgui.cpp"
   "${imgui_SOURCE_DIR}/imgui_draw.cpp"
@@ -119,6 +133,7 @@ target_link_libraries(project_core
     CLI11::CLI11
     SDL3::SDL3-static
     openhotline_imgui
+    openhotline_basis_transcoder
     "-framework AppKit"
     "-framework AudioToolbox"
     "-framework ImageIO"
@@ -138,7 +153,12 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
 )
 set_source_files_properties("${sdl3_SOURCE_DIR}/LICENSE.txt" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-target_sources(${PROJECT_NAME} PRIVATE "${sdl3_SOURCE_DIR}/LICENSE.txt")
+set(basis_license "${CMAKE_CURRENT_BINARY_DIR}/BasisUniversal-LICENSE.txt")
+set(zstd_license "${CMAKE_CURRENT_BINARY_DIR}/Zstd-LICENSE.txt")
+configure_file("${basisu_SOURCE_DIR}/LICENSE" "${basis_license}" COPYONLY)
+configure_file("${basisu_SOURCE_DIR}/zstd/LICENSE" "${zstd_license}" COPYONLY)
+set_source_files_properties("${basis_license}" "${zstd_license}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+target_sources(${PROJECT_NAME} PRIVATE "${sdl3_SOURCE_DIR}/LICENSE.txt" "${basis_license}" "${zstd_license}")
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_26)
 target_precompile_headers(${PROJECT_NAME} PRIVATE "${PCH_HEADER}")
 target_link_libraries(${PROJECT_NAME} PRIVATE project_core CLI11::CLI11)
@@ -154,7 +174,7 @@ set(OPENHOTLINE_GMX_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/external/HotlineMiami.gm
   CACHE PATH "GMX source assets used to build the game resource bundle")
 if(IS_DIRECTORY "${OPENHOTLINE_GMX_SOURCE}/rooms")
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
-  option(OPENHOTLINE_COMPRESS_TEXTURES "Encode game textures as ASTC in KTX2" ON)
+  option(OPENHOTLINE_COMPRESS_TEXTURES "Encode game textures as UASTC in KTX2" ON)
   if(OPENHOTLINE_COMPRESS_TEXTURES)
     find_program(OPENHOTLINE_KTX_EXECUTABLE NAMES ktx REQUIRED)
     set(texture_encoder --ktx "${OPENHOTLINE_KTX_EXECUTABLE}")
@@ -210,6 +230,11 @@ if(BUILD_TESTING)
   target_link_libraries(metro_walk_test PRIVATE project_core GTest::gtest_main)
   target_compile_definitions(metro_walk_test PRIVATE
     OPENHOTLINE_TEST_ROOMS="${OPENHOTLINE_GMX_SOURCE}/rooms")
+  if(TARGET openhotline_game_resources AND OPENHOTLINE_COMPRESS_TEXTURES)
+    add_dependencies(metro_walk_test openhotline_game_resources)
+    target_compile_definitions(metro_walk_test PRIVATE
+      OPENHOTLINE_TEST_KTX2="${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/background/images/tlFloorTiles.ktx2")
+  endif()
   include(GoogleTest)
   gtest_discover_tests(metro_walk_test DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 30)
 endif()

@@ -1,4 +1,4 @@
-"""Stage the files collected by the GMX loaders and encode textures for Metal."""
+"""Stage the files collected by the GMX loaders and encode portable textures."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -44,10 +44,11 @@ def stage_asset(source, destination, relative, keep_exact, encoder, cache, encod
         with tempfile.TemporaryDirectory(dir=cache) as temp:
             pending = Path(temp) / output.name
             command = [
-                str(encoder), "create", "--format", "ASTC_4x4_UNORM_BLOCK",
+                str(encoder), "create", "--format", "R8G8B8A8_UNORM",
                 # Match the renderer's existing BGRA8Unorm sampling and premultiplied blend.
                 "--assign-tf", "linear", "--premultiply-alpha",
-                "--astc-quality", "thorough", "--threads", "1", str(original), str(pending),
+                "--encode", "uastc", "--uastc-quality", "4", "--zstd", "9",
+                "--threads", "1", str(original), str(pending),
             ]
             subprocess.run(command, check=True)
             pending.replace(cached)
