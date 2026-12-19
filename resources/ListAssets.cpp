@@ -38,7 +38,7 @@ void collectAssets(const fs::path& source) {
   loadPartTitleArt(rooms);
   loadChapterTitleArt(rooms);
   loadCityArt(rooms);
-  for (const auto& sound : loadGmxSounds(rooms)) gmx::recordAssetFile(sound.file);
+  loadGmxSounds(rooms);
   for (const auto& music : findGmxMusic(rooms)) gmx::recordAssetFile(music);
 }
 
@@ -59,6 +59,11 @@ void writeText(const fs::path& path, const std::string& text) {
 void listAssets(const fs::path& source, const fs::path& selection, const fs::path& catalog, const fs::path& manifest, const fs::path& depfile) {
   gmx::AssetFiles assets;
   collectAssets(source);
+  // The catalog names every one of these files, so all of them belong to the bundle.
+  for (const auto& [name, sprite] : assets.definitions.sprites) assets.paths.insert(sprite.frames.begin(), sprite.frames.end());
+  for (const auto& [name, texture] : assets.definitions.backgrounds) assets.paths.insert(texture);
+  for (const auto& [name, font] : assets.definitions.fonts) assets.paths.insert(font.texture);
+  for (const auto& [name, sound] : assets.definitions.sounds) assets.paths.insert(sound.file);
   std::string dependencies = depfilePath(manifest) + ":";
   std::string listing;
   for (const auto& file : assets.paths) {

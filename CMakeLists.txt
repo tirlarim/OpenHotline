@@ -97,6 +97,7 @@ find_package(fmt CONFIG REQUIRED)
 find_package(absl CONFIG REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
 find_package(flatbuffers CONFIG REQUIRED)
+find_package(Taskflow CONFIG REQUIRED)
 set(room_schema "${CMAKE_CURRENT_SOURCE_DIR}/resources/room.fbs")
 set(schema_headers_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
 foreach(schema IN ITEMS room catalog)
@@ -135,6 +136,7 @@ target_link_libraries(project_core
     CLI11::CLI11
     SDL3::SDL3-static
     openhotline_imgui
+    Taskflow::Taskflow
     compression
     "-framework AppKit"
     "-framework AudioToolbox"

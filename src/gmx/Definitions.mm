@@ -96,7 +96,7 @@ std::filesystem::path readBackground(const std::filesystem::path& root, std::str
   return read(root, name, &Catalog::background, &importBackground, &Definitions::backgrounds);
 }
 
-Font readFont(const std::filesystem::path& root, std::string_view name) {
+Font loadFont(const std::filesystem::path& root, std::string_view name) {
   return read(root, name, &Catalog::font, &importFont, &Definitions::fonts);
 }
 

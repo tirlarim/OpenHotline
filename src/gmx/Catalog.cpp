@@ -75,6 +75,17 @@ SoundFile Catalog::sound(std::string_view name) const {
   return {root_ / data.file()->string_view(), data.volume()};
 }
 
+std::vector<std::filesystem::path> Catalog::textures() const {
+  const auto& data = *packed::GetCatalog(bytes_.data());
+  std::vector<std::filesystem::path> textures;
+  for (const auto* sprite : *data.sprites()) {
+    for (const auto* frame : *sprite->frames()) textures.push_back(root_ / frame->string_view());
+  }
+  for (const auto* background : *data.backgrounds()) textures.push_back(root_ / background->texture()->string_view());
+  for (const auto* font : *data.fonts()) textures.push_back(root_ / font->texture()->string_view());
+  return textures;
+}
+
 std::vector<u8> packCatalog(const Definitions& definitions, const std::filesystem::path& root) {
   // The maps are in the order of the names, which LookupByKey needs.
   packed::CatalogT catalog;

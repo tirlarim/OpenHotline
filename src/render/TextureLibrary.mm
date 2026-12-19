@@ -7,9 +7,12 @@
 #include <types/types.h>
 
 #include <glm/geometric.hpp>
+#include <taskflow/algorithm/for_each.hpp>
+#include <taskflow/taskflow.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <thread>
 #include <vector>
 
 namespace openhotline {
@@ -72,15 +75,39 @@ TextureLibrary::~TextureLibrary() {
   [queue_ removeResidencySet:residency_];
 }
 
-const TextureBinding& TextureLibrary::get(const std::filesystem::path& path) {
-  const auto found = textures_.find(path.native());
-  if (found != textures_.end()) return found->second;
+TextureBinding TextureLibrary::read(const std::filesystem::path& path) const {
   TextureBinding binding{readTexture(device_, path), [device_ newArgumentTableWithDescriptor:tables_ error:nil]};
   if (!binding.arguments) throw RuntimeError("Could not bind texture: {}", path.string());
   [binding.arguments setTexture:binding.texture.gpuResourceID atIndex:0];
-  [residency_ addAllocation:binding.texture];
-  changed_ = true;
-  return textures_.emplace(path.native(), std::move(binding)).first->second;
+  return binding;
+}
+
+const TextureBinding& TextureLibrary::keep(const std::filesystem::path& path, TextureBinding binding) {
+  const auto [entry, added] = textures_.try_emplace(path.native(), std::move(binding));
+  if (added) [residency_ addAllocation:entry->second.texture];
+  changed_ |= added;
+  return entry->second;
+}
+
+void TextureLibrary::load(std::span<const std::filesystem::path> paths) {
+  std::vector<TextureBinding> bindings(paths.size());
+  // Metal allows any thread to create textures. The map and the residency set belong to this one.
+  // More workers only wait for each other to open the files: 16 take 22 ms on an M3 Max and 6 take 15 ms.
+  tf::Executor executor(std::clamp<usize>(std::thread::hardware_concurrency(), 1, 6));
+  tf::Taskflow tasks;
+  tasks.for_each_index(usize{0}, paths.size(), usize{1}, [&](usize index) {
+    @autoreleasepool {
+      bindings[index] = read(paths[index]);
+    }
+  }).name("Textures");
+  executor.run(tasks).get();
+  for (usize index = 0; index < paths.size(); ++index) keep(paths[index], std::move(bindings[index]));
+  commit();
+}
+
+const TextureBinding& TextureLibrary::get(const std::filesystem::path& path) {
+  const auto found = textures_.find(path.native());
+  return found != textures_.end() ? found->second : keep(path, read(path));
 }
 
 void TextureLibrary::commit() {

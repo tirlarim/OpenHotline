@@ -55,7 +55,7 @@ struct Definitions {
 Object readObject(const std::filesystem::path& root, std::string_view name);
 Sprite readSprite(const std::filesystem::path& root, std::string_view name);
 std::filesystem::path readBackground(const std::filesystem::path& root, std::string_view name);
-Font readFont(const std::filesystem::path& root, std::string_view name);
+Font loadFont(const std::filesystem::path& root, std::string_view name);
 SoundFile readSound(const std::filesystem::path& root, std::string_view name);
 
 }

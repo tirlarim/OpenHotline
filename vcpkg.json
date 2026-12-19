@@ -15,6 +15,7 @@
     },
     "logger",
     "random",
+    "taskflow",
     "traitify",
     "types"
   ]

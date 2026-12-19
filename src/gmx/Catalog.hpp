@@ -23,6 +23,8 @@ public:
   std::filesystem::path background(std::string_view name) const;
   Font font(std::string_view name) const;
   SoundFile sound(std::string_view name) const;
+  // Every image of the game.
+  std::vector<std::filesystem::path> textures() const;
 
 private:
   explicit Catalog(std::filesystem::path root);

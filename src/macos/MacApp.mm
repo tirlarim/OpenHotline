@@ -5,6 +5,7 @@
 #include "audio/MusicPlayer.hpp"
 #include "audio/SoundPlayer.hpp"
 #include "errors/RuntimeError.hpp"
+#include "gmx/Catalog.hpp"
 #include "render/StaticRenderer.hpp"
 #include "render/TextureLibrary.hpp"
 #include "scene/FrontEnd.hpp"
@@ -233,6 +234,8 @@ public:
     walker_ = std::make_unique<WalkRenderer>(room, *textures_, spritePipeline_, shadowPipeline_, darknessPipeline_);
     view_ = room.view;
   }
+
+  void load(std::span<const std::filesystem::path> textures) { textures_->load(textures); }
 
   // For the frames with a full-screen scene.
   void showScenes() {
@@ -532,6 +535,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start) 
     Window window;
     window.open(room.view);
     MetalView renderer(window.layer(), &scanlineArt, &pauseArt);
+    if (const auto* const catalog = gmx::Catalog::of(rooms.parent_path())) renderer.load(catalog->textures());
     auto& inspector = renderer.enableInspector(window.handle());
     std::optional<FrontEnd> front;
     const auto showTitle = [&] {

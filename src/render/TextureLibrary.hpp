@@ -5,6 +5,7 @@
 #import <Metal/Metal.h>
 
 #include <filesystem>
+#include <span>
 #include <string>
 
 namespace openhotline {
@@ -25,6 +26,8 @@ public:
   TextureLibrary(const TextureLibrary&) = delete;
   TextureLibrary& operator=(const TextureLibrary&) = delete;
 
+  // Loads textures on several threads. The game does this once at the start, so it never reads an image later.
+  void load(std::span<const std::filesystem::path> paths);
   // An empty path has one white pixel. The references stay valid.
   const TextureBinding& get(const std::filesystem::path& path);
   // Shows new textures to the GPU. Call this before the submission that uses them.
@@ -34,6 +37,9 @@ public:
   id<MTL4CommandQueue> queue() const { return queue_; }
 
 private:
+  TextureBinding read(const std::filesystem::path& path) const;
+  const TextureBinding& keep(const std::filesystem::path& path, TextureBinding binding);
+
   id<MTLDevice> device_;
   id<MTL4CommandQueue> queue_;
   id<MTLResidencySet> residency_;
