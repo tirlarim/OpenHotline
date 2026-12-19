@@ -154,7 +154,7 @@ TEST_F(MetroTest, TrainStaysOpenAroundAKnockedOutFighter) {
     player.setInvulnerable(true);
     player.startTrain();
     for (i32 tick = 0; tick < 400; ++tick) {
-      player.step({.look = player.position() + glm::vec2(-60, 0) - player.camera().center, .attackHeld = true});
+      player.step({.look = glm::vec2(-60, 0), .attackHeld = true});
     }
     return player;
   };

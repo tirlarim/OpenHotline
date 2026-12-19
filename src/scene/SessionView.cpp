@@ -90,10 +90,9 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
 }
 
 glm::vec2 WalkSession::cursorOffset(glm::vec2 look) const {
-  const auto radians = glm::radians(camera_.angle);
-  const auto c = std::cos(radians);
-  const auto s = std::sin(radians);
-  return glm::mat2(c, -s, s, c) * look + camera_.center - position_;
+  // objEffector adds the distance of the mouse from the middle of the screen to the player, not to the view.
+  // The crosshair therefore runs along with him, and neither the lag nor the tilt of the camera changes the aim.
+  return look * cursorReach_;
 }
 
 glm::vec2 WalkSession::viewPosition(glm::vec2 position, glm::vec2 viewSize) const {

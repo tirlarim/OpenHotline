@@ -49,10 +49,14 @@ inline void finishConversation(WalkRun& run) {
   EXPECT_FALSE(run.player().talking());
 }
 
-// The cursor position that points at a place in the room.
+// The mouse position that points at a place in the room. It is relative to the player.
 inline glm::vec2 cursorOver(const WalkSession& player, glm::vec2 target) {
-  // The inverse of the turn that the session applies to the cursor.
-  const auto offset = target - player.camera().center;
+  return target - player.position();
+}
+
+// Where a place in the room appears in the view, from its center.
+inline glm::vec2 viewOffset(const WalkSession& player, glm::vec2 place) {
+  const auto offset = place - player.camera().center;
   const auto radians = glm::radians(player.camera().angle);
   const auto c = std::cos(radians);
   const auto s = std::sin(radians);

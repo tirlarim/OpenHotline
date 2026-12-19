@@ -201,6 +201,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     secondaryHold_ = 0;
   }
 
+  cursorReach_ = requestedInput.lookFurther ? 1.8F : 1.0F;
+
   stepLock(input);
 
   constexpr f32 walkSpeed = 3.0F;
@@ -225,8 +227,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stride_ = travel > 0 ? std::fmod(stride_ + travel * 0.12F, static_cast<f32>(room_->legs.size())) : 0;
 
   const auto aim = aimOffset(input.look).value_or(direction);
-  // A locked aim does not move the view. Looking further still follows the mouse.
-  const auto cursor = input.look ? cursorOffset(*input.look) : direction;
+  if (requestedInput.look) crosshair_ = position_ + *aimOffset(requestedInput.look);
   if (!executing() && glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 
   if (!locked && !maskSlip_ && !peaceful(room_->id)) stepCombat(input);
@@ -242,7 +243,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (vomitFrame_) return;
 
   // Use the GMX camera's look-ahead distance and per-step easing.
-  const auto lookAhead = input.lookFurther && input.look ? cursor : 24.0F * directionVector(facing_);
+  // Looking further moves the view to the mouse, also while the aim is locked.
+  const auto lookAhead = input.lookFurther && input.look ? *input.look : 24.0F * directionVector(facing_);
   const auto roomCenter = glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
   const auto panelFraming = glm::vec2(88, 0);
   const auto speaker = listening ? speakerPosition() : std::nullopt;

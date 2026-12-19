@@ -289,12 +289,7 @@ TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   walkTo(run, {-1, 0}, 54);
 
   for (i32 tick = 0; tick < 140 && !run.player().state().enemies.front().knockedOut; ++tick) {
-    const auto& camera = run.player().camera();
-    const auto offset = run.player().state().enemies.front().position - camera.center;
-    const auto angle = camera.angle * 0.01745329252F;
-    const glm::vec2 cursor{offset.x * std::cos(angle) - offset.y * std::sin(angle),
-                           offset.x * std::sin(angle) + offset.y * std::cos(angle)};
-    run.step({.look = cursor, .attackHeld = true});
+    run.step({.look = cursorOver(run.player(), run.player().state().enemies.front().position), .attackHeld = true});
   }
   ASSERT_TRUE(run.player().state().enemies.front().knockedOut);
   for (i32 tick = 0; tick < 30 && !run.player().executing(); ++tick) {

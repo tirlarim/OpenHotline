@@ -127,7 +127,7 @@ TEST_F(MetroTest, InterfaceStaysInsideEveryView) {
     }
     const auto& crosshair = draws.back();
     EXPECT_TRUE(crosshair.texture.filename().string().starts_with("sprCursor_"));
-    EXPECT_EQ(crosshair.position, view * 0.5F);
+    EXPECT_LT(glm::distance(crosshair.position, viewOffset(player, player.position()) + view * 0.5F), 0.01F);
   }
 }
 

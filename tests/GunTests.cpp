@@ -195,6 +195,20 @@ TEST_F(GunmanTest, EveryGunKillsThePlayer) {
   }
 }
 
+TEST_F(GunmanTest, CrosshairStaysWhereThePlayerDied) {
+  auto player = meet(EnemyKind::Gunman, WeaponKind::Shotgun, 6);
+  const auto crosshair = [&](glm::vec2 mouse) {
+    std::vector<SpriteDraw> draws;
+    player.appendHudDraws(draws, {480, 270}, mouse);
+    return draws.back().position - glm::vec2(240, 135);
+  };
+  for (i32 tick = 0; tick < 300 && !player.dead(); ++tick) player.step({.look = glm::vec2(0, -50)});
+  ASSERT_TRUE(player.dead());
+  const auto before = crosshair({0, -50});
+  for (i32 tick = 0; tick < 60; ++tick) player.step({.look = glm::vec2(100, 100)});
+  EXPECT_LT(glm::distance(crosshair({100, 100}), before), 0.01F);
+}
+
 TEST_F(GunmanTest, EmptyGunIsHarmless) {
   auto player = meet(EnemyKind::Gunman, WeaponKind::Rifle, 0);
   for (i32 tick = 0; tick < 300; ++tick) player.step({});

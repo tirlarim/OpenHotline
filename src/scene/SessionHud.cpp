@@ -98,8 +98,9 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
   if (!cursor) return;
-  const auto position = lock_ ? viewPosition(state_.enemies[*lock_].position, viewSize) : viewSize * 0.5F + *cursor;
-  hud_.appendCursor(draws, room_->hudArt, position, cursorAction(), lock_.has_value());
+  const auto place = lock_ ? state_.enemies[*lock_].position :
+                     dead() && crosshair_ ? *crosshair_ : position_ + cursorOffset(*cursor);
+  hud_.appendCursor(draws, room_->hudArt, viewPosition(place, viewSize), cursorAction(), lock_.has_value());
 }
 
 }

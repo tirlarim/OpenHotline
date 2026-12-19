@@ -191,7 +191,7 @@ TEST_F(MetroTest, LockKeepsTheAimOnAnEnemy) {
   // The red crosshair lies on the enemy.
   std::vector<SpriteDraw> draws;
   player.appendHudDraws(draws, {480, 270}, glm::vec2(0, 90));
-  const auto expectedCursor = cursorOver(player, enemies[1].position) + glm::vec2(240, 135);
+  const auto expectedCursor = viewOffset(player, enemies[1].position) + glm::vec2(240, 135);
   EXPECT_LT(glm::distance(draws.back().position, expectedCursor), 0.01F);
   EXPECT_EQ(draws.back().color, 0xff0000ffU);
 

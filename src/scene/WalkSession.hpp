@@ -144,7 +144,7 @@ private:
   bool stageClear() const;
   bool objectiveDone() const;
   std::string_view hint() const;
-  // Converts the cursor from viewport coordinates to a vector from the player to the world cursor.
+  // The vector from the player to the crosshair. The mouse position is relative to the center of the view.
   glm::vec2 cursorOffset(glm::vec2 look) const;
   const CollisionBox* blockedStairs() const;
   f32 sweep(f32 distance, bool horizontal) const;
@@ -216,6 +216,10 @@ private:
   f32 arrowPhase_ = 0;
   std::optional<i32> dateSteps_;
   std::optional<usize> lock_;
+  // Holding Shift moves the crosshair further away.
+  f32 cursorReach_ = 1;
+  // Its place in the room after the last step. It stays there when the player dies.
+  std::optional<glm::vec2> crosshair_;
   static const Settings& defaultSettings();
   const Settings* settings_ = &defaultSettings();
   std::optional<Death> death_;

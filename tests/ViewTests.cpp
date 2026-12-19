@@ -125,6 +125,33 @@ TEST_F(MetroTest, ViewTurnsTheShortWayAndFollowsTheCursor) {
   EXPECT_EQ(run.player().facing(), facing) << "Drawing must not turn the simulated player";
 }
 
+TEST_F(MetroTest, CrosshairRunsAlongWithThePlayer) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  auto player = movementSession(room, {160, 230});
+  constexpr glm::vec2 view{480, 270};
+  constexpr glm::vec2 mouse{40, -60};
+  const auto crosshair = [&] {
+    std::vector<SpriteDraw> draws;
+    player.appendHudDraws(draws, view, mouse);
+    return draws.back().position - view * 0.5F;
+  };
+  for (i32 tick = 0; tick < 90; ++tick) player.step({.look = mouse});
+  const auto facing = player.facing();
+  const auto standing = crosshair();
+  const auto start = player.position();
+  for (i32 tick = 0; tick < 35; ++tick) player.step({.movement = {1, 0}, .look = mouse});
+  ASSERT_GT(player.position().x, start.x + 80);
+  EXPECT_FLOAT_EQ(player.facing(), facing) << "A mouse at rest keeps the direction of the aim";
+  EXPECT_LT(glm::distance(crosshair(), viewOffset(player, player.position() + mouse)), 0.01F);
+  EXPECT_GT(crosshair().x, standing.x + 20) << "The player runs ahead of the camera and takes the crosshair with him";
+
+  // Shift moves the crosshair further out, and the view follows the mouse itself.
+  for (i32 tick = 0; tick < 200; ++tick) player.step({.look = mouse, .lookFurther = true});
+  EXPECT_LT(glm::distance(crosshair(), viewOffset(player, player.position() + mouse * 1.8F)), 0.01F);
+  EXPECT_LT(glm::distance(player.camera().center, player.position() + mouse), 0.5F);
+  EXPECT_FLOAT_EQ(player.facing(), facing);
+}
+
 TEST(ScreenFadeTest, GoesFromClearToBlackAndSweepsBothWays) {
   const auto channels = [](u32 color) { return std::array{color & 255U, (color >> 8) & 255U, (color >> 16) & 255U}; };
   const auto ends = [&](f32 fade) {
