@@ -234,12 +234,15 @@ bool ResultsScreen::canContinue() const {
 bool ResultsScreen::step(bool held, bool pressed) {
   const bool ready = canContinue();
   ++pageTicks_;
+  splash_ = false;
+  if (page_ == ResultsPage::Weapon) scrollWeapons();
   switch (page_) {
     case ResultsPage::Score: countScore(held || pressed); break;
     case ResultsPage::Details: break;
     case ResultsPage::Mask:
     case ResultsPage::Weapon:
       if (rewardRevealed_) ++rewardTicks_;
+      splash_ = page_ == ResultsPage::Weapon && weaponOffset_ == 0 && rewardTicks_ == weaponRevealSteps;
       if (pressed && !rewardRevealed_) {
         rewardRevealed_ = true;
         if (page_ == ResultsPage::Mask) progress_.masks.set(reward());
@@ -250,6 +253,7 @@ bool ResultsScreen::step(bool held, bool pressed) {
         ++weaponOffset_;
         ++progress_.weapons;
         rewardTicks_ = 0;
+        splash_ = true;
         return false;
       }
       break;

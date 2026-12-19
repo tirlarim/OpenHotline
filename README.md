@@ -177,7 +177,7 @@ Select **Recording preview** to compare the native results with the reference re
 
 The GMX scanline tile is visible across the game and results. The original pattern shifts to a new random offset on every simulation step, so look for the uneven horizontal bands changing position over the sunset in **Recording preview**.
 
-Select **Unlock preview** to repeat the same result with 45,000 career points and a previous high score of 16,200. Continue from the details once the **C-** grade appears. Click to reveal **Rasmus**, wait for **LMB Continue**, then click again to see the weapon screen. Reveal **Samurai Sword** and continue to the completion screen. It should show 58,808 career points and a high score of 16,200. Press **R** to return to the inspector checkpoint.
+Select **Unlock preview** to repeat the same result with 45,000 career points and a previous high score of 16,200. Continue from the details once the **C-** grade appears. Click to reveal **Rasmus**, wait until the light has passed over the mask, then click again to see the weapon screen. These two pages have no prompts, as in the original. Reveal **Samurai Sword** and continue to the completion screen. It should show 58,808 career points and a high score of 16,200. Press **R** to return to the inspector checkpoint.
 
 The game saves The Metro's completion, high score, best grade, and unlocked rewards in the local OpenHotline profile after the results sequence is complete. Inspector trials use temporary progress, and so does a mission that continues after **Reset room** in any room but the first.
 

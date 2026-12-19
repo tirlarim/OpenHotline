@@ -13,7 +13,6 @@
 namespace openhotline {
 namespace {
 
-constexpr auto pink = 0xffdb97ffU;
 constexpr auto yellow = 0xff8cffffU;
 constexpr auto mint = 0xff8dffb0U;
 constexpr auto white = 0xfff5ffffU;
@@ -316,31 +315,15 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
     finishFilmFrame(scene, fade);
     return scene;
   } else {
-    const bool mask = page_ == ResultsPage::Mask;
-    constexpr std::array names{
-        "SAMURAI SWORD", "GLASS BOTTLE", "MAGNUM", "MACHETE", "BEER CAN", "SCORPION", "HAMMER", "BRICK",
-        "UZI MACHINE GUN", "SLEDGE HAMMER", "NINJA STAR", "DART", "MP5 SUBMACHINE GUN", "FIRE AXE", "SCISSORS", "SILENCED PISTOL"};
-    const auto above = mask ? glm::vec3(16, 8, 10) : glm::vec3(33, 0, 0);
-    const auto below = mask ? glm::vec3(51, 32, 75) : glm::vec3(68, 19, 56);
-    band(scene, 44, 218, above / 255.0F, below / 255.0F);
-    shade(0, 44, 0xffffffff, 0xffffffff);
-    shade(218, 270, 0xffffffff, 0xffffffff);
-    label("fntUnlock", mask ? "NEW MASK" : "NEW WEAPON", {center, 7}, 0.87F, 0.5F, pink);
-    auto image = mask ? art_.masks.at(reward()) : art_.weapons.at(static_cast<usize>(weaponIndex() + 7));
-    const auto revealSteps = static_cast<f32>(mask ? maskRevealSteps : weaponRevealSteps);
-    const auto reveal = std::min(1.0F, static_cast<f32>(rewardTicks_) / revealSteps);
-    image.position = {center, mask ? 136.0F : 121.0F};
-    image.scale = glm::vec2(mask ? 1.32F + 0.28F * reveal : 2.12F + 0.68F * reveal);
-    image.rotation = mask ? 0 : 25 + std::sin(steps * 0.055F) * 4;
-    image.color = rewardRevealed_ ? 0xffffffff : 0xff171019;
-    scene.draws.push_back(std::move(image));
-    if (rewardRevealed_) {
-      std::string mascot(maskInfo(static_cast<i32>(reward())).name);
-      std::ranges::transform(mascot, mascot.begin(), [](u8 letter) { return static_cast<char>(std::toupper(letter)); });
-      const auto name = mask ? std::string_view(mascot) : names[static_cast<usize>(weaponIndex())];
-      label("fntUnlock", name, {center, 218}, 0.72F, 0.5F, mint);
+    scene.clearColor = 0xff000000;
+    const auto revealed = rewardRevealed_ ? std::max(0.0F, static_cast<f32>(rewardTicks_) - (1 - amount)) : 0.0F;
+    if (page_ == ResultsPage::Mask) {
+      appendMaskPage(scene, steps, revealed);
+    } else {
+      appendWeaponPage(scene, steps, revealed, amount);
+      finishFilmFrame(scene, fade);
+      return scene;
     }
-    if (canContinue()) prompt = rewardRevealed_ ? "LMB CONTINUE" : "LMB REVEAL";
   }
   points(prompt, {center, 249}, 0.6F, 0.5F, white);
   if (fade != 0) scene.draws.push_back(screenFade(fade, {scene.camera.width, scene.camera.height}));

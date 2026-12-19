@@ -227,7 +227,7 @@ TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) 
   // The bars above and below the picture start as white shades, which have to be subtracted to come out black.
   const auto expectStraightDarkShades = [&] {
     for (const auto& draw : results.scene(0, 1, 560).draws) {
-      if (!draw.gradient) continue;
+      if (!draw.gradient || !draw.texture.empty()) continue;
       EXPECT_TRUE(draw.subtract);
       EXPECT_EQ(draw.slant, 0);
     }
@@ -262,6 +262,12 @@ TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) 
   EXPECT_EQ(results.weaponIndex(), 0);
   EXPECT_EQ(results.progress().weapons, 1);
   EXPECT_FALSE(results.canContinue());
+  usize splashes = 0;
+  for (i32 tick = 0; tick < 60; ++tick) {
+    run.step({});
+    splashes += static_cast<usize>(std::ranges::count(run.sounds(), Sound::Splash));
+  }
+  EXPECT_EQ(splashes, 1u) << "The weapon flashes once";
   settle();
   advance(ResultsPage::Complete);
   EXPECT_TRUE(results.progress().record(Chapter::Metro).cleared);

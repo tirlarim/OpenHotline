@@ -82,7 +82,9 @@ GmxScene WalkRun::scene(f32 amount, f32 visibleWidth) const {
 std::span<const Sound> WalkRun::sounds() const {
   static constexpr Sound typewriter[]{Sound::Typewriter};
   if (partTitle_) return partTitle_->typed() ? std::span(typewriter) : std::span<const Sound>{};
-  if (results_ || chapterTitle_ || drive_) return {};
+  static constexpr Sound splash[]{Sound::Splash};
+  if (results_) return results_->splashes() ? std::span(splash) : std::span<const Sound>{};
+  if (chapterTitle_ || drive_) return {};
   return player_.state().sounds;
 }
 
