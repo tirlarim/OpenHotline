@@ -13,4 +13,4 @@ The importer stops at creation code that has no field here, so a room cannot los
 
 `version` is the version of the importer that exported the file. The build rejects a file from an older version, because it can lack settings that the importer reads now. Keep a copy of your edits, delete the file, export it again and repeat the edits.
 
-The schema is [room.fbs](../room.fbs). The game loads object types and sprite metadata from the GMX assets. The room files contain the placement data and gameplay settings used by OpenHotline.
+The schema is [room.fbs](../room.fbs). The build bakes the object types and the sprite metadata into a separate catalog. The room files contain the placement data and gameplay settings used by OpenHotline.

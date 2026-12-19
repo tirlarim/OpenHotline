@@ -48,6 +48,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("selection", type=Path)
+    parser.add_argument("catalog", type=Path)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("ktx", type=Path)
     args = parser.parse_args()
@@ -68,6 +69,7 @@ def main():
 
         with ThreadPoolExecutor(max_workers=8) as workers:
             staged = sorted(workers.map(stage, references))
+        shutil.copyfile(args.catalog, pending / args.catalog.name)
         (pending / args.manifest.name).write_text("".join(f"{path.as_posix()}\n" for path in staged), encoding="utf-8")
 
         # Keep the current bundle intact until all the inputs have been staged successfully.

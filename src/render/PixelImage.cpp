@@ -1,6 +1,7 @@
 #include "PixelImage.hpp"
 
 #include "errors/RuntimeError.hpp"
+#include "gmx/BinaryFile.hpp"
 
 #include <CoreGraphics/CoreGraphics.h>
 #include <ImageIO/ImageIO.h>
@@ -8,7 +9,6 @@
 
 #include <array>
 #include <cstring>
-#include <fstream>
 #include <memory>
 #include <type_traits>
 
@@ -61,20 +61,12 @@ PixelImage readPng(const std::filesystem::path& path) {
 
 }
 
-PixelImage readImage(const std::filesystem::path& png) {
-  auto packed = png;
-  packed.replace_extension(".ktx2");
-  return std::filesystem::is_regular_file(packed) ? readKtxImage(packed) : readPng(png);
+PixelImage readImage(const std::filesystem::path& path) {
+  return path.extension() == ".ktx2" ? readKtxImage(path) : readPng(path);
 }
 
 PixelImage readKtxImage(const std::filesystem::path& path) {
-  std::ifstream stream(path, std::ios::binary | std::ios::ate);
-  const auto length = stream.tellg();
-  if (length < 0) throw RuntimeError("Could not open texture: {}", path.string());
-  std::vector<u8> file(static_cast<usize>(length));
-  stream.seekg(0);
-  if (!stream.read(reinterpret_cast<char*>(file.data()), length)) throw RuntimeError("Could not read texture: {}", path.string());
-
+  const auto file = gmx::readBinaryFile(path);
   Header header{};
   if (file.size() < sizeof(header)) throw RuntimeError("Invalid KTX2 texture: {}", path.string());
   std::memcpy(&header, file.data(), sizeof(header));

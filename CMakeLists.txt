@@ -98,22 +98,24 @@ find_package(absl CONFIG REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
 find_package(flatbuffers CONFIG REQUIRED)
 set(room_schema "${CMAKE_CURRENT_SOURCE_DIR}/resources/room.fbs")
-set(room_generated_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
-set(room_generated "${room_generated_dir}/room_generated.h")
-add_custom_command(OUTPUT "${room_generated}"
-  COMMAND "${CMAKE_COMMAND}" -E make_directory "${room_generated_dir}"
-  COMMAND flatbuffers::flatc --cpp --gen-object-api --scoped-enums --cpp-std c++17
-          -o "${room_generated_dir}" "${room_schema}"
-  DEPENDS flatbuffers::flatc "${room_schema}"
-  VERBATIM
-)
-
+set(schema_headers_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
+foreach(schema IN ITEMS room catalog)
+  set(header "${schema_headers_dir}/${schema}_generated.h")
+  set(source "${CMAKE_CURRENT_SOURCE_DIR}/resources/${schema}.fbs")
+  add_custom_command(OUTPUT "${header}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${schema_headers_dir}"
+    COMMAND flatbuffers::flatc --cpp --gen-object-api --scoped-enums --cpp-std c++17 -o "${schema_headers_dir}" "${source}"
+    DEPENDS flatbuffers::flatc "${source}"
+    VERBATIM
+  )
+  list(APPEND schema_headers "${header}")
+endforeach()
 
 add_library(project_core STATIC)
 target_compile_features(project_core PUBLIC cxx_std_26)
-target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES} "${room_generated}")
+target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES} ${schema_headers})
 target_include_directories(project_core PUBLIC "${SRC_DIR}" PRIVATE "${SHADER_DIR}")
-target_include_directories(project_core SYSTEM PUBLIC "${room_generated_dir}")
+target_include_directories(project_core SYSTEM PUBLIC "${schema_headers_dir}")
 target_precompile_headers(project_core PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${PCH_HEADER}>")
 target_compile_options(project_core PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
 target_link_libraries(project_core
@@ -178,10 +180,11 @@ if(IS_DIRECTORY "${OPENHOTLINE_GMX_SOURCE}/sprites")
   set(asset_packer "${CMAKE_CURRENT_SOURCE_DIR}/resources/pack_assets.py")
   set(game_manifest "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/Assets.txt")
   set(game_selection "${CMAKE_CURRENT_BINARY_DIR}/GameAssetSelection.txt")
+  set(game_catalog "${CMAKE_CURRENT_BINARY_DIR}/Catalog.bin")
   set(game_depfile "${CMAKE_CURRENT_BINARY_DIR}/GameAssets.d")
   add_custom_command(OUTPUT "${game_manifest}"
-    COMMAND list_openhotline_assets "${game_inputs}" "${game_selection}" "${game_manifest}" "${game_depfile}"
-    COMMAND Python3::Interpreter "${asset_packer}" "${game_inputs}" "${game_selection}" "${game_manifest}" "${OPENHOTLINE_KTX_EXECUTABLE}"
+    COMMAND list_openhotline_assets "${game_inputs}" "${game_selection}" "${game_catalog}" "${game_manifest}" "${game_depfile}"
+    COMMAND Python3::Interpreter "${asset_packer}" "${game_inputs}" "${game_selection}" "${game_catalog}" "${game_manifest}" "${OPENHOTLINE_KTX_EXECUTABLE}"
     DEPENDS list_openhotline_assets ${cooked_rooms} "${asset_packer}" "${OPENHOTLINE_KTX_EXECUTABLE}"
     DEPFILE "${game_depfile}"
     VERBATIM

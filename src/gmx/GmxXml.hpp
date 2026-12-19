@@ -40,9 +40,6 @@ glm::vec2 position(NSXMLElement* element);
 glm::vec2 scale(NSXMLElement* element);
 PixelRect camera(NSXMLElement* room, SceneView mode);
 
-// GMX writes "<undefined>" for an empty resource reference.
-bool defined(std::string_view name);
-
 // Both reject paths that would leave the GMX project.
 std::filesystem::path localPath(std::string_view value);
 std::filesystem::path resourcePath(const std::filesystem::path& directory, std::string_view name, std::string_view suffix);

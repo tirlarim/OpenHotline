@@ -1,7 +1,6 @@
 #pragma once
 
-#include "scene/Collision.hpp"
-#include "scene/GmxScene.hpp"
+#include "Definitions.hpp"
 
 #include <types/types.h>
 
@@ -14,23 +13,7 @@
 
 namespace openhotline::gmx {
 
-struct Object {
-  std::string sprite;
-  std::string mask;
-  std::string parent;
-  i32 depth = 0;
-  bool visible = true;
-  bool solid = false;
-};
-
-struct Sprite {
-  std::map<i32, std::filesystem::path> frames;
-  PixelRect source;
-  glm::vec2 origin;
-  CollisionBox mask;
-};
-
-// Reads objects, sprites and backgrounds of one GMX project on first use. Returned references stay valid.
+// Keeps the definitions that a loader has read. Returned references stay valid.
 class Resources {
 public:
   explicit Resources(std::filesystem::path root) : root_(std::move(root)) {}

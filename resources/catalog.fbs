@@ -1,0 +1,74 @@
+// The descriptions of the original GMX resources that the game uses. The build writes one file with all of them.
+namespace openhotline.catalogdata;
+
+struct Point {
+  x:float;
+  y:float;
+}
+
+struct Box {
+  left:float;
+  top:float;
+  right:float;
+  bottom:float;
+}
+
+struct Rect {
+  x:int;
+  y:int;
+  width:int;
+  height:int;
+}
+
+table Object {
+  name:string (key);
+  sprite:string (required);
+  mask:string (required);
+  parent:string (required);
+  depth:int;
+  visible:bool;
+  solid:bool;
+}
+
+table Sprite {
+  name:string (key);
+  source:Rect (required);
+  origin:Point (required);
+  mask:Box (required);
+  frames:[string] (required);
+}
+
+table Background {
+  name:string (key);
+  texture:string (required);
+}
+
+struct Glyph {
+  character:int;
+  source:Rect;
+  advance:float;
+  offset:float;
+}
+
+table Font {
+  name:string (key);
+  texture:string (required);
+  glyphs:[Glyph] (required);
+}
+
+table Sound {
+  name:string (key);
+  file:string (required);
+  volume:float;
+}
+
+table Catalog {
+  objects:[Object] (required);
+  sprites:[Sprite] (required);
+  backgrounds:[Background] (required);
+  fonts:[Font] (required);
+  sounds:[Sound] (required);
+}
+
+root_type Catalog;
+file_identifier "OHCT";

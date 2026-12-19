@@ -5,15 +5,17 @@
 namespace openhotline::gmx {
 namespace {
 
-thread_local AssetPaths* currentPaths = nullptr;
+thread_local AssetFiles* collector = nullptr;
 
 }
 
-AssetFiles::AssetFiles() : previous_(std::exchange(currentPaths, &paths_)) {}
-AssetFiles::~AssetFiles() { currentPaths = previous_; }
+AssetFiles::AssetFiles() : previous_(std::exchange(collector, this)) {}
+AssetFiles::~AssetFiles() { collector = previous_; }
+
+AssetFiles* AssetFiles::current() { return collector; }
 
 void recordAssetFile(const std::filesystem::path& path) {
-  if (currentPaths) currentPaths->insert(path);
+  if (collector) collector->paths.insert(path);
 }
 
 }

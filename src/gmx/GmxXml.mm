@@ -48,10 +48,6 @@ PixelRect camera(NSXMLElement* room, SceneView mode) {
   return {0, 0, number<i32>(field(room, @"width")), number<i32>(field(room, @"height"))};
 }
 
-bool defined(std::string_view name) {
-  return !name.empty() && name != "<undefined>";
-}
-
 std::filesystem::path localPath(std::string_view value) {
   std::string normalized(value);
   std::ranges::replace(normalized, '\\', '/');

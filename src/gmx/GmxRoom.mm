@@ -1,6 +1,7 @@
 #include "RoomFile.hpp"
 
 #include "CreationCode.hpp"
+#include "Definitions.hpp"
 #include "GmxXml.hpp"
 #include "errors/RuntimeError.hpp"
 #include "scene/Chapter.hpp"

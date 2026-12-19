@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Definitions.hpp"
+
 #include <filesystem>
 #include <set>
 
@@ -7,7 +9,7 @@ namespace openhotline::gmx {
 
 using AssetPaths = std::set<std::filesystem::path>;
 
-// Collect the paths the game loaders resolve when the asset packer opens the game data.
+// Collects the files and the definitions that the game loaders use while the asset packer runs them.
 class AssetFiles {
 public:
   AssetFiles();
@@ -15,11 +17,14 @@ public:
   AssetFiles(const AssetFiles&) = delete;
   AssetFiles& operator=(const AssetFiles&) = delete;
 
-  const AssetPaths& paths() const { return paths_; }
+  // The collector of this thread. The game has none.
+  static AssetFiles* current();
+
+  AssetPaths paths;
+  Definitions definitions;
 
 private:
-  AssetPaths paths_;
-  AssetPaths* previous_;
+  AssetFiles* previous_;
 };
 
 void recordAssetFile(const std::filesystem::path& path);

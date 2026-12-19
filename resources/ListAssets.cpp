@@ -1,5 +1,7 @@
 #include "errors/RuntimeError.hpp"
 #include "gmx/AssetFiles.hpp"
+#include "gmx/BinaryFile.hpp"
+#include "gmx/Catalog.hpp"
 #include "gmx/SoundSources.hpp"
 #include "scene/ChapterTitle.hpp"
 #include "scene/CityDrive.hpp"
@@ -14,7 +16,7 @@
 #include <types/types.h>
 
 #include <filesystem>
-#include <fstream>
+#include <span>
 #include <string>
 
 namespace openhotline {
@@ -50,38 +52,35 @@ std::string depfilePath(const fs::path& path) {
   return escaped;
 }
 
-void listAssets(const fs::path& source, const fs::path& selection, const fs::path& manifest, const fs::path& depfile) {
+void writeText(const fs::path& path, const std::string& text) {
+  gmx::writeBinaryFile(path, std::span(reinterpret_cast<const u8*>(text.data()), text.size()));
+}
+
+void listAssets(const fs::path& source, const fs::path& selection, const fs::path& catalog, const fs::path& manifest, const fs::path& depfile) {
   gmx::AssetFiles assets;
   collectAssets(source);
   std::string dependencies = depfilePath(manifest) + ":";
   std::string listing;
-  for (const auto& file : assets.paths()) {
+  for (const auto& file : assets.paths) {
     const auto relative = file.lexically_relative(source);
     if (relative.empty() || *relative.begin() == "..") {
       throw RuntimeError("Asset lies outside the GMX project: {}", file.string());
     }
     dependencies += " " + depfilePath(file);
-    listing += relative.generic_string() + '\n';
+    // The catalog replaces the XML files.
+    if (file.extension() != ".gmx") listing += relative.generic_string() + '\n';
   }
-  std::ofstream dependencyFile;
-  dependencyFile.exceptions(std::ios::failbit | std::ios::badbit);
-  dependencyFile.open(depfile);
-  dependencyFile << dependencies << '\n';
-  dependencyFile.close();
-
-  std::ofstream selectionFile;
-  selectionFile.exceptions(std::ios::failbit | std::ios::badbit);
-  selectionFile.open(selection);
-  selectionFile << listing;
-  selectionFile.close();
+  writeText(depfile, dependencies + '\n');
+  writeText(selection, listing);
+  gmx::writeBinaryFile(catalog, gmx::packCatalog(assets.definitions, source));
 }
 
 }
 }
 
 i32 main(i32 argc, char* argv[]) try {
-  if (argc != 5) throw openhotline::RuntimeError("Usage: list_openhotline_assets GMX_SOURCE SELECTION MANIFEST DEPFILE");
-  openhotline::listAssets(std::filesystem::absolute(argv[1]).lexically_normal(), argv[2], std::filesystem::absolute(argv[3]), argv[4]);
+  if (argc != 6) throw openhotline::RuntimeError("Usage: list_openhotline_assets GMX_SOURCE SELECTION CATALOG MANIFEST DEPFILE");
+  openhotline::listAssets(std::filesystem::absolute(argv[1]).lexically_normal(), argv[2], argv[3], std::filesystem::absolute(argv[4]), argv[5]);
   return 0;
 } catch (const std::exception& error) {
   tlr::Logger::critical("Could not package game resources: {}", error.what());

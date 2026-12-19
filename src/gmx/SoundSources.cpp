@@ -1,6 +1,6 @@
 #include "SoundSources.hpp"
 
-#include "GmxXml.hpp"
+#include "Definitions.hpp"
 
 #include <array>
 #include <string_view>
@@ -34,18 +34,13 @@ constexpr std::array recordings{
 }
 
 std::vector<SoundSource> loadGmxSounds(const std::filesystem::path& rooms) {
-  @autoreleasepool {
-    const auto directory = rooms.parent_path() / "sound";
-    std::vector<SoundSource> sources;
-    sources.reserve(recordings.size());
-    for (const auto& [sound, resource] : recordings) {
-      auto* xml = gmx::readXML(gmx::resourcePath(directory, resource, ".sound.gmx"), @"sound");
-      auto* volume = [[xml elementsForName:@"volume"] firstObject];
-      sources.push_back({sound, directory / "audio" / gmx::localPath(gmx::text(gmx::field(xml, @"data"))),
-                         gmx::number<f32>(gmx::field(volume, @"volume"), 1)});
-    }
-    return sources;
+  std::vector<SoundSource> sources;
+  sources.reserve(recordings.size());
+  for (const auto& [sound, resource] : recordings) {
+    auto [file, volume] = gmx::readSound(rooms.parent_path(), resource);
+    sources.push_back({sound, std::move(file), volume});
   }
+  return sources;
 }
 
 MusicFiles findGmxMusic(const std::filesystem::path& rooms) {
