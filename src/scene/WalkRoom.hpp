@@ -153,16 +153,23 @@ struct SubwayTrainState {
 };
 
 // A window that stops people but not bullets.
+// It lets the player in and keeps him from leaving before the mission is done.
+struct ExitBarrier {
+  CollisionBox bounds;
+  // The way out leads up (-1) or down (1).
+  i32 exit;
+};
+
 struct GlassPanel {
   SpriteDraw intact;
   SpriteDraw broken;
   CollisionBox bounds;
 };
 
-// The player with an enemy as a shield and the double-barrelled shotgun beside him.
+// The player with an enemy as a shield and a gun beside him.
 struct ShieldArt {
   std::vector<SpriteDraw> walk;
-  // The last barrel and the other one.
+  // The last barrel of the double-barrelled shotgun and the other one. Other guns have one shot.
   std::vector<SpriteDraw> firstShot;
   std::vector<SpriteDraw> secondShot;
   std::vector<SpriteDraw> snap;
@@ -264,8 +271,9 @@ struct WalkRoom {
   std::vector<CollisionBox> furniture;
   // Obstacles that nobody can walk through but that stop no shot, throw, strike or glance.
   std::vector<CollisionBox> lowObstacles;
-  // They let the player in and keep him from leaving before the mission is done.
-  std::vector<CollisionBox> exitBarriers;
+  // Obstacles that only bullets go through.
+  std::vector<CollisionBox> thinWalls;
+  std::vector<ExitBarrier> exitBarriers;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
   std::optional<Aquarium> aquarium;
@@ -292,7 +300,8 @@ struct WalkRoom {
   std::array<std::vector<SpriteDraw>, weaponSlots> executions;
   // The other barrel of the double-barrelled shotgun.
   std::vector<SpriteDraw> secondBarrel;
-  ShieldArt shieldArt;
+  ShieldArt shotgunShield;
+  ShieldArt pistolShield;
   // The player kills somebody on his feet, and somebody who crawls.
   std::vector<SpriteDraw> throat;
   std::vector<SpriteDraw> snap;

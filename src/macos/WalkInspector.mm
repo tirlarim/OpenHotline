@@ -25,6 +25,7 @@ const char* enemyName(EnemyKind kind) {
     case EnemyKind::Hobo: return "Hobo";
     case EnemyKind::Gunman: return "Gunman";
     case EnemyKind::Guard: return "Guard with a rifle";
+    case EnemyKind::Sentry: return "Sentry";
     case EnemyKind::Sitting: return "Sitting";
   }
   return "";
@@ -45,6 +46,7 @@ const char* weaponName(WeaponKind kind) {
     case WeaponKind::Rifle: return "Rifle";
     case WeaponKind::Shotgun: return "Shotgun";
     case WeaponKind::DoubleBarrel: return "Double-barrelled shotgun";
+    case WeaponKind::Pistol: return "Silenced pistol";
     case WeaponKind::Club: return "Club";
     case WeaponKind::Pipe: return "Pipe";
     case WeaponKind::Bat: return "Bat";

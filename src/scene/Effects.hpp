@@ -13,7 +13,7 @@ namespace openhotline {
 
 enum class EnemySprite;
 
-enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, Shard, Impact, Count };
+enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Shard, Impact, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;

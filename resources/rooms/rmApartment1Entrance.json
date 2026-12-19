@@ -449,7 +449,7 @@
     {"object": "objTransitioner", "position": {"x": 472.0, "y": 420.0}, "scale": {"x": 1.0, "y": 1.0}, "destination": "rmApartment1Upstairs", "stair_direction": {"x": 1.0, "y": 0.0}},
     {"object": "objDoorH", "position": {"x": 320.0, "y": 448.0}, "scale": {"x": 1.0, "y": 1.0}, "solid": true},
     {"object": "objMaskMenu", "position": {"x": 448.0, "y": 240.0}, "scale": {"x": 1.0, "y": 1.0}},
-    {"object": "objHorBarrier", "position": {"x": 128.0, "y": 24.0}, "scale": {"x": 1.0, "y": 1.0}, "exit_barrier": true},
+    {"object": "objHorBarrier", "position": {"x": 128.0, "y": 24.0}, "scale": {"x": 1.0, "y": 1.0}, "exit_barrier": -1},
     {"object": "objPlayerMouse", "position": {"x": 144.0, "y": 8.0}, "scale": {"x": 1.0, "y": 1.0}},
     {"object": "objPlayerCarEnter", "position": {"x": 144.0, "y": -40.0}, "scale": {"x": 1.0, "y": 1.0}, "angle_override": 180.0, "destination": "rmScore"},
     {"object": "objWallBrickV", "position": {"x": 64.0, "y": 32.0}, "scale": {"x": 1.0, "y": 1.0}},

@@ -120,7 +120,7 @@ void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<
     if (enemy.frame >= static_cast<f32>(world.room.enemyAssets.art(enemy.sprite()).frames.size())) resumePost(world, enemy);
     return;
   }
-  if (player && enemy.mode == EnemyMode::Patrol) notice(world, enemy, *player);
+  if (player && (enemy.mode == EnemyMode::Patrol || enemy.mode == EnemyMode::Return)) notice(world, enemy, *player);
   switch (enemy.mode) {
     case EnemyMode::Charge: charge(world, enemy, *player, state); break;
     case EnemyMode::Aim: aimOver(world, enemy, *player, state); break;
@@ -129,9 +129,16 @@ void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<
       navigate(world, enemy, *player);
       break;
     case EnemyMode::Patrol:
-      if (enemy.kind == EnemyKind::Guard) patrol(world, enemy);
+      if (enemy.kind == EnemyKind::Sentry) enemy.speed = 0;
+      else if (enemy.kind == EnemyKind::Guard) patrol(world, enemy);
       // The tutorial keeps everybody in his place.
       else if (world.room.id != RoomId::Tutorial) wander(world, enemy, state.random);
+      break;
+    case EnemyMode::Return:
+      if (followPath(world, enemy) == PathProgress::Moving) break;
+      stopPath(enemy);
+      enemy.mode = EnemyMode::Patrol;
+      enemy.speed = 0;
       break;
     default: break;
   }

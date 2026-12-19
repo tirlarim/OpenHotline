@@ -20,10 +20,10 @@ struct AttackTiming {
   i32 reload;
 };
 
-// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun.
+// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
 constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
-    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}
+    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}
 }};
 
 }
@@ -108,7 +108,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
     if (gun) {
       --inventory_.ammo;
       muzzleLight_ = gun->light;
-      hearShot(*room_, position_, state_);
+      if (isLoud(inventory_.weapon)) hearShot(*room_, position_, state_);
       fireGun(*room_, inventory_.weapon, position_, facing_, scaleY_, state_);
     } else {
       state_.sounds.push_back(Sound::Swing);
@@ -173,7 +173,7 @@ void WalkSession::startExecution() {
     const auto shape = collisionShape(room_->enemyAssets.art(enemy.sprite()).mask,
                                       enemy.position, enemy.direction, glm::vec2(hobo ? 2 : 3));
     if (!overlaps(playerShape, shape) || !combatLineClear(*room_, state_, position_, enemy.position)) continue;
-    if (inventory_.weapon == WeaponKind::DoubleBarrel && inventory_.ammo > 0 && !hobo) {
+    if (oneHanded(inventory_.weapon) && inventory_.ammo > 0 && !hobo) {
       takeShield(index);
       return;
     }
@@ -364,6 +364,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   const auto attack = inventory_.briefcase ? MaskPose::Walk : inventory_.weapon == WeaponKind::None ? MaskPose::Punch :
                       inventory_.weapon == WeaponKind::Knife ? MaskPose::Stab :
                       inventory_.weapon == WeaponKind::Rifle ? MaskPose::Burst :
+                      inventory_.weapon == WeaponKind::Pistol ? MaskPose::Aim :
                       isGun(inventory_.weapon) ? MaskPose::Shoot : MaskPose::Swing;
   appendMasked(frames[frame % frames.size()], attacking_ ? attack : MaskPose::Walk, frame % frames.size(), scaleY_);
 }

@@ -24,7 +24,7 @@ f32 turnToward(f32 direction, f32 target, f32 amount) {
 
 CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::vec2 position) {
   // objEnemy turns only its picture. Its square mask keeps still, so it fits through every gap of the path grid.
-  const bool turns = enemy.kind != EnemyKind::Gunman && enemy.kind != EnemyKind::Guard;
+  const bool turns = enemy.kind != EnemyKind::Gunman && enemy.kind != EnemyKind::Guard && enemy.kind != EnemyKind::Sentry;
   return collisionShape(room.enemyAssets.art(enemy.sprite()).mask, position, turns ? enemy.direction : 0, {1, enemy.scaleY});
 }
 
@@ -185,10 +185,11 @@ void resumePost(const EnemyEnvironment& world, EnemyState& enemy) {
     enemy.mode = EnemyMode::Standby;
     enemy.speed = 0;
     enemy.direction = enemy.startDirection;
-  } else {
+  } else if (enemy.kind != EnemyKind::Sentry || glm::distance(enemy.position, enemy.spawn) <= 4 ||
+             !startPath(world, enemy, enemy.spawn, EnemyMode::Return)) {
     enemy.mode = EnemyMode::Patrol;
-    // A gunman stands still until he turns again.
-    enemy.speed = enemy.kind == EnemyKind::Gunman ? 0.0F : 1.0F;
+    // A gunman stands still until he turns again, and a sentry until he sees somebody.
+    enemy.speed = enemy.kind == EnemyKind::Gunman || enemy.kind == EnemyKind::Sentry ? 0.0F : 1.0F;
   }
 }
 

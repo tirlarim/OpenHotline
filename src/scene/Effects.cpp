@@ -389,7 +389,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
   };
   for (const auto& stain : effects.stains) {
     append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell ||
-                  stain.sprite == EffectSprite::RifleShell);
+                  stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect));
 }

@@ -1,0 +1,225 @@
+#include "TestSupport.hpp"
+
+namespace openhotline::test {
+namespace {
+
+constexpr auto entrance = "rmApartment2Entrance.room";
+constexpr auto upstairs = "rmApartment2Upstairs.room";
+
+class OverdoseTest : public MetroTest {
+protected:
+  // A player in a room where nobody is left.
+  static WalkSession alone(const WalkRoom& room, glm::vec2 position, PlayerInventory inventory = {}, f32 facing = 0) {
+    auto state = WalkSession(room, position).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    state.weapons.clear();
+    return {room, position, std::move(state), inventory, facing};
+  }
+
+  // Walks around the walls and turns corners in their middle.
+  static void walkAround(WalkRun& run, glm::vec2 target, i32 steps = 900) {
+    for (i32 tick = 0; tick < steps && glm::distance(run.player().position(), target) > 6; ++tick) {
+      const auto& player = run.player();
+      const auto path = run.room().geometry(player.state()).navigation.path(player.position(), target);
+      run.step({.movement = (path.empty() ? target : path.front()) - player.position()});
+    }
+  }
+};
+
+TEST_F(OverdoseTest, BothFloorsHaveTheirGuards) {
+  const auto lower = loadWalkRoom(rooms / entrance);
+  const auto upper = loadWalkRoom(rooms / upstairs);
+  ASSERT_EQ(lower.id, RoomId::ClinicEntrance);
+  ASSERT_EQ(upper.id, RoomId::ClinicFloor);
+  EXPECT_EQ(chapterOf(upper.id), Chapter::Overdose);
+  const auto count = [](const WalkRoom& room, EnemyKind kind) { return std::ranges::count(room.enemies, kind, &EnemySpawn::kind); };
+  EXPECT_EQ(lower.enemies.size(), 5u);
+  EXPECT_EQ(count(lower, EnemyKind::Guard), 1);
+  EXPECT_EQ(count(lower, EnemyKind::Sitting), 1);
+  EXPECT_EQ(count(lower, EnemyKind::Smoke), 2);
+  EXPECT_EQ(upper.enemies.size(), 10u);
+  EXPECT_EQ(count(upper, EnemyKind::Gunman), 3);
+  EXPECT_EQ(count(upper, EnemyKind::Mobile), 4);
+  EXPECT_EQ(count(upper, EnemyKind::Sentry), 2);
+  EXPECT_EQ(lower.glass.size(), 2u);
+  EXPECT_EQ(upper.thinWalls.size(), 19u);
+  ASSERT_TRUE(upper.token);
+  EXPECT_EQ(upper.token->letter, chapterInfo(Chapter::Overdose).letter);
+
+  const WalkSession player(upper, upper.spawn);
+  std::vector<WeaponKind> sentries;
+  for (const auto& enemy : player.state().enemies) {
+    if (enemy.kind == EnemyKind::Sentry) sentries.push_back(enemy.weapon);
+  }
+  EXPECT_EQ(sentries, (std::vector{WeaponKind::Pistol, WeaponKind::Rifle}));
+}
+
+TEST_F(OverdoseTest, EveryStairwayLeadsToItsCounterpart) {
+  const auto lower = loadWalkRoom(rooms / entrance);
+  ASSERT_EQ(lower.stairs.size(), 2u);
+  for (const auto& stairs : lower.stairs) {
+    SCOPED_TRACE(stairs.direction.x);
+    WalkRun run(rooms / entrance);
+    run.setTrial(alone(run.room(), stairs.arrow.position - stairs.direction * 40.0F));
+    for (i32 tick = 0; tick < 200 && run.room().id == RoomId::ClinicEntrance; ++tick) run.step({.movement = stairs.direction});
+    ASSERT_EQ(run.room().id, RoomId::ClinicFloor);
+    EXPECT_FALSE(overlaps(run.room(), run.player().position()));
+    EXPECT_LT(std::abs(run.player().position().x - stairs.arrow.position.x), 32);
+    EXPECT_FALSE(run.player().stairsOpen()) << "The guards upstairs close both ways back";
+    EXPECT_EQ(run.player().state().enemies.size(), 10u);
+  }
+}
+
+TEST_F(OverdoseTest, TheFrontDoorClosesBehindThePlayer) {
+  const auto room = loadWalkRoom(rooms / entrance);
+  ASSERT_EQ(room.exitBarriers.size(), 1u);
+  auto player = alone(room, {240, 490});
+  walk(player, {0, -1}, 60);
+  EXPECT_LT(player.position().y, 440) << "The barrier lets him in";
+  walk(player, {0, 1}, 90);
+  EXPECT_LT(player.position().y, 456);
+  player.finishMission();
+  walk(player, {0, 1}, 60);
+  EXPECT_GT(player.position().y, 470);
+}
+
+class ThinWallTest : public OverdoseTest {
+protected:
+  void SetUp() override {
+    OverdoseTest::SetUp();
+    if (IsSkipped()) return;
+    room = loadWalkRoom(rooms / upstairs);
+  }
+
+  // A thin wall at y=320..328 is between the player and one enemy below.
+  WalkSession besideWall(PlayerInventory inventory, std::optional<EnemySpawn> other = {}) const {
+    auto state = alone(room, player).state();
+    auto& target = state.enemies.front();
+    target = spawnEnemy({EnemyKind::Sentry, victim, 0}, state.random);
+    target.wounded = true;
+    if (other) state.enemies[1] = spawnEnemy(*other, state.random);
+    return {room, player, std::move(state), inventory, 270};
+  }
+
+  static constexpr glm::vec2 below{0, 60};
+  static constexpr glm::vec2 player{214, 290};
+  static constexpr glm::vec2 victim{214, 374};
+  WalkRoom room;
+};
+
+TEST_F(ThinWallTest, StopsPeopleAndGlancesButNotBullets) {
+  auto walker = besideWall({});
+  for (i32 tick = 0; tick < 60; ++tick) walker.step({.movement = {0, 1}});
+  EXPECT_LT(walker.position().y, 320);
+  EXPECT_FALSE(walker.state().enemies.front().alerted()) << "He does not see the player";
+  EXPECT_FALSE(combatLineClear(room, walker.state(), player, victim));
+
+  auto shooter = besideWall({.weapon = WeaponKind::Pistol, .ammo = 13});
+  shooter.step({.look = below, .attackHeld = true, .attackPressed = true});
+  EXPECT_EQ(std::ranges::count(shooter.state().sounds, Sound::Silencer), 1);
+  bool dust = false;
+  for (i32 tick = 0; tick < 20; ++tick) {
+    shooter.step({.look = below});
+    dust |= std::ranges::contains(shooter.state().effects.particles, EffectSprite::Impact, &Effect::sprite);
+  }
+  EXPECT_TRUE(dust);
+  EXPECT_TRUE(shooter.state().enemies.front().corpse);
+  EXPECT_TRUE(std::ranges::contains(shooter.score().summary(0).feats, "Sneaky Shot"));
+}
+
+TEST_F(ThinWallTest, WitnessesOfAShotThroughTheWallComeForThePlayer) {
+  auto shooter = besideWall({.weapon = WeaponKind::Pistol, .ammo = 13}, EnemySpawn{EnemyKind::Sentry, {244, 384}, 0});
+  shooter.step({.look = below, .attackHeld = true, .attackPressed = true});
+  for (i32 tick = 0; tick < 10; ++tick) shooter.step({.look = below});
+  ASSERT_TRUE(shooter.state().enemies[0].corpse);
+  EXPECT_TRUE(shooter.state().enemies[1].alerted());
+}
+
+TEST_F(ThinWallTest, ThrownWeaponsBounceOff) {
+  auto thrower = besideWall({.weapon = WeaponKind::Bat});
+  thrower.step({.look = below, .secondaryPressed = true, .secondaryHeld = true});
+  thrower.step({.look = below, .secondaryReleased = true});
+  for (i32 tick = 0; tick < 60; ++tick) thrower.step({.look = below});
+  ASSERT_EQ(thrower.state().weapons.size(), 1u);
+  EXPECT_LT(thrower.state().weapons.front().position.y, 320);
+  EXPECT_FALSE(thrower.state().enemies.front().knockedOut);
+}
+
+TEST_F(ThinWallTest, PistolIsQuietAndHoldsAShield) {
+  const auto alerted = [&](WeaponKind weapon) {
+    auto shooter = besideWall({.weapon = weapon, .ammo = magazine(weapon)});
+    // Away from the wall, so nobody is hit.
+    shooter.step({.look = glm::vec2(0, -60), .attackHeld = true, .attackPressed = true});
+    EXPECT_EQ(shooter.inventory().ammo, magazine(weapon) - 1);
+    return shooter.state().enemies.front().alerted();
+  };
+  EXPECT_TRUE(alerted(WeaponKind::Rifle));
+  EXPECT_FALSE(alerted(WeaponKind::Pistol));
+
+  auto state = alone(room, player).state();
+  auto& body = state.enemies.front();
+  body = spawnEnemy({EnemyKind::Unarmed, player + glm::vec2(8, 0), 0}, state.random);
+  body.knockedOut = true;
+  body.recovery = 600;
+  WalkSession holder(room, player, std::move(state), {.weapon = WeaponKind::Pistol, .ammo = 13});
+  holder.step({.executePressed = true});
+  ASSERT_TRUE(holder.shielded());
+  EXPECT_TRUE(bodySprite(holder).starts_with("sprPHumanShieldSilencer_"));
+  holder.step({.attackHeld = true, .attackPressed = true});
+  EXPECT_EQ(holder.inventory().ammo, 12);
+  EXPECT_TRUE(bodySprite(holder).starts_with("sprPHumanShieldSilencerShoot_"));
+}
+
+TEST_F(ThinWallTest, SentryKeepsHisPlaceAndReturnsToIt) {
+  auto state = alone(room, {60, 300}).state();
+  auto& sentry = state.enemies.front();
+  sentry = spawnEnemy({EnemyKind::Sentry, {396, 84}, 0, WeaponKind::Pistol}, state.random);
+  WalkSession player(room, {60, 300}, std::move(state));
+  for (i32 tick = 0; tick < 400; ++tick) player.step({});
+  EXPECT_EQ(player.state().enemies.front().position, glm::vec2(396, 84));
+
+  state = player.state();
+  state.enemies.front().position = {396, 140};
+  state.enemies.front().mode = EnemyMode::Search;
+  WalkSession away(room, {60, 300}, std::move(state));
+  for (i32 tick = 0; tick < 400; ++tick) away.step({});
+  EXPECT_LT(glm::distance(away.state().enemies.front().position, glm::vec2(396, 84)), 9);
+}
+
+TEST_F(OverdoseTest, MissionLeadsBackToTheCar) {
+  WalkRun run(rooms / entrance);
+  EXPECT_EQ(run.music(), Music::Hotline);
+  run.setTrial(alone(run.room(), run.room().spawn));
+  EXPECT_FALSE(run.player().carReady());
+  walkAround(run, {240, 430});
+  walkAround(run, {160, 68});
+  for (i32 tick = 0; tick < 200 && run.room().id == RoomId::ClinicEntrance; ++tick) run.step({.movement = {-1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::ClinicFloor);
+
+  auto state = alone(run.room(), {490, 270}).state();
+  auto& last = state.enemies.front();
+  last = spawnEnemy({EnemyKind::Unarmed, {498, 270}, 0}, state.random);
+  last.knockedOut = true;
+  last.recovery = 600;
+  run.setTrial(WalkSession(run.room(), {490, 270}, std::move(state), {.weapon = WeaponKind::Knife}));
+  run.step({.executePressed = true});
+  for (i32 tick = 0; tick < 120; ++tick) run.step({});
+  ASSERT_TRUE(run.player().missionDone());
+  EXPECT_EQ(run.music(), Music::Static);
+
+  // He leaves by the other stairs.
+  walkAround(run, {490, 68});
+  for (i32 tick = 0; tick < 200 && run.room().id == RoomId::ClinicFloor; ++tick) run.step({.movement = {1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::ClinicEntrance);
+  EXPECT_GT(run.player().position().x, 480);
+  EXPECT_TRUE(run.player().carReady());
+  walkAround(run, {240, 430});
+  walkTo(run, {0, 1}, 480);
+  walkTo(run, {1, 0}, 352);
+  for (i32 tick = 0; tick < 600 && !run.results(); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.results());
+  EXPECT_EQ(run.results()->summary.chapter, Chapter::Overdose);
+}
+
+}
+}

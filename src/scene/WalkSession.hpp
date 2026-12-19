@@ -193,6 +193,7 @@ private:
   bool stepAmbush();
   void startExecution();
   void takeShield(usize enemy);
+  const ShieldArt& shieldArt() const;
   void dropShield(EnemySprite sprite, i32 frame, f32 direction, f32 speed);
   void stepShield(const WalkInput& input);
   void moveWithShield(glm::vec2 direction);

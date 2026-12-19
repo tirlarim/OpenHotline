@@ -234,8 +234,9 @@ class Project:
             placement["direction"] = setting("direction")
         if setting("on") == 0:
             placement["train_door_opens"] = True
-        if (setting("ylimit") or 0) > 0:
-            placement["exit_barrier"] = True
+        if setting("ylimit"):
+            # With a positive limit the player comes from above.
+            placement["exit_barrier"] = -1 if setting("ylimit") > 0 else 1
         if setting("letter"):
             placement["letter"] = int(setting("letter"))
         for key, field in (("color1", "shadow_start"), ("color2", "shadow_end")):

@@ -479,6 +479,7 @@ EnemySprite EnemyState::sprite() const {
     case WeaponKind::Rifle: return mode == EnemyMode::Search ? EnemySprite::SearchRifle : EnemySprite::Rifle;
     case WeaponKind::Shotgun: return mode == EnemyMode::Search ? EnemySprite::SearchShotgun : EnemySprite::Shotgun;
     case WeaponKind::DoubleBarrel: return mode == EnemyMode::Search ? EnemySprite::SearchDoubleBarrel : EnemySprite::DoubleBarrel;
+    case WeaponKind::Pistol: return mode == EnemyMode::Search ? EnemySprite::SearchPistol : EnemySprite::Pistol;
     case WeaponKind::None: return EnemySprite::Unarmed;
   }
   return EnemySprite::Unarmed;
@@ -616,6 +617,19 @@ void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state) {
   }
 }
 
+// Everybody who can see the victim of a shot through a thin wall knows where the player is.
+void alarmWitnesses(const WalkRoom& room, WalkRoomState& state, glm::vec2 victim, glm::vec2 player) {
+  const EnemyEnvironment world{room, room.geometry(state), state.doors};
+  for (auto& enemy : state.enemies) {
+    if (!combatTarget(enemy) || isIdle(enemy) || enemy.weapon == WeaponKind::None || !lineClear(world, enemy.position, victim)) continue;
+    stopPath(enemy);
+    enemy.alertDelay = -1;
+    enemy.attackReload = 10;
+    if (isGun(enemy.weapon)) enemy.mode = EnemyMode::Aim;
+    else if (!startPath(world, enemy, player, EnemyMode::Navigate)) startSearch(enemy);
+  }
+}
+
 std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score) {
   auto& random = state.random;
   std::optional<BulletHit> playerHit;
@@ -627,6 +641,7 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
       i32 pellets = 0;
       f32 direction = 0;
       bool farShot = false;
+      bool throughWall = false;
     };
     std::vector<Hits> hits(state.enemies.size());
     std::erase_if(state.bullets, [&](Bullet& bullet) {
@@ -645,11 +660,10 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         if (bullet.hostile || !combatTarget(enemy)) continue;
         const auto body = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction, glm::vec2(1.5F));
         if (!overlaps(shape, body)) continue;
-        hits[index] = {hits[index].pellets + 1, bullet.direction, glm::distance(bullet.position, bullet.origin) > 150};
+        hits[index] = {hits[index].pellets + 1, bullet.direction, glm::distance(bullet.position, bullet.origin) > 150, bullet.entry.has_value()};
         addBloodCloud(state.effects, enemy.position, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);
         return true;
       }
-      const EnemyEnvironment world{room, room.geometry(state), state.doors};
       for (usize index = 0; index < state.doors.size(); ++index) {
         auto& door = state.doors[index];
         if (!overlaps(shape, door.shape(room.doors[index]))) continue;
@@ -657,14 +671,24 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         door.push(room.doors[index], bullet.direction, bullet.speed * 0.2F);
         return true;
       }
-      if (clearOfWalls(world, shape)) return false;
+      const bool inside = std::ranges::any_of(room.thinWalls, [&](const auto& wall) { return overlaps(shape, wall); });
+      if (inside && !bullet.inWall) {
+        hitWall(state.effects, bullet.position + along * 14.0F, bullet.direction);
+        bullet.entry = bullet.position - along * 16.0F;
+      }
+      bullet.inWall = inside;
+      if (!stopsBullet(room, state, shape)) return false;
       hitWall(state.effects, bullet.position + along * 14.0F, bullet.direction);
       return true;
     });
     for (usize index = 0; index < hits.size(); ++index) {
-      const auto [pellets, direction, farShot] = hits[index];
+      const auto [pellets, direction, farShot, throughWall] = hits[index];
       auto& enemy = state.enemies[index];
       if (pellets == 0) continue;
+      if (throughWall) {
+        score.record(CombatAward::WallShot, enemy.position);
+        if (player) alarmWitnesses(room, state, enemy.position, *player);
+      }
       if (farShot) score.record(CombatAward::LongShot, enemy.position);
       // One enemy in two has the energy for a single bullet, and even then every other bullet is enough.
       if (pellets == 1 && !enemy.wounded && randomInt(random, 0, 3) == 0) {
@@ -757,6 +781,12 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     enemy.weapon = WeaponKind::Rifle;
     enemy.ammo = magazine(enemy.weapon);
     enemy.speed = 1;
+    enemy.attackReload = 13;
+    enemy.mode = EnemyMode::Patrol;
+  } else if (spawn.kind == EnemyKind::Sentry) {
+    enemy.weapon = spawn.weapon;
+    enemy.ammo = magazine(enemy.weapon);
+    if (!spawn.direction) enemy.direction = randomBetween(random, 0, 360);
     enemy.attackReload = 13;
     enemy.mode = EnemyMode::Patrol;
   } else if (spawn.kind == EnemyKind::Sitting) {

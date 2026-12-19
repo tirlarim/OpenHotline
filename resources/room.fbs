@@ -50,7 +50,8 @@ table Placement {
   frame:float = null;
   direction:float = null;
   train_door_opens:bool;
-  exit_barrier:bool;
+  // The way out that a barrier closes: -1 leads up and 1 leads down.
+  exit_barrier:int;
   letter:int;
   shadow_start:uint = 4278190080;
   shadow_end:uint = 4278190080;

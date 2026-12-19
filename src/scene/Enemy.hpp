@@ -11,29 +11,34 @@
 
 namespace openhotline {
 
-// A gunman wanders about. A guard with a rifle walks along the walls.
-enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sitting };
+// A gunman wanders about. A guard with a rifle walks along the walls. A sentry keeps his place.
+enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
   SearchClub, SearchPipe, SearchBat, SearchKnife,
   BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun, BackRifle, FrontRifle, BackSnapped,
   Crawl, BackThroat, FrontSnap, BackCracked, BackVomit, BackJerk, BackHeadshot,
-  Rifle, Shotgun, DoubleBarrel, SearchRifle, SearchShotgun, SearchDoubleBarrel, Sit, Rise,
+  Rifle, Shotgun, DoubleBarrel, Pistol, SearchRifle, SearchShotgun, SearchDoubleBarrel, SearchPistol, Sit, Rise,
   HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround, Count
 };
 // The values are the frames of sprWeapons.
-enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6 };
+enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7 };
 constexpr bool isGun(WeaponKind weapon) {
-  return weapon == WeaponKind::Rifle || weapon == WeaponKind::Shotgun || weapon == WeaponKind::DoubleBarrel;
+  return weapon == WeaponKind::Rifle || weapon == WeaponKind::Shotgun || weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol;
 }
 // The shots in a full gun.
 constexpr i32 magazine(WeaponKind weapon) {
-  return weapon == WeaponKind::Rifle ? 24 : weapon == WeaponKind::Shotgun ? 6 : weapon == WeaponKind::DoubleBarrel ? 2 : 0;
+  return weapon == WeaponKind::Rifle ? 24 : weapon == WeaponKind::Shotgun ? 6 : weapon == WeaponKind::DoubleBarrel ? 2 :
+         weapon == WeaponKind::Pistol ? 13 : 0;
 }
-// Empty hands and seven weapons.
+// The pistol has a silencer, so nobody comes to look where it was fired.
+constexpr bool isLoud(WeaponKind weapon) { return weapon != WeaponKind::Pistol; }
+// These guns leave a hand free for a human shield.
+constexpr bool oneHanded(WeaponKind weapon) { return weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol; }
+// Empty hands and eight weapons.
 constexpr usize weaponSlot(WeaponKind weapon) { return static_cast<usize>(static_cast<i32>(weapon) + 1); }
-inline constexpr usize weaponSlots = 8;
+inline constexpr usize weaponSlots = 9;
 
 struct PlayerInventory {
   WeaponKind weapon = WeaponKind::None;
@@ -51,6 +56,8 @@ struct EnemySpawn {
   EnemyKind kind;
   glm::vec2 position;
   std::optional<f32> direction;
+  // The gun of a sentry.
+  WeaponKind weapon = WeaponKind::Rifle;
 };
 
 struct EnemyArt {
@@ -132,6 +139,9 @@ struct Bullet {
   f32 speed;
   // An enemy fired it.
   bool hostile = false;
+  // It is inside a thin wall, and the place where it entered the last one.
+  bool inWall = false;
+  std::optional<glm::vec2> entry;
 };
 
 // The bullets that hit the player in one step.

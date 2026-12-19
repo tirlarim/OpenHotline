@@ -10,7 +10,7 @@ bool WalkSession::stageClear() const {
   if (state_.story) return false;
   if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
-  if (room_->id == RoomId::BuildingFloor) {
+  if (onUpperFloor(room_->id)) {
     return remainingEnemies() == 0 && std::ranges::none_of(state_.bullets, &Bullet::hostile);
   }
   // The lower floor is clear only after the briefcase is taken, which shows its own banner.
@@ -78,11 +78,11 @@ void WalkSession::stepMask(const WalkInput& input) {
 void WalkSession::stepHud() {
   const bool clear = stageClear();
   if (clear && !wasClear_) {
-    if (room_->id == RoomId::BuildingFloor) {
+    if (onUpperFloor(room_->id)) {
       state_.sounds.push_back(Sound::MissionClear);
       finishMission();
     }
-    if (room_->dumpster || room_->id == RoomId::BuildingFloor) hud_.showChapterClear();
+    if (room_->dumpster || onUpperFloor(room_->id)) hud_.showChapterClear();
     else hud_.showStageClear();
   }
   wasClear_ = clear;

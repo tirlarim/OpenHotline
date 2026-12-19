@@ -22,6 +22,10 @@ constexpr f32 snapSound = 3;
 
 }
 
+const ShieldArt& WalkSession::shieldArt() const {
+  return inventory_.weapon == WeaponKind::Pistol ? room_->pistolShield : room_->shotgunShield;
+}
+
 void WalkSession::takeShield(usize enemy) {
   state_.enemies[enemy].active = false;
   shield_ = Shield{.enemy = enemy, .strength = freshBody};
@@ -67,7 +71,7 @@ void WalkSession::stepShield(const WalkInput& input) {
     const auto before = *shield.snap;
     *shield.snap += snapSpeed;
     if (before < snapSound && *shield.snap >= snapSound) state_.sounds.push_back(Sound::Neck);
-    if (*shield.snap >= static_cast<f32>(room_->shieldArt.snap.size())) {
+    if (*shield.snap >= static_cast<f32>(shieldArt().snap.size())) {
       dropShield(EnemySprite::BackSnapped, 0, facing_, between(2, 3));
     }
     return;
@@ -75,14 +79,15 @@ void WalkSession::stepShield(const WalkInput& input) {
 
   if (shield.shot) {
     *shield.shot += 0.5F;
-    if (*shield.shot >= static_cast<f32>(room_->shieldArt.firstShot.size())) shield.shot.reset();
+    if (*shield.shot >= static_cast<f32>(shieldArt().firstShot.size())) shield.shot.reset();
   }
   if ((input.attackHeld || input.attackPressed) && reload_ == 0 && !shield.shot && inventory_.ammo > 0) {
     --inventory_.ammo;
-    reload_ = 8;
-    muzzleLight_ = 25;
+    const auto& gun = *playerGun(inventory_.weapon);
+    reload_ = gun.reload;
+    muzzleLight_ = gun.light;
     shield.shot = 0.0F;
-    hearShot(*room_, position_, state_);
+    if (isLoud(inventory_.weapon)) hearShot(*room_, position_, state_);
     fireGun(*room_, inventory_.weapon, position_, facing_, 1, state_, true);
   }
   if (!input.secondaryPressed) return;
@@ -131,7 +136,7 @@ void WalkSession::takeBulletsWithShield(const BulletHit& hit) {
 
 void WalkSession::appendShieldDraws(std::vector<SpriteDraw>& draws) const {
   const auto& shield = *shield_;
-  const auto& art = room_->shieldArt;
+  const auto& art = shieldArt();
   const auto depth = art.walk.front().depth;
   appendLight(draws, position_, depth, 0, muzzleLight_);
   const auto stride = static_cast<usize>(shield.stride);

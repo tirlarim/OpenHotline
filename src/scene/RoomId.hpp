@@ -12,6 +12,8 @@ enum class RoomId {
   Other, StationEntrance, StationDownstairs, Alley, Score, Tutorial, Dream, Apartment, ApartmentHall, Store,
   // The second chapter: the same apartment on another day, and the building of the mission.
   SecondHome, SecondHomeHall, BuildingEntrance, BuildingFloor, PizzaShop,
+  // The third chapter.
+  ClinicEntrance, ClinicFloor,
   // The game reads only the size and the view of these rooms.
   Startup, ScoreDetails, MaskUnlock, WeaponUnlock
 };
@@ -20,7 +22,7 @@ enum class RoomId {
 inline constexpr std::array walkRooms{
     RoomId::Tutorial, RoomId::Dream, RoomId::Apartment, RoomId::ApartmentHall, RoomId::StationEntrance, RoomId::StationDownstairs,
     RoomId::Alley, RoomId::Store, RoomId::SecondHome, RoomId::SecondHomeHall, RoomId::BuildingEntrance, RoomId::BuildingFloor,
-    RoomId::PizzaShop};
+    RoomId::PizzaShop, RoomId::ClinicEntrance, RoomId::ClinicFloor};
 
 // The apartment of the player, where a chapter begins, and the floor below it with his car.
 constexpr bool atHome(RoomId room) {
@@ -40,8 +42,15 @@ constexpr bool peaceful(RoomId room) {
   return room == RoomId::Dream || inShop(room) || atHome(room) || inHomeHall(room);
 }
 
+// A mission in a building has two floors. The car waits at the entrance, and the mission ends upstairs.
+constexpr bool inEntrance(RoomId room) {
+  return room == RoomId::BuildingEntrance || room == RoomId::ClinicEntrance;
+}
+constexpr bool onUpperFloor(RoomId room) {
+  return room == RoomId::BuildingFloor || room == RoomId::ClinicFloor;
+}
 constexpr bool inBuilding(RoomId room) {
-  return room == RoomId::BuildingEntrance || room == RoomId::BuildingFloor;
+  return inEntrance(room) || onUpperFloor(room);
 }
 
 RoomId roomIdOf(const std::filesystem::path& room);

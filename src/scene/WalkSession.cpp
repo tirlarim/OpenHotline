@@ -92,9 +92,11 @@ f32 WalkSession::sweep(f32 distance, bool horizontal) const {
   };
   for (const auto& box : room_->geometry(state_).obstacles) block(box);
   for (const auto& stairs : blockedStairs()) block(stairs.trigger);
-  // objHorBarrier with ylimit=1 lets the player enter the alley before the objective is complete.
-  if (!horizontal && distance < 0 && !missionDone()) {
-    for (const auto& barrier : room_->exitBarriers) block(barrier);
+  // objHorBarrier lets the player enter before the objective is complete.
+  if (!horizontal && !missionDone()) {
+    for (const auto& barrier : room_->exitBarriers) {
+      if (distance * static_cast<f32>(barrier.exit) > 0) block(barrier.bounds);
+    }
   }
   return distance;
 }
@@ -110,9 +112,11 @@ bool WalkSession::placeFree(glm::vec2 position) const {
   const auto intersects = [&](const CollisionBox& box) {
     return left < box.right && right > box.left && top < box.bottom && bottom > box.top;
   };
-  if (position.y < position_.y && !missionDone() &&
-      std::ranges::any_of(room_->exitBarriers, [&](const auto& barrier) {
-        return position_.y + mask.top >= barrier.bottom && intersects(barrier);
+  if (!missionDone() && std::ranges::any_of(room_->exitBarriers, [&](const auto& barrier) {
+        const auto& box = barrier.bounds;
+        const bool leaves = barrier.exit < 0 ? position.y < position_.y && position_.y + mask.top >= box.bottom
+                                             : position.y > position_.y && position_.y + mask.bottom <= box.top;
+        return leaves && intersects(box);
       })) return false;
   return std::ranges::none_of(blockedStairs(), intersects, &Stairway::trigger) && std::ranges::none_of(room_->geometry(state_).obstacles, intersects);
 }

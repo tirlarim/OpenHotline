@@ -12,12 +12,8 @@ f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum) {
   return minimum == maximum ? minimum : std::uniform_real_distribution<f32>(minimum, maximum)(random);
 }
 
-bool touchesWall(const WalkRoom& room, const WalkRoomState& state, const CollisionShape& shape) {
-  const auto bounds = enclosingBox(shape);
-  const auto& camera = room.scenery.camera;
-  if (bounds.left < 0 || bounds.top < 0 || bounds.right > static_cast<f32>(camera.width) ||
-      bounds.bottom > static_cast<f32>(camera.height)) return true;
-  return std::ranges::any_of(room.geometry(state).obstacles, [&](const CollisionBox& box) { return overlaps(shape, box) && !room.low(box); });
+EffectSprite shellOf(WeaponKind weapon) {
+  return weapon == WeaponKind::Rifle ? EffectSprite::RifleShell : weapon == WeaponKind::Pistol ? EffectSprite::PistolShell : EffectSprite::Shell;
 }
 
 void addPellets(WalkRoomState& state, const Gun& gun, glm::vec2 muzzle, f32 direction, bool hostile) {
@@ -34,10 +30,12 @@ const Gun* playerGun(WeaponKind weapon) {
   static constexpr Gun rifle{1, 3, 16, 16, 2, 12, 3, Sound::Rifle};
   static constexpr Gun shotgun{8, 6, 12, 16, 30, 20, 5, Sound::Shotgun};
   static constexpr Gun doubleBarrel{16, 10, 10, 16, 8, 25, 7, Sound::DoubleBarrel};
+  static constexpr Gun pistol{1, 3, 16, 16, 10, 12, 2, Sound::Silencer};
   switch (weapon) {
     case WeaponKind::Rifle: return &rifle;
     case WeaponKind::Shotgun: return &shotgun;
     case WeaponKind::DoubleBarrel: return &doubleBarrel;
+    case WeaponKind::Pistol: return &pistol;
     default: return nullptr;
   }
 }
@@ -46,12 +44,24 @@ const Gun* enemyGun(WeaponKind weapon) {
   static constexpr Gun rifle{1, 10, 12, 16, 5, 10, 3, Sound::EnemyRifle};
   static constexpr Gun shotgun{8, 6, 12, 16, 60, 20, 6, Sound::Shotgun};
   static constexpr Gun doubleBarrel{16, 10, 12, 16, 15, 20, 6, Sound::Shotgun};
+  static constexpr Gun pistol{1, 3, 16, 16, 10, 12, 2, Sound::Silencer};
   switch (weapon) {
     case WeaponKind::Rifle: return &rifle;
     case WeaponKind::Shotgun: return &shotgun;
     case WeaponKind::DoubleBarrel: return &doubleBarrel;
+    case WeaponKind::Pistol: return &pistol;
     default: return nullptr;
   }
+}
+
+bool stopsBullet(const WalkRoom& room, const WalkRoomState& state, const CollisionShape& shape) {
+  const auto bounds = enclosingBox(shape);
+  const auto& camera = room.scenery.camera;
+  if (bounds.left < 0 || bounds.top < 0 || bounds.right > static_cast<f32>(camera.width) ||
+      bounds.bottom > static_cast<f32>(camera.height)) return true;
+  return std::ranges::any_of(room.geometry(state).obstacles, [&](const CollisionBox& box) {
+    return overlaps(shape, box) && !room.low(box) && !std::ranges::contains(room.thinWalls, box);
+  });
 }
 
 void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, glm::vec2 along) {
@@ -79,13 +89,12 @@ void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 dire
   state.sounds.push_back(gun.sound);
   // The double-barrelled shotgun keeps its shells.
   if (weapon != WeaponKind::DoubleBarrel) {
-    ejectShell(state.effects, weapon == WeaponKind::Rifle ? EffectSprite::RifleShell : EffectSprite::Shell,
-               player + 5.0F * directionVector(direction - 5 * side), direction - 90 * side);
+    ejectShell(state.effects, shellOf(weapon), player + 5.0F * directionVector(direction - 5 * side), direction - 90 * side);
   }
 
   const auto muzzle = collisionShape(room.enemyAssets.bulletMask, player + 12.0F * directionVector(direction), direction);
   breakGlass(room, state, muzzle, directionVector(direction));
-  auto blocked = touchesWall(room, state, muzzle);
+  auto blocked = stopsBullet(room, state, muzzle);
   for (usize index = 0; index < state.doors.size(); ++index) {
     auto& door = state.doors[index];
     if (!overlaps(muzzle, door.shape(room.doors[index]))) continue;
@@ -106,18 +115,17 @@ void fireEnemyGun(const WalkRoom& room, EnemyState& enemy, f32 aim, WalkRoomStat
   --enemy.ammo;
   enemy.attackReload = gun.reload;
   enemy.light = gun.light;
-  enemy.recoil = enemy.weapon == WeaponKind::Rifle ? 1 : 3;
+  enemy.recoil = enemy.weapon == WeaponKind::Rifle || enemy.weapon == WeaponKind::Pistol ? 1 : 3;
   shakeCamera(state.effects, gun.shake);
   state.sounds.push_back(gun.sound);
   const auto along = directionVector(aim);
-  if (touchesWall(room, state, collisionShape(room.enemyAssets.weaponMask, enemy.position + 8.0F * along))) {
+  if (stopsBullet(room, state, collisionShape(room.enemyAssets.weaponMask, enemy.position + 8.0F * along))) {
     hitWall(state.effects, enemy.position + 16.0F * along, aim);
   } else {
     addPellets(state, gun, enemy.position + 26.0F * along, aim, true);
   }
   if (enemy.weapon == WeaponKind::DoubleBarrel) return;
-  ejectShell(state.effects, enemy.weapon == WeaponKind::Rifle ? EffectSprite::RifleShell : EffectSprite::Shell,
-             enemy.position + 5.0F * directionVector(aim - 5 * enemy.scaleY), aim - 90 * enemy.scaleY);
+  ejectShell(state.effects, shellOf(enemy.weapon), enemy.position + 5.0F * directionVector(aim - 5 * enemy.scaleY), aim - 90 * enemy.scaleY);
 }
 
 }

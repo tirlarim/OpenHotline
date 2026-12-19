@@ -7,16 +7,27 @@
 namespace openhotline {
 
 const ChapterInfo& chapterInfo(Chapter chapter) {
-  static constexpr std::array<ChapterInfo, playableChapters> chapters{{
+  static constexpr std::array<ChapterInfo, knownChapters> chapters{{
       {.number = "PRELUDE", .title = "THE METRO", .street = "Brickell Metro Station", .date = "April 3rd, 1989",
        .intro = RoomId::Dream, .mission = RoomId::StationEntrance, .shop = RoomId::Store, .music = Music::Paris2, .maxPoints = 28'000, .mask = rasmusMask, .letter = 13},
       {.number = "FIRST CHAPTER", .title = "NO TALK", .street = "East 7th St", .date = "April 8th, 1989",
-       .intro = RoomId::SecondHome, .mission = RoomId::BuildingEntrance, .shop = RoomId::PizzaShop, .music = Music::Crystals, .maxPoints = 18'000, .mask = tonyMask, .letter = 10}}};
+       .intro = RoomId::SecondHome, .mission = RoomId::BuildingEntrance, .shop = RoomId::PizzaShop, .music = Music::Crystals, .maxPoints = 18'000, .mask = tonyMask, .letter = 10},
+      {.number = "SECOND CHAPTER", .title = "OVERDOSE", .street = "North West 184th St", .date = "April 16th, 1989",
+       .intro = RoomId::ClinicEntrance, .mission = RoomId::ClinicEntrance, .shop = RoomId::PizzaShop, .music = Music::Hotline, .maxPoints = 38'000, .mask = tonyMask, .letter = 2}}};
   return chapters.at(static_cast<usize>(chapter));
 }
 
 Chapter chapterOf(RoomId room) {
-  return inBuilding(room) || room == RoomId::SecondHome || room == RoomId::SecondHomeHall || room == RoomId::PizzaShop ? Chapter::NoTalk : Chapter::Metro;
+  switch (room) {
+    case RoomId::SecondHome:
+    case RoomId::SecondHomeHall:
+    case RoomId::BuildingEntrance:
+    case RoomId::BuildingFloor:
+    case RoomId::PizzaShop: return Chapter::NoTalk;
+    case RoomId::ClinicEntrance:
+    case RoomId::ClinicFloor: return Chapter::Overdose;
+    default: return Chapter::Metro;
+  }
 }
 
 }

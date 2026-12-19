@@ -54,6 +54,10 @@ class ImporterTest(unittest.TestCase):
             self.assertEqual((stairs["destination"], stairs["stair_direction"]), ("rmLast", {"x": 1.0, "y": 0.0}))
         self.assertEqual(self.place("nextroom=room_previous(room)\naddy=-1", "objTransitioner")["destination"], "rmFirst")
 
+    def test_a_barrier_closes_the_way_out(self):
+        self.assertEqual(self.place("ylimit=1", "objHorBarrier")["exit_barrier"], -1)
+        self.assertEqual(self.place("ylimit=-1", "objHorBarrier")["exit_barrier"], 1)
+
     def test_rejects_settings_that_a_room_would_lose(self):
         for code in ("wobble=3", "image_index=frames", "color1=c_lime", "depth=2\nif global.done instance_destroy()"):
             with self.subTest(code), self.assertRaises(import_gmx.ResourceError):
