@@ -371,9 +371,19 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendHomeDraws(draws);
   appendShopDraws(draws);
   if (!dead() && !leaving && stairsOpen() && !peaceful(room_->id)) {
-    auto arrow = room_->stairs->arrow;
-    arrow.position.y -= 3.0F * std::sin(glm::radians(arrowPhase_));
-    draws.push_back(std::move(arrow));
+    const auto& stairs = *room_->stairs;
+    const bool sideways = stairs.direction.x != 0;
+    const auto phase = glm::radians(arrowPhase_);
+    if (state_.stairsUsed) {
+      auto arrow = stairs.usedArrow[static_cast<usize>(state_.effects.ticks / 2) % stairs.usedArrow.size()];
+      const auto shift = 4.0F * std::cos(phase);
+      arrow.position += sideways ? glm::vec2(shift, 0) : glm::vec2(0, shift);
+      draws.push_back(std::move(arrow));
+    } else {
+      auto arrow = stairs.arrow;
+      arrow.position += sideways ? glm::vec2(3.0F * std::cos(phase), 0) : glm::vec2(0, -3.0F * std::sin(phase));
+      draws.push_back(std::move(arrow));
+    }
   }
 }
 

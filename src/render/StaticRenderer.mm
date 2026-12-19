@@ -884,7 +884,10 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     bindActor(panel.intact);
     bindActor(panel.broken);
   }
-  if (room.stairs) bindActor(room.stairs->arrow);
+  if (room.stairs) {
+    bindActor(room.stairs->arrow);
+    for (const auto& frame : room.stairs->usedArrow) bindActor(frame);
+  }
   if (room.car) {
     bindActor(room.car->bottom);
     for (const auto& frame : room.car->frames) bindActor(frame);

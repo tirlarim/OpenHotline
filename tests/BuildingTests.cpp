@@ -47,6 +47,16 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
   WalkRun run(rooms / entrance);
   EXPECT_EQ(run.music(), Music::Crystals);
   EXPECT_FALSE(run.player().carReady());
+  const auto stairArrow = [](const WalkSession& player) {
+    std::vector<SpriteDraw> draws;
+    player.appendRoomDraws(draws, false);
+    for (const auto& draw : draws) {
+      const auto name = draw.texture.filename().string();
+      if (name.starts_with("sprGoArrow") || name.starts_with("sprArrowGray")) return name;
+    }
+    return std::string{};
+  };
+  EXPECT_EQ(stairArrow(run.player()), "sprGoArrow_0.png");
   walkTo(run, {1, 0}, 152);
   walkTo(run, {0, 1}, 48);
   walkTo(run, {1, 0}, 216);
@@ -75,10 +85,12 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
   EXPECT_TRUE(heard);
   EXPECT_TRUE(run.player().missionDone());
   EXPECT_EQ(run.music(), Music::Static);
+  EXPECT_EQ(stairArrow(run.player()), "sprGoArrow_2.png") << "The way down is new";
 
   for (i32 tick = 0; tick < 400 && run.room().id == RoomId::BuildingFloor; ++tick) run.step({.movement = {-1, 0}});
   ASSERT_EQ(run.room().id, RoomId::BuildingEntrance);
   EXPECT_TRUE(run.player().missionDone());
+  EXPECT_EQ(stairArrow(run.player()).substr(0, 12), "sprArrowGray") << "The player knows these stairs";
   EXPECT_TRUE(run.player().carReady());
   walkTo(run, {0, -1}, 400);
   walkTo(run, {-1, 0}, 216);

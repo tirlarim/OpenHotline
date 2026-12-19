@@ -213,7 +213,12 @@ bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
   const auto arrival = instance.draw.position - passage->direction * 22.0F;
   resources_.setSprite(instance.draw, "sprGoArrow", passage->arrow);
   room_.stairs = Stairway{roomPath(directory_, passage->destination), arrival, passage->direction,
-                          resources_.sprite(instance.mask).mask, instance.draw};
+                          resources_.sprite(instance.mask).mask, instance.draw,
+                          resources_.animation("sprArrowGray", instance.draw.depth)};
+  for (auto& frame : room_.stairs->usedArrow) {
+    frame.position = instance.draw.position;
+    frame.rotation = passage->direction.x != 0 ? passage->direction.x * 90 : passage->direction.y > 0 ? 0 : 180;
+  }
   return true;
 }
 

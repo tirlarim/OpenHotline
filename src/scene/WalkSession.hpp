@@ -46,6 +46,8 @@ public:
   bool stairsOpen() const;
   bool stairsContact() const;
   void stepStairs();
+  // The player begins to leave by the stairs.
+  void takeStairs() { state_.stairsUsed = true; }
   void startTrain();
   bool depositingBriefcase() const { return state_.alley && state_.alley->depositing(); }
   bool alleyCleared() const { return state_.alley && remainingEnemies() == 0; }

@@ -74,7 +74,10 @@ struct Stairway {
   glm::vec2 arrival;
   glm::vec2 direction;
   CollisionBox trigger;
+  // It says GO until the player has taken the stairs for the first time.
   SpriteDraw arrow;
+  // After that a gray one marks them.
+  std::vector<SpriteDraw> usedArrow;
 };
 
 struct BriefcaseDrop {
@@ -214,6 +217,8 @@ struct WalkRoomState {
   std::optional<AlleyEncounter> alley;
   // The hidden letter is no longer in the room.
   bool letterTaken = false;
+  // The player has left this room by its stairs before.
+  bool stairsUsed = false;
   // Everybody upstairs is dead, so the player may go home.
   bool missionDone = false;
   std::optional<StoryState> story;
