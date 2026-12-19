@@ -24,9 +24,16 @@ public:
     EXPECT_LE(glm::distance(run_.player().position(), target), 6) << target.x << ' ' << target.y;
   }
 
+  // Gets this weapon back whenever it is gone.
+  void carry(PlayerInventory inventory) { loadout_ = inventory; }
+
   // Kills everybody on the floor. Only bullets reach the ambushers, so they stay.
   void clearFloor() {
     for (i32 tick = 0; tick < 30'000; ++tick) {
+      if (loadout_ && run_.player().inventory().unarmed() && !run_.player().executing() && !run_.player().shielded()) {
+        auto state = run_.player().state();
+        run_.setTrial(WalkSession(run_.room(), run_.player().position(), std::move(state), *loadout_, 0, run_.player().score()));
+      }
       run_.setInvulnerable(true);
       const auto& player = run_.player();
       const EnemyState* target = nullptr;
@@ -85,6 +92,7 @@ private:
   }
 
   WalkRun& run_;
+  std::optional<PlayerInventory> loadout_;
 };
 
 }

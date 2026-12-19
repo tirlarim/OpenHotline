@@ -292,6 +292,8 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
       for (i32 tick = 0; tick < 300 && run.room().id == floor; ++tick) run.step({.movement = direction});
       ASSERT_NE(run.room().id, floor);
     };
+    // The house with four floors and the telephone company have their own tests.
+    if (chapterOf(room) == Chapter::Neighbors) continue;
     climb(clear());
     ASSERT_TRUE(onUpperFloor(run.room().id));
     EXPECT_GT(run.player().remainingEnemies(), 0u);

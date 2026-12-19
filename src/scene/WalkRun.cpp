@@ -118,14 +118,26 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::SixthHome:
     case RoomId::SixthHomeHall:
     case RoomId::SeventhHome:
-    case RoomId::SeventhHomeHall: return Music::DeepCover;
+    case RoomId::SeventhHomeHall:
+    case RoomId::EighthHome:
+    case RoomId::EighthHomeHall: return Music::DeepCover;
     case RoomId::Store:
     case RoomId::PizzaShop:
     case RoomId::VideoStore:
     case RoomId::Bar:
     case RoomId::SecondStore:
     case RoomId::SecondPizzaShop:
-    case RoomId::SecondVideoStore: return Music::Daisuke;
+    case RoomId::SecondVideoStore:
+    case RoomId::SecondBar: return Music::Daisuke;
+    case RoomId::CondoFloor1:
+    case RoomId::CondoFloor2:
+    case RoomId::CondoFloor3:
+    case RoomId::CondoFloor4: return chapterInfo(Chapter::Neighbors).music;
+    case RoomId::PhoneCompanyEntrance: return Music::Static;
+    case RoomId::PhoneCompanyOffice: {
+      const auto& biker = player_.state().biker;
+      return biker && biker->phase != BikerPhase::Computer && biker->phase != BikerPhase::Dead ? Music::Release : Music::Static;
+    }
     case RoomId::Sewer: return Music::Static;
     case RoomId::BuildingEntrance:
     case RoomId::BuildingFloor:
@@ -236,6 +248,7 @@ bool WalkRun::advance(const WalkInput& input) {
 
   fade_ = std::max(0, fade_ - 5);
   const bool depositing = player_.depositingBriefcase();
+  const bool alone = player_.bikerWaits();
   player_.step(input);
   if (const auto date = player_.dateFade()) fade_ = static_cast<i32>(*date * fadeLimit);
   // The profile keeps a letter at once, so a death does not bring it back. Trials leave the profile alone.
@@ -251,6 +264,11 @@ bool WalkRun::advance(const WalkInput& input) {
   }
   // objHobo replaces the alley-entry checkpoint once the encounter begins.
   if (depositing && !player_.depositingBriefcase()) {
+    retry_ = player_;
+    retrySteps_ = elapsedSteps_;
+  }
+  // The biker has seen the player. From here on he starts again in front of him.
+  if (alone && !player_.bikerWaits()) {
     retry_ = player_;
     retrySteps_ = elapsedSteps_;
   }
@@ -342,6 +360,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   }
   const auto inventory = leaving_ ? player_.inventory() : nextRoom.spawnInventory;
   const auto facing = leaving_ ? player_.facing() : 0;
+  const bool done = leaving_ && player_.floorDone();
   // objEffector makes every room persistent when it starts, whatever its file says. Only a car leaves the floors behind.
   if (leaving_) savedRooms_.insert_or_assign(path_, player_.state());
   else savedRooms_.clear();
@@ -352,10 +371,10 @@ void WalkRun::travel(std::filesystem::path nextPath) {
                         inventory, facing, player_.score(), nextSeed());
   applyProgress(player_);
   if (leaving_) player_.startTrain();
-  // The stairs of the building open only after the mission upstairs.
-  if (leaving_ && inEntrance(room_.id)) {
+  // What is done on one floor is done for the whole building.
+  if (done) {
     player_.finishMission();
-    player_.meetProducer();
+    if (inEntrance(room_.id)) player_.meetProducer();
   }
   retry_ = player_;
   retrySteps_ = elapsedSteps_;

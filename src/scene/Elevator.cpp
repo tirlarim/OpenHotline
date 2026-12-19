@@ -1,5 +1,6 @@
 #include "Elevator.hpp"
 
+#include "Angles.hpp"
 #include "Palette.hpp"
 #include "WalkSession.hpp"
 
@@ -11,7 +12,7 @@ namespace openhotline {
 
 bool WalkSession::elevatorsRun() const {
   // The player goes to his car after the mission, so the elevators on that floor only let him out.
-  return remainingEnemies() == 0 && !(room_->car && missionDone());
+  return remainingEnemies() == 0 && !(room_->car && missionDone()) && !(state_.biker && state_.biker->phase != BikerPhase::Dead);
 }
 
 void WalkSession::stepElevators() {
@@ -58,7 +59,7 @@ void WalkSession::appendElevatorDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(cabin);
     if (!runs) continue;
     auto arrow = elevator.arrow;
-    arrow.position.y -= 3 * gm::cosine(static_cast<f32>(state_.effects.ticks) * 8);
+    arrow.position += 3 * gm::cosine(static_cast<f32>(state_.effects.ticks) * 8) * directionVector(arrow.rotation - 90);
     draws.push_back(std::move(arrow));
   }
 }

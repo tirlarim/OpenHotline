@@ -322,3 +322,16 @@ The chapter starts at home, has two floors of a hotel with elevators between the
 - [x] Let the two janitors look at the player. See [objJanitorClean](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objJanitorClean.object.gmx>) and [objJanitorVacuum](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objJanitorVacuum.object.gmx>).
 - [x] Add the seventh morning at home, the chapter title, the results and the mask of George, who looks further.
 - [x] Add the second visit to the video store before the drive home.
+
+## Eighth chapter · Neighbors
+
+The chapter starts at home, has four floors of a house and then a telephone company with a boss, and ends in the bar. See [rmSequence8](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence8.room.gmx>), [rmBuildingFloor1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmBuildingFloor1.room.gmx>), [rmBuildingFloor4](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmBuildingFloor4.room.gmx>), [rmPhoneHomEntrance](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmPhoneHomEntrance.room.gmx>), [rmPhoneHomUpstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmPhoneHomUpstairs.room.gmx>) and [rmBar2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmBar2.room.gmx>).
+
+- [x] Add the brutes, who die only of bullets. See [objEnemyFat](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemyFat.object.gmx>).
+- [x] Connect four floors, and mark the way on and the way back. See [objTeleporter](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTeleporter.object.gmx>).
+- [x] Let the telephone ring on the last floor, and open the car with the call. See [objPhone](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPhone.object.gmx>).
+- [x] Drive from the house to the telephone company in the same mission.
+- [x] Fight the biker: his clock, the cleaver that sticks or bounces, the two hits and the last blow. See [objBoss2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBoss2.object.gmx>), [objCleaver](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCleaver.object.gmx>), [objBoss2Pry](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBoss2Pry.object.gmx>), [objBoss2Crawl](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBoss2Crawl.object.gmx>) and [objPClubBoss2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPClubBoss2.object.gmx>).
+- [x] Take the club from the golf bag, and another one when it is lost. See [objGolfBag](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGolfBag.object.gmx>).
+- [x] Add the eighth morning at home, the chapter title, the results and the mask of Ted, whom the dogs trust.
+- [x] Add the second visit to the bar before the drive home.

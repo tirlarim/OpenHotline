@@ -164,7 +164,10 @@
     },
     {
       "number": "CHAPTER SEVEN",
-      "title": "NEIGHBORS"
+      "title": "NEIGHBORS",
+      "opening": "SEVENTH CHAPTER",
+      "street": "South East 122nd St",
+      "date": "May 23rd, 1989"
     },
     {
       "number": "CHAPTER EIGHT",
@@ -578,6 +581,22 @@
       "That will be your top\npriority this evening!",
       "Now get going!\n*CLICK*"
     ],
+    "phone_flood": [
+      "It's 'Harry' from management.\nWe have a problem!",
+      "There's big mess over by\nthe condos on 122nd SE st!",
+      "One of the residents' water\npipe burst, wet all over!",
+      "The whole building is gonna\nbe flooded soon...",
+      "Hope you can get on this\nshit ASAP... Don't go easy",
+      "on the mop!\n*CLICK*"
+    ],
+    "phone_change_of_plans": [
+      "THERE'S BEEN A SMALL\nCHANGE OF PLANS...",
+      "WE HAVE A PRANK CALLER\nAT THE TELEPHONE COMPANY.",
+      "WHY DON'T YOU GO THERE\nAND SEE IF YOU CAN...",
+      "'TALK SOME SENSE' WITH HIM.\nYOU KNOW WHAT I MEAN.",
+      "342nd NW ST. GO THERE\nNOW! FLOOR IT.",
+      "...\n*CLICK*"
+    ],
     "letter_order": [
       "The target is a briefcase.\nDiscretion is of essence.",
       "Leave target at point\nF-32, inside the dumpster.",
@@ -614,6 +633,12 @@
       "...MASK MURDERS CONTINUES.\nLAST NIGHT A DOZEN BODIES...",
       "...AGAIN CONNECTIONS TO THE\nLOCAL RUSSIAN MAFIA...",
       "...POLICE DENIES RUMORS OF\nA VIGILANTE MOVEMENT...."
+    ],
+    "cutting_shoot_out": [
+      "...SHOOT OUT AT HOTEL BLUE\nEARLY LAST EVENING...",
+      "...THREE POLITICIANS AMONG\nTHE CASUALTIES...",
+      "...HEAVY BLOW FOR THE RUSO-\nAMERICAN COALITION...",
+      "...SEVERAL VICTIMS TIED TO\nCRIMINAL NETWORK..."
     ],
     "store_clerk": [
       "Hi there, man!\nHaven't seen you around.",
@@ -682,6 +707,25 @@
       "Right... So just grab any\nmovie you want!",
       "It's on the house! That's\nwhat friends are for!"
     ],
+    "sad_barkeeper": [
+      "Welcome back, sir!\n...",
+      "How are you tonight?\nYou don't look so happy.",
+      "To be honest, I don't feel\ntoo good either.",
+      "Something in the air...\nI don't know...",
+      "I just have this really\nbad feeling. Like...",
+      "Like something terrible\nhas happened tonight.",
+      "I haven't felt this way\nsince San Francisco...",
+      "I don't like it.\nNot one bit.",
+      "So, how about a drink?\nIt's on me."
+    ],
+    "biker_threatens": [
+      "YOU'RE DEAD MEAT\n..."
+    ],
+    "biker_despairs": [
+      "THIS... THIS CAN'T BE\nHAPPENING...",
+      "IT CAN'T END NOW.\nNOT LIKE THIS...",
+      "...\n*COUGH*"
+    ],
     "janitor": [
       "..."
     ],
@@ -738,7 +782,13 @@
       "house_upstairs": "Full House — Upstairs",
       "sewer": "Full House — Sewer",
       "hotel_entrance": "Clean Hit — Entrance",
-      "hotel_suite": "Clean Hit — Suite"
+      "hotel_suite": "Clean Hit — Suite",
+      "condo_1": "Neighbors — Floor 1",
+      "condo_2": "Neighbors — Floor 2",
+      "condo_3": "Neighbors — Floor 3",
+      "condo_4": "Neighbors — Floor 4",
+      "phone_company_entrance": "Neighbors — Telephone company",
+      "phone_company_office": "Neighbors — Office"
     },
     "results": "Results",
     "retry": "{restart}: Retry",

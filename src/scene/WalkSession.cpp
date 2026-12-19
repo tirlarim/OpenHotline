@@ -80,6 +80,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     }
     state_.brokenGlass.resize(room.glass.size());
     state_.elevators.resize(room.elevators.size());
+    if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
     if (room.id == RoomId::Tutorial || peaceful(room.id)) {
       state_.story.emplace();
       if (room.id == RoomId::Tutorial) state_.story->wait = 30;
@@ -235,6 +236,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   }
   stepElevators();
   openAxeCase();
+  stepTelephone();
   if (stepHatch()) {
     stepEnemies(*room_, std::nullopt, state_, score_);
     camera_.center = glm::mix(camera_.center, position_, 0.1F);
@@ -245,6 +247,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     feedDogs();
     stepEnemies(*room_, std::nullopt, state_, score_);
     stepProducer();
+    stepBiker();
     updateTrain();
     return;
   }
@@ -257,7 +260,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepConversation(requestedInput);
   stepStory(requestedInput);
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || (dateSteps_ && *dateSteps_ < dateHold);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || (state_.biker && state_.biker->holdsPlayer()) || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
   const bool onlyLooks = menu_ || ((listening || storyLocked()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
@@ -279,7 +282,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (glm::length(direction) > 1) direction = glm::normalize(direction);
   const auto previousPosition = position_;
   if (shield_) moveWithShield(input.movement);
-  if (!executing() && !finishesProducer()) {
+  if (!executing() && !finishesProducer() && !finishesBiker()) {
     if (!shield_) velocity_ += glm::clamp(direction * walkSpeed - velocity_, -acceleration, acceleration);
     if (!shield_) {
       moveAxis(true, walkSpeed);
@@ -299,7 +302,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   const auto aim = aimOffset(input.look).value_or(direction);
   if (requestedInput.look) crosshair_ = position_ + *aimOffset(requestedInput.look);
-  if (!executing() && !finishesProducer() && glm::length(aim) > 0.5F) {
+  if (!executing() && !finishesProducer() && !(state_.biker && state_.biker->holdsPlayer()) && glm::length(aim) > 0.5F) {
     const auto target = directionOf(aim);
     // The body slows every turn.
     facing_ = shield_ ? facing_ + std::clamp(std::remainder(target - facing_, 360.0F), -6.0F, 6.0F) : target;
@@ -308,11 +311,12 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (shield_) stepShield(input);
   else if (!locked && !maskSlip_ && !peaceful(room_->id)) {
     if (helpsGirl()) takeGirl(input);
-    else stepCombat(input);
+    else if (!answerTelephone(input)) stepCombat(input);
   }
   auto hit = depositLocked || depositingBriefcase() ? std::nullopt :
                    stepEnemies(*room_, position_, state_, score_, !invulnerable_);
   if (const auto blow = stepProducer(); !hit) hit = blow;
+  if (const auto blow = stepBiker(); !hit) hit = blow;
   updateTrain();
   if (hit && !invulnerable_) {
     die(*hit);
@@ -523,12 +527,16 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendHatchDraws(draws);
   appendElevatorDraws(draws);
   appendHotelDraws(draws);
+  appendTelephoneDraws(draws);
+  appendBikerDraws(draws);
   appendShopDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {
     const bool sideways = stairs.direction.x != 0;
     const auto phase = glm::radians(arrowPhase_);
-    if (state_.stairsUsed) {
+    // In a house with several floors a gray arrow marks the wrong way.
+    const bool leadsBack = roomIdOf(stairs.destination) < room_->id;
+    if (inCondo(room_->id) ? leadsBack != missionDone() : state_.stairsUsed) {
       auto arrow = stairs.usedArrow[static_cast<usize>(state_.effects.ticks / 2) % stairs.usedArrow.size()];
       const auto shift = 4.0F * std::cos(phase);
       arrow.position += sideways ? glm::vec2(shift, 0) : glm::vec2(0, shift);

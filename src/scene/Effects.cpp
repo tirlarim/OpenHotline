@@ -448,6 +448,20 @@ void behead(EffectState& effects, glm::vec2 position) {
   }
 }
 
+void breakHelmet(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  for (const auto sprite : {EffectSprite::Helmet, EffectSprite::BrokenCleaver}) {
+    const bool helmet = sprite == EffectSprite::Helmet;
+    auto piece = effectAt(sprite, position);
+    piece.direction = direction + dice.between(-20, 20);
+    piece.speed = helmet ? dice.between(2, 3) : dice.between(1, 1.5F);
+    piece.friction = 0.1F;
+    piece.angle = dice.below(360);
+    piece.spin = dice.between(-8, 8);
+    effects.stains.push_back(piece);
+  }
+}
+
 void dropCrockery(EffectState& effects, bool tray, glm::vec2 position, f32 direction) {
   const Dice dice{effects.random};
   auto thing = effectAt(tray ? EffectSprite::Tray : EffectSprite::Bottle, position);
@@ -660,7 +674,8 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
     draws.push_back(std::move(pose));
   };
   for (const auto& stain : effects.stains) {
-    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head ||
+    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::Helmet ||
+                  stain.sprite == EffectSprite::BrokenCleaver ||
                   bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect) && effect.sprite != EffectSprite::Steam);

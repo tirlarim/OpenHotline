@@ -14,7 +14,7 @@ namespace openhotline {
 enum class EnemySprite;
 
 enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Debris,
-  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Count };
+  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Helmet, BrokenCleaver, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -86,6 +86,8 @@ void pierceBody(EffectState& effects, glm::vec2 wound, i32 squirts);
 void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction);
 // The head of the guest on the toilet flies off.
 void behead(EffectState& effects, glm::vec2 position);
+// The helmet of the biker breaks and flies to a side, and he loses his cleaver.
+void breakHelmet(EffectState& effects, glm::vec2 position, f32 direction);
 // A tray or a bottle falls and breaks.
 void dropCrockery(EffectState& effects, bool tray, glm::vec2 position, f32 direction);
 void cutThroat(EffectState& effects, glm::vec2 position, f32 direction);

@@ -713,6 +713,18 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     }
   }
   for (const auto& elevator : room.elevators) layers.try_emplace(elevator.floor.depth);
+  if (room.telephone) {
+    layers.try_emplace(room.telephone->frames.front().depth);
+    layers.try_emplace(room.telephone->arrow.depth);
+  }
+  if (room.golfBag) {
+    layers.try_emplace(room.golfBag->frames.front().depth);
+    layers.try_emplace(room.golfBag->arrow.depth);
+  }
+  if (room.biker) {
+    const auto& art = *room.biker;
+    for (const auto* draw : {&art.walk.front(), &art.pry.front(), &art.rise.front(), &art.crawl.front(), &art.finish.front(), &art.cleaver, &art.arrow}) layers.try_emplace(draw->depth);
+  }
   if (room.axeCase) layers.try_emplace(room.axeCase->frames.front().depth);
   if (room.ledge) {
     const auto& ledge = *room.ledge;

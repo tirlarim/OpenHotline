@@ -132,11 +132,23 @@ More guards wait in front of the suite and inside, and the last guest sits on th
 - An arrow points to a window in the room on the right. Click next to it: the player drops his weapon, climbs out, and walks along the ledge to the balcony with an MP5. Press down to go there.
 - A fire axe hangs in a red case in the corridor. Touch the case and take the axe. It also kills the guest on the toilet.
 
-A good result unlocks the mask of George. The video store follows. Talk to the clerk, take the film from the shelf at the door, and drive home. The title screen follows, because the next chapters are not ported yet.
+A good result unlocks the mask of George. The video store follows. Talk to the clerk, take the film from the shelf at the door, and drive home to the eighth chapter.
+
+### Neighbors
+
+The eighth chapter starts at home on May 23rd, 1989. The girl sits on the couch. A newspaper cutting lies on the lower bed, and the message on the phone opens the car. Drive to South East 122nd Street.
+
+The house has four floors. Kill everybody on a floor, and the stairs to the next one open. A red arrow shows the way, and a gray one leads back. A brute walks on every floor: his fists kill, and only bullets stop him. The letter lies on the first floor, in the room to the left of the kitchen.
+
+When everybody on the last floor is dead, the telephone in the bedroom rings after a while. Answer it with a click, go down to the car, and drive to the telephone company.
+
+A biker waits in the office upstairs, and the doors close behind the player. Take a golf club from the bag on the left. The biker attacks with his cleaver and throws it now and then. When it sticks in a wall, he needs some time to pull it out: hit him then. After the second hit he crawls away. Walk up to him with the club to end it. A player who has lost his club finds another one in the bag.
+
+A good result unlocks the mask of Ted. The bar follows. Talk to the barkeeper, take the drink, and drive home. The title screen follows, because the next chapters are not ported yet.
 
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Dogs do not attack Ted, the reward of Neighbors, unless they hear a shot. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 
@@ -248,7 +260,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, `rmBar1`, `rmDream2`, `rmSequence5`, `rmSequence5Downstairs`, `rmHouse5Downstairs`, `rmHouse5Upstairs`, `rmStore2`, `rmSequence6`, `rmSequence6Downstairs`, `rmHouse2Downstairs`, `rmHouse2Upstairs`, `rmSecretSewer`, `rmPizzaHut2`, `rmSequence7`, `rmSequence7Downstairs`, `rmHotelEntrance`, `rmHotelSuite`, and `rmVideoStore2`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, `rmBar1`, `rmDream2`, `rmSequence5`, `rmSequence5Downstairs`, `rmHouse5Downstairs`, `rmHouse5Upstairs`, `rmStore2`, `rmSequence6`, `rmSequence6Downstairs`, `rmHouse2Downstairs`, `rmHouse2Upstairs`, `rmSecretSewer`, `rmPizzaHut2`, `rmSequence7`, `rmSequence7Downstairs`, `rmHotelEntrance`, `rmHotelSuite`, `rmVideoStore2`, `rmSequence8`, `rmSequence8Downstairs`, `rmBuildingFloor1` to `rmBuildingFloor4`, `rmPhoneHomEntrance`, `rmPhoneHomUpstairs`, and `rmBar2`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ### Measure the performance
 
@@ -301,6 +313,8 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
 | [`src/scene/Bomb.cpp`](src/scene/Bomb.cpp) | The room with the bomb: the explosion, its flames and its smoke |
 | [`src/scene/Hatch.cpp`](src/scene/Hatch.cpp) | The manhole behind the house, the climb, and the man in the sewer |
+| [`src/scene/Biker.cpp`](src/scene/Biker.cpp) | The fight with the biker |
+| [`src/scene/Telephone.cpp`](src/scene/Telephone.cpp) | The call on the last floor of Neighbors |
 | [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel |
 | [`src/scene/HotelStaff.cpp`](src/scene/HotelStaff.cpp) | The waiters, the guests and the guards of the hotel |
 | [`src/scene/Ledge.cpp`](src/scene/Ledge.cpp) | The way over the ledge, the janitors and the fire axe |

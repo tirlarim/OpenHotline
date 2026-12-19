@@ -49,6 +49,7 @@ CursorAction WalkSession::cursorAction() const {
     const auto& mask = room_->enemyAssets.art(enemy.sprite()).mask;
     if (overlaps(shape, collisionShape(mask, enemy.position, enemy.direction))) return CursorAction::Execute;
   }
+  if (offersClub() && overlaps(shape, room_->golfBag->bounds)) return CursorAction::PickUp;
   const auto near = [&](const WeaponDrop& weapon) { return weapon.speed == 0 && glm::distance(position_, weapon.position) < 32; };
   return std::ranges::any_of(state_.weapons, near) ? CursorAction::PickUp : CursorAction::None;
 }

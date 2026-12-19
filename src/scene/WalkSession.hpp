@@ -56,6 +56,10 @@ public:
   bool climbs() const;
   // The elevator that takes him to the other floor.
   const Elevator* ride() const { return ride_ ? &room_->elevators[*ride_] : nullptr; }
+  // Nobody is left who keeps the player on this floor, and he does not have to come back.
+  bool floorDone() const;
+  // The biker sits at his computer and has not seen the player.
+  bool bikerWaits() const { return state_.biker && state_.biker->phase == BikerPhase::Computer; }
   // The player is outside of the window, where nobody sees him.
   bool onLedge() const { return ledgeWalk_.has_value(); }
   // The stairs that he takes.
@@ -185,6 +189,22 @@ private:
   void takeGirl(const WalkInput& input);
   void finishProducer();
   bool finishesProducer() const;
+  void stepTelephone();
+  bool answerTelephone(const WalkInput& input);
+  void appendTelephoneDraws(std::vector<SpriteDraw>& draws) const;
+  // The biker and his cleaver. Each of them can hit the player.
+  std::optional<EnemyHit> stepBiker();
+  std::optional<EnemyHit> fightBiker();
+  bool stepCleaver();
+  void tossCleaver();
+  void strikeBiker();
+  void resumeBikerFight();
+  bool finishesBiker() const;
+  // Closes or opens all doors of the room.
+  void barDoors(bool barred);
+  bool takeClub();
+  bool offersClub() const;
+  void appendBikerDraws(std::vector<SpriteDraw>& draws) const;
   // The fight is over. The player only walks now.
   bool helpsGirl() const;
   void appendProducerDraws(std::vector<SpriteDraw>& draws) const;

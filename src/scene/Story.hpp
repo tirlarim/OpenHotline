@@ -25,7 +25,7 @@ struct LightState {
 enum class PackageState : u8 { Closed, Open, Empty };
 
 // What the player can read at home: the newsletter of the second day and newspaper cuttings of the later ones.
-enum class HomeNote : u8 { Newsletter, SixBodies, Monster, Massacre, Producer, Bomb, MaskMurders };
+enum class HomeNote : u8 { Newsletter, SixBodies, Monster, Massacre, Producer, Bomb, MaskMurders, ShootOut };
 
 // A room where the player follows somebody's words: the tutorial and the dream.
 struct StoryState {

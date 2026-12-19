@@ -676,8 +676,37 @@ TEST_F(MetroTest, SecondVisitToTheVideoStoreEndsTheSeventhChapter) {
   for (const auto point : {glm::vec2{224, 300}, {224, 350}}) ASSERT_TRUE(pupil.walkTo(point));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(run.drive());
+  for (i32 tick = 0; tick < 400 && run.drive(); ++tick) run.step({});
+  EXPECT_FALSE(run.finished());
+  EXPECT_EQ(run.room().id, RoomId::EighthHome);
+}
+
+TEST_F(MetroTest, EighthMorningTellsAboutTheShootOut) {
+  WalkRun run(rooms / "rmSequence8.room");
+  EXPECT_EQ(run.music(), Music::DeepCover);
+  ASSERT_EQ(run.room().home->papers.size(), 1u);
+  EXPECT_EQ(run.room().home->papers.front().note, HomeNote::ShootOut);
+  Pupil pupil(run);
+  for (const auto point : {glm::vec2{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}, {262, 172}}) ASSERT_TRUE(pupil.walkTo(point));
+  run.step({.look = glm::vec2(0, -24)});
+  run.step({.look = glm::vec2(0, -24), .attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_TRUE(run.player().inventory().order);
+  EXPECT_EQ(loadWalkRoom(rooms / "rmSequence8Downstairs.room").car->destination.filename(), "rmBuildingFloor1.room");
+}
+
+TEST_F(MetroTest, SecondVisitToTheBarEndsTheEighthChapter) {
+  WalkRun run(rooms / "rmBar2.room");
+  EXPECT_EQ(chapterOf(run.room().id), Chapter::Neighbors);
+  ASSERT_FALSE(run.room().shop->serve.empty()) << "He mixes a drink, as on the first visit";
+  auto state = run.player().state();
+  state.story->greeted = true;
+  state.story->giftTaken = true;
+  run.setTrial(WalkSession(run.room(), {600, 220}, std::move(state)));
+  for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {1, 0}});
+  ASSERT_TRUE(run.drive());
   for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
-  EXPECT_TRUE(run.finished()) << "The eighth chapter is not ported yet";
+  EXPECT_TRUE(run.finished()) << "The ninth chapter is not ported yet";
 }
 
 }

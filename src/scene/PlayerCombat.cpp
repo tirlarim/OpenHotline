@@ -70,7 +70,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
   if (input.attackPressed && openWindow()) return;
   if ((input.attackHeld || input.attackPressed) && tryDepositBriefcase()) return;
   // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
-  if (input.secondaryReleased && secondaryHold_ < dropHoldSteps && (takeLetter() || takeMask())) {
+  if (input.secondaryReleased && secondaryHold_ < dropHoldSteps && (takeLetter() || takeMask() || takeClub())) {
     secondaryHold_ = 0;
     return;
   }
@@ -368,6 +368,19 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     const auto& frames = climb_ ? room_->hatch->climb : room_->hatch->open;
     const auto frame = std::min(static_cast<usize>(climb_ ? climb_->frame : *state_.hatch.opening), frames.size() - 1);
     appendMasked(frames[frame], !climb_ ? MaskPose::Still : room_->hatch->down ? MaskPose::ClimbDown : MaskPose::ClimbUp, frame, 1);
+    return;
+  }
+  if (finishesBiker()) {
+    const auto& frames = room_->biker->finish;
+    const auto frame = std::min(static_cast<usize>(state_.biker->frame), frames.size() - 1);
+    appendMasked(frames[frame], MaskPose::BikerFinish, frame, 1);
+    return;
+  }
+  if (state_.telephone.call) {
+    const auto& call = room_->telephone->call;
+    const auto frame = std::min(static_cast<usize>(static_cast<f32>(*state_.telephone.call) * 0.15F), call.size() - 1);
+    append(room_->legs.front(), strideDirection_, 1);
+    appendMasked(call[frame], MaskPose::Walk, frame, scaleY_);
     return;
   }
   if (finishesProducer()) {

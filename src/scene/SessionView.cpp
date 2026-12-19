@@ -80,6 +80,10 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
   for (usize index = 0; index < doors; ++index) {
     view.state_.doors[index].angle = glm::mix(previous.state_.doors[index].angle, state_.doors[index].angle, amount);
   }
+  if (auto& biker = view.state_.biker) {
+    biker->position = blendPosition(biker->previous, biker->position, amount);
+    if (biker->cleaver) biker->cleaver->position = blendPosition(biker->cleaver->previous, biker->cleaver->position, amount);
+  }
   if (auto& producer = view.state_.producer) producer->position = blendPosition(producer->previous, producer->position, amount);
   if (auto& bomb = view.state_.bomb) {
     for (auto* const body : {&bomb->tinker, &bomb->guard}) body->position = glm::mix(body->previous, body->position, amount);
@@ -115,7 +119,7 @@ std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) c
 
 void WalkSession::aimAt(glm::vec2 look) {
   const bool trainLocked = state_.train && state_.train->controlsLocked();
-  if (dead() || executing() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
+  if (dead() || executing() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
   const auto aim = *aimOffset(look);
   if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 }

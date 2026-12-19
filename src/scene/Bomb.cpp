@@ -116,7 +116,7 @@ void WalkSession::dieOfBlast() {
 }
 
 f32 WalkSession::musicVolume() const {
-  return state_.bomb ? state_.bomb->musicVolume() : janitorVolume_;
+  return state_.bomb ? state_.bomb->musicVolume() : bikerWaits() ? state_.biker->volume : janitorVolume_;
 }
 
 void WalkSession::appendBombDraws(std::vector<SpriteDraw>& draws) const {

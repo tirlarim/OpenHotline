@@ -22,6 +22,8 @@ enum class RoomId {
   SixthHome, SixthHomeHall, HouseEntrance, HouseFloor, Sewer, SecondPizzaShop,
   // The seventh chapter, with elevators between its floors.
   SeventhHome, SeventhHomeHall, HotelEntrance, HotelSuite, SecondVideoStore,
+  // The eighth chapter: four floors of a house, and then a telephone company.
+  EighthHome, EighthHomeHall, CondoFloor1, CondoFloor2, CondoFloor3, CondoFloor4, PhoneCompanyEntrance, PhoneCompanyOffice, SecondBar,
   // The game reads only the size and the view of these rooms.
   Startup, ScoreDetails, MaskUnlock, WeaponUnlock
 };
@@ -34,7 +36,9 @@ inline constexpr std::array walkRooms{
     RoomId::FourthHome, RoomId::FourthHomeHall, RoomId::VillaEntrance, RoomId::VillaFloor, RoomId::Bar,
     RoomId::SecondDream, RoomId::FifthHome, RoomId::FifthHomeHall, RoomId::BombHouseEntrance, RoomId::BombHouseFloor, RoomId::SecondStore,
     RoomId::SixthHome, RoomId::SixthHomeHall, RoomId::HouseEntrance, RoomId::HouseFloor, RoomId::Sewer, RoomId::SecondPizzaShop,
-    RoomId::SeventhHome, RoomId::SeventhHomeHall, RoomId::HotelEntrance, RoomId::HotelSuite, RoomId::SecondVideoStore};
+    RoomId::SeventhHome, RoomId::SeventhHomeHall, RoomId::HotelEntrance, RoomId::HotelSuite, RoomId::SecondVideoStore,
+    RoomId::EighthHome, RoomId::EighthHomeHall, RoomId::CondoFloor1, RoomId::CondoFloor2, RoomId::CondoFloor3, RoomId::CondoFloor4,
+    RoomId::PhoneCompanyEntrance, RoomId::PhoneCompanyOffice, RoomId::SecondBar};
 
 // The player walks up to three people with masks, who talk to him.
 constexpr bool inDream(RoomId room) {
@@ -44,18 +48,19 @@ constexpr bool inDream(RoomId room) {
 // The apartment of the player, where a chapter begins, and the floor below it with his car.
 constexpr bool atHome(RoomId room) {
   return room == RoomId::Apartment || room == RoomId::SecondHome || room == RoomId::ThirdHome || room == RoomId::FourthHome ||
-         room == RoomId::FifthHome || room == RoomId::SixthHome || room == RoomId::SeventhHome;
+         room == RoomId::FifthHome || room == RoomId::SixthHome || room == RoomId::SeventhHome || room == RoomId::EighthHome;
 }
 constexpr bool inHomeHall(RoomId room) {
   return room == RoomId::ApartmentHall || room == RoomId::SecondHomeHall || room == RoomId::ThirdHomeHall ||
          room == RoomId::FourthHomeHall || room == RoomId::FifthHomeHall || room == RoomId::SixthHomeHall ||
-         room == RoomId::SeventhHomeHall;
+         room == RoomId::SeventhHomeHall || room == RoomId::EighthHomeHall;
 }
 
 // The place that the player visits after a mission.
 constexpr bool inShop(RoomId room) {
   return room == RoomId::Store || room == RoomId::PizzaShop || room == RoomId::VideoStore || room == RoomId::Bar ||
-         room == RoomId::SecondStore || room == RoomId::SecondPizzaShop || room == RoomId::SecondVideoStore;
+         room == RoomId::SecondStore || room == RoomId::SecondPizzaShop || room == RoomId::SecondVideoStore ||
+         room == RoomId::SecondBar;
 }
 
 // The player only walks, looks and listens here. GMX uses objPlayerMouseHouse.
@@ -63,10 +68,11 @@ constexpr bool peaceful(RoomId room) {
   return inDream(room) || room == RoomId::Sewer || inShop(room) || atHome(room) || inHomeHall(room);
 }
 
-// A mission in a building has two floors. The car waits at the entrance, and the mission ends upstairs.
+// Most buildings have two floors. The car waits at the entrance, and the mission ends upstairs.
 constexpr bool inEntrance(RoomId room) {
   return room == RoomId::BuildingEntrance || room == RoomId::ClinicEntrance || room == RoomId::VillaEntrance ||
-         room == RoomId::BombHouseEntrance || room == RoomId::HouseEntrance || room == RoomId::HotelEntrance;
+         room == RoomId::BombHouseEntrance || room == RoomId::HouseEntrance || room == RoomId::HotelEntrance ||
+         room == RoomId::CondoFloor1 || room == RoomId::PhoneCompanyEntrance;
 }
 constexpr bool onUpperFloor(RoomId room) {
   return room == RoomId::BuildingFloor || room == RoomId::ClinicFloor || room == RoomId::VillaFloor ||
@@ -75,8 +81,12 @@ constexpr bool onUpperFloor(RoomId room) {
 constexpr bool inHotel(RoomId room) {
   return room == RoomId::HotelEntrance || room == RoomId::HotelSuite;
 }
+// Four floors, one above the other. The mission ends on the last one, with a call.
+constexpr bool inCondo(RoomId room) {
+  return room == RoomId::CondoFloor1 || room == RoomId::CondoFloor2 || room == RoomId::CondoFloor3 || room == RoomId::CondoFloor4;
+}
 constexpr bool inBuilding(RoomId room) {
-  return inEntrance(room) || onUpperFloor(room);
+  return inEntrance(room) || onUpperFloor(room) || inCondo(room) || room == RoomId::PhoneCompanyOffice;
 }
 
 RoomId roomIdOf(const std::filesystem::path& room);

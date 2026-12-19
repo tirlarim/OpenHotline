@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Biker.hpp"
 #include "Bomb.hpp"
 #include "GmxScene.hpp"
 #include "Hatch.hpp"
@@ -16,6 +17,7 @@
 #include "RoomId.hpp"
 #include "Sound.hpp"
 #include "Story.hpp"
+#include "Telephone.hpp"
 #include "Water.hpp"
 
 #include <types/types.h>
@@ -313,6 +315,9 @@ struct WalkRoomState {
   HatchState hatch;
   std::vector<ElevatorState> elevators;
   HotelState hotel;
+  TelephoneState telephone;
+  std::optional<BikerState> biker;
+  bool clubTaken = false;
   // Empty until the bomb goes off.
   std::optional<BombState> bomb;
   // A mask makes every door kill.
@@ -404,6 +409,9 @@ struct WalkRoom {
   std::optional<Ledge> ledge;
   std::optional<Janitor> janitor;
   std::optional<AxeCase> axeCase;
+  std::optional<Telephone> telephone;
+  std::optional<BikerArt> biker;
+  std::optional<GolfBag> golfBag;
   std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;
