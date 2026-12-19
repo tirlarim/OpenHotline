@@ -108,6 +108,8 @@ Watch the categories count up in order. Hold **LMB** to speed up the count. Once
 
 Select **Recording preview** to compare the native results with the reference recording from 0:45 to 1:05. Let the rows count up at normal speed. The score settles at **23,417 / 13,000** with **76,583** points to the next weapon unlock. Continue to see **78 seconds**, **Combo Trainee**, and grade **B+**.
 
+The GMX scanline tile is visible across the game and results. The original pattern shifts to a new random offset on every rendered frame, so look for the uneven horizontal bands changing position over the sunset in **Recording preview**.
+
 Select **Unlock preview** to repeat the same result with 45,000 career points and a previous high score of 16,200. Continue from the details once the **C-** grade appears. Click to reveal **Rasmus**, wait for **LMB Continue**, then click again to see the weapon screen. Reveal **Samurai Sword** and continue to the completion screen. It should show 58,808 career points and a high score of 16,200. Press **R** to return to the inspector checkpoint.
 
 The game saves The Metro's completion, high score, best grade, and unlocked rewards in the local OpenHotline profile after the results sequence is complete. Inspector trials use temporary progress.

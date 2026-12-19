@@ -135,17 +135,10 @@ bool WalkInspector::captureMouse() const {
 
 void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
                            id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport,
-                           const WalkRoom& room, const WalkSession* walk, float fade) {
+                           const WalkRoom& room, const WalkSession* walk) {
   ImGui_ImplMetal4_NewFrame(pass, 0);
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
-  if (fade > 0) {
-    const auto scale = ImGui::GetIO().DisplayFramebufferScale;
-    const ImVec2 start(static_cast<float>(viewport.originX / scale.x), static_cast<float>(viewport.originY / scale.y));
-    const ImVec2 end(static_cast<float>((viewport.originX + viewport.width) / scale.x),
-                     static_cast<float>((viewport.originY + viewport.height) / scale.y));
-    ImGui::GetBackgroundDrawList()->AddRectFilled(start, end, IM_COL32(0, 0, 0, static_cast<int>(fade * 255)));
-  }
   if (!walk) paused_ = false;
   if (visible_ && walk) {
     const auto& player = *walk;

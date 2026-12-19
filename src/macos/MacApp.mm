@@ -121,7 +121,8 @@ private:
 
 class MetalView {
 public:
-  explicit MetalView(CAMetalLayer* layer = nil) : layer_(layer), device_(MTLCreateSystemDefaultDevice()) {
+  explicit MetalView(CAMetalLayer* layer = nil, const ScanlineArt* scanlineArt = nullptr)
+      : layer_(layer), device_(MTLCreateSystemDefaultDevice()) {
     if (!device_ || ![device_ supportsFamily:MTLGPUFamilyMetal4]) {
       throw std::runtime_error("The current GPU does not support Metal 4");
     }
@@ -156,6 +157,11 @@ public:
     }
     [queue_ addResidencySet:layer_.residencySet];
     presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
+    if (scanlineArt) {
+      const auto pipeline = makePipeline(compiler, library, @"presentVertex", @"scanlineFragment",
+                                         BlendMode::SubtractAfterFade);
+      scanlines_ = std::make_unique<ScanlineRenderer>(*scanlineArt, device_, queue_, pipeline);
+    }
   }
 
   void showStatic(const GmxScene& scene) {
@@ -244,10 +250,8 @@ public:
       [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
       [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
-    if (inspector_ && room) {
-      const auto overlayFade = results && results->hasColorFade() ? 0.0F : std::abs(fade);
-      inspector_->render(pass, commands_, encoder, viewport, *room, walk, overlayFade);
-    }
+    if (scanlines_) scanlines_->encode(encoder, results && results->hasColorFade() ? 0.0F : std::abs(fade));
+    if (inspector_ && room) inspector_->render(pass, commands_, encoder, viewport, *room, walk);
     [encoder endEncoding];
     [commands_ endCommandBuffer];
 
@@ -289,6 +293,7 @@ private:
   id<MTLResidencySet> residency_;
   std::unique_ptr<WalkRenderer> walker_;
   std::unique_ptr<ResultsRenderer> resultsRenderer_;
+  std::unique_ptr<ScanlineRenderer> scanlines_;
   std::unique_ptr<WalkInspector> inspector_;
   PixelRect view_{};
   std::uint64_t submitted_ = 0;
@@ -388,12 +393,13 @@ int runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
 int runWalkApp(std::filesystem::path roomPath) {
   @autoreleasepool {
     auto storedProgress = loadMetroProgress();
+    const auto scanlineArt = loadGmxScanlines(roomPath.parent_path());
     WalkRun run(std::move(roomPath), storedProgress);
     const auto& room = run.room();
     const auto& player = run.player();
     Window window;
     window.open(room.view);
-    MetalView renderer(window.layer());
+    MetalView renderer(window.layer(), &scanlineArt);
     renderer.showWalkRoom(room);
     auto& inspector = renderer.enableInspector(window.handle());
 

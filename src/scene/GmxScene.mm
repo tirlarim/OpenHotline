@@ -638,6 +638,16 @@ GmxScene loadGmxScene(const std::filesystem::path& roomPath, SceneView view) {
   return loadScene(roomPath, view, nullptr);
 }
 
+ScanlineArt loadGmxScanlines(const std::filesystem::path& rooms) {
+  @autoreleasepool {
+    const auto startup = readXML(resourcePath(rooms, "rmEnableSteam", ".room.gmx"), @"room");
+    const auto root = rooms.parent_path();
+    const auto object = readObject(root, "objScanlines");
+    const auto tile = animation(readSprite(root / "sprites", object.sprite), object.depth).at(0);
+    return {camera(startup, SceneView::Room), tile};
+  }
+}
+
 ResultsArt loadResultsArt(const std::filesystem::path& directory) {
   @autoreleasepool {
     ResultsArt art;

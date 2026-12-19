@@ -44,3 +44,16 @@ fragment float4 presentFragment(PresentVertex input [[stage_in]], texture2d<floa
   constexpr sampler nearestPixel(filter::nearest, address::clamp_to_edge);
   return frame.sample(nearestPixel, input.uv);
 }
+
+struct ScanlineUniforms {
+  float2 guiSize;
+  float2 offset;
+};
+
+fragment float4 scanlineFragment(PresentVertex input [[stage_in]],
+                                 texture2d<float> tile [[texture(0)]],
+                                 constant ScanlineUniforms& uniforms [[buffer(0)]]) {
+  constexpr sampler nearestTile(filter::nearest, address::repeat);
+  const float2 tileSize = float2(tile.get_width(), tile.get_height());
+  return tile.sample(nearestTile, (input.uv * uniforms.guiSize - uniforms.offset) / tileSize);
+}

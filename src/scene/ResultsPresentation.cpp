@@ -90,11 +90,10 @@ void finishFilmFrame(GmxScene& scene, float fade) {
   const int width = scene.camera.width;
   const int height = scene.camera.height;
   const auto fullWidth = static_cast<float>(width);
-  // The GMX uses a subtractive vignette. Use a fixed midpoint of its radius and color ranges.
-  scene.vignette = SceneVignette{fullWidth * 0.6F + 12.0F, tint(glm::mix(glm::vec3{0, 0, 0.5F}, aqua, 0.375F))};
-  for (int y = 1; y < height; y += 2) {
-    rectangle(scene, {0, static_cast<float>(y)}, {fullWidth, 1}, 0x0e000000);
-  }
+  // drawVignette samples the radius and the navy-to-aqua edge tint separately.
+  constexpr glm::vec3 navy{0, 0, 0.5F};
+  scene.vignette = SceneVignette{fullWidth * 0.6F, 24, tint(glm::mix(navy, aqua, 0.25F)),
+                                 tint(glm::mix(navy, aqua, 0.5F))};
   if (fade == 0) return;
   const auto amount = 180.0F * (1 - std::abs(fade));
   const auto level = 0.5F + 0.5F * cosine(amount);

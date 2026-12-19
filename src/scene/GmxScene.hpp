@@ -35,7 +35,9 @@ struct SpriteDraw {
 
 struct SceneVignette {
   float radius;
+  float radiusVariation;
   std::uint32_t edgeColor;
+  std::uint32_t maxEdgeColor;
 };
 
 struct GmxScene {
@@ -47,6 +49,12 @@ struct GmxScene {
 
 enum class SceneView { Camera, Room };
 
+struct ScanlineArt {
+  PixelRect gui;
+  SpriteDraw tile;
+};
+
 GmxScene loadGmxScene(const std::filesystem::path& room, SceneView view = SceneView::Camera);
+ScanlineArt loadGmxScanlines(const std::filesystem::path& rooms);
 
 }

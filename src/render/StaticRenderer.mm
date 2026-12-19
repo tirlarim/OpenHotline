@@ -12,6 +12,7 @@
 #include <cstring>
 #include <limits>
 #include <map>
+#include <random>
 #include <simd/simd.h>
 #include <stdexcept>
 #include <string>
@@ -143,11 +144,12 @@ id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary
     color.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
     color.sourceAlphaBlendFactor = MTLBlendFactorOne;
     color.destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
-  } else if (blend == BlendMode::Subtract) {
+  } else if (blend == BlendMode::Subtract || blend == BlendMode::SubtractAfterFade) {
     color.blendingState = MTL4BlendStateEnabled;
     color.rgbBlendOperation = MTLBlendOperationReverseSubtract;
     color.sourceRGBBlendFactor = MTLBlendFactorOne;
-    color.destinationRGBBlendFactor = MTLBlendFactorOne;
+    color.destinationRGBBlendFactor = blend == BlendMode::SubtractAfterFade ?
+        MTLBlendFactorBlendColor : MTLBlendFactorOne;
     color.sourceAlphaBlendFactor = MTLBlendFactorZero;
     color.destinationAlphaBlendFactor = MTLBlendFactorOne;
   }
@@ -271,6 +273,63 @@ void writeScenePNG(id<MTLTexture> texture, const std::filesystem::path& output) 
   if (!saved) throw std::runtime_error("Could not save the GMX frame: " + output.string());
 }
 
+struct ScanlineRenderer::Resources {
+  struct Uniforms {
+    simd_float2 guiSize;
+    simd_float2 offset;
+  };
+
+  id<MTL4CommandQueue> queue;
+  id<MTLRenderPipelineState> pipeline;
+  id<MTLResidencySet> residency;
+  id<MTLBuffer> uniforms;
+  id<MTLTexture> tile;
+  id<MTL4ArgumentTable> arguments;
+  std::mt19937 random{std::random_device{}()};
+};
+
+ScanlineRenderer::ScanlineRenderer(const ScanlineArt& art, id<MTLDevice> device, id<MTL4CommandQueue> queue,
+                                   id<MTLRenderPipelineState> pipeline)
+    : resources_(std::make_unique<Resources>()) {
+  auto& state = *resources_;
+  state.queue = queue;
+  state.pipeline = pipeline;
+  state.tile = readTexture(device, art.tile.texture);
+  const Resources::Uniforms initial{{static_cast<float>(art.gui.width), static_cast<float>(art.gui.height)}, {}};
+  state.uniforms = [device newBufferWithBytes:&initial length:sizeof(initial) options:MTLResourceStorageModeShared];
+  state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
+  auto* descriptor = [MTL4ArgumentTableDescriptor new];
+  descriptor.maxTextureBindCount = 1;
+  descriptor.maxBufferBindCount = 1;
+  state.arguments = [device newArgumentTableWithDescriptor:descriptor error:nil];
+  if (!state.uniforms || !state.residency || !state.arguments) {
+    throw std::runtime_error("Could not bind the GMX scanline overlay");
+  }
+  [state.arguments setTexture:state.tile.gpuResourceID atIndex:0];
+  [state.arguments setAddress:state.uniforms.gpuAddress atIndex:0];
+  [state.residency addAllocation:state.tile];
+  [state.residency addAllocation:state.uniforms];
+  [state.residency commit];
+  [state.queue addResidencySet:state.residency];
+}
+
+ScanlineRenderer::~ScanlineRenderer() {
+  [resources_->queue removeResidencySet:resources_->residency];
+}
+
+void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, float fade) {
+  auto& state = *resources_;
+  auto* uniforms = static_cast<Resources::Uniforms*>(state.uniforms.contents);
+  // objScanlines samples random(32) independently on each axis in every Draw GUI event.
+  std::uniform_real_distribution<float> phase(0, 32);
+  uniforms->offset = {phase(state.random), phase(state.random)};
+  const float light = 1 - std::clamp(fade, 0.0F, 1.0F);
+  [encoder setRenderPipelineState:state.pipeline];
+  [encoder setBlendColorRed:light green:light blue:light alpha:1];
+  [encoder setArgumentTable:state.arguments atStages:MTLRenderStageFragment];
+  [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+}
+
 struct ResultsRenderer::Resources {
   id<MTLDevice> device;
   id<MTL4CommandQueue> queue;
@@ -281,6 +340,7 @@ struct ResultsRenderer::Resources {
   id<MTLTexture> white;
   std::map<std::filesystem::path, TextureBinding> textures;
   std::vector<Vertex> frame;
+  std::mt19937 random{std::random_device{}()};
 };
 
 ResultsRenderer::ResultsRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> sprites,
@@ -347,8 +407,10 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
   add(backdrop);
   for (const auto& draw : scene.draws) add(draw);
   if (scene.vignette) {
-    const auto radius = scene.vignette->radius;
-    const auto edgeColor = rgba(scene.vignette->edgeColor);
+    std::uniform_real_distribution<float> amount(0, 1);
+    const auto radius = scene.vignette->radius + amount(state.random) * scene.vignette->radiusVariation;
+    const auto edgeStart = rgba(scene.vignette->edgeColor);
+    const auto edgeColor = edgeStart + (rgba(scene.vignette->maxEdgeColor) - edgeStart) * amount(state.random);
     const auto edge = [&](std::size_t segment) {
       const auto angle = glm::radians(360.0F * static_cast<float>(segment) / static_cast<float>(vignetteSegments));
       return Vertex{{std::cos(angle) * radius * 2 / static_cast<float>(scene.camera.width),

@@ -1483,6 +1483,13 @@ TEST_F(MetroTest, ScorePreviewShowsKnownGmxBonusesWithoutChangingTheRun) {
 }
 
 TEST_F(MetroTest, RecordingPreviewReproducesTheScoreAndDetailsFromTheReference) {
+  const auto scanlines = loadGmxScanlines(rooms);
+  EXPECT_EQ(scanlines.gui.width, 480);
+  EXPECT_EQ(scanlines.gui.height, 270);
+  EXPECT_EQ(scanlines.tile.source.width, 32);
+  EXPECT_EQ(scanlines.tile.source.height, 32);
+  EXPECT_EQ(scanlines.tile.texture.filename(), "sprScanlines_0.png");
+
   WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
   run.startRecordingTrial();
   ASSERT_TRUE(run.results());
