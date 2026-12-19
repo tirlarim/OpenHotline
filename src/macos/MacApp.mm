@@ -217,6 +217,10 @@ public:
     layer_.colorspace = colorSpace;
     CGColorSpaceRelease(colorSpace);
     layer_.maximumDrawableCount = maxFramesInFlight;
+    // Core Animation compresses the pictures of a layer that nothing but rendering uses. In full screen the display
+    // reads them without the window server, and on macOS 27.2 it fails to unpack some of them when the Dock or another
+    // app comes over the game: the kernel logs "IOMFB: Decomp fail", and purple stripes flash. No capture shows them.
+    layer_.framebufferOnly = NO;
     for (auto& allocator : allocators_) {
       allocator = [device_ newCommandAllocator];
       if (!allocator) throw RuntimeError("Could not allocate a Metal 4 command allocator");
