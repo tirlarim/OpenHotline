@@ -56,6 +56,12 @@ public:
 
   ~Window() {
     showCursor(true);
+    // A full-screen window has a space of its own. If it disappears together with the space, macOS draws the next app,
+    // such as a browser in its own full screen, over the desktop. So the window goes back to the desktop first.
+    if (window_ && (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN)) {
+      SDL_SetWindowFullscreen(window_, false);
+      SDL_SyncWindow(window_);
+    }
     if (view_) SDL_Metal_DestroyView(view_);
     if (window_) SDL_DestroyWindow(window_);
     SDL_Quit();
