@@ -1,6 +1,7 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Mask.hpp"
 
 namespace openhotline::test {
 namespace {
@@ -22,6 +23,27 @@ protected:
 
   static constexpr glm::vec2 cabin{464, 488};
 };
+
+TEST_F(MetroTest, ShotsOfPeterAreHeardOnlyNearby) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  ASSERT_FALSE(room.maskSlipCovers[peterMask].empty());
+  constexpr glm::vec2 place{160, 230};
+  const auto comes = [&](i32 mask, f32 distance) {
+    auto state = WalkSession(room, place).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    auto& guard = state.enemies.front();
+    guard = spawnEnemy({EnemyKind::Guard, place + glm::vec2(distance, 0), 0}, state.random);
+    // He does not look around before he hears the shot.
+    guard.checkDelay = 600;
+    WalkSession player(room, place, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 180);
+    player.wearMask(mask);
+    player.step({.look = glm::vec2(-60, 0), .attackPressed = true});
+    return player.state().enemies.front().alerted();
+  };
+  EXPECT_TRUE(comes(richardMask, 130));
+  EXPECT_FALSE(comes(peterMask, 130));
+  EXPECT_TRUE(comes(peterMask, 80));
+}
 
 TEST_F(OfficeTest, ElevatorPastTheEdgeOfTheRoomTakesThePlayerToItsMiddle) {
   WalkRun run(rooms / "rmOfficeEntrance.room");
