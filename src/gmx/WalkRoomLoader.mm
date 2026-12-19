@@ -1,15 +1,12 @@
-#include "AssetFiles.hpp"
 #include "Fonts.hpp"
 #include "GmxXml.hpp"
 #include "SceneLoader.hpp"
 
-#include "scene/Chapter.hpp"
-#include "scene/Palette.hpp"
+#include "render/PixelImage.hpp"
 #include "scene/WalkRoom.hpp"
 
 #include <glm/trigonometric.hpp>
 
-#import <AppKit/NSBitmapImageRep.h>
 #import <AppKit/NSColor.h>
 
 #include <algorithm>
@@ -119,13 +116,11 @@ CollisionBox stairTrigger(const Stairway& stairs, std::span<const CollisionBox> 
 
 // The bounds of the opaque pixels in a sprite frame.
 CollisionBox opaqueBounds(const SpriteDraw& frame) {
-  recordAssetFile(frame.texture, AssetUse::ExactPixels);
-  auto* bitmap = [[NSBitmapImageRep alloc] initWithData:[NSData dataWithContentsOfFile:@(frame.texture.c_str())]];
-  if (!bitmap) throw RuntimeError("Could not read weapon collision bounds: {}", frame.texture.string());
-  NSInteger left = bitmap.pixelsWide, top = bitmap.pixelsHigh, right = 0, bottom = 0;
-  for (NSInteger y = 0; y < bitmap.pixelsHigh; ++y) {
-    for (NSInteger x = 0; x < bitmap.pixelsWide; ++x) {
-      if ([bitmap colorAtX:x y:y].alphaComponent == 0) continue;
+  const auto image = readImage(frame.texture);
+  auto left = image.width, top = image.height, right = 0U, bottom = 0U;
+  for (u32 y = 0; y < image.height; ++y) {
+    for (u32 x = 0; x < image.width; ++x) {
+      if (image.pixels[(static_cast<usize>(y) * image.width + x) * 4 + 3] == 0) continue;
       left = std::min(left, x);
       top = std::min(top, y);
       right = std::max(right, x + 1);

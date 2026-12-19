@@ -1,6 +1,5 @@
 #include "SceneLoader.hpp"
 
-#include "AssetFiles.hpp"
 #include "GmxXml.hpp"
 #include "scene/RoomId.hpp"
 
@@ -150,9 +149,7 @@ ScanlineArt loadGmxScanlines(const std::filesystem::path& rooms) {
     const gmx::RoomFile startup(roomPath(rooms, RoomId::Startup));
     gmx::Resources resources(rooms.parent_path());
     const auto& object = resources.object("objScanlines");
-    auto tile = resources.animation(object.sprite, object.depth).at(0);
-    gmx::recordAssetFile(tile.texture, gmx::AssetUse::ExactPixels);
-    return {gmx::roomRect(*startup.data().bounds()), std::move(tile)};
+    return {gmx::roomRect(*startup.data().bounds()), resources.animation(object.sprite, object.depth).at(0)};
   }
 }
 

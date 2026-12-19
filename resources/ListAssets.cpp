@@ -55,13 +55,13 @@ void listAssets(const fs::path& source, const fs::path& selection, const fs::pat
   collectAssets(source);
   std::string dependencies = depfilePath(manifest) + ":";
   std::string listing;
-  for (const auto& [file, use] : assets.paths()) {
+  for (const auto& file : assets.paths()) {
     const auto relative = file.lexically_relative(source);
     if (relative.empty() || *relative.begin() == "..") {
       throw RuntimeError("Asset lies outside the GMX project: {}", file.string());
     }
     dependencies += " " + depfilePath(file);
-    listing += (use == gmx::AssetUse::ExactPixels ? "exact\t" : "default\t") + relative.generic_string() + '\n';
+    listing += relative.generic_string() + '\n';
   }
   std::ofstream dependencyFile;
   dependencyFile.exceptions(std::ios::failbit | std::ios::badbit);

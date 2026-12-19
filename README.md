@@ -4,7 +4,7 @@ OpenHotline is a native macOS viewer and walk-through for GMX rooms. The [macOS 
 
 ## Build the macOS target
 
-Use Apple Silicon, macOS 26 or later, Xcode with its Metal Toolchain component, CMake 4.4 or later, Ninja, and FlatBuffers (Homebrew `flatbuffers`). The vcpkg preset also needs `VCPKG_ROOT` and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3, GLM, Dear ImGui, and Basis Universal releases on the first configure.
+Use Apple Silicon, macOS 26 or later, Xcode with its Metal Toolchain component, CMake 4.4 or later, Ninja, and FlatBuffers (Homebrew `flatbuffers`). The vcpkg preset also needs `VCPKG_ROOT` and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3, GLM, and Dear ImGui releases on the first configure.
 
 ```sh
 git submodule update --init --recursive
@@ -15,7 +15,7 @@ ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
 
 The build writes `cmake-build-release-arm64-apple/OpenHotline.app`. It collects the files used by the game and copies them into `Contents/Resources/Game`. The app loads these bundled files regardless of its working directory. To use another local checkout at build time, configure `OPENHOTLINE_GMX_SOURCE` with the path to its `Source/GameMaker Studio 1.4` directory.
 
-Packaging game assets needs Python 3 and the Khronos KTX-Software `ktx` CLI with `create --premultiply-alpha` support. The packer stores eligible images as UASTC LDR 4×4 with Zstd in KTX2. At load time, Basis Universal transcodes to ASTC 4×4 where Metal supports it, then to BC7 on GPUs with BC compression, or to RGBA8 otherwise. The renderer keeps the same UNORM sampling and premultiplied alpha as its PNG path. Bitmap fonts, scanlines, images used to calculate weapon hit bounds, and images with dimensions outside the 4×4 block grid stay as PNG. UASTC compression can change individual pixel values. To build a PNG comparison, configure `OPENHOTLINE_COMPRESS_TEXTURES=OFF`.
+Packaging game assets needs Python 3 and the Khronos KTX-Software `ktx` CLI with `create --premultiply-alpha` and `--zlib` support. The packer stores every image as a KTX2 file with lossless premultiplied RGBA8 pixels and zlib compression. Pixel art shows the errors of block compression such as ASTC or BC7, and all the textures of the game are small enough without it. At load time the system library decompresses the pixels for Metal. A GMX checkout has only the PNG files, so the tests read those.
 
 CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help, and captures a frame from the bundled assets offscreen when the checkout is available. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The room tests skip if the local GMX checkout is absent. The navigation grid test runs independently of that checkout.
 

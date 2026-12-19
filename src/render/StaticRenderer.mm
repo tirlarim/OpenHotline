@@ -1,6 +1,6 @@
 #include "StaticRenderer.hpp"
 
-#include "KtxTexture.hpp"
+#include "PixelImage.hpp"
 
 #include "ShaderTypes.h"
 #include "errors/RuntimeError.hpp"
@@ -77,45 +77,15 @@ id<MTLTexture> readTexture(id<MTLDevice> device, const std::filesystem::path& pa
   if (path == solidTexture) return generateTexture(device, 1, {0xffffffff});
   if (path == additiveTexture) return generateTexture(device, 1, {0x00ffffff});
   if (path == lightTexture) return generateTexture(device, lightTextureSize, lightPixels());
-  if (path.extension() == ".png") {
-    auto compressed = path;
-    compressed.replace_extension(".ktx2");
-    if (std::filesystem::is_regular_file(compressed)) return readKtxTexture(device, compressed);
-  }
-  auto* url = [NSURL fileURLWithPath:@(path.c_str())];
-  CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, nullptr);
-  if (!source) throw RuntimeError("Could not open GMX texture: {}", path.string());
-  CGImageRef image = CGImageSourceCreateImageAtIndex(source, 0, nullptr);
-  CFRelease(source);
-  if (!image) throw RuntimeError("Could not decode GMX texture: {}", path.string());
-
-  const auto width = CGImageGetWidth(image);
-  const auto height = CGImageGetHeight(image);
-  const auto stride = width * 4;
-  auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat
-      width:width height:height mipmapped:NO];
+  const auto image = readImage(path);
+  auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+      width:image.width height:image.height mipmapped:NO];
   descriptor.usage = MTLTextureUsageShaderRead;
   descriptor.storageMode = MTLStorageModeShared;
   id<MTLTexture> texture = [device newTextureWithDescriptor:descriptor];
-  if (!texture) {
-    CGImageRelease(image);
-    throw RuntimeError("Could not allocate GMX texture: {}", path.string());
-  }
-
-  std::vector<u8> pixels(stride * height);
-  CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-  CGContextRef context = CGBitmapContextCreate(pixels.data(), width, height, 8, stride, space, imageLayout);
-  CGColorSpaceRelease(space);
-  if (!context) {
-    CGImageRelease(image);
-    throw RuntimeError("Could not prepare GMX texture pixels: {}", path.string());
-  }
-  CGContextSetBlendMode(context, kCGBlendModeCopy);
-  CGContextDrawImage(context, CGRectMake(0, 0, static_cast<f64>(width), static_cast<f64>(height)), image);
-  CGContextRelease(context);
-  CGImageRelease(image);
-  [texture replaceRegion:MTLRegionMake2D(0, 0, width, height) mipmapLevel:0
-               withBytes:pixels.data() bytesPerRow:stride];
+  if (!texture) throw RuntimeError("Could not allocate texture: {}", path.string());
+  [texture replaceRegion:MTLRegionMake2D(0, 0, image.width, image.height) mipmapLevel:0
+               withBytes:image.pixels.data() bytesPerRow:static_cast<NSUInteger>(image.width) * 4];
   texture.label = @(path.filename().c_str());
   return texture;
 }

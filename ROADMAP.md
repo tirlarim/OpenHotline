@@ -63,7 +63,7 @@ The [Metro feature checklist](metro-features-todo.md) defines the implementation
 - [ ] Verify controller axes, triggers, and rumble through SDL3. Integrate Steam through the macOS Steamworks SDK if it is needed for distribution.
 - [x] Package the app bundle with its shaders and game resources.
 - [x] Build editable room JSON into packed FlatBuffers for the app bundle.
-- [x] Package color textures as UASTC in KTX2 and transcode for the active GPU at load time.
+- [x] Package textures as lossless RGBA8 in KTX2.
 - [ ] Verify launch, rendering, input, audio, saves, and restart on a clean Apple Silicon Mac.
 
 **Complete when** the packaged app passes the clean-machine checks and the build and test instructions match the release.
