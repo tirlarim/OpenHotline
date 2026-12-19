@@ -17,6 +17,7 @@ inline constexpr i32 rasmusMask = 1;
 inline constexpr i32 tonyMask = 2;
 inline constexpr i32 aubreyMask = 3;
 inline constexpr i32 donJuanMask = 4;
+inline constexpr i32 grahamMask = 5;
 inline constexpr i32 earlMask = 21;
 
 // The masks that the player owns, by mask number.

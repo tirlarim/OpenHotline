@@ -231,7 +231,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   stepLock(input);
 
-  const f32 walkSpeed = carriesGirl() ? 1.5F : 3.0F;
+  const f32 walkSpeed = carriesGirl() ? 1.5F : masked_ && mask_ == grahamMask ? 3.5F : 3.0F;
   constexpr f32 acceleration = 0.5F;
   auto direction = input.movement;
   if (glm::length(direction) > 1) direction = glm::normalize(direction);
