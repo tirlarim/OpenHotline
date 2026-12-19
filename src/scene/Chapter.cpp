@@ -7,7 +7,10 @@
 namespace openhotline {
 
 const ChapterInfo& chapterInfo(Chapter chapter) {
-  static constexpr std::array<ChapterInfo, playableChapters> chapters{{
+  static constexpr std::array club{RoomId::ClubEntrance, RoomId::ClubBasement, RoomId::ClubUpstairs};
+  static constexpr std::array sauna{RoomId::SaunaEntrance, RoomId::SaunaLeft, RoomId::SaunaRight, RoomId::SaunaUpstairs};
+  static constexpr std::array office{RoomId::OfficeEntrance, RoomId::OfficeFloor2, RoomId::OfficeFloor3};
+  static constexpr std::array<ChapterInfo, static_cast<usize>(Chapter::Deadline) + 1> chapters{{
       {.name = "the-metro", .intro = RoomId::Dream, .mission = RoomId::StationEntrance, .shop = RoomId::Store, .music = Music::Paris2, .maxPoints = 28'000, .mask = rasmusMask, .letter = 13, .part = &textdata::TextsT::part_one},
       {.name = "no-talk", .intro = RoomId::SecondHome, .mission = RoomId::BuildingEntrance, .shop = RoomId::PizzaShop, .music = Music::Crystals, .maxPoints = 18'000, .mask = tonyMask, .letter = 10},
       {.name = "overdose", .intro = RoomId::ThirdHome, .mission = RoomId::ClinicEntrance, .shop = RoomId::VideoStore, .music = Music::Hotline, .maxPoints = 38'000, .mask = aubreyMask, .letter = 2},
@@ -15,7 +18,11 @@ const ChapterInfo& chapterInfo(Chapter chapter) {
       {.name = "tension", .intro = RoomId::SecondDream, .mission = RoomId::BombHouseEntrance, .shop = RoomId::SecondStore, .music = Music::Paris2, .maxPoints = 50'000, .mask = grahamMask, .letter = 15, .part = &textdata::TextsT::part_two},
       {.name = "full-house", .intro = RoomId::SixthHome, .mission = RoomId::HouseEntrance, .shop = RoomId::SecondPizzaShop, .music = Music::Crystals, .maxPoints = 60'000, .mask = dennisMask, .letter = 12},
       {.name = "clean-hit", .intro = RoomId::SeventhHome, .mission = RoomId::HotelEntrance, .shop = RoomId::SecondVideoStore, .music = Music::Hotline, .maxPoints = 34'000, .mask = georgeMask, .letter = 8},
-      {.name = "neighbors", .intro = RoomId::EighthHome, .mission = RoomId::CondoFloor1, .shop = RoomId::SecondBar, .music = Music::Hydrogen, .maxPoints = 58'000, .mask = tedMask, .letter = 9}}};
+      {.name = "neighbors", .intro = RoomId::EighthHome, .mission = RoomId::CondoFloor1, .shop = RoomId::SecondBar, .music = Music::Hydrogen, .maxPoints = 58'000, .mask = tedMask, .letter = 9},
+      {.name = "push-it", .intro = RoomId::ThirdDream, .mission = RoomId::ClubEntrance, .shop = RoomId::ThirdStore, .music = Music::Perturbator, .maxPoints = 70'000, .mask = rufusMask, .letter = 6, .part = &textdata::TextsT::part_three, .floors = club},
+      {.name = "crackdown", .intro = RoomId::TenthHome, .mission = RoomId::DenEntrance, .shop = RoomId::ThirdPizzaShop, .music = Music::Crystals, .maxPoints = 68'000, .mask = ramiMask, .letter = 14},
+      {.name = "hot-and-heavy", .intro = RoomId::EleventhHome, .mission = RoomId::SaunaEntrance, .shop = RoomId::ThirdVideoStore, .music = Music::Hotline, .maxPoints = 138'000, .mask = willemMask, .letter = 0, .floors = sauna},
+      {.name = "deadline", .intro = RoomId::TwelfthHome, .mission = RoomId::OfficeEntrance, .shop = RoomId::ThirdBar, .music = Music::Hydrogen, .maxPoints = 74'000, .mask = peterMask, .letter = 7, .floors = office}}};
   return chapters.at(static_cast<usize>(chapter));
 }
 
@@ -66,6 +73,31 @@ Chapter chapterOf(RoomId room) {
     case RoomId::PhoneCompanyEntrance:
     case RoomId::PhoneCompanyOffice:
     case RoomId::SecondBar: return Chapter::Neighbors;
+    case RoomId::ThirdDream:
+    case RoomId::NinthHome:
+    case RoomId::NinthHomeHall:
+    case RoomId::ClubEntrance:
+    case RoomId::ClubBasement:
+    case RoomId::ClubUpstairs:
+    case RoomId::ThirdStore: return Chapter::PushIt;
+    case RoomId::TenthHome:
+    case RoomId::TenthHomeHall:
+    case RoomId::DenEntrance:
+    case RoomId::DenFloor:
+    case RoomId::ThirdPizzaShop: return Chapter::Crackdown;
+    case RoomId::EleventhHome:
+    case RoomId::EleventhHomeHall:
+    case RoomId::SaunaEntrance:
+    case RoomId::SaunaLeft:
+    case RoomId::SaunaRight:
+    case RoomId::SaunaUpstairs:
+    case RoomId::ThirdVideoStore: return Chapter::HotAndHeavy;
+    case RoomId::TwelfthHome:
+    case RoomId::TwelfthHomeHall:
+    case RoomId::OfficeEntrance:
+    case RoomId::OfficeFloor2:
+    case RoomId::OfficeFloor3:
+    case RoomId::ThirdBar: return Chapter::Deadline;
     // Without a default, the compiler asks for the chapter of every new room.
     case RoomId::Other:
     case RoomId::Tutorial:

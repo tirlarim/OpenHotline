@@ -53,6 +53,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_ = std::move(*saved);
     // A saved floor must not repeat what was heard when the player left it.
     state_.sounds.clear();
+    state_.clearedFloors.clear();
     for (auto& elevator : state_.elevators) elevator.wait = ElevatorState::arrivalWait;
     auto enemyCount = room.enemies.size();
     if (state_.train && !room.train) throw RuntimeError("Saved train does not match the room");
@@ -478,9 +479,9 @@ void WalkSession::stepDead() {
   }
 }
 
-usize WalkSession::remainingEnemies() const {
+usize WalkSession::remainingEnemies(const WalkRoomState& state) {
   // objTransitioner counts idle and knocked-out enemies, including objESubwayStatic.
-  return static_cast<usize>(std::ranges::count_if(state_.enemies, [](const EnemyState& enemy) {
+  return static_cast<usize>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
     return enemy.active && !enemy.corpse;
   }));
 }
@@ -500,6 +501,15 @@ std::optional<usize> WalkSession::stairsContact() const {
     if (overlaps(shape, room_->stairs[index].trigger)) return index;
   }
   return std::nullopt;
+}
+
+bool WalkSession::wrongWay(const Stairway& stairs) const {
+  const auto destination = roomIdOf(stairs.destination);
+  // In a house with several floors a gray arrow marks the way back.
+  if (inCondo(room_->id)) return destination < room_->id != missionDone();
+  const auto& chapter = chapterInfo(chapterOf(room_->id));
+  if (chapter.floors.empty()) return state_.stairsUsed;
+  return missionDone() ? destination != chapter.mission : std::ranges::contains(state_.clearedFloors, destination);
 }
 
 void WalkSession::stepStairs() {
@@ -534,9 +544,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   for (const auto& stairs : room_->stairs) {
     const bool sideways = stairs.direction.x != 0;
     const auto phase = glm::radians(arrowPhase_);
-    // In a house with several floors a gray arrow marks the wrong way.
-    const bool leadsBack = roomIdOf(stairs.destination) < room_->id;
-    if (inCondo(room_->id) ? leadsBack != missionDone() : state_.stairsUsed) {
+    if (wrongWay(stairs)) {
       auto arrow = stairs.usedArrow[static_cast<usize>(state_.effects.ticks / 2) % stairs.usedArrow.size()];
       const auto shift = 4.0F * std::cos(phase);
       arrow.position += sideways ? glm::vec2(shift, 0) : glm::vec2(0, shift);

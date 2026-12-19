@@ -308,6 +308,8 @@ struct WalkRoomState {
   bool maskTaken = false;
   // The player has left this room by its stairs before.
   bool stairsUsed = false;
+  // The other floors of the building where nobody is left.
+  std::vector<RoomId> clearedFloors;
   // Everybody upstairs is dead, so the player may go home.
   bool missionDone = false;
   std::optional<StoryState> story;

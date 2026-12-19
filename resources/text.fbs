@@ -254,6 +254,18 @@ table Rooms {
   condo_4:string (required);
   phone_company_entrance:string (required);
   phone_company_office:string (required);
+  club_entrance:string (required);
+  club_basement:string (required);
+  club_upstairs:string (required);
+  den_entrance:string (required);
+  den_upstairs:string (required);
+  sauna_entrance:string (required);
+  sauna_left:string (required);
+  sauna_right:string (required);
+  sauna_upstairs:string (required);
+  office_entrance:string (required);
+  office_2:string (required);
+  office_3:string (required);
 }
 
 table Window {
@@ -278,6 +290,7 @@ table Texts {
   // The words of the first part appear one after the other.
   part_one:[string] (required);
   part_two:[string] (required);
+  part_three:[string] (required);
   // One of them stands under the title of a chapter.
   tips:[string] (required);
   hud:Hud (required);

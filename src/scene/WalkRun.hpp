@@ -90,6 +90,10 @@ private:
   // Shows the title of the part if the chapter opens one, and then its first room.
   void openChapter(Chapter chapter);
   void enterMission(RoomId room);
+  // The player has left nobody alive on this other floor.
+  bool clearBefore(RoomId floor) const;
+  // For a mission that ends when all of its floors are clear.
+  bool floorsClear() const;
 
   u32 nextSeed();
 

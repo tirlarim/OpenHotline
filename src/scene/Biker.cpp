@@ -338,9 +338,7 @@ std::optional<EnemyHit> WalkSession::stepBiker() {
       reload_ = 20;
       for (i32 pixel = 0; pixel < 16 && !placeFree(position_); ++pixel) position_ -= directionVector(facing_);
       barDoors(false);
-      finishMission();
-      state_.sounds.push_back(Sound::MissionClear);
-      hud_.showChapterClear();
+      completeMission();
       break;
     }
     case BikerPhase::Dead: break;

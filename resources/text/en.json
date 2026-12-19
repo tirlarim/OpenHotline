@@ -171,19 +171,31 @@
     },
     {
       "number": "CHAPTER EIGHT",
-      "title": "PUSH IT"
+      "title": "PUSH IT",
+      "opening": "EIGHTH CHAPTER",
+      "street": "North East 165th",
+      "date": "May 27th, 1989"
     },
     {
       "number": "CHAPTER NINE",
-      "title": "CRACKDOWN"
+      "title": "CRACKDOWN",
+      "opening": "NINTH CHAPTER",
+      "street": "North East 24th St",
+      "date": "May 31st, 1989"
     },
     {
       "number": "CHAPTER TEN",
-      "title": "HOT&HEAVY"
+      "title": "HOT&HEAVY",
+      "opening": "TENTH CHAPTER",
+      "street": "East 7th St",
+      "date": "June 3rd, 1989"
     },
     {
       "number": "CHAPTER ELEVEN",
-      "title": "DEADLINE"
+      "title": "DEADLINE",
+      "opening": "ELEVENTH CHAPTER",
+      "street": "South East 24th St",
+      "date": "June 8th, 1989"
     },
     {
       "number": "CHAPTER TWELVE",
@@ -210,6 +222,10 @@
   "part_two": [
     "PART TWO.",
     "QUESTIONS."
+  ],
+  "part_three": [
+    "PART THREE.",
+    "VISITATIONS."
   ],
   "tips": [
     "TIP: MELEE WEAPONS ARE SILENT",
@@ -788,7 +804,19 @@
       "condo_3": "Neighbors — Floor 3",
       "condo_4": "Neighbors — Floor 4",
       "phone_company_entrance": "Neighbors — Telephone company",
-      "phone_company_office": "Neighbors — Office"
+      "phone_company_office": "Neighbors — Office",
+      "club_entrance": "Push It — Entrance",
+      "club_basement": "Push It — Basement",
+      "club_upstairs": "Push It — Upstairs",
+      "den_entrance": "Crackdown — Entrance",
+      "den_upstairs": "Crackdown — Upstairs",
+      "sauna_entrance": "Hot & Heavy — Entrance",
+      "sauna_left": "Hot & Heavy — Left wing",
+      "sauna_right": "Hot & Heavy — Right wing",
+      "sauna_upstairs": "Hot & Heavy — Upstairs",
+      "office_entrance": "Deadline — Entrance",
+      "office_2": "Deadline — Floor 2",
+      "office_3": "Deadline — Floor 3"
     },
     "results": "Results",
     "retry": "{restart}: Retry",

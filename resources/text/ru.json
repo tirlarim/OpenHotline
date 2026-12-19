@@ -171,19 +171,31 @@
     },
     {
       "number": "CHAPTER EIGHT",
-      "title": "PUSH IT"
+      "title": "PUSH IT",
+      "opening": "EIGHTH CHAPTER",
+      "street": "Северо-Восток, 165-я улица",
+      "date": "27 мая 1989 г."
     },
     {
       "number": "CHAPTER NINE",
-      "title": "CRACKDOWN"
+      "title": "CRACKDOWN",
+      "opening": "NINTH CHAPTER",
+      "street": "Северо-Восток, 24-я улица",
+      "date": "31 мая 1989 г."
     },
     {
       "number": "CHAPTER TEN",
-      "title": "HOT&HEAVY"
+      "title": "HOT&HEAVY",
+      "opening": "TENTH CHAPTER",
+      "street": "Восток, 7-я улица",
+      "date": "3 июня 1989 г."
     },
     {
       "number": "CHAPTER ELEVEN",
-      "title": "DEADLINE"
+      "title": "DEADLINE",
+      "opening": "ELEVENTH CHAPTER",
+      "street": "Юго-Восток, 24-я улица",
+      "date": "8 июня 1989 г."
     },
     {
       "number": "CHAPTER TWELVE",
@@ -210,6 +222,10 @@
   "part_two": [
     "PART TWO.",
     "QUESTIONS."
+  ],
+  "part_three": [
+    "PART THREE.",
+    "VISITATIONS."
   ],
   "tips": [
     "СОВЕТ: ХОЛОДНОЕ ОРУЖИЕ БЕСШУМНО",
@@ -788,7 +804,19 @@
       "condo_3": "Neighbors — Этаж 3",
       "condo_4": "Neighbors — Этаж 4",
       "phone_company_entrance": "Neighbors — Телефонная компания",
-      "phone_company_office": "Neighbors — Офис"
+      "phone_company_office": "Neighbors — Офис",
+      "club_entrance": "Push It — Вход",
+      "club_basement": "Push It — Подвал",
+      "club_upstairs": "Push It — Наверху",
+      "den_entrance": "Crackdown — Вход",
+      "den_upstairs": "Crackdown — Наверху",
+      "sauna_entrance": "Hot & Heavy — Вход",
+      "sauna_left": "Hot & Heavy — Левое крыло",
+      "sauna_right": "Hot & Heavy — Правое крыло",
+      "sauna_upstairs": "Hot & Heavy — Наверху",
+      "office_entrance": "Deadline — Вход",
+      "office_2": "Deadline — Этаж 2",
+      "office_3": "Deadline — Этаж 3"
     },
     "results": "Результаты",
     "retry": "{restart}: Заново",

@@ -103,14 +103,17 @@ void WalkSession::stepMask(const WalkInput& input) {
   if (menu_->finished()) menu_.reset();
 }
 
+void WalkSession::completeMission() {
+  finishMission();
+  state_.sounds.push_back(Sound::MissionClear);
+  hud_.showChapterClear();
+}
+
 void WalkSession::stepHud() {
   const bool clear = stageClear();
   if (clear && !wasClear_) {
-    if (onUpperFloor(room_->id)) {
-      state_.sounds.push_back(Sound::MissionClear);
-      finishMission();
-    }
-    if (room_->dumpster || onUpperFloor(room_->id)) hud_.showChapterClear();
+    if (onUpperFloor(room_->id)) completeMission();
+    else if (room_->dumpster) hud_.showChapterClear();
     else hud_.showStageClear();
   }
   wasClear_ = clear;

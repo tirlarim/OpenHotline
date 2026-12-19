@@ -259,6 +259,43 @@ TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
   }
 }
 
+TEST_F(MetroTest, MissionWithSeveralFloorsEndsWhenAllOfThemAreClear) {
+  WalkRun run(rooms / "rmHouse4Middle.room");
+  const auto clear = [&](glm::vec2 place) {
+    auto state = run.player().state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    run.setTrial(WalkSession(run.room(), place, std::move(state)));
+    run.step({});
+  };
+  const auto take = [&](RoomId next) {
+    const auto stairs = *std::ranges::find(run.room().stairs, next, [](const auto& stairway) { return roomIdOf(stairway.destination); });
+    auto state = run.player().state();
+    run.setTrial(WalkSession(run.room(), stairs.arrival, std::move(state)));
+    for (i32 tick = 0; tick < 60 && run.room().id != next; ++tick) run.step({.movement = stairs.direction});
+    ASSERT_EQ(run.room().id, next);
+  };
+  const auto arrows = [&] { return std::pair(roomDraws(run.player(), "sprGoArrow_").size(), roomDraws(run.player(), "sprArrowGray_").size()); };
+  clear(run.room().spawn);
+  EXPECT_EQ(arrows(), std::pair(usize{3}, usize{0}));
+  for (const auto floor : {RoomId::SaunaRight, RoomId::SaunaLeft}) {
+    take(floor);
+    clear(run.player().position());
+    EXPECT_FALSE(run.player().missionDone());
+    take(RoomId::SaunaEntrance);
+    EXPECT_FALSE(run.player().missionDone());
+  }
+  EXPECT_EQ(arrows(), std::pair(usize{1}, usize{2})) << "Nothing is left to do in the two wings";
+  take(RoomId::SaunaUpstairs);
+  EXPECT_FALSE(run.player().missionDone());
+  clear(run.player().position());
+  EXPECT_TRUE(run.player().missionDone());
+  EXPECT_EQ(run.player().hud().bannerText(), texts().hud->chapter_clear);
+  EXPECT_EQ(arrows(), std::pair(usize{1}, usize{0}));
+  take(RoomId::SaunaEntrance);
+  EXPECT_TRUE(run.player().missionDone());
+  EXPECT_TRUE(run.player().carReady());
+}
+
 TEST_F(MetroTest, PlayerCanTurnBackOnTheStairsAtOnce) {
   WalkRun run(rooms / "rmHouse2Upstairs.room");
   for (i32 way = 0; way < 4; ++way) {

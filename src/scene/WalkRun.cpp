@@ -104,7 +104,8 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::Alley: return player_.state().alley && !player_.alleyCleared() ? Music::Release : Music::Static;
     case RoomId::Tutorial: return Music::Static;
     case RoomId::Dream:
-    case RoomId::SecondDream: return Music::SilverLights;
+    case RoomId::SecondDream:
+    case RoomId::ThirdDream: return Music::SilverLights;
     case RoomId::Apartment:
     case RoomId::ApartmentHall:
     case RoomId::SecondHome:
@@ -120,7 +121,15 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::SeventhHome:
     case RoomId::SeventhHomeHall:
     case RoomId::EighthHome:
-    case RoomId::EighthHomeHall: return Music::DeepCover;
+    case RoomId::EighthHomeHall:
+    case RoomId::NinthHome:
+    case RoomId::NinthHomeHall:
+    case RoomId::TenthHome:
+    case RoomId::TenthHomeHall:
+    case RoomId::EleventhHome:
+    case RoomId::EleventhHomeHall:
+    case RoomId::TwelfthHome:
+    case RoomId::TwelfthHomeHall: return Music::DeepCover;
     case RoomId::Store:
     case RoomId::PizzaShop:
     case RoomId::VideoStore:
@@ -128,7 +137,11 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::SecondStore:
     case RoomId::SecondPizzaShop:
     case RoomId::SecondVideoStore:
-    case RoomId::SecondBar: return Music::Daisuke;
+    case RoomId::SecondBar:
+    case RoomId::ThirdStore:
+    case RoomId::ThirdPizzaShop:
+    case RoomId::ThirdVideoStore:
+    case RoomId::ThirdBar: return Music::Daisuke;
     case RoomId::CondoFloor1:
     case RoomId::CondoFloor2:
     case RoomId::CondoFloor3:
@@ -149,7 +162,19 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::HouseEntrance:
     case RoomId::HouseFloor:
     case RoomId::HotelEntrance:
-    case RoomId::HotelSuite: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::HotelSuite:
+    case RoomId::ClubEntrance:
+    case RoomId::ClubBasement:
+    case RoomId::ClubUpstairs:
+    case RoomId::DenEntrance:
+    case RoomId::DenFloor:
+    case RoomId::SaunaEntrance:
+    case RoomId::SaunaLeft:
+    case RoomId::SaunaRight:
+    case RoomId::SaunaUpstairs:
+    case RoomId::OfficeEntrance:
+    case RoomId::OfficeFloor2:
+    case RoomId::OfficeFloor3: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
     case RoomId::VillaEntrance: {
       if (!player_.missionDone()) return chapterInfo(Chapter::Decadence).music;
       const auto& producer = player_.state().producer;
@@ -262,6 +287,7 @@ bool WalkRun::advance(const WalkInput& input) {
     progress_.masks.set(static_cast<usize>(mask));
     retry_.removeHiddenMask();
   }
+  if (floorsClear() && !player_.missionDone()) player_.completeMission();
   // objHobo replaces the alley-entry checkpoint once the encounter begins.
   if (depositing && !player_.depositingBriefcase()) {
     retry_ = player_;
@@ -279,6 +305,17 @@ bool WalkRun::advance(const WalkInput& input) {
     player_.takeStairs(*stairs);
   }
   return false;
+}
+
+bool WalkRun::clearBefore(RoomId floor) const {
+  const auto saved = savedRooms_.find(roomPath(path_.parent_path(), floor));
+  return saved != savedRooms_.end() && WalkSession::remainingEnemies(saved->second) == 0;
+}
+
+bool WalkRun::floorsClear() const {
+  const auto floors = chapterInfo(chapterOf(room_.id)).floors;
+  return std::ranges::contains(floors, room_.id) && player_.stageClear() &&
+         std::ranges::all_of(floors, [&](RoomId floor) { return floor == room_.id || clearBefore(floor); });
 }
 
 void WalkRun::endStory() {
@@ -371,6 +408,9 @@ void WalkRun::travel(std::filesystem::path nextPath) {
                         inventory, facing, player_.score(), nextSeed());
   applyProgress(player_);
   if (leaving_) player_.startTrain();
+  for (const auto floor : chapterInfo(chapterOf(room_.id)).floors) {
+    if (floor != room_.id && clearBefore(floor)) player_.forgetFloor(floor);
+  }
   // What is done on one floor is done for the whole building.
   if (done) {
     player_.finishMission();

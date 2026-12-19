@@ -6,14 +6,16 @@
 
 #include <types/types.h>
 
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace openhotline {
 
-// The chapters that this port can play, in their order in the game.
-enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence, Tension, FullHouse, CleanHit, Neighbors };
+// In their order in the game.
+enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence, Tension, FullHouse, CleanHit, Neighbors, PushIt, Crackdown, HotAndHeavy, Deadline };
+// The port of the chapters after these is not finished.
 inline constexpr usize playableChapters = 8;
 
 struct ChapterInfo {
@@ -32,6 +34,8 @@ struct ChapterInfo {
   usize letter;
   // The title of the part that the chapter opens.
   std::vector<std::string> textdata::TextsT::*part = nullptr;
+  // A mission with a list of floors ends when all of them are clear. Other missions have an end of their own.
+  std::span<const RoomId> floors = {};
 };
 
 const ChapterInfo& chapterInfo(Chapter chapter);

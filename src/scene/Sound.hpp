@@ -11,6 +11,6 @@ enum class Sound : u8 {
 };
 
 // The tracks of the Metro, by the names of their GMX files.
-enum class Music : u8 { Paris2, Static, Release, Miami2, Daisuke, HorseSteppin, SilverLights, DeepCover, Crystals, Hotline, Hydrogen, Count };
+enum class Music : u8 { Paris2, Static, Release, Miami2, Daisuke, HorseSteppin, SilverLights, DeepCover, Crystals, Hotline, Hydrogen, Perturbator, Count };
 
 }

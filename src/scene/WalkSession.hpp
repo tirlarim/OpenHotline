@@ -42,7 +42,10 @@ public:
   void aimAt(glm::vec2 look);
   bool carReady() const;
   const CarState& car() const { return car_; }
-  usize remainingEnemies() const;
+  usize remainingEnemies() const { return remainingEnemies(state_); }
+  static usize remainingEnemies(const WalkRoomState& state);
+  // All enemies of this stage are defeated.
+  bool stageClear() const;
   bool stairsOpen() const;
   // The index of the open stairs that the player stands on.
   std::optional<usize> stairsContact() const;
@@ -75,6 +78,10 @@ public:
   f32 musicVolume() const;
   // Opens the way to the car after everybody upstairs is dead.
   void finishMission() { state_.missionDone = true; }
+  // The same with the banner and the sound.
+  void completeMission();
+  // Nothing is left to do on this floor, so the arrows do not lead there.
+  void forgetFloor(RoomId floor) { state_.clearedFloors.push_back(floor); }
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
 
   glm::vec2 position() const { return position_; }
@@ -217,14 +224,14 @@ private:
   std::optional<glm::vec3> panelColor() const;
   void appendStoryDraws(std::vector<SpriteDraw>& draws) const;
   void stepSickness();
-  // All enemies of this stage are defeated.
-  bool stageClear() const;
   bool objectiveDone() const;
   std::string_view hint() const;
   // The vector from the player to the crosshair. The mouse position is relative to the center of the view.
   glm::vec2 cursorOffset(glm::vec2 look) const;
   // These stairs stop the player and the briefcase like walls until everybody is dead.
   std::span<const Stairway> blockedStairs() const;
+  // These stairs do not lead to the next thing to do.
+  bool wrongWay(const Stairway& stairs) const;
   f32 sweep(f32 distance, bool horizontal) const;
   bool placeFree(glm::vec2 position) const;
   void moveAxis(bool horizontal, f32 walkSpeed);
