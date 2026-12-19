@@ -39,7 +39,7 @@ struct Feat {
 };
 
 enum class PlayStyle : u8 {
-  Generic, InvisibleMan, Sadist, Executioner, ComboMaster, ComboSpecialist, ComboTrainee, DoorMan, ComboBreaker, Exhibitionist
+  Generic, InvisibleMan, Sadist, Executioner, ComboMaster, ComboSpecialist, ComboTrainee, Chiropractor, DoorMan, Coward, ComboBreaker, Marksman, Exhibitionist
 };
 
 std::string_view styleName(PlayStyle style);

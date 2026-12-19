@@ -185,6 +185,14 @@ TEST(ResultsTest, PlayStyleFollowsTheFeats) {
   EXPECT_EQ(style(std::vector<Feat>(6, {Kind::Exposure})), PlayStyle::Exhibitionist);
   EXPECT_EQ(style(std::vector<Feat>(6, {Kind::Combo, 2})), PlayStyle::ComboBreaker);
   EXPECT_EQ(style(std::vector<Feat>(5, {Kind::DoorSlam})), PlayStyle::DoorMan);
+  EXPECT_EQ(style(std::vector<Feat>(2, {Kind::MercyKill})), PlayStyle::Generic);
+  EXPECT_EQ(style(std::vector<Feat>(3, {Kind::MercyKill})), PlayStyle::Chiropractor);
+  EXPECT_EQ(style({{Kind::SneakyShot}}), PlayStyle::Generic);
+  EXPECT_EQ(style({{Kind::SneakyShot}, {Kind::SneakyShot}}), PlayStyle::Coward);
+  EXPECT_EQ(style(std::vector<Feat>(2, {Kind::SharpShooter})), PlayStyle::Generic);
+  EXPECT_EQ(style(std::vector<Feat>(3, {Kind::SharpShooter})), PlayStyle::Marksman);
+  EXPECT_EQ(style(std::vector<Feat>(6, {Kind::SharpShooter})), PlayStyle::Marksman);
+  EXPECT_EQ(style(std::vector<Feat>(7, {Kind::SharpShooter})), PlayStyle::Coward) << "He never comes near";
   EXPECT_EQ(style(std::vector<Feat>(5, {Kind::Execution})), PlayStyle::Executioner);
   EXPECT_EQ(style(std::vector<Feat>(11, {Kind::Execution})), PlayStyle::Sadist);
   EXPECT_EQ(style({{Kind::Combo, 4}}), PlayStyle::ComboTrainee);
@@ -192,6 +200,19 @@ TEST(ResultsTest, PlayStyleFollowsTheFeats) {
   EXPECT_EQ(style({{Kind::Combo, 15}}), PlayStyle::ComboMaster);
   EXPECT_EQ(style({{Kind::Combo, 16}}), PlayStyle::ComboMaster) << "GMX finds 6x in 16x";
   EXPECT_EQ(style({{Kind::Combo, 24}}), PlayStyle::ComboMaster);
+
+  // Several styles fit, and the order of the original decides.
+  auto mixed = std::vector<Feat>(3, {Kind::SharpShooter});
+  mixed.insert(mixed.end(), 2, {Kind::SneakyShot});
+  EXPECT_EQ(style(mixed), PlayStyle::Coward);
+  mixed.insert(mixed.end(), 3, {Kind::MercyKill});
+  EXPECT_EQ(style(mixed), PlayStyle::Chiropractor);
+  mixed.push_back({Kind::Combo, 4});
+  EXPECT_EQ(style(mixed), PlayStyle::ComboTrainee);
+  mixed.insert(mixed.end(), 11, {Kind::Execution});
+  EXPECT_EQ(style(mixed), PlayStyle::Sadist);
+  mixed.insert(mixed.end(), 4, {Kind::SharpShooter});
+  EXPECT_EQ(style(mixed), PlayStyle::Coward);
 }
 
 TEST(ResultsTest, CountsRowsBeforeTheTotalAndAllowsHeldFastForward) {

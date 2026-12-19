@@ -57,17 +57,23 @@ std::string_view styleName(PlayStyle style) {
     case PlayStyle::ComboMaster: return words.combo_master;
     case PlayStyle::ComboSpecialist: return words.combo_specialist;
     case PlayStyle::ComboTrainee: return words.combo_trainee;
+    case PlayStyle::Chiropractor: return words.chiropractor;
     case PlayStyle::DoorMan: return words.door_man;
+    case PlayStyle::Coward: return words.coward;
     case PlayStyle::ComboBreaker: return words.combo_breaker;
+    case PlayStyle::Marksman: return words.marksman;
     case PlayStyle::Exhibitionist: return words.exhibitionist;
   }
   return {};
 }
 
+// objScoreDetails tests these in the opposite order, and the last match wins there.
 PlayStyle MissionResults::playStyle() const {
   const auto count = [&](Feat::Kind kind) { return std::ranges::count(feats, kind, &Feat::kind); };
   const auto exposure = std::ranges::count_if(feats, &Feat::exposure);
   if (exposure == 0) return PlayStyle::InvisibleMan;
+  const auto farShots = count(Feat::Kind::SharpShooter);
+  if (farShots > 6) return PlayStyle::Coward;
   const auto executions = count(Feat::Kind::Execution);
   if (executions > 10) return PlayStyle::Sadist;
   if (executions > 4) return PlayStyle::Executioner;
@@ -77,8 +83,11 @@ PlayStyle MissionResults::playStyle() const {
   if (longest >= 12) return PlayStyle::ComboMaster;
   if (longest >= 8) return PlayStyle::ComboSpecialist;
   if (longest >= 4) return PlayStyle::ComboTrainee;
+  if (count(Feat::Kind::MercyKill) > 2) return PlayStyle::Chiropractor;
   if (count(Feat::Kind::DoorSlam) > 4) return PlayStyle::DoorMan;
+  if (count(Feat::Kind::SneakyShot) > 1) return PlayStyle::Coward;
   if (count(Feat::Kind::Combo) > 5) return PlayStyle::ComboBreaker;
+  if (farShots > 2) return PlayStyle::Marksman;
   if (exposure > 6) return PlayStyle::Exhibitionist;
   return PlayStyle::Generic;
 }

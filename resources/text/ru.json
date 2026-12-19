@@ -390,8 +390,11 @@
       "combo_master": "МАСТЕР КОМБО",
       "combo_specialist": "СПЕЦИАЛИСТ ПО КОМБО",
       "combo_trainee": "УЧЕНИК КОМБО",
+      "chiropractor": "КОСТОПРАВ",
       "door_man": "ШВЕЙЦАР",
+      "coward": "ТРУС",
       "combo_breaker": "ЛЮБИТЕЛЬ КОМБО",
+      "marksman": "МЕТКИЙ СТРЕЛОК",
       "exhibitionist": "ЭКСГИБИЦИОНИСТ"
     },
     "new_mask": "НОВАЯ МАСКА",

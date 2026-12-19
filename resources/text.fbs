@@ -129,8 +129,11 @@ table PlayStyles {
   combo_master:string (required);
   combo_specialist:string (required);
   combo_trainee:string (required);
+  chiropractor:string (required);
   door_man:string (required);
+  coward:string (required);
   combo_breaker:string (required);
+  marksman:string (required);
   exhibitionist:string (required);
 }
 
