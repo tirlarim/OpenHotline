@@ -297,6 +297,28 @@ TEST_F(SaunaTest, UnarmedEnemyDoesNotWalkOnTheSpot) {
   EXPECT_EQ(wall.state().enemies.front().weapon, WeaponKind::Bat) << "He frees himself from the wall";
 }
 
+// An enemy without a weapon flees between a sunbed and a vending machine, where the player does not fit.
+TEST_F(SaunaTest, PlayerComesOutOfTheCornerAfterAnExecution) {
+  auto state = WalkSession(right, right.spawn).state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  auto& enemy = state.enemies.front();
+  enemy = spawnEnemy({EnemyKind::Unarmed, {530, 434}, 45}, state.random);
+  enemy.knockedOut = true;
+  enemy.recovery = 1'000;
+  state.weapons.clear();
+  WalkSession player(right, {512, 404}, std::move(state), {.weapon = WeaponKind::Bat});
+  walk(player, {1, 1}, 60);
+  const auto edge = player.position();
+  EXPECT_LT(edge.y, 416) << "The gap is too narrow";
+  player.step({.executePressed = true});
+  ASSERT_TRUE(player.executing());
+  for (i32 tick = 0; tick < 200 && player.executing(); ++tick) player.step({.attackPressed = tick % 10 == 0});
+  EXPECT_EQ(player.remainingEnemies(), 0u);
+  EXPECT_EQ(player.position(), edge);
+  walk(player, {0, -1}, 30);
+  EXPECT_LT(player.position().y, edge.y - 40) << "He is not locked in";
+}
+
 // The player cannot follow anybody over the stairs while somebody is alive, and he cannot go back through the front door.
 TEST_F(SaunaTest, NobodyLeavesTheHouse) {
   for (const auto* room : {&middle, &left, &right, &upstairs}) {
