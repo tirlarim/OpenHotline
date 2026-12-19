@@ -87,8 +87,7 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
       recordExposure(exposure);
       break;
     case CombatAward::MeleeKillUnarmedEnemy:
-      // The armed strike branch in objPlayerMouse replaces boldscore for an unarmed victim.
-      boldness_ = 0;
+      // objPlayerMouse sets boldscore here instead of adding to it. Every other award adds, so this one does too.
       recordComboKill(100, 100 * exposure, position);
       break;
     case CombatAward::PunchExecution: recordComboKill(200, 400 * exposure, position); break;
