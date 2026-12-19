@@ -24,7 +24,7 @@ TEST_F(MetroTest, MaskCoversTheHeadInEveryPose) {
     ASSERT_GE(draws.size(), 4u);
     const auto& mask = draws.back();
     const auto& shadow = draws[draws.size() - 2];
-    EXPECT_EQ(mask.texture.filename(), "sprMasks_0.ktx2") << "The player wears the mask of Richard";
+    EXPECT_EQ(mask.texture.filename(), "sprMasks_0") << "The player wears the mask of Richard";
     EXPECT_EQ(mask.color, 0xffffffff);
     EXPECT_EQ(shadow.color, 0x40000000u);
     EXPECT_EQ(mask.rotation, player.facing());
@@ -166,7 +166,7 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   ASSERT_FALSE(run.player().choosingMask());
   EXPECT_EQ(run.player().mask(), rasmusMask);
   EXPECT_EQ(run.progress().mask, rasmusMask) << "The choice is saved for the next start";
-  EXPECT_EQ(playerDraws(run.player()).back().texture.filename(), "sprMasks_1.ktx2");
+  EXPECT_EQ(playerDraws(run.player()).back().texture.filename(), "sprMasks_1");
 
   // The mask stays on between rooms and is the first choice of the next mission.
   startTrial(run, RunTrial::Car);

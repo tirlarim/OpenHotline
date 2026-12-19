@@ -1,6 +1,7 @@
 #include "TestSupport.hpp"
 
 #include "catalog_generated.h"
+#include "gmx/AtlasIndex.hpp"
 #include "gmx/BinaryFile.hpp"
 #include "gmx/Catalog.hpp"
 #include "gmx/RoomFile.hpp"
@@ -22,7 +23,7 @@ TEST_F(CatalogTest, KeepsTheFieldsOfTheJsonFiles) {
   EXPECT_EQ(token.mask.left, -1);
   EXPECT_EQ(token.mask.right, 2);
   ASSERT_GT(token.frames.size(), 1U);
-  EXPECT_EQ(token.frames[1], root / "sprites/sprToken_1.ktx2");
+  EXPECT_EQ(token.frames[1], "sprToken_1");
 
   const auto machine = catalog.object("objAnsweringMachine");
   EXPECT_EQ(machine.sprite, "sprDrawersH24Phone");
@@ -41,6 +42,13 @@ TEST_F(CatalogTest, KeepsTheFieldsOfTheJsonFiles) {
 // Every name in the JSON files must lead to another entry or to a file.
 TEST_F(CatalogTest, HasEverythingThatItNames) {
   const auto& catalog = gmx::Catalog::of(root);
+  const auto& atlas = gmx::AtlasIndex::of(root);
+  const auto sprites = gmx::readBinaryFile(root / "sprites.bin");
+  for (const auto* entry : *catalogdata::GetCatalog(sprites.data())->sprites()) {
+    for (const auto& frame : catalog.sprite(entry->name()->string_view()).frames) EXPECT_TRUE(atlas.contains(frame)) << frame;
+  }
+  const auto fonts = gmx::readBinaryFile(root / "fonts.bin");
+  for (const auto* entry : *catalogdata::GetCatalog(fonts.data())->fonts()) EXPECT_TRUE(atlas.contains(entry->name()->string_view()));
   const auto objects = gmx::readBinaryFile(root / "objects.bin");
   for (const auto* entry : *catalogdata::GetCatalog(objects.data())->objects()) {
     SCOPED_TRACE(entry->name()->str());
@@ -49,7 +57,6 @@ TEST_F(CatalogTest, HasEverythingThatItNames) {
     if (!object.sprite.empty()) EXPECT_NO_THROW(catalog.sprite(object.sprite));
     if (!object.mask.empty()) EXPECT_NO_THROW(catalog.sprite(object.mask));
   }
-  for (const auto& texture : catalog.textures()) EXPECT_TRUE(std::filesystem::is_regular_file(texture)) << texture;
   for (const auto& sound : loadGmxSounds(rooms)) EXPECT_TRUE(std::filesystem::is_regular_file(sound.file)) << sound.file;
   for (const auto& track : findGmxMusic(rooms)) EXPECT_TRUE(std::filesystem::is_regular_file(track)) << track;
   for (const auto& path : std::filesystem::directory_iterator(rooms)) {
@@ -60,7 +67,7 @@ TEST_F(CatalogTest, HasEverythingThatItNames) {
       if (placement->sprite()) EXPECT_NO_THROW(catalog.sprite(placement->sprite()->string_view()));
     }
     for (const auto* layer : *room.data().tile_layers()) {
-      EXPECT_TRUE(std::filesystem::is_regular_file(catalog.tileset(layer->tileset()->string_view())));
+      EXPECT_TRUE(atlas.contains(layer->tileset()->string_view()));
     }
   }
 }

@@ -5,10 +5,9 @@
 #include "audio/MusicPlayer.hpp"
 #include "audio/SoundPlayer.hpp"
 #include "errors/RuntimeError.hpp"
-#include "gmx/Catalog.hpp"
 #include "render/Profile.hpp"
 #include "render/StaticRenderer.hpp"
-#include "render/TextureLibrary.hpp"
+#include "render/TextureAtlas.hpp"
 #include "scene/FrontEnd.hpp"
 #include "scene/GmxScene.hpp"
 #include "scene/PauseMenu.hpp"
@@ -161,7 +160,9 @@ struct Frame {
 
 class MetalView {
 public:
-  explicit MetalView(CAMetalLayer* layer = nil, const ScanlineArt* scanlineArt = nullptr, const PauseArt* pauseArt = nullptr)
+  // The root is the directory above the rooms.
+  explicit MetalView(const std::filesystem::path& root, CAMetalLayer* layer = nil, const ScanlineArt* scanlineArt = nullptr,
+                     const PauseArt* pauseArt = nullptr)
       : layer_(layer), device_(MTLCreateSystemDefaultDevice()), pauseArt_(pauseArt) {
     if (!device_ || ![device_ supportsFamily:MTLGPUFamilyMetal4]) {
       throw RuntimeError("The current GPU does not support Metal 4");
@@ -169,7 +170,7 @@ public:
 
     queue_ = [device_ newMTL4CommandQueue];
     if (!queue_) throw RuntimeError("Could not create the Metal 4 command queue");
-    textures_ = std::make_unique<TextureLibrary>(device_, queue_);
+    atlas_ = std::make_unique<TextureAtlas>(device_, queue_, root);
 
     id<MTLLibrary> library = bundledShaders(device_);
     NSError* error = nil;
@@ -202,12 +203,12 @@ public:
     presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
     if (pauseArt_) {
       pausePipeline_ = makePipeline(compiler, library, @"pauseVertex", @"pauseFragment", BlendMode::Replace);
-      menuRenderer_ = std::make_unique<SceneRenderer>(*textures_, spritePipeline_, shadowPipeline_);
+      menuRenderer_ = std::make_unique<SceneRenderer>(*atlas_, spritePipeline_, shadowPipeline_);
     }
     if (scanlineArt) {
       const auto pipeline = makePipeline(compiler, library, @"scanlineVertex", @"scanlineFragment",
                                          BlendMode::Subtract);
-      scanlines_ = std::make_unique<ScanlineRenderer>(*scanlineArt, *textures_, pipeline);
+      scanlines_ = std::make_unique<ScanlineRenderer>(*scanlineArt, *atlas_, pipeline);
     }
   }
 
@@ -216,7 +217,7 @@ public:
     walker_.reset();
     if (residency_) [queue_ removeResidencySet:residency_];
     view_ = scene.camera;
-    scene_ = renderStaticScene(scene, *textures_, spritePipeline_, shadowPipeline_);
+    scene_ = renderStaticScene(scene, *atlas_, spritePipeline_, shadowPipeline_);
     auto* arguments = [MTL4ArgumentTableDescriptor new];
     arguments.maxTextureBindCount = 1;
     NSError* error = nil;
@@ -238,17 +239,15 @@ public:
       presentArguments_ = nil;
       scene_ = nil;
     }
-    walker_ = std::make_unique<WalkRenderer>(room, *textures_, spritePipeline_, shadowPipeline_, darknessPipeline_);
+    walker_ = std::make_unique<WalkRenderer>(room, *atlas_, spritePipeline_, shadowPipeline_, darknessPipeline_);
     view_ = room.view;
   }
-
-  void load(std::span<const std::filesystem::path> textures) { textures_->load(textures); }
 
   // For the frames with a full-screen scene.
   void showScenes() {
     waitForFrame(submitted_);
     walker_.reset();
-    sceneRenderer_ = std::make_unique<SceneRenderer>(*textures_, spritePipeline_, shadowPipeline_);
+    sceneRenderer_ = std::make_unique<SceneRenderer>(*atlas_, spritePipeline_, shadowPipeline_);
     view_ = {0, 0, 480, 270};
   }
 
@@ -337,7 +336,7 @@ public:
   bool presented() const { return presented_->load(); }
 
   void capture(const GmxScene& scene, const std::filesystem::path& output) const {
-    writeScenePNG(renderStaticScene(scene, *textures_, spritePipeline_, shadowPipeline_), output);
+    writeScenePNG(renderStaticScene(scene, *atlas_, spritePipeline_, shadowPipeline_), output);
     tlr::Logger::info("Captured the {}x{} GMX frame on {}", scene.camera.width, scene.camera.height, device_.name.UTF8String);
   }
 
@@ -384,7 +383,7 @@ private:
   id<MTL4ArgumentTable> presentArguments_;
   id<MTLResidencySet> residency_;
   // Outlives the renderers below.
-  std::unique_ptr<TextureLibrary> textures_;
+  std::unique_ptr<TextureAtlas> atlas_;
   std::unique_ptr<WalkRenderer> walker_;
   std::unique_ptr<SceneRenderer> sceneRenderer_;
   std::unique_ptr<ScanlineRenderer> scanlines_;
@@ -506,16 +505,16 @@ i32 runProfile(const std::filesystem::path& rooms, std::optional<RoomId> room) {
   }
 }
 
-i32 runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
+i32 runMacApp(const GmxScene& scene, const std::filesystem::path& rooms, const std::filesystem::path& capture) {
   @autoreleasepool {
     if (!capture.empty()) {
-      MetalView().capture(scene, std::filesystem::absolute(capture));
+      MetalView(rooms.parent_path()).capture(scene, std::filesystem::absolute(capture));
       return 0;
     }
 
     Window window;
     window.open(scene.camera);
-    MetalView renderer(window.layer());
+    MetalView renderer(rooms.parent_path(), window.layer());
     renderer.showStatic(scene);
     bool needsFrame = true;
 
@@ -550,8 +549,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start) 
     const auto& player = run.player();
     Window window;
     window.open(room.view);
-    MetalView renderer(window.layer(), &scanlineArt, &pauseArt);
-    renderer.load(gmx::Catalog::of(rooms.parent_path()).textures());
+    MetalView renderer(rooms.parent_path(), window.layer(), &scanlineArt, &pauseArt);
     auto& inspector = renderer.enableInspector(window.handle());
     std::optional<FrontEnd> front;
     const auto showTitle = [&] {

@@ -166,7 +166,7 @@ TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
   EXPECT_FALSE(run.leaving());
   EXPECT_FLOAT_EQ(run.player().position().y, run.room().stairs->trigger.bottom - run.room().playerMask.top);
   std::vector<SpriteDraw> draws;
-  const auto stairArrow = [](const SpriteDraw& draw) { return draw.texture.filename() == "sprGoArrow_1.ktx2"; };
+  const auto stairArrow = [](const SpriteDraw& draw) { return draw.texture.filename() == "sprGoArrow_1"; };
   run.player().appendRoomDraws(draws, false);
   EXPECT_TRUE(std::ranges::none_of(draws, stairArrow));
 

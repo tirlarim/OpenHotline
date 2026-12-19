@@ -1,6 +1,6 @@
 #include "StaticRenderer.hpp"
 
-#include "TextureLibrary.hpp"
+#include "TextureAtlas.hpp"
 
 #include "ShaderTypes.h"
 #include "errors/RuntimeError.hpp"
@@ -46,27 +46,34 @@ MTL4LibraryFunctionDescriptor* function(id<MTLLibrary> library, NSString* name) 
   return descriptor;
 }
 
-// Comparing path objects would split both into components, which took most of the time of a menu frame.
-bool sameTexture(const SpriteDraw& first, const SpriteDraw& second) {
-  return first.texture.native() == second.texture.native();
-}
-
 glm::vec2 origin(PixelRect rectangle) { return {rectangle.x, rectangle.y}; }
 glm::vec2 size(PixelRect rectangle) { return {rectangle.width, rectangle.height}; }
 
+// Appends two triangles with the visible part of the sprite. A sprite without an image has only its colors.
 void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm::vec2 viewOrigin, glm::vec2 viewSize,
-                id<MTLTexture> texture, const FollowCamera* follow = nullptr) {
-  const auto tw = texture ? static_cast<i32>(texture.width) : draw.source.width;
-  const auto th = texture ? static_cast<i32>(texture.height) : draw.source.height;
+                const gmx::AtlasImage* image, const FollowCamera* follow = nullptr) {
+  const gmx::AtlasImage blank{0, {0, 0, draw.source.width, draw.source.height}, {0, 0}, {draw.source.width, draw.source.height}};
+  if (!image) image = &blank;
   auto source = draw.source;
-  if (!source.width && !source.height) source = {0, 0, tw, th};
+  if (!source.width && !source.height) source = {0, 0, image->size.x, image->size.y};
   if (source.width <= 0 || source.height <= 0 || source.x < 0 || source.y < 0 ||
-      source.x > tw - source.width || source.y > th - source.height) {
+      source.x > image->size.x - source.width || source.y > image->size.y - source.height) {
     throw RuntimeError("GMX source rectangle exceeds its texture: {}", draw.texture.string());
   }
+  const glm::ivec2 sourceStart(source.x, source.y);
+  const glm::ivec2 sourceSize(source.width, source.height);
+  const auto& place = image->place;
+  const auto start = glm::max(sourceStart, image->offset);
+  const auto end = glm::min(sourceStart + sourceSize, image->offset + glm::ivec2(place.width, place.height));
+  if (start.x >= end.x || start.y >= end.y) {
+    // Every sprite has six vertices, so the renderers can count them.
+    vertices.resize(vertices.size() + 6);
+    return;
+  }
+  const auto inSource = glm::vec2(start - sourceStart);
+  const auto inLayer = glm::vec2(glm::ivec2(place.x, place.y) + start - image->offset);
+  const auto visible = glm::vec2(end - start);
 
-  const auto width = static_cast<f32>(source.width);
-  const auto height = static_cast<f32>(source.height);
   const auto radians = glm::radians(draw.rotation);
   const auto cosine = std::cos(radians);
   const auto sine = std::sin(radians);
@@ -75,22 +82,27 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm
   const auto viewCosine = std::cos(viewAngle);
   const auto viewSine = std::sin(viewAngle);
   const glm::mat2 viewRotation(viewCosine, viewSine, -viewSine, viewCosine);
-  const glm::vec2 sourceSize(width, height);
   const auto tint = rgba(draw.color);
   constexpr std::array corners{glm::vec2{0, 0}, glm::vec2{1, 0}, glm::vec2{0, 1},
                                glm::vec2{0, 1}, glm::vec2{1, 0}, glm::vec2{1, 1}};
-  for (const auto uv : corners) {
-    const glm::vec2 lean{uv.x == 0 ? uv.y * draw.slant : 0, 0};
-    const auto world = draw.position + rotation * ((uv * sourceSize - draw.origin) * draw.scale + lean);
+  for (const auto corner : corners) {
+    const auto pixel = inSource + corner * visible;
+    // The share of the whole source, from (0, 0) to (1, 1).
+    const auto share = pixel / glm::vec2(sourceSize);
+    const glm::vec2 lean{(1 - share.x) * share.y * draw.slant, 0};
+    const auto world = draw.position + rotation * ((pixel - draw.origin) * draw.scale + lean);
     const auto view = follow ? viewRotation * (world - follow->center) + viewSize * 0.5F
                              : world - viewOrigin;
-    const bool end = draw.gradient && (draw.gradient->horizontal ? uv.x : uv.y) == 1;
+    const auto blend = draw.gradient ? draw.gradient->horizontal ? share.x : share.y : 0.0F;
+    const auto color = blend == 0 ? tint : blend == 1 ? rgba(draw.gradient->endColor)
+                                                      : tint + (rgba(draw.gradient->endColor) - tint) * blend;
+    const auto texel = inLayer + corner * visible;
     vertices.push_back({
         {view.x * 2 / viewSize.x - 1, 1 - view.y * 2 / viewSize.y},
-        {(static_cast<f32>(source.x) + uv.x * width) / static_cast<f32>(tw),
-         (static_cast<f32>(source.y) + uv.y * height) / static_cast<f32>(th)},
-        end ? rgba(draw.gradient->endColor) : tint,
-        draw.additive ? 0.0F : 1.0F
+        {texel.x, texel.y},
+        color,
+        draw.additive ? 0.0F : 1.0F,
+        image->layer
     });
   }
 }
@@ -113,10 +125,10 @@ public:
     const auto color = start + (rgba(vignette.maxEdgeColor) - start) * tint_;
     const auto edge = [&](usize segment) {
       const auto angle = glm::radians(360.0F * static_cast<f32>(segment) / static_cast<f32>(segments));
-      return SpriteVertex{{std::cos(angle) * radius.x, std::sin(angle) * radius.y}, {}, color, 1};
+      return SpriteVertex{{std::cos(angle) * radius.x, std::sin(angle) * radius.y}, {}, color, 1, 0};
     };
     for (usize segment = 0; segment < segments; ++segment) {
-      vertices.push_back({{}, {}, {0, 0, 0, 1}, 1});
+      vertices.push_back({{}, {}, {0, 0, 0, 1}, 1, 0});
       vertices.push_back(edge(segment));
       vertices.push_back(edge(segment + 1));
     }
@@ -189,37 +201,30 @@ id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary
   return state;
 }
 
-std::vector<id<MTLTexture>> renderStaticScenes(std::span<const GmxScene> scenes, TextureLibrary& textures,
-                                               id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows) {
-  id<MTLDevice> device = textures.device();
-  id<MTLResidencySet> resources = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
-  if (!resources) throw RuntimeError("Could not create the residency set of a static scene");
+namespace {
 
-  std::vector<id<MTLTexture>> targets;
+// Draws each scene into its layer of the target, all in one submission.
+void renderScenes(std::span<const GmxScene> scenes, id<MTLTexture> target, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
+                  id<MTLRenderPipelineState> shadows) {
+  id<MTLDevice> device = atlas.device();
   std::vector<SpriteVertex> vertices;
   for (const auto& scene : scenes) {
-    auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat
-        width:static_cast<NSUInteger>(scene.camera.width) height:static_cast<NSUInteger>(scene.camera.height) mipmapped:NO];
-    descriptor.storageMode = MTLStorageModeShared;
-    descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
-    id<MTLTexture> target = [device newTextureWithDescriptor:descriptor];
-    if (!target) throw RuntimeError("Could not allocate the texture of a static scene");
-    target.label = @"GMX logical frame";
-    [resources addAllocation:target];
-    targets.push_back(target);
     for (const auto& draw : scene.draws) {
-      appendQuad(vertices, draw, origin(scene.camera), size(scene.camera), draw.texture.empty() ? nil : textures.get(draw.texture).texture);
+      appendQuad(vertices, draw, origin(scene.camera), size(scene.camera), draw.texture.empty() ? nullptr : &atlas.image(draw.texture));
     }
   }
+  id<MTLResidencySet> resources = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
+  if (!resources) throw RuntimeError("Could not create the residency set of a static scene");
+  [resources addAllocation:target];
   id<MTLBuffer> buffer = nil;
   if (!vertices.empty()) {
     buffer = [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(SpriteVertex)
                                options:MTLResourceStorageModeShared];
     if (!buffer) throw RuntimeError("Could not allocate the vertices of a static scene");
     [resources addAllocation:buffer];
+    [atlas.arguments() setAddress:buffer.gpuAddress atIndex:0];
   }
   [resources commit];
-  textures.commit();
 
   id<MTL4CommandAllocator> allocator = [device newCommandAllocator];
   id<MTL4CommandBuffer> commands = [device newCommandBuffer];
@@ -229,25 +234,24 @@ std::vector<id<MTLTexture>> renderStaticScenes(std::span<const GmxScene> scenes,
   [commands beginCommandBufferWithAllocator:allocator];
   [commands useResidencySet:resources];
   usize first = 0;
-  for (usize index = 0; index < scenes.size(); ++index) {
-    const auto& scene = scenes[index];
+  for (usize layer = 0; layer < scenes.size(); ++layer) {
+    const auto& scene = scenes[layer];
     auto* pass = [MTL4RenderPassDescriptor new];
     auto* attachment = pass.colorAttachments[0];
-    attachment.texture = targets[index];
+    attachment.texture = target;
+    attachment.slice = layer;
     attachment.loadAction = MTLLoadActionClear;
     attachment.storeAction = MTLStoreActionStore;
     const auto clear = rgba(scene.clearColor);
     attachment.clearColor = MTLClearColorMake(clear.x, clear.y, clear.z, clear.w);
     id<MTL4RenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
     if (!encoder) throw RuntimeError("Could not begin the pass of a static scene");
+    [encoder setArgumentTable:atlas.arguments() atStages:MTLRenderStageVertex | MTLRenderStageFragment];
     for (usize start = 0; start < scene.draws.size();) {
-      const auto& draw = scene.draws[start];
+      const bool subtract = scene.draws[start].subtract;
       auto end = start + 1;
-      while (end < scene.draws.size() && sameTexture(scene.draws[end], draw)) ++end;
-      const auto& binding = textures.get(draw.texture);
-      [binding.arguments setAddress:buffer.gpuAddress atIndex:0];
-      [encoder setRenderPipelineState:draw.subtract ? shadows : sprites];
-      [encoder setArgumentTable:binding.arguments atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+      while (end < scene.draws.size() && scene.draws[end].subtract == subtract) ++end;
+      [encoder setRenderPipelineState:subtract ? shadows : sprites];
       [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:(first + start) * 6 vertexCount:(end - start) * 6];
       start = end;
     }
@@ -256,15 +260,33 @@ std::vector<id<MTLTexture>> renderStaticScenes(std::span<const GmxScene> scenes,
   }
   [commands endCommandBuffer];
   id<MTL4CommandBuffer> list[] = {commands};
-  [textures.queue() commit:list count:1];
-  [textures.queue() signalEvent:finished value:1];
+  [atlas.queue() commit:list count:1];
+  [atlas.queue() signalEvent:finished value:1];
   if (![finished waitUntilSignaledValue:1 timeoutMS:3000]) throw RuntimeError("Rendering of a static scene timed out");
-  return targets;
 }
 
-id<MTLTexture> renderStaticScene(const GmxScene& scene, TextureLibrary& textures, id<MTLRenderPipelineState> sprites,
+id<MTLTexture> makeSceneTexture(id<MTLDevice> device, PixelRect camera, MTLTextureType type, usize layers) {
+  auto* descriptor = [MTLTextureDescriptor new];
+  descriptor.textureType = type;
+  descriptor.pixelFormat = scenePixelFormat;
+  descriptor.width = static_cast<NSUInteger>(camera.width);
+  descriptor.height = static_cast<NSUInteger>(camera.height);
+  descriptor.arrayLength = layers;
+  descriptor.storageMode = MTLStorageModeShared;
+  descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+  id<MTLTexture> texture = [device newTextureWithDescriptor:descriptor];
+  if (!texture) throw RuntimeError("Could not allocate the texture of a static scene");
+  texture.label = @"GMX logical frame";
+  return texture;
+}
+
+}
+
+id<MTLTexture> renderStaticScene(const GmxScene& scene, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
                                  id<MTLRenderPipelineState> shadows) {
-  return renderStaticScenes({&scene, 1}, textures, sprites, shadows).front();
+  id<MTLTexture> picture = makeSceneTexture(atlas.device(), scene.camera, MTLTextureType2D, 1);
+  renderScenes({&scene, 1}, picture, atlas, sprites, shadows);
+  return picture;
 }
 
 void writeScenePNG(id<MTLTexture> texture, const std::filesystem::path& output) {
@@ -310,14 +332,13 @@ struct ScanlineRenderer::Resources {
   std::mt19937 random{std::random_device{}()};
 };
 
-ScanlineRenderer::ScanlineRenderer(const ScanlineArt& art, TextureLibrary& textures, id<MTLRenderPipelineState> pipeline)
+ScanlineRenderer::ScanlineRenderer(const ScanlineArt& art, const TextureAtlas& atlas, id<MTLRenderPipelineState> pipeline)
     : resources_(std::make_unique<Resources>()) {
   auto& state = *resources_;
-  id<MTLDevice> device = textures.device();
-  state.queue = textures.queue();
+  id<MTLDevice> device = atlas.device();
+  state.queue = atlas.queue();
   state.pipeline = pipeline;
-  state.tile = textures.get(art.tile.texture).texture;
-  textures.commit();
+  state.tile = atlas.copy(art.tile.texture);
   state.guiSize = {static_cast<f32>(art.gui.width), static_cast<f32>(art.gui.height)};
   state.uniforms = [device newBufferWithLength:maxFramesInFlight * Resources::stride options:MTLResourceStorageModeShared];
   state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
@@ -329,6 +350,7 @@ ScanlineRenderer::ScanlineRenderer(const ScanlineArt& art, TextureLibrary& textu
     throw RuntimeError("Could not bind the GMX scanline overlay");
   }
   [state.arguments setTexture:state.tile.gpuResourceID atIndex:0];
+  [state.residency addAllocation:state.tile];
   [state.residency addAllocation:state.uniforms];
   [state.residency commit];
   [state.queue addResidencySet:state.residency];
@@ -522,7 +544,7 @@ void PauseRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const PausePict
 }
 
 struct SceneRenderer::Resources {
-  TextureLibrary& textures;
+  const TextureAtlas& atlas;
   id<MTLRenderPipelineState> sprites;
   id<MTLRenderPipelineState> shadows;
   id<MTLResidencySet> residency;
@@ -531,17 +553,17 @@ struct SceneRenderer::Resources {
   VignetteFlicker vignette;
 };
 
-SceneRenderer::SceneRenderer(TextureLibrary& textures, id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows)
-    : resources_(new Resources{.textures = textures, .sprites = sprites, .shadows = shadows}) {
+SceneRenderer::SceneRenderer(const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows)
+    : resources_(new Resources{.atlas = atlas, .sprites = sprites, .shadows = shadows}) {
   auto& state = *resources_;
-  state.residency = [textures.device() newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
+  state.residency = [atlas.device() newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
   if (!state.residency) throw RuntimeError("Could not allocate the scene renderer resources");
-  state.vertices = FrameVertices(textures.device(), state.residency);
-  [textures.queue() addResidencySet:state.residency];
+  state.vertices = FrameVertices(atlas.device(), state.residency);
+  [atlas.queue() addResidencySet:state.residency];
 }
 
 SceneRenderer::~SceneRenderer() {
-  [resources_->textures.queue() removeResidencySet:resources_->residency];
+  [resources_->atlas.queue() removeResidencySet:resources_->residency];
 }
 
 void SceneRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time) {
@@ -551,7 +573,7 @@ void SceneRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene&
   state.frame.clear();
   state.frame.reserve(spriteVertices + vignetteVertices);
   const auto add = [&](const SpriteDraw& draw) {
-    appendQuad(state.frame, draw, origin(scene.camera), size(scene.camera), draw.texture.empty() ? nil : state.textures.get(draw.texture).texture);
+    appendQuad(state.frame, draw, origin(scene.camera), size(scene.camera), draw.texture.empty() ? nullptr : &state.atlas.image(draw.texture));
   };
   const SpriteDraw backdrop{{}, {0, 0, 1, 1}, {}, {},
                             {static_cast<f32>(scene.camera.width), static_cast<f32>(scene.camera.height)},
@@ -561,54 +583,43 @@ void SceneRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene&
   if (scene.vignette) state.vignette.append(state.frame, *scene.vignette, time.step);
   const auto address = state.vertices.upload(state.frame, time.slot);
 
-  const auto bind = [&](const SpriteDraw& draw) {
-    const auto& binding = state.textures.get(draw.texture);
-    [binding.arguments setAddress:address atIndex:0];
-    [encoder setArgumentTable:binding.arguments atStages:MTLRenderStageVertex | MTLRenderStageFragment];
-  };
-  const auto encode = [&](const SpriteDraw& draw, usize index, usize count) {
-    [encoder setRenderPipelineState:draw.subtract ? state.shadows : state.sprites];
-    bind(draw);
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:count * 6];
-  };
-  encode(backdrop, 0, 1);
-  for (usize index = 0; index < scene.draws.size();) {
-    const auto& draw = scene.draws[index];
+  [state.atlas.arguments() setAddress:address atIndex:0];
+  [encoder setArgumentTable:state.atlas.arguments() atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+  // The backdrop comes first, so each sprite is one place behind its index.
+  const auto subtracts = [&](usize quad) { return quad > 0 && scene.draws[quad - 1].subtract; };
+  const auto quads = scene.draws.size() + 1;
+  for (usize index = 0; index < quads;) {
     auto end = index + 1;
-    while (end < scene.draws.size() && sameTexture(scene.draws[end], draw) &&
-           scene.draws[end].subtract == draw.subtract) ++end;
-    encode(draw, index + 1, end - index);
+    while (end < quads && subtracts(end) == subtracts(index)) ++end;
+    [encoder setRenderPipelineState:subtracts(index) ? state.shadows : state.sprites];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:(end - index) * 6];
     index = end;
   }
   if (scene.vignette) {
     [encoder setRenderPipelineState:state.shadows];
-    bind(backdrop);
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:spriteVertices vertexCount:vignetteVertices];
   }
-  state.textures.commit();
 }
 
 struct WalkRenderer::Resources {
-  struct Quad {
-    SpriteDraw draw;
-    TextureBinding binding;
-  };
-
   struct Layer {
-    // Empty between two depths without scenery.
-    std::optional<Quad> scenery;
+    // The picture of the scenery. Empty between two depths without scenery.
+    std::optional<gmx::AtlasImage> scenery;
     std::vector<usize> doors;
     i32 depth = 0;
   };
 
-  TextureLibrary& textures;
+  const TextureAtlas& atlas;
   id<MTLRenderPipelineState> pipeline;
   id<MTLRenderPipelineState> subtract;
   VignetteFlicker vignette;
   FrameVertices vertices;
   id<MTLResidencySet> residency;
   std::vector<Layer> layers;
-  std::vector<Quad> doors;
+  // One array texture with the pictures of all layers.
+  id<MTLTexture> scenery;
+  id<MTL4ArgumentTable> sceneryArguments;
+  std::vector<SpriteDraw> doors;
   std::vector<SpriteDraw> actorDraws;
   std::vector<SpriteVertex> frame;
   struct Binding {
@@ -620,12 +631,12 @@ struct WalkRenderer::Resources {
   std::unique_ptr<DarknessRenderer> darkness;
 };
 
-WalkRenderer::WalkRenderer(const WalkRoom& room, TextureLibrary& textures, id<MTLRenderPipelineState> sprites,
+WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
                            id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness)
-    : resources_(new Resources{.textures = textures, .pipeline = sprites, .subtract = shadows}) {
+    : resources_(new Resources{.atlas = atlas, .pipeline = sprites, .subtract = shadows}) {
   auto& resources = *resources_;
-  id<MTLDevice> device = textures.device();
-  id<MTL4CommandQueue> queue = textures.queue();
+  id<MTLDevice> device = atlas.device();
+  id<MTL4CommandQueue> queue = atlas.queue();
   if (!room.lights.empty()) resources.darkness = std::make_unique<DarknessRenderer>(device, queue, darkness);
   std::map<i32, Resources::Layer, std::greater<>> layers;
   layers.try_emplace(room.body.front().depth);
@@ -689,17 +700,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, TextureLibrary& textures, id<MT
   if (!resources.residency) throw RuntimeError("Could not allocate the walk render pass");
   resources.vertices = FrameVertices(device, resources.residency);
 
-  auto* descriptor = [MTL4ArgumentTableDescriptor new];
-  descriptor.maxBufferBindCount = 1;
-  descriptor.maxTextureBindCount = 1;
-  const auto bind = [&](const SpriteDraw& draw, id<MTLTexture> texture) -> Resources::Quad {
-    id<MTL4ArgumentTable> arguments = [device newArgumentTableWithDescriptor:descriptor error:&error];
-    if (!arguments) throw RuntimeError("Could not bind a walk texture");
-    [arguments setTexture:texture.gpuResourceID atIndex:0];
-    [resources.residency addAllocation:texture];
-    return {draw, {texture, arguments}};
-  };
-
   // Cache the static scenery between dynamic depth layers.
   std::vector<GmxScene> sceneries;
   auto draw = room.scenery.draws.begin();
@@ -724,110 +724,22 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, TextureLibrary& textures, id<MT
     visible.push_back(index);
     pictures.push_back(std::move(sceneries[index]));
   }
-  const auto rendered = renderStaticScenes(pictures, textures, sprites, shadows);
-  for (usize index = 0; index < visible.size(); ++index) resources.layers[visible[index]].scenery = bind({}, rendered[index]);
+  const auto& camera = room.scenery.camera;
+  resources.scenery = makeSceneTexture(device, camera, MTLTextureType2DArray, std::max<usize>(pictures.size(), 1));
+  renderScenes(pictures, resources.scenery, atlas, sprites, shadows);
+  resources.sceneryArguments = makeSpriteArguments(device, resources.scenery);
+  [resources.residency addAllocation:resources.scenery];
+  for (usize index = 0; index < visible.size(); ++index) {
+    resources.layers[visible[index]].scenery = gmx::AtlasImage{static_cast<u32>(index), {0, 0, camera.width, camera.height}, {0, 0}, {camera.width, camera.height}};
+  }
 
-  resources.doors.resize(room.doors.size());
-  for (usize index = 0; index < room.doors.size(); ++index) {
-    const auto& door = room.doors[index];
-    if (!door.visible) continue;
-    resources.doors[index] = {door.draw, textures.get(door.draw.texture)};
-  }
-  // Load everything that can appear in this room now, while the screen is dark.
-  const auto bindActor = [&](const SpriteDraw& frame) { textures.get(frame.texture); };
-  for (const auto& generated : {solidTexture, additiveTexture, lightTexture}) bindActor({.texture = generated});
-  for (const auto& decoration : room.decorations) {
-    for (const auto& frame : decoration.frames) bindActor(frame);
-  }
-  for (const auto& frames : room.effectArt) {
-    for (const auto& frame : frames) bindActor(frame);
-  }
-  const auto& hud = room.hudArt;
-  for (const auto* font : {&hud.points, &hud.banner, &hud.score, &hud.scoreRising, &hud.title}) bindActor({.texture = font->texture});
-  for (const auto& frame : hud.cursor) bindActor(frame);
-  for (const auto& frame : hud.actions) bindActor(frame);
-  for (const auto* font : {&hud.menu, &hud.description}) bindActor({.texture = font->texture});
-  for (const auto& frame : hud.masks) bindActor(frame);
-  bindActor(hud.phoneLine);
-  for (const auto& frames : hud.faces) {
-    for (const auto& frame : frames) bindActor(frame);
-  }
-  if (room.shop) {
-    for (const auto& frame : room.shop->clerk) bindActor(frame);
-    bindActor(room.shop->beer);
-    bindActor(room.shop->arrow);
-  }
-  if (room.home) {
-    const auto& home = *room.home;
-    for (const auto* frames : {&home.machine, &home.openBox, &home.arrow, &home.call}) {
-      for (const auto& frame : *frames) bindActor(frame);
-    }
-    bindActor(home.machineOff);
-    if (!home.openBox.empty()) bindActor(home.box);
-    if (home.form) bindActor(*home.form);
-  }
-  if (room.speaker) {
-    for (const auto& frame : room.speaker->frames) bindActor(frame);
-    bindActor(room.speaker->arrow);
-  }
-  for (const auto& frame : room.maskSlip) bindActor(frame);
-  for (const auto& frames : room.maskSlipCovers) {
-    for (const auto& frame : frames) bindActor(frame);
-  }
-  if (room.token) {
-    for (const auto& frame : room.token->frames) bindActor(frame);
-  }
-  for (const auto& frame : room.bullet) bindActor(frame);
-  for (const auto& panel : room.glass) {
-    bindActor(panel.intact);
-    bindActor(panel.broken);
-  }
-  if (room.stairs) bindActor(room.stairs->arrow);
-  if (room.car) {
-    bindActor(room.car->bottom);
-    for (const auto& frame : room.car->frames) bindActor(frame);
-  }
-  if (room.train) {
-    bindActor(room.train->draw);
-    for (const auto& frame : room.train->frames) bindActor(frame);
-  }
-  if (room.briefcaseArt) {
-    bindActor(room.briefcaseArt->item);
-    bindActor(room.briefcaseArt->arrow);
-  }
-  if (room.dumpster) {
-    bindActor(room.dumpster->arrow);
-    for (const auto& frame : room.dumpster->frames) bindActor(frame);
-    for (const auto& frame : room.dumpster->depositFrames) bindActor(frame);
-    for (const auto& frame : room.dumpster->vomitFrames) bindActor(frame);
-    for (const auto& frame : room.enemyAssets.hoboLegs) bindActor(frame);
-    for (const auto& frame : room.enemyAssets.hoboBash) bindActor(frame);
-  }
-  for (const auto& frame : room.bagWalk) bindActor(frame);
-  for (const auto& frame : room.bagAttack) bindActor(frame);
-  for (const auto& frame : room.bagExecution) bindActor(frame);
-  for (const auto& frame : room.body) bindActor(frame);
-  for (const auto& frame : room.legs) bindActor(frame);
-  for (const auto& mask : room.masks) bindActor(mask);
-  for (const auto& frames : room.armedWalks) for (const auto& frame : frames) bindActor(frame);
-  for (const auto& frames : room.attacks) for (const auto& frame : frames) bindActor(frame);
-  for (const auto& frame : room.secondBarrel) bindActor(frame);
-  for (const auto& frames : room.executions) for (const auto& frame : frames) bindActor(frame);
-  for (const auto& art : room.enemyAssets.actors) {
-    for (const auto& frame : art.frames) bindActor(frame);
-  }
-  for (const auto& frame : room.enemyAssets.legs) bindActor(frame);
-  for (const auto& frame : room.enemyAssets.weapons) bindActor(frame);
-  for (const auto& frames : room.deathFrames) {
-    for (const auto& frame : frames) bindActor(frame);
-  }
-  textures.commit();
+  for (const auto& door : room.doors) resources.doors.push_back(door.draw);
   [resources.residency commit];
   [queue addResidencySet:resources.residency];
 }
 
 WalkRenderer::~WalkRenderer() {
-  [resources_->textures.queue() removeResidencySet:resources_->residency];
+  [resources_->atlas.queue() removeResidencySet:resources_->residency];
 }
 
 void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, glm::vec2 viewSize,
@@ -837,12 +749,17 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   resources.frame.clear();
   resources.bindings.clear();
   resources.actorDraws.clear();
-  const auto append = [&](const TextureBinding& binding, const SpriteDraw& pose) {
-    appendQuad(resources.frame, pose, {}, viewSize, binding.texture, &camera);
-    resources.bindings.push_back({binding.arguments});
+  const auto append = [&](const SpriteDraw& pose) {
+    appendQuad(resources.frame, pose, {}, viewSize, &resources.atlas.image(pose.texture), &camera);
+    resources.bindings.push_back({resources.atlas.arguments()});
+  };
+  // The interface does not turn with the room.
+  const auto appendFlat = [&](const SpriteDraw& draw) {
+    appendQuad(resources.frame, draw, {}, viewSize, &resources.atlas.image(draw.texture));
+    resources.bindings.push_back({resources.atlas.arguments(), draw.subtract});
   };
   player.appendBackgroundDraws(resources.actorDraws, viewSize);
-  for (const auto& draw : resources.actorDraws) append(resources.textures.get(draw.texture), draw);
+  for (const auto& draw : resources.actorDraws) append(draw);
   resources.actorDraws.clear();
   player.appendRoomDraws(resources.actorDraws, leaving);
   player.appendEnemyDraws(resources.actorDraws);
@@ -850,19 +767,22 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   std::ranges::stable_sort(resources.actorDraws, std::ranges::greater{}, &SpriteDraw::depth);
   auto actor = resources.actorDraws.begin();
   for (const auto& layer : resources.layers) {
-    if (layer.scenery) append(layer.scenery->binding, layer.scenery->draw);
+    if (layer.scenery) {
+      appendQuad(resources.frame, {}, {}, viewSize, &*layer.scenery, &camera);
+      resources.bindings.push_back({resources.sceneryArguments});
+    }
     for (const auto index : layer.doors) {
       const auto& door = resources.doors[index];
-      auto pose = door.draw;
+      auto pose = door;
       pose.rotation = player.doors()[index].angle;
       auto shadow = pose;
       shadow.position += glm::vec2(2, 3);
       shadow.color = 0x80000000;
-      append(door.binding, shadow);
-      append(door.binding, pose);
+      append(shadow);
+      append(pose);
     }
     while (actor != resources.actorDraws.end() && actor->depth == layer.depth) {
-      append(resources.textures.get(actor->texture), *actor);
+      append(*actor);
       ++actor;
     }
   }
@@ -872,26 +792,17 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   const auto roomQuads = resources.bindings.size();
   resources.actorDraws.clear();
   player.appendPopupDraws(resources.actorDraws);
-  for (const auto& draw : resources.actorDraws) append(resources.textures.get(draw.texture), draw);
+  for (const auto& draw : resources.actorDraws) append(draw);
   resources.actorDraws.clear();
   player.appendHudDraws(resources.actorDraws, viewSize, cursor);
-  for (const auto& draw : resources.actorDraws) {
-    const auto& binding = resources.textures.get(draw.texture);
-    appendQuad(resources.frame, draw, {}, viewSize, binding.texture);
-    resources.bindings.push_back({binding.arguments, draw.subtract});
-  }
-  const auto& solid = resources.textures.get(solidTexture);
+  for (const auto& draw : resources.actorDraws) appendFlat(draw);
   if (fade != 0) {
-    appendQuad(resources.frame, screenFade(fade, viewSize), {}, viewSize, nil);
-    resources.bindings.push_back({solid.arguments, true});
+    appendQuad(resources.frame, screenFade(fade, viewSize), {}, viewSize, nullptr);
+    resources.bindings.push_back({resources.atlas.arguments(), true});
   }
   resources.actorDraws.clear();
   player.appendDateDraws(resources.actorDraws, viewSize);
-  for (const auto& draw : resources.actorDraws) {
-    const auto& binding = resources.textures.get(draw.texture);
-    appendQuad(resources.frame, draw, {}, viewSize, binding.texture);
-    resources.bindings.push_back({binding.arguments});
-  }
+  for (const auto& draw : resources.actorDraws) appendFlat(draw);
   const auto spriteVertices = resources.frame.size();
   // objEffector draws this circle last. It stretches with the window, like the edges it darkens.
   resources.vignette.append(resources.frame, viewVignette, time.step);

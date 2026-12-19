@@ -146,7 +146,7 @@ TEST_F(MetroTest, RecordingPreviewReproducesTheScoreAndDetailsFromTheReference) 
   EXPECT_EQ(scanlines.gui.height, 270);
   EXPECT_EQ(scanlines.tile.source.width, 32);
   EXPECT_EQ(scanlines.tile.source.height, 32);
-  EXPECT_EQ(scanlines.tile.texture.filename(), "sprScanlines_0.ktx2");
+  EXPECT_EQ(scanlines.tile.texture.filename(), "sprScanlines_0");
 
   WalkRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Recording);
@@ -163,7 +163,7 @@ TEST_F(MetroTest, RecordingPreviewReproducesTheScoreAndDetailsFromTheReference) 
   ASSERT_TRUE(results.canContinue());
   const auto scoreScene = results.scene();
   EXPECT_TRUE(scoreScene.vignette);
-  for (const auto name : {"sprHouse_", "sprPalmTrees_", "fntDate.ktx2"}) {
+  for (const auto name : {"sprHouse_", "sprPalmTrees_", "fntDate"}) {
     EXPECT_TRUE(std::ranges::any_of(scoreScene.draws, [&](const SpriteDraw& draw) {
       return draw.texture.filename().string().starts_with(name);
     }));

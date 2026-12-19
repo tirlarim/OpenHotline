@@ -1,0 +1,32 @@
+// Where the images of the game are in atlas.ktx2. resources/PackGame.cpp writes both files.
+namespace openhotline.atlasdata;
+
+struct Pixel {
+  x:int;
+  y:int;
+}
+
+struct Rect {
+  x:int;
+  y:int;
+  width:int;
+  height:int;
+}
+
+table Image {
+  // The name of the PNG file without its extension.
+  name:string (key);
+  layer:uint;
+  // The pixels in the layer. Transparent edges of the PNG file are left out.
+  place:Rect (required);
+  // Where these pixels are in the PNG file, and its size.
+  offset:Pixel (required);
+  size:Pixel (required);
+}
+
+table Atlas {
+  images:[Image] (required);
+}
+
+root_type Atlas;
+file_identifier "OHAT";

@@ -166,7 +166,7 @@ TEST_F(MetroTest, ApartmentLeadsToTheMission) {
   act({260, 148});
   ASSERT_TRUE(run.player().talking());
   EXPECT_TRUE(run.player().state().story->onPhone);
-  EXPECT_EQ(bodySprite(run.player()), "sprPTakePhone_0.ktx2");
+  EXPECT_EQ(bodySprite(run.player()), "sprPTakePhone_0");
   pupil.listen();
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
   EXPECT_FALSE(run.player().state().story->machineOn);

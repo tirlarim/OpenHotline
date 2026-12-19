@@ -23,18 +23,17 @@ glm::vec2 spriteOffset(std::string_view object) {
   return {0, 0};
 }
 
-void appendBackgrounds(std::vector<SpriteDraw>& draws, const roomdata::Room& room, Resources& resources) {
+void appendBackgrounds(std::vector<SpriteDraw>& draws, const roomdata::Room& room) {
   for (const auto* background : *room.backgrounds()) {
     const i32 depth = background->foreground() ? std::numeric_limits<i32>::min() : std::numeric_limits<i32>::max();
-    draws.push_back({resources.background(background->tileset()->string_view()), {}, point(*background->position()),
+    draws.push_back({background->tileset()->string_view(), {}, point(*background->position()),
                      {}, {1, 1}, 0, 0xffffffff, depth});
   }
 }
 
-void appendTiles(std::vector<SpriteDraw>& draws, const roomdata::Room& room, const std::filesystem::path& roomPath,
-                 Resources& resources) {
+void appendTiles(std::vector<SpriteDraw>& draws, const roomdata::Room& room, const std::filesystem::path& roomPath) {
   for (const auto* layer : *room.tile_layers()) {
-    const auto& texture = resources.background(layer->tileset()->string_view());
+    const std::filesystem::path texture = layer->tileset()->string_view();
     for (const auto* tile : *layer->tiles()) {
       const auto source = roomRect(tile->source());
       if (source.x < 0 || source.y < 0 || source.width <= 0 || source.height <= 0) {
@@ -125,8 +124,8 @@ GmxScene loadScene(const roomdata::Room& room, const std::filesystem::path& room
     throw RuntimeError("Invalid room camera dimensions: {}", roomPath.string());
   }
   result.clearColor = room.clear_color();
-  appendBackgrounds(result.draws, room, resources);
-  appendTiles(result.draws, room, roomPath, resources);
+  appendBackgrounds(result.draws, room);
+  appendTiles(result.draws, room, roomPath);
   appendInstances(result.draws, room, resources, place);
   std::ranges::stable_sort(result.draws, std::ranges::greater{}, &SpriteDraw::depth);
   return result;

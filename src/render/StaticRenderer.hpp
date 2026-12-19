@@ -10,11 +10,10 @@
 #include <memory>
 #include <optional>
 #include <span>
-#include <vector>
 
 namespace openhotline {
 
-class TextureLibrary;
+class TextureAtlas;
 class WalkSession;
 struct WalkRoom;
 struct PausePicture;
@@ -27,10 +26,7 @@ enum class BlendMode { Replace, PremultipliedAlpha, Subtract };
 
 id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary> library,
                                         NSString* vertex, NSString* fragment, BlendMode blend);
-// Draws scenes that do not change into textures of their own, all in one submission.
-std::vector<id<MTLTexture>> renderStaticScenes(std::span<const GmxScene> scenes, TextureLibrary& textures,
-                                               id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
-id<MTLTexture> renderStaticScene(const GmxScene& scene, TextureLibrary& textures, id<MTLRenderPipelineState> sprites,
+id<MTLTexture> renderStaticScene(const GmxScene& scene, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
                                  id<MTLRenderPipelineState> shadows);
 void writeScenePNG(id<MTLTexture> texture, const std::filesystem::path& output);
 
@@ -41,12 +37,12 @@ struct FrameTime {
   u64 step;
 };
 
-// The renderers keep a reference to the texture library.
+// The renderers keep a reference to the atlas.
 // The encode functions take a frame slot below maxFramesInFlight. The caller first waits until the GPU
 // has finished the last frame of that slot. Destroying a renderer requires that all frames are finished.
 class ScanlineRenderer {
 public:
-  ScanlineRenderer(const ScanlineArt& art, TextureLibrary& textures, id<MTLRenderPipelineState> pipeline);
+  ScanlineRenderer(const ScanlineArt& art, const TextureAtlas& atlas, id<MTLRenderPipelineState> pipeline);
   ~ScanlineRenderer();
 
   void encode(id<MTL4RenderCommandEncoder> encoder, glm::vec2 viewScale, FrameTime time);
@@ -73,11 +69,11 @@ private:
   std::unique_ptr<Resources> resources_;
 };
 
-// Draws a whole scene that is new in every frame, such as the results. It loads each texture on first use.
+// Draws a whole scene that is new in every frame, such as the results.
 // A transparent clear color keeps the picture behind the scene.
 class SceneRenderer {
 public:
-  SceneRenderer(TextureLibrary& textures, id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
+  SceneRenderer(const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
   ~SceneRenderer();
 
   void encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time);
@@ -102,7 +98,7 @@ private:
 
 class WalkRenderer {
 public:
-  WalkRenderer(const WalkRoom& room, TextureLibrary& textures, id<MTLRenderPipelineState> sprites,
+  WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
                id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness);
   ~WalkRenderer();
 

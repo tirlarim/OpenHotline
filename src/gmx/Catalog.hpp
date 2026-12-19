@@ -24,6 +24,7 @@ struct Object {
 };
 
 struct Sprite {
+  // The names of the images in the atlas.
   std::vector<std::filesystem::path> frames;
   PixelRect source;
   glm::vec2 origin;
@@ -48,10 +49,7 @@ public:
   Sprite sprite(std::string_view name) const;
   Font font(std::string_view name) const;
   SoundFile sound(std::string_view name) const;
-  std::filesystem::path tileset(std::string_view name) const;
   std::filesystem::path music(std::string_view name) const;
-  // Every image of the game.
-  std::vector<std::filesystem::path> textures() const;
 
 private:
   explicit Catalog(std::filesystem::path root);

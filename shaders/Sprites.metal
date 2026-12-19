@@ -7,19 +7,21 @@ using namespace openhotline;
 
 struct SpriteRaster {
   float4 position [[position]];
-  float2 uv;
+  float2 texel;
   float4 tint;
   float coverage;
+  uint layer [[flat]];
 };
 
 vertex SpriteRaster staticSpriteVertex(const device SpriteVertex* vertices [[buffer(0)]], uint index [[vertex_id]]) {
   const SpriteVertex point = vertices[index];
-  return {float4(point.position, 0, 1), point.uv, point.tint, point.coverage};
+  return {float4(point.position, 0, 1), point.texel, point.tint, point.coverage, point.layer};
 }
 
-fragment float4 staticSpriteFragment(SpriteRaster input [[stage_in]], texture2d<float> pixels [[texture(0)]]) {
-  constexpr sampler nearestPixel(filter::nearest, address::clamp_to_edge);
-  const float4 pixel = pixels.sample(nearestPixel, input.uv);
+// The texture is the atlas, or the pictures of the layers of a room.
+fragment float4 staticSpriteFragment(SpriteRaster input [[stage_in]], texture2d_array<float> pixels [[texture(0)]]) {
+  constexpr sampler nearestPixel(coord::pixel, filter::nearest, address::clamp_to_edge);
+  const float4 pixel = pixels.sample(nearestPixel, input.texel, input.layer);
   return float4(pixel.rgb * input.tint.rgb * input.tint.a, pixel.a * input.tint.a * input.coverage);
 }
 

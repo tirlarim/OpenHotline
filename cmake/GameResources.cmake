@@ -23,18 +23,14 @@ bake_json("${resources_dir}/room.fbs" "${baked_dir}/rooms" room ${room_sources})
 bake_json("${resources_dir}/catalog.fbs" "${baked_dir}" bin
   "${resources_dir}/sprites.json" "${resources_dir}/objects.json" "${resources_dir}/fonts.json" "${resources_dir}/sounds.json")
 
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
-find_program(OPENHOTLINE_KTX_EXECUTABLE NAMES ktx REQUIRED)
-set(asset_packer "${resources_dir}/pack_assets.py")
-set(game_dir "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game")
+add_executable(pack_openhotline_game resources/PackGame.cpp resources/PngImage.cpp)
+target_link_libraries(pack_openhotline_game PRIVATE project_core Taskflow::Taskflow "-framework CoreGraphics" "-framework ImageIO")
 set(game_stamp "${CMAKE_CURRENT_BINARY_DIR}/GameResources.stamp")
-set(game_depfile "${CMAKE_CURRENT_BINARY_DIR}/GameResources.d")
 add_custom_command(OUTPUT "${game_stamp}"
-  COMMAND Python3::Interpreter "${asset_packer}" "${resources_dir}" "${baked_dir}" "${game_dir}"
-          --ktx "${OPENHOTLINE_KTX_EXECUTABLE}" --cache "${CMAKE_CURRENT_BINARY_DIR}/TextureCache"
-          --stamp "${game_stamp}" --depfile "${game_depfile}"
-  DEPENDS "${asset_packer}" "${OPENHOTLINE_KTX_EXECUTABLE}" ${baked_files}
-  DEPFILE "${game_depfile}"
+  COMMAND pack_openhotline_game "${resources_dir}" "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game"
+          "${game_stamp}" ${baked_files}
+  DEPENDS pack_openhotline_game ${baked_files}
+  DEPFILE "${CMAKE_CURRENT_BINARY_DIR}/GameResources.d"
   VERBATIM
 )
 add_custom_target(openhotline_game_resources DEPENDS "${game_stamp}")

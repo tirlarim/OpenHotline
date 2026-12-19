@@ -21,7 +21,6 @@ public:
 
   const Object& object(std::string_view name);
   const Sprite& sprite(std::string_view name);
-  const std::filesystem::path& background(std::string_view name);
 
   bool inherits(std::string_view object, std::string_view ancestor);
   void setSprite(SpriteDraw& draw, std::string_view name, i32 frame);
@@ -31,7 +30,6 @@ private:
   const Catalog& catalog_;
   std::map<std::string, Object, std::less<>> objects_;
   std::map<std::string, Sprite, std::less<>> sprites_;
-  std::map<std::string, std::filesystem::path, std::less<>> backgrounds_;
 };
 
 // The axis-aligned bounds of a sprite mask at its place in the room.

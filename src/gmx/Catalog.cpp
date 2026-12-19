@@ -64,13 +64,13 @@ Sprite Catalog::sprite(std::string_view name) const {
   const auto end = start + size;
   Sprite sprite{{}, {0, 0, data.size()->width(), data.size()->height()}, origin, {start.x, start.y, end.x, end.y}};
   sprite.frames.reserve(data.frames());
-  for (u32 frame = 0; frame < data.frames(); ++frame) sprite.frames.push_back(root_ / "sprites" / fmt::format("{}_{}.ktx2", name, frame));
+  for (u32 frame = 0; frame < data.frames(); ++frame) sprite.frames.emplace_back(fmt::format("{}_{}", name, frame));
   return sprite;
 }
 
 Font Catalog::font(std::string_view name) const {
   const auto& data = find(catalog(fonts_).fonts(), name);
-  Font font{root_ / "fonts" / fmt::format("{}.ktx2", name), {}};
+  Font font{name, {}};
   for (const auto* glyph : *data.glyphs()) {
     const auto& source = glyph->source();
     font.glyphs.emplace(glyph->character(), Glyph{{source.x(), source.y(), source.width(), source.height()}, glyph->advance(), glyph->offset()});
@@ -82,23 +82,8 @@ SoundFile Catalog::sound(std::string_view name) const {
   return {root_ / "sounds" / fmt::format("{}.wav", name), find(catalog(sounds_).sounds(), name).volume()};
 }
 
-std::filesystem::path Catalog::tileset(std::string_view name) const {
-  return root_ / "tilesets" / fmt::format("{}.ktx2", name);
-}
-
 std::filesystem::path Catalog::music(std::string_view name) const {
   return root_ / "music" / fmt::format("{}.ogg", name);
-}
-
-std::vector<std::filesystem::path> Catalog::textures() const {
-  std::vector<std::filesystem::path> textures;
-  for (const auto* data : *catalog(sprites_).sprites()) {
-    auto frames = sprite(data->name()->string_view()).frames;
-    textures.insert(textures.end(), std::make_move_iterator(frames.begin()), std::make_move_iterator(frames.end()));
-  }
-  for (const auto* data : *catalog(fonts_).fonts()) textures.push_back(root_ / "fonts" / fmt::format("{}.ktx2", data->name()->string_view()));
-  for (const auto& image : std::filesystem::directory_iterator(root_ / "tilesets")) textures.push_back(image.path());
-  return textures;
 }
 
 Font loadFont(const std::filesystem::path& root, std::string_view name) {

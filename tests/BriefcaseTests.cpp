@@ -38,7 +38,7 @@ TEST_F(MetroTest, BriefcaseDropsOnceAndSlidesFromTheCarrier) {
   std::vector<SpriteDraw> draws;
   player.appendRoomDraws(draws, false);
   EXPECT_TRUE(std::ranges::any_of(draws, [](const SpriteDraw& draw) {
-    return draw.texture.filename() == "sprArrow_0.ktx2";
+    return draw.texture.filename() == "sprArrow_0";
   })) << "A cleared floor should point to the dropped briefcase";
 }
 
@@ -71,7 +71,7 @@ TEST_F(MetroTest, BriefcaseExecutionUsesBagSpritesAndKeepsTheCase) {
   WalkSession carrying(room, trial.position(), trial.state(), {.briefcase = true});
   carrying.step({.executePressed = true});
   ASSERT_TRUE(carrying.executing());
-  EXPECT_EQ(bodySprite(carrying), "sprPBagKill_0.ktx2");
+  EXPECT_EQ(bodySprite(carrying), "sprPBagKill_0");
 
   for (i32 tick = 0; tick < 60 && carrying.executing(); ++tick) {
     carrying.step({.attackPressed = tick % 16 == 0});

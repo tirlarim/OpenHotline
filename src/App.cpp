@@ -11,5 +11,5 @@ i32 App::run(const AppOptions& options) {
 
   const auto view = options.useCamera ? openhotline::SceneView::Camera : openhotline::SceneView::Room;
   const auto scene = openhotline::loadGmxScene(openhotline::roomPath(rooms, options.room.value_or(openhotline::RoomId::StationEntrance)), view);
-  return openhotline::runMacApp(scene, options.capture);
+  return openhotline::runMacApp(scene, rooms, options.capture);
 }

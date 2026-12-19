@@ -16,11 +16,14 @@ namespace openhotline {
 struct SpriteVertex {
   // Normalized device coordinates.
   simd_float2 position;
-  simd_float2 uv;
+  // In pixels of the layer.
+  simd_float2 texel;
   // Straight alpha. The sprite shader multiplies it into the premultiplied texture.
   simd_float4 tint;
   // How much the sprite hides what is behind it: 1 for a normal sprite and 0 for one that only adds light.
   float coverage;
+  // The layer of the array texture.
+  unsigned int layer;
 };
 
 struct ScanlineUniforms {

@@ -16,12 +16,6 @@ const Sprite& Resources::sprite(std::string_view name) {
   return found->second;
 }
 
-const std::filesystem::path& Resources::background(std::string_view name) {
-  auto found = backgrounds_.find(name);
-  if (found == backgrounds_.end()) found = backgrounds_.emplace(name, catalog_.tileset(name)).first;
-  return found->second;
-}
-
 bool Resources::inherits(std::string_view name, std::string_view ancestor) {
   while (!name.empty()) {
     if (name == ancestor) return true;

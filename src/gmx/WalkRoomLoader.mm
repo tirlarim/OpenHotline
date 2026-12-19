@@ -1,8 +1,8 @@
+#include "AtlasIndex.hpp"
 #include "Catalog.hpp"
 #include "SceneLoader.hpp"
 #include "errors/RuntimeError.hpp"
 
-#include "render/PixelImage.hpp"
 #include "scene/WalkRoom.hpp"
 
 #include <glm/trigonometric.hpp>
@@ -115,20 +115,11 @@ CollisionBox stairTrigger(const Stairway& stairs, std::span<const CollisionBox> 
 }
 
 // The bounds of the opaque pixels in a sprite frame.
-CollisionBox opaqueBounds(const SpriteDraw& frame) {
-  const auto image = readImage(frame.texture);
-  auto left = image.width, top = image.height, right = 0U, bottom = 0U;
-  for (u32 y = 0; y < image.height; ++y) {
-    for (u32 x = 0; x < image.width; ++x) {
-      if (image.pixels[(static_cast<usize>(y) * image.width + x) * 4 + 3] == 0) continue;
-      left = std::min(left, x);
-      top = std::min(top, y);
-      right = std::max(right, x + 1);
-      bottom = std::max(bottom, y + 1);
-    }
-  }
-  return {static_cast<f32>(left) - frame.origin.x, static_cast<f32>(top) - frame.origin.y,
-          static_cast<f32>(right) - frame.origin.x, static_cast<f32>(bottom) - frame.origin.y};
+CollisionBox opaqueBounds(const AtlasIndex& atlas, const SpriteDraw& frame) {
+  // The atlas leaves out the transparent edges.
+  const auto& image = atlas.image(frame.texture);
+  const auto corner = glm::vec2(image.offset) - frame.origin;
+  return {corner.x, corner.y, corner.x + static_cast<f32>(image.place.width), corner.y + static_cast<f32>(image.place.height)};
 }
 
 // Takes the gameplay instances out of the scenery and loads the art that they need.
@@ -462,7 +453,7 @@ void WalkRoomBuilder::loadPlayerArt() {
   // The weapons in the order of their frames.
   constexpr std::array<std::string_view, weaponSlots - 1> weapons{"M16", "Shotgun", "Club", "Pipe", "Bat", "Knife", "DoubleBarrel"};
   for (usize index = 0; index < weapons.size(); ++index) {
-    assets.weaponHitMasks[index + 1] = opaqueBounds(assets.weapons.at(index));
+    assets.weaponHitMasks[index + 1] = opaqueBounds(AtlasIndex::of(directory_.parent_path()), assets.weapons.at(index));
   }
 
   const auto deadDepth = resources_.object("objPlayerDead").depth;

@@ -26,7 +26,7 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   EXPECT_EQ(run.player().state().enemies.front().position, glm::vec2(52, 304));
   EXPECT_EQ(run.player().state().enemies.front().sprite(), EnemySprite::HoboBat);
 
-  EXPECT_EQ(bodySprite(run.player()), "sprPLeaveBag_1.ktx2");
+  EXPECT_EQ(bodySprite(run.player()), "sprPLeaveBag_1");
   for (i32 tick = 1; tick <= 15; ++tick) {
     const auto input = tick <= 10 ? WalkInput{.movement = {-1, 0}, .attackHeld = true} : WalkInput{};
     run.step(input);
@@ -37,9 +37,9 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   std::vector<SpriteDraw> draws;
   run.player().appendRoomDraws(draws, false);
   EXPECT_EQ(std::ranges::count_if(draws, [](const SpriteDraw& draw) {
-    return draw.texture.filename() == "sprDumpster_3.ktx2";
+    return draw.texture.filename() == "sprDumpster_3";
   }), 2);
-  EXPECT_EQ(bodySprite(run.player()), "sprPWalkUnarmed_0.ktx2");
+  EXPECT_EQ(bodySprite(run.player()), "sprPWalkUnarmed_0");
   EXPECT_EQ(run.player().state().enemies.size(), 1u);
 
   WalkSession walker(run.room(), approach, std::nullopt, {.briefcase = true}, 90);
@@ -212,7 +212,7 @@ TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
     std::vector<SpriteDraw> draws;
     run.player().appendRoomDraws(draws, false);
     const auto frame = std::ranges::find_if(draws, [](const SpriteDraw& draw) {
-      return draw.texture.filename() == "sprPlayerCar_12.ktx2";
+      return draw.texture.filename() == "sprPlayerCar_12";
     });
     EXPECT_NE(frame, draws.end());
     return frame == draws.end() ? glm::vec2(0) : frame->position;
@@ -236,7 +236,7 @@ TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
   EXPECT_EQ(scene.camera.width, 480);
   EXPECT_EQ(scene.camera.height, 270);
   EXPECT_TRUE(std::ranges::any_of(scene.draws, [](const SpriteDraw& draw) {
-    return draw.texture.filename() == "fntPointShow.ktx2";
+    return draw.texture.filename() == "fntPointShow";
   }));
   for (i32 tick = 0; tick < 60; ++tick) EXPECT_FALSE(run.step(ignored));
   EXPECT_EQ(run.fade(), 0);

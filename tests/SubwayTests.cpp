@@ -36,8 +36,8 @@ TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
   EXPECT_FALSE(room.geometry(run.player().state()).navigation.freeCell(7, 11));
   auto draws = trainDraws();
   ASSERT_EQ(draws.size(), 5u);
-  EXPECT_EQ(draws.front().texture.filename(), "sprSubwayTrain_0.ktx2");
-  EXPECT_EQ(draws.back().texture.filename(), "sprSubwayDoor_0.ktx2");
+  EXPECT_EQ(draws.front().texture.filename(), "sprSubwayTrain_0");
+  EXPECT_EQ(draws.back().texture.filename(), "sprSubwayDoor_0");
 
   for (i32 step = 0; step < 39; ++step) EXPECT_FALSE(run.step({}));
   EXPECT_FALSE(subway.controlsLocked());
@@ -73,10 +73,10 @@ TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
 
   draws = trainDraws();
   ASSERT_EQ(draws.size(), 5u);
-  EXPECT_EQ(draws[1].texture.filename(), "sprSubwayDoor_0.ktx2");
-  EXPECT_EQ(draws[2].texture.filename(), "sprSubwayDoor_12.ktx2");
-  EXPECT_EQ(draws[3].texture.filename(), "sprSubwayDoor_0.ktx2");
-  EXPECT_EQ(draws[4].texture.filename(), "sprSubwayDoor_12.ktx2");
+  EXPECT_EQ(draws[1].texture.filename(), "sprSubwayDoor_0");
+  EXPECT_EQ(draws[2].texture.filename(), "sprSubwayDoor_12");
+  EXPECT_EQ(draws[3].texture.filename(), "sprSubwayDoor_0");
+  EXPECT_EQ(draws[4].texture.filename(), "sprSubwayDoor_12");
 
   for (i32 tick = 126; tick < 140; ++tick) EXPECT_FALSE(run.step({}));
   EXPECT_TRUE(subway.controlsLocked());
@@ -196,9 +196,9 @@ TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
   };
   const auto parked = carDraws();
   ASSERT_EQ(parked.size(), 2u);
-  EXPECT_EQ(parked[0].texture.filename(), "sprCarThrashedBottom_0.ktx2");
+  EXPECT_EQ(parked[0].texture.filename(), "sprCarThrashedBottom_0");
   EXPECT_EQ(parked[0].depth, 3);
-  EXPECT_EQ(parked[1].texture.filename(), "sprPlayerCar_2.ktx2");
+  EXPECT_EQ(parked[1].texture.filename(), "sprPlayerCar_2");
   EXPECT_EQ(parked[1].depth, -3);
 
   constexpr WalkInput intoCar{.movement = {0, 1}};
@@ -225,7 +225,7 @@ TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
 
   const auto headlights = carDraws();
   ASSERT_EQ(headlights.size(), 2u);
-  EXPECT_EQ(headlights.back().texture.filename(), "sprPlayerCar_12.ktx2");
+  EXPECT_EQ(headlights.back().texture.filename(), "sprPlayerCar_12");
   std::vector<SpriteDraw> playerDraws;
   run.player().appendPlayerDraws(playerDraws);
   EXPECT_TRUE(playerDraws.empty()) << "The seated player should move with the car";

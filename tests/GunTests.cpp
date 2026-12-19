@@ -126,13 +126,13 @@ TEST_F(GunTest, DoubleBarrelledShotgunFiresTwice) {
   WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::DoubleBarrel, .ammo = 2}, 270);
   player.step(fire);
   EXPECT_EQ(player.state().bullets.size(), 16u);
-  EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel1_0.ktx2");
+  EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel1_0");
   i32 shots = 1;
   for (i32 tick = 0; tick < 40; ++tick) {
     player.step(fire);
     if (!std::ranges::contains(player.state().sounds, Sound::DoubleBarrel)) continue;
     ++shots;
-    EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel2_0.ktx2");
+    EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel2_0");
   }
   EXPECT_EQ(shots, 2);
   EXPECT_EQ(player.inventory().ammo, 0);

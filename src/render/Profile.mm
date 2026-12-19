@@ -1,9 +1,8 @@
 #include "Profile.hpp"
 
 #include "StaticRenderer.hpp"
-#include "TextureLibrary.hpp"
+#include "TextureAtlas.hpp"
 #include "errors/RuntimeError.hpp"
-#include "gmx/Catalog.hpp"
 #include "scene/WalkRun.hpp"
 
 #include <logger/Logger.hpp>
@@ -104,22 +103,21 @@ void profileRooms(const std::filesystem::path& rooms, std::span<const RoomId> or
   const auto sprites = makePipeline(compiler, shaders, @"staticSpriteVertex", @"staticSpriteFragment", BlendMode::PremultipliedAlpha);
   const auto shadows = makePipeline(compiler, shaders, @"staticSpriteVertex", @"staticShadowFragment", BlendMode::Subtract);
   const auto darkness = makePipeline(compiler, shaders, @"darknessVertex", @"darknessFragment", BlendMode::Subtract);
-  TextureLibrary textures(device, queue);
+  auto loading = Clock::now();
+  const TextureAtlas atlas(device, queue, rooms.parent_path());
+  const auto loaded = lap(loading);
   FrameTarget target(device, queue);
 
   tlr::Logger::info("{} frames of {}x{} per room on {}. All times are in milliseconds.", profiledFrames, frameWidth, frameHeight,
                     device.name.UTF8String);
-  const auto paths = gmx::Catalog::of(rooms.parent_path()).textures();
-  auto loading = Clock::now();
-  textures.load(paths);
-  tlr::Logger::info("{} textures at the start: {:.1f}", paths.size(), lap(loading));
+  tlr::Logger::info("Atlas at the start: {:.1f}", loaded);
   tlr::Logger::info("{:<20}{:>8}{:>10}{:>8} |{:>8}{:>8}{:>8}{:>8}", "room", "data", "pictures", "load", "step", "encode", "worst", "GPU");
   for (const auto place : order) {
     @autoreleasepool {
       auto start = Clock::now();
       WalkRun run(roomPath(rooms, place));
       const auto data = lap(start);
-      WalkRenderer renderer(run.room(), textures, sprites, shadows, darkness);
+      WalkRenderer renderer(run.room(), atlas, sprites, shadows, darkness);
       const auto pictures = lap(start);
 
       // The player walks, turns and attacks, so doors, enemies and effects take part.
