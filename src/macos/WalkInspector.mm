@@ -1,6 +1,7 @@
 #include "WalkInspector.hpp"
 
 #include "errors/RuntimeError.hpp"
+#include "render/FramesInFlight.hpp"
 
 #include <imgui.h>
 #include <imgui_impl_metal4.h>
@@ -104,7 +105,7 @@ WalkInspector::WalkInspector(SDL_Window* window, id<MTLDevice> device, id<MTL4Co
     ImGui::DestroyContext();
     throw RuntimeError("Could not initialize the SDL3 inspector");
   }
-  if (!ImGui_ImplMetal4_Init(device, queue, 1)) {
+  if (!ImGui_ImplMetal4_Init(device, queue, static_cast<i32>(maxFramesInFlight))) {
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
     throw RuntimeError("Could not initialize the Metal 4 inspector");
@@ -136,8 +137,8 @@ bool WalkInspector::captureMouse() const {
 
 void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
                            id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport,
-                           const WalkRoom& room, const WalkSession* walk) {
-  ImGui_ImplMetal4_NewFrame(pass, 0);
+                           const WalkRoom& room, const WalkSession* walk, usize slot) {
+  ImGui_ImplMetal4_NewFrame(pass, static_cast<i32>(slot));
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
   if (!walk) paused_ = false;

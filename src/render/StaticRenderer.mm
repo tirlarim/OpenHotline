@@ -129,6 +129,36 @@ struct TextureBinding {
   id<MTL4ArgumentTable> arguments;
 };
 
+// One vertex buffer per frame slot, so a frame never overwrites vertices that the GPU still reads.
+class FrameVertices {
+public:
+  FrameVertices() = default;
+  FrameVertices(id<MTLDevice> device, id<MTLResidencySet> residency) : device_(device), residency_(residency) {}
+
+  // Copies the vertices into the buffer of a finished slot and returns their address.
+  // A larger frame replaces only that buffer. The other slots can still be in flight.
+  MTLGPUAddress upload(const std::vector<Vertex>& vertices, usize slot) {
+    auto& buffer = buffers_.at(slot);
+    const auto bytes = vertices.size() * sizeof(Vertex);
+    if (bytes > buffer.length) {
+      id<MTLBuffer> larger = [device_ newBufferWithLength:std::max(bytes, buffer.length * 2)
+                                                  options:MTLResourceStorageModeShared];
+      if (!larger) throw RuntimeError("Could not allocate {} bytes of frame vertices", bytes);
+      if (buffer) [residency_ removeAllocation:buffer];
+      [residency_ addAllocation:larger];
+      [residency_ commit];
+      buffer = larger;
+    }
+    std::memcpy(buffer.contents, vertices.data(), bytes);
+    return buffer.gpuAddress;
+  }
+
+private:
+  id<MTLDevice> device_;
+  id<MTLResidencySet> residency_;
+  std::array<id<MTLBuffer>, maxFramesInFlight> buffers_;
+};
+
 }
 
 id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary> library,
@@ -277,6 +307,9 @@ struct ScanlineRenderer::Resources {
     simd_float2 guiSize;
     simd_float2 offset;
   };
+  // Metal 4 reads constants through addresses, which need this alignment at most.
+  static constexpr usize stride = 256;
+  static_assert(sizeof(Uniforms) <= stride);
 
   id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> pipeline;
@@ -284,6 +317,7 @@ struct ScanlineRenderer::Resources {
   id<MTLBuffer> uniforms;
   id<MTLTexture> tile;
   id<MTL4ArgumentTable> arguments;
+  simd_float2 guiSize;
   std::mt19937 random{std::random_device{}()};
 };
 
@@ -294,8 +328,8 @@ ScanlineRenderer::ScanlineRenderer(const ScanlineArt& art, id<MTLDevice> device,
   state.queue = queue;
   state.pipeline = pipeline;
   state.tile = readTexture(device, art.tile.texture);
-  const Resources::Uniforms initial{{static_cast<f32>(art.gui.width), static_cast<f32>(art.gui.height)}, {}};
-  state.uniforms = [device newBufferWithBytes:&initial length:sizeof(initial) options:MTLResourceStorageModeShared];
+  state.guiSize = {static_cast<f32>(art.gui.width), static_cast<f32>(art.gui.height)};
+  state.uniforms = [device newBufferWithLength:maxFramesInFlight * Resources::stride options:MTLResourceStorageModeShared];
   state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
   auto* descriptor = [MTL4ArgumentTableDescriptor new];
   descriptor.maxTextureBindCount = 1;
@@ -305,7 +339,6 @@ ScanlineRenderer::ScanlineRenderer(const ScanlineArt& art, id<MTLDevice> device,
     throw RuntimeError("Could not bind the GMX scanline overlay");
   }
   [state.arguments setTexture:state.tile.gpuResourceID atIndex:0];
-  [state.arguments setAddress:state.uniforms.gpuAddress atIndex:0];
   [state.residency addAllocation:state.tile];
   [state.residency addAllocation:state.uniforms];
   [state.residency commit];
@@ -316,12 +349,14 @@ ScanlineRenderer::~ScanlineRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, f32 fade) {
+void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, usize slot) {
   auto& state = *resources_;
-  auto* uniforms = static_cast<Resources::Uniforms*>(state.uniforms.contents);
+  const auto offset = slot * Resources::stride;
   // objScanlines samples random(32) independently on each axis in every Draw GUI event.
   std::uniform_real_distribution<f32> phase(0, 32);
-  uniforms->offset = {phase(state.random), phase(state.random)};
+  const Resources::Uniforms uniforms{state.guiSize, {phase(state.random), phase(state.random)}};
+  std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
+  [state.arguments setAddress:state.uniforms.gpuAddress + offset atIndex:0];
   const f32 light = 1 - std::clamp(fade, 0.0F, 1.0F);
   [encoder setRenderPipelineState:state.pipeline];
   [encoder setBlendColorRed:light green:light blue:light alpha:1];
@@ -335,7 +370,7 @@ struct ResultsRenderer::Resources {
   id<MTLRenderPipelineState> sprites;
   id<MTLRenderPipelineState> shadows;
   id<MTLResidencySet> residency;
-  id<MTLBuffer> vertices;
+  FrameVertices vertices;
   id<MTLTexture> white;
   std::map<std::filesystem::path, TextureBinding> textures;
   std::vector<Vertex> frame;
@@ -357,6 +392,7 @@ ResultsRenderer::ResultsRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queu
   state.white = [device newTextureWithDescriptor:descriptor];
   if (!state.residency || !state.white) throw RuntimeError("Could not allocate the results screen resources");
   constexpr u32 white = 0xffffffff;
+  state.vertices = FrameVertices(device, state.residency);
   [state.white replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&white bytesPerRow:4];
   [queue addResidencySet:state.residency];
 }
@@ -365,24 +401,14 @@ ResultsRenderer::~ResultsRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene) {
+void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, usize slot) {
   auto& state = *resources_;
   constexpr usize vignetteSegments = 48;
   const auto spriteVertices = (scene.draws.size() + 1) * 6;
   const auto vignetteVertices = scene.vignette ? vignetteSegments * 3 : 0;
-  const auto bytes = (spriteVertices + vignetteVertices) * sizeof(Vertex);
-  bool newResources = false;
-  if (bytes > state.vertices.length) {
-    auto buffer = [state.device newBufferWithLength:std::max(bytes, state.vertices.length * 2)
-                                                options:MTLResourceStorageModeShared];
-    if (!buffer) throw RuntimeError("Could not allocate the results screen vertices");
-    if (state.vertices) [state.residency removeAllocation:state.vertices];
-    state.vertices = buffer;
-    [state.residency addAllocation:buffer];
-    for (const auto& [path, binding] : state.textures) [binding.arguments setAddress:buffer.gpuAddress atIndex:0];
-    newResources = true;
-  }
+  bool newTextures = false;
   state.frame.clear();
+  state.frame.reserve(spriteVertices + vignetteVertices);
   const auto add = [&](const SpriteDraw& draw) {
     auto [iterator, inserted] = state.textures.try_emplace(draw.texture);
     auto& binding = iterator->second;
@@ -393,10 +419,9 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
       descriptor.maxTextureBindCount = 1;
       binding.arguments = [state.device newArgumentTableWithDescriptor:descriptor error:nil];
       if (!binding.arguments) throw RuntimeError("Could not bind a results texture");
-      [binding.arguments setAddress:state.vertices.gpuAddress atIndex:0];
       [binding.arguments setTexture:binding.texture.gpuResourceID atIndex:0];
       [state.residency addAllocation:binding.texture];
-      newResources = true;
+      newTextures = true;
     }
     appendQuad(state.frame, draw, scene.camera, draw.shadow ? nil : binding.texture);
   };
@@ -421,13 +446,18 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
       state.frame.push_back(edge(segment + 1));
     }
   }
-  if (newResources) [state.residency commit];
-  std::memcpy(state.vertices.contents, state.frame.data(), bytes);
+  if (newTextures) [state.residency commit];
+  const auto address = state.vertices.upload(state.frame, slot);
 
+  // Metal copies an argument table at each draw, so frames in flight can share the table of a texture.
+  const auto bind = [&](const SpriteDraw& draw) {
+    const auto& binding = state.textures.at(draw.texture);
+    [binding.arguments setAddress:address atIndex:0];
+    [encoder setArgumentTable:binding.arguments atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+  };
   const auto encode = [&](const SpriteDraw& draw, usize index, usize count) {
     [encoder setRenderPipelineState:draw.shadow ? state.shadows : state.sprites];
-    [encoder setArgumentTable:state.textures.at(draw.texture).arguments
-                      atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+    bind(draw);
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:count * 6];
   };
   encode(backdrop, 0, 1);
@@ -441,8 +471,7 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
   }
   if (scene.vignette) {
     [encoder setRenderPipelineState:state.shadows];
-    [encoder setArgumentTable:state.textures.at(backdrop.texture).arguments
-                      atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+    bind(backdrop);
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:spriteVertices vertexCount:vignetteVertices];
   }
 }
@@ -459,10 +488,9 @@ struct WalkRenderer::Resources {
     i32 depth = 0;
   };
 
-  id<MTLDevice> device;
   id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> pipeline;
-  id<MTLBuffer> vertices;
+  FrameVertices vertices;
   id<MTLResidencySet> residency;
   PixelRect view;
   std::vector<Layer> layers;
@@ -477,7 +505,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
                            id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows)
     : resources_(std::make_unique<Resources>()) {
   auto& resources = *resources_;
-  resources.device = device;
   resources.view = room.view;
   resources.pipeline = sprites;
   std::map<i32, Resources::Layer, std::greater<>> layers;
@@ -520,12 +547,10 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   resources.frame.reserve(vertexCapacity);
   resources.bindings.reserve(quadCapacity);
   resources.actorDraws.reserve(actorCapacity);
-  resources.vertices = [device newBufferWithLength:vertexCapacity * sizeof(Vertex)
-                                          options:MTLResourceStorageModeShared];
   NSError* error = nil;
   resources.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
-  if (!resources.vertices || !resources.residency) throw RuntimeError("Could not allocate the walk render pass");
-  [resources.residency addAllocation:resources.vertices];
+  if (!resources.residency) throw RuntimeError("Could not allocate the walk render pass");
+  resources.vertices = FrameVertices(device, resources.residency);
 
   auto* descriptor = [MTL4ArgumentTableDescriptor new];
   descriptor.maxBufferBindCount = 1;
@@ -533,7 +558,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   const auto bind = [&](const SpriteDraw& draw, id<MTLTexture> texture) -> Resources::Quad {
     id<MTL4ArgumentTable> arguments = [device newArgumentTableWithDescriptor:descriptor error:&error];
     if (!arguments) throw RuntimeError("Could not bind a walk texture");
-    [arguments setAddress:resources.vertices.gpuAddress atIndex:0];
     [arguments setTexture:texture.gpuResourceID atIndex:0];
     [resources.residency addAllocation:texture];
     return {draw, {texture, arguments}};
@@ -616,7 +640,7 @@ WalkRenderer::~WalkRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving) {
+void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, usize slot) {
   auto& resources = *resources_;
   const auto& camera = player.camera();
   resources.frame.clear();
@@ -649,26 +673,13 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
     }
   }
   if (actor != resources.actorDraws.end()) throw RuntimeError("A sprite depth is missing from the walk render layers");
-  const auto bytes = resources.frame.size() * sizeof(Vertex);
-  if (bytes > resources.vertices.length) {
-    // Weapons can accumulate in a persistent room as the player carries them between floors.
-    // MetalView has waited for the previous frame, so these bindings can be replaced.
-    auto vertices = [resources.device newBufferWithLength:std::max(bytes, resources.vertices.length * 2)
-                                                 options:MTLResourceStorageModeShared];
-    if (!vertices) throw RuntimeError("Could not grow the walk vertex buffer");
-    const auto address = vertices.gpuAddress;
-    for (const auto& layer : resources.layers) [layer.scenery.binding.arguments setAddress:address atIndex:0];
-    for (const auto& door : resources.doors) [door.binding.arguments setAddress:address atIndex:0];
-    for (const auto& [path, quad] : resources.actorTextures) [quad.binding.arguments setAddress:address atIndex:0];
-    [resources.residency removeAllocation:resources.vertices];
-    resources.vertices = vertices;
-    [resources.residency addAllocation:vertices];
-    [resources.residency commit];
-  }
-  std::memcpy(resources.vertices.contents, resources.frame.data(), bytes);
+  // Weapons can accumulate in a persistent room as the player carries them between floors, so the frame can grow.
+  const auto address = resources.vertices.upload(resources.frame, slot);
 
   [encoder setRenderPipelineState:resources.pipeline];
   for (usize index = 0; index < resources.bindings.size(); ++index) {
+    // Metal copies the table at each draw, so frames in flight can share it.
+    [resources.bindings[index] setAddress:address atIndex:0];
     [encoder setArgumentTable:resources.bindings[index] atStages:MTLRenderStageVertex | MTLRenderStageFragment];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:6];
   }

@@ -16,6 +16,7 @@
 #include <logger/Logger.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <limits>
@@ -149,10 +150,14 @@ public:
     CGColorSpaceRef colorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     layer_.colorspace = colorSpace;
     CGColorSpaceRelease(colorSpace);
-    allocator_ = [device_ newCommandAllocator];
+    layer_.maximumDrawableCount = maxFramesInFlight;
+    for (auto& allocator : allocators_) {
+      allocator = [device_ newCommandAllocator];
+      if (!allocator) throw RuntimeError("Could not allocate a Metal 4 command allocator");
+    }
     commands_ = [device_ newCommandBuffer];
     finished_ = [device_ newSharedEvent];
-    if (!allocator_ || !commands_ || !finished_) {
+    if (!commands_ || !finished_) {
       throw RuntimeError("Could not allocate Metal 4 submission resources");
     }
     [queue_ addResidencySet:layer_.residencySet];
@@ -165,7 +170,7 @@ public:
   }
 
   void showStatic(const GmxScene& scene) {
-    waitForFrame();
+    waitForFrame(submitted_);
     walker_.reset();
     if (residency_) [queue_ removeResidencySet:residency_];
     view_ = scene.camera;
@@ -183,7 +188,7 @@ public:
   }
 
   void showWalkRoom(const WalkRoom& room) {
-    waitForFrame();
+    waitForFrame(submitted_);
     resultsRenderer_.reset();
     if (residency_) {
       [queue_ removeResidencySet:residency_];
@@ -196,7 +201,7 @@ public:
   }
 
   void showResults(const ResultsScreen& results) {
-    waitForFrame();
+    waitForFrame(submitted_);
     walker_.reset();
     resultsRenderer_ = std::make_unique<ResultsRenderer>(device_, queue_, spritePipeline_, shadowPipeline_);
     view_ = results.view();
@@ -221,14 +226,18 @@ public:
 
     if (!presented()) {
       const auto flag = presented_;
-      [drawable addPresentedHandler:^(id<MTLDrawable> frame) {
-        if (frame.presentedTime > 0) flag->store(true);
+      [drawable addPresentedHandler:^(id<MTLDrawable> shown) {
+        if (shown.presentedTime > 0) flag->store(true);
       }];
     }
 
-    waitForFrame();
-    [allocator_ reset];
-    [commands_ beginCommandBufferWithAllocator:allocator_];
+    // Reuse the slot of the frame that was submitted maxFramesInFlight frames ago.
+    const auto frame = submitted_ + 1;
+    const auto slot = static_cast<usize>(frame % maxFramesInFlight);
+    if (frame > maxFramesInFlight) waitForFrame(frame - maxFramesInFlight);
+    id<MTL4CommandAllocator> allocator = allocators_[slot];
+    [allocator reset];
+    [commands_ beginCommandBufferWithAllocator:allocator];
     auto* pass = [MTL4RenderPassDescriptor new];
     auto* color = pass.colorAttachments[0];
     color.texture = drawable.texture;
@@ -242,16 +251,16 @@ public:
                                                    static_cast<f64>(drawable.texture.height)), view_);
     [encoder setViewport:viewport];
     if (results) {
-      resultsRenderer_->encode(encoder, results->scene(fade));
+      resultsRenderer_->encode(encoder, results->scene(fade), slot);
     } else if (walk) {
-      walker_->encode(encoder, *walk, leaving);
+      walker_->encode(encoder, *walk, leaving, slot);
     } else {
       [encoder setRenderPipelineState:presentPipeline_];
       [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
       [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
-    if (scanlines_) scanlines_->encode(encoder, results && results->hasColorFade() ? 0.0F : std::abs(fade));
-    if (inspector_ && room) inspector_->render(pass, commands_, encoder, viewport, *room, walk);
+    if (scanlines_) scanlines_->encode(encoder, results && results->hasColorFade() ? 0.0F : std::abs(fade), slot);
+    if (inspector_ && room) inspector_->render(pass, commands_, encoder, viewport, *room, walk, slot);
     [encoder endEncoding];
     [commands_ endCommandBuffer];
 
@@ -260,7 +269,8 @@ public:
     [queue_ commit:list count:1];
     [queue_ signalDrawable:drawable];
     [drawable present];
-    [queue_ signalEvent:finished_ value:++submitted_];
+    submitted_ = frame;
+    [queue_ signalEvent:finished_ value:submitted_];
     return true;
   }
 
@@ -272,16 +282,16 @@ public:
   }
 
 private:
-  void waitForFrame() const {
-    if (submitted_ && ![finished_ waitUntilSignaledValue:submitted_ timeoutMS:2000]) {
-      throw RuntimeError("Metal 4 did not finish the previous frame");
+  void waitForFrame(u64 frame) const {
+    if (frame && ![finished_ waitUntilSignaledValue:frame timeoutMS:2000]) {
+      throw RuntimeError("Metal 4 did not finish frame {}", frame);
     }
   }
 
   CAMetalLayer* layer_;
   id<MTLDevice> device_;
   id<MTL4CommandQueue> queue_;
-  id<MTL4CommandAllocator> allocator_;
+  std::array<id<MTL4CommandAllocator>, maxFramesInFlight> allocators_;
   id<MTL4CommandBuffer> commands_;
   id<MTLSharedEvent> finished_;
   id<MTLTexture> scene_;
