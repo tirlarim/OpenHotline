@@ -19,7 +19,7 @@ glm::vec2 point(const roomdata::Point& value) {
 glm::vec2 spriteOffset(std::string_view object) {
   // These door objects shift their placed position in their Create event.
   if (object == "objDoorH" || object == "objDoorH2") return {0, 5};
-  if (object == "objDoorV") return {5, 0};
+  if (object == "objDoorV" || object == "objDoorV2") return {5, 0};
   return {0, 0};
 }
 

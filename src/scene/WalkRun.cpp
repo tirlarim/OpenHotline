@@ -105,14 +105,23 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::SecondHome:
     case RoomId::SecondHomeHall:
     case RoomId::ThirdHome:
-    case RoomId::ThirdHomeHall: return Music::DeepCover;
+    case RoomId::ThirdHomeHall:
+    case RoomId::FourthHome:
+    case RoomId::FourthHomeHall: return Music::DeepCover;
     case RoomId::Store:
     case RoomId::PizzaShop:
-    case RoomId::VideoStore: return Music::Daisuke;
+    case RoomId::VideoStore:
+    case RoomId::Bar: return Music::Daisuke;
     case RoomId::BuildingEntrance:
     case RoomId::BuildingFloor:
     case RoomId::ClinicEntrance:
-    case RoomId::ClinicFloor: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::ClinicFloor:
+    case RoomId::VillaFloor: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::VillaEntrance: {
+      if (!player_.missionDone()) return chapterInfo(Chapter::Decadence).music;
+      const auto& producer = player_.state().producer;
+      return producer && producer->phase != ProducerPhase::Arrival ? Music::Release : Music::Static;
+    }
     case RoomId::Score:
     case RoomId::Startup:
     case RoomId::ScoreDetails:
@@ -305,7 +314,10 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   applyProgress(player_);
   if (leaving_) player_.startTrain();
   // The stairs of the building open only after the mission upstairs.
-  if (leaving_ && inEntrance(room_.id)) player_.finishMission();
+  if (leaving_ && inEntrance(room_.id)) {
+    player_.finishMission();
+    player_.meetProducer();
+  }
   retry_ = player_;
   retrySteps_ = elapsedSteps_;
 }

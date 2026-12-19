@@ -271,3 +271,16 @@ The chapter starts at home again, has two floors with two stairways between them
 - [x] Add the third morning at home: the phone message, the newspaper cuttings and the way to the car. See [objKitchenCounterClip3](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objKitchenCounterClip3.object.gmx>) and [objLivingRoomClip1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objLivingRoomClip1.object.gmx>).
 - [x] Show the chapter title, count the results of the chapter, open it in the list of chapters, and give the mask of Aubrey for a good result.
 - [x] Add the visit to the video store before the drive home. See [objNicklasVHS](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objNicklasVHS.object.gmx>) and [objVHSTake](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objVHSTake.object.gmx>).
+
+## Fourth chapter · Decadence
+
+The chapter starts at home, has two floors of a villa with a fight at the end, and ends in the bar. See [rmSequence4](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence4.room.gmx>), [rmSequence4Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence4Downstairs.room.gmx>), [rmHouse1Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHouse1Downstairs.room.gmx>), [rmHouse1Upstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHouse1Upstairs.room.gmx>) and [rmBar1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmBar1.room.gmx>).
+
+- [x] Load both floors of the villa with cameras that turn, the gate, and a weapon that is different in every session.
+- [x] Add the billiard cue, which breaks, and the executions with both halves. See [objPPoolKill](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPPoolKill.object.gmx>) and [objPBrokenPoolKill](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPBrokenPoolKill.object.gmx>).
+- [x] Fight the producer after the mission. He parries, laughs, gets up twice and begs for his life. See [objBoss1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBoss1.object.gmx>), [objBoss1Down](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBoss1Down.object.gmx>) and [objBoss1Die](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBoss1Die.object.gmx>).
+- [x] Talk to the girl and carry her to the car. See [objGirlfriend](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGirlfriend.object.gmx>).
+- [x] Add the fourth morning at home, the chapter title, the results and the mask of Don Juan.
+- [x] Add the visit to the bar before the drive home. See [objNicklasBar](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objNicklasBar.object.gmx>) and [objDrink](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDrink.object.gmx>).
+- [ ] Show the title of part two after the drive home. It belongs to the start of the fifth chapter.
+

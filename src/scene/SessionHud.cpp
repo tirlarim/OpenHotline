@@ -21,6 +21,7 @@ bool WalkSession::stageClear() const {
 bool WalkSession::objectiveDone() const {
   if (state_.story) return false;
   if (room_->dumpster) return alleyCleared();
+  if (room_->producer) return carriesGirl();
   if (inBuilding(room_->id)) return missionDone();
   return state_.train ? state_.train->cleared : inventory_.briefcase;
 }
@@ -54,6 +55,7 @@ void WalkSession::wearMask(i32 mask) {
   masked_ = true;
   maskSlip_.reset();
   wounds_ = 0;
+  state_.lethalDoors = mask == donJuanMask;
   if (mask != aubreyMask) return;
   // Aubrey finds only guns. A room that he has seen before keeps them.
   constexpr std::array guns{WeaponKind::Rifle, WeaponKind::Shotgun, WeaponKind::DoubleBarrel};
@@ -100,7 +102,7 @@ void WalkSession::stepHud() {
     else hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value(), .hint = hint(),
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value(), .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, magazine(inventory_.weapon))) : std::nullopt});
 }
 

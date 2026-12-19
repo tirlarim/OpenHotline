@@ -126,6 +126,10 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
       feats_.emplace_back("Mercy Kill");
       recordComboKill(800, 400 * exposure, position);
       break;
+    case CombatAward::SplinterExecution:
+      feats_.emplace_back("Execution");
+      recordComboKill(200, 800 + 400 * exposure, position);
+      break;
     case CombatAward::LongShot: feats_.emplace_back("Sharp Shooter"); break;
     case CombatAward::WallShot: feats_.emplace_back("Sneaky Shot"); break;
   }

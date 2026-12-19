@@ -75,6 +75,8 @@ void spillBlood(EffectState& effects, glm::vec2 position, f32 direction);
 
 // Strikes on an enemy on the ground. The direction points from the body's origin to its head.
 void bluntExecutionHit(EffectState& effects, glm::vec2 position, f32 direction, bool last);
+// Something long goes through a body.
+void pierceBody(EffectState& effects, glm::vec2 wound, i32 squirts);
 void cutThroat(EffectState& effects, glm::vec2 position, f32 direction);
 
 void addBloodPool(EffectState& effects, glm::vec2 position);

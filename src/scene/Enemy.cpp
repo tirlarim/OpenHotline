@@ -54,7 +54,7 @@ void knockOut(EnemyState& enemy, const DoorDefinition& door, const DoorState& st
               std::vector<WeaponDrop>& weapons, std::mt19937& random) {
   // In the Metro, a slammed idle enemy drops a bat (horizontal door) or knife (vertical door).
   const f32 base = door.horizontal ? ((state.swingSpeed > 0) != door.mirrored ? 90.0F : 270.0F)
-                                    : (state.swingSpeed > 0 ? 0.0F : 180.0F);
+                                    : ((state.swingSpeed > 0) != door.mirrored ? 0.0F : 180.0F);
   const auto dropDirection = base + randomBetween(random, -15, 15) + 25;
   const auto dropSpeed = randomBetween(random, 1, 3);
   dropEnemyWeapon(enemy, weapons, random, dropDirection, dropSpeed,
@@ -480,6 +480,8 @@ EnemySprite EnemyState::sprite() const {
     case WeaponKind::Shotgun: return mode == EnemyMode::Search ? EnemySprite::SearchShotgun : EnemySprite::Shotgun;
     case WeaponKind::DoubleBarrel: return mode == EnemyMode::Search ? EnemySprite::SearchDoubleBarrel : EnemySprite::DoubleBarrel;
     case WeaponKind::Pistol: return mode == EnemyMode::Search ? EnemySprite::SearchPistol : EnemySprite::Pistol;
+    case WeaponKind::Cue:
+    case WeaponKind::BrokenCue:
     case WeaponKind::BoilingPot:
     case WeaponKind::Pot:
     case WeaponKind::None: return EnemySprite::Unarmed;
@@ -497,7 +499,7 @@ bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2
   return lineClear({room, room.geometry(state), state.doors}, from, to);
 }
 
-void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
+WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
                  WalkRoomState& state, MissionScore& score, bool lethalFists) {
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   auto& random = state.random;
@@ -563,6 +565,13 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
       if (armedVictim && exposure > 1) flashBackground(state.effects, 12 + exposure * 4, false);
       spillBlood(state.effects, enemy.position, impactDirection);
       shakeCamera(state.effects, 7);
+      if (weapon == WeaponKind::BrokenCue) {
+        // The splinter stays in the body.
+        state.sounds.push_back(Sound::Cut);
+        killEnemy(enemy, randomInt(random, 0, 2) == 2 ? EnemySprite::FrontImpaled : EnemySprite::BackImpaled, randomInt(random, 0, 1),
+                  impactDirection, randomBetween(random, 1.5F, 2.5F));
+        return WeaponKind::None;
+      }
       const bool knife = weapon == WeaponKind::Knife;
       if (knife) state.sounds.push_back(Sound::Cut);
       else state.sounds.insert(state.sounds.end(), {Sound::Hit, Sound::Punch});
@@ -576,8 +585,10 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
       if (rare == EnemySprite::Crawl && !freePosition(world, enemyShape(room, enemy, enemy.position))) {
         killEnemy(enemy, sprite, frame, impactDirection, speed);
       }
+      if (weapon == WeaponKind::Cue) return WeaponKind::BrokenCue;
     }
   }
+  return weapon;
 }
 
 void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state) {
@@ -657,6 +668,13 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         addBloodCloud(state.effects, *player, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);
         return true;
       }
+      if (auto& producer = state.producer; producer && producer->standing() && !bullet.hostile &&
+          overlaps(shape, collisionShape(room.producer->mask, producer->position))) {
+        ++producer->bullets;
+        producer->push += along;
+        hitWall(state.effects, bullet.position, bullet.direction);
+        return true;
+      }
       for (usize index = 0; index < state.enemies.size(); ++index) {
         const auto& enemy = state.enemies[index];
         if (bullet.hostile || !combatTarget(enemy)) continue;
@@ -731,7 +749,8 @@ void seizeEnemy(EnemyState& enemy, WalkRoomState& state) {
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score) {
   const bool punch = inventory.unarmed();
   const auto award = punch ? CombatAward::PunchExecution :
-                     enemy.kind == EnemyKind::Hobo ? CombatAward::HoboBatExecution : CombatAward::WeaponExecution;
+                     enemy.kind == EnemyKind::Hobo ? CombatAward::HoboBatExecution :
+                     inventory.weapon == WeaponKind::BrokenCue ? CombatAward::SplinterExecution : CombatAward::WeaponExecution;
   score.record(award, enemy.position, exposureFactor(state));
   if (enemy.kind == EnemyKind::Hobo) {
     state.sounds.push_back(Sound::MissionClear);
@@ -741,9 +760,12 @@ void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& st
   const auto weapon = inventory.weapon;
   const auto sprite = punch ? EnemySprite::BackBashed :
                       weapon == WeaponKind::BoilingPot ? EnemySprite::DeadScalded :
+                      weapon == WeaponKind::Cue ? EnemySprite::DeadPierced :
+                      weapon == WeaponKind::BrokenCue ? EnemySprite::GroundImpaled :
                       weapon == WeaponKind::Knife ? EnemySprite::FrontSlit : EnemySprite::BluntKill;
   const i32 frame = punch ? randomInt(state.random, 0, 3) :
                     weapon == WeaponKind::BoilingPot ? 0 :
+                    weapon == WeaponKind::Cue ? 3 : weapon == WeaponKind::BrokenCue ? 15 :
                     weapon == WeaponKind::Knife ? randomInt(state.random, 0, 1) : 11;
   killEnemy(enemy, sprite, frame, enemy.direction, 0);
 }
@@ -869,6 +891,10 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
         score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam,
                      room.doors[index].draw.position, exposureFactor(state));
         knockOut(enemy, room.doors[index], state.doors[index], state.weapons, state.random);
+        if (state.lethalDoors) {
+          const auto sprite = randomInt(state.random, 0, 2) == 2 ? EnemySprite::FrontBlunt : EnemySprite::BackBlunt;
+          killEnemy(enemy, sprite, randomInt(state.random, 4, 14), enemy.direction, enemy.speed);
+        }
         shakeCamera(state.effects, 6);
         flashBackground(state.effects, 12, false);
         state.sounds.push_back(Sound::DoorHit);

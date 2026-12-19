@@ -17,13 +17,13 @@ enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
   SearchClub, SearchPipe, SearchBat, SearchKnife,
-  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun, BackRifle, FrontRifle, BackSnapped, GroundScalded, DeadScalded,
+  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun, BackRifle, FrontRifle, BackSnapped, GroundScalded, DeadScalded, GroundPierced, DeadPierced, GroundImpaled, BackImpaled, FrontImpaled,
   Crawl, BackThroat, FrontSnap, BackCracked, BackVomit, BackJerk, BackHeadshot,
   Rifle, Shotgun, DoubleBarrel, Pistol, SearchRifle, SearchShotgun, SearchDoubleBarrel, SearchPistol, Sit, Rise,
   HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround, Count
 };
 // The values are the frames of sprWeapons.
-enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, BoilingPot = 23, Pot = 24 };
+enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Cue = 13, BrokenCue = 14, BoilingPot = 23, Pot = 24 };
 constexpr bool isGun(WeaponKind weapon) {
   return weapon == WeaponKind::Rifle || weapon == WeaponKind::Shotgun || weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol;
 }
@@ -36,14 +36,14 @@ constexpr i32 magazine(WeaponKind weapon) {
 constexpr bool isLoud(WeaponKind weapon) { return weapon != WeaponKind::Pistol; }
 // These guns leave a hand free for a human shield.
 constexpr bool oneHanded(WeaponKind weapon) { return weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol; }
-// Enemies know only the first weapons and leave a pot on the floor.
+// Enemies know only the first weapons and leave a pot or a billiard cue on the floor.
 constexpr bool enemiesUse(WeaponKind weapon) { return weapon <= WeaponKind::Pistol; }
-// Empty hands and ten weapons without gaps.
+// Empty hands and twelve weapons without gaps.
 constexpr usize weaponSlot(WeaponKind weapon) {
-  const auto skipped = enemiesUse(weapon) ? 0 : static_cast<i32>(WeaponKind::BoilingPot) - static_cast<i32>(WeaponKind::Pistol) - 1;
+  const auto skipped = weapon >= WeaponKind::BoilingPot ? 13 : weapon >= WeaponKind::Cue ? 5 : 0;
   return static_cast<usize>(static_cast<i32>(weapon) + 1 - skipped);
 }
-inline constexpr usize weaponSlots = 11;
+inline constexpr usize weaponSlots = 13;
 
 struct PlayerInventory {
   WeaponKind weapon = WeaponKind::None;
@@ -177,8 +177,8 @@ struct EnemyHit {
 WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, f32 direction, f32 speed,
                            i32 ammo, std::mt19937& random);
 bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2 from, glm::vec2 to);
-// Lethal fists kill like a blunt weapon.
-void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
+// Lethal fists kill like a blunt weapon. Returns the weapon in the hands after the strike, because a cue breaks.
+WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
                  WalkRoomState& state, MissionScore& score, bool lethalFists = false);
 // The three closest guards come to look where the player has fired.
 void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state);
