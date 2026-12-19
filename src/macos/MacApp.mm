@@ -6,6 +6,7 @@
 #include "audio/SoundPlayer.hpp"
 #include "errors/RuntimeError.hpp"
 #include "render/StaticRenderer.hpp"
+#include "render/TextureLibrary.hpp"
 #include "scene/FrontEnd.hpp"
 #include "scene/GmxScene.hpp"
 #include "scene/PauseMenu.hpp"
@@ -157,6 +158,7 @@ public:
 
     queue_ = [device_ newMTL4CommandQueue];
     if (!queue_) throw RuntimeError("Could not create the Metal 4 command queue");
+    textures_ = std::make_unique<TextureLibrary>(device_, queue_);
 
     auto* libraryURL = [NSBundle.mainBundle URLForResource:@"OpenHotline" withExtension:@"metallib"];
     if (!libraryURL) throw RuntimeError("The app bundle is missing OpenHotline.metallib");
@@ -192,12 +194,12 @@ public:
     presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
     if (pauseArt_) {
       pausePipeline_ = makePipeline(compiler, library, @"pauseVertex", @"pauseFragment", BlendMode::Replace);
-      menuRenderer_ = std::make_unique<SceneRenderer>(device_, queue_, spritePipeline_, shadowPipeline_);
+      menuRenderer_ = std::make_unique<SceneRenderer>(*textures_, spritePipeline_, shadowPipeline_);
     }
     if (scanlineArt) {
       const auto pipeline = makePipeline(compiler, library, @"scanlineVertex", @"scanlineFragment",
                                          BlendMode::Subtract);
-      scanlines_ = std::make_unique<ScanlineRenderer>(*scanlineArt, device_, queue_, pipeline);
+      scanlines_ = std::make_unique<ScanlineRenderer>(*scanlineArt, *textures_, pipeline);
     }
   }
 
@@ -206,7 +208,7 @@ public:
     walker_.reset();
     if (residency_) [queue_ removeResidencySet:residency_];
     view_ = scene.camera;
-    scene_ = renderStaticScene(scene, device_, queue_, spritePipeline_, shadowPipeline_);
+    scene_ = renderStaticScene(scene, *textures_, spritePipeline_, shadowPipeline_);
     auto* arguments = [MTL4ArgumentTableDescriptor new];
     arguments.maxTextureBindCount = 1;
     NSError* error = nil;
@@ -228,7 +230,7 @@ public:
       presentArguments_ = nil;
       scene_ = nil;
     }
-    walker_ = std::make_unique<WalkRenderer>(room, device_, queue_, spritePipeline_, shadowPipeline_, darknessPipeline_);
+    walker_ = std::make_unique<WalkRenderer>(room, *textures_, spritePipeline_, shadowPipeline_, darknessPipeline_);
     view_ = room.view;
   }
 
@@ -236,7 +238,7 @@ public:
   void showScenes() {
     waitForFrame(submitted_);
     walker_.reset();
-    sceneRenderer_ = std::make_unique<SceneRenderer>(device_, queue_, spritePipeline_, shadowPipeline_);
+    sceneRenderer_ = std::make_unique<SceneRenderer>(*textures_, spritePipeline_, shadowPipeline_);
     view_ = {0, 0, 480, 270};
   }
 
@@ -325,7 +327,7 @@ public:
   bool presented() const { return presented_->load(); }
 
   void capture(const GmxScene& scene, const std::filesystem::path& output) const {
-    writeScenePNG(renderStaticScene(scene, device_, queue_, spritePipeline_, shadowPipeline_), output);
+    writeScenePNG(renderStaticScene(scene, *textures_, spritePipeline_, shadowPipeline_), output);
     tlr::Logger::info("Captured the {}x{} GMX frame on {}", scene.camera.width, scene.camera.height, device_.name.UTF8String);
   }
 
@@ -371,6 +373,8 @@ private:
   id<MTLRenderPipelineState> presentPipeline_;
   id<MTL4ArgumentTable> presentArguments_;
   id<MTLResidencySet> residency_;
+  // Outlives the renderers below.
+  std::unique_ptr<TextureLibrary> textures_;
   std::unique_ptr<WalkRenderer> walker_;
   std::unique_ptr<SceneRenderer> sceneRenderer_;
   std::unique_ptr<ScanlineRenderer> scanlines_;

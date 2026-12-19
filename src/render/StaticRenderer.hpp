@@ -10,9 +10,11 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <vector>
 
 namespace openhotline {
 
+class TextureLibrary;
 class WalkSession;
 struct WalkRoom;
 struct PausePicture;
@@ -25,9 +27,11 @@ enum class BlendMode { Replace, PremultipliedAlpha, Subtract };
 
 id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary> library,
                                         NSString* vertex, NSString* fragment, BlendMode blend);
-id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
-                                  id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> spritePipeline,
-                                  id<MTLRenderPipelineState> shadowPipeline);
+// Draws scenes that do not change into textures of their own, all in one submission.
+std::vector<id<MTLTexture>> renderStaticScenes(std::span<const GmxScene> scenes, TextureLibrary& textures,
+                                               id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
+id<MTLTexture> renderStaticScene(const GmxScene& scene, TextureLibrary& textures, id<MTLRenderPipelineState> sprites,
+                                 id<MTLRenderPipelineState> shadows);
 void writeScenePNG(id<MTLTexture> texture, const std::filesystem::path& output);
 
 // Position in time of one rendered frame.
@@ -37,12 +41,12 @@ struct FrameTime {
   u64 step;
 };
 
+// The renderers keep a reference to the texture library.
 // The encode functions take a frame slot below maxFramesInFlight. The caller first waits until the GPU
 // has finished the last frame of that slot. Destroying a renderer requires that all frames are finished.
 class ScanlineRenderer {
 public:
-  ScanlineRenderer(const ScanlineArt& art, id<MTLDevice> device, id<MTL4CommandQueue> queue,
-                   id<MTLRenderPipelineState> pipeline);
+  ScanlineRenderer(const ScanlineArt& art, TextureLibrary& textures, id<MTLRenderPipelineState> pipeline);
   ~ScanlineRenderer();
 
   void encode(id<MTL4RenderCommandEncoder> encoder, glm::vec2 viewScale, FrameTime time);
@@ -73,8 +77,7 @@ private:
 // A transparent clear color keeps the picture behind the scene.
 class SceneRenderer {
 public:
-  SceneRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue,
-                  id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
+  SceneRenderer(TextureLibrary& textures, id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
   ~SceneRenderer();
 
   void encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time);
@@ -99,8 +102,8 @@ private:
 
 class WalkRenderer {
 public:
-  WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4CommandQueue> queue,
-               id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness);
+  WalkRenderer(const WalkRoom& room, TextureLibrary& textures, id<MTLRenderPipelineState> sprites,
+               id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness);
   ~WalkRenderer();
 
   // The cursor is relative to the center of the view. Without one, only the rest of the interface is drawn.
