@@ -1,7 +1,35 @@
 #include "TestSupport.hpp"
 
+#include "gmx/RoomFile.hpp"
+
 namespace openhotline::test {
 namespace {
+
+#ifdef OPENHOTLINE_TEST_PACKED_ROOMS
+TEST(RoomAssetTest, PackedRoomsUseCookedDestinations) {
+  const std::filesystem::path rooms{OPENHOTLINE_TEST_PACKED_ROOMS};
+  for (const auto id : {RoomId::StationEntrance, RoomId::StationDownstairs, RoomId::Alley,
+                        RoomId::Startup, RoomId::Score, RoomId::ScoreDetails, RoomId::MaskUnlock, RoomId::WeaponUnlock}) {
+    const auto path = roomPath(rooms, id);
+    EXPECT_EQ(path.extension(), ".room");
+    EXPECT_EQ(roomIdOf(path), id);
+    const gmx::RoomFile file(path);
+    EXPECT_GT(file.data().camera()->width(), 0);
+    EXPECT_GT(file.data().camera()->height(), 0);
+  }
+  for (const auto id : {RoomId::StationEntrance, RoomId::StationDownstairs, RoomId::Alley}) {
+    const auto room = loadWalkRoom(roomPath(rooms, id));
+    if (room.stairs) {
+      EXPECT_EQ(room.stairs->destination.extension(), ".room");
+      EXPECT_TRUE(std::filesystem::is_regular_file(room.stairs->destination));
+    }
+    if (room.car) {
+      EXPECT_EQ(room.car->destination.extension(), ".room");
+      EXPECT_TRUE(std::filesystem::is_regular_file(room.car->destination));
+    }
+  }
+}
+#endif
 
 TEST_F(MetroTest, PlayerWalksAroundWallsToReachStairs) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");

@@ -1,5 +1,6 @@
 #include "AssetFiles.hpp"
 #include "Fonts.hpp"
+#include "GmxXml.hpp"
 #include "SceneLoader.hpp"
 
 #include "scene/WalkRoom.hpp"
@@ -153,6 +154,18 @@ private:
   Resources& resources_;
 };
 
+RoomId destinationId(roomdata::Destination destination) {
+  using roomdata::Destination;
+  switch (destination) {
+    case Destination::None: return RoomId::Other;
+    case Destination::StationEntrance: return RoomId::StationEntrance;
+    case Destination::StationDownstairs: return RoomId::StationDownstairs;
+    case Destination::Alley: return RoomId::Alley;
+    case Destination::Score: return RoomId::Score;
+  }
+  throw RuntimeError("Invalid room destination");
+}
+
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
          placeAlley(instance) || placeCar(instance) || placeWeapon(instance) ||
@@ -165,19 +178,15 @@ bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
   const bool entrance = room_.id == RoomId::StationEntrance;
   if (!entrance && room_.id != RoomId::StationDownstairs) return true;
 
-  // Parse the literal assignments after the mask widening loop.
-  const auto nextRoom = instance.code.find("nextroom=");
-  if (nextRoom == std::string_view::npos) throw RuntimeError("Metro stairs have no GMX destination");
-  const auto settings = creationAssignments(instance.code.substr(nextRoom));
-  const auto vertical = scalar(settings, "addy", 0);
-  if (vertical != (entrance ? -1 : 1) ||
-      assigned(settings, "nextroom") != (entrance ? "room_next(room)" : "room_previous(room)")) {
-    throw RuntimeError("Unexpected GMX Metro stair direction or destination");
+  const auto vertical = instance.placement.stair_direction().value_or(0);
+  const auto destination = destinationId(instance.placement.destination());
+  if ((vertical != -1 && vertical != 1) || destination == RoomId::Other || destination == RoomId::Score) {
+    throw RuntimeError("Invalid stair direction or destination");
   }
   const glm::vec2 direction{0, vertical};
   const auto arrival = instance.draw.position - direction * 22.0F;
-  resources_.setSprite(instance.draw, "sprGoArrow", entrance ? 1 : 3);
-  room_.stairs = Stairway{roomPath(directory_, entrance ? RoomId::StationDownstairs : RoomId::StationEntrance),
+  resources_.setSprite(instance.draw, "sprGoArrow", vertical < 0 ? 1 : 3);
+  room_.stairs = Stairway{roomPath(directory_, destination),
                           arrival, direction, resources_.sprite(instance.mask).mask, instance.draw};
   return true;
 }
@@ -195,9 +204,7 @@ bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
 bool WalkRoomBuilder::placeEnemy(const RoomInstance& instance) {
   const auto kind = enemyKind(instance.name, instance.sprite);
   if (!kind || !instance.visible) return false;
-  const auto direction = scalar(instance.values, "direction", std::numeric_limits<f32>::quiet_NaN());
-  room_.enemies.push_back({*kind, instance.draw.position,
-                           std::isfinite(direction) ? std::optional(direction) : std::nullopt});
+  room_.enemies.push_back({*kind, instance.draw.position, instance.placement.direction()});
   return true;
 }
 
@@ -220,7 +227,7 @@ bool WalkRoomBuilder::placeSubway(RoomInstance& instance) {
   if (instance.name == "objSubwayDoor") {
     if (!room_.train) room_.train.emplace();
     auto& train = *room_.train;
-    train.doors.push_back({draw.position, literal(assigned(instance.values, "on"), -1) == 0});
+    train.doors.push_back({draw.position, instance.placement.train_door_opens()});
     if (train.frames.empty()) train.frames = resources_.animation(instance.sprite, draw.depth);
     return true;
   }
@@ -230,7 +237,7 @@ bool WalkRoomBuilder::placeSubway(RoomInstance& instance) {
 bool WalkRoomBuilder::placeAlley(const RoomInstance& instance) {
   if (room_.id != RoomId::Alley) return false;
   const auto& draw = instance.draw;
-  if (instance.name == "objHorBarrier" && scalar(instance.values, "ylimit", 0) > 0) {
+  if (instance.name == "objHorBarrier" && instance.placement.alley_exit_barrier()) {
     room_.alleyExitBarriers.push_back(maskBounds(instance));
     return true;
   }
@@ -266,9 +273,11 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
     frame.scale = draw.scale;
     frame.color = draw.color;
   }
-  std::filesystem::path destination;
-  if (room_.id == RoomId::StationEntrance) destination = roomPath(directory_, RoomId::Alley);
-  else if (room_.id == RoomId::Alley) destination = roomPath(directory_, RoomId::Score);
+  const auto exit = destinationId(instance.placement.destination());
+  if ((room_.id == RoomId::StationEntrance || room_.id == RoomId::Alley) && exit == RoomId::Other) {
+    throw RuntimeError("A Metro departure needs a room destination");
+  }
+  auto destination = exit == RoomId::Other ? std::filesystem::path{} : roomPath(directory_, exit);
   const auto radians = glm::radians(draw.rotation);
   const glm::vec2 boardingDirection{std::round(std::sin(radians)), std::round(std::cos(radians))};
   room_.car = Car{std::move(bottom), std::move(frames), placedMask(resources_.sprite(instance.sprite).mask, draw),
@@ -279,14 +288,15 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
 
 bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   if (!defined(instance.mask)) return false;
-  const bool solid = literal(assigned(instance.values, "solid"), static_cast<i32>(instance.object.solid)) != 0;
+  const bool solid = instance.placement.solid().value_or(instance.object.solid);
   const auto bounds = maskBounds(instance);
   if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(bounds);
   if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(bounds);
 
   const bool horizontal = instance.name == "objDoorH";
   if ((!horizontal && instance.name != "objDoorV") || !defined(instance.sprite)) return false;
-  resources_.setSprite(instance.draw, instance.sprite, literal(assigned(instance.values, "image_index"), 0));
+  const auto frame = instance.placement.frame().value_or(0);
+  resources_.setSprite(instance.draw, instance.sprite, std::trunc(frame) == frame ? static_cast<i32>(frame) : 0);
   room_.doors.push_back({instance.draw, bounds, resources_.sprite(instance.mask).mask, horizontal, solid, instance.visible});
   return true;
 }
@@ -314,7 +324,7 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
   if (instance.name == "objToken") {
     auto frames = resources_.animation(instance.sprite, instance.draw.depth);
     for (auto& frame : frames) frame.position = instance.draw.position;
-    const auto letter = literal(assigned(instance.values, "letter"), 0);
+    const auto letter = instance.placement.letter();
     if (letter < 0 || static_cast<usize>(letter) >= letterCount) throw RuntimeError("Unknown hidden letter: {}", letter);
     room_.token = HiddenToken{static_cast<usize>(letter), std::move(frames),
                               placedMask(resources_.sprite(instance.sprite).mask, instance.draw)};
@@ -479,12 +489,13 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
     room.id = roomIdOf(path);
     room.title = room.id == RoomId::Other ? path.stem().stem().string() : std::string(roomTitle(room.id));
 
-    auto* xml = readXML(path, @"room");
-    room.view = camera(xml, SceneView::Camera);
-    room.persistent = number<i32>(field(xml, @"persistent")) != 0;
+    const RoomFile file(path);
+    const auto& data = file.data();
+    room.view = roomRect(*data.camera());
+    room.persistent = data.persistent();
     Resources resources(path.parent_path().parent_path());
-    WalkRoomBuilder builder(room, path, camera(xml, SceneView::Room), resources);
-    room.scenery = loadScene(xml, path, SceneView::Room, resources,
+    WalkRoomBuilder builder(room, path, roomRect(*data.bounds()), resources);
+    room.scenery = loadScene(data, path, SceneView::Room, resources,
                              [&](RoomInstance& instance) { return builder.place(instance); });
     builder.loadArt();
     buildNavigation(room);

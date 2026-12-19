@@ -1,0 +1,11 @@
+# Room sources
+
+Run the `export_openhotline_rooms` build target to create the eight local JSON files from the GMX checkout. The exported source files are ignored by Git. Use the regular build target after edits. The build validates the JSON against the room schema and includes the resulting `.room` files in the application bundle.
+
+- `bounds` defines room size, and `camera` defines the original view.
+- `tile_layers` contains ordered runs of tiles sharing a tileset and draw depth. A tile has a source rectangle, a world position, an X/Y scale and a packed color. Equal-depth tiles draw in file order. Color is a packed integer with red in the low byte and alpha in the high byte. Use `4294967295` for white at full opacity.
+- `objects` places existing game object types by name. An instance can override its sprite, initial frame, depth, visibility, solidity or direction. The importer stores effective scale and an optional angle override for objects whose Create event picks an angle.
+- `destination` uses a named room ID for a car or staircase. `stair_direction` is `-1` for up and `1` for down.
+- `clear_color` is the packed color behind the room. Use `0` when no background color is specified.
+
+The schema is [room.fbs](../room.fbs). The game loads object types and sprite metadata from the GMX assets. The room files contain the placement data and gameplay settings used by OpenHotline.

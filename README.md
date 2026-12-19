@@ -4,7 +4,7 @@ OpenHotline is a native macOS viewer and walk-through for GMX rooms. The [macOS 
 
 ## Build the macOS target
 
-Use Apple Silicon, macOS 26 or later, and Xcode with its Metal Toolchain component. The vcpkg preset also needs `VCPKG_ROOT`, CMake 4.4 or later, Ninja, and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3, GLM, Dear ImGui, and Basis Universal releases on the first configure.
+Use Apple Silicon, macOS 26 or later, Xcode with its Metal Toolchain component, CMake 4.4 or later, Ninja, and FlatBuffers (Homebrew `flatbuffers`). The vcpkg preset also needs `VCPKG_ROOT` and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3, GLM, Dear ImGui, and Basis Universal releases on the first configure.
 
 ```sh
 git submodule update --init --recursive
@@ -18,6 +18,17 @@ The build writes `cmake-build-release-arm64-apple/OpenHotline.app`. It collects 
 Packaging game assets needs Python 3 and the Khronos KTX-Software `ktx` CLI with `create --premultiply-alpha` support. The packer stores eligible images as UASTC LDR 4×4 with Zstd in KTX2. At load time, Basis Universal transcodes to ASTC 4×4 where Metal supports it, then to BC7 on GPUs with BC compression, or to RGBA8 otherwise. The renderer keeps the same UNORM sampling and premultiplied alpha as its PNG path. Bitmap fonts, scanlines, images used to calculate weapon hit bounds, and images with dimensions outside the 4×4 block grid stay as PNG. UASTC compression can change individual pixel values. To build a PNG comparison, configure `OPENHOTLINE_COMPRESS_TEXTURES=OFF`.
 
 CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help, and captures a frame from the bundled assets offscreen when the checkout is available. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The room tests skip if the local GMX checkout is absent. The navigation grid test runs independently of that checkout.
+
+## Edit rooms
+
+Export the local GMX rooms to JSON once, then rebuild after editing:
+
+```sh
+./scripts/build.sh release-arm64-apple export_openhotline_rooms
+./scripts/build.sh release-arm64-apple
+```
+
+Edit the exported files in [`resources/rooms/`](resources/rooms/README.md). The export command creates missing files and preserves edits. CMake compiles the JSON against [`resources/room.fbs`](resources/room.fbs) into binary room files in the bundle. At runtime the loader verifies the FlatBuffer and reads the fields directly. The build uses the GMX importer for rooms without local JSON. `OPENHOTLINE_ROOM_SOURCE` can point to a different authoring directory.
 
 ## Walk through The Metro
 

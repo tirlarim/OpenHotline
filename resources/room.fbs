@@ -1,0 +1,71 @@
+namespace openhotline.roomdata;
+
+enum Destination:ubyte { None, StationEntrance, StationDownstairs, Alley, Score }
+
+struct Point {
+  x:float;
+  y:float;
+}
+
+struct Rect {
+  x:int;
+  y:int;
+  width:int;
+  height:int;
+}
+
+struct Tile {
+  source:Rect;
+  position:Point;
+  scale:Point;
+  color:uint;
+}
+
+table TileLayer {
+  tileset:string (required);
+  depth:int;
+  tiles:[Tile] (required);
+}
+
+table Background {
+  tileset:string (required);
+  position:Point (required);
+  foreground:bool;
+}
+
+table Placement {
+  object:string (required);
+  position:Point (required);
+  scale:Point (required);
+  color:uint = 4294967295;
+  rotation:float;
+  angle_override:float = null;
+  depth:int = null;
+  sprite:string;
+  visible:bool = null;
+  solid:bool = null;
+  frame:float = null;
+  direction:float = null;
+  train_door_opens:bool;
+  alley_exit_barrier:bool;
+  letter:int;
+  shadow_start:uint = 4278190080;
+  shadow_end:uint = 4278190080;
+  destination:Destination;
+  stair_direction:float = null;
+}
+
+table Room {
+  version:uint = 1;
+  bounds:Rect (required);
+  camera:Rect (required);
+  persistent:bool;
+  clear_color:uint;
+  backgrounds:[Background] (required);
+  tile_layers:[TileLayer] (required);
+  objects:[Placement] (required);
+}
+
+root_type Room;
+file_identifier "OHRM";
+file_extension "room";

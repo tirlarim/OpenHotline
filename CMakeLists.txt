@@ -110,11 +110,24 @@ find_package(backtrace CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
 find_package(absl CONFIG REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
+find_package(flatbuffers CONFIG REQUIRED)
+set(room_schema "${CMAKE_CURRENT_SOURCE_DIR}/resources/room.fbs")
+set(room_generated_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(room_generated "${room_generated_dir}/room_generated.h")
+add_custom_command(OUTPUT "${room_generated}"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${room_generated_dir}"
+  COMMAND flatbuffers::flatc --cpp --gen-object-api --scoped-enums --cpp-std c++17
+          -o "${room_generated_dir}" "${room_schema}"
+  DEPENDS flatbuffers::flatc "${room_schema}"
+  VERBATIM
+)
+
 
 add_library(project_core STATIC)
 target_compile_features(project_core PUBLIC cxx_std_26)
-target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES})
+target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES} "${room_generated}")
 target_include_directories(project_core PUBLIC "${SRC_DIR}" PRIVATE "${SHADER_DIR}")
+target_include_directories(project_core SYSTEM PUBLIC "${room_generated_dir}")
 target_precompile_headers(project_core PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${PCH_HEADER}>")
 target_compile_options(project_core PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
 target_link_libraries(project_core
@@ -129,6 +142,7 @@ target_link_libraries(project_core
     absl::strings
     fmt::fmt
     glm::glm
+    flatbuffers::flatbuffers
   PRIVATE
     CLI11::CLI11
     SDL3::SDL3-static
@@ -172,7 +186,7 @@ set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${metal_librar
 
 set(OPENHOTLINE_GMX_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/external/HotlineMiami.gmx/Source/GameMaker Studio 1.4"
   CACHE PATH "GMX source assets used to build the game resource bundle")
-if(IS_DIRECTORY "${OPENHOTLINE_GMX_SOURCE}/rooms")
+if(IS_DIRECTORY "${OPENHOTLINE_GMX_SOURCE}/sprites")
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   option(OPENHOTLINE_COMPRESS_TEXTURES "Encode game textures as UASTC in KTX2" ON)
   if(OPENHOTLINE_COMPRESS_TEXTURES)
@@ -181,6 +195,8 @@ if(IS_DIRECTORY "${OPENHOTLINE_GMX_SOURCE}/rooms")
     set(texture_encoder_dependency "${OPENHOTLINE_KTX_EXECUTABLE}")
   endif()
 
+  include(cmake/RoomAssets.cmake)
+
   add_executable(list_openhotline_assets resources/ListAssets.cpp)
   target_link_libraries(list_openhotline_assets PRIVATE project_core)
   set(asset_packer "${CMAKE_CURRENT_SOURCE_DIR}/resources/pack_assets.py")
@@ -188,9 +204,9 @@ if(IS_DIRECTORY "${OPENHOTLINE_GMX_SOURCE}/rooms")
   set(game_selection "${CMAKE_CURRENT_BINARY_DIR}/GameAssetSelection.txt")
   set(game_depfile "${CMAKE_CURRENT_BINARY_DIR}/GameAssets.d")
   add_custom_command(OUTPUT "${game_manifest}"
-    COMMAND list_openhotline_assets "${OPENHOTLINE_GMX_SOURCE}" "${game_selection}" "${game_manifest}" "${game_depfile}"
-    COMMAND Python3::Interpreter "${asset_packer}" "${OPENHOTLINE_GMX_SOURCE}" "${game_selection}" "${game_manifest}" ${texture_encoder}
-    DEPENDS list_openhotline_assets "${asset_packer}" ${texture_encoder_dependency}
+    COMMAND list_openhotline_assets "${game_inputs}" "${game_selection}" "${game_manifest}" "${game_depfile}"
+    COMMAND Python3::Interpreter "${asset_packer}" "${game_inputs}" "${game_selection}" "${game_manifest}" ${texture_encoder}
+    DEPENDS list_openhotline_assets ${cooked_rooms} "${asset_packer}" ${texture_encoder_dependency}
     DEPFILE "${game_depfile}"
     VERBATIM
   )
@@ -230,10 +246,13 @@ if(BUILD_TESTING)
   target_link_libraries(metro_walk_test PRIVATE project_core GTest::gtest_main)
   target_compile_definitions(metro_walk_test PRIVATE
     OPENHOTLINE_TEST_ROOMS="${OPENHOTLINE_GMX_SOURCE}/rooms")
-  if(TARGET openhotline_game_resources AND OPENHOTLINE_COMPRESS_TEXTURES)
+  if(TARGET openhotline_game_resources)
     add_dependencies(metro_walk_test openhotline_game_resources)
-    target_compile_definitions(metro_walk_test PRIVATE
-      OPENHOTLINE_TEST_KTX2="${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/background/images/tlFloorTiles.ktx2")
+    target_compile_definitions(metro_walk_test PRIVATE OPENHOTLINE_TEST_PACKED_ROOMS="${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/rooms")
+    if(OPENHOTLINE_COMPRESS_TEXTURES)
+      target_compile_definitions(metro_walk_test PRIVATE
+        OPENHOTLINE_TEST_KTX2="${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/background/images/tlFloorTiles.ktx2")
+    endif()
   endif()
   include(GoogleTest)
   gtest_discover_tests(metro_walk_test DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 30)

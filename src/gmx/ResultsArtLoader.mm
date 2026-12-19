@@ -1,6 +1,8 @@
 #include "Fonts.hpp"
 #include "GmxResources.hpp"
-#include "GmxXml.hpp"
+#include "RoomFile.hpp"
+#include "errors/RuntimeError.hpp"
+#include "scene/RoomId.hpp"
 
 #include "scene/Results.hpp"
 
@@ -9,8 +11,9 @@ namespace openhotline {
 ResultsArt loadResultsArt(const std::filesystem::path& directory) {
   @autoreleasepool {
     ResultsArt art;
-    for (const auto* name : {"rmScore", "rmScoreDetails", "rmUnlock", "rmWeaponUnlock"}) {
-      art.view = gmx::camera(gmx::readXML(gmx::resourcePath(directory, name, ".room.gmx"), @"room"), SceneView::Camera);
+    for (const auto id : {RoomId::Score, RoomId::ScoreDetails, RoomId::MaskUnlock, RoomId::WeaponUnlock}) {
+      const gmx::RoomFile room(roomPath(directory, id));
+      art.view = gmx::roomRect(*room.data().camera());
       if (art.view.width != 480 || art.view.height != 270) throw RuntimeError("Unexpected GMX results viewport");
     }
     const auto root = directory.parent_path();

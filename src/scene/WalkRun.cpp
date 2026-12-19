@@ -82,6 +82,10 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::StationDownstairs: return Music::Paris2;
     case RoomId::Alley: return player_.state().alley && !player_.alleyCleared() ? Music::Release : Music::Static;
     case RoomId::Score:
+    case RoomId::Startup:
+    case RoomId::ScoreDetails:
+    case RoomId::MaskUnlock:
+    case RoomId::WeaponUnlock:
     case RoomId::Other: return std::nullopt;
   }
   return std::nullopt;
