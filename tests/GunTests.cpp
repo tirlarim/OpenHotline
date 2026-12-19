@@ -357,6 +357,7 @@ TEST_F(ShieldTest, BodyStopsBulletsFromTheFrontOnly) {
   standFire(torn);
   EXPECT_FALSE(torn.dead());
   EXPECT_FALSE(torn.shielded());
+  EXPECT_EQ(torn.inventory().weapon, WeaponKind::DoubleBarrel) << "The gun stays, unlike in the source";
   EXPECT_TRUE(torn.state().enemies.front().corpse);
 
   auto betrayed = hold(2, -70, WeaponKind::Shotgun, 1);

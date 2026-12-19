@@ -287,7 +287,7 @@ void WalkSession::die(const EnemyHit& hit) {
   if (shield_) {
     // The enemy in the arms falls with the player.
     const auto turn = std::uniform_real_distribution<f32>(-8, 8)(state_.random);
-    dropShield(EnemySprite::BackBlunt, std::uniform_int_distribution<i32>(4, 9)(state_.random), direction + turn, speed, true);
+    dropShield(EnemySprite::BackBlunt, std::uniform_int_distribution<i32>(4, 9)(state_.random), direction + turn, speed);
   }
   fall(sprite, static_cast<usize>(frame), direction, speed, side);
   if (inventory_.weapon != WeaponKind::None) {

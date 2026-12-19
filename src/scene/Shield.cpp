@@ -32,7 +32,7 @@ void WalkSession::takeShield(usize enemy) {
   lock_.reset();
 }
 
-void WalkSession::dropShield(EnemySprite sprite, i32 frame, f32 direction, f32 speed, bool keepGun) {
+void WalkSession::dropShield(EnemySprite sprite, i32 frame, f32 direction, f32 speed) {
   auto& body = state_.enemies[shield_->enemy];
   body.active = true;
   // The body slides out of the arms to the right, up to the next wall.
@@ -40,8 +40,7 @@ void WalkSession::dropShield(EnemySprite sprite, i32 frame, f32 direction, f32 s
   body.position = position_;
   for (i32 pixel = 0; pixel < 12 && placeFree(body.position + aside); ++pixel) body.position += aside;
   killEnemy(body, sprite, frame, direction, speed);
-  // GMX forgets the gun when the body falls by itself.
-  if (!keepGun) inventory_ = {};
+  // The source loses the gun here unless the player breaks the neck, because it sets the wrong variable.
   shield_.reset();
   // The press that let him go does not throw or take a weapon.
   secondaryHold_ = std::numeric_limits<i32>::max();
@@ -60,7 +59,7 @@ void WalkSession::stepShield(const WalkInput& input) {
     const bool front = choose(2) == 2;
     const auto sprite = shield.blasted ? (front ? EnemySprite::FrontShotgun : EnemySprite::BackShotgun)
                                        : (front ? EnemySprite::FrontRifle : EnemySprite::BackRifle);
-    dropShield(sprite, choose(shield.blasted ? 1 : 2), facing_ - 180, between(0, 1) + static_cast<f32>(shield.lastBullets) * 0.15F, false);
+    dropShield(sprite, choose(shield.blasted ? 1 : 2), facing_ - 180, between(0, 1) + static_cast<f32>(shield.lastBullets) * 0.15F);
     return;
   }
 
@@ -69,7 +68,7 @@ void WalkSession::stepShield(const WalkInput& input) {
     *shield.snap += snapSpeed;
     if (before < snapSound && *shield.snap >= snapSound) state_.sounds.push_back(Sound::Neck);
     if (*shield.snap >= static_cast<f32>(room_->shieldArt.snap.size())) {
-      dropShield(EnemySprite::BackSnapped, 0, facing_, between(2, 3), true);
+      dropShield(EnemySprite::BackSnapped, 0, facing_, between(2, 3));
     }
     return;
   }
@@ -87,7 +86,7 @@ void WalkSession::stepShield(const WalkInput& input) {
     fireGun(*room_, inventory_.weapon, position_, facing_, 1, state_, true);
   }
   if (!input.secondaryPressed) return;
-  if (shield.strength < lightestDeadWeight) dropShield(EnemySprite::BackRifle, choose(3), facing_, between(2, 3), false);
+  if (shield.strength < lightestDeadWeight) dropShield(EnemySprite::BackRifle, choose(3), facing_, between(2, 3));
   else shield.snap = 0.0F;
 }
 
@@ -124,7 +123,7 @@ void WalkSession::takeBulletsWithShield(const BulletHit& hit) {
   const auto turn = std::uniform_real_distribution<f32>(-8, 8)(state_.random);
   const auto speed = std::uniform_real_distribution<f32>(1.5F, 2.5F)(state_.random) + static_cast<f32>(hit.bullets) * 0.15F;
   dropShield(hit.bullets > 1 ? EnemySprite::BackShotgun : EnemySprite::BackRifle, std::uniform_int_distribution<i32>(0, 3)(state_.random),
-             hit.direction + turn, speed, true);
+             hit.direction + turn, speed);
   // Nothing protects him any more.
   wounded_ = true;
   takeBullets(hit);
@@ -155,7 +154,10 @@ void WalkSession::appendShieldDraws(std::vector<SpriteDraw>& draws) const {
   }
   for (const auto& pose : poses) draws.push_back(pose);
   if (!masked_) return;
+  // These poses have no places of their own for the mask. GMX moves it as on a walk.
+  const auto frame = shield.snap ? *shield.snap : shield.shot ? *shield.shot : std::fmod(shield.stride * 0.4F, static_cast<f32>(art.walk.size()));
   auto mask = room_->masks.at(static_cast<usize>(mask_));
+  mask.origin -= maskOffset(MaskPose::Walk, static_cast<usize>(frame));
   mask.position = position_;
   mask.rotation = facing_;
   mask.depth = depth;
