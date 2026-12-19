@@ -36,7 +36,7 @@ constexpr f32 stumbleSpeed = 0.2F;
 constexpr f32 outlawRange = 120;
 
 constexpr f32 beamWidth = 4;
-// The beam starts far below the house, so its end is never in the picture.
+// Long enough that the foot of the beam below the house is never in the picture.
 constexpr f32 beamLength = 480;
 
 Officer makeOfficer(glm::vec2 position, f32 direction, f32 side, std::mt19937& random) {
@@ -139,7 +139,7 @@ void stepStumble(const EnemyEnvironment& world, Officer& officer) {
   body.speed = marchSpeed;
 }
 
-// objSwatKnockedOut lies for two or three seconds, and then he comes after the player with a full magazine.
+// objSwatKnockedOut lies for two to four seconds, and then he comes after the player with a full magazine.
 void stepKnockedOut(const EnemyEnvironment& world, Officer& officer, std::mt19937& random) {
   auto& body = officer.body;
   if (body.speed > 0) {

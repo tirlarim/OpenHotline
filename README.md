@@ -154,7 +154,7 @@ The house belongs to drug dealers. Kill everybody on the lower floor and go up t
 
 When ten enemies are left upstairs, a siren starts. When only three are left, the police come: an officer kicks the locked door in, the music changes, and the mission is done. Whoever is still alive drops his weapon and gives up. Now the player has to get out alive.
 
-- Nobody can kill the police. A blow sends an officer to the floor for two or three seconds. A shot or a slammed door only makes him stumble.
+- Nobody can kill the police. A blow sends an officer to the floor for two to four seconds. A shot or a slammed door only makes him stumble.
 - Nine officers search the upper floor. They see the player from any distance, so stay behind walls and closed doors.
 - A sniper aims through the three windows of the lower corridor. His red beam kills at once. The wall between two windows is safe.
 - The stairs open when the police are in the house. Four more officers wait on the lower floor, and their cars stand in front of it. Run to the car.
