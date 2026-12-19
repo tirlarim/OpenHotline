@@ -1020,6 +1020,78 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
   EXPECT_EQ(run.player().car().phase, CarPhase::Boarding);
 }
 
+TEST_F(MetroTest, TrainStaysOpenAroundAKnockedOutFighter) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  ASSERT_TRUE(room.train);
+  const auto& bounds = room.train->bounds;
+  const auto fightAtDoor = [&](glm::vec2 door) {
+    const auto position = door + glm::vec2(22, 0);
+    auto state = movementSession(room, position).state();
+    WalkSession player(room, position, std::move(state), {.briefcase = true}, 180);
+    player.setInvulnerable(true);
+    player.startTrain();
+    for (int tick = 0; tick < 400; ++tick) {
+      player.step({.look = player.position() + glm::vec2(-60, 0) - player.camera().center, .attackHeld = true});
+    }
+    return player;
+  };
+  for (const auto& door : room.train->doors) {
+    if (!door.opens) continue;
+    SCOPED_TRACE(door.position.y);
+    auto player = fightAtDoor(door.position);
+    for (int tick = 0; tick < 900; ++tick) {
+      player.step({});
+      const auto& state = player.state();
+      const bool sealed = state.train->solid && std::ranges::any_of(state.enemies, [&](const EnemyState& enemy) {
+        return enemy.active && !enemy.corpse && enemy.position.x > bounds.left && enemy.position.x < bounds.right &&
+               enemy.position.y > bounds.top && enemy.position.y < bounds.bottom;
+      });
+      ASSERT_FALSE(sealed) << "The train closed on a living fighter at step " << tick;
+    }
+  }
+}
+
+TEST_F(MetroTest, KnockedOutEnemiesStandUpWhereTheyFell) {
+  for (const auto* name : {"rmTrainstationEntrance.room.gmx", "rmTrainstationDownstairs.room.gmx"}) {
+    const auto room = loadWalkRoom(rooms / name);
+    int knockouts = 0;
+    for (int y = 1; y < room.navigation.rows(); y += 2) {
+      for (int x = 1; x < room.navigation.columns(); x += 2) {
+        for (const float angle : {0.0F, 90.0F, 180.0F, 270.0F}) {
+          const glm::vec2 direction{std::cos(angle * 0.01745329252F), -std::sin(angle * 0.01745329252F)};
+          const auto position = room.navigation.center(x, y);
+          const auto target = position + direction * 18.0F;
+          if (!room.navigation.segmentClear(position, target)) continue;
+          auto state = movementSession(room, position).state();
+          auto& enemy = state.enemies.front();
+          enemy = spawnEnemy({EnemyKind::Stationary, target, angle}, state.random);
+          enemy.spawn = {320, 260};
+          enemy.checkDelay = 600;
+          WalkSession player(room, position, std::move(state), {}, angle);
+          player.setInvulnerable(true);
+          player.step({.look = direction * 60.0F, .attackPressed = true});
+          const auto& victim = player.state().enemies.front();
+          if (!victim.knockedOut) continue;
+          ++knockouts;
+          SCOPED_TRACE(testing::Message() << name << " cell " << x << ", " << y << " angle " << angle);
+          auto previous = victim.position;
+          for (int tick = 0; tick < 400 && victim.knockedOut; ++tick) {
+            player.step({});
+            ASSERT_LE(glm::distance(previous, victim.position), 46.0F) << "The enemy returned to its post";
+            previous = victim.position;
+          }
+          ASSERT_FALSE(victim.knockedOut);
+          const auto shape = collisionShape(room.enemyAssets.art(victim.sprite()).mask, victim.position,
+                                            victim.direction, {1, victim.scaleY});
+          EXPECT_TRUE(std::ranges::none_of(room.obstacles, [&](const auto& box) { return openhotline::overlaps(shape, box); }))
+              << "The enemy stood up inside a wall";
+        }
+      }
+    }
+    EXPECT_GT(knockouts, 50);
+  }
+}
+
 TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
   WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
   run.startCarTrial();
@@ -1659,6 +1731,38 @@ TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   for (int tick = 0; tick < 60; ++tick) run.step({.attackPressed = true});
   run.retry();
   EXPECT_EQ(run.progress(), complete);
+  EXPECT_FALSE(run.results());
+  EXPECT_FALSE(run.player().state().alley) << "A saved mission must not replay from its last checkpoint";
+  EXPECT_EQ(run.player().position(), run.room().spawn);
+  EXPECT_TRUE(run.player().inventory().briefcase);
+}
+
+TEST_F(MetroTest, ResetOutsideTheFirstRoomKeepsResultsAsAPreview) {
+  const auto finish = [](WalkRun& run) {
+    run.startAlleyDepartureTrial();
+    for (int tick = 0; tick < 400 && !run.results(); ++tick) run.step({.movement = {0, -1}});
+  };
+  WalkRun alley(rooms / "rmAlley.room.gmx");
+  finish(alley);
+  ASSERT_TRUE(alley.results());
+  EXPECT_TRUE(alley.results()->preview());
+
+  // Skip the station with the car trial, then reset in the alley.
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  run.startCarTrial();
+  for (int tick = 0; tick < 400 && !run.room().dumpster; ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.room().dumpster);
+  EXPECT_TRUE(run.trial());
+  run.resetRoom();
+  EXPECT_TRUE(run.trial()) << "A partial mission must not reach the saved profile";
+
+  WalkRun first(rooms / "rmTrainstationEntrance.room.gmx");
+  first.startTrainTrial();
+  EXPECT_TRUE(first.trial());
+  first.resetRoom();
+  EXPECT_FALSE(first.trial());
+  EXPECT_FALSE(first.player().inventory().briefcase);
+  EXPECT_EQ(first.player().remainingEnemies(), first.room().enemies.size());
 }
 
 TEST_F(MetroTest, CameraFollowsAndShiftExtendsLookAhead) {

@@ -174,6 +174,8 @@ void stopCombat(EnemyState& enemy) {
 
 void stunEnemy(EnemyState& enemy, float direction, float speed, std::mt19937& random) {
   stopCombat(enemy);
+  // objKnockedOut records where the enemy fell. It stands up there if its resting place is obstructed.
+  enemy.spawn = enemy.position;
   enemy.knockedOut = true;
   enemy.direction = direction;
   enemy.speed = speed;
@@ -205,6 +207,28 @@ void knockOut(EnemyState& enemy, const DoorDefinition& door, const DoorState& st
   stunEnemy(enemy, base + randomBetween(random, -15, 15), std::abs(state.swingSpeed) * 0.5F, random);
 }
 
+// The standing mask is larger than the knocked-out mask, so a body that came to rest at a wall may not fit.
+void placeRecoveredEnemy(const EnemyEnvironment& world, EnemyState& enemy) {
+  const auto fits = [&](glm::vec2 position) { return freePosition(world, enemyShape(world.room, enemy, position)); };
+  const auto resting = enemy.position;
+  if (fits(resting)) return;
+  if (enemy.kind != EnemyKind::Hobo && fits(enemy.spawn)) {
+    enemy.position = enemy.spawn;
+    return;
+  }
+  // objHobo calls move_outside_solid with a limit of 16 pixels. The recovered enemy faces back along its slide,
+  // so try that direction first at each distance and fan out from it.
+  for (int pixel = 1; pixel <= 16; ++pixel) {
+    for (const float turn : {0.0F, 45.0F, -45.0F, 90.0F, -90.0F, 135.0F, -135.0F, 180.0F}) {
+      const auto position = resting + static_cast<float>(pixel) * directionVector(enemy.direction + turn);
+      if (!fits(position)) continue;
+      enemy.position = position;
+      return;
+    }
+  }
+  enemy.position = enemy.spawn;
+}
+
 void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
   const auto& room = world.room;
   if (enemy.speed > 0) {
@@ -223,7 +247,6 @@ void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
   if (enemy.frame < static_cast<float>(room.enemyAssets.art(enemy.sprite()).frames.size())) return;
   enemy.knockedOut = false;
   if (enemy.kind == EnemyKind::Hobo) {
-    enemy.spawn = enemy.position;
     enemy.attackReload = 13;
   } else {
     enemy.kind = EnemyKind::Unarmed;
@@ -232,7 +255,8 @@ void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
   enemy.direction -= 180;
   enemy.frame = 0;
   enemy.checkDelay = 0;
-  if (!freePosition(world, enemyShape(room, enemy, enemy.position))) enemy.position = enemy.spawn;
+  placeRecoveredEnemy(world, enemy);
+  enemy.spawn = enemy.position;
 }
 
 void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player,

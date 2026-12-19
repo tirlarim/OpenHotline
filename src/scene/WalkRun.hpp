@@ -20,6 +20,8 @@ public:
 
   // Returns true when the renderer needs to load a different room or the results screen.
   bool step(const WalkInput& input);
+  // Results of a trial are a preview. They never reach the saved profile.
+  bool trial() const { return trial_; }
   bool leaving() const { return leaving_; }
   float fade() const { return static_cast<float>(fade_) / fadeLimit; }
   float resultsFade() const { return resultsLeaving_ ? -fade() : fade(); }
@@ -35,14 +37,18 @@ public:
   void startScoreTrial(bool unlocks = false);
   void startRecordingTrial();
   void resetRoom();
+  // Returns to the last checkpoint. A mission with saved results restarts from its first room instead,
+  // so one run cannot add to the career score twice.
   void retry();
 
 private:
+  void restartMission();
   void travel(std::filesystem::path nextPath);
   void showResults(const std::filesystem::path& path, MissionResults summary, std::optional<MetroProgress> preview = {});
   void stepResults(const WalkInput& input);
 
   static constexpr int fadeLimit = 180;
+  std::filesystem::path missionPath_;
   std::filesystem::path path_;
   WalkRoom room_;
   WalkSession player_;

@@ -96,7 +96,7 @@ In the alley, select **Alley → Dumpster ambush** to start beside the dumpster 
 3. Step up to him, press **Space**, and click **LMB** each time the fist animation returns to its ready pose. To check the bat variant, wait for the bat to settle, pick it up with **RMB**, then use **Space** and one **LMB** click. Both executions end with **Alley cleared**.
 4. Press **R** after the deposit to restart beside the dumpster with the case already deposited and one armed hobo. Select **Dumpster ambush** again to replay the deposit.
 
-After the execution, return to the car at the north end of the alley. The barriers open and the car door opens as you approach. To test only this section, select **Car → Alley departure** in the alley inspector. Close the inspector with **Tab** and hold **W** to board. The car rolls left during the fade and the results screen opens. Press **R** on the results screen to replay from the current checkpoint.
+After the execution, return to the car at the north end of the alley. The barriers open and the car door opens as you approach. To test only this section, select **Car → Alley departure** in the alley inspector. Close the inspector with **Tab** and hold **W** to board. The car rolls left during the fade and the results screen opens. Press **R** on the results screen to replay from the current checkpoint. After the completion screen has saved the score, **R** restarts the mission from its first room.
 
 Select **Score preview** in the Metro inspector to open the results directly. The fixed scenario has two defeated enemies, two distinct weapon pickups, one settled combo and an elapsed time of 20 seconds.
 
@@ -112,7 +112,7 @@ The GMX scanline tile is visible across the game and results. The original patte
 
 Select **Unlock preview** to repeat the same result with 45,000 career points and a previous high score of 16,200. Continue from the details once the **C-** grade appears. Click to reveal **Rasmus**, wait for **LMB Continue**, then click again to see the weapon screen. Reveal **Samurai Sword** and continue to the completion screen. It should show 58,808 career points and a high score of 16,200. Press **R** to return to the inspector checkpoint.
 
-The game saves The Metro's completion, high score, best grade, and unlocked rewards in the local OpenHotline profile after the results sequence is complete. Inspector trials use temporary progress.
+The game saves The Metro's completion, high score, best grade, and unlocked rewards in the local OpenHotline profile after the results sequence is complete. Inspector trials use temporary progress, and so does a mission that continues after **Reset room** in any room but the first.
 
 Use `--static` to inspect the full room. Use `--capture` to export the 640 × 512 room or the saved 480 × 270 GMX camera to PNG. Capture renders offscreen and keeps focus on the current app.
 

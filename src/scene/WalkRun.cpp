@@ -7,7 +7,7 @@
 namespace openhotline {
 
 WalkRun::WalkRun(std::filesystem::path path, MetroProgress progress)
-    : path_(std::move(path)), room_(loadWalkRoom(path_)),
+    : missionPath_(std::move(path)), path_(missionPath_), room_(loadWalkRoom(path_)),
       player_(room_, room_.spawn, std::nullopt, room_.spawnInventory), retry_(player_), progress_(progress) {}
 
 bool WalkRun::step(const WalkInput& input) {
@@ -227,17 +227,37 @@ void WalkRun::startRecordingTrial() {
 }
 
 void WalkRun::resetRoom() {
+  if (path_ == missionPath_) {
+    restartMission();
+    return;
+  }
   const bool carriedFromAnotherRoom = !multiRoomTrial_ && !room_.briefcaseArt && player_.inventory().briefcase;
   if (multiRoomTrial_) savedRooms_.clear();
   multiRoomTrial_ = false;
   auto inventory = room_.spawnInventory;
   inventory.briefcase |= carriedFromAnotherRoom;
   elapsedSteps_ = 0;
+  // The clock and the score restart in the middle of the mission, so the results stay a preview.
   setTrial(WalkSession(room_, room_.spawn, std::nullopt, inventory));
+}
+
+void WalkRun::restartMission() {
+  if (path_ != missionPath_) {
+    room_ = loadWalkRoom(missionPath_);
+    path_ = missionPath_;
+  }
+  savedRooms_.clear();
+  multiRoomTrial_ = false;
+  elapsedSteps_ = 0;
+  setTrial(WalkSession(room_, room_.spawn, std::nullopt, room_.spawnInventory));
   trial_ = false;
 }
 
 void WalkRun::retry() {
+  if (results_ && results_->page() == ResultsPage::Complete && !results_->preview()) {
+    restartMission();
+    return;
+  }
   player_ = retry_;
   elapsedSteps_ = retrySteps_;
   results_.reset();

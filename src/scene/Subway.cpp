@@ -56,10 +56,11 @@ void WalkSession::stepTrain() {
 void WalkSession::updateTrain() {
   if (!state_.train || !state_.train->enemiesSpawned()) return;
   auto& train = *state_.train;
-  // objTrain becomes solid again as soon as no standing enemy overlaps its body.
+  // objTrain becomes solid again as soon as no living enemy overlaps its body. A knocked-out fighter counts:
+  // GMX pushes objKnockedOut out of solids, but here it would be sealed inside and the wave could never end.
   if (!train.solid) {
     train.solid = std::ranges::none_of(state_.enemies, [&](const EnemyState& enemy) {
-      if (!enemy.active || enemy.corpse || enemy.knockedOut || enemy.kind == EnemyKind::Briefcase) return false;
+      if (!enemy.active || enemy.corpse || enemy.kind == EnemyKind::Briefcase) return false;
       const auto& art = room_->enemyAssets.art(enemy.sprite());
       return overlaps(collisionShape(art.mask, enemy.position, enemy.direction, {1, enemy.scaleY}),
                       room_->train->bounds);
