@@ -64,6 +64,8 @@ table Placement {
   stair_shift:Point;
   light:Light;
   mask:int;
+  // The spotlight stays in this part of the room.
+  area:Rect;
 }
 
 table Room {
