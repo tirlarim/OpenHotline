@@ -185,6 +185,17 @@ TEST_F(SaunaTest, NobodyWalksThroughTheFountainAndTheCurtains) {
   EXPECT_TRUE(combatLineClear(middle, player.state(), {30, 512}, {140, 512}));
 }
 
+// The picture of the scenery ends at the edge of the room.
+TEST_F(SaunaTest, WallsBelowTheRoomAreVisible) {
+  for (const auto* room : {&left, &right}) {
+    const auto edge = static_cast<f32>(room->scenery.camera.height);
+    EXPECT_TRUE(std::ranges::none_of(room->scenery.draws, [&](const SpriteDraw& draw) { return draw.position.y >= edge; }));
+    const auto walls = roomDraws(movementSession(*room, room->spawn), "sprWallBrickH_");
+    EXPECT_GE(walls.size(), 7u);
+    EXPECT_TRUE(std::ranges::all_of(walls, [&](const SpriteDraw& draw) { return draw.position.y == edge; }));
+  }
+}
+
 TEST_F(SaunaTest, CornerCouchesLeaveTheMiddleOfTheRoomFree) {
   for (const auto corner : {glm::vec2{240, 176}, {240, 225}, {290, 176}, {240, 312}, {290, 312}, {470, 176}, {470, 225}, {425, 176}, {470, 312}, {425, 312}}) {
     EXPECT_TRUE(blocked(left, corner)) << corner.x << ' ' << corner.y;

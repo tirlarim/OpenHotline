@@ -1206,6 +1206,16 @@ void hideTiles(WalkRoom& room) {
   });
 }
 
+// The lower walls of two parts of the sauna stand just outside of the room, where the picture of its scenery ends.
+void keepOuterWalls(WalkRoom& room) {
+  if (chapterOf(room.id) != Chapter::HotAndHeavy) return;
+  std::erase_if(room.scenery.draws, [&](SpriteDraw& draw) {
+    if (draw.position.y < static_cast<f32>(room.scenery.camera.height)) return false;
+    room.decorations.push_back({.frames = {std::move(draw)}, .firstFrame = 0, .frameSpeed = 0});
+    return true;
+  });
+}
+
 // A ladder brings the player to the place where he starts in this room.
 void placeLadder(WalkRoom& room) {
   if (room.hatch && !room.hatch->down) room.hatch->arrival = room.spawn;
@@ -1246,6 +1256,7 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
                              [&](RoomInstance& instance) { return builder.place(instance); });
     builder.loadArt();
     hideTiles(room);
+    keepOuterWalls(room);
     placeLadder(room);
     buildNavigation(room);
 
