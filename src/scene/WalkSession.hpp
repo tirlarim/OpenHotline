@@ -138,6 +138,7 @@ public:
   bool storyOver() const { return state_.story && state_.story->over; }
   // The lights of a dark room, from the top-left corner of the view. A bright room has none.
   std::vector<ViewLight> viewLights(glm::vec2 viewSize) const;
+  std::vector<ViewBeam> viewBeams(glm::vec2 viewSize) const;
   // Somebody speaks to the player, who can only look around.
   bool talking() const { return conversation_ && conversation_->talking(); }
   const std::optional<Conversation>& conversation() const { return conversation_; }
@@ -212,6 +213,9 @@ private:
   bool takeClub();
   bool offersClub() const;
   void appendBikerDraws(std::vector<SpriteDraw>& draws) const;
+  void appendDanceFloorDraws(std::vector<SpriteDraw>& draws) const;
+  // The circles of the spotlights.
+  void appendSpots(std::vector<ViewLight>& lights, glm::vec2 viewSize) const;
   // The fight is over. The player only walks now.
   bool helpsGirl() const;
   void appendProducerDraws(std::vector<SpriteDraw>& draws) const;

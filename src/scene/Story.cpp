@@ -407,6 +407,7 @@ std::optional<glm::vec3> WalkSession::panelColor() const {
 
 std::vector<ViewLight> WalkSession::viewLights(glm::vec2 viewSize) const {
   std::vector<ViewLight> result;
+  appendSpots(result, viewSize);
   if (!state_.story || room_->lights.empty()) return result;
   const auto add = [&](glm::vec2 position, f32 radius, glm::vec3 color, bool person) {
     result.push_back({viewPosition(position, viewSize), radius, color, person});

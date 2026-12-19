@@ -412,6 +412,7 @@ struct DarknessRenderer::Resources {
   // Constants must start at a multiple of 256 bytes.
   static constexpr usize stride = (sizeof(DarknessUniforms) + 255) / 256 * 256;
 
+  Darkness darkness;
   id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> pipeline;
   id<MTLResidencySet> residency;
@@ -426,9 +427,10 @@ struct DarknessRenderer::Resources {
   std::mt19937 random{std::random_device{}()};
 };
 
-DarknessRenderer::DarknessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline)
+DarknessRenderer::DarknessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline, Darkness darkness)
     : resources_(std::make_unique<Resources>()) {
   auto& state = *resources_;
+  state.darkness = darkness;
   state.queue = queue;
   state.pipeline = pipeline;
   state.uniforms = [device newBufferWithLength:maxFramesInFlight * Resources::stride options:MTLResourceStorageModeShared];
@@ -451,7 +453,8 @@ DarknessRenderer::~DarknessRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void DarknessRenderer::encode(id<MTL4RenderCommandEncoder> encoder, std::span<const ViewLight> lights, glm::vec2 view, FrameTime time) {
+void DarknessRenderer::encode(id<MTL4RenderCommandEncoder> encoder, std::span<const ViewLight> lights, std::span<const ViewBeam> beams,
+                              glm::vec2 view, FrameTime time) {
   auto& state = *resources_;
   if (state.step != time.step) {
     std::uniform_real_distribution<f32> amount(0, 1);
@@ -472,19 +475,31 @@ void DarknessRenderer::encode(id<MTL4RenderCommandEncoder> encoder, std::span<co
   // make_color_hsv(155, 5-random(5), 250+random(5))
   const auto level = (250 + 5 * state.base) / 255;
   const auto saturation = (5 - 5 * state.base) / 255;
-  uniforms.base = {level * (1 - saturation), level * (1 - saturation * 0.65F), level, 1};
+  const bool night = state.darkness == Darkness::Night;
+  // objDiscoLights fills its surface with c_gray.
+  constexpr f32 dusk = 128.0F / 255;
+  uniforms.base = night ? simd_float4{level * (1 - saturation), level * (1 - saturation * 0.65F), level, 1} : simd_float4{dusk, dusk, dusk, 1};
   uniforms.view = {view.x, view.y};
   uniforms.lightCount = static_cast<u32>(std::min<usize>(lights.size(), darknessLights));
   for (usize index = 0; index < uniforms.lightCount; ++index) {
     const auto& light = lights[index];
     const auto flicker = state.flicker[index];
-    const auto color = light.person ? light.color : light.color * (0.9F + 0.1F * flicker);
-    uniforms.lights[index] = {{color.r, color.g, color.b, 1}, {light.position.x, light.position.y},
-                              light.person ? light.radius + 4 * flicker : light.radius * (1 + 0.1F * flicker)};
+    const auto color = light.person || light.steady ? light.color : light.color * (0.9F + 0.1F * flicker);
+    const auto radius = light.steady ? light.radius : light.person ? light.radius + 4 * flicker : light.radius * (1 + 0.1F * flicker);
+    uniforms.lights[index] = {{color.r, color.g, color.b, 1}, {light.edge.r, light.edge.g, light.edge.b, 1}, {light.position.x, light.position.y}, radius};
   }
-  for (usize index = 0; index < state.specks.size(); ++index) {
+  uniforms.beamCount = static_cast<u32>(std::min<usize>(beams.size(), darknessBeams));
+  for (usize index = 0; index < uniforms.beamCount; ++index) {
+    const auto& beam = beams[index];
+    auto& target = uniforms.beams[index];
+    target.color = {beam.color.r, beam.color.g, beam.color.b, 1};
+    target.end = {beam.end.r, beam.end.g, beam.end.b, 1};
+    for (usize corner = 0; corner < beam.corners.size(); ++corner) target.corners[corner] = {beam.corners[corner].x, beam.corners[corner].y};
+  }
+  uniforms.speckCount = night ? darknessSpecks : 0;
+  for (usize index = 0; index < uniforms.speckCount; ++index) {
     const auto& speck = state.specks[index];
-    uniforms.specks[index] = {{1, 1, 1, 1}, {speck.position.x - 16, speck.position.y - 16}, speck.size + 0.5F * state.twinkle[index]};
+    uniforms.specks[index] = {{1, 1, 1, 1}, {0, 0, 0, 1}, {speck.position.x - 16, speck.position.y - 16}, speck.size + 0.5F * state.twinkle[index]};
   }
   const auto offset = time.slot * Resources::stride;
   std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
@@ -660,7 +675,9 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   auto& resources = *resources_;
   id<MTLDevice> device = atlas.device();
   id<MTL4CommandQueue> queue = atlas.queue();
-  if (!room.lights.empty()) resources.darkness = std::make_unique<DarknessRenderer>(device, queue, darkness);
+  if (!room.lights.empty() || room.danceFloor) {
+    resources.darkness = std::make_unique<DarknessRenderer>(device, queue, darkness, room.danceFloor ? Darkness::Dusk : Darkness::Night);
+  }
   std::map<i32, Resources::Layer, std::greater<>> layers;
   layers.try_emplace(room.body.front().depth);
   for (usize index = 0; index < room.doors.size(); ++index) {
@@ -724,6 +741,12 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (room.biker) {
     const auto& art = *room.biker;
     for (const auto* draw : {&art.walk.front(), &art.pry.front(), &art.rise.front(), &art.crawl.front(), &art.finish.front(), &art.cleaver, &art.arrow}) layers.try_emplace(draw->depth);
+  }
+  if (room.danceFloor) {
+    const auto& floor = *room.danceFloor;
+    if (!floor.patterns.empty()) layers.try_emplace(floor.patterns.front().depth);
+    for (const auto& lamp : floor.lamps) layers.try_emplace(lamp.depth);
+    for (const auto& light : floor.spotlights) layers.try_emplace(light.lamp.depth);
   }
   if (room.axeCase) layers.try_emplace(room.axeCase->frames.front().depth);
   if (room.ledge) {
@@ -891,7 +914,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
     }
   };
   encodeQuads(0, roomQuads);
-  if (resources.darkness) resources.darkness->encode(encoder, player.viewLights(viewSize), viewSize, time);
+  if (resources.darkness) resources.darkness->encode(encoder, player.viewLights(viewSize), player.viewBeams(viewSize), viewSize, time);
   encodeQuads(roomQuads, resources.bindings.size());
   [encoder setRenderPipelineState:resources.subtract];
   [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:spriteVertices vertexCount:resources.frame.size() - spriteVertices];

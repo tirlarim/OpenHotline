@@ -103,5 +103,76 @@ TEST_F(ClubTest, ManWithThePhoneDropsItAndDrawsAGun) {
   }
 }
 
+TEST_F(ClubTest, TilesOfTheDanceFloorChangeTheirColors) {
+  ASSERT_TRUE(entrance.danceFloor && basement.danceFloor);
+  EXPECT_FALSE(upstairs.danceFloor);
+  EXPECT_EQ(entrance.danceFloor->tiles.size(), 25u);
+  EXPECT_EQ(basement.danceFloor->tiles.size(), 151u);
+  WalkSession player(entrance, entrance.spawn);
+  const auto tiles = roomDraws(player, "sprDanceFloor_");
+  EXPECT_EQ(tiles.size(), 25u);
+  EXPECT_EQ(roomDraws(player, "sprDanceFloorFrame_").size(), 25u);
+  EXPECT_EQ(roomDraws(player, "sprDanceFloorLight").size(), 25u);
+  std::set<std::string> glows;
+  for (i32 tick = 0; tick < 8; ++tick) {
+    player.step({});
+    for (const auto& glow : roomDraws(player, "sprDanceFloorLight")) {
+      EXPECT_TRUE(glow.additive);
+      glows.insert(glow.texture.string().substr(0, 19));
+    }
+  }
+  EXPECT_EQ(glows.size(), 4u) << "The pulse has four pictures";
+  const auto later = roomDraws(player, "sprDanceFloor_");
+  EXPECT_NE(later.front().color, tiles.front().color);
+  EXPECT_NE(later.front().texture, tiles.front().texture);
+}
+
+TEST_F(ClubTest, SpotlightsStayOnTheDanceFloorAndLeaveTheFightAlone) {
+  WalkSession player(basement, basement.spawn);
+  const auto& lights = basement.danceFloor->spotlights;
+  ASSERT_EQ(lights.size(), 4u);
+  std::vector<glm::vec2> first;
+  f32 longest = 0;
+  for (i32 tick = 0; tick < 4'000; ++tick) {
+    player.step({});
+    const auto& spots = player.state().spotlights;
+    if (tick == 0) std::ranges::transform(spots, std::back_inserter(first), &SpotlightState::position);
+    for (usize index = 0; index < spots.size(); ++index) {
+      const auto& area = lights[index].area;
+      const auto position = spots[index].position;
+      ASSERT_GT(position.x, area.left) << "after " << tick;
+      ASSERT_LT(position.x, area.right) << "after " << tick;
+      ASSERT_GT(position.y, area.top) << "after " << tick;
+      ASSERT_LT(position.y, area.bottom) << "after " << tick;
+      longest = std::max(longest, glm::distance(position, first[index]));
+    }
+  }
+  EXPECT_GT(longest, 60);
+  // The rules have their own random numbers.
+  WalkRoom plain = basement;
+  plain.danceFloor.reset();
+  WalkSession dark(plain, plain.spawn);
+  for (i32 tick = 0; tick < 4'000; ++tick) dark.step({});
+  for (usize index = 0; index < dark.state().enemies.size(); ++index) {
+    EXPECT_EQ(dark.state().enemies[index].position, player.state().enemies[index].position);
+  }
+}
+
+TEST_F(ClubTest, LampsThrowBeamsAndFlash) {
+  constexpr glm::vec2 view{480, 270};
+  WalkSession player(basement, basement.spawn);
+  // Two lamps with four beams each, and four spotlights with a beam and a circle.
+  EXPECT_EQ(player.viewBeams(view).size(), 12u);
+  EXPECT_EQ(player.viewLights(view).size(), 4u);
+  i32 dark = 0;
+  for (i32 tick = 0; tick < 519; ++tick) {
+    player.step({});
+    EXPECT_EQ(player.viewBeams(view).empty(), player.viewLights(view).empty());
+    if (player.viewBeams(view).empty()) ++dark;
+  }
+  EXPECT_EQ(dark, 130) << "They are off in every other step of the flashes";
+  EXPECT_TRUE(WalkSession(upstairs, upstairs.spawn).viewBeams(view).empty());
+}
+
 }
 }

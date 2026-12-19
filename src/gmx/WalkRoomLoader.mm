@@ -216,6 +216,7 @@ private:
   bool placeSewer(const RoomInstance& instance);
   bool placeHotel(const RoomInstance& instance);
   bool placeNeighbors(const RoomInstance& instance);
+  bool placeClub(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
@@ -244,7 +245,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -585,6 +586,37 @@ bool WalkRoomBuilder::placeNeighbors(const RoomInstance& instance) {
                          .rise = art("sprBoss2GetUp2", "objBoss2GetUp"), .fall = art("sprBoss2CrawlStart", "objBoss2Crawl"), .crawl = art("sprBoss2Crawl", "objBoss2Crawl"),
                          .finish = art("sprPClubBoss2", "objPClubBoss2"), .clubbed = art("sprBoss2Clubbed", "objPClubBoss2"), .cleaver = art("sprCleaver", "objCleaver").front(),
                          .pryMask = resources_.sprite("sprBoss2Pry").mask, .pryRoom = resources_.sprite("sprBoss2PryMask").mask, .arrow = arrow()};
+  return true;
+}
+
+bool WalkRoomBuilder::placeClub(const RoomInstance& instance) {
+  const auto& draw = instance.draw;
+  const bool tile = instance.name == "objDanceFloor";
+  const bool lamp = instance.name == "objDiscoLight";
+  const bool spotlight = instance.name == "objSpotlight";
+  if (!tile && !lamp && !spotlight && instance.name != "objDiscoLights") return false;
+  if (!room_.danceFloor) room_.danceFloor.emplace();
+  auto& floor = *room_.danceFloor;
+  const auto placed = [&] {
+    auto picture = resources_.animation(instance.sprite, draw.depth).front();
+    picture.position = draw.position;
+    return picture;
+  };
+  if (lamp) floor.lamps.push_back(placed());
+  if (spotlight) {
+    const auto* area = instance.placement.area();
+    if (!area) throw RuntimeError("A spotlight needs an area");
+    floor.spotlights.push_back({placed(), {static_cast<f32>(area->x()), static_cast<f32>(area->y()), static_cast<f32>(area->x() + area->width()),
+                                           static_cast<f32>(area->y() + area->height())}});
+  }
+  if (!tile) return true;
+  if (floor.tiles.empty()) {
+    floor.patterns = resources_.animation(instance.sprite, draw.depth);
+    floor.frame = resources_.animation("sprDanceFloorFrame", draw.depth);
+    for (usize index = 0; index < floor.glow.size(); ++index) floor.glow[index] = resources_.animation(fmt::format("sprDanceFloorLight{}", index), draw.depth);
+  }
+  // Each tile starts at its own step. Five is prime to the eight steps of the pulse, so neighbors are never the same.
+  floor.tiles.push_back({draw.position, static_cast<i32>(floor.tiles.size() * 5 % 8)});
   return true;
 }
 

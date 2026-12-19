@@ -5,6 +5,7 @@
 #include "GmxScene.hpp"
 #include "Hatch.hpp"
 #include "Collision.hpp"
+#include "DanceFloor.hpp"
 #include "Effects.hpp"
 #include "Elevator.hpp"
 #include "Enemy.hpp"
@@ -320,6 +321,7 @@ struct WalkRoomState {
   TelephoneState telephone;
   std::optional<BikerState> biker;
   bool clubTaken = false;
+  std::vector<SpotlightState> spotlights;
   // Empty until the bomb goes off.
   std::optional<BombState> bomb;
   // A mask makes every door kill.
@@ -414,6 +416,7 @@ struct WalkRoom {
   std::optional<Telephone> telephone;
   std::optional<BikerArt> biker;
   std::optional<GolfBag> golfBag;
+  std::optional<DanceFloor> danceFloor;
   std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;

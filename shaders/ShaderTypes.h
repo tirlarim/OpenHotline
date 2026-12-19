@@ -37,20 +37,33 @@ struct ScanlineUniforms {
 };
 
 struct DarknessSpot {
+  // In the middle and at the edge.
   simd_float4 color;
+  simd_float4 edge;
   // In GMX pixels from the top-left corner of the view.
   simd_float2 center;
   float radius;
 };
 
+// A triangle that changes its color from the first corner to the far side.
+struct DarknessBeam {
+  simd_float4 color;
+  simd_float4 end;
+  simd_float2 corners[3];
+};
+
 OPENHOTLINE_CONSTANT unsigned int darknessLights = 16;
+OPENHOTLINE_CONSTANT unsigned int darknessBeams = 16;
 OPENHOTLINE_CONSTANT unsigned int darknessSpecks = 29;
 
 struct DarknessUniforms {
   simd_float4 base;
   simd_float2 view;
   unsigned int lightCount;
+  unsigned int beamCount;
+  unsigned int speckCount;
   DarknessSpot lights[darknessLights];
+  DarknessBeam beams[darknessBeams];
   DarknessSpot specks[darknessSpecks];
 };
 

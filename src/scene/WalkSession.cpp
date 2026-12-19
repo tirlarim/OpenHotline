@@ -81,6 +81,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     }
     state_.brokenGlass.resize(room.glass.size());
     state_.elevators.resize(room.elevators.size());
+    if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
     if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
     if (room.id == RoomId::Tutorial || peaceful(room.id)) {
       state_.story.emplace();
@@ -193,6 +194,7 @@ void WalkSession::moveAxis(bool horizontal, f32 walkSpeed) {
 void WalkSession::step(const WalkInput& input) {
   state_.sounds.clear();
   stepEffects(state_.effects, room_->effectArt);
+  if (room_->danceFloor) stepSpotlights(*room_->danceFloor, state_.spotlights, state_.effects.random);
   if (trainPasses(state_.effects)) state_.sounds.push_back(Sound::Train);
   stepWorld(input);
   for (const auto& [points, position] : score_.takeAwards()) hud_.addPoints(points, position - glm::vec2(0, 12));
@@ -539,6 +541,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendHotelDraws(draws);
   appendTelephoneDraws(draws);
   appendBikerDraws(draws);
+  appendDanceFloorDraws(draws);
   appendShopDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {

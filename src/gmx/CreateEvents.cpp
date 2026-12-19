@@ -83,6 +83,8 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objAndersDesk") return {.frameSpeed = 0.25F};
   if (object == "objCeoTable") return {.frameSpeed = 0.35F};
   if (object == "objPhoneHomSafe") return {.frameSpeed = 0.2F};
+  if (object == "objDJ") return {.frameSpeed = 0.1F};
+  if (object == "objRecordPlayer") return {.frameSpeed = 0.25F};
   if (object == "objPaperbin") return {.frame = 1 + pick(4)};
   if (object == "objJanitorClean" || object == "objJanitorVacuum") return {.frameSpeed = 0.085F};
   // The second picture shows the water.

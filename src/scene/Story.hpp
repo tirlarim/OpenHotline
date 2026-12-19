@@ -5,6 +5,7 @@
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
+#include <array>
 #include <bitset>
 #include <vector>
 
@@ -65,6 +66,17 @@ struct ViewLight {
   glm::vec3 color;
   // The lights of people and the lights of the room flicker in different ways.
   bool person;
+  // The color changes to this one at the edge.
+  glm::vec3 edge{0, 0, 0};
+  // This one does not flicker.
+  bool steady = false;
+};
+
+// A triangle of light. The color of the first corner changes to another one at the far side.
+struct ViewBeam {
+  std::array<glm::vec2, 3> corners;
+  glm::vec3 color;
+  glm::vec3 end;
 };
 
 }
