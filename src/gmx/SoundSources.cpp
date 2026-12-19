@@ -36,6 +36,7 @@ constexpr std::array recordings{
     Recording{Sound::Manhole, "sndManhole"}, Recording{Sound::Ladder, "sndLadder"},
     Recording{Sound::Uzi, "sndUzi"}, Recording{Sound::SubmachineGun, "sndMP5"},
     Recording{Sound::PhoneRing, "sndPhoneCall"}, Recording{Sound::DrawKnife, "sndDrawKnife"},
+    Recording{Sound::Drill, "sndDrill"},
 };
 
 }

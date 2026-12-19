@@ -135,6 +135,10 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
       feats_.emplace_back(Feat::Kind::Execution);
       recordComboKill(600, 400 * exposure, position);
       break;
+    case CombatAward::DrillExecution:
+      feats_.emplace_back(Feat::Kind::Execution);
+      recordComboKill(600, 500 * exposure, position);
+      break;
     case CombatAward::HoboBatExecution: recordComboKill(600, 400 * exposure, position); break;
     case CombatAward::PunchKnockout: recordKnockout(200 + 400 * exposure, position); break;
     case CombatAward::ThrowKnockout: recordKnockout(300 * exposure, position); break;

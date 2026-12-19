@@ -559,6 +559,7 @@ EnemySprite EnemyState::sprite() const {
     case WeaponKind::BrokenCue:
     case WeaponKind::Axe:
     case WeaponKind::Crowbar:
+    case WeaponKind::Drill:
     case WeaponKind::Pan:
     case WeaponKind::BoilingPot:
     case WeaponKind::Pot:
@@ -639,7 +640,8 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
     if (!lineClear(world, enemy.position, player)) continue;
 
     const bool dog = enemy.kind == EnemyKind::Dog;
-    const bool lethal = weapon != WeaponKind::None || (lethalFists && inventory.unarmed());
+    // The drill only knocks somebody out, like a fist.
+    const bool lethal = (weapon != WeaponKind::None && weapon != WeaponKind::Drill) || (lethalFists && inventory.unarmed());
     if (dog && !lethal) continue;
     const bool armedVictim = armed(enemy) || dog;
     const i32 exposure = exposureFactor(state);
@@ -916,7 +918,8 @@ void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& st
   const bool punch = inventory.unarmed();
   const auto award = punch ? CombatAward::PunchExecution :
                      enemy.kind == EnemyKind::Hobo ? CombatAward::HoboBatExecution :
-                     inventory.weapon == WeaponKind::BrokenCue ? CombatAward::SplinterExecution : CombatAward::WeaponExecution;
+                     inventory.weapon == WeaponKind::BrokenCue ? CombatAward::SplinterExecution :
+                     inventory.weapon == WeaponKind::Drill ? CombatAward::DrillExecution : CombatAward::WeaponExecution;
   score.record(award, enemy.position, exposureFactor(state));
   if (enemy.kind == EnemyKind::Hobo) {
     state.sounds.push_back(Sound::MissionClear);
@@ -929,9 +932,10 @@ void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& st
                       weapon == WeaponKind::Cue ? EnemySprite::DeadPierced :
                       weapon == WeaponKind::Axe ? EnemySprite::Hewn :
                       weapon == WeaponKind::BrokenCue ? EnemySprite::GroundImpaled :
+                      weapon == WeaponKind::Drill ? EnemySprite::BackDrilled :
                       weapon == WeaponKind::Knife ? EnemySprite::FrontSlit : EnemySprite::BluntKill;
   const i32 frame = punch ? randomInt(state.random, 0, 3) :
-                    weapon == WeaponKind::BoilingPot ? 0 :
+                    weapon == WeaponKind::BoilingPot || weapon == WeaponKind::Drill ? 0 :
                     weapon == WeaponKind::Cue || weapon == WeaponKind::Axe ? 3 : weapon == WeaponKind::BrokenCue ? 15 :
                     weapon == WeaponKind::Knife ? randomInt(state.random, 0, 1) : 11;
   killEnemy(enemy, sprite, frame, enemy.direction, 0);

@@ -73,8 +73,8 @@ void WalkSession::wearMask(i32 mask) {
 }
 
 void WalkSession::takeStartWeapon() {
-  if (mask_ != dennisMask || !inventory_.unarmed()) return;
-  inventory_.weapon = WeaponKind::Knife;
+  if ((mask_ != dennisMask && mask_ != carlMask) || !inventory_.unarmed()) return;
+  inventory_.weapon = mask_ == carlMask ? WeaponKind::Drill : WeaponKind::Knife;
   inventory_.ammo = 0;
 }
 

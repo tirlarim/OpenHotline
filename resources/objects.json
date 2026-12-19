@@ -280,6 +280,7 @@
     {"name": "objPBoilingPotKill", "sprite": "sprPKillBoilingPot", "parent": "objPlayer"},
     {"name": "objPBrokenPoolKill", "sprite": "sprPBrokenPoolKill", "parent": "objPlayer"},
     {"name": "objPClubBoss2", "sprite": "sprPClubBoss2", "parent": "objPlayer"},
+    {"name": "objPDrillKill", "sprite": "sprPKillDrill", "parent": "objPlayer"},
     {"name": "objPHoboBash", "sprite": "sprPBashHobo", "parent": "objPlayer"},
     {"name": "objPKnifeKill", "sprite": "sprPKnifeKill", "parent": "objPlayer"},
     {"name": "objPPoolKill", "sprite": "sprPPoolKill", "parent": "objPlayer"},

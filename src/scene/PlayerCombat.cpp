@@ -22,12 +22,12 @@ struct AttackTiming {
   i32 reload;
 };
 
-// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, two submachine guns, two cues, axe, crowbar, pan and two pots.
+// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, two submachine guns, two cues, axe, crowbar, drill, pan and two pots.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
 // The frame of the execution in which the water comes out of the pot.
 constexpr f32 pourFrame = 4;
 constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
-    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {0, 1, 1}, {0, 1, 2}, {1, 0.7F, 20}, {1, 0.7F, 20}, {1, 0.35F, 30}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 25}, {1, 0.5F, 25}
+    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {0, 1, 1}, {0, 1, 2}, {1, 0.7F, 20}, {1, 0.7F, 20}, {1, 0.35F, 30}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 25}, {1, 0.5F, 25}
 }};
 
 }
@@ -144,7 +144,7 @@ bool WalkSession::takeMask() {
   const auto& find = room_->hiddenMask;
   if (!find || state_.maskTaken) return false;
   const auto reaches = [&](f32 distance) { return overlaps(collisionShape(room_->playerMask, position_ + distance * directionVector(facing_)), find->bounds); };
-  if (find->body ? !reaches(8) : !reaches(10) && !reaches(0)) return false;
+  if (find->body ? !reaches(find->reach) : !reaches(10) && !reaches(0)) return false;
   state_.maskTaken = true;
   state_.sounds.push_back(Sound::Letter);
   hud_.showFind(fmt::format("\"{}\"", maskInfo(find->mask).name));
@@ -226,6 +226,7 @@ void WalkSession::startExecution() {
     const bool punch = inventory_.unarmed();
     execution_ = Execution{index, punch ? 3.0F : 0.0F, 0, 0,
                            punch && !strongFists() ? std::uniform_int_distribution<i32>(1, 4)(state_.random) : 0, previous};
+    if (inventory_.weapon == WeaponKind::Drill) state_.sounds.push_back(Sound::Drill);
     return;
   }
   snapNeckOfCrawler();
@@ -260,6 +261,12 @@ void WalkSession::stepExecution(bool attackPressed) {
     execution.frame += 0.15F;
     finished = execution.frame >= 7;
     if (finished) addBloodPool(state_.effects, position_ + directionVector(facing_) * 24.0F);
+  } else if (inventory_.weapon == WeaponKind::Drill) {
+    const auto head = position_ + directionVector(facing_) * 24.0F;
+    execution.frame += 0.2F;
+    if (execution.frame > 3 && execution.frame < 17) drillBody(state_.effects, head, facing_);
+    finished = execution.frame >= 19;
+    if (finished) addBloodPool(state_.effects, head);
   } else if (inventory_.weapon == WeaponKind::BoilingPot) {
     const auto face = position_ + directionVector(facing_) * 20.0F;
     if (execution.frame < pourFrame && execution.frame + 0.15F >= pourFrame) {
@@ -313,7 +320,7 @@ void WalkSession::stepExecution(bool attackPressed) {
   if (!ambush && state_.enemies[execution.target].kind == EnemyKind::Hobo) sicknessDelay_ = inventory_.unarmed() ? 180 : 160;
   if (!ambush) {
     const bool blunt = !inventory_.unarmed() && inventory_.weapon != WeaponKind::Knife && inventory_.weapon != WeaponKind::BoilingPot &&
-                       inventory_.weapon != WeaponKind::Cue && inventory_.weapon != WeaponKind::BrokenCue;
+                       inventory_.weapon != WeaponKind::Cue && inventory_.weapon != WeaponKind::BrokenCue && inventory_.weapon != WeaponKind::Drill;
     reload_ = blunt ? 10 : 30;
     if (inventory_.weapon == WeaponKind::BoilingPot) inventory_.weapon = WeaponKind::Pot;
     else if (inventory_.weapon == WeaponKind::Cue) inventory_.weapon = WeaponKind::BrokenCue;
@@ -419,7 +426,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     const bool hobo = state_.enemies[execution_->target].kind == EnemyKind::Hobo;
     const auto& executionFrames = hobo && inventory_.unarmed() ? room_->enemyAssets.hoboBash :
                                   inventory_.briefcase ? room_->bagExecution : room_->executions[slot];
-    if (!inventory_.unarmed() && inventory_.weapon != WeaponKind::Knife) {
+    if (!inventory_.unarmed() && inventory_.weapon != WeaponKind::Knife && inventory_.weapon != WeaponKind::Drill) {
       const auto& frames = room_->enemyAssets.art(hobo ? EnemySprite::HoboGround :
                                                   inventory_.weapon == WeaponKind::BoilingPot ? EnemySprite::GroundScalded :
                                                   inventory_.weapon == WeaponKind::Cue ? EnemySprite::GroundPierced :
@@ -433,6 +440,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     // The bag and the bat against the hobo have no positions of their own in the source.
     const auto pose = inventory_.unarmed() ? MaskPose::FistExecution :
                       inventory_.weapon == WeaponKind::Knife ? MaskPose::KnifeExecution :
+                      inventory_.weapon == WeaponKind::Drill ? MaskPose::DrillExecution :
                       inventory_.weapon == WeaponKind::BoilingPot ? MaskPose::PotExecution :
                       inventory_.weapon == WeaponKind::BrokenCue ? MaskPose::SplinterExecution :
                       hobo || inventory_.briefcase ? MaskPose::Walk : MaskPose::BluntExecution;

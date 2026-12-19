@@ -28,6 +28,48 @@ TEST_F(MetroTest, RufusSurvivesOneBullet) {
   }
 }
 
+TEST_F(MetroTest, DrillKnocksOutAndFinishesOnTheFloor) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto holding = [&](CombatTrial kind) {
+    const auto trial = makeCombatTrial(room, kind, WeaponKind::None);
+    return WalkSession(room, trial.position(), trial.state(), {.weapon = WeaponKind::Drill}, trial.facing());
+  };
+  auto fighter = holding(CombatTrial::Strike);
+  EXPECT_TRUE(bodySprite(fighter).starts_with("sprPWalkDrill_"));
+  fighter.step({.look = glm::vec2(60, 0), .attackPressed = true});
+  EXPECT_TRUE(bodySprite(fighter).starts_with("sprPAttackDrill_"));
+  for (i32 tick = 0; tick < 20; ++tick) fighter.step({.look = glm::vec2(60, 0)});
+  EXPECT_TRUE(fighter.state().enemies.front().knockedOut);
+  EXPECT_FALSE(fighter.state().enemies.front().corpse);
+
+  auto killer = holding(CombatTrial::Execution);
+  killer.step({.executePressed = true});
+  ASSERT_TRUE(killer.executing());
+  EXPECT_TRUE(std::ranges::contains(killer.state().sounds, Sound::Drill));
+  EXPECT_TRUE(bodySprite(killer).starts_with("sprPKillDrill_"));
+  i32 steps = 0;
+  for (; steps < 200 && killer.executing(); ++steps) killer.step({});
+  EXPECT_NEAR(steps, 95, 2);
+  EXPECT_EQ(killer.state().enemies.front().corpse, EnemySprite::BackDrilled);
+  EXPECT_EQ(killer.inventory().weapon, WeaponKind::Drill);
+  EXPECT_EQ(killer.score().summary(0).kills.points, 600);
+  EXPECT_TRUE(std::ranges::contains(killer.score().summary(0).feats, Feat{Feat::Kind::Execution}));
+  EXPECT_FALSE(enemiesUse(WeaponKind::Drill));
+}
+
+TEST_F(MetroTest, CarlStartsWithADrill) {
+  WalkRun run(rooms / "rmApartment1Entrance.room", {.masks = 1U << carlMask | 1U, .mask = carlMask});
+  run.startWithMaskMenu();
+  EXPECT_EQ(run.player().inventory().weapon, WeaponKind::None);
+  for (i32 tick = 0; tick < 60; ++tick) run.step({});
+  run.step({.executePressed = true});
+  for (i32 tick = 0; tick < 300 && run.player().choosingMask(); ++tick) run.step({});
+  EXPECT_EQ(run.player().mask(), carlMask);
+  EXPECT_EQ(run.player().inventory().weapon, WeaponKind::Drill);
+  run.retry();
+  EXPECT_EQ(run.player().inventory().weapon, WeaponKind::Drill);
+}
+
 class ClubTest : public MetroTest {
 protected:
   void SetUp() override {
@@ -124,6 +166,31 @@ TEST_F(ClubTest, ManWithThePhoneDropsItAndDrawsAGun) {
     ASSERT_EQ(phones(), 1) << "It stays on the floor";
     EXPECT_FALSE(roomDraws(player, "sprCellPhone_").empty());
   }
+}
+
+TEST_F(ClubTest, DeadManOnTheDanceFloorHasTheMaskOfCarl) {
+  WalkRun run(rooms / "rmHouse3Downstairs.room");
+  ASSERT_TRUE(run.room().hiddenMask);
+  EXPECT_EQ(run.room().hiddenMask->mask, carlMask);
+  const auto place = run.room().hiddenMask->head.position;
+  auto state = run.player().state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  state.weapons.clear();
+  run.setTrial(WalkSession(run.room(), place + glm::vec2(0, 60), std::move(state)));
+  const auto heads = [&] { return roomDraws(run.player(), "sprLocustDead_1").size(); };
+  const auto take = [&] {
+    run.step({.secondaryPressed = true, .secondaryHeld = true});
+    run.step({.secondaryReleased = true});
+  };
+  EXPECT_EQ(heads(), 1u);
+  take();
+  EXPECT_FALSE(run.player().state().maskTaken) << "He is too far away";
+  walkTo(run, {0, -1}, place.y + 10);
+  EXPECT_GT(heads(), 1u) << "It floats over its shadow for a player who is near";
+  take();
+  EXPECT_TRUE(run.player().state().maskTaken);
+  EXPECT_EQ(heads(), 0u);
+  EXPECT_EQ(roomDraws(run.player(), "sprLocustDead_0").size(), 1u);
 }
 
 TEST_F(ClubTest, TilesOfTheDanceFloorChangeTheirColors) {

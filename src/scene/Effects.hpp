@@ -82,6 +82,8 @@ void spillBlood(EffectState& effects, glm::vec2 position, f32 direction);
 void bluntExecutionHit(EffectState& effects, glm::vec2 position, f32 direction, bool last);
 // Something long goes through a body.
 void pierceBody(EffectState& effects, glm::vec2 wound, i32 squirts);
+// Blood from a drill that turns in a body, for one step.
+void drillBody(EffectState& effects, glm::vec2 wound, f32 direction);
 // An axe cuts a piece off the body: the head, the upper half or an arm. The number is the frame of the body.
 void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction);
 // The head of the guest on the toilet flies off.

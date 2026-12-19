@@ -126,7 +126,7 @@ public:
 
   void wearMask(i32 mask);
   void removeMask() { masked_ = false; }
-  // Dennis starts the mission with a knife.
+  // Dennis starts the mission with a knife, and Carl with a drill.
   void takeStartWeapon();
   // Takes the mask off and opens the menu. The player can move again when it has closed.
   void chooseMask(UnlockedMasks unlocked, i32 selected);

@@ -168,6 +168,8 @@ struct HiddenMask {
   std::optional<SpriteDraw> body;
   SpriteDraw head;
   CollisionBox bounds;
+  // How far ahead of himself the player reaches for the mask on a body.
+  f32 reach = 8;
 };
 
 struct SubwayDoor {

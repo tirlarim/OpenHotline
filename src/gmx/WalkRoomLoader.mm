@@ -115,6 +115,7 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::DogCut, "objDeadBody", "sprDogDeadCut", false},
     ActorArt{EnemySprite::Drinking, "objEnemySitDrink", "sprEDrinking", false},
     ActorArt{EnemySprite::Phoning, "objEnemyPhone", "sprEnemyCellPhone", false},
+    ActorArt{EnemySprite::BackDrilled, "objDeadBody", "sprEBackDrill", false},
 };
 
 constexpr std::array hoboArt{
@@ -853,8 +854,9 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
                               placedMask(resources_.sprite(instance.sprite).mask, instance.draw)};
     return true;
   }
-  if (instance.name == "objWalrusDead") {
-    HiddenMask find{earlMask, instance.draw, instance.draw, maskBounds(instance)};
+  const bool locust = instance.name == "objLocustDead";
+  if (locust || instance.name == "objWalrusDead") {
+    HiddenMask find{locust ? carlMask : earlMask, instance.draw, instance.draw, maskBounds(instance), locust ? 0.0F : 8.0F};
     resources_.setSprite(*find.body, instance.sprite, 0);
     resources_.setSprite(find.head, instance.sprite, 1);
     room_.hiddenMask = std::move(find);
@@ -1015,7 +1017,7 @@ void WalkRoomBuilder::loadPlayerArt() {
   constexpr std::array<WeaponName, weaponSlots - 1> weapons{{
       {WeaponKind::Rifle, "M16"}, {WeaponKind::Shotgun, "Shotgun"}, {WeaponKind::Club, "Club"}, {WeaponKind::Pipe, "Pipe"},
       {WeaponKind::Bat, "Bat"}, {WeaponKind::Knife, "Knife"}, {WeaponKind::DoubleBarrel, "DoubleBarrel"}, {WeaponKind::Pistol, "Silencer"},
-      {WeaponKind::Uzi, "Uzi"}, {WeaponKind::SubmachineGun, "MP5"}, {WeaponKind::Cue, "Pool"}, {WeaponKind::BrokenCue, "PoolBroke"}, {WeaponKind::Axe, "Axe"}, {WeaponKind::Crowbar, "Crowbar"}, {WeaponKind::Pan, "Pan"}, {WeaponKind::BoilingPot, "BoilingPot"}, {WeaponKind::Pot, "Pot"}}};
+      {WeaponKind::Uzi, "Uzi"}, {WeaponKind::SubmachineGun, "MP5"}, {WeaponKind::Cue, "Pool"}, {WeaponKind::BrokenCue, "PoolBroke"}, {WeaponKind::Axe, "Axe"}, {WeaponKind::Crowbar, "Crowbar"}, {WeaponKind::Drill, "Drill"}, {WeaponKind::Pan, "Pan"}, {WeaponKind::BoilingPot, "BoilingPot"}, {WeaponKind::Pot, "Pot"}}};
   for (const auto& [kind, name] : weapons) {
     assets.weaponHitMasks[weaponSlot(kind)] = opaqueBounds(AtlasIndex::of(directory_.parent_path()), assets.weapons.at(static_cast<usize>(kind)));
   }
@@ -1034,7 +1036,7 @@ void WalkRoomBuilder::loadPlayerArt() {
   constexpr std::array covers{std::pair{richardMask, "sprRoosterMask"}, std::pair{rasmusMask, "sprOwlMask"}, std::pair{tonyMask, "sprTigerMask"},
                               std::pair{aubreyMask, "sprPigMask"}, std::pair{donJuanMask, "sprHorseMask"},
                               std::pair{grahamMask, "sprRabbitMask"}, std::pair{dennisMask, "sprWolfMask"}, std::pair{georgeMask, "sprGiraffeMask"}, std::pair{tedMask, "sprCollieMask"}, std::pair{earlMask, "sprWalrusMask"},
-                              std::pair{jonesMask, "sprCrocodileMask"}, std::pair{rufusMask, "sprElephantMask"}};
+                              std::pair{jonesMask, "sprCrocodileMask"}, std::pair{rufusMask, "sprElephantMask"}, std::pair{carlMask, "sprLocustMask"}};
   for (const auto& [mask, sprite] : covers) room_.maskSlipCovers[static_cast<usize>(mask)] = resources_.animation(sprite, depth);
   room_.bagWalk = resources_.animation("sprPWalkBag", depth);
   room_.bagAttack = resources_.animation("sprPAttackBag", depth);
@@ -1052,7 +1054,7 @@ void WalkRoomBuilder::loadPlayerArt() {
     const bool tool = kind >= WeaponKind::Crowbar;
     const auto* const execution = kind == WeaponKind::Knife ? "objPKnifeKill" : kind == WeaponKind::BoilingPot ? "objPBoilingPotKill" :
                                   kind == WeaponKind::Cue ? "objPPoolKill" : kind == WeaponKind::BrokenCue ? "objPBrokenPoolKill" :
-                                  kind == WeaponKind::Axe ? "objPAxeKill" : "objPBluntKill";
+                                  kind == WeaponKind::Axe ? "objPAxeKill" : kind == WeaponKind::Drill ? "objPDrillKill" : "objPBluntKill";
     room_.armedWalks[slot] = resources_.animation(fmt::format("sprPWalk{}", name), depth);
     room_.attacks[slot] = resources_.animation(fmt::format("sprPAttack{}{}", name, name == "DoubleBarrel" ? "1" : ""), depth);
     if (oneHanded(kind)) {

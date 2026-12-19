@@ -540,6 +540,12 @@ void ejectShell(EffectState& effects, EffectSprite sprite, glm::vec2 position, f
   effects.stains.push_back(shell);
 }
 
+void drillBody(EffectState& effects, glm::vec2 wound, f32 direction) {
+  const Dice dice{effects.random};
+  if (chance(effects, 5)) addSquirt(effects, wound + dice.offset(2), direction + dice.between(-70, -30));
+  if (chance(effects, 3)) addDrop(effects, EffectSprite::BloodDrop, wound, direction + dice.between(-110, -70), dice.below(4));
+}
+
 void dropPhone(EffectState& effects, glm::vec2 position) {
   const Dice dice{effects.random};
   auto phone = effectAt(EffectSprite::CellPhone, position);
