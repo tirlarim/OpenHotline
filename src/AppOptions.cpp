@@ -1,8 +1,26 @@
 #include "pch.h"
 
 #include "AppOptions.hpp"
+#include "scene/Chapter.hpp"
 
 #include <CLI/CLI.hpp>
+
+namespace {
+
+std::string roomList() {
+  std::string list = "Rooms, by number or name:\n";
+  for (usize index = 0; index < openhotline::walkRooms.size(); ++index) {
+    const auto room = openhotline::walkRooms[index];
+    list += fmt::format("  {:>2}  {:<20}{}\n", index + 1, openhotline::roomName(room), openhotline::roomTitle(room));
+  }
+  list += "Levels, which start at the first room of the mission:\n";
+  for (usize index = 0; index < openhotline::playableChapters; ++index) {
+    list += fmt::format("  \"{}\"\n", openhotline::chapterInfo(static_cast<openhotline::Chapter>(index)).title);
+  }
+  return list;
+}
+
+}
 
 void configureCommandLine(CLI::App& cli, AppOptions& options) {
   // CLI11 accepts an option name as a value, so "--capture --static" would write a file named "--static".
@@ -15,12 +33,22 @@ void configureCommandLine(CLI::App& cli, AppOptions& options) {
   cli.name("OpenHotline");
   cli.description("OpenHotline - native macOS viewer and walk-through for GMX rooms");
   cli.get_formatter()->enable_footer_formatting(false);
+  const CLI::Validator roomValue(
+      [](const std::string& room) {
+        return openhotline::findRoom(room) ? std::string{} : fmt::format("there is no room '{}'\n{}", room, roomList());
+      },
+      "");
+  cli.add_option_function<std::string>(
+         "--room", [&options](const std::string& room) { options.room = openhotline::findRoom(room); },
+         "Start in this room without the title screen. The list is below")
+      ->check(roomValue)
+      ->type_name("ROOM");
   auto* staticView = cli.add_flag("--static", options.staticView, "Show the full room")->disable_flag_override();
   cli.add_flag("--camera", options.useCamera, "Show the saved GMX view")->disable_flag_override()->excludes(staticView);
   cli.add_option("--capture", options.capture, "Export a static frame to PNG without opening a window")
       ->check(pathValue)
       ->type_name("PATH");
-  cli.footer(
+  cli.footer(roomList() + "\n"
       "Walk with WASD or arrow keys. Aim with the mouse, hold Shift to look further, and walk into open stairs. "
       "Walk into the car after clearing the station wave or the alley encounter.\n"
       "Press the scroll wheel or E over an enemy to lock on to him.\n"

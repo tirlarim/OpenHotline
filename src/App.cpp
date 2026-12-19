@@ -5,10 +5,10 @@
 #include "scene/GmxScene.hpp"
 
 i32 App::run(const AppOptions& options) {
-  const auto room = openhotline::bundledEntrance();
-  if (!options.staticView && !options.useCamera && options.capture.empty()) return openhotline::runWalkApp(room);
+  const auto rooms = openhotline::bundledRooms();
+  if (!options.staticView && !options.useCamera && options.capture.empty()) return openhotline::runWalkApp(rooms, options.room);
 
   const auto view = options.useCamera ? openhotline::SceneView::Camera : openhotline::SceneView::Room;
-  const auto scene = openhotline::loadGmxScene(room, view);
+  const auto scene = openhotline::loadGmxScene(openhotline::roomPath(rooms, options.room.value_or(openhotline::RoomId::StationEntrance)), view);
   return openhotline::runMacApp(scene, options.capture);
 }

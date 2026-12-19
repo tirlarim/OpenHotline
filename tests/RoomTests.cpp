@@ -54,6 +54,23 @@ TEST_F(MetroTest, PackedRoomsKeepTheSettingsOfTheirObjects) {
 }
 #endif
 
+TEST(RoomChoiceTest, AcceptsNumbersNamesAndLevels) {
+  for (usize index = 0; index < walkRooms.size(); ++index) {
+    const auto room = walkRooms[index];
+    SCOPED_TRACE(std::string(roomTitle(room)));
+    EXPECT_FALSE(roomName(room).empty());
+    EXPECT_EQ(findRoom(std::to_string(index + 1)), room);
+    EXPECT_EQ(findRoom(roomName(room)), room);
+  }
+  EXPECT_EQ(findRoom("Station Downstairs"), RoomId::StationDownstairs);
+  EXPECT_EQ(findRoom("the metro"), RoomId::StationEntrance);
+  EXPECT_EQ(findRoom("No_Talk"), RoomId::BuildingEntrance);
+}
+
+TEST(RoomChoiceTest, RejectsEverythingElse) {
+  for (const auto* choice : {"", "0", "-1", "99", "2x", "rooms/rmAlley.room", "score"}) EXPECT_FALSE(findRoom(choice)) << choice;
+}
+
 // Writes a room with one object and the given creation code.
 std::filesystem::path roomWithCode(std::string_view code) {
   const auto path = std::filesystem::path(testing::TempDir()) / "rmCreationCode.room.gmx";

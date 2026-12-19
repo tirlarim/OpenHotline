@@ -2,6 +2,7 @@
 
 #include <array>
 #include <filesystem>
+#include <optional>
 #include <string_view>
 
 namespace openhotline {
@@ -15,10 +16,10 @@ enum class RoomId {
   Startup, ScoreDetails, MaskUnlock, WeaponUnlock
 };
 
-// Every room that the player can walk through.
+// Every room that the player can walk through, in the order of the story. Command-line numbers follow this order.
 inline constexpr std::array walkRooms{
-    RoomId::StationEntrance, RoomId::StationDownstairs, RoomId::Alley, RoomId::Tutorial, RoomId::Dream, RoomId::Apartment,
-    RoomId::ApartmentHall, RoomId::Store, RoomId::SecondHome, RoomId::SecondHomeHall, RoomId::BuildingEntrance, RoomId::BuildingFloor};
+    RoomId::Tutorial, RoomId::Dream, RoomId::Apartment, RoomId::ApartmentHall, RoomId::StationEntrance, RoomId::StationDownstairs,
+    RoomId::Alley, RoomId::Store, RoomId::SecondHome, RoomId::SecondHomeHall, RoomId::BuildingEntrance, RoomId::BuildingFloor};
 
 // The apartment of the player, where a chapter begins, and the floor below it with his car.
 constexpr bool atHome(RoomId room) {
@@ -40,5 +41,10 @@ constexpr bool inBuilding(RoomId room) {
 RoomId roomIdOf(const std::filesystem::path& room);
 std::filesystem::path roomPath(const std::filesystem::path& directory, RoomId room);
 std::string_view roomTitle(RoomId room);
+// The short name of a walk room for the command line.
+std::string_view roomName(RoomId room);
+// Accepts the number or the short name of a walk room, or the title of a chapter for the first room of its mission.
+// Case does not matter, and words can be separated by spaces, hyphens or underscores.
+std::optional<RoomId> findRoom(std::string_view choice);
 
 }

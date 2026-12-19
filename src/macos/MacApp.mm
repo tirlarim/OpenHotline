@@ -476,14 +476,14 @@ void saveProgress(const GameProgress& progress) {
 
 }
 
-std::filesystem::path bundledEntrance() {
+std::filesystem::path bundledRooms() {
   @autoreleasepool {
     const std::filesystem::path resources(NSBundle.mainBundle.resourceURL.fileSystemRepresentation);
-    const auto entrance = roomPath(resources / "Game/rooms", RoomId::StationEntrance);
-    if (!std::filesystem::is_regular_file(entrance)) {
+    auto rooms = resources / "Game/rooms";
+    if (!std::filesystem::is_directory(rooms)) {
       throw RuntimeError("OpenHotline.app is missing its game resources. Build with OPENHOTLINE_GMX_SOURCE.");
     }
-    return entrance;
+    return rooms;
   }
 }
 
@@ -517,15 +517,14 @@ i32 runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
   }
 }
 
-i32 runWalkApp(std::filesystem::path roomPath) {
+i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start) {
   @autoreleasepool {
     auto storedProgress = loadProgress();
     auto settings = loadSettings();
-    const auto scanlineArt = loadGmxScanlines(roomPath.parent_path());
-    const auto rooms = roomPath.parent_path();
+    const auto scanlineArt = loadGmxScanlines(rooms);
     const auto pauseArt = loadPauseArt(rooms);
     const auto frontArt = loadFrontEndArt(rooms);
-    WalkRun run(std::move(roomPath), storedProgress);
+    WalkRun run(roomPath(rooms, start.value_or(RoomId::StationEntrance)), storedProgress);
     run.startWithMaskMenu();
     run.setSettings(settings);
     const auto& room = run.room();
@@ -540,7 +539,8 @@ i32 runWalkApp(std::filesystem::path roomPath) {
       front.emplace(frontArt, run.progress(), settings);
       renderer.showScenes();
     };
-    showTitle();
+    if (start) renderer.showWalkRoom(room);
+    else showTitle();
 
     // The simulation always advances in 60 Hz steps of real time. Frames follow the display
     // and show the motion between the last two steps, so neither rate affects the other.

@@ -2,11 +2,14 @@
 
 #include "pch.h"
 
+#include "scene/RoomId.hpp"
+
 namespace CLI {
 class App;
 }
 
 struct AppOptions {
+  std::optional<openhotline::RoomId> room;
   std::filesystem::path capture;
   bool staticView{false};
   bool useCamera{false};
