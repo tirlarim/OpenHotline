@@ -742,6 +742,10 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     const auto& art = *room.biker;
     for (const auto* draw : {&art.walk.front(), &art.pry.front(), &art.rise.front(), &art.crawl.front(), &art.finish.front(), &art.cleaver, &art.arrow}) layers.try_emplace(draw->depth);
   }
+  if (room.delusion) {
+    layers.try_emplace(room.delusion->corpse.front().depth);
+    layers.try_emplace(room.delusion->stranger.front().depth);
+  }
   if (room.danceFloor) {
     const auto& floor = *room.danceFloor;
     if (!floor.patterns.empty()) layers.try_emplace(floor.patterns.front().depth);

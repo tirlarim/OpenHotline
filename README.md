@@ -144,11 +144,24 @@ When everybody on the last floor is dead, the telephone in the bedroom rings aft
 
 A biker waits in the office upstairs, and the doors close behind the player. Take a golf club from the bag on the left. The biker attacks with his cleaver and throws it now and then. When it sticks in a wall, he needs some time to pull it out: hit him then. After the second hit he crawls away. Walk up to him with the club to end it. A player who has lost his club finds another one in the bag.
 
-A good result unlocks the mask of Ted. The bar follows. Talk to the barkeeper, take the drink, and drive home. The title screen follows, because the next chapters are not ported yet.
+A good result unlocks the mask of Ted. The bar follows. Talk to the barkeeper, take the drink, and drive home to the third part of the game.
+
+### Push It
+
+The ninth chapter opens part three. After its title the three masks of the dreams speak once more, and the player wakes up on May 27th, 1989. The girl sleeps in the other bed, and nothing lies around to read. The message on the phone opens the car. Drive to North East 165th Street.
+
+The club has three floors. Kill everybody on all of them. The entrance comes first: two dogs run around there, and three guards stand on the dance floor. Then the stairs on the left lead up and the stairs on the right lead down to the basement. The order of these two floors does not matter. A red arrow leads to the floors where somebody is left, and a gray one to a floor that is clear. When the last one is clear, go back to the car.
+
+The dance floors are half dark, and their lights flash quickly, as in the original. They only change the picture. A man with a bottle sits in a corner of the entrance and of the basement, and another one talks on the phone upstairs. They look harmless, but they draw a weapon as soon as they see the player. The club has two secrets:
+
+- A dead man lies on the dance floor at the entrance and wears a mask. Stand on him and tap **RMB** to take it.
+- The letter lies in the basement, in the upper right corner of the dance floor on the right.
+
+A good result unlocks the mask of Rufus. The store follows, but this time a man with a destroyed face lies in front of the counter. Talk to the clerk and listen to the end. He knows nothing about it when you talk to him again. The car is open at any time. The title screen follows after the drive home, because the next chapters are not ported yet.
 
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Dogs do not attack Ted, the reward of Neighbors, unless they hear a shot. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Dogs do not attack Ted, the reward of Neighbors, unless they hear a shot. Rufus, the reward of Push It, survives one single bullet. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. Carl, the mask from the club, starts with a drill. It knocks enemies out like a fist, and **Space** kills with it. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 
@@ -260,7 +273,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, `rmBar1`, `rmDream2`, `rmSequence5`, `rmSequence5Downstairs`, `rmHouse5Downstairs`, `rmHouse5Upstairs`, `rmStore2`, `rmSequence6`, `rmSequence6Downstairs`, `rmHouse2Downstairs`, `rmHouse2Upstairs`, `rmSecretSewer`, `rmPizzaHut2`, `rmSequence7`, `rmSequence7Downstairs`, `rmHotelEntrance`, `rmHotelSuite`, `rmVideoStore2`, `rmSequence8`, `rmSequence8Downstairs`, `rmBuildingFloor1` to `rmBuildingFloor4`, `rmPhoneHomEntrance`, `rmPhoneHomUpstairs`, and `rmBar2`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, `rmBar1`, `rmDream2`, `rmSequence5`, `rmSequence5Downstairs`, `rmHouse5Downstairs`, `rmHouse5Upstairs`, `rmStore2`, `rmSequence6`, `rmSequence6Downstairs`, `rmHouse2Downstairs`, `rmHouse2Upstairs`, `rmSecretSewer`, `rmPizzaHut2`, `rmSequence7`, `rmSequence7Downstairs`, `rmHotelEntrance`, `rmHotelSuite`, `rmVideoStore2`, `rmSequence8`, `rmSequence8Downstairs`, `rmBuildingFloor1` to `rmBuildingFloor4`, `rmPhoneHomEntrance`, `rmPhoneHomUpstairs`, `rmBar2`, `rmDream3`, `rmSequence9`, `rmSequence9Downstairs`, `rmHouse3Downstairs`, `rmHouse3Basement`, `rmHouse3Upstairs`, and `rmStore3`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ### Measure the performance
 
@@ -315,6 +328,8 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Hatch.cpp`](src/scene/Hatch.cpp) | The manhole behind the house, the climb, and the man in the sewer |
 | [`src/scene/Biker.cpp`](src/scene/Biker.cpp) | The fight with the biker |
 | [`src/scene/Telephone.cpp`](src/scene/Telephone.cpp) | The call on the last floor of Neighbors |
+| [`src/scene/DanceFloor.cpp`](src/scene/DanceFloor.cpp) | The dance floor of the club and the lights above it |
+| [`src/scene/Delusion.cpp`](src/scene/Delusion.cpp) | The third visit to the store, with the man who disappears |
 | [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel |
 | [`src/scene/HotelStaff.cpp`](src/scene/HotelStaff.cpp) | The waiters, the guests and the guards of the hotel |
 | [`src/scene/Ledge.cpp`](src/scene/Ledge.cpp) | The way over the ledge, the janitors and the fire axe |

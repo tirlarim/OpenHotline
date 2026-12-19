@@ -102,6 +102,11 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objPerturbator" || object == "objJasper") return {.frameSpeed = 0.1F, .pause = 1'100};
   if (object == "objElliott") return {.frameSpeed = 0.125F, .pause = 175};
   if (object == "objVHSCounter") return {.frame = pick(7), .frameSpeed = 0.5F};
+  // Half transparent splinters, some of them aqua and the small ones black.
+  if (object == "objShard" || object == "objTinyShard") {
+    const auto frame = pick(11);
+    return {.frame = frame, .rotation = below(360), .color = object == "objShard" ? 0x80ffff00 : 0x80000000, .depth = 999};
+  }
   if (object == "sprVHSDoorMat") {
     const auto frame = pick(12);
     return {.frame = frame, .rotation = -3 + below(6)};

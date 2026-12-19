@@ -224,6 +224,7 @@ private:
   void placeHome(const RoomInstance& instance);
   void placeShop(const RoomInstance& instance);
   void placeThreat(const RoomInstance& instance);
+  void placeDelusion(const RoomInstance& instance);
   bool placeWeapon(const RoomInstance& instance);
   bool placeGlass(const RoomInstance& instance);
   bool placeDecoration(const RoomInstance& instance);
@@ -683,8 +684,13 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
   }
   if (inShop(room_.id) && (instance.name == "objNicklasStore" || instance.name == "objSixpack" || instance.name == "objChipsBag" ||
                            instance.name == "objNicklasPizza" || instance.name == "objPizzaTake" ||
-                           instance.name == "objNicklasVHS" || instance.name == "objVHSTake" || instance.name == "objNicklasBar")) {
+                           instance.name == "objNicklasVHS" || instance.name == "objVHSTake" || instance.name == "objNicklasBar" ||
+                           instance.name == "objNicklasStoreSpecial")) {
     placeShop(instance);
+    return true;
+  }
+  if (instance.name == "objBoss2Corpse" || instance.name == "objAssassinWait") {
+    placeDelusion(instance);
     return true;
   }
   if (inShop(room_.id) && (instance.name == "objVictimWall" || instance.name.starts_with("objETaunt"))) {
@@ -810,6 +816,20 @@ void WalkRoomBuilder::placeThreat(const RoomInstance& instance) {
   room_.lowObstacles.push_back(bounds);
   shop.gang.push_back(bounds);
   if (victim) shop.victim = bounds;
+}
+
+void WalkRoomBuilder::placeDelusion(const RoomInstance& instance) {
+  if (!room_.delusion) room_.delusion.emplace();
+  auto& art = *room_.delusion;
+  art.noise = resources_.animation("sprNoise", 0);
+  const bool stranger = instance.name == "objAssassinWait";
+  auto& frames = stranger ? art.stranger : art.corpse;
+  frames = resources_.animation(instance.sprite, instance.draw.depth);
+  for (auto& frame : frames) frame.position = instance.draw.position;
+  if (!stranger) return;
+  art.strangerBounds = maskBounds(instance);
+  room_.obstacles.push_back(art.strangerBounds);
+  room_.lowObstacles.push_back(art.strangerBounds);
 }
 
 bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
@@ -1127,7 +1147,8 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprBlackGuyHurt", 0), resources_.animation("sprGirlfriendFace", 0),
                             resources_.animation("sprNicklasBarFace", 0), resources_.animation("sprCrocodileFace", 0),
                             resources_.animation("sprDennisFace", 0), resources_.animation("sprJonatanFace", 0),
-                            resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0)}};
+                            resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0),
+                            resources_.animation("sprBikerDestroyedFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }

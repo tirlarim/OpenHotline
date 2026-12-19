@@ -45,22 +45,26 @@ Clip loadClip(const SoundSource& source) {
 struct SoundPlayer::Mixer {
   std::array<std::vector<Clip>, static_cast<usize>(Sound::Count)> clips;
   std::vector<AudioStream> voices;
+  // What each voice has played last.
+  std::vector<Sound> playing;
   usize oldest = 0;
   std::mt19937 random{std::random_device{}()};
 
   // An idle voice has played everything that was put into it.
-  SDL_AudioStream* voice() {
-    for (const auto& stream : voices) {
-      if (SDL_GetAudioStreamAvailable(stream.get()) <= 0) return stream.get();
+  usize voice() {
+    for (usize index = 0; index < voices.size(); ++index) {
+      if (SDL_GetAudioStreamAvailable(voices[index].get()) <= 0) return index;
     }
-    auto* const stream = voices[oldest].get();
+    const auto index = oldest;
     oldest = (oldest + 1) % voices.size();
-    SDL_ClearAudioStream(stream);
-    return stream;
+    SDL_ClearAudioStream(voices[index].get());
+    return index;
   }
 
-  void play(const Clip& clip, f32 volume) {
-    auto* const stream = voice();
+  void play(Sound sound, const Clip& clip, f32 volume) {
+    const auto index = voice();
+    playing[index] = sound;
+    auto* const stream = voices[index].get();
     if (!SDL_SetAudioStreamFormat(stream, &clip.format, nullptr) || !SDL_SetAudioStreamGain(stream, clip.volume * volume) ||
         !SDL_PutAudioStreamData(stream, clip.samples.get(), clip.size) || !SDL_FlushAudioStream(stream)) {
       tlr::Logger::warning("Could not play a sound: {}", SDL_GetError());
@@ -79,6 +83,7 @@ SoundPlayer::SoundPlayer(const AudioDevice& device, const std::vector<SoundSourc
       throw RuntimeError("Could not create a sound voice: {}", SDL_GetError());
     }
   }
+  mixer->playing.resize(voiceLimit, Sound::Count);
   mixer_ = std::move(mixer);
 }
 
@@ -89,7 +94,16 @@ void SoundPlayer::play(std::span<const Sound> sounds, f32 volume) {
   for (const auto sound : sounds) {
     const auto& clips = mixer_->clips[static_cast<usize>(sound)];
     if (clips.empty()) continue;
-    mixer_->play(clips[std::uniform_int_distribution<usize>(0, clips.size() - 1)(mixer_->random)], volume);
+    mixer_->play(sound, clips[std::uniform_int_distribution<usize>(0, clips.size() - 1)(mixer_->random)], volume);
+  }
+}
+
+void SoundPlayer::stop(Sound sound) {
+  if (!mixer_) return;
+  for (usize index = 0; index < mixer_->voices.size(); ++index) {
+    if (mixer_->playing[index] != sound) continue;
+    mixer_->playing[index] = Sound::Count;
+    SDL_ClearAudioStream(mixer_->voices[index].get());
   }
 }
 

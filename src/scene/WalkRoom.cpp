@@ -27,6 +27,8 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
       return state.story->threat == StoryState::Threat::None || box != shop->victim;
     });
   }
+  // Nobody runs into a man who is not there yet.
+  if (delusion && state.delusion && !state.delusion->vanished()) open.push_back(delusion->strangerBounds);
   auto next = std::make_shared<OpenedGeometry>();
   std::ranges::remove_copy_if(obstacles, std::back_inserter(next->obstacles), [&](const CollisionBox& box) {
     return std::ranges::contains(open, box);

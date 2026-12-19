@@ -143,6 +143,8 @@ public:
   bool talking() const { return conversation_ && conversation_->talking(); }
   const std::optional<Conversation>& conversation() const { return conversation_; }
   bool vomiting() const { return vomitFrame_.has_value(); }
+  // Noise covers the view, as on a broken television.
+  bool noisy() const { return state_.delusion && state_.delusion->noise > 0; }
   // Fills the view behind the room.
   void appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 
@@ -214,6 +216,12 @@ private:
   bool offersClub() const;
   void appendBikerDraws(std::vector<SpriteDraw>& draws) const;
   void appendDanceFloorDraws(std::vector<SpriteDraw>& draws) const;
+  // The third visit to the store.
+  void stepDelusion(bool acts);
+  void appendDelusionDraws(std::vector<SpriteDraw>& draws) const;
+  void stepNoise();
+  void startNoise(i32 steps);
+  void appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
   // The circles of the spotlights.
   void appendSpots(std::vector<ViewLight>& lights, glm::vec2 viewSize) const;
   // The fight is over. The player only walks now.

@@ -320,7 +320,7 @@ bool WalkRun::floorsClear() const {
 
 void WalkRun::endStory() {
   if (room_.id == RoomId::Tutorial) openChapter(Chapter::Metro);
-  else enterMission(room_.id == RoomId::SecondDream ? RoomId::FifthHome : RoomId::Apartment);
+  else enterMission(room_.id == RoomId::SecondDream ? RoomId::FifthHome : room_.id == RoomId::ThirdDream ? RoomId::NinthHome : RoomId::Apartment);
 }
 
 void WalkRun::openChapter(Chapter chapter) {

@@ -179,6 +179,11 @@ table Speeches {
   dream_owl_insults:[string] (required);
   dream_horse_wonders:[string] (required);
   dream_rooster_asks:[string] (required);
+  dream_horse_worries:[string] (required);
+  dream_owl_leaves:[string] (required);
+  dream_rooster_refuses:[string] (required);
+  dream_horse_advises:[string] (required);
+  dream_rooster_predicts:[string] (required);
   // The answering machine and the papers at home.
   phone_bakery:[string] (required);
   phone_babysitter:[string] (required);
@@ -188,6 +193,7 @@ table Speeches {
   phone_vermin:[string] (required);
   phone_hotel:[string] (required);
   phone_flood:[string] (required);
+  phone_club:[string] (required);
   // The call in the house.
   phone_change_of_plans:[string] (required);
   letter_order:[string] (required);
@@ -208,6 +214,11 @@ table Speeches {
   gloomy_cook:[string] (required);
   excited_clerk:[string] (required);
   sad_barkeeper:[string] (required);
+  // The third visit to the store. The clerk says that the dead man in front of him is not there, and then that is true.
+  clerk_warns:[string] (required);
+  biker_gurgles:[string] (required);
+  clerk_denies:[string] (required);
+  clerk_forgets:[string] (required);
   biker_threatens:[string] (required);
   biker_despairs:[string] (required);
   // Two men who say nothing.

@@ -726,6 +726,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
           input.lockPressed = std::exchange(pending.lockPressed, false);
           const bool reload = run.step(input);
           sounds.play(run.sounds(), static_cast<f32>(settings.sound) / 100);
+          if (!run.noisy()) sounds.stop(Sound::Noise);
           if (reload) {
             if (run.showsScene()) renderer.showScenes();
             else renderer.showWalkRoom(room);

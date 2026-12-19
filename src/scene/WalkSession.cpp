@@ -92,6 +92,10 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
         if (std::uniform_int_distribution<i32>(0, 3)(state_.random) > 0) state_.story->threat = StoryState::Threat::Present;
         else room.updateGeometry(state_);
       }
+      if (room.delusion) {
+        state_.delusion.emplace();
+        room.updateGeometry(state_);
+      }
     }
   }
   hud_ = Hud(score_.points());
@@ -195,6 +199,7 @@ void WalkSession::step(const WalkInput& input) {
   state_.sounds.clear();
   stepEffects(state_.effects, room_->effectArt);
   if (room_->danceFloor) stepSpotlights(*room_->danceFloor, state_.spotlights, state_.effects.random);
+  stepNoise();
   if (trainPasses(state_.effects)) state_.sounds.push_back(Sound::Train);
   stepWorld(input);
   for (const auto& [points, position] : score_.takeAwards()) hud_.addPoints(points, position - glm::vec2(0, 12));
@@ -550,6 +555,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendTelephoneDraws(draws);
   appendBikerDraws(draws);
   appendDanceFloorDraws(draws);
+  appendDelusionDraws(draws);
   appendShopDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {

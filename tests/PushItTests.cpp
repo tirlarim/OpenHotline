@@ -264,5 +264,265 @@ TEST_F(ClubTest, LampsThrowBeamsAndFlash) {
   EXPECT_TRUE(WalkSession(upstairs, upstairs.spawn).viewBeams(view).empty());
 }
 
+
+// Walks through these places one after the other.
+void follow(WalkRun& run, std::initializer_list<glm::vec2> places) {
+  MissionBot bot(run);
+  for (const auto place : places) bot.go(place, 400);
+}
+
+TEST_F(MetroTest, ThirdDreamEndsWithThreePredictions) {
+  WalkRun run(rooms / "rmBar2.room");
+  run.startMission(rooms / "rmDream3.room");
+  ASSERT_EQ(run.room().id, RoomId::ThirdDream);
+  EXPECT_EQ(run.music(), Music::SilverLights);
+  EXPECT_FALSE(run.player().masked());
+  ASSERT_EQ(run.room().lights.size(), 3u);
+  // The glass on the floor lies under the table.
+  const auto& scenery = run.room().scenery.draws;
+  EXPECT_EQ(std::ranges::count_if(scenery, [](const SpriteDraw& draw) { return draw.texture.string().starts_with("sprShards_") && draw.depth == 999; }), 8);
+  EXPECT_EQ(std::ranges::count_if(scenery, [](const SpriteDraw& draw) { return draw.texture.string().starts_with("sprTinyShard_"); }), 24);
+
+  for (i32 tick = 0; tick < 200 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
+  ASSERT_TRUE(run.player().talking());
+  // The horse has the light on the left, the owl the one on the right, and the rooster the one in the middle.
+  std::vector<glm::vec3> lit;
+  for (i32 tick = 0; tick < 6'000 && !run.player().storyOver(); ++tick) {
+    const auto& lights = run.player().state().story->lights;
+    const auto on = std::ranges::find(lights, 1.0F, &LightState::target);
+    if (run.player().talking() && on != lights.end()) {
+      const auto color = run.room().lights[static_cast<usize>(on - lights.begin())].color;
+      if (lit.empty() || lit.back() != color) lit.push_back(color);
+    }
+    run.step({.attackPressed = true});
+  }
+  const glm::vec3 aqua{0, 1, 1}, red{1, 0, 0}, yellow{1, 1, 0};
+  EXPECT_EQ(lit, (std::vector{aqua, red, yellow, aqua, yellow}));
+  for (i32 tick = 0; tick < 200 && run.room().id == RoomId::ThirdDream; ++tick) run.step({});
+  EXPECT_EQ(run.room().id, RoomId::NinthHome);
+  EXPECT_TRUE(run.player().dateFade());
+}
+
+TEST_F(MetroTest, NinthMorningLeadsToTheClub) {
+  WalkRun run(rooms / "rmDream3.room", {.masks = 0b111111111});
+  run.startWithMaskMenu();
+  run.startMission(rooms / "rmSequence9.room");
+  ASSERT_EQ(run.room().id, RoomId::NinthHome);
+  EXPECT_EQ(run.music(), Music::DeepCover);
+  EXPECT_TRUE(run.room().home->papers.empty()) << "Nothing lies around today";
+  for (i32 tick = 0; tick < 290; ++tick) run.step({});
+  EXPECT_FALSE(run.player().dateFade());
+
+  follow(run, {{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}, {262, 172}});
+  run.step({.look = glm::vec2(0, -24)});
+  run.step({.look = glm::vec2(0, -24), .attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_TRUE(run.player().inventory().order);
+  finishConversation(run);
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  follow(run, {{265, 290}, {336, 290}, {336, 242}, {346, 200}, {380, 120}, {560, 120}, {560, 60}});
+  for (i32 tick = 0; tick < 100 && run.room().id == RoomId::NinthHome; ++tick) run.step({.movement = {-1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::NinthHomeHall);
+  EXPECT_TRUE(run.player().carReady());
+  follow(run, {{392, 60}, {392, 100}, {520, 100}, {520, 160}, {536, 204}, {600, 204}, {600, 156}});
+  for (i32 tick = 0; tick < 300 && !run.chapterTitle(); ++tick) run.step({.movement = {1, 0}});
+  ASSERT_TRUE(run.chapterTitle());
+  EXPECT_EQ(run.chapterTitle()->chapter(), Chapter::PushIt);
+  EXPECT_EQ(run.music(), Music::Perturbator);
+  for (i32 tick = 0; tick < 400 && run.chapterTitle(); ++tick) run.step({});
+  ASSERT_EQ(run.room().id, RoomId::ClubEntrance);
+  EXPECT_TRUE(run.player().choosingMask());
+  EXPECT_FALSE(run.trial());
+}
+
+class ThirdStoreTest : public MetroTest {
+protected:
+  using Phase = DelusionState::Phase;
+
+  static void act(WalkRun& run) { run.step({.attackPressed = true}); }
+  static Phase phase(const WalkRun& run) { return run.player().state().delusion->phase; }
+
+  // Reads one speech to its end and stops at the first step of the next one.
+  static void listen(WalkRun& run) {
+    const auto before = phase(run);
+    for (i32 tick = 0; tick < 200 && phase(run) == before; ++tick) run.step({.attackPressed = true});
+  }
+
+  static usize seen(const WalkRun& run, std::string_view sprite) { return roomDraws(run.player(), sprite).size(); }
+
+  static usize noise(const WalkRun& run) {
+    std::vector<SpriteDraw> draws;
+    run.player().appendHudDraws(draws, {480, 270}, glm::vec2(0));
+    return static_cast<usize>(std::ranges::count_if(draws, [](const SpriteDraw& draw) { return draw.texture.string().starts_with("sprNoise_"); }));
+  }
+};
+
+TEST_F(ThirdStoreTest, ClerkMakesTheDeadManDisappear) {
+  WalkRun run(rooms / "rmStore3.room");
+  EXPECT_EQ(run.music(), Music::Daisuke);
+  EXPECT_FALSE(run.player().masked());
+  ASSERT_TRUE(run.room().delusion);
+  act(run);
+  EXPECT_FALSE(run.player().talking()) << "The clerk is too far away";
+  EXPECT_EQ(seen(run, "sprBoss2CorpseStruggle_0"), 1u);
+  EXPECT_EQ(seen(run, "sprAssassinStore_"), 0u);
+  EXPECT_EQ(seen(run, "sprArrow_"), 1u);
+
+  follow(run, {{231, 304}, {231, 339}, {336, 339}, {338, 350}});
+  act(run);
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_EQ(phase(run), Phase::Warning);
+  EXPECT_EQ(seen(run, "sprArrow_"), 0u);
+  listen(run);
+  ASSERT_EQ(phase(run), Phase::Gurgle);
+  const auto place = run.player().position();
+  std::set<std::filesystem::path> movements;
+  for (i32 tick = 0; tick < 100; ++tick) {
+    run.step({.movement = {-1, 0}});
+    for (const auto& draw : roomDraws(run.player(), "sprBoss2CorpseStruggle_")) movements.insert(draw.texture);
+  }
+  EXPECT_EQ(run.player().position(), place) << "The player can only listen";
+  EXPECT_EQ(movements.size(), 10u);
+  EXPECT_LT(run.player().camera().center.x, place.x + 60) << "The camera shows the dying man";
+  listen(run);
+  ASSERT_EQ(phase(run), Phase::Denial);
+  for (i32 tick = 0; tick < 60; ++tick) run.step({});
+  EXPECT_EQ(seen(run, "sprBoss2CorpseStruggle_0"), 1u) << "He lies still again";
+  EXPECT_FALSE(run.noisy());
+  listen(run);
+  ASSERT_EQ(phase(run), Phase::Vanished);
+  EXPECT_TRUE(std::ranges::contains(run.sounds(), Sound::Noise));
+  EXPECT_GT(noise(run), 0u);
+  EXPECT_EQ(seen(run, "sprBoss2CorpseStruggle_"), 0u);
+  EXPECT_EQ(seen(run, "sprAssassinStore_"), 1u);
+  i32 steps = 0;
+  for (; steps < 30 && run.noisy(); ++steps) run.step({});
+  EXPECT_EQ(steps, 10);
+  EXPECT_EQ(noise(run), 0u);
+  for (i32 tick = 0; tick < 60; ++tick) run.step({});
+  EXPECT_FALSE(run.player().talking());
+
+  // He has forgotten everything, and the noise comes back now and then.
+  act(run);
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_EQ(phase(run), Phase::Farewell);
+  finishConversation(run);
+  i32 bursts = 0;
+  i32 covered = 0;
+  for (i32 tick = 0; tick < 3'000; ++tick) {
+    run.step({.attackPressed = tick % 60 == 0});
+    EXPECT_FALSE(run.player().talking()) << "He has nothing more to say";
+    bursts += static_cast<i32>(std::ranges::count(run.sounds(), Sound::Noise));
+    covered += run.noisy() ? 1 : 0;
+  }
+  EXPECT_GT(bursts, 8);
+  EXPECT_LT(bursts, 45);
+  EXPECT_LT(covered, 400);
+
+  follow(run, {{231, 339}, {212, 310}, {190, 304}, {124, 304}, {124, 352}});
+  for (i32 tick = 0; tick < 300 && !run.drive(); ++tick) run.step({.movement = {-1, 0}});
+  ASSERT_TRUE(run.drive());
+  EXPECT_FALSE(run.noisy());
+  for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
+  EXPECT_TRUE(run.finished()) << "The tenth chapter is not ported yet";
+}
+
+TEST_F(ThirdStoreTest, PlayerCanLeaveWithoutAWord) {
+  WalkRun run(rooms / "rmStore3.room");
+  follow(run, {{124, 304}, {124, 352}});
+  for (i32 tick = 0; tick < 300 && !run.drive(); ++tick) run.step({.movement = {-1, 0}});
+  EXPECT_TRUE(run.drive());
+}
+
+TEST_F(ThirdStoreTest, StrangerStandsInTheToiletOnlyAfterTheTalk) {
+  const auto room = loadWalkRoom(rooms / "rmStore3.room");
+  const auto place = room.delusion->stranger.front().position;
+  const auto end = [&](Phase phase) {
+    auto state = WalkSession(room, room.spawn).state();
+    state.delusion->phase = phase;
+    room.updateGeometry(state);
+    WalkSession player(room, place + glm::vec2(-40, 0), std::move(state));
+    walk(player, {1, 0}, 30);
+    return player.position().x;
+  };
+  EXPECT_GT(end(Phase::Silence), place.x - 10) << "Nobody runs into an invisible man";
+  EXPECT_LT(end(Phase::Vanished), place.x - 16);
+}
+
+
+// Plays the three floors in this order, then the results and the store.
+class ClubMissionTest : public MetroTest, public testing::WithParamInterface<std::array<RoomId, 2>> {};
+
+TEST_P(ClubMissionTest, EndsWhenAllThreeFloorsAreClear) {
+  const GameProgress before{.totalScore = 100'000, .masks = 0b111111111};
+  WalkRun run(rooms / "rmHouse3Downstairs.room", before);
+  EXPECT_EQ(run.music(), Music::Perturbator);
+  MissionBot bot(run);
+  const auto take = [&](RoomId next) {
+    const auto stairs = *std::ranges::find(run.room().stairs, next, [](const auto& stairway) { return roomIdOf(stairway.destination); });
+    bot.go(stairs.arrival);
+    bot.leave(stairs.direction, next);
+  };
+  const auto arrows = [&] { return std::pair(roomDraws(run.player(), "sprGoArrow_").size(), roomDraws(run.player(), "sprArrowGray_").size()); };
+  const auto clear = [&] {
+    const auto kills = static_cast<i32>(run.room().enemies.size());
+    std::set<std::string_view> banners;
+    bot.clearFloor();
+    for (i32 tick = 0; tick < 20; ++tick) {
+      run.step({});
+      banners.insert(run.player().hud().bannerText());
+    }
+    const bool last = run.player().missionDone();
+    EXPECT_TRUE(banners.contains(last ? texts().hud->chapter_clear : texts().hud->stage_clear)) << roomName(run.room().id);
+    EXPECT_FALSE(banners.contains(last ? texts().hud->stage_clear : texts().hud->chapter_clear)) << roomName(run.room().id);
+    return kills;
+  };
+  bot.go({304, 60});
+  bot.carry({.weapon = WeaponKind::Rifle, .ammo = 1'000'000});
+  auto kills = clear();
+  EXPECT_EQ(arrows(), std::pair(usize{2}, usize{0}));
+  const auto [first, second] = GetParam();
+  for (const auto floor : {first, second}) {
+    SCOPED_TRACE(roomName(floor));
+    EXPECT_FALSE(run.player().missionDone());
+    EXPECT_FALSE(run.player().carReady());
+    take(floor);
+    kills += clear();
+    EXPECT_EQ(run.player().missionDone(), floor == second);
+    EXPECT_EQ(arrows(), std::pair(usize{1}, usize{0})) << "There is one way";
+    take(RoomId::ClubEntrance);
+    EXPECT_EQ(run.player().remainingEnemies(), 0u);
+    if (floor == first) EXPECT_EQ(arrows(), std::pair(usize{1}, usize{1})) << "Only one floor is left";
+    EXPECT_TRUE(run.player().hud().bannerText().empty());
+  }
+  EXPECT_TRUE(run.player().missionDone());
+  EXPECT_TRUE(run.player().carReady());
+  EXPECT_EQ(run.music(), Music::Static);
+  EXPECT_EQ(arrows(), std::pair(usize{0}, usize{2}));
+  bot.go({304, 60});
+  bot.finish({0, -1}, Chapter::PushIt, kills, RoomId::ThirdStore);
+  EXPECT_EQ(kills, 28);
+}
+
+INSTANTIATE_TEST_SUITE_P(BothOrders, ClubMissionTest, testing::Values(std::array{RoomId::ClubBasement, RoomId::ClubUpstairs},
+                                                                      std::array{RoomId::ClubUpstairs, RoomId::ClubBasement}));
+
+TEST_F(MetroTest, ClubGivesTheMaskOfRufusAndHidesALetter) {
+  EXPECT_EQ(chapterInfo(Chapter::PushIt).mask, rufusMask);
+  WalkRun run(rooms / "rmHouse3Basement.room");
+  ASSERT_TRUE(run.room().token);
+  const auto place = run.room().token->frames.front().position;
+  auto state = run.player().state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  state.weapons.clear();
+  run.setTrial(WalkSession(run.room(), {440, 80}, std::move(state)));
+  MissionBot bot(run);
+  walkTo(run, {1, 0}, place.x);
+  walkTo(run, {0, -1}, place.y + 4);
+  run.step({.secondaryPressed = true, .secondaryHeld = true});
+  run.step({.secondaryReleased = true});
+  EXPECT_TRUE(run.player().state().letterTaken);
+}
+
 }
 }

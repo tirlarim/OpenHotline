@@ -23,6 +23,8 @@ public:
 
   // The volume is a share of the recorded one.
   void play(std::span<const Sound> sounds, f32 volume = 1);
+  // Cuts a recording off.
+  void stop(Sound sound);
 
 private:
   struct Mixer;
