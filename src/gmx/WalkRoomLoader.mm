@@ -1397,11 +1397,13 @@ void hideTiles(WalkRoom& room) {
   });
 }
 
-// The lower walls of two parts of the sauna stand just outside of the room, where the picture of its scenery ends.
-void keepOuterWalls(WalkRoom& room) {
-  if (!inSauna(room.id)) return;
+// The picture of the scenery ends at the edge of the room. Two parts of the sauna have walls below it, and the alley and
+// three houses have a piece of floor above it or on its left side.
+void keepOuterScenery(WalkRoom& room) {
+  const glm::vec2 size{room.scenery.camera.width, room.scenery.camera.height};
   std::erase_if(room.scenery.draws, [&](SpriteDraw& draw) {
-    if (draw.position.y < static_cast<f32>(room.scenery.camera.height)) return false;
+    const auto& place = draw.position;
+    if (place.x >= 0 && place.y >= 0 && place.x < size.x && place.y < size.y) return false;
     room.decorations.push_back({.frames = {std::move(draw)}, .firstFrame = 0, .frameSpeed = 0});
     return true;
   });
@@ -1465,7 +1467,7 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
                              [&](RoomInstance& instance) { return builder.place(instance); });
     builder.loadArt();
     hideTiles(room);
-    keepOuterWalls(room);
+    keepOuterScenery(room);
     loosenPillars(room);
     placeLadder(room);
     buildNavigation(room);
