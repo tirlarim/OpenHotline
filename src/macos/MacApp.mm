@@ -768,7 +768,8 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           }
           needsFrame = false;
         }
-        SDL_Delay(1);
+        // The simulation and the music go on without refreshes.
+        if (!needsFrame) display.wait(static_cast<f64>(step - std::min(elapsed, step)) / 1e9);
       }
     }
   }
