@@ -92,15 +92,14 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   return {};
 }
 
-std::optional<glm::vec2> shadowOffset(std::string_view object) {
-  if (object == "objClotheslineH" || object == "objClotheslineV" || object == "objUrinalV") return glm::vec2(2, 3);
+std::optional<glm::vec2> shadowOffset(std::string_view object, bool furniture) {
   if (object == "objPizzaDisplay" || object == "objPlayerLivingRoomTable") return glm::vec2(1, 2);
-  if (object == "objTVBlack" || object == "objSpeaker" || object == "objVinylPlayer" || object == "objCassetteDeck" ||
-      object == "objComputer" || object == "objToyM16" || object == "objToyMP5" || object == "objPornCamera" || object == "objPornLight" || object == "objTrophyHead") return glm::vec2(2, 3);
   if (object == "objWindowH" || object == "objWallSoftH") return glm::vec2(0, 3);
   if (object == "objJukebox") return glm::vec2(1, 2);
   if (object == "objNigelScream" || object == "objEirik") return glm::vec2(1, 1);
   if (object == "objWallSoftV") return glm::vec2(3, 0);
+  if (furniture || object == "objClotheslineH" || object == "objClotheslineV" || object == "objVinylPlayer" || object == "objVomitBucket" ||
+      object == "objComputer" || object == "objToyM16" || object == "objToyMP5" || object == "objTrophyHead") return glm::vec2(2, 3);
   return std::nullopt;
 }
 

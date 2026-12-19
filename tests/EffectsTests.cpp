@@ -84,8 +84,8 @@ TEST_F(MetroTest, BloodStaysWhenReturningToAFloor) {
 TEST_F(MetroTest, AlleySceneryMoves) {
   const auto room = loadWalkRoom(rooms / "rmAlley.room");
   WalkSession player(room, room.spawn);
-  EXPECT_EQ(roomDraws(player, "sprBurningTrashcan_").size(), 2u);
-  // Each clothesline also draws its shadow.
+  // Everything here also draws its shadow.
+  EXPECT_EQ(roomDraws(player, "sprBurningTrashcan_").size(), 4u);
   EXPECT_EQ(roomDraws(player, "sprClothesline").size(), 12u);
   std::set<std::string> frames;
   for (i32 tick = 0; tick < 60; ++tick) {
@@ -116,6 +116,18 @@ TEST_F(MetroTest, GradientCoversAnyViewAndFlashesAfterACombo) {
   WalkSession(room, room.spawn, state).appendBackgroundDraws(draws, {480, 270});
   ASSERT_EQ(draws.size(), 2u);
   EXPECT_EQ(draws.back().texture, additiveTexture);
+}
+
+TEST_F(MetroTest, FurnitureStandsOverItsShadowAndWallsDoNot) {
+  const auto room = loadWalkRoom(rooms / "rmSequence1.room");
+  const auto shades = [&](std::string_view sprite) {
+    return std::ranges::count_if(room.scenery.draws, [&](const SpriteDraw& draw) {
+      return draw.texture.filename().string().starts_with(sprite) && draw.color == 0x80000000;
+    });
+  };
+  EXPECT_EQ(shades("sprPlayerTable_"), 1);
+  EXPECT_EQ(shades("sprPlayerFridge_"), 1);
+  EXPECT_EQ(shades("sprWall"), 0);
 }
 
 }

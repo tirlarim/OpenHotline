@@ -105,8 +105,10 @@ void appendInstances(std::vector<SpriteDraw>& draws, const roomdata::Room& room,
         (placement->direction() && !std::isfinite(*placement->direction()))) {
       throw RuntimeError("Invalid room placement for {}", name);
     }
+    // Their parents draw the shadows of furniture and other solid things. Walls have none.
+    const bool furniture = resources.inherits(name, "objFurniture") || (resources.inherits(name, "objSolid") && !resources.inherits(name, "objWall"));
     RoomInstance instance{name, object, *placement, std::move(draw), sprite, mask, visible,
-                          frame, look.frameSpeed, shadowOffset(name), look.pause};
+                          frame, look.frameSpeed, shadowOffset(name, furniture), look.pause};
     if (place && place(instance)) continue;
     const auto seat = instance.draw;
     appendInstance(draws, instance, resources);
