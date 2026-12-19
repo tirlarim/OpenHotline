@@ -30,6 +30,8 @@ struct Page {
   std::optional<Item> item;
   glm::vec2 place{0, 0};
   glm::vec2 speed{0, 0};
+  // A page without an action shows a figure that stands still.
+  bool still = false;
 };
 
 constexpr std::string_view change = "[enter] to change";
@@ -43,20 +45,15 @@ constexpr Page pages[]{
     {"Throw Weapon", "Right Mouse Button", "(when armed)", {}, Pose::Walk, Pose::WithKnife, Item::Knife, {16, 0}, {6, 0}},
     {"Drop Weapon", "Hold Right Mouse Button", "(when armed)", {}, Pose::Walk, Pose::WithBat, Item::Bat, {8, 16}},
     {"Finish Enemy", "{keys}", change, executeKey, Pose::Walk, Pose::Execution, Item::Enemy},
-    {"Look", "{keys}", change, lookKey, Pose::Walk, Pose::Walk, {}},
+    {"Look", "{keys}", change, lookKey, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
     {"Lock On", "Mouse Wheel or {keys}", change, lockKey, Pose::Walk, Pose::Walk, {}},
-    {"Advance Dialogue", "Left Mouse Button", "(cutscene)", {}, Pose::Walk, Pose::Walk, {}},
-    {"Skip Dialogue", "Hold Right Mouse Button", "(cutscene)", {}, Pose::Walk, Pose::Walk, {}},
-    {"Pause Menu", "ESC", "", {}, Pose::Walk, Pose::Walk, {}},
-    {"Restart", "{keys}", change, restartKey, Pose::Walk, Pose::Walk, {}}};
+    {"Advance Dialogue", "Left Mouse Button", "(cutscene)", {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
+    {"Skip Dialogue", "Hold Right Mouse Button", "(cutscene)", {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
+    {"Pause Menu", "ESC", "", {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
+    {"Restart", "{keys}", change, restartKey, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true}};
 
 constexpr std::array<std::string_view, controlCount> names{"up", "left", "down", "right", "look", "finish", "lock", "restart"};
 constexpr i32 poseSteps = 90;
-
-// Pages without an action show a figure that stands still.
-bool moves(std::string_view title) {
-  return title != "Advance Dialogue" && title != "Skip Dialogue" && title != "Pause Menu" && title != "Look" && title != "Restart";
-}
 
 }
 
@@ -143,7 +140,7 @@ void ControlsScreen::append(std::vector<SpriteDraw>& draws, const ControlsArt& a
   const auto first = draws.size();
   const bool second = pageSteps_ / poseSteps % 2 == 1;
   const auto& frames = art.poses[second ? page.other : page.pose];
-  auto figure = frames[moves(page.title) ? static_cast<usize>(static_cast<f32>(pageSteps_ % poseSteps) * 0.2F) % frames.size() : 0];
+  auto figure = frames[page.still ? 0 : static_cast<usize>(static_cast<f32>(pageSteps_ % poseSteps) * 0.2F) % frames.size()];
   figure.position = middle;
   if (page.item && !second) {
     auto item = art.items[*page.item];
