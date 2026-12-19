@@ -123,8 +123,9 @@ void text(GmxScene& scene, const ResultsArt::Font& font, std::string_view label,
 
 }
 
-GmxScene ResultsScreen::scene(f32 fade, f32 amount) const {
+GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
   GmxScene scene{art_.view, 0xff2b55ed};
+  scene.camera.width = std::max(scene.camera.width, static_cast<i32>(std::ceil(visibleWidth - 0.01F)));
   const auto width = static_cast<f32>(scene.camera.width);
   const auto height = static_cast<f32>(scene.camera.height);
   const auto center = width * 0.5F;

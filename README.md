@@ -42,6 +42,10 @@ The downstairs carrier drops a briefcase when defeated. Get close enough to touc
 
 On returning with the briefcase, the left train appears at the platform. The camera pans to the train and pauses player input during the arrival. Two doors open, release one fighter each, then close. Defeat both fighters to unlock the car. Walk toward it at the south end of the station. The door opens as you approach and boarding starts on contact. The car lights turn on, it pulls away, and the scene fades to the alley. The player arrives at the alley entrance with the briefcase.
 
+### Window size
+
+The game fills a window of any shape with square pixels. It always shows at least the 480 × 270 GMX view, and more of the room in the longer direction.
+
 ### Frame rate
 
 The simulation advances in fixed steps, 60 per second of real time, because the GMX rules count in steps. Frames follow the refresh rate of the display, such as 120 Hz, and show the motion between the last two steps. Neither rate affects the other.
@@ -154,6 +158,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/Trials.cpp`](src/scene/Trials.cpp) | Repeatable setups for the inspector and the tests |
 | [`src/scene/RoomId.cpp`](src/scene/RoomId.cpp) | File names and titles of the rooms with their own rules |
 | [`shaders/`](shaders) | Metal 4 shaders, one file per pass. [`ShaderTypes.h`](shaders/ShaderTypes.h) has the layouts shared with C++ |
+| [`src/scene/ViewFit.hpp`](src/scene/ViewFit.hpp) | How a window of any shape shows a scene |
 | [`src/render/`](src/render) | Room layers and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |

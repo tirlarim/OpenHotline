@@ -5,6 +5,7 @@
 #include "errors/RuntimeError.hpp"
 #include "render/StaticRenderer.hpp"
 #include "scene/GmxScene.hpp"
+#include "scene/ViewFit.hpp"
 #include "scene/WalkRun.hpp"
 
 #import <AppKit/AppKit.h>
@@ -31,15 +32,8 @@ RuntimeError sdlError(const char* operation) {
   return RuntimeError("{}: {}", operation, SDL_GetError());
 }
 
-MTLViewport fittedViewport(CGSize size, PixelRect scene) {
-  const auto width = static_cast<f64>(size.width);
-  const auto height = static_cast<f64>(size.height);
-  const auto sceneWidth = static_cast<f64>(scene.width);
-  const auto sceneHeight = static_cast<f64>(scene.height);
-  const auto fit = std::min(width / sceneWidth, height / sceneHeight);
-  const auto scale = fit >= 1 ? std::floor(fit) : fit;
-  return {std::floor((width - sceneWidth * scale) / 2), std::floor((height - sceneHeight * scale) / 2),
-          sceneWidth * scale, sceneHeight * scale, 0, 1};
+glm::dvec2 sizeOf(CGSize size) {
+  return {size.width, size.height};
 }
 
 class Window {
@@ -102,13 +96,12 @@ public:
     f32 x = 0;
     f32 y = 0;
     const auto buttons = SDL_GetMouseState(&x, &y);
-    const auto viewport = fittedViewport(pixels, view);
-    const auto u = x * pixels.width / width - viewport.originX;
-    const auto v = y * pixels.height / height - viewport.originY;
-    if (u >= 0 && u < viewport.width && v >= 0 && v < viewport.height) {
+    const glm::dvec2 cursor(x / static_cast<f32>(width), y / static_cast<f32>(height));
+    if (cursor.x >= 0 && cursor.x < 1 && cursor.y >= 0 && cursor.y < 1) {
       input.attackHeld = (buttons & SDL_BUTTON_LMASK) != 0;
       input.secondaryHeld = (buttons & SDL_BUTTON_RMASK) != 0;
-      input.look = glm::vec2((u / viewport.width - 0.5) * view.width, (v / viewport.height - 0.5) * view.height);
+      // The walk view fills the window. The results screen only needs to know that the cursor is inside.
+      input.look = glm::vec2(cursor - 0.5) * fitView(sizeOf(pixels), view, ViewMode::Fill).view;
     }
     return input;
   }
@@ -257,25 +250,26 @@ public:
     color.texture = drawable.texture;
     color.loadAction = MTLLoadActionClear;
     color.storeAction = MTLStoreActionStore;
-    color.clearColor = results && results->hasColorFade() ? MTLClearColorMake(0, 0, 0, 1) :
-                                                            MTLClearColorMake(0.04, 0.05, 0.07, 1);
+    color.clearColor = MTLClearColorMake(0, 0, 0, 1);
     id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
     if (!encoder) throw RuntimeError("Could not encode the Metal 4 render pass");
-    const auto viewport = fittedViewport(CGSizeMake(static_cast<f64>(drawable.texture.width),
-                                                   static_cast<f64>(drawable.texture.height)), view_);
+    const auto fit = fitView(glm::dvec2(drawable.texture.width, drawable.texture.height), view_,
+                             results ? ViewMode::ExtendWidth : walk ? ViewMode::Fill : ViewMode::Contain);
+    const MTLViewport viewport{fit.origin.x, fit.origin.y, fit.size.x, fit.size.y, 0, 1};
     [encoder setViewport:viewport];
     const FrameTime time{slot, step};
     if (results) {
-      resultsRenderer_->encode(encoder, results->scene(fade, amount), time);
+      resultsRenderer_->encode(encoder, results->scene(fade, amount, fit.view.x), time);
     } else if (walk) {
-      walker_->encode(encoder, *walk, leaving, slot);
+      walker_->encode(encoder, *walk, leaving, fit.view, slot);
     } else {
       [encoder setRenderPipelineState:presentPipeline_];
       [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
       [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
-    if (scanlines_) scanlines_->encode(encoder, results && results->hasColorFade() ? 0.0F : std::abs(fade), time);
-    if (inspector_ && room) inspector_->render(pass, commands_, encoder, viewport, *room, walk, slot);
+    if (scanlines_) scanlines_->encode(encoder, results && results->hasColorFade() ? 0.0F : std::abs(fade),
+                                         fit.view / glm::vec2(view_.width, view_.height), time);
+    if (inspector_ && room) inspector_->render(pass, commands_, encoder, viewport, fit.view, *room, walk, slot);
     [encoder endEncoding];
     [commands_ endCommandBuffer];
 

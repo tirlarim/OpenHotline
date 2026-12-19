@@ -30,7 +30,7 @@ public:
   void processEvent(const SDL_Event& event);
   void toggle();
   void render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
-              id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport, const WalkRoom& room,
+              id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport, glm::vec2 viewSize, const WalkRoom& room,
               const WalkSession* walk, usize slot);
   InspectorRequest takeRequest() { return std::exchange(request_, {}); }
   bool paused() const { return paused_; }

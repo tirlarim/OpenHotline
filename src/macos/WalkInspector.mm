@@ -62,7 +62,7 @@ const char* modeName(EnemyMode mode) {
   return "";
 }
 
-void drawPaths(const WalkRoom& room, const WalkSession& player, MTLViewport viewport) {
+void drawPaths(const WalkSession& player, MTLViewport viewport, glm::vec2 viewSize) {
   const auto scale = ImGui::GetIO().DisplayFramebufferScale;
   if (scale.x <= 0 || scale.y <= 0) return;
   const auto& camera = player.camera();
@@ -70,7 +70,6 @@ void drawPaths(const WalkRoom& room, const WalkSession& player, MTLViewport view
   const auto c = std::cos(radians);
   const auto s = std::sin(radians);
   const glm::mat2 rotation(c, s, -s, c);
-  const glm::vec2 viewSize(room.view.width, room.view.height);
   const auto project = [&](glm::vec2 world) {
     const auto logical = (rotation * (world - camera.center) + viewSize * 0.5F) / viewSize;
     return ImVec2(static_cast<f32>((viewport.originX + logical.x * viewport.width) / scale.x),
@@ -136,7 +135,7 @@ bool WalkInspector::captureMouse() const {
 }
 
 void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
-                           id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport,
+                           id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport, glm::vec2 viewSize,
                            const WalkRoom& room, const WalkSession* walk, usize slot) {
   ImGui_ImplMetal4_NewFrame(pass, static_cast<i32>(slot));
   ImGui_ImplSDL3_NewFrame();
@@ -348,7 +347,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       }
     }
     ImGui::End();
-    if (showPaths_) drawPaths(room, player, viewport);
+    if (showPaths_) drawPaths(player, viewport, viewSize);
     if (!visible_) paused_ = false;
   }
   ImGui::Render();

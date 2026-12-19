@@ -79,8 +79,11 @@ id<MTLTexture> readTexture(id<MTLDevice> device, const std::filesystem::path& pa
   return texture;
 }
 
-void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, PixelRect camera, id<MTLTexture> texture,
-                const FollowCamera* follow = nullptr) {
+glm::vec2 origin(PixelRect rectangle) { return {rectangle.x, rectangle.y}; }
+glm::vec2 size(PixelRect rectangle) { return {rectangle.width, rectangle.height}; }
+
+void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm::vec2 viewOrigin, glm::vec2 viewSize,
+                id<MTLTexture> texture, const FollowCamera* follow = nullptr) {
   const auto tw = texture ? static_cast<i32>(texture.width) : draw.source.width;
   const auto th = texture ? static_cast<i32>(texture.height) : draw.source.height;
   auto source = draw.source;
@@ -100,7 +103,6 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, Pix
   const auto viewCosine = std::cos(viewAngle);
   const auto viewSine = std::sin(viewAngle);
   const glm::mat2 viewRotation(viewCosine, viewSine, -viewSine, viewCosine);
-  const glm::vec2 viewSize(camera.width, camera.height);
   const glm::vec2 sourceSize(width, height);
   const auto tint = rgba(draw.color);
   constexpr std::array corners{glm::vec2{0, 0}, glm::vec2{1, 0}, glm::vec2{0, 1},
@@ -108,7 +110,7 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, Pix
   for (const auto uv : corners) {
     const auto world = draw.position + rotation * ((uv * sourceSize - draw.origin) * draw.scale);
     const auto view = follow ? viewRotation * (world - follow->center) + viewSize * 0.5F
-                             : world - glm::vec2(camera.x, camera.y);
+                             : world - viewOrigin;
     const bool end = draw.shadow && (draw.shadow->horizontal ? uv.x : uv.y) == 1;
     vertices.push_back({
         {view.x * 2 / viewSize.x - 1, 1 - view.y * 2 / viewSize.y},
@@ -205,7 +207,7 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
   for (const auto& draw : scene.draws) {
     auto [entry, added] = textures.try_emplace(draw.texture);
     if (added && !draw.shadow) entry->second.texture = readTexture(device, draw.texture);
-    appendQuad(vertices, draw, scene.camera, entry->second.texture);
+    appendQuad(vertices, draw, origin(scene.camera), size(scene.camera), entry->second.texture);
   }
 
   NSError* error = nil;
@@ -342,7 +344,7 @@ ScanlineRenderer::~ScanlineRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, FrameTime time) {
+void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, glm::vec2 viewScale, FrameTime time) {
   auto& state = *resources_;
   const auto offset = time.slot * Resources::stride;
   // objScanlines samples random(32) independently on each axis in every Draw GUI event.
@@ -352,7 +354,7 @@ void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, Fr
     state.offset = {phase(state.random), phase(state.random)};
     state.step = time.step;
   }
-  const ScanlineUniforms uniforms{state.guiSize, state.offset};
+  const ScanlineUniforms uniforms{state.guiSize * simd_float2{viewScale.x, viewScale.y}, state.offset};
   std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
   [state.arguments setAddress:state.uniforms.gpuAddress + offset atIndex:0];
   const f32 light = 1 - std::clamp(fade, 0.0F, 1.0F);
@@ -424,7 +426,7 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
       [state.residency addAllocation:binding.texture];
       newTextures = true;
     }
-    appendQuad(state.frame, draw, scene.camera, draw.shadow ? nil : binding.texture);
+    appendQuad(state.frame, draw, origin(scene.camera), size(scene.camera), draw.shadow ? nil : binding.texture);
   };
   const SpriteDraw backdrop{{}, {0, 0, 1, 1}, {}, {},
                             {static_cast<f32>(scene.camera.width), static_cast<f32>(scene.camera.height)},
@@ -498,7 +500,6 @@ struct WalkRenderer::Resources {
   id<MTLRenderPipelineState> pipeline;
   FrameVertices vertices;
   id<MTLResidencySet> residency;
-  PixelRect view;
   std::vector<Layer> layers;
   std::vector<Quad> doors;
   std::map<std::filesystem::path, Quad> actorTextures;
@@ -511,7 +512,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
                            id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows)
     : resources_(std::make_unique<Resources>()) {
   auto& resources = *resources_;
-  resources.view = room.view;
   resources.pipeline = sprites;
   std::map<i32, Resources::Layer, std::greater<>> layers;
   layers.try_emplace(room.body.front().depth);
@@ -646,7 +646,8 @@ WalkRenderer::~WalkRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, usize slot) {
+void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, glm::vec2 viewSize,
+                          usize slot) {
   auto& resources = *resources_;
   const auto& camera = player.camera();
   resources.frame.clear();
@@ -658,7 +659,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   std::ranges::stable_sort(resources.actorDraws, std::ranges::greater{}, &SpriteDraw::depth);
   auto actor = resources.actorDraws.begin();
   const auto append = [&](const Resources::Quad& quad, const SpriteDraw& pose) {
-    appendQuad(resources.frame, pose, resources.view, quad.binding.texture, &camera);
+    appendQuad(resources.frame, pose, {}, viewSize, quad.binding.texture, &camera);
     resources.bindings.push_back(quad.binding.arguments);
   };
   for (const auto& layer : resources.layers) {

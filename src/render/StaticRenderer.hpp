@@ -40,7 +40,7 @@ public:
                    id<MTLRenderPipelineState> pipeline);
   ~ScanlineRenderer();
 
-  void encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, FrameTime time);
+  void encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, glm::vec2 viewScale, FrameTime time);
 
 private:
   struct Resources;
@@ -66,7 +66,8 @@ public:
                id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
   ~WalkRenderer();
 
-  void encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, usize slot);
+  void encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, glm::vec2 viewSize,
+              usize slot);
 
 private:
   struct Resources;
