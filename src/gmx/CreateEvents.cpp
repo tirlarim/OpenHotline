@@ -23,14 +23,15 @@ constexpr std::array varieties{
     Variety{"objRichTable", 7}, Variety{"objBarTable", 7}, Variety{"objTrophyHead", 9}, Variety{"objTableBarricade", 7}, Variety{"objReceptionDesk", 7}, Variety{"objCellSink", 2},
     Variety{"objCopyMachine", 5}, Variety{"objFileCabinetOffice", 4}, Variety{"objHotelNightStandLight", 4}, Variety{"objMinibar", 6},
     Variety{"objHotelNightStand", 5}, Variety{"objVendingMachine", 9}, Variety{"objHospitalPlant", 2}, Variety{"objCandleTable", 3},
-    Variety{"objOfficeDesk", 9}, Variety{"objPhoneHom", 12}, Variety{"objWorkerdDead", 12}, Variety{"objEmployeeDeadWall", 12}};
+    Variety{"objOfficeDesk", 9}, Variety{"objPhoneHom", 12}, Variety{"objWorkerdDead", 12}, Variety{"objEmployeeDeadWall", 12},
+    Variety{"objGymBench", 5}, Variety{"objSaunaBench", 5}, Variety{"objMassageTable", 3}, Variety{"objSaunaCounter", 7}};
 
 // Small things that lie on the floor in every direction.
 constexpr std::array litter{
     Variety{"objPizza", 5}, Variety{"objVinylRecord", 7}, Variety{"objShirts", 12}, Variety{"objJackets", 8},
     Variety{"objPlant", 1}, Variety{"objBarPlant", 1}, Variety{"objBarStool", 1}, Variety{"objToyBall", 8}, Variety{"objToyLego", 8}, Variety{"objToyBear", 8},
     Variety{"objToyTurtle", 8}, Variety{"objToyM16", 1}, Variety{"objToyMP5", 1}, Variety{"objVHSTape", 12}, Variety{"objPelletPlant", 2}, Variety{"objShoes", 12},
-    Variety{"objUnderwear", 12}, Variety{"objEmployeeDead", 1}, Variety{"objEmployeeDeadPiece", 1}, Variety{"objCeoDead", 12}, Variety{"objPhoneHomPainting", 12}};
+    Variety{"objUnderwear", 12}, Variety{"objEmployeeDead", 1}, Variety{"objEmployeeDeadPiece", 1}, Variety{"objCeoDead", 12}, Variety{"objPhoneHomPainting", 12}, Variety{"objTowels", 12}};
 
 }
 
@@ -92,6 +93,17 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objSewerWaterMedium") return {.frameSpeed = 0.25F};
   if (object == "objFountain") return {.frameSpeed = 0.25F};
   if (object == "objJukebox") return {.frameSpeed = 0.2F};
+  if (object == "objSaunaFountain") return {.frameSpeed = 0.11F};
+  if (object == "objBossFountain") return {.frameSpeed = 0.25F};
+  if (object == "objEnormousFountain") return {.frameSpeed = 0.125F};
+  if (object == "objCandleTableBurning" || object == "objChineseFishtank") return {.frameSpeed = 0.2F};
+  if (object == "objChineseLight") return {.frameSpeed = 0.5F};
+  if (object == "objHeater" || object == "objSolarium") return {.frameSpeed = 0.1F};
+  // Half of the lockers are closed, and one in four of the others.
+  if (object == "objGymLocker") {
+    const auto frame = pick(4);
+    return {.frame = below(1) < 0.5F ? 0 : frame};
+  }
   if (object == "objNigelScream") return {.frameSpeed = 0.15F};
   if (object == "objEirik") return {.frameSpeed = 0.1F};
   // These guests move only once in a while.

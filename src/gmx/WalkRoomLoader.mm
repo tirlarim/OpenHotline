@@ -146,6 +146,11 @@ std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprit
   return std::nullopt;
 }
 
+// People stand in the corner of these couches, so their square mask is too large.
+bool isCornerCouch(std::string_view name) {
+  return name.starts_with("objKaraokeCouch");
+}
+
 std::optional<HomeNote> paperNote(std::string_view name) {
   if (name == "objPlayerForm") return HomeNote::Newsletter;
   if (name == "objKitchenCounterClip3") return HomeNote::SixBodies;
@@ -212,6 +217,7 @@ private:
   bool placeSewer(const RoomInstance& instance);
   bool placeHotel(const RoomInstance& instance);
   bool placeNeighbors(const RoomInstance& instance);
+  bool placeSauna(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
@@ -240,7 +246,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeSauna(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -520,10 +526,15 @@ bool WalkRoomBuilder::placeHotel(const RoomInstance& instance) {
     return true;
   }
   if (instance.name == "objPoolChair") {
-    // The pool is 71 pixels wide, and half of the chair has to fit in as well.
+    // The room places the pool first. Half of the chair has to fit in at each side.
+    const auto holds = [&](const CollisionBox& box) {
+      return draw.position.x > box.left && draw.position.x < box.right && draw.position.y > box.top && draw.position.y < box.bottom;
+    };
+    const auto pool = std::ranges::find_if(room_.obstacles, holds);
+    if (pool == room_.obstacles.end()) throw RuntimeError("A chair floats without a pool");
     auto chair = placed(instance.sprite, draw.depth).front();
     chair.rotation = 20;
-    const Decoration::Drift drift{0.05F * directionVector(130), {80, 728, 103, 751}};
+    const Decoration::Drift drift{0.05F * directionVector(130), {pool->left + 24, pool->top + 24, pool->right - 23, pool->bottom - 23}};
     room_.decorations.push_back({.frames = {std::move(chair)}, .firstFrame = 0, .frameSpeed = 0, .drift = drift});
     return true;
   }
@@ -584,6 +595,35 @@ bool WalkRoomBuilder::placeNeighbors(const RoomInstance& instance) {
   return true;
 }
 
+bool WalkRoomBuilder::placeSauna(const RoomInstance& instance) {
+  const auto& draw = instance.draw;
+  if (instance.name == "objSaunaSteam") {
+    auto clouds = resources_.animation(instance.sprite, draw.depth);
+    for (auto& cloud : clouds) {
+      cloud.position = draw.position;
+      cloud.additive = true;
+    }
+    room_.steam = Steam{std::move(clouds)};
+    return true;
+  }
+  const auto block = [&](const CollisionBox& bounds) {
+    room_.obstacles.push_back(bounds);
+    room_.lowObstacles.push_back(bounds);
+  };
+  // These two are not solid at first, but scrLook makes all furniture solid as soon as somebody looks for the player.
+  if (instance.name == "objSaunaCurtain" || instance.name == "objEnormousFountain") block(maskBounds(instance));
+  if (isCornerCouch(instance.name)) {
+    // Black couches have their arm on the left side, and pink ones on the right side.
+    const bool right = instance.name == "objKaraokeCouchPink";
+    for (const auto& seat : {CollisionBox{-32, -32, 32, -13}, right ? CollisionBox{13, -32, 32, 32} : CollisionBox{-32, -32, -13, 32}}) {
+      const auto bounds = placedMask(seat, draw);
+      block(bounds);
+      room_.furniture.push_back(bounds);
+    }
+  }
+  return false;
+}
+
 bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   if (instance.name != "objPlayerCarEnter") return false;
   if (room_.car) throw RuntimeError("The Metro walk-through supports one car per room");
@@ -619,7 +659,7 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
-  if (instance.mask.empty()) return false;
+  if (instance.mask.empty() || isCornerCouch(instance.name)) return false;
   const bool solid = instance.placement.solid().value_or(instance.object.solid);
   const auto bounds = maskBounds(instance);
   if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(bounds);
@@ -817,8 +857,8 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
                               placedMask(resources_.sprite(instance.sprite).mask, instance.draw)};
     return true;
   }
-  if (instance.name == "objWalrusDead") {
-    HiddenMask find{earlMask, instance.draw, instance.draw, maskBounds(instance)};
+  if (instance.name == "objWalrusDead" || instance.name == "objCobraDead") {
+    HiddenMask find{instance.name == "objWalrusDead" ? earlMask : jakeMask, instance.draw, instance.draw, maskBounds(instance)};
     resources_.setSprite(*find.body, instance.sprite, 0);
     resources_.setSprite(find.head, instance.sprite, 1);
     room_.hiddenMask = std::move(find);

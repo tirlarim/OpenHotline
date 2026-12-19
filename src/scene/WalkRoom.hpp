@@ -15,6 +15,7 @@
 #include "NavigationGrid.hpp"
 #include "Producer.hpp"
 #include "RoomId.hpp"
+#include "Sauna.hpp"
 #include "Sound.hpp"
 #include "Story.hpp"
 #include "Telephone.hpp"
@@ -416,6 +417,7 @@ struct WalkRoom {
   std::optional<Telephone> telephone;
   std::optional<BikerArt> biker;
   std::optional<GolfBag> golfBag;
+  std::optional<Steam> steam;
   std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;
