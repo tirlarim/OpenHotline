@@ -4,7 +4,7 @@ OpenHotline is a native macOS viewer and walk-through for GMX rooms. The [macOS 
 
 ## Build the macOS target
 
-Use Apple Silicon, macOS 26 or later, Xcode with its Metal Toolchain component, CMake 4.4 or later, Ninja, and FlatBuffers (Homebrew `flatbuffers`). The vcpkg preset also needs `VCPKG_ROOT` and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3, GLM, and Dear ImGui releases on the first configure.
+Use Apple Silicon, macOS 26 or later, Xcode with its Metal Toolchain component, CMake 4.4 or later, and Ninja. The vcpkg preset also needs `VCPKG_ROOT` and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3, GLM, and Dear ImGui releases on the first configure.
 
 ```sh
 git submodule update --init --recursive

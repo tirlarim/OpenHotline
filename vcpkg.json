@@ -8,6 +8,7 @@
     },
     "backtrace",
     "cli11",
+    "flatbuffers",
     {
       "name": "fmt",
       "version>=": "12.1.0"
