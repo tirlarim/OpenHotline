@@ -126,6 +126,7 @@ private:
   bool placeAlley(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
+  bool placeDecoration(const RoomInstance& instance);
 
   void loadActors(std::span<const ActorArt> actors);
   void loadBriefcaseArt();
@@ -144,10 +145,11 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeCar(instance) || placeSolid(instance);
+         placeAlley(instance) || placeCar(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
 bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
+  if (instance.name == "objBackgroundColor") room_.gradient = true;
   if (instance.name != "objTransitioner") return false;
   const bool entrance = room_.id == RoomId::StationEntrance;
   if (!entrance && room_.id != RoomId::StationDownstairs) return true;
@@ -273,6 +275,21 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   if ((!horizontal && instance.name != "objDoorV") || !defined(instance.sprite)) return false;
   resources_.setSprite(instance.draw, instance.sprite, literal(assigned(instance.values, "image_index"), 0));
   room_.doors.push_back({instance.draw, resources_.sprite(instance.mask).mask, horizontal, solid, instance.visible});
+  return true;
+}
+
+bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
+  if (!instance.visible || instance.frameSpeed == 0) return false;
+  const auto& draw = instance.draw;
+  auto frames = resources_.animation(instance.sprite, draw.depth);
+  for (auto& frame : frames) {
+    frame.position = draw.position;
+    frame.rotation = draw.rotation;
+    frame.scale = draw.scale;
+    frame.color = draw.color;
+  }
+  if (frames.empty()) return false;
+  room_.decorations.push_back({std::move(frames), instance.frame, instance.frameSpeed, instance.shadow});
   return true;
 }
 

@@ -64,7 +64,14 @@ void appendInstance(std::vector<SpriteDraw>& draws, RoomInstance& instance, Reso
   } else {
     if (!defined(instance.sprite)) return;
     if (instance.name == "objEnemyIdlePee") draw.rotation = scalar(values, "direction", draw.rotation);
-    resources.setSprite(draw, instance.sprite, literal(assigned(values, "image_index"), 0));
+    const auto count = resources.sprite(instance.sprite).frames.size();
+    resources.setSprite(draw, instance.sprite, static_cast<i32>(static_cast<usize>(instance.frame) % std::max<usize>(count, 1)));
+    if (instance.shadow) {
+      auto shade = draw;
+      shade.position += *instance.shadow;
+      shade.color = 0x80000000;
+      draws.push_back(std::move(shade));
+    }
   }
   draws.push_back(std::move(draw));
 }
@@ -72,10 +79,13 @@ void appendInstance(std::vector<SpriteDraw>& draws, RoomInstance& instance, Reso
 void appendInstances(std::vector<SpriteDraw>& draws, NSXMLElement* room, Resources& resources,
                      const InstancePlacer& place) {
   auto* list = [[room elementsForName:@"instances"] firstObject];
+  // A fixed seed gives a room the same litter on every visit and in every capture.
+  std::mt19937 random{0x726f6f6dU};
   for (NSXMLElement* item in [list elementsForName:@"instance"]) {
     const auto name = text(attribute(item, @"objName"));
     // These objects draw interface elements at runtime.
-    if (name == "objMaskMenu" || name == "objEffector" || name == "objEffectorHouse") continue;
+    // The secret mask exists only after its character is unlocked.
+    if (name == "objSecretMask" || name == "objMaskMenu" || name == "objEffector" || name == "objEffectorHouse") continue;
     const auto& object = resources.object(name);
     const auto code = text(attribute(item, @"code"));
     const auto values = creationAssignments(code);
@@ -84,15 +94,19 @@ void appendInstances(std::vector<SpriteDraw>& draws, NSXMLElement* room, Resourc
     draw.position = position(item) + spriteOffset(name);
     draw.scale = scale(item);
     draw.scale = {scalar(values, "image_xscale", draw.scale.x), scalar(values, "image_yscale", draw.scale.y)};
-    draw.rotation = scalar(values, "image_angle", number<f32>(attribute(item, @"rotation")));
+    const auto look = createLook(name, random);
+    draw.rotation = scalar(values, "image_angle", look.rotation.value_or(number<f32>(attribute(item, @"rotation"))));
     draw.color = color(attribute(item, @"colour"));
     draw.depth = literal(assigned(values, "depth"), object.depth);
 
     const auto override = assigned(values, "sprite_index");
-    const auto sprite = identifier(override) ? override : std::string_view(object.sprite);
+    const auto sprite = identifier(override) ? override : look.sprite.empty() ? std::string_view(object.sprite) : look.sprite;
     const auto mask = defined(object.mask) ? std::string_view(object.mask) : sprite;
     const bool visible = literal(assigned(values, "visible"), static_cast<i32>(object.visible)) != 0;
-    RoomInstance instance{name, object, code, values, std::move(draw), sprite, mask, visible};
+    // Creation code runs after the Create event, so its frame wins.
+    const auto frame = literal(assigned(values, "image_index"), look.frame);
+    RoomInstance instance{name, object, code, values, std::move(draw), sprite, mask, visible,
+                          frame, look.frameSpeed, shadowOffset(name)};
     if (place && place(instance)) continue;
     appendInstance(draws, instance, resources);
   }

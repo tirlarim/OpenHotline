@@ -81,5 +81,42 @@ TEST_F(MetroTest, BloodStaysWhenReturningToAFloor) {
   EXPECT_EQ(run.player().state().effects.stains.size(), stains);
 }
 
+TEST_F(MetroTest, AlleySceneryMoves) {
+  const auto room = loadWalkRoom(rooms / "rmAlley.room.gmx");
+  WalkSession player(room, room.spawn);
+  EXPECT_EQ(roomDraws(player, "sprBurningTrashcan_").size(), 2u);
+  // Each clothesline also draws its shadow.
+  EXPECT_EQ(roomDraws(player, "sprClothesline").size(), 12u);
+  std::set<std::string> frames;
+  for (i32 tick = 0; tick < 60; ++tick) {
+    player.step({});
+    frames.insert(roomDraws(player, "sprBurningTrashcan_").front().texture.filename().string());
+  }
+  EXPECT_EQ(frames.size(), 5u) << "The fire must play all its frames";
+  for (const auto& draw : room.scenery.draws) {
+    EXPECT_FALSE(draw.texture.filename().string().starts_with("sprBurningTrashcan_")) << "The cached scenery still has a frozen fire";
+    EXPECT_FALSE(draw.texture.filename().string().starts_with("sprMaskDropFront_")) << "The secret mask is not unlocked";
+  }
+}
+
+TEST_F(MetroTest, GradientCoversAnyViewAndFlashesAfterACombo) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  ASSERT_TRUE(room.gradient);
+  auto state = WalkSession(room, room.spawn).state();
+  for (const glm::vec2 size : {glm::vec2(480, 270), glm::vec2(900, 270)}) {
+    std::vector<SpriteDraw> draws;
+    const WalkSession player(room, room.spawn, state);
+    player.appendBackgroundDraws(draws, size);
+    ASSERT_EQ(draws.size(), 1u);
+    EXPECT_GE(draws.front().scale.x, size.x);
+    EXPECT_LE(draws.front().position.y, player.camera().center.y - size.y * 0.5F);
+  }
+  flashBackground(state.effects, 20, true);
+  std::vector<SpriteDraw> draws;
+  WalkSession(room, room.spawn, state).appendBackgroundDraws(draws, {480, 270});
+  ASSERT_EQ(draws.size(), 2u);
+  EXPECT_EQ(draws.back().texture, additiveTexture);
+}
+
 }
 }

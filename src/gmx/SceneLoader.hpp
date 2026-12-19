@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CreateEvents.hpp"
 #include "CreationCode.hpp"
 #include "GmxResources.hpp"
 #include "GmxXml.hpp"
@@ -20,6 +21,10 @@ struct RoomInstance {
   std::string_view sprite;
   std::string_view mask;
   bool visible;
+  // The first frame and its speed in frames per step.
+  f32 frame;
+  f32 frameSpeed;
+  std::optional<glm::vec2> shadow;
 };
 
 // Returns true after taking an instance out of the static scenery.
