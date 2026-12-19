@@ -200,8 +200,11 @@ void WalkSession::appendShopDraws(std::vector<SpriteDraw>& draws) const {
   }
   if (story.beerTaken) return;
   const bool offered = story.greeted && !conversation_;
-  floating(shop.beer, offered ? gm::cosine(ticks * 4) - 1 : -0.3F);
-  if (!offered) return;
+  if (!offered) {
+    floating(shop.beer, -0.3F);
+    return;
+  }
+  appendTreasure(draws, shop.beer, ticks * 4);
   auto arrow = shop.arrow;
   arrow.position = shop.beer.position + glm::vec2(12 + 4 * gm::cosine(ticks * 8), 0);
   arrow.rotation = -90;
@@ -285,13 +288,17 @@ void WalkSession::appendHomeDraws(std::vector<SpriteDraw>& draws) const {
   // The closed box floats over its shadow after the message has been heard.
   const bool closed = story.package == PackageState::Closed;
   const auto& box = closed ? home.box : home.openBox.at(story.package == PackageState::Open ? 1 : 0);
-  const auto lift = closed && !story.machineOn ? gm::cosine(ticks * 4) - 1 : -1.0F;
+  if (closed && !story.machineOn) {
+    appendTreasure(draws, box, ticks * 4);
+    arrow(box.position, ticks);
+    return;
+  }
   auto shadow = box;
   if (story.package == PackageState::Empty) shadow.position += glm::vec2(1, 1);
   shadow.color = 0x80000000;
   draws.push_back(std::move(shadow));
   auto pose = box;
-  if (story.package != PackageState::Empty) pose.position += glm::vec2(lift);
+  if (story.package != PackageState::Empty) pose.position += glm::vec2(-1);
   draws.push_back(std::move(pose));
   if (!story.machineOn && story.package != PackageState::Empty) arrow(box.position, ticks);
 }

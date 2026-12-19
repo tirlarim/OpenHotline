@@ -21,6 +21,8 @@ struct SpriteVertex {
   simd_float4 tint;
   // How much the sprite hides what is behind it: 1 for a normal sprite and 0 for one that only adds light.
   float coverage;
+  // 1 paints the shape of the sprite white before the tint.
+  float white;
 };
 
 struct ScanlineUniforms {

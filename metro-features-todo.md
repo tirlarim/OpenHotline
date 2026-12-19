@@ -187,7 +187,8 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Light standing characters with the flickering 48-pixel circle and flash the background after bold kills and combos.
   - [x] Blend shadows, scanlines, the dark edge and the colored room fades like the GMX `bm_subtract`, which multiplies by one minus the color.
   - [x] Draw the pulsing background gradient. Animate burning trash cans, open trash bags and clotheslines, and apply the random frames and angles of the Create events.
-  - [ ] Weapon glow, crawling and cracked corpses, and the gore of the Jones mask.
+  - [x] The white glow on weapons, the briefcase, the package and the beer while the player can take them.
+  - [ ] Crawling and cracked corpses, and the gore of the Jones mask.
   - GMX reference — [objBackgroundColor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBackgroundColor.object.gmx>), [objGoreSurface](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGoreSurface.object.gmx>), [objBloodDrop](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBloodDrop.object.gmx>), [objTrainshake](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrainshake.object.gmx>), Draw events in actors and effectors
 
 - [ ] **HUD and feedback**. Show the mission title, aim cursor, weapon state, contextual arrows, stage-clear feedback for briefcase pickup and wave completion, death/restart prompt, and score popups. Match visibility gates and animation timing.

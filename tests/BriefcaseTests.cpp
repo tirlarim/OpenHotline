@@ -57,7 +57,7 @@ TEST_F(MetroTest, CasePickupUsesRightPressEvenBeforeFloorClear) {
   EXPECT_FALSE(player.inventory().briefcase);
   std::vector<SpriteDraw> draws;
   player.appendRoomDraws(draws, false);
-  EXPECT_EQ(draws.size(), 2u) << "The arrow stays hidden while enemies remain";
+  EXPECT_EQ(draws.size(), 3u) << "The arrow stays hidden while enemies remain";
 
   player.step({.secondaryPressed = true});
   EXPECT_TRUE(player.inventory().briefcase);

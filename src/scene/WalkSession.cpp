@@ -517,11 +517,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     }
     // objWeapon floats over its shadow. Each one starts at its own point of the wave.
     pose.depth = 1;
-    auto shadow = pose;
-    shadow.color = 0x80000000;
-    draws.push_back(std::move(shadow));
-    pose.position += glm::vec2(std::cos(glm::radians(static_cast<f32>(state_.effects.ticks) * 4 + weapon.angle)) - 1);
-    draws.push_back(std::move(pose));
+    appendTreasure(draws, std::move(pose), static_cast<f32>(state_.effects.ticks) * 4 + weapon.angle);
   }
   if (death_) {
     auto pose = room_->deathFrames[death_->sprite][death_->frame];

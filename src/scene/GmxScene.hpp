@@ -37,6 +37,8 @@ struct SpriteDraw {
   f32 slant = 0;
   // Adds the sprite to the picture instead of covering it.
   bool additive = false;
+  // Keeps only the shape of the sprite and fills it with white, before the color.
+  bool white = false;
   // Uses BlendMode::Subtract and ignores the texture.
   bool subtract = false;
 };

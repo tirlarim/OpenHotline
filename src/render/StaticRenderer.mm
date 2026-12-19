@@ -152,7 +152,8 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm
         {(static_cast<f32>(source.x) + uv.x * width) / static_cast<f32>(tw),
          (static_cast<f32>(source.y) + uv.y * height) / static_cast<f32>(th)},
         end ? rgba(draw.gradient->endColor) : tint,
-        draw.additive ? 0.0F : 1.0F
+        draw.additive ? 0.0F : 1.0F,
+        draw.white ? 1.0F : 0.0F
     });
   }
 }

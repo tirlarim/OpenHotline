@@ -371,4 +371,16 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
   for (const auto& effect : effects.particles) append(effect, !squirting(effect));
 }
 
+void appendTreasure(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 phase) {
+  const auto wave = std::cos(glm::radians(phase));
+  auto shadow = pose;
+  shadow.color = 0x80000000;
+  draws.push_back(std::move(shadow));
+  pose.position += glm::vec2(wave - 1);
+  draws.push_back(pose);
+  pose.white = true;
+  pose.color = static_cast<u32>(std::lround((0.1F + 0.1F * wave) * 255)) << 24 | 0x00ffffff;
+  draws.push_back(std::move(pose));
+}
+
 }
