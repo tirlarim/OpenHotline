@@ -376,6 +376,22 @@ TEST_F(VanTest, BottlesBurnThePlayerAndHisEnemiesButNoBrute) {
   EXPECT_FALSE(roomDraws(player(), "sprBurningDie_").empty());
 }
 
+TEST_F(VanTest, BottlesBurstAtTheFeetOfThePlayer) {
+  comeBack(field);
+  waitFor(VanPhase::FirstMen, 200);
+  auto state = player().state();
+  state.van->wait = 10'000;
+  for (const auto place : {glm::vec2(300, 300), glm::vec2(352, 260), glm::vec2(420, 220), glm::vec2(500, 230)}) {
+    put(place, state);
+    for (i32 tick = 0; tick < 300 && van().fires.empty(); ++tick) {
+      run->setInvulnerable(true);
+      run->step({});
+    }
+    ASSERT_FALSE(van().fires.empty());
+    EXPECT_LT(glm::distance(van().fires.front().position, place), 6) << place.x << ' ' << place.y;
+  }
+}
+
 TEST_F(VanTest, DriverGivesUpAndDies) {
   comeBack(field, {.weapon = WeaponKind::Rifle, .ammo = 24});
   loseAllMen();

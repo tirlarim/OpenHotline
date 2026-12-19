@@ -72,7 +72,8 @@ struct VanState {
     f32 direction;
     f32 angle;
     f32 speed = 8;
-    f32 flown = 0;
+    // The source counts the first step before the bottle moves, so it bursts at the feet of the player and not behind him.
+    f32 flown = 8;
     f32 limit = 0;
   };
   struct Fire {
