@@ -40,6 +40,8 @@ public:
   // A spotlight can replace the colors of the panel.
   void append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings,
               std::optional<glm::vec3> light = {}) const;
+  // Only the black bars at the top and at the bottom.
+  void appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view) const;
 
 private:
   Speech speech_;

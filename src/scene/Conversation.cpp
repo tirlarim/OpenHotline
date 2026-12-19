@@ -1,5 +1,6 @@
 #include "Conversation.hpp"
 
+#include "Film.hpp"
 #include "Palette.hpp"
 
 #include <glm/common.hpp>
@@ -54,6 +55,11 @@ void Conversation::step(bool advance, bool skip) {
   reload_ = pageDelay;
 }
 
+void Conversation::appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view) const {
+  draws.push_back(filledRectangle({0, 0}, {view.x, bars_}, pack(black)));
+  draws.push_back(filledRectangle({0, view.y - bars_ * 1.5F}, view, pack(black)));
+}
+
 void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings,
                           std::optional<glm::vec3> light) const {
   const auto phase = static_cast<f32>(steps_);
@@ -78,8 +84,7 @@ void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm
     draws.push_back(std::move(cord));
   }
 
-  rectangle({0, 0}, {view.x, bars_}, pack(black));
-  rectangle({0, view.y - bars_ * 1.5F}, view, pack(black));
+  appendBars(draws, view);
 
   const auto& face = art.faces[static_cast<usize>(speech_.face)];
   if (panel_ > 0 && !face.empty()) {

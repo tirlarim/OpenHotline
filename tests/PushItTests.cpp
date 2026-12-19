@@ -415,6 +415,12 @@ TEST_F(ThirdStoreTest, ClerkMakesTheDeadManDisappear) {
   ASSERT_EQ(phase(run), Phase::Vanished);
   EXPECT_TRUE(std::ranges::contains(run.sounds(), Sound::Noise));
   EXPECT_GT(noise(run), 0u);
+  std::vector<SpriteDraw> screen;
+  run.player().appendHudDraws(screen, {480, 270}, glm::vec2(0));
+  for (const auto& bar : screen | std::views::drop(screen.size() - 2)) {
+    EXPECT_EQ(bar.texture, solidTexture) << "The black bars of the talk cover the noise";
+    EXPECT_GT(bar.scale.y, 20);
+  }
   EXPECT_EQ(seen(run, "sprBoss2CorpseStruggle_"), 0u);
   EXPECT_EQ(seen(run, "sprAssassinStore_"), 1u);
   i32 steps = 0;

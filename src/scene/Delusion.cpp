@@ -95,6 +95,8 @@ void WalkSession::appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize
       tile.position = {x, y};
     }
   }
+  // objEffectorHouse paints the black bars again, but not the words.
+  if (conversation_) conversation_->appendBars(draws, viewSize);
 }
 
 }
