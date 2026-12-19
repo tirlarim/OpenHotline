@@ -4,7 +4,6 @@
 #include "errors/RuntimeError.hpp"
 
 #include "scene/Angles.hpp"
-#include "scene/Chapter.hpp"
 #include "scene/Palette.hpp"
 #include "scene/WalkRoom.hpp"
 
@@ -1158,7 +1157,7 @@ void WalkRoomBuilder::loadHudArt() {
 
 void WalkRoomBuilder::loadArt() {
   for (auto& stairs : room_.stairs) stairs.trigger = stairTrigger(stairs, room_.obstacles);
-  if (chapterOf(room_.id) == Chapter::HotAndHeavy) closeHouse();
+  if (inSauna(room_.id)) closeHouse();
   if (room_.body.empty() && (!room_.stairs.empty() || !room_.elevators.empty())) {
     // The second floor has no player instance. The player comes by the stairs or by the elevator.
     const auto& player = resources_.object("objPlayerMouse");
@@ -1208,7 +1207,7 @@ void hideTiles(WalkRoom& room) {
 
 // The lower walls of two parts of the sauna stand just outside of the room, where the picture of its scenery ends.
 void keepOuterWalls(WalkRoom& room) {
-  if (chapterOf(room.id) != Chapter::HotAndHeavy) return;
+  if (!inSauna(room.id)) return;
   std::erase_if(room.scenery.draws, [&](SpriteDraw& draw) {
     if (draw.position.y < static_cast<f32>(room.scenery.camera.height)) return false;
     room.decorations.push_back({.frames = {std::move(draw)}, .firstFrame = 0, .frameSpeed = 0});

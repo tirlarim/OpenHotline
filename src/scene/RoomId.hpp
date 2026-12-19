@@ -105,6 +105,9 @@ constexpr bool onOtherFloor(RoomId room) {
   return room == RoomId::ClubBasement || room == RoomId::ClubUpstairs || room == RoomId::SaunaLeft || room == RoomId::SaunaRight ||
          room == RoomId::SaunaUpstairs || room == RoomId::OfficeFloor2 || room == RoomId::OfficeFloor3;
 }
+constexpr bool inSauna(RoomId room) {
+  return room == RoomId::SaunaEntrance || room == RoomId::SaunaLeft || room == RoomId::SaunaRight || room == RoomId::SaunaUpstairs;
+}
 constexpr bool inBuilding(RoomId room) {
   return inEntrance(room) || onUpperFloor(room) || inCondo(room) || onOtherFloor(room) || room == RoomId::PhoneCompanyOffice;
 }
