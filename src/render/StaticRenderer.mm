@@ -46,6 +46,11 @@ MTL4LibraryFunctionDescriptor* function(id<MTLLibrary> library, NSString* name) 
   return descriptor;
 }
 
+// Comparing path objects would split both into components, which took most of the time of a menu frame.
+bool sameTexture(const SpriteDraw& first, const SpriteDraw& second) {
+  return first.texture.native() == second.texture.native();
+}
+
 glm::vec2 origin(PixelRect rectangle) { return {rectangle.x, rectangle.y}; }
 glm::vec2 size(PixelRect rectangle) { return {rectangle.width, rectangle.height}; }
 
@@ -238,7 +243,7 @@ std::vector<id<MTLTexture>> renderStaticScenes(std::span<const GmxScene> scenes,
     for (usize start = 0; start < scene.draws.size();) {
       const auto& draw = scene.draws[start];
       auto end = start + 1;
-      while (end < scene.draws.size() && scene.draws[end].texture == draw.texture) ++end;
+      while (end < scene.draws.size() && sameTexture(scene.draws[end], draw)) ++end;
       const auto& binding = textures.get(draw.texture);
       [binding.arguments setAddress:buffer.gpuAddress atIndex:0];
       [encoder setRenderPipelineState:draw.subtract ? shadows : sprites];
@@ -570,7 +575,7 @@ void SceneRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene&
   for (usize index = 0; index < scene.draws.size();) {
     const auto& draw = scene.draws[index];
     auto end = index + 1;
-    while (end < scene.draws.size() && scene.draws[end].texture == draw.texture &&
+    while (end < scene.draws.size() && sameTexture(scene.draws[end], draw) &&
            scene.draws[end].subtract == draw.subtract) ++end;
     encode(draw, index + 1, end - index);
     index = end;
