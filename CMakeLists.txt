@@ -92,6 +92,7 @@ find_package(traitify CONFIG REQUIRED)
 find_package(backtrace CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
 find_package(absl CONFIG REQUIRED)
+find_package(CLI11 CONFIG REQUIRED)
 
 add_library(project_core STATIC)
 target_compile_features(project_core PUBLIC cxx_std_26)
@@ -117,6 +118,7 @@ target_link_libraries(project_core
     fmt::fmt
     glm::glm
   PRIVATE
+    CLI11::CLI11
     SDL3::SDL3-static
     openhotline_imgui
     "-framework AppKit"
@@ -140,7 +142,7 @@ set_source_files_properties("${sdl3_SOURCE_DIR}/LICENSE.txt" PROPERTIES MACOSX_P
 target_sources(${PROJECT_NAME} PRIVATE "${sdl3_SOURCE_DIR}/LICENSE.txt")
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_26)
 target_precompile_headers(${PROJECT_NAME} PRIVATE "${PCH_HEADER}")
-target_link_libraries(${PROJECT_NAME} PRIVATE project_core)
+target_link_libraries(${PROJECT_NAME} PRIVATE project_core CLI11::CLI11)
 find_program(XCRUN_EXECUTABLE xcrun REQUIRED)
 find_program(CODESIGN_EXECUTABLE codesign REQUIRED)
 set(metal_library "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.metallib")

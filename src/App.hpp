@@ -2,7 +2,9 @@
 
 #include "pch.h"
 
+#include "AppOptions.hpp"
+
 class App : public Obj {
 public:
-  i32 run(std::span<const std::string_view> args);
+  i32 run(const AppOptions& options);
 };

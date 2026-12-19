@@ -128,7 +128,8 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 
 | Path | Contents |
 | --- | --- |
-| [`src/App.cpp`](src/App.cpp) | Command-line options and mode selection |
+| [`src/AppOptions.cpp`](src/AppOptions.cpp) | Command-line options |
+| [`src/App.cpp`](src/App.cpp) | Mode selection |
 | [`src/scene/GmxScene.mm`](src/scene/GmxScene.mm) | GMX rooms, sprite frames, collision bounds, and Metro room links |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
 | [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, and retry |

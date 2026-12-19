@@ -1,13 +1,20 @@
 #include "pch.h"
 
 #include "App.hpp"
+#include "AppOptions.hpp"
+
+#include <CLI/CLI.hpp>
 
 i32 main(const i32 argc, char* argv[]) try {
 #ifdef DEBUG
   Logger::setLevel(Logger::Level::Trace);
 #endif
+  AppOptions options;
+  CLI::App cli;
+  configureCommandLine(cli, options);
+  CLI11_PARSE(cli, argc, argv);
   const auto app = std::make_unique<App>();
-  return app->run(std::views::counted(std::next(argv), argc - 1) | std::ranges::to<std::vector<std::string_view>>());
+  return app->run(options);
 } catch (const TracedBaseError& error) {
   Logger::critical("{}", getExceptionChain(error));
   return 1;
