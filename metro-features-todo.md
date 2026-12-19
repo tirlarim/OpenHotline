@@ -151,6 +151,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Run the hobo's pursuit and bat attack. Allow fists or the bat to knock him out, release his bat, and let him recover and rearm. Set the alley clear flag after either execution.
   - [x] Restore the post-deposit checkpoint on R. Cover the approach from the alley entrance, both executions, and the retry snapshot with GoogleTest. Add the **Dumpster ambush** trial for manual checks.
   - [x] Apply the clear flag to the car and directional exit barriers.
+  - [x] Make the player sick 180 steps after the execution with fists, or 160 with the bat, unless he has reached the car. He takes the mask off, loses the weapon, and leaves a puddle.
   - [ ] Add the GMX pre-fight conversation, music and combat effects.
   - GMX reference — [objDumpster](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDumpster.object.gmx>), [objHobo](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHobo.object.gmx>), [scrHoboStep](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrHoboStep.gml>), [scrHoboGetWeapon](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrHoboGetWeapon.gml>), [objHoboKnockedOut](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHoboKnockedOut.object.gmx>), [objPHoboBash](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPHoboBash.object.gmx>), [objPHoboBlunt](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPHoboBlunt.object.gmx>)
 

@@ -251,6 +251,12 @@ void dropMask(EffectState& effects, glm::vec2 position, f32 direction, i32 numbe
   effects.stains.push_back(mask);
 }
 
+void addVomit(EffectState& effects, glm::vec2 position, f32 angle) {
+  auto puddle = effectAt(EffectSprite::Vomit, position);
+  puddle.angle = angle;
+  effects.stains.push_back(puddle);
+}
+
 void exhaleSmoke(EffectState& effects, glm::vec2 position, f32 direction) {
   const Dice dice{effects.random};
   auto smoke = effectAt(EffectSprite::Smoke, position + directionVector(direction) * 7.0F);

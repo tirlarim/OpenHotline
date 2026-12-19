@@ -155,7 +155,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   const bool trainLocked = state_.train && state_.train->controlsLocked();
   stepMask(requestedInput);
-  const bool locked = trainLocked || depositLocked || menu_;
+  stepSickness();
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_;
   // The player looks around while the menu is open but does nothing else.
   const WalkInput input = menu_ ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
@@ -196,6 +197,9 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     die(*hit);
     return;
   }
+
+  // objPVomit replaces the player, so nothing moves the camera.
+  if (vomitFrame_) return;
 
   // Use the GMX camera's look-ahead distance and per-step easing.
   const auto lookAhead = input.lookFurther && input.look ? aim : 24.0F * directionVector(facing_);

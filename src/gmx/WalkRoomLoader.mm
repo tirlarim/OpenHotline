@@ -234,7 +234,8 @@ bool WalkRoomBuilder::placeAlley(const RoomInstance& instance) {
   arrow.rotation = 180;
   auto deposit = resources_.animation("sprPLeaveBag", resources_.object("objPlayerMouse").depth);
   if (frames.size() != 4 || deposit.size() != 6) throw RuntimeError("Missing GMX dumpster or deposit frames");
-  room_.dumpster = Dumpster{std::move(frames), bounds, std::move(arrow), std::move(deposit)};
+  room_.dumpster = Dumpster{std::move(frames), bounds, std::move(arrow), std::move(deposit),
+                            resources_.animation("sprPVomit", resources_.object("objPVomit").depth)};
   room_.obstacles.push_back(bounds);
   return true;
 }
@@ -361,6 +362,7 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::ShortSquirt, "sprBloodSquirt1", "objBloodSquirt");
   load(EffectSprite::LongSquirt, "sprBloodSquirt2", "objBloodSquirt");
   load(EffectSprite::Smoke, "sprSmokeHit", "objSmokeHit");
+  load(EffectSprite::Vomit, "sprVomit", "objVomit");
   load(EffectSprite::MaskFront, "sprMaskDropFront", "objMaskDrop");
   load(EffectSprite::MaskBack, "sprMaskDropBack", "objMaskDrop");
 }

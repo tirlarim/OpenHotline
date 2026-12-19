@@ -78,6 +78,7 @@ public:
   const std::optional<MaskMenu>& maskMenu() const { return menu_; }
   i32 mask() const { return mask_; }
   bool masked() const { return masked_; }
+  bool vomiting() const { return vomitFrame_.has_value(); }
   // Fills the view behind the room.
   void appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 
@@ -87,6 +88,7 @@ private:
   void stepWorld(const WalkInput& input);
   void stepHud();
   void stepMask(const WalkInput& input);
+  void stepSickness();
   // All enemies of this stage are defeated.
   bool stageClear() const;
   bool objectiveDone() const;
@@ -142,6 +144,9 @@ private:
   bool masked_ = true;
   // The animation frame of pulling the mask on.
   std::optional<f32> maskSlip_;
+  // The first murder by hand makes the player sick. Steps until then, and the animation frame after that.
+  std::optional<i32> sicknessDelay_;
+  std::optional<f32> vomitFrame_;
   // The share of the last step that this copy shows.
   f32 viewAmount_ = 1;
   glm::vec2 position_;

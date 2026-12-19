@@ -86,6 +86,7 @@ struct Dumpster {
   CollisionBox bounds;
   SpriteDraw arrow;
   std::vector<SpriteDraw> depositFrames;
+  std::vector<SpriteDraw> vomitFrames;
 };
 
 struct AlleyEncounter {

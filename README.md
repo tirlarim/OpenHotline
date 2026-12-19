@@ -117,7 +117,7 @@ In the alley, select **Alley → Dumpster ambush** to start beside the dumpster 
 
 1. Close the inspector with **Tab**, aim up at the dumpster, and click **LMB**. Check that the lid moves, the arrow disappears, and the player puts away the case.
 2. Walk south to the cross street, then west around the building. The hobo approaches with a bat. Aim at him and punch with **LMB** when he is close. He falls and drops one bat.
-3. Step up to him, press **Space**, and click **LMB** each time the fist animation returns to its ready pose. To check the bat variant, wait for the bat to settle, pick it up with **RMB**, then use **Space** and one **LMB** click. Both executions end with **Alley cleared**.
+3. Step up to him, press **Space**, and click **LMB** each time the fist animation returns to its ready pose. To check the bat variant, wait for the bat to settle, pick it up with **RMB**, then use **Space** and one **LMB** click. Both executions end with **Alley cleared**. About three seconds later the player takes his mask off and is sick, unless he has already reached the car. He cannot move for four seconds, and the weapon in his hands is gone.
 4. Press **R** after the deposit to restart beside the dumpster with the case already deposited and one armed hobo. Select **Dumpster ambush** again to replay the deposit.
 
 After the execution, return to the car at the north end of the alley. The barriers open and the car door opens as you approach. To test only this section, select **Car → Alley departure** in the alley inspector. Close the inspector with **Tab** and hold **W** to board. The car rolls left during the fade and the results screen opens. Press **R** on the results screen to replay from the current checkpoint. After the completion screen has saved the score, **R** restarts the mission from its first room.
@@ -169,7 +169,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/Car.cpp`](src/scene/Car.cpp) | Contact-triggered boarding, car animation, and departure motion |
 | [`src/scene/Subway.cpp`](src/scene/Subway.cpp) | Train arrival timing, door frames, enemy spawns, and completion gate |
 | [`src/scene/Briefcase.cpp`](src/scene/Briefcase.cpp) | Briefcase motion, contact pickup, and floor sprites |
-| [`src/scene/Alley.cpp`](src/scene/Alley.cpp) | Dumpster interaction, lid and marker sprites, and hobo spawn |
+| [`src/scene/Alley.cpp`](src/scene/Alley.cpp) | Dumpster interaction, lid and marker sprites, hobo spawn, and the sickness after the fight |
 | [`src/scene/PlayerCombat.cpp`](src/scene/PlayerCombat.cpp) | Player attack timings, inventory transfer, executions and player pose selection |
 | [`src/scene/Door.cpp`](src/scene/Door.cpp) | Door rotation, player contact, and furniture rebounds |
 | [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | Enemy states, navigation, melee attacks, sight, door slams, recovery, and dropped weapons |

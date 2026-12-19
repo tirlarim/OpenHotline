@@ -23,6 +23,7 @@ constexpr std::array recordings{
     Recording{Sound::SubwayDoor, "sndSubwayDoor"}, Recording{Sound::Train, "sndTrain"},
     Recording{Sound::CarOpen, "sndCarOpen"}, Recording{Sound::CarClose, "sndCarClose"},
     Recording{Sound::CarEngine, "sndCarEngine"}, Recording{Sound::MissionClear, "sndComplete"},
+    Recording{Sound::Vomit, "sndVomit"},
 };
 
 }

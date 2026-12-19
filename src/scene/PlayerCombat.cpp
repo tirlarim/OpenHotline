@@ -178,6 +178,8 @@ void WalkSession::stepExecution(bool attackPressed) {
   if (!finished) return;
 
   finishEnemy(state_.enemies[execution.target], inventory_, state_, score_);
+  // objPHoboBash and objPHoboBlunt set alarm 2 of the new player.
+  if (state_.enemies[execution.target].kind == EnemyKind::Hobo) sicknessDelay_ = inventory_.unarmed() ? 180 : 160;
   reload_ = inventory_.unarmed() || inventory_.weapon == WeaponKind::Knife ? 30 : 10;
   // Restore a legal standing position if the execution was next to a wall.
   if (!placeFree(position_)) {
@@ -219,6 +221,20 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   if (depositingBriefcase()) {
     const auto frame = static_cast<usize>(1 + state_.alley->ticks / 2);
     appendMasked(room_->dumpster->depositFrames[frame], MaskPose::Walk, frame, 1);
+    return;
+  }
+  if (vomitFrame_) {
+    const auto& frames = room_->dumpster->vomitFrames;
+    append(frames[std::min(static_cast<usize>(*vomitFrame_), frames.size() - 1)], facing_, 1);
+    if (*vomitFrame_ < 3 && masked_) {
+      // The player pulls the mask off with the frames of putting it on in reverse.
+      const auto& covers = room_->maskSlipCovers[static_cast<usize>(mask_ < wearableMasks ? mask_ : richardMask)];
+      auto cover = covers.at(static_cast<usize>(3 - *vomitFrame_));
+      cover.position = position_;
+      cover.rotation = facing_;
+      cover.depth = frames.front().depth;
+      draws.push_back(std::move(cover));
+    }
     return;
   }
   if (execution_) {

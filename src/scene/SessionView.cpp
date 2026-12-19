@@ -97,7 +97,7 @@ glm::vec2 WalkSession::cursorOffset(glm::vec2 look) const {
 
 void WalkSession::aimAt(glm::vec2 look) {
   const bool trainLocked = state_.train && state_.train->controlsLocked();
-  if (dead() || executing() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
+  if (dead() || executing() || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
   const auto aim = cursorOffset(look);
   if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 }

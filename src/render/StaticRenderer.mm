@@ -594,6 +594,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   if (room.briefcaseArt) layers.try_emplace(room.briefcaseArt->item.depth);
   if (room.dumpster) {
     layers.try_emplace(room.dumpster->frames.front().depth);
+    layers.try_emplace(room.dumpster->vomitFrames.front().depth);
     layers.try_emplace(room.enemyAssets.hoboBash.front().depth);
   }
   layers.try_emplace(room.bagExecution.front().depth);
@@ -694,6 +695,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     bindActor(room.dumpster->arrow);
     for (const auto& frame : room.dumpster->frames) bindActor(frame);
     for (const auto& frame : room.dumpster->depositFrames) bindActor(frame);
+    for (const auto& frame : room.dumpster->vomitFrames) bindActor(frame);
     for (const auto& frame : room.enemyAssets.hoboLegs) bindActor(frame);
     for (const auto& frame : room.enemyAssets.hoboBash) bindActor(frame);
   }

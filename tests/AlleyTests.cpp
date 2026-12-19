@@ -248,4 +248,72 @@ TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
 }
 
 }
+
+// Runs the ambush up to the end of the execution with fists or with a bat. The hobo can wait somewhere else.
+WalkSession afterHoboExecution(WalkRun& run, bool bat, std::optional<glm::vec2> place = std::nullopt) {
+  startTrial(run, RunTrial::Alley);
+  run.step({.attackPressed = true});
+  for (i32 tick = 0; tick < 10; ++tick) run.step({});
+  auto state = run.player().state();
+  if (place) state.enemies.front().position = *place;
+  const auto approach = state.enemies.front().position + glm::vec2(0, 21);
+  WalkSession player(run.room(), approach, std::move(state), {.weapon = bat ? WeaponKind::Bat : WeaponKind::None}, 90);
+  player.step({.attackPressed = true});
+  player.step({.executePressed = true});
+  EXPECT_TRUE(player.executing());
+  for (i32 tick = 0; tick < 120 && player.executing(); ++tick) player.step({.attackPressed = true});
+  EXPECT_FALSE(player.executing());
+  EXPECT_TRUE(player.alleyCleared());
+  return player;
+}
+
+TEST_F(MetroTest, PlayerIsSickAfterTheHobo) {
+  for (const bool bat : {false, true}) {
+    SCOPED_TRACE(bat ? "bat" : "fists");
+    WalkRun run(rooms / "rmAlley.room.gmx");
+    auto player = afterHoboExecution(run, bat);
+    i32 delay = 0;
+    while (!player.vomiting() && delay < 400) {
+      player.step({});
+      ++delay;
+    }
+    EXPECT_EQ(delay, bat ? 160 : 180);
+    EXPECT_TRUE(player.inventory().unarmed());
+
+    const auto start = player.position();
+    const auto stains = player.state().effects.stains.size();
+    i32 duration = 0;
+    i32 sounds = 0;
+    while (player.vomiting() && duration < 600) {
+      player.step({.movement = {1, 0}, .attackPressed = true});
+      sounds += static_cast<i32>(std::ranges::count(player.state().sounds, Sound::Vomit));
+      ++duration;
+      if (player.vomiting()) EXPECT_EQ(player.position(), start) << "The player stays in place";
+    }
+    EXPECT_NEAR(duration, 250, 2) << "51 frames at 0.2 frames per step";
+    EXPECT_EQ(sounds, 1);
+    EXPECT_EQ(player.state().effects.stains.size(), stains + 1);
+    EXPECT_EQ(player.state().effects.stains.back().sprite, EffectSprite::Vomit);
+    EXPECT_FALSE(player.masked()) << "The mask stays off";
+    for (i32 tick = 0; tick < 10; ++tick) player.step({.movement = {1, 0}});
+    EXPECT_NE(player.position(), start) << "The player can walk again";
+    for (i32 tick = 0; tick < 400; ++tick) {
+      player.step({});
+      ASSERT_FALSE(player.vomiting()) << "It happens once";
+    }
+  }
+}
+
+TEST_F(MetroTest, PlayerWhoReachesTheCarInTimeIsNotSick) {
+  WalkRun run(rooms / "rmAlley.room.gmx");
+  ASSERT_TRUE(run.room().car);
+  const auto& car = *run.room().car;
+  auto player = afterHoboExecution(run, false, car.frames.front().position - car.boardingDirection * 96.0F);
+  for (i32 tick = 0; tick < 300; ++tick) {
+    player.step({.movement = car.boardingDirection});
+    ASSERT_FALSE(player.vomiting()) << "step " << tick;
+  }
+  EXPECT_EQ(player.car().phase, CarPhase::Departing);
+}
+
 }

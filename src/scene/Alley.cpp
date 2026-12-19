@@ -27,6 +27,29 @@ bool WalkSession::tryDepositBriefcase() {
   return true;
 }
 
+void WalkSession::stepSickness() {
+  constexpr f32 frameSpeed = 0.2F;
+  constexpr f32 soundFrame = 25;
+  if (sicknessDelay_ && --*sicknessDelay_ <= 0) {
+    sicknessDelay_.reset();
+    // A player who already stands at the car gets away with it.
+    const auto& car = room_->car;
+    if (!car || !overlaps(collisionShape(room_->playerMask, position_), car->boardingBounds)) {
+      vomitFrame_ = 0.0F;
+      // objPVomit leaves a new player with empty hands.
+      inventory_ = {};
+    }
+  }
+  if (!vomitFrame_) return;
+  auto& frame = *vomitFrame_;
+  if (frame <= soundFrame && frame + frameSpeed > soundFrame) state_.sounds.push_back(Sound::Vomit);
+  frame += frameSpeed;
+  if (frame < static_cast<f32>(room_->dumpster->vomitFrames.size() - 1)) return;
+  addVomit(state_.effects, position_, facing_);
+  vomitFrame_.reset();
+  masked_ = false;
+}
+
 void WalkSession::appendDumpsterDraws(std::vector<SpriteDraw>& draws) const {
   if (!room_->dumpster) return;
   const auto& dumpster = *room_->dumpster;
