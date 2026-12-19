@@ -1482,6 +1482,33 @@ TEST_F(MetroTest, ScorePreviewShowsKnownGmxBonusesWithoutChangingTheRun) {
   EXPECT_EQ(run.player().score().summary(0).kills.defeated, 0);
 }
 
+TEST_F(MetroTest, RecordingPreviewReproducesTheScoreAndDetailsFromTheReference) {
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  run.startRecordingTrial();
+  ASSERT_TRUE(run.results());
+  const auto& results = *run.results();
+  EXPECT_TRUE(results.preview());
+  EXPECT_EQ(run.fade(), 1);
+  EXPECT_EQ(results.summary.categories(), (std::array{3400, 3180, 4300, 6655, 1500, 4382, 0}));
+  EXPECT_EQ(results.summary.total(), 23'417);
+  EXPECT_EQ(results.summary.grade(), "B+");
+  EXPECT_EQ(results.summary.playStyle(), "COMBO TRAINEE");
+  EXPECT_EQ(results.pointsToNextWeapon(), 76'583);
+  for (int tick = 0; tick < 900 && !results.canContinue(); ++tick) run.step({});
+  ASSERT_TRUE(results.canContinue());
+  const auto scoreScene = results.scene();
+  EXPECT_TRUE(scoreScene.vignette);
+  for (const auto name : {"sprHouse_", "sprPalmTrees_", "fntDate.png"}) {
+    EXPECT_TRUE(std::ranges::any_of(scoreScene.draws, [&](const SpriteDraw& draw) {
+      return draw.texture.filename().string().starts_with(name);
+    }));
+  }
+  run.step({.attackPressed = true});
+  for (int tick = 0; tick < 36; ++tick) run.step({});
+  EXPECT_EQ(results.page(), ResultsPage::Details);
+  EXPECT_EQ(run.progress().totalScore, 0);
+}
+
 TEST(ResultsTest, CountsRowsBeforeTheTotalAndAllowsHeldFastForward) {
   MissionResults summary{.kills = {1, 450}, .elapsedSteps = 18'000, .boldness = 351, .special = 23};
   EXPECT_FALSE(ResultsScreen(summary).step(false, true)) << "An early click must not open details";

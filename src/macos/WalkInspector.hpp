@@ -20,6 +20,7 @@ struct InspectorRequest {
   bool alleyDepartureTrial = false;
   bool scoreTrial = false;
   bool unlockTrial = false;
+  bool recordingTrial = false;
   std::optional<std::pair<std::size_t, DoorTrial>> trial;
   std::optional<AiTrial> aiTrial;
   std::optional<std::pair<CombatTrial, WeaponKind>> combatTrial;

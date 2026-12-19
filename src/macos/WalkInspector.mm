@@ -176,6 +176,8 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         ImGui::SameLine();
         if (ImGui::Button("Unlock preview")) request_.unlockTrial = true;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Replay results with 45,000 prior points. Reveal Rasmus and Samurai Sword.");
+        if (ImGui::Button("Recording preview")) request_.recordingTrial = true;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Match the score and details from 0:45 to 1:05 in the reference recording.");
       }
       const bool entrance = room.title == "The Metro — Station entrance";
       if (room.stairs) {

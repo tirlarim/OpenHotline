@@ -52,6 +52,7 @@ void WalkRun::showResults(const std::filesystem::path& path, MissionResults summ
 
 void WalkRun::stepResults(const WalkInput& input) {
   if (resultsLeaving_) {
+    results_->step(false, false);
     fade_ = std::min(fadeLimit, fade_ + 5);
     if (fade_ == fadeLimit) {
       results_->nextPage();
@@ -214,6 +215,15 @@ void WalkRun::startScoreTrial(bool unlocks) {
                                                        .bestGrade = 8, .metroCleared = true} : MetroProgress{};
   showResults(path_.parent_path() / "rmScore.room.gmx", score.summary(1'200), preview);
   fade_ = 0;
+}
+
+void WalkRun::startRecordingTrial() {
+  // The reference recording settles on 23,417 points and shows 78 seconds on the details page.
+  MissionResults score{{12, 3'400}, 4'690, 3'180, 4'300, 1'500, 4'382, 0,
+                       {"Door Slam", "Exposure", "4x combo", "Exposure", "2x combo", "Execution", "Execution"}};
+  const MetroProgress preview{.weapons = 1, .metroCleared = true, .rasmus = true};
+  showResults(path_.parent_path() / "rmScore.room.gmx", std::move(score), preview);
+  fade_ = fadeLimit;
 }
 
 void WalkRun::resetRoom() {

@@ -308,7 +308,10 @@ ResultsRenderer::~ResultsRenderer() {
 
 void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene) {
   auto& state = *resources_;
-  const auto bytes = (scene.draws.size() + 1) * 6 * sizeof(Vertex);
+  constexpr std::size_t vignetteSegments = 48;
+  const auto spriteVertices = (scene.draws.size() + 1) * 6;
+  const auto vignetteVertices = scene.vignette ? vignetteSegments * 3 : 0;
+  const auto bytes = (spriteVertices + vignetteVertices) * sizeof(Vertex);
   bool newResources = false;
   if (bytes > state.vertices.length) {
     auto buffer = [state.device newBufferWithLength:std::max(bytes, state.vertices.length * 2)
@@ -343,6 +346,20 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
                             0, scene.clearColor};
   add(backdrop);
   for (const auto& draw : scene.draws) add(draw);
+  if (scene.vignette) {
+    const auto radius = scene.vignette->radius;
+    const auto edgeColor = rgba(scene.vignette->edgeColor);
+    const auto edge = [&](std::size_t segment) {
+      const auto angle = glm::radians(360.0F * static_cast<float>(segment) / static_cast<float>(vignetteSegments));
+      return Vertex{{std::cos(angle) * radius * 2 / static_cast<float>(scene.camera.width),
+                     std::sin(angle) * radius * 2 / static_cast<float>(scene.camera.height)}, {}, edgeColor};
+    };
+    for (std::size_t segment = 0; segment < vignetteSegments; ++segment) {
+      state.frame.push_back({{}, {}, {0, 0, 0, 1}});
+      state.frame.push_back(edge(segment));
+      state.frame.push_back(edge(segment + 1));
+    }
+  }
   if (newResources) [state.residency commit];
   std::memcpy(state.vertices.contents, state.frame.data(), bytes);
 
@@ -360,6 +377,12 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
            scene.draws[end].shadow.has_value() == draw.shadow.has_value()) ++end;
     encode(draw, index + 1, end - index);
     index = end;
+  }
+  if (scene.vignette) {
+    [encoder setRenderPipelineState:state.shadows];
+    [encoder setArgumentTable:state.textures.at(backdrop.texture).arguments
+                      atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:spriteVertices vertexCount:vignetteVertices];
   }
 }
 

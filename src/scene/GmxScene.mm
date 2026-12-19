@@ -648,7 +648,7 @@ ResultsArt loadResultsArt(const std::filesystem::path& directory) {
       art.view = view;
     }
     const auto root = directory.parent_path();
-    for (const auto name : {"fntPointShow", "fntChapter", "fntDetails", "fntFeats", "fntGrade", "fntGrading", "fntUnlock"}) {
+    for (const auto name : {"fntPointShow", "fntChapter", "fntDate", "fntDetails", "fntFeats", "fntGrade", "fntGrading", "fntUnlock"}) {
       const auto fonts = root / "fonts";
       auto* definition = readXML(resourcePath(fonts, name, ".font.gmx"), @"font");
       ResultsArt::Font font;
@@ -664,6 +664,7 @@ ResultsArt loadResultsArt(const std::filesystem::path& directory) {
     }
     const auto sprites = root / "sprites";
     art.palms = animation(readSprite(sprites, "sprPalmTrees"), 0);
+    art.scoreBuildings = animation(readSprite(sprites, "sprHouse"), 0);
     art.houses = animation(readSprite(sprites, "sprHouseSilhouettes"), 0);
     art.rasmus = animation(readSprite(sprites, "sprMasksBig"), 0).at(1);
     art.weapons = animation(readSprite(sprites, "sprBigWeapons"), 0);

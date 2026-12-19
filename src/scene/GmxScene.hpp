@@ -33,10 +33,16 @@ struct SpriteDraw {
   std::optional<ShadowGradient> shadow;
 };
 
+struct SceneVignette {
+  float radius;
+  std::uint32_t edgeColor;
+};
+
 struct GmxScene {
   PixelRect camera;
   std::uint32_t clearColor = 0xff000000;
   std::vector<SpriteDraw> draws;
+  std::optional<SceneVignette> vignette;
 };
 
 enum class SceneView { Camera, Room };

@@ -228,14 +228,15 @@ public:
     color.texture = drawable.texture;
     color.loadAction = MTLLoadActionClear;
     color.storeAction = MTLStoreActionStore;
-    color.clearColor = MTLClearColorMake(0.04, 0.05, 0.07, 1);
+    color.clearColor = results && results->hasColorFade() ? MTLClearColorMake(0, 0, 0, 1) :
+                                                            MTLClearColorMake(0.04, 0.05, 0.07, 1);
     id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
     if (!encoder) throw std::runtime_error("Could not encode the Metal 4 render pass");
     const auto viewport = fittedViewport(CGSizeMake(static_cast<double>(drawable.texture.width),
                                                    static_cast<double>(drawable.texture.height)), view_);
     [encoder setViewport:viewport];
     if (results) {
-      resultsRenderer_->encode(encoder, results->scene());
+      resultsRenderer_->encode(encoder, results->scene(fade));
     } else if (walk) {
       walker_->encode(encoder, *walk, leaving);
     } else {
@@ -243,7 +244,10 @@ public:
       [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
       [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
-    if (inspector_ && room) inspector_->render(pass, commands_, encoder, viewport, *room, walk, fade);
+    if (inspector_ && room) {
+      const auto overlayFade = results && results->hasColorFade() ? 0.0F : std::abs(fade);
+      inspector_->render(pass, commands_, encoder, viewport, *room, walk, overlayFade);
+    }
     [encoder endEncoding];
     [commands_ endCommandBuffer];
 
@@ -428,10 +432,12 @@ int runWalkApp(std::filesystem::path roomPath) {
         const auto request = inspector.takeRequest();
         if (request.reset || request.trial || request.aiTrial || request.combatTrial ||
             request.stairTrial || request.briefcaseTrial || request.trainTrial || request.carTrial ||
-            request.alleyTrial || request.alleyDepartureTrial || request.scoreTrial || request.unlockTrial || retry) {
+            request.alleyTrial || request.alleyDepartureTrial || request.scoreTrial || request.unlockTrial ||
+            request.recordingTrial || retry) {
           const bool wasShowingResults = run.results().has_value();
-          if (request.scoreTrial || request.unlockTrial) {
-            run.startScoreTrial(request.unlockTrial);
+          if (request.scoreTrial || request.unlockTrial || request.recordingTrial) {
+            if (request.recordingTrial) run.startRecordingTrial();
+            else run.startScoreTrial(request.unlockTrial);
             renderer.showResults(*run.results());
           } else if (request.briefcaseTrial) {
             if (run.startBriefcaseTrial()) renderer.showWalkRoom(room);
@@ -508,7 +514,8 @@ int runWalkApp(std::filesystem::path roomPath) {
         }
         if (needsFrame) {
           const auto* results = run.results() ? &*run.results() : nullptr;
-          renderer.draw(pixels, results ? nullptr : &player, &room, run.fade(), run.leaving(), results);
+          renderer.draw(pixels, results ? nullptr : &player, &room,
+                        results ? run.resultsFade() : run.fade(), run.leaving(), results);
           needsFrame = false;
         }
         SDL_Delay(1);
