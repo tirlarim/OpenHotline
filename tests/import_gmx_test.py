@@ -36,6 +36,13 @@ class ImporterTest(unittest.TestCase):
         self.assertEqual(chair, {"object": "objChair", "position": {"x": 8.0, "y": 16.0}, "scale": {"x": 10.5, "y": 1.0},
                                  "rotation": 180.0, "depth": -3, "frame": 2.0})
 
+    def test_moves_a_placement(self):
+        self.assertEqual(self.place("image_angle=-90\ny+=2\nx-=3")["position"], {"x": 5.0, "y": 18.0})
+
+    def test_reads_random_ranges_on_both_sides(self):
+        self.assertEqual(self.place("image_angle=-80-random(20)")["rotation"], -90.0)
+        self.assertEqual(self.place("image_angle=random(20)")["rotation"], 10.0)
+
     def test_an_angle_replaces_the_rotation(self):
         chair = self.place("image_angle=210")
         self.assertEqual((chair["rotation"], chair["angle_override"]), (90.0, 210.0))

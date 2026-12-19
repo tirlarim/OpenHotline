@@ -28,7 +28,7 @@ SHADOW_COLORS = {"c_black": 0xFF000000, "c_dkgray": 0xFF404040, "c_gray": 0xFF80
 LIGHT_COLORS = {"c_red": 0xFF0000FF, "c_yellow": 0xFF00FFFF, "c_aqua": 0xFFFFFF00}
 
 NUMBER_SETTINGS = {"image_xscale", "image_yscale", "image_angle", "depth", "visible", "solid", "image_index",
-                   "direction", "on", "ylimit", "letter", "maskindex", "radius"}
+                   "direction", "on", "ylimit", "letter", "maskindex", "radius", "offset_x", "offset_y"}
 NAME_SETTINGS = {"sprite_index", "color", "color1", "color2", "nextroom", "addx", "addy"}
 # GMX assigns the first two and never reads them. The lights of the port grow with the story.
 UNUSED_SETTINGS = {"add", "talks", "targetstrength"}
@@ -39,12 +39,18 @@ class ResourceError(Exception):
 
 
 def parse_code(code):
-    """Read the leading assignments of creation code. Return them with the code that needs a GML runtime."""
+    """Read the leading assignments of creation code. Return them with the code that needs a GML runtime.
+
+    "y+=2" moves the placement and becomes offset_y."""
     values = {}
     lines = code.split("\n")
     for index, line in enumerate(lines):
         statement = line.split("//")[0].strip().removesuffix(";").strip()
         if not statement:
+            continue
+        offset = re.fullmatch(r"([xy])\s*([+-])=\s*(\d+(?:\.\d+)?)", statement)
+        if offset:
+            values[f"offset_{offset[1]}"] = offset[2].removeprefix("+") + offset[3]
             continue
         key, equal, value = (part.strip() for part in statement.partition("="))
         if not equal or not re.fullmatch(r"[A-Za-z_]\w*", key) or re.search(r"[;{}]", statement):
@@ -63,8 +69,10 @@ def number(text):
 
 def middle_of_random(text):
     """Read the middle of a random range, such as "170+random(20)", so a room looks the same on every visit."""
-    match = re.fullmatch(r"(?:(-?\d+(?:\.\d+)?)?\s*\+\s*)?random\(\s*(\d+(?:\.\d+)?)\s*\)", text or "")
-    return float(match[1] or 0) + float(match[2]) * 0.5 if match else None
+    match = re.fullmatch(r"(-?\d+(?:\.\d+)?)?\s*([+-])?\s*random\(\s*(\d+(?:\.\d+)?)\s*\)", text or "")
+    if not match or (match[1] and not match[2]):
+        return None
+    return float(match[1] or 0) + float(match[3]) * (-0.5 if match[2] == "-" else 0.5)
 
 
 def check_settings(name, values, rest):
@@ -201,7 +209,8 @@ class Project:
         check_settings(name, values, rest)
         setting = lambda key: number(values.get(key))
         scale = [setting(f"image_{axis.lower()}scale") for axis in "XY"]
-        placement = {"object": name, "position": point(item.get("x"), item.get("y")),
+        placement = {"object": name, "position": point(float(item.get("x")) + (setting("offset_x") or 0),
+                                                         float(item.get("y")) + (setting("offset_y") or 0)),
                      "scale": point(*(item.get(f"scale{axis}") if value is None else value for axis, value in zip("XY", scale)))}
         color = int(item.get("colour")) & 0xFFFFFFFF
         if color != 0xFFFFFFFF:
