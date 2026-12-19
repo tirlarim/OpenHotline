@@ -80,6 +80,7 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
   for (usize index = 0; index < doors; ++index) {
     view.state_.doors[index].angle = glm::mix(previous.state_.doors[index].angle, state_.doors[index].angle, amount);
   }
+  for (auto& spot : view.state_.spotlights) spot.position = glm::mix(spot.previous, spot.position, amount);
   if (auto& biker = view.state_.biker) {
     biker->position = blendPosition(biker->previous, biker->position, amount);
     if (biker->cleaver) biker->cleaver->position = blendPosition(biker->cleaver->previous, biker->cleaver->position, amount);

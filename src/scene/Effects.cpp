@@ -540,6 +540,27 @@ void ejectShell(EffectState& effects, EffectSprite sprite, glm::vec2 position, f
   effects.stains.push_back(shell);
 }
 
+void drillBody(EffectState& effects, glm::vec2 wound, f32 direction, bool first) {
+  const Dice dice{effects.random};
+  if (first) {
+    const auto away = direction + dice.between(-110, -70);
+    addBloodCloud(effects, wound + dice.offset(2), away, dice.below(3), away, 1);
+  }
+  if (chance(effects, 5)) addSquirt(effects, wound + dice.offset(2), direction + dice.between(-70, -30));
+  if (chance(effects, 3)) addDrop(effects, EffectSprite::BloodDrop, wound, direction + dice.between(-110, -70), dice.below(4));
+}
+
+void dropPhone(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  auto phone = effectAt(EffectSprite::CellPhone, position);
+  phone.direction = dice.below(360);
+  phone.speed = 2.5F;
+  phone.friction = 0.2F;
+  // The source forgets to add the turns up, so its phones all end up straight.
+  phone.spin = dice.below(2) < 1 ? -10 : 10;
+  effects.stains.push_back(phone);
+}
+
 void hitWall(EffectState& effects, glm::vec2 position, f32 direction) {
   const Dice dice{effects.random};
   auto flash = effectAt(EffectSprite::Impact, position);
@@ -675,7 +696,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
   };
   for (const auto& stain : effects.stains) {
     append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::Helmet ||
-                  stain.sprite == EffectSprite::BrokenCleaver ||
+                  stain.sprite == EffectSprite::BrokenCleaver || stain.sprite == EffectSprite::CellPhone ||
                   bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect) && effect.sprite != EffectSprite::Steam);

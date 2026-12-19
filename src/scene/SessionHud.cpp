@@ -73,8 +73,8 @@ void WalkSession::wearMask(i32 mask) {
 }
 
 void WalkSession::takeStartWeapon() {
-  if (mask_ != dennisMask || !inventory_.unarmed()) return;
-  inventory_.weapon = WeaponKind::Knife;
+  if ((mask_ != dennisMask && mask_ != carlMask) || !inventory_.unarmed()) return;
+  inventory_.weapon = mask_ == carlMask ? WeaponKind::Drill : WeaponKind::Knife;
   inventory_.ammo = 0;
 }
 
@@ -129,10 +129,12 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
-  if (!cursor) return;
-  const auto place = lock_ ? state_.enemies[*lock_].position :
-                     dead() && crosshair_ ? *crosshair_ : position_ + cursorOffset(*cursor);
-  hud_.appendCursor(draws, room_->hudArt, viewPosition(place, viewSize), cursorAction(), lock_.has_value());
+  if (cursor) {
+    const auto place = lock_ ? state_.enemies[*lock_].position :
+                       dead() && crosshair_ ? *crosshair_ : position_ + cursorOffset(*cursor);
+    hud_.appendCursor(draws, room_->hudArt, viewPosition(place, viewSize), cursorAction(), lock_.has_value());
+  }
+  appendNoise(draws, viewSize);
 }
 
 }

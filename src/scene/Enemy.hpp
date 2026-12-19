@@ -13,8 +13,8 @@ namespace openhotline {
 
 // A gunman wanders about. A guard walks along the walls. A sentry keeps his place. An ambusher kneels
 // behind a barricade and rises to shoot. A doorman stands at a door. The guests of the hotel only give up. A brute
-// has fists that kill, and only bullets stop him.
-enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher, Doorman, Waiter, EatingGuest, CallingGuest, ToiletGuest, Brute };
+// has fists that kill, and only bullets stop him. Two guests of the club sit with a bottle or talk on the phone.
+enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher, Doorman, Waiter, EatingGuest, CallingGuest, ToiletGuest, Brute, Drinking, Phoning };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
@@ -26,10 +26,10 @@ enum class EnemySprite {
   Dog, DogEat, DogShot, DogBlunt, DogCut, Kneel, KneelAim,
   Doorman, WaiterBottle, WaiterTray, WaiterGun, WaiterShotgun, WaiterRifle, EatingGuest, EatingSurrender, EatingDead,
   CallingGuest, CallingSurrender, CallingDead, ToiletGuest, ToiletSurrender, ToiletDead, ToiletBeheaded,
-  Brute, BruteAttack, BruteSearch, BruteDying, BruteDead, Count
+  Brute, BruteAttack, BruteSearch, BruteDying, BruteDead, Drinking, Phoning, BackDrilled, Count
 };
 // The values are the frames of sprWeapons.
-enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Uzi = 9, SubmachineGun = 12, Cue = 13, BrokenCue = 14, Axe = 15, Crowbar = 17, Pan = 22, BoilingPot = 23, Pot = 24 };
+enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Uzi = 9, SubmachineGun = 12, Cue = 13, BrokenCue = 14, Axe = 15, Crowbar = 17, Drill = 21, Pan = 22, BoilingPot = 23, Pot = 24 };
 constexpr bool isGun(WeaponKind weapon) {
   return weapon == WeaponKind::Rifle || weapon == WeaponKind::Shotgun || weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol ||
          weapon == WeaponKind::Uzi || weapon == WeaponKind::SubmachineGun;
@@ -47,12 +47,12 @@ constexpr bool oneHanded(WeaponKind weapon) {
 }
 // Enemies know only the first weapons and leave everything else on the floor.
 constexpr bool enemiesUse(WeaponKind weapon) { return weapon <= WeaponKind::Pistol; }
-// Empty hands and seventeen weapons without gaps.
+// Empty hands and eighteen weapons without gaps.
 constexpr usize weaponSlot(WeaponKind weapon) {
-  const auto skipped = weapon >= WeaponKind::Pan ? 8 : weapon >= WeaponKind::Crowbar ? 4 : weapon >= WeaponKind::SubmachineGun ? 3 : weapon >= WeaponKind::Uzi ? 1 : 0;
+  const auto skipped = weapon >= WeaponKind::Drill ? 7 : weapon >= WeaponKind::Crowbar ? 4 : weapon >= WeaponKind::SubmachineGun ? 3 : weapon >= WeaponKind::Uzi ? 1 : 0;
   return static_cast<usize>(static_cast<i32>(weapon) + 1 - skipped);
 }
-inline constexpr usize weaponSlots = 18;
+inline constexpr usize weaponSlots = 19;
 
 struct PlayerInventory {
   WeaponKind weapon = WeaponKind::None;
@@ -89,6 +89,7 @@ struct EnemyAssets {
   std::vector<SpriteDraw> waiterLegs;
   std::vector<SpriteDraw> bruteLegs;
   std::vector<SpriteDraw> kneelingLegs;
+  std::vector<SpriteDraw> drinkingLegs;
   std::vector<SpriteDraw> hoboBash;
   std::vector<SpriteDraw> weapons;
   CollisionBox weaponMask{};

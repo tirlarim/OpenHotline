@@ -18,6 +18,7 @@ class WalkSession;
 struct WalkRoom;
 struct PausePicture;
 struct ViewLight;
+struct ViewBeam;
 
 inline constexpr auto scenePixelFormat = MTLPixelFormatBGRA8Unorm;
 
@@ -83,13 +84,17 @@ private:
   std::unique_ptr<Resources> resources_;
 };
 
+// At night a room is black and full of dust. At dusk it is half as bright.
+enum class Darkness { Night, Dusk };
+
 // Covers a dark room except around its lights.
 class DarknessRenderer {
 public:
-  DarknessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline);
+  DarknessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline, Darkness darkness);
   ~DarknessRenderer();
 
-  void encode(id<MTL4RenderCommandEncoder> encoder, std::span<const ViewLight> lights, glm::vec2 view, FrameTime time);
+  void encode(id<MTL4RenderCommandEncoder> encoder, std::span<const ViewLight> lights, std::span<const ViewBeam> beams, glm::vec2 view,
+              FrameTime time);
 
 private:
   struct Resources;

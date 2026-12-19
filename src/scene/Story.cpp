@@ -25,6 +25,7 @@ const std::vector<std::string>& phoneMessage(RoomId home) {
     case RoomId::SixthHome: return texts().speeches->phone_vermin;
     case RoomId::SeventhHome: return texts().speeches->phone_hotel;
     case RoomId::EighthHome: return texts().speeches->phone_flood;
+    case RoomId::NinthHome: return texts().speeches->phone_club;
     case RoomId::Apartment: return texts().speeches->phone_bakery;
     default: throw RuntimeError("The answering machine in {} has no message", roomName(home));
   }
@@ -75,6 +76,10 @@ constexpr DreamSpeech dream[]{{&textdata::SpeechesT::dream_horse_greets, 1, gm::
 constexpr DreamSpeech secondDream[]{{&textdata::SpeechesT::dream_horse_returns, 1, gm::aqua}, {&textdata::SpeechesT::dream_rooster_doubts, 0, gm::yellow},
                                     {&textdata::SpeechesT::dream_owl_insults, 2, gm::red}, {&textdata::SpeechesT::dream_horse_wonders, 1, gm::aqua},
                                     {&textdata::SpeechesT::dream_rooster_asks, 0, gm::yellow}};
+
+constexpr DreamSpeech thirdDream[]{{&textdata::SpeechesT::dream_horse_worries, 1, gm::aqua}, {&textdata::SpeechesT::dream_owl_leaves, 2, gm::red},
+                                   {&textdata::SpeechesT::dream_rooster_refuses, 0, gm::yellow}, {&textdata::SpeechesT::dream_horse_advises, 1, gm::aqua},
+                                   {&textdata::SpeechesT::dream_rooster_predicts, 0, gm::yellow}};
 
 // The player stops in front of the three chairs.
 constexpr f32 dreamLine = 148;
@@ -127,6 +132,10 @@ bool WalkSession::giftReady() const {
 }
 
 void WalkSession::stepShop(const WalkInput& input) {
+  if (state_.delusion) {
+    stepDelusion(acts(input));
+    return;
+  }
   auto& story = *state_.story;
   const auto& shop = *room_->shop;
   // The man with the cigarette breathes out at the end of his animation.
@@ -174,6 +183,8 @@ void WalkSession::appendShopDraws(std::vector<SpriteDraw>& draws) const {
     arrow.rotation = directionOf(shop.front) - 90;
     draws.push_back(std::move(arrow));
   }
+  // This time he gives nothing away.
+  if (room_->delusion) return;
   if (story.giftTaken || (!shop.serve.empty() && story.serveSteps < drinkAppears)) return;
   if (!giftReady()) {
     auto drink = shop.gift;
@@ -369,7 +380,8 @@ void WalkSession::stepDream(const WalkInput& input) {
   if (talking() || story.wait-- > 0) return;
   story.wait = dreamPause;
   const auto index = static_cast<usize>(story.stage) - 1;
-  const std::span<const DreamSpeech> speeches = room_->id == RoomId::SecondDream ? secondDream : dream;
+  const std::span<const DreamSpeech> speeches = room_->id == RoomId::SecondDream ? std::span(secondDream) :
+                                                room_->id == RoomId::ThirdDream ? std::span(thirdDream) : std::span(dream);
   if (index >= speeches.size()) {
     story.over = true;
     return;
@@ -385,6 +397,7 @@ std::optional<glm::vec2> WalkSession::speakerPosition() const {
     return producer->phase == ProducerPhase::Dead ? room_->producer->girl.front().position : producer->position - glm::vec2(0, 32);
   }
   // The clerk talks to a player in the picture.
+  if (state_.delusion && state_.delusion->phase == DelusionState::Phase::Gurgle) return room_->delusion->corpse.front().position;
   if (room_->shop) return position_;
   if (state_.story) {
     // The camera prefers a bright light to the person who speaks.
@@ -407,6 +420,7 @@ std::optional<glm::vec3> WalkSession::panelColor() const {
 
 std::vector<ViewLight> WalkSession::viewLights(glm::vec2 viewSize) const {
   std::vector<ViewLight> result;
+  appendSpots(result, viewSize);
   if (!state_.story || room_->lights.empty()) return result;
   const auto add = [&](glm::vec2 position, f32 radius, glm::vec3 color, bool person) {
     result.push_back({viewPosition(position, viewSize), radius, color, person});

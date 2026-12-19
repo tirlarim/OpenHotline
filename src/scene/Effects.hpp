@@ -14,7 +14,7 @@ namespace openhotline {
 enum class EnemySprite;
 
 enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Debris,
-  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Helmet, BrokenCleaver, Count };
+  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Helmet, BrokenCleaver, CellPhone, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -82,6 +82,8 @@ void spillBlood(EffectState& effects, glm::vec2 position, f32 direction);
 void bluntExecutionHit(EffectState& effects, glm::vec2 position, f32 direction, bool last);
 // Something long goes through a body.
 void pierceBody(EffectState& effects, glm::vec2 wound, i32 squirts);
+// Blood from a drill that turns in a body, for one step. There are clouds of it when the drill goes in.
+void drillBody(EffectState& effects, glm::vec2 wound, f32 direction, bool first);
 // An axe cuts a piece off the body: the head, the upper half or an arm. The number is the frame of the body.
 void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction);
 // The head of the guest on the toilet flies off.
@@ -90,6 +92,8 @@ void behead(EffectState& effects, glm::vec2 position);
 void breakHelmet(EffectState& effects, glm::vec2 position, f32 direction);
 // A tray or a bottle falls and breaks.
 void dropCrockery(EffectState& effects, bool tray, glm::vec2 position, f32 direction);
+// A phone falls out of a hand and stays on the floor.
+void dropPhone(EffectState& effects, glm::vec2 position);
 void cutThroat(EffectState& effects, glm::vec2 position, f32 direction);
 
 // What else a deadly hit tears out with the mask of Jones. It depends on the picture of the body.

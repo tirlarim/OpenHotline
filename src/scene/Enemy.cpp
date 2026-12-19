@@ -18,7 +18,7 @@ namespace {
 
 bool isIdle(const EnemyState& enemy) {
   return enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Smoke || enemy.kind == EnemyKind::Sitting ||
-         enemy.kind == EnemyKind::Doorman;
+         enemy.kind == EnemyKind::Doorman || enemy.kind == EnemyKind::Drinking || enemy.kind == EnemyKind::Phoning;
 }
 
 bool isWaiter(const EnemyState& enemy) {
@@ -136,9 +136,25 @@ void takeArms(EnemyState& enemy, std::mt19937& random, bool gunOnly = false) {
   enemy.checkDelay = 15;
 }
 
-// objEnemySit gets up for a player in sight. He has a gun or a melee weapon then.
+// objEnemySitDrink takes a sip every four seconds.
+void sip(const WalkRoom& room, EnemyState& enemy) {
+  constexpr i32 interval = 250;
+  constexpr f32 speed = 0.2F;
+  if (enemy.smokeDelay > 0) {
+    --enemy.smokeDelay;
+    return;
+  }
+  const auto length = static_cast<f32>(room.enemyAssets.art(EnemySprite::Drinking).frames.size());
+  enemy.frame += speed;
+  if (enemy.frame < length) return;
+  enemy.frame = 0;
+  enemy.smokeDelay = interval - static_cast<i32>(length / speed);
+}
+
+// objEnemySit and objEnemySitDrink get up for a player in sight. They have a gun or a melee weapon then.
 void stepSitting(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, std::mt19937& random) {
   if (enemy.mode != EnemyMode::Rise) {
+    if (enemy.kind == EnemyKind::Drinking) sip(world.room, enemy);
     if (enemy.checkDelay > 0) {
       --enemy.checkDelay;
       return;
@@ -161,7 +177,7 @@ void stepSitting(const EnemyEnvironment& world, EnemyState& enemy, std::optional
 void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player,
               std::mt19937& random) {
   const auto& room = world.room;
-  if (enemy.kind == EnemyKind::Pee) {
+  if (enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Phoning) {
     animate(room, enemy, 0.15F);
   } else if (enemy.smokeDelay > 0) {
     --enemy.smokeDelay;
@@ -179,7 +195,8 @@ void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<gl
   enemy.checkDelay = enemy.kind == EnemyKind::Pee ? 20 : 15;
   if (player && glm::distance(enemy.position, *player) < 220 && clearSight(world, enemy, *player, 3)) {
     if (enemy.weapon != WeaponKind::None) {
-      takeArms(enemy, random);
+      // The man with the phone always draws a gun.
+      takeArms(enemy, random, enemy.kind == EnemyKind::Phoning);
       return;
     }
     // In the Metro both idle objects replace themselves with an alerted objEnemyMeleeStationary.
@@ -521,6 +538,8 @@ EnemySprite EnemyState::sprite() const {
   if (kind == EnemyKind::CallingGuest) return surrenders ? EnemySprite::CallingSurrender : EnemySprite::CallingGuest;
   if (kind == EnemyKind::ToiletGuest) return surrenders ? EnemySprite::ToiletSurrender : EnemySprite::ToiletGuest;
   if (kind == EnemyKind::Sitting) return mode == EnemyMode::Rise ? EnemySprite::Rise : EnemySprite::Sit;
+  if (kind == EnemyKind::Drinking) return mode == EnemyMode::Rise ? EnemySprite::Rise : EnemySprite::Drinking;
+  if (kind == EnemyKind::Phoning) return EnemySprite::Phoning;
   switch (weapon) {
     case WeaponKind::Club: return attacking ? EnemySprite::AttackClub :
         mode == EnemyMode::Search ? EnemySprite::SearchClub : EnemySprite::Club;
@@ -540,6 +559,7 @@ EnemySprite EnemyState::sprite() const {
     case WeaponKind::BrokenCue:
     case WeaponKind::Axe:
     case WeaponKind::Crowbar:
+    case WeaponKind::Drill:
     case WeaponKind::Pan:
     case WeaponKind::BoilingPot:
     case WeaponKind::Pot:
@@ -620,7 +640,8 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
     if (!lineClear(world, enemy.position, player)) continue;
 
     const bool dog = enemy.kind == EnemyKind::Dog;
-    const bool lethal = weapon != WeaponKind::None || (lethalFists && inventory.unarmed());
+    // The drill only knocks somebody out, like a fist.
+    const bool lethal = (weapon != WeaponKind::None && weapon != WeaponKind::Drill) || (lethalFists && inventory.unarmed());
     if (dog && !lethal) continue;
     const bool armedVictim = armed(enemy) || dog;
     const i32 exposure = exposureFactor(state);
@@ -897,7 +918,8 @@ void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& st
   const bool punch = inventory.unarmed();
   const auto award = punch ? CombatAward::PunchExecution :
                      enemy.kind == EnemyKind::Hobo ? CombatAward::HoboBatExecution :
-                     inventory.weapon == WeaponKind::BrokenCue ? CombatAward::SplinterExecution : CombatAward::WeaponExecution;
+                     inventory.weapon == WeaponKind::BrokenCue ? CombatAward::SplinterExecution :
+                     inventory.weapon == WeaponKind::Drill ? CombatAward::DrillExecution : CombatAward::WeaponExecution;
   score.record(award, enemy.position, exposureFactor(state));
   if (enemy.kind == EnemyKind::Hobo) {
     state.sounds.push_back(Sound::MissionClear);
@@ -910,9 +932,10 @@ void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& st
                       weapon == WeaponKind::Cue ? EnemySprite::DeadPierced :
                       weapon == WeaponKind::Axe ? EnemySprite::Hewn :
                       weapon == WeaponKind::BrokenCue ? EnemySprite::GroundImpaled :
+                      weapon == WeaponKind::Drill ? EnemySprite::BackDrilled :
                       weapon == WeaponKind::Knife ? EnemySprite::FrontSlit : EnemySprite::BluntKill;
   const i32 frame = punch ? randomInt(state.random, 0, 3) :
-                    weapon == WeaponKind::BoilingPot ? 0 :
+                    weapon == WeaponKind::BoilingPot || weapon == WeaponKind::Drill ? 0 :
                     weapon == WeaponKind::Cue || weapon == WeaponKind::Axe ? 3 : weapon == WeaponKind::BrokenCue ? 15 :
                     weapon == WeaponKind::Knife ? randomInt(state.random, 0, 1) : 11;
   killEnemy(enemy, sprite, frame, enemy.direction, 0);
@@ -924,7 +947,7 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
   else if (spawn.kind == EnemyKind::Briefcase || spawn.kind == EnemyKind::Hobo) {
     enemy.direction = randomBetween(random, 260, 280);
   }
-  else if (spawn.kind == EnemyKind::Smoke || spawn.kind == EnemyKind::Stationary) {
+  else if (spawn.kind == EnemyKind::Smoke || spawn.kind == EnemyKind::Stationary || spawn.kind == EnemyKind::Phoning) {
     enemy.direction = randomBetween(random, 0, 360);
   }
   enemy.startDirection = enemy.direction;
@@ -963,11 +986,12 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     if (!spawn.direction) enemy.direction = randomBetween(random, 0, 360);
     enemy.attackReload = 13;
     enemy.mode = EnemyMode::Patrol;
-  } else if (spawn.kind == EnemyKind::Sitting || spawn.kind == EnemyKind::Doorman) {
+  } else if (spawn.kind == EnemyKind::Sitting || spawn.kind == EnemyKind::Doorman || spawn.kind == EnemyKind::Drinking || spawn.kind == EnemyKind::Phoning) {
     // Whoever is killed in his seat leaves one of two guns.
     enemy.weapon = randomInt(random, 0, 1) == 0 ? WeaponKind::Shotgun : WeaponKind::Rifle;
     enemy.ammo = magazine(enemy.weapon);
-    enemy.frame = spawn.kind == EnemyKind::Sitting ? static_cast<f32>(randomInt(random, 0, 2)) : 0;
+    enemy.frame = spawn.kind == EnemyKind::Sitting || spawn.kind == EnemyKind::Drinking ? static_cast<f32>(randomInt(random, 0, 2)) : 0;
+    if (spawn.kind == EnemyKind::Drinking) enemy.smokeDelay = randomInt(random, 0, 249);
   } else if (spawn.kind == EnemyKind::Waiter) {
     enemy.weapon = WeaponKind::Uzi;
     enemy.ammo = magazine(enemy.weapon);
@@ -1060,12 +1084,14 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
         if (!hit) hit = EnemyHit{.weapon = WeaponKind::None, .attacker = enemy.position, .dog = static_cast<usize>(&enemy - state.enemies.data())};
         if (lethal) player.reset();
       }
-    } else if (enemy.kind == EnemyKind::Sitting) stepSitting(world, enemy, player, state.random);
+    } else if (enemy.kind == EnemyKind::Sitting || enemy.kind == EnemyKind::Drinking) stepSitting(world, enemy, player, state.random);
     else if (enemy.kind == EnemyKind::Doorman) stepDoorman(world, enemy, player);
     else if (isIdle(enemy)) {
       const auto frame = enemy.frame;
+      const bool phones = enemy.kind == EnemyKind::Phoning;
       stepIdle(world, enemy, player, state.random);
       if (enemy.kind == EnemyKind::Smoke && enemy.frame < frame) exhaleSmoke(state.effects, enemy.position, enemy.direction);
+      if (phones && enemy.kind != EnemyKind::Phoning) dropPhone(state.effects, enemy.position);
     }
     else if (enemy.kind == EnemyKind::Unarmed || (hobo && enemy.weapon == WeaponKind::None)) {
       stepUnarmed(world, enemy, player, state);
@@ -1101,6 +1127,8 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
       if (contact == DoorState::EnemyContact::KnockedOut) {
         score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam,
                      room.doors[index].draw.position, exposureFactor(state));
+        // objDoorH gives a bat to everybody who idles behind a door at the entrance of the club, as in the Metro.
+        if (room.id == RoomId::ClubEntrance && room.doors[index].horizontal && isIdle(enemy)) enemy.weapon = WeaponKind::None;
         knockOut(enemy, room.doors[index], state.doors[index], state.weapons, state.random);
         if (state.lethalDoors) {
           const auto sprite = randomInt(state.random, 0, 2) == 2 ? EnemySprite::FrontBlunt : EnemySprite::BackBlunt;

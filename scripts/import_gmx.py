@@ -29,7 +29,8 @@ SHADOW_COLORS = {"c_black": 0xFF000000, "c_dkgray": 0xFF404040, "c_gray": 0xFF80
 LIGHT_COLORS = {"c_red": 0xFF0000FF, "c_yellow": 0xFF00FFFF, "c_aqua": 0xFFFFFF00}
 
 NUMBER_SETTINGS = {"image_xscale", "image_yscale", "image_angle", "depth", "visible", "solid", "image_index",
-                   "direction", "on", "xlimit", "ylimit", "letter", "maskindex", "radius", "offset_x", "offset_y", "turn", "movex", "movey", "dir"}
+                   "direction", "on", "xlimit", "ylimit", "letter", "maskindex", "radius", "offset_x", "offset_y", "turn", "movex", "movey", "dir",
+                   "xlimit1", "ylimit1", "xlimit2", "ylimit2"}
 NAME_SETTINGS = {"sprite_index", "color", "color1", "color2", "nextroom", "addx", "addy"}
 # GMX assigns the first two and never reads them. The lights of the port grow with the story.
 STAIRS = ("objTransitioner", "objTeleporter")
@@ -272,6 +273,12 @@ class Project:
         if limit:
             # With a positive limit the player comes from above or from the left.
             placement["exit_barrier"] = -1 if limit > 0 else 1
+        area = [setting(key) for key in ("xlimit1", "ylimit1", "xlimit2", "ylimit2")]
+        if any(limit is not None for limit in area):
+            if None in area:
+                raise ResourceError(f"The area of {name} needs four limits")
+            left, top, right, bottom = area
+            placement["area"] = rect(left, top, right - left, bottom - top)
         if setting("letter"):
             placement["letter"] = int(setting("letter"))
         for key, field in (("color1", "shadow_start"), ("color2", "shadow_end")):

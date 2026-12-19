@@ -281,6 +281,7 @@ TEST_F(MetroTest, MissionWithSeveralFloorsEndsWhenAllOfThemAreClear) {
     take(floor);
     clear(run.player().position());
     EXPECT_FALSE(run.player().missionDone());
+    EXPECT_EQ(arrows(), std::pair(usize{1}, usize{0})) << "The only way leads back through a clear floor";
     take(RoomId::SaunaEntrance);
     EXPECT_FALSE(run.player().missionDone());
   }
@@ -332,7 +333,7 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
     // The house with four floors and the telephone company have their own tests.
     if (chapterOf(room) == Chapter::Neighbors) continue;
     climb(clear());
-    ASSERT_TRUE(onUpperFloor(run.room().id));
+    ASSERT_TRUE(onUpperFloor(run.room().id) || onOtherFloor(run.room().id));
     EXPECT_GT(run.player().remainingEnemies(), 0u);
     climb(clear());
     ASSERT_EQ(run.room().id, room);

@@ -173,7 +173,7 @@
       "number": "CHAPTER EIGHT",
       "title": "PUSH IT",
       "opening": "EIGHTH CHAPTER",
-      "street": "North East 165th",
+      "street": "North East 165th St",
       "date": "May 27th, 1989"
     },
     {
@@ -539,6 +539,36 @@
       "Why are we having this\nconversation?",
       "That's all for now.\nSee you soon..."
     ],
+    "dream_horse_worries": [
+      "So, you came back?",
+      "How are you feeling?\nYou look ill...",
+      "Maybe you should see\na doctor?"
+    ],
+    "dream_owl_leaves": [
+      "I told you not to come\nback here!",
+      "I see that my opinion of\nyou doesn't matter...",
+      "If you insist on returning\nhere, then I should leave!"
+    ],
+    "dream_rooster_refuses": [
+      "Have you thought about\nwhat I asked you last time?",
+      "I'm not here to give you\nany answers...",
+      "Questions are all I have\nto offer a man like you."
+    ],
+    "dream_horse_advises": [
+      "If you're not feeling well,\nmaybe you should rest?",
+      "Some things work out best\nwhen you don't try so hard.",
+      "No matter who you are,\nbearing too much weight...",
+      "inevitably leads to the\ncollapse of everything."
+    ],
+    "dream_rooster_predicts": [
+      "Next time we meet will\nbe the last.",
+      "I can see it in your eyes.",
+      "Before you go I'll leave you\nwith three predictions...",
+      "'Someone you know is not\nwho you think he is.'",
+      "'Something will soon be\ntaken from you.'",
+      "'On July the 21st you will\nwake up in a bigger house.'",
+      "That is all.\n..."
+    ],
     "phone_bakery": [
       "YOU HAVE ONE NEW MESSAGE!\n*BEEP*",
       "HI THIS IS 'TIM' AT THE\nBAKERY. THE COOKIES THAT",
@@ -604,6 +634,13 @@
       "The whole building is gonna\nbe flooded soon...",
       "Hope you can get on this\nshit ASAP... Don't go easy",
       "on the mop!\n*CLICK*"
+    ],
+    "phone_club": [
+      "Hi, it's 'Pat' from The Club.\nWe want you to DJ tonight.",
+      "YOU'RE FREE TO PLAY ANY\nKIND OF MUSIC YOU WANT.",
+      "BEER IS ON THE HOUSE!",
+      "We're on 212 NE 24th Street.\nDress to kill! See ya...",
+      "...\n*CLICK*"
     ],
     "phone_change_of_plans": [
       "THERE'S BEEN A SMALL\nCHANGE OF PLANS...",
@@ -733,6 +770,25 @@
       "I haven't felt this way\nsince San Francisco...",
       "I don't like it.\nNot one bit.",
       "So, how about a drink?\nIt's on me."
+    ],
+    "clerk_warns": [
+      "Hey, man! I gotta tell ya\nsomething important...",
+      "This... All of this is\nnot really happening.",
+      "Take a look..."
+    ],
+    "biker_gurgles": [
+      "*GURGLE* *GURGLE*\n..."
+    ],
+    "clerk_denies": [
+      "What you saw just now,\ndid not actually happen.",
+      "You don't look like you\nbelieve me...",
+      "Then, allow me to\ndemonstrate!"
+    ],
+    "clerk_forgets": [
+      "Hey man! Nice to see\nyou...",
+      "Friendly faces are few and\nfar between these days.",
+      "Just take what you\nwant, my treat.",
+      "Have a good night, man!\nSee ya!"
     ],
     "biker_threatens": [
       "YOU'RE DEAD MEAT\n..."

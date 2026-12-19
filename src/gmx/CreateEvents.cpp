@@ -83,6 +83,8 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objAndersDesk") return {.frameSpeed = 0.25F};
   if (object == "objCeoTable") return {.frameSpeed = 0.35F};
   if (object == "objPhoneHomSafe") return {.frameSpeed = 0.2F};
+  if (object == "objDJ") return {.frameSpeed = 0.1F};
+  if (object == "objRecordPlayer") return {.frameSpeed = 0.25F};
   if (object == "objPaperbin") return {.frame = 1 + pick(4)};
   if (object == "objJanitorClean" || object == "objJanitorVacuum") return {.frameSpeed = 0.085F};
   // The second picture shows the water.
@@ -100,6 +102,11 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objPerturbator" || object == "objJasper") return {.frameSpeed = 0.1F, .pause = 1'100};
   if (object == "objElliott") return {.frameSpeed = 0.125F, .pause = 175};
   if (object == "objVHSCounter") return {.frame = pick(7), .frameSpeed = 0.5F};
+  // Half transparent splinters, some of them aqua and the small ones black.
+  if (object == "objShard" || object == "objTinyShard") {
+    const auto frame = pick(11);
+    return {.frame = frame, .rotation = below(360), .color = object == "objShard" ? 0x80ffff00 : 0x80000000, .depth = 999};
+  }
   if (object == "sprVHSDoorMat") {
     const auto frame = pick(12);
     return {.frame = frame, .rotation = -3 + below(6)};
@@ -121,7 +128,7 @@ std::optional<glm::vec2> shadowOffset(std::string_view object, bool furniture) {
   if (object == "objPeterCloset") return std::nullopt;
   if (object == "objWindowH" || object == "objWallSoftH") return glm::vec2(0, 3);
   if (object == "objJukebox") return glm::vec2(1, 2);
-  if (object == "objNigelScream" || object == "objEirik" || object == "objVictimWall" || object.starts_with("objETaunt")) return glm::vec2(1, 1);
+  if (object == "objDreamPeople" || object == "objNigelScream" || object == "objEirik" || object == "objVictimWall" || object.starts_with("objETaunt")) return glm::vec2(1, 1);
   if (object == "objWallSoftV") return glm::vec2(3, 0);
   if (furniture || object == "objClotheslineH" || object == "objClotheslineV" || object == "objVinylPlayer" || object == "objVomitBucket" ||
       object == "objComputer" || object == "objToyM16" || object == "objToyMP5" || object == "objTrophyHead" || object == "objHospitalPlant" || object == "objPelletPlant" || object == "objGirlfriendSit") return glm::vec2(2, 3);

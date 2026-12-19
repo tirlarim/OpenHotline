@@ -87,6 +87,12 @@ class ImporterTest(unittest.TestCase):
         self.assertEqual(self.place("ylimit=-1", "objHorBarrier")["exit_barrier"], 1)
         self.assertEqual(self.place("xlimit=1", "objVertBarrier")["exit_barrier"], -1)
 
+    def test_a_spotlight_has_an_area(self):
+        self.assertEqual(self.place("xlimit1=224\nxlimit2=388\nylimit1=264\nylimit2=320", "objSpotlight")["area"],
+                         {"x": 224, "y": 264, "width": 164, "height": 56})
+        with self.assertRaises(import_gmx.ResourceError):
+            self.place("xlimit1=224\nxlimit2=388", "objSpotlight")
+
     def test_keeps_a_choice_of_frames(self):
         weapon = self.place("image_index=choose(2,3,4,5)", "objSpecificWeapon")
         self.assertEqual(weapon["frame_choices"], [2, 3, 4, 5])

@@ -81,6 +81,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     }
     state_.brokenGlass.resize(room.glass.size());
     state_.elevators.resize(room.elevators.size());
+    if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
     if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
     if (room.id == RoomId::Tutorial || peaceful(room.id)) {
       state_.story.emplace();
@@ -90,6 +91,10 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
         // objVictimWall removes itself and the others in one case of four.
         if (std::uniform_int_distribution<i32>(0, 3)(state_.random) > 0) state_.story->threat = StoryState::Threat::Present;
         else room.updateGeometry(state_);
+      }
+      if (room.delusion) {
+        state_.delusion.emplace();
+        room.updateGeometry(state_);
       }
     }
   }
@@ -193,6 +198,8 @@ void WalkSession::moveAxis(bool horizontal, f32 walkSpeed) {
 void WalkSession::step(const WalkInput& input) {
   state_.sounds.clear();
   stepEffects(state_.effects, room_->effectArt);
+  if (room_->danceFloor) stepSpotlights(*room_->danceFloor, state_.spotlights, state_.effects.random);
+  stepNoise();
   if (trainPasses(state_.effects)) state_.sounds.push_back(Sound::Train);
   stepWorld(input);
   for (const auto& [points, position] : score_.takeAwards()) hud_.addPoints(points, position - glm::vec2(0, 12));
@@ -442,9 +449,10 @@ void WalkSession::fall(usize sprite, usize frame, f32 direction, f32 speed, f32 
 void WalkSession::takeBullets(const BulletHit& hit) {
   shakeCamera(state_.effects, 10);
   spillBlood(state_.effects, position_, hit.direction, {.sprays = 2 * hit.bullets, .drops = 1 + hit.bullets / 2, .clouds = hit.bullets});
-  // Everybody else survives one single bullet every other time.
+  // Everybody else survives one single bullet every other time. Rufus always does.
   const bool earl = masked_ && mask_ == earlMask;
-  const bool survives = earl ? wounds_ < maxWounds : wounds_ == 0 && std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0;
+  const bool rufus = masked_ && mask_ == rufusMask;
+  const bool survives = earl ? wounds_ < maxWounds : wounds_ == 0 && (rufus || std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0);
   if (hit.bullets == 1 && survives) {
     ++wounds_;
     return;
@@ -509,7 +517,14 @@ bool WalkSession::wrongWay(const Stairway& stairs) const {
   if (inCondo(room_->id)) return destination < room_->id != missionDone();
   const auto& chapter = chapterInfo(chapterOf(room_->id));
   if (chapter.floors.empty()) return state_.stairsUsed;
-  return missionDone() ? destination != chapter.mission : std::ranges::contains(state_.clearedFloors, destination);
+  // Nothing is left to do behind these stairs.
+  const auto idle = [&](const Stairway& way) {
+    const auto floor = roomIdOf(way.destination);
+    return missionDone() ? floor != chapter.mission : std::ranges::contains(state_.clearedFloors, floor);
+  };
+  if (!idle(stairs)) return false;
+  // If that is true for all stairs, the way leads through one of those floors. Only the player at his car has arrived.
+  return (missionDone() && room_->id == chapter.mission) || !std::ranges::all_of(room_->stairs, idle);
 }
 
 void WalkSession::stepStairs() {
@@ -539,6 +554,8 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendHotelDraws(draws);
   appendTelephoneDraws(draws);
   appendBikerDraws(draws);
+  appendDanceFloorDraws(draws);
+  appendDelusionDraws(draws);
   appendShopDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {
@@ -702,6 +719,12 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     }
     if (enemy.sprite() == EnemySprite::KneelAim) {
       auto legs = assets.kneelingLegs.front();
+      legs.position = enemy.position;
+      legs.rotation = enemy.direction;
+      appendWithShadow(std::move(legs));
+    }
+    if (enemy.kind == EnemyKind::Drinking && !enemy.corpse && !enemy.knockedOut) {
+      auto legs = assets.drinkingLegs.front();
       legs.position = enemy.position;
       legs.rotation = enemy.direction;
       appendWithShadow(std::move(legs));
