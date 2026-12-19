@@ -21,14 +21,13 @@ CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-li
 
 ## Edit rooms
 
-Export the local GMX rooms to JSON once, then rebuild after editing:
+The rooms are JSON files in [`resources/rooms/`](resources/rooms/README.md). Edit one and rebuild:
 
 ```sh
-./scripts/build.sh release-arm64-apple export_openhotline_rooms
 ./scripts/build.sh release-arm64-apple
 ```
 
-Edit the exported files in [`resources/rooms/`](resources/rooms/README.md). The export command creates missing files and preserves edits. CMake compiles the JSON against [`resources/room.fbs`](resources/room.fbs) into binary room files in the bundle. At runtime the loader verifies the FlatBuffer and reads the fields directly. The build also collects the objects, sprites, fonts and sounds that the game uses from their GMX files into one catalog with the schema [`resources/catalog.fbs`](resources/catalog.fbs), so the game never parses XML. The build uses the GMX importer for rooms without local JSON. `OPENHOTLINE_ROOM_SOURCE` can point to a different authoring directory.
+CMake compiles the JSON against [`resources/room.fbs`](resources/room.fbs) into binary room files in the bundle. At runtime the loader verifies the FlatBuffer and reads the fields directly. The build also collects the objects, sprites, fonts and sounds that the game uses from their GMX files into one catalog with the schema [`resources/catalog.fbs`](resources/catalog.fbs), so the game never parses XML. The build imports a room without a JSON file from the GMX checkout, and the `export_openhotline_rooms` target writes the missing files. `OPENHOTLINE_ROOM_SOURCE` can point to a different authoring directory.
 
 ## Walk through The Metro
 

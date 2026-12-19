@@ -1,11 +1,9 @@
 #include "TestSupport.hpp"
 
+#include "catalog_generated.h"
 #include "errors/RuntimeError.hpp"
-#include "gmx/AssetFiles.hpp"
+#include "gmx/BinaryFile.hpp"
 #include "gmx/Catalog.hpp"
-#include "gmx/SoundSources.hpp"
-#include "scene/FrontEnd.hpp"
-#include "scene/Results.hpp"
 
 namespace openhotline::test {
 namespace {
@@ -20,21 +18,20 @@ std::filesystem::path unpacked(const std::filesystem::path& file, const std::fil
   return original;
 }
 
+// The names come from the catalog, because an edited room can need other objects than the GMX room.
 TEST_F(MetroTest, CatalogHasTheDefinitionsOfTheGmxFiles) {
   const auto root = rooms.parent_path();
-  gmx::AssetFiles assets;
-  for (const auto id : walkRooms) loadWalkRoom(roomPath(rooms, id));
-  loadFrontEndArt(rooms);
-  loadResultsArt(rooms);
-  loadGmxSounds(rooms);
   const auto* const catalog = gmx::Catalog::of(packedRoot);
   ASSERT_TRUE(catalog);
-  const auto& [objects, sprites, backgrounds, fonts, sounds] = assets.definitions;
-  EXPECT_FALSE(objects.empty() || sprites.empty() || backgrounds.empty() || fonts.empty() || sounds.empty());
+  const auto bytes = gmx::readBinaryFile(packedRoot / gmx::Catalog::fileName);
+  const auto& names = *catalogdata::GetCatalog(bytes.data());
+  EXPECT_GT(names.objects()->size(), 0U);
 
-  for (const auto& [name, object] : objects) {
-    SCOPED_TRACE(name);
+  for (const auto* entry : *names.objects()) {
+    const auto name = entry->name()->string_view();
+    SCOPED_TRACE(std::string(name));
     const auto packed = catalog->object(name);
+    const auto object = gmx::readObject(root, name);
     EXPECT_EQ(packed.sprite, object.sprite);
     EXPECT_EQ(packed.mask, object.mask);
     EXPECT_EQ(packed.parent, object.parent);
@@ -42,9 +39,11 @@ TEST_F(MetroTest, CatalogHasTheDefinitionsOfTheGmxFiles) {
     EXPECT_EQ(packed.visible, object.visible);
     EXPECT_EQ(packed.solid, object.solid);
   }
-  for (const auto& [name, sprite] : sprites) {
-    SCOPED_TRACE(name);
+  for (const auto* entry : *names.sprites()) {
+    const auto name = entry->name()->string_view();
+    SCOPED_TRACE(std::string(name));
     const auto packed = catalog->sprite(name);
+    const auto sprite = gmx::readSprite(root, name);
     EXPECT_EQ(packed.source.width, sprite.source.width);
     EXPECT_EQ(packed.source.height, sprite.source.height);
     EXPECT_EQ(packed.origin, sprite.origin);
@@ -53,10 +52,15 @@ TEST_F(MetroTest, CatalogHasTheDefinitionsOfTheGmxFiles) {
     ASSERT_EQ(packed.frames.size(), sprite.frames.size());
     for (usize frame = 0; frame < sprite.frames.size(); ++frame) EXPECT_EQ(unpacked(packed.frames[frame], root), sprite.frames[frame]);
   }
-  for (const auto& [name, texture] : backgrounds) EXPECT_EQ(unpacked(catalog->background(name), root), texture);
-  for (const auto& [name, font] : fonts) {
-    SCOPED_TRACE(name);
+  for (const auto* entry : *names.backgrounds()) {
+    const auto name = entry->name()->string_view();
+    EXPECT_EQ(unpacked(catalog->background(name), root), gmx::readBackground(root, name));
+  }
+  for (const auto* entry : *names.fonts()) {
+    const auto name = entry->name()->string_view();
+    SCOPED_TRACE(std::string(name));
     const auto packed = catalog->font(name);
+    const auto font = gmx::loadFont(root, name);
     EXPECT_EQ(unpacked(packed.texture, root), font.texture);
     ASSERT_EQ(packed.glyphs.size(), font.glyphs.size());
     for (const auto& [character, glyph] : font.glyphs) {
@@ -64,7 +68,9 @@ TEST_F(MetroTest, CatalogHasTheDefinitionsOfTheGmxFiles) {
       EXPECT_EQ(packed.glyphs.at(character).advance, glyph.advance);
     }
   }
-  for (const auto& [name, sound] : sounds) {
+  for (const auto* entry : *names.sounds()) {
+    const auto name = entry->name()->string_view();
+    const auto sound = gmx::readSound(root, name);
     EXPECT_EQ(unpacked(catalog->sound(name).file, root), sound.file);
     EXPECT_EQ(catalog->sound(name).volume, sound.volume);
   }

@@ -32,26 +32,6 @@ TEST(RoomAssetTest, EveryRoomIsPacked) {
     }
   }
 }
-
-TEST_F(MetroTest, PackedRoomsKeepTheSettingsOfTheirObjects) {
-  const std::filesystem::path packed{OPENHOTLINE_TEST_PACKED_ROOMS};
-  for (const auto id : walkRooms) {
-    SCOPED_TRACE(std::string(roomTitle(id)));
-    const auto source = loadWalkRoom(roomPath(rooms, id));
-    const auto room = loadWalkRoom(roomPath(packed, id));
-    EXPECT_EQ(room.scenery.draws.size(), source.scenery.draws.size());
-    EXPECT_EQ(room.obstacles.size(), source.obstacles.size());
-    EXPECT_EQ(room.enemies.size(), source.enemies.size());
-    EXPECT_EQ(room.lights.size(), source.lights.size());
-    ASSERT_EQ(room.stairs.has_value(), source.stairs.has_value());
-    if (room.stairs) {
-      EXPECT_EQ(room.stairs->direction, source.stairs->direction);
-      EXPECT_EQ(roomIdOf(room.stairs->destination), roomIdOf(source.stairs->destination));
-    }
-    ASSERT_EQ(room.car.has_value(), source.car.has_value());
-    if (room.car) EXPECT_EQ(roomIdOf(room.car->destination), roomIdOf(source.car->destination));
-  }
-}
 #endif
 
 TEST(RoomChoiceTest, AcceptsNumbersNamesAndLevels) {

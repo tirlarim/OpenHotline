@@ -564,6 +564,3 @@ Temporary Items
 
 # Local GameMaker source checkout
 /external/HotlineMiami.gmx/
-
-# Editable room sources exported from the local GMX checkout
-/resources/rooms/*.json

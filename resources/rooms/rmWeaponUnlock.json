@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "width": 480,
+    "height": 270
+  },
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "width": 480,
+    "height": 270
+  },
+  "clear_color": 4278190080,
+  "backgrounds": [],
+  "tile_layers": [],
+  "objects": [
+    {
+      "object": "objWeaponUnlock",
+      "position": {
+        "x": 96.0,
+        "y": 112.0
+      },
+      "scale": {
+        "x": 1.0,
+        "y": 1.0
+      }
+    }
+  ]
+}
