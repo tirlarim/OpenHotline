@@ -15,6 +15,8 @@
 namespace openhotline::gmx {
 namespace {
 
+using namespace std::string_view_literals;
+
 roomdata::Point point(glm::vec2 value) {
   return {value.x, value.y};
 }
@@ -23,17 +25,47 @@ std::unique_ptr<roomdata::Rect> rect(PixelRect value) {
   return std::make_unique<roomdata::Rect>(value.x, value.y, value.width, value.height);
 }
 
-u32 shadowColor(std::string_view value) {
-  if (value == "c_gray") return 0xff808080;
-  if (value == "c_ltgray") return 0xffc0c0c0;
-  if (value == "c_dkgray") return 0xff404040;
-  return 0xff000000;
-}
-
 std::optional<f32> scalarOverride(const Assignments& values, std::string_view key) {
   const auto result = scalar(values, key, std::numeric_limits<f32>::quiet_NaN());
   if (std::isfinite(result)) return result;
   return std::nullopt;
+}
+
+u32 shadowColor(std::string_view value) {
+  if (value == "c_gray") return 0xff808080;
+  if (value == "c_ltgray") return 0xffc0c0c0;
+  if (value == "c_dkgray") return 0xff404040;
+  if (value.empty() || value == "c_black") return 0xff000000;
+  throw RuntimeError("Unknown shadow color: {}", value);
+}
+
+u32 lightColor(std::string_view value) {
+  if (value == "c_red") return gm::pack(gm::red);
+  if (value == "c_yellow") return gm::pack(gm::yellow);
+  if (value == "c_aqua") return gm::pack(gm::aqua);
+  throw RuntimeError("Unknown light color: {}", value);
+}
+
+// The room file must not lose a setting in silence. A new one needs a field in room.fbs or a place in one of these lists.
+void checkSettings(std::string_view object, const Assignments& values, std::string_view rest) {
+  static constexpr std::array numbers{
+      "image_xscale"sv, "image_yscale"sv, "image_angle"sv, "depth"sv, "visible"sv, "solid"sv, "image_index"sv,
+      "direction"sv, "on"sv, "ylimit"sv, "letter"sv, "maskindex"sv, "radius"sv};
+  static constexpr std::array names{"sprite_index"sv, "color"sv, "color1"sv, "color2"sv, "nextroom"sv, "addx"sv, "addy"sv};
+  // GMX assigns the first two and never reads them. The lights of the port grow with the story.
+  static constexpr std::array unused{"add"sv, "talks"sv, "targetstrength"sv};
+  for (const auto& [key, value] : values) {
+    if (std::ranges::contains(names, key) || std::ranges::contains(unused, key)) continue;
+    if (!std::ranges::contains(numbers, key)) throw RuntimeError("Unknown setting of {}: {}={}", object, key, value);
+    // A random value has no place in a room that looks the same on every visit. The angle keeps the middle of its range.
+    if (!scalarOverride(values, key) && !middleOfRandom(values, key)) {
+      throw RuntimeError("Unreadable setting of {}: {}={}", object, key, value);
+    }
+  }
+  // Stairs have a loop before their destination, and the secret mask belongs to the console versions.
+  if (!rest.empty() && object != "objTransitioner" && object != "objSecretMask") {
+    throw RuntimeError("Unsupported creation code of {}: {}", object, rest);
+  }
 }
 
 void readBackgrounds(NSXMLElement* xml, roomdata::RoomT& room) {
@@ -122,7 +154,9 @@ void readPlacements(NSXMLElement* xml, roomdata::RoomT& room, RoomId id) {
     placement->position = std::make_unique<roomdata::Point>(point(position(item)));
     const auto baseScale = scale(item);
     const auto code = text(attribute(item, @"code"));
-    const auto values = creationAssignments(code);
+    std::string_view rest;
+    const auto values = creationAssignments(code, &rest);
+    checkSettings(placement->object, values, rest);
     placement->scale = std::make_unique<roomdata::Point>(
         scalar(values, "image_xscale", baseScale.x), scalar(values, "image_yscale", baseScale.y));
     placement->color = color(attribute(item, @"colour"));
@@ -142,9 +176,7 @@ void readPlacements(NSXMLElement* xml, roomdata::RoomT& room, RoomId id) {
     placement->shadow_end = shadowColor(assigned(values, "color2"));
     placement->mask = literal(assigned(values, "maskindex"), 0);
     if (placement->object == "objLight") {
-      const auto name = assigned(values, "color");
-      const auto color = name == "c_yellow" ? gm::yellow : name == "c_aqua" ? gm::aqua : gm::red;
-      placement->light = std::make_unique<roomdata::Light>(gm::pack(color), scalar(values, "radius", 96));
+      placement->light = std::make_unique<roomdata::Light>(lightColor(assigned(values, "color")), scalar(values, "radius", 96));
     }
     if (placement->object == "objPlayerCarEnter") placement->destination = destinationOf(carDestination(id));
     if (placement->object == "objTransitioner") readStairs(*placement, id, code);

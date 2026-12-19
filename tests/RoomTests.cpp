@@ -1,6 +1,9 @@
 #include "TestSupport.hpp"
 
+#include "errors/RuntimeError.hpp"
 #include "gmx/RoomFile.hpp"
+
+#include <fstream>
 
 namespace openhotline::test {
 namespace {
@@ -50,6 +53,32 @@ TEST_F(MetroTest, PackedRoomsKeepTheSettingsOfTheirObjects) {
   }
 }
 #endif
+
+// Writes a room with one object and the given creation code.
+std::filesystem::path roomWithCode(std::string_view code) {
+  const auto path = std::filesystem::path(testing::TempDir()) / "rmCreationCode.room.gmx";
+  std::ofstream(path) << "<room><width>640</width><height>480</height><persistent>0</persistent><showcolour>0</showcolour>"
+                         "<enableViews>0</enableViews><backgrounds/><tiles/><instances>"
+                         "<instance objName=\"objChair\" x=\"8\" y=\"16\" scaleX=\"1\" scaleY=\"1\" colour=\"4294967295\" rotation=\"0\" code=\""
+                      << code << "\"/></instances></room>";
+  return path;
+}
+
+TEST(RoomImportTest, KeepsKnownSettings) {
+  const gmx::RoomFile file(roomWithCode("image_angle=170+random(20)&#10;image_index=2&#10;depth=-3"));
+  const auto& chair = *file.data().objects()->Get(0);
+  EXPECT_FLOAT_EQ(chair.rotation(), 180);
+  EXPECT_FALSE(chair.angle_override().has_value());
+  EXPECT_FLOAT_EQ(chair.frame().value(), 2);
+  EXPECT_EQ(chair.depth().value(), -3);
+}
+
+TEST(RoomImportTest, RejectsSettingsThatTheRoomFileWouldLose) {
+  EXPECT_THROW(gmx::importGmxRoom(roomWithCode("wobble=3")), RuntimeError);
+  EXPECT_THROW(gmx::importGmxRoom(roomWithCode("image_index=frames")), RuntimeError);
+  EXPECT_THROW(gmx::importGmxRoom(roomWithCode("color1=c_lime")), RuntimeError);
+  EXPECT_THROW(gmx::importGmxRoom(roomWithCode("depth=2&#10;if global.done instance_destroy()")), RuntimeError);
+}
 
 TEST_F(MetroTest, PlayerWalksAroundWallsToReachStairs) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");

@@ -9,6 +9,8 @@ Run the `export_openhotline_rooms` build target to create a local JSON file for 
 - `light` has the packed color and the radius of a light in a dark room. `mask` is the mask of a guest in the dream. `exit_barrier` marks a barrier that keeps the player in until the mission is done.
 - `clear_color` is the packed color behind the room. Use `0` when no background color is specified.
 
+The importer stops at creation code that has no field here, so a room cannot lose a setting in silence.
+
 `version` is the version of the importer that exported the file. The build rejects a file from an older version, because it can lack settings that the importer reads now. Keep a copy of your edits, delete the file, export it again and repeat the edits.
 
 The schema is [room.fbs](../room.fbs). The game loads object types and sprite metadata from the GMX assets. The room files contain the placement data and gameplay settings used by OpenHotline.

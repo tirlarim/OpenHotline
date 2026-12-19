@@ -22,8 +22,9 @@ bool identifier(std::string_view value) {
          std::ranges::all_of(value, [&](char c) { return letters.contains(c) || digits.contains(c); });
 }
 
-Assignments creationAssignments(std::string_view code) {
+Assignments creationAssignments(std::string_view code, std::string_view* rest) {
   Assignments values;
+  if (rest) *rest = {};
   for (auto line : code | std::views::split('\n')) {
     auto statement = trim(std::string_view(line.begin(), line.end()));
     statement = trim(statement.substr(0, statement.find("//")));
@@ -31,7 +32,10 @@ Assignments creationAssignments(std::string_view code) {
     if (statement.empty()) continue;
     const auto equal = statement.find('=');
     const auto key = trim(statement.substr(0, equal));
-    if (equal == statement.npos || !identifier(key) || statement.find_first_of(";{}") != statement.npos) break;
+    if (equal == statement.npos || !identifier(key) || statement.find_first_of(";{}") != statement.npos) {
+      if (rest) *rest = code.substr(static_cast<usize>(line.begin() - code.begin()));
+      break;
+    }
     values[key] = trim(statement.substr(equal + 1));
   }
   return values;

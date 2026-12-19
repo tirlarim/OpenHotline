@@ -19,7 +19,8 @@ using Assignments = std::map<std::string_view, std::string_view, std::less<>>;
 bool identifier(std::string_view value);
 
 // Reads the leading assignments and stops where the code needs a GML runtime.
-Assignments creationAssignments(std::string_view code);
+// The optional result is the code from that point, or nothing after the end of the code.
+Assignments creationAssignments(std::string_view code, std::string_view* rest = nullptr);
 std::string_view assigned(const Assignments& values, std::string_view key);
 
 template<typename T>
