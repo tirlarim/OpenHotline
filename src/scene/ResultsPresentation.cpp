@@ -236,7 +236,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
     label("fntChapter", "CHAPTER COMPLETE", {center, 85}, 0.67F, 0.5F, yellow);
     points("HIGH SCORE " + std::to_string(progress_.highScore), {center, 148}, 0.85F, 0.5F, mint);
     points("CAREER SCORE " + std::to_string(progress_.totalScore), {center, 176}, 0.8F, 0.5F, white);
-    prompt = "LMB MENU     R REPLAY";
+    prompt = "LMB CONTINUE     R REPLAY";
   } else if (page_ == ResultsPage::Details) {
     scene.clearColor = 0xff000000;
     constexpr i32 horizon = 162;

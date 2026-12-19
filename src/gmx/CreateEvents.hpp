@@ -18,6 +18,8 @@ struct CreateLook {
   // Frames per step. Zero keeps the first frame.
   f32 frameSpeed = 0;
   std::optional<f32> rotation;
+  // Steps on the first frame between two runs of the animation.
+  f32 pause = 0;
 };
 
 // The position is a share of the room, from 0 to 1.

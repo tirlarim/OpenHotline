@@ -40,6 +40,9 @@ struct StoryState {
   bool onPhone = false;
   i32 phoneSteps = 0;
   PackageState package = PackageState::Closed;
+  // The store: the clerk has said everything, and the beer is gone.
+  bool greeted = false;
+  bool beerTaken = false;
 };
 
 // Light at a point of the view. Everything else in a dark room stays almost black.

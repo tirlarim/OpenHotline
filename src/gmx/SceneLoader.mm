@@ -115,7 +115,7 @@ void appendInstances(std::vector<SpriteDraw>& draws, NSXMLElement* room, Resourc
     // Creation code runs after the Create event, so its frame wins.
     const auto frame = literal(assigned(values, "image_index"), look.frame);
     RoomInstance instance{name, object, code, values, std::move(draw), sprite, mask, visible,
-                          frame, look.frameSpeed, shadowOffset(name)};
+                          frame, look.frameSpeed, shadowOffset(name), look.pause};
     if (place && place(instance)) continue;
     const auto seat = instance.draw;
     appendInstance(draws, instance, resources);

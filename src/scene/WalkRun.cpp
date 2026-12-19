@@ -76,19 +76,21 @@ f32 WalkRun::resultsFade(f32 amount) const {
 GmxScene WalkRun::scene(f32 amount, f32 visibleWidth) const {
   if (partTitle_) return partTitle_->scene(amount, visibleWidth);
   if (chapterTitle_) return chapterTitle_->scene(amount, visibleWidth);
+  if (drive_) return drive_->scene(amount, visibleWidth);
   return results_->scene(resultsFade(amount), amount, visibleWidth);
 }
 
 std::span<const Sound> WalkRun::sounds() const {
   static constexpr Sound typewriter[]{Sound::Typewriter};
   if (partTitle_) return partTitle_->typed() ? std::span(typewriter) : std::span<const Sound>{};
-  if (results_ || chapterTitle_) return {};
+  if (results_ || chapterTitle_ || drive_) return {};
   return player_.state().sounds;
 }
 
 std::optional<Music> WalkRun::music() const {
   if (partTitle_) return std::nullopt;
   if (chapterTitle_) return Music::Paris2;
+  if (drive_) return Music::Daisuke;
   if (results_) return results_->page() == ResultsPage::Complete ? Music::Daisuke : Music::Miami2;
   switch (room_.id) {
     case RoomId::StationEntrance:
@@ -98,6 +100,7 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::Dream: return Music::SilverLights;
     case RoomId::Apartment:
     case RoomId::ApartmentHall: return Music::DeepCover;
+    case RoomId::Store: return Music::Daisuke;
     case RoomId::Score:
     case RoomId::Other: return std::nullopt;
   }
@@ -106,6 +109,9 @@ std::optional<Music> WalkRun::music() const {
 
 f32 WalkRun::musicVolume() const {
   if (partTitle_ || chapterTitle_) return 1;
+  if (drive_) return drive_->volume();
+  // The same track goes on from the results to the store and on the way home.
+  if (results_ ? results_->page() == ResultsPage::Complete : room_.id == RoomId::Store) return 1;
   const bool changes = results_ ? resultsLeaving_ && results_->followingPage() == ResultsPage::Complete
                                 : player_.car().phase == CarPhase::Departing || player_.storyOver();
   return changes ? 1 - fade() : 1;
@@ -118,8 +124,10 @@ void WalkRun::cutView() {
 }
 
 bool WalkRun::advance(const WalkInput& input) {
-  if (results_) {
-    stepResults(input);
+  if (results_) return stepResults(input);
+  if (drive_) {
+    drive_->step();
+    finished_ = drive_->finished();
     return false;
   }
   if (partTitle_) {
@@ -164,6 +172,8 @@ bool WalkRun::advance(const WalkInput& input) {
       showResults(destination, player_.score().summary(elapsedSteps_), trial_ ? std::optional(progress_) : std::nullopt);
     } else if (room_.id == RoomId::ApartmentHall && !leaving_) {
       startChapter();
+    } else if (room_.id == RoomId::Store) {
+      drive_.emplace(loadCityArt(path_.parent_path()));
     } else {
       travel(destination);
     }
@@ -194,9 +204,17 @@ void WalkRun::endStory() {
   else enterMission(RoomId::Apartment);
 }
 
-void WalkRun::startChapter() {
+void WalkRun::closeScenes() {
   results_.reset();
+  resultsLeaving_ = false;
+  partTitle_.reset();
+  chapterTitle_.reset();
+  drive_.reset();
   finished_ = false;
+}
+
+void WalkRun::startChapter() {
+  closeScenes();
   chapterTitle_.emplace(loadChapterTitleArt(path_.parent_path()));
 }
 
@@ -211,21 +229,26 @@ void WalkRun::showResults(const std::filesystem::path& path, MissionResults summ
   resultsLeaving_ = false;
 }
 
-void WalkRun::stepResults(const WalkInput& input) {
+bool WalkRun::stepResults(const WalkInput& input) {
   if (resultsLeaving_) {
     results_->step(false, false);
     fade_ = std::min(fadeLimit, fade_ + 5);
+    if (fade_ == fadeLimit && results_->page() == ResultsPage::Complete) {
+      enterMission(RoomId::Store);
+      return true;
+    }
     if (fade_ == fadeLimit) {
       results_->nextPage();
       resultsLeaving_ = false;
       if (results_->page() == ResultsPage::Complete && !results_->preview()) progress_ = results_->progress();
     }
-    return;
+    return false;
   }
   fade_ = std::max(0, fade_ - 10);
   const bool pressed = input.attackPressed || input.executePressed;
-  resultsLeaving_ = results_->step(input.attackHeld, pressed && fade_ == 0);
-  finished_ = results_->page() == ResultsPage::Complete && pressed && fade_ == 0;
+  resultsLeaving_ = results_->step(input.attackHeld, pressed && fade_ == 0) ||
+                    (results_->page() == ResultsPage::Complete && pressed && fade_ == 0);
+  return false;
 }
 
 void WalkRun::travel(std::filesystem::path nextPath) {
@@ -258,10 +281,7 @@ void WalkRun::setTrial(WalkSession session) {
   applyProgress(player_);
   retry_ = player_;
   retrySteps_ = elapsedSteps_;
-  results_.reset();
-  partTitle_.reset();
-  chapterTitle_.reset();
-  finished_ = false;
+  closeScenes();
   fade_ = 0;
   leaving_ = false;
   trial_ = true;
@@ -302,7 +322,7 @@ void WalkRun::restartMission() {
 }
 
 void WalkRun::retry() {
-  if (player_.choosingMask() || partTitle_ || chapterTitle_) return;
+  if (player_.choosingMask() || partTitle_ || chapterTitle_ || drive_) return;
   if (results_ && results_->page() == ResultsPage::Complete && !results_->preview()) {
     restartMission();
     return;

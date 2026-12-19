@@ -328,6 +328,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendDumpsterDraws(draws);
   appendStoryDraws(draws);
   appendHomeDraws(draws);
+  appendShopDraws(draws);
   if (!dead() && !leaving && stairsOpen() && !peaceful(room_->id)) {
     auto arrow = room_->stairs->arrow;
     arrow.position.y -= 3.0F * std::sin(glm::radians(arrowPhase_));
@@ -361,7 +362,9 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(pose));
   }
   for (const auto& decoration : room_->decorations) {
-    const auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
+    const auto length = static_cast<f32>(decoration.frames.size());
+    auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
+    if (decoration.pause > 0) frame = std::max(0.0F, std::fmod(frame, length + decoration.pause * decoration.frameSpeed) - decoration.pause * decoration.frameSpeed);
     const auto& pose = decoration.frames[static_cast<usize>(frame) % decoration.frames.size()];
     if (decoration.shadow) {
       auto shade = pose;

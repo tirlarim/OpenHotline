@@ -33,6 +33,10 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objToilet" || object == "objSubwayBench" || object == "objSubwayBenchV") return {.frame = pick(3)};
   if (object == "objWindowV" && position.x < 0.5F) return {.sprite = "sprWindowLeft"};
   if (object == "objWindowH" && position.y > 0.5F) return {.sprite = "sprWindowDown"};
+  if (object == "objFan") return {.frameSpeed = 0.5F};
+  if (object == "objNeonSign") return {.frameSpeed = 1};
+  // The arcade machine plays its demo after every few seconds.
+  if (object == "objLoneSurvivor") return {.frameSpeed = 0.15F, .pause = 300};
   if (object == "objLamps") return {.frame = pick(5)};
   if (object == "objShirts" || object == "objJackets") {
     const auto frame = pick(object == "objShirts" ? 12 : 8);

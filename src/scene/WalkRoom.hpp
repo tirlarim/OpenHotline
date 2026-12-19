@@ -113,6 +113,8 @@ struct Decoration {
   f32 firstFrame;
   f32 frameSpeed;
   std::optional<glm::vec2> shadow;
+  // Steps on the first frame between two runs of the animation.
+  f32 pause = 0;
 };
 
 // A letter that moves only for a player who is near or has an eye for secrets.
@@ -179,6 +181,16 @@ struct Home {
   std::vector<SpriteDraw> arrow;
   // The player holds the phone.
   std::vector<SpriteDraw> call;
+};
+
+// The clerk behind the counter and the beer that he gives away.
+struct Shop {
+  std::vector<SpriteDraw> clerk;
+  // Where the player stands to talk to him.
+  CollisionBox counter;
+  SpriteDraw beer;
+  CollisionBox beerBounds;
+  SpriteDraw arrow;
 };
 
 struct WalkGeometry {
@@ -251,6 +263,7 @@ struct WalkRoom {
   std::vector<RoomLight> lights;
   std::optional<Speaker> speaker;
   std::optional<Home> home;
+  std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;
   // The room has the pulsing GMX gradient behind its tiles.

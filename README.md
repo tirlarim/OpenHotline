@@ -64,6 +64,10 @@ In the dream, walk up through the door and listen to the three masks. Hold **RMB
 
 The player wakes up at home on April 3rd, 1989. Walk to the answering machine in the living room on the left, face it, and press **LMB**, **RMB** or **Space** to hear the message. Then leave through the front door. A package lies in the corridor. The first press opens it, and the second one takes the mask and the letter with the order. Go down the stairs, leave the house and walk into the car. It stays shut until the player has read the letter. The title of the chapter follows, and The Metro starts.
 
+### Store
+
+A click on the last page of the results opens the store. Walk up to the counter and press **LMB**, **RMB** or **Space** to talk to the clerk. After that he gives the beer on the left shelf away, and the same buttons take it. The car outside is open at any time. It drives home through the city, and the title screen follows, because the next chapter is not ported yet.
+
 ### Masks
 
 The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
@@ -176,7 +180,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTutorial.room.gmx`, `rmDream1.room.gmx`, `rmSequence1.room.gmx`, `rmSequence1Downstairs.room.gmx`, `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTutorial.room.gmx`, `rmDream1.room.gmx`, `rmSequence1.room.gmx`, `rmSequence1Downstairs.room.gmx`, `rmStore1.room.gmx`, `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ## Project map
 
@@ -191,9 +195,10 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
 | [`src/scene/Hud.cpp`](src/scene/Hud.cpp) | Crosshair, score, banners, hints, and prompts |
 | [`src/scene/Mask.cpp`](src/scene/Mask.cpp) | Mask positions for each animation |
-| [`src/scene/Story.cpp`](src/scene/Story.cpp) | The tutorial, the dream and the apartment: their words, lights and doors |
+| [`src/scene/Story.cpp`](src/scene/Story.cpp) | The tutorial, the dream, the apartment and the store: their words, lights and doors |
 | [`src/scene/PartTitle.cpp`](src/scene/PartTitle.cpp) | The typed title of a part |
 | [`src/scene/ChapterTitle.cpp`](src/scene/ChapterTitle.cpp) | The title of the chapter before the mission |
+| [`src/scene/CityDrive.cpp`](src/scene/CityDrive.cpp) | The city that passes the car, and the drive home |
 | [`src/scene/Conversation.cpp`](src/scene/Conversation.cpp) | Talking head, its text, and turning the pages |
 | [`src/scene/LetterPuzzle.cpp`](src/scene/LetterPuzzle.cpp) | The puzzle of the hidden letters in the pause menu |
 | [`src/scene/FrontEnd.cpp`](src/scene/FrontEnd.cpp) | The way through the title, the chapter list and the exit credits |

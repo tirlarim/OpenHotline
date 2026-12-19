@@ -754,6 +754,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     if (!frames.empty()) layers.try_emplace(frames.front().depth);
   }
   layers.try_emplace(room.bullet.front().depth);
+  if (room.shop) layers.try_emplace(room.shop->clerk.front().depth);
   if (room.home) {
     layers.try_emplace(room.home->machineOff.depth);
     layers.try_emplace(room.home->box.depth);
@@ -851,6 +852,11 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   bindActor(hud.phoneLine);
   for (const auto& frames : hud.faces) {
     for (const auto& frame : frames) bindActor(frame);
+  }
+  if (room.shop) {
+    for (const auto& frame : room.shop->clerk) bindActor(frame);
+    bindActor(room.shop->beer);
+    bindActor(room.shop->arrow);
   }
   if (room.home) {
     const auto& home = *room.home;

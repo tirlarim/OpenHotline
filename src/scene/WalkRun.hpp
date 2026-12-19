@@ -2,6 +2,7 @@
 
 #include "WalkSession.hpp"
 #include "ChapterTitle.hpp"
+#include "CityDrive.hpp"
 #include "PartTitle.hpp"
 #include "Results.hpp"
 
@@ -24,8 +25,9 @@ public:
   const std::optional<ResultsScreen>& results() const { return results_; }
   const std::optional<PartTitle>& partTitle() const { return partTitle_; }
   const std::optional<ChapterTitle>& chapterTitle() const { return chapterTitle_; }
-  // The results and the titles fill the view instead of the room.
-  bool showsScene() const { return results_ || partTitle_ || chapterTitle_; }
+  const std::optional<CityDrive>& drive() const { return drive_; }
+  // The results, the titles and the drive home fill the view instead of the room.
+  bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_; }
   GmxScene scene(f32 amount, f32 visibleWidth) const;
   const MetroProgress& progress() const { return progress_; }
   // The mission time. Menus and conversations do not count.
@@ -41,7 +43,7 @@ public:
   std::optional<Music> music() const;
   // Fades to zero before the track changes with a room or the last page of the results.
   f32 musicVolume() const;
-  // The player has left the last page of the results.
+  // The chapter has ended with the drive home.
   bool finished() const { return finished_; }
   bool leaving() const { return leaving_; }
   f32 fade(f32 amount = 1) const;
@@ -76,7 +78,9 @@ private:
   void cutView();
   void travel(std::filesystem::path nextPath);
   void showResults(const std::filesystem::path& path, MissionResults summary, std::optional<MetroProgress> preview = {});
-  void stepResults(const WalkInput& input);
+  // Returns true when the results end and the store opens.
+  bool stepResults(const WalkInput& input);
+  void closeScenes();
   // Goes on from the tutorial to the dream, and from the dream to the apartment.
   void endStory();
   void enterMission(RoomId room);
@@ -91,6 +95,7 @@ private:
   std::optional<ResultsScreen> results_;
   std::optional<PartTitle> partTitle_;
   std::optional<ChapterTitle> chapterTitle_;
+  std::optional<CityDrive> drive_;
   MetroProgress progress_;
   i32 elapsedSteps_ = 0;
   i32 retrySteps_ = 0;

@@ -272,5 +272,70 @@ TEST_F(MetroTest, RetryInTheTutorialLocksTheDoorsAgain) {
   EXPECT_EQ(run.player().remainingEnemies(), 3u);
 }
 
+TEST_F(MetroTest, ResultsLeadToTheStoreAndTheDriveHome) {
+  WalkRun run(rooms / "rmAlley.room.gmx");
+  startTrial(run, RunTrial::AlleyDeparture);
+  for (i32 tick = 0; tick < 400 && !run.results(); ++tick) run.step({.movement = {0, -1}});
+  ASSERT_TRUE(run.results());
+  bool store = false;
+  for (i32 tick = 0; tick < 4'000 && !store; ++tick) {
+    if (run.results()->page() == ResultsPage::Complete) {
+      EXPECT_EQ(run.musicVolume(), 1) << "The music goes on in the store";
+    }
+    store = run.step({.attackHeld = true, .attackPressed = tick % 7 == 0});
+  }
+  ASSERT_TRUE(store);
+  ASSERT_EQ(run.room().id, RoomId::Store);
+  EXPECT_FALSE(run.results());
+  EXPECT_FALSE(run.player().masked());
+  EXPECT_EQ(run.music(), Music::Daisuke);
+
+  Pupil pupil(run);
+  run.step({.attackPressed = true});
+  EXPECT_FALSE(run.player().talking()) << "The clerk is too far away";
+  for (const auto point : {glm::vec2{231, 304}, {231, 339}, {336, 339}, {338, 350}}) ASSERT_TRUE(pupil.walkTo(point));
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_FALSE(run.player().state().story->beerTaken);
+  pupil.listen();
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  run.step({.attackPressed = true});
+  EXPECT_FALSE(run.player().talking()) << "He says it once";
+
+  for (const auto point : {glm::vec2{231, 339}, {212, 300}, {212, 212}, {206, 212}}) ASSERT_TRUE(pupil.walkTo(point));
+  const glm::vec2 beer{182, 208};
+  run.step({.look = cursorOver(run.player(), beer)});
+  run.step({.look = cursorOver(run.player(), beer), .secondaryPressed = true});
+  EXPECT_TRUE(run.player().state().story->beerTaken);
+
+  for (const auto point : {glm::vec2{212, 300}, {190, 304}, {124, 304}, {124, 352}}) ASSERT_TRUE(pupil.walkTo(point));
+  bool driving = false;
+  for (i32 tick = 0; tick < 300 && !driving; ++tick) driving = run.step({.movement = {-1, 0}});
+  ASSERT_TRUE(run.drive());
+  EXPECT_TRUE(run.showsScene());
+  EXPECT_EQ(run.musicVolume(), 1);
+  i32 steps = 0;
+  while (!run.finished() && steps < 1'000) {
+    run.step({});
+    ++steps;
+  }
+  EXPECT_NEAR(steps, 276, 2);
+  EXPECT_NEAR(run.musicVolume(), 0, 0.01F);
+
+  // The title can start another game after that.
+  run.startChapter();
+  EXPECT_FALSE(run.finished());
+  EXPECT_FALSE(run.drive());
+  EXPECT_TRUE(run.chapterTitle());
+}
+
+TEST_F(MetroTest, ClerkOffersBeerOnlyAfterTheTalk) {
+  const auto room = loadWalkRoom(rooms / "rmStore1.room.gmx");
+  WalkSession player(room, {206, 212}, std::nullopt, {}, 180);
+  player.step({.attackPressed = true});
+  EXPECT_FALSE(player.state().story->beerTaken);
+  EXPECT_TRUE(player.carReady()) << "Nobody has to buy anything";
+}
+
 }
 }

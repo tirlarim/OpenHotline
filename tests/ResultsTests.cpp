@@ -315,7 +315,7 @@ TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   EXPECT_EQ(complete.highScore, score);
   EXPECT_EQ(complete.weapons, 1);
   EXPECT_TRUE(complete.metroCleared);
-  for (i32 tick = 0; tick < 60; ++tick) run.step({.attackPressed = true});
+  for (i32 tick = 0; tick < 60; ++tick) run.step({});
   run.retry();
   EXPECT_EQ(run.progress(), complete);
   EXPECT_FALSE(run.results());

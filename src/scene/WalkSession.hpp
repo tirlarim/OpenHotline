@@ -121,6 +121,10 @@ private:
   void stepTutorial();
   void stepDream(const WalkInput& input);
   void stepHome(const WalkInput& input);
+  void stepShop(const WalkInput& input);
+  void appendShopDraws(std::vector<SpriteDraw>& draws) const;
+  // objPlayerMouseHouse reaches twelve pixels ahead with either mouse button.
+  CollisionShape reach() const;
   void appendHomeDraws(std::vector<SpriteDraw>& draws) const;
   // Sets the brightness that the lights of this color change to.
   void aimLight(glm::vec3 color, f32 target);

@@ -139,6 +139,7 @@ private:
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
   void placeHome(const RoomInstance& instance);
+  void placeShop(const RoomInstance& instance);
   bool placeWeapon(const RoomInstance& instance);
   bool placeGlass(const RoomInstance& instance);
   bool placeDecoration(const RoomInstance& instance);
@@ -285,6 +286,8 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   std::filesystem::path destination;
   if (room_.id == RoomId::StationEntrance) destination = roomPath(directory_, RoomId::Alley);
   else if (room_.id == RoomId::Alley) destination = roomPath(directory_, RoomId::Score);
+  // The store is the last room of the chapter, so its car only drives away.
+  else if (room_.id == RoomId::Store) destination = roomPath(directory_, RoomId::Apartment);
   else if (room_.id == RoomId::ApartmentHall) destination = roomPath(directory_, RoomId::StationEntrance);
   const auto radians = glm::radians(draw.rotation);
   const glm::vec2 boardingDirection{std::round(std::sin(radians)), std::round(std::cos(radians))};
@@ -315,6 +318,10 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
     room_.lights.push_back({instance.draw.position, color, scalar(instance.values, "radius", 96)});
     return true;
   }
+  if (room_.id == RoomId::Store && (instance.name == "objNicklasStore" || instance.name == "objSixpack")) {
+    placeShop(instance);
+    return true;
+  }
   if (room_.id == RoomId::Apartment && (instance.name == "objAnsweringMachine" || instance.name == "objBox")) {
     placeHome(instance);
     return true;
@@ -324,6 +331,27 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
   room_.speaker = Speaker{instance.draw.position, resources_.animation(instance.sprite, depth), resources_.animation("sprArrow", depth).front()};
   room_.obstacles.push_back(maskBounds(instance));
   return true;
+}
+
+void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
+  if (!room_.shop) room_.shop.emplace();
+  auto& shop = *room_.shop;
+  const auto& draw = instance.draw;
+  shop.arrow = resources_.animation("sprArrow", draw.depth).front();
+  if (instance.name == "objSixpack") {
+    // objSixpack turns by a random angle. A fixed one looks the same on every visit.
+    shop.beer = draw;
+    shop.beer.rotation = 20;
+    resources_.setSprite(shop.beer, instance.sprite, 0);
+    shop.beerBounds = maskBounds(instance);
+    return;
+  }
+  shop.clerk = resources_.animation(instance.sprite, draw.depth);
+  for (auto& frame : shop.clerk) frame.position = draw.position;
+  // objNicklasStore looks for the player 32 pixels above himself, on the other side of the counter.
+  shop.counter = maskBounds(instance);
+  shop.counter.top -= 32;
+  shop.counter.bottom -= 32;
 }
 
 void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
@@ -394,7 +422,15 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
     frame.color = draw.color;
   }
   if (frames.empty()) return false;
-  room_.decorations.push_back({std::move(frames), instance.frame, instance.frameSpeed, instance.shadow});
+  room_.decorations.push_back({std::move(frames), instance.frame, instance.frameSpeed, instance.shadow, instance.pause});
+  if (instance.name == "objNeonSign") {
+    auto glow = resources_.animation("sprSignGlow", draw.depth);
+    for (auto& frame : glow) {
+      frame.position = draw.position;
+      frame.additive = true;
+    }
+    room_.decorations.push_back({std::move(glow), 0, 0.2F, std::nullopt});
+  }
   return true;
 }
 
@@ -478,7 +514,8 @@ void WalkRoomBuilder::loadHudArt() {
                   .masks = resources_.animation("sprMasksBig", 0),
                   .phoneLine = resources_.animation("sprPhoneLine", 0).front(),
                   .faces = {resources_.animation("sprHoboFace", 0), resources_.animation("sprDreamPeople", 0),
-                            resources_.animation("sprPhone", 0), resources_.animation("sprMaskLetter", 0)}};
+                            resources_.animation("sprPhone", 0), resources_.animation("sprMaskLetter", 0),
+                            resources_.animation("sprNicklasStoreFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }

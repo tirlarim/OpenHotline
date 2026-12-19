@@ -1,12 +1,12 @@
 #pragma once
 
+#include "CityDrive.hpp"
 #include "Text.hpp"
 
 #include <types/types.h>
 
 #include <array>
 #include <random>
-#include <vector>
 
 namespace openhotline {
 
@@ -14,8 +14,7 @@ struct ChapterTitleArt {
   Font number;
   Font title;
   Font tip;
-  std::vector<SpriteDraw> houses;
-  std::vector<SpriteDraw> palms;
+  CityArt city;
 };
 
 ChapterTitleArt loadChapterTitleArt(const std::filesystem::path& directory);
@@ -38,14 +37,10 @@ private:
   f32 fade_ = 1;
   f32 previousFade_ = 1;
   usize tip_;
-  struct House {
-    f32 start;
-    f32 scale;
-  };
-  std::array<House, 5> houses_;
   // Each letter flickers in every step.
   std::array<f32, 16> flicker_{};
   std::mt19937 random_{std::random_device{}()};
+  CityStreet street_{random_};
 };
 
 }

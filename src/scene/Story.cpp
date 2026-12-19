@@ -85,6 +85,23 @@ constexpr SpeechPage order[]{
     {"Leave target at point", "F-32, inside the dumpster."},
     {"Failure is not an option.", "We'll be watching you."}};
 
+// scrGetMessage in rmStore1.
+constexpr SpeechPage smallTalk[]{
+    {"Hi there, man! ", "Haven't seen you around."},
+    {"Thought something might", "have happened to you."},
+    {"You seemed really down over", "losing your girlfriend."},
+    {"Don't remember seeing", "you after that..."},
+    {"...", ""},
+    {"Maybe we should talk", "about something else..."},
+    {"So, out for a midnight", "snack, huh?"},
+    {"Oh, don't worry about it.", "It's on the house..."},
+    {"Good to see you!", "Have a nice night!"}};
+
+// Space works like the mouse buttons wherever nobody fights.
+bool acts(const WalkInput& input) {
+  return input.attackPressed || input.secondaryPressed || input.executePressed;
+}
+
 struct DreamSpeech {
   std::span<const SpeechPage> pages;
   usize face;
@@ -125,6 +142,54 @@ void WalkSession::stepStory(const WalkInput& input) {
   if (room_->id == RoomId::Tutorial) stepTutorial();
   else if (room_->id == RoomId::Dream) stepDream(input);
   else if (room_->home) stepHome(input);
+  else if (room_->shop) stepShop(input);
+}
+
+CollisionShape WalkSession::reach() const {
+  return collisionShape(room_->playerMask, position_ + 12.0F * directionVector(facing_));
+}
+
+void WalkSession::stepShop(const WalkInput& input) {
+  auto& story = *state_.story;
+  const auto& shop = *room_->shop;
+  if (!acts(input) || conversation_) return;
+  if (!story.greeted) {
+    if (!overlaps(collisionShape(room_->playerMask, position_), shop.counter)) return;
+    story.greeted = true;
+    say({smallTalk, Face::Clerk});
+  } else if (!story.beerTaken && overlaps(reach(), shop.beerBounds)) {
+    story.beerTaken = true;
+    state_.sounds.push_back(Sound::PickUp);
+  }
+}
+
+void WalkSession::appendShopDraws(std::vector<SpriteDraw>& draws) const {
+  if (!state_.story || !room_->shop) return;
+  const auto& shop = *room_->shop;
+  const auto& story = *state_.story;
+  const auto ticks = static_cast<f32>(state_.effects.ticks);
+  const auto floating = [&](SpriteDraw pose, f32 lift) {
+    auto shadow = pose;
+    shadow.color = 0x80000000;
+    draws.push_back(std::move(shadow));
+    pose.position += glm::vec2(lift);
+    draws.push_back(std::move(pose));
+  };
+  const auto& clerk = shop.clerk[static_cast<usize>(ticks * 0.15F) % shop.clerk.size()];
+  floating(clerk, -1);
+  if (!story.greeted) {
+    auto arrow = shop.arrow;
+    arrow.position = clerk.position - glm::vec2(0, 16 - 3 * gm::cosine(ticks * 8));
+    draws.push_back(std::move(arrow));
+  }
+  if (story.beerTaken) return;
+  const bool offered = story.greeted && !conversation_;
+  floating(shop.beer, offered ? gm::cosine(ticks * 4) - 1 : -0.3F);
+  if (!offered) return;
+  auto arrow = shop.arrow;
+  arrow.position = shop.beer.position + glm::vec2(12 + 4 * gm::cosine(ticks * 8), 0);
+  arrow.rotation = -90;
+  draws.push_back(std::move(arrow));
 }
 
 void WalkSession::stepHome(const WalkInput& input) {
@@ -136,18 +201,15 @@ void WalkSession::stepHome(const WalkInput& input) {
       story.machineOn = false;
     }
   }
-  // objPlayerMouseHouse reaches twelve pixels ahead with either mouse button. Space works here as well.
-  const bool acts = input.attackPressed || input.secondaryPressed || input.executePressed;
-  if (!acts || conversation_ || dateSteps_) return;
-  const auto reach = collisionShape(room_->playerMask, position_ + 12.0F * directionVector(facing_));
-  if (story.machineOn && overlaps(reach, room_->home->machineBounds)) {
+  if (!acts(input) || conversation_ || dateSteps_) return;
+  if (story.machineOn && overlaps(reach(), room_->home->machineBounds)) {
     say({message, Face::Phone});
     story.onPhone = true;
     story.phoneSteps = 0;
     state_.sounds.push_back(Sound::Phone);
     return;
   }
-  if (story.package == PackageState::Empty || !overlaps(reach, room_->home->boxBounds)) return;
+  if (story.package == PackageState::Empty || !overlaps(reach(), room_->home->boxBounds)) return;
   if (story.package == PackageState::Closed) {
     story.package = PackageState::Open;
     state_.sounds.push_back(Sound::Box);
@@ -290,6 +352,8 @@ void WalkSession::stepDream(const WalkInput& input) {
 }
 
 std::optional<glm::vec2> WalkSession::speakerPosition() const {
+  // The clerk talks to a player in the picture.
+  if (room_->shop) return position_;
   if (state_.story) {
     // The camera prefers a bright light to the person who speaks.
     for (usize index = 0; index < room_->lights.size(); ++index) {

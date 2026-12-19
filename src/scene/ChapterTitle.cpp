@@ -22,19 +22,10 @@ constexpr std::array<std::string_view, 14> tips{
     "TIP: FOLLOW THE RED ARROWS", "TIP: PAY ATTENTION TO DETAILS", "TIP: BE FAST AND EFFICIENT",
     "TIP: YOU CAN SHOOT THROUGH SOME WALLS", "TIP: FINISH OFF FALLEN ENEMIES"};
 
-// A position that moves to the left and comes back on the other side of the view.
-f32 passing(f32 start, f32 distance, f32 width, f32 margin) {
-  const auto lap = width + 2 * margin;
-  const auto position = std::fmod(start * lap - distance, lap);
-  return (position < 0 ? position + lap : position) - margin;
-}
-
 }
 
 ChapterTitle::ChapterTitle(ChapterTitleArt art) : art_(std::move(art)) {
-  std::uniform_real_distribution<f32> share(0, 1);
   tip_ = random_() % tips.size();
-  for (auto& house : houses_) house = {share(random_), 0.75F + 0.25F * share(random_)};
 }
 
 void ChapterTitle::step() {
@@ -54,22 +45,7 @@ GmxScene ChapterTitle::scene(f32 amount, f32 visibleWidth) const {
   const auto sky = glm::mix(black, glm::mix(glm::mix(purple, teal, 0.5F + 0.5F * cosine(dir * 3.12F)), maroon, 0.125F - 0.125F * sine(dir * 1.73F)),
                             0.25F - 0.25F * sine(dir * 1.73F));
   draws.push_back(filledRectangle({0, 54}, {view.x, view.y - 64}, pack(sky), Gradient{pack(black), false}));
-  for (const auto& house : houses_) {
-    const auto x = passing(house.start, house.scale * house.scale * house.scale * 3 * time, view.x, 100);
-    // The frames turn the house as it passes.
-    const auto frame = std::clamp(std::round(9 - x * 9 / view.x), 0.0F, static_cast<f32>(art_.houses.size() - 1));
-    auto pose = art_.houses[static_cast<usize>(frame)];
-    pose.position = {x, 80 - house.scale * 32};
-    pose.scale = glm::vec2(house.scale);
-    pose.color = pack(black);
-    draws.push_back(std::move(pose));
-  }
-  for (usize index = 0; index < 5; ++index) {
-    auto pose = art_.palms[index * 3 % art_.palms.size()];
-    pose.position = {passing(static_cast<f32>(index) / 5, 8 * time, view.x, 60), view.y + 65};
-    pose.color = pack(black);
-    draws.push_back(std::move(pose));
-  }
+  street_.append(draws, art_.city, view, time, -1);
 
   // A light moves along the words from the left. Each letter burns in its light and cools down behind it.
   const auto light = -192 + 3 * time;
