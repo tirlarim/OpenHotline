@@ -427,6 +427,23 @@ TEST_F(ThirdStoreTest, ClerkMakesTheDeadManDisappear) {
   EXPECT_TRUE(run.finished()) << "The tenth chapter is not ported yet";
 }
 
+TEST_F(ThirdStoreTest, RestartBringsTheDeadManBack) {
+  WalkRun run(rooms / "rmStore3.room");
+  for (const auto last : {Phase::Gurgle, Phase::Vanished}) {
+    run.setTrial(WalkSession(run.room(), {338, 350}));
+    act(run);
+    while (phase(run) != last) listen(run);
+    run.retry();
+    EXPECT_EQ(phase(run), Phase::Silence);
+    EXPECT_FALSE(run.player().talking());
+    EXPECT_FALSE(run.noisy());
+    EXPECT_EQ(seen(run, "sprBoss2CorpseStruggle_0"), 1u);
+    EXPECT_EQ(seen(run, "sprAssassinStore_"), 0u);
+    act(run);
+    EXPECT_EQ(phase(run), Phase::Warning);
+  }
+}
+
 TEST_F(ThirdStoreTest, PlayerCanLeaveWithoutAWord) {
   WalkRun run(rooms / "rmStore3.room");
   follow(run, {{124, 304}, {124, 352}});
@@ -505,7 +522,8 @@ TEST_P(ClubMissionTest, EndsWhenAllThreeFloorsAreClear) {
 }
 
 INSTANTIATE_TEST_SUITE_P(BothOrders, ClubMissionTest, testing::Values(std::array{RoomId::ClubBasement, RoomId::ClubUpstairs},
-                                                                      std::array{RoomId::ClubUpstairs, RoomId::ClubBasement}));
+                                                                      std::array{RoomId::ClubUpstairs, RoomId::ClubBasement}),
+                         [](const auto& order) { return std::string(order.param.front() == RoomId::ClubBasement ? "BasementFirst" : "UpstairsFirst"); });
 
 TEST_F(MetroTest, ClubGivesTheMaskOfRufusAndHidesALetter) {
   EXPECT_EQ(chapterInfo(Chapter::PushIt).mask, rufusMask);

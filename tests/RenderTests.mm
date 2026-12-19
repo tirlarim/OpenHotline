@@ -1,5 +1,6 @@
 #include "render/StaticRenderer.hpp"
 #include "render/TextureAtlas.hpp"
+#include "scene/Story.hpp"
 
 #include <types/types.h>
 
@@ -26,6 +27,7 @@ protected:
     id<MTLLibrary> library = [device newLibraryWithURL:url error:nil];
     id<MTL4Compiler> compiler = [device newCompilerWithDescriptor:[MTL4CompilerDescriptor new] error:nil];
     ASSERT_TRUE(library && compiler);
+    darkness = makePipeline(compiler, library, @"darknessVertex", @"darknessFragment", BlendMode::Subtract);
     sprites = makePipeline(compiler, library, @"staticSpriteVertex", @"staticSpriteFragment", BlendMode::PremultipliedAlpha);
     shadows = makePipeline(compiler, library, @"staticSpriteVertex", @"staticShadowFragment", BlendMode::Subtract);
     atlas = std::make_unique<TextureAtlas>(device, [device newMTL4CommandQueue], game);
@@ -42,6 +44,7 @@ protected:
   id<MTLDevice> device;
   id<MTLRenderPipelineState> sprites;
   id<MTLRenderPipelineState> shadows;
+  id<MTLRenderPipelineState> darkness;
   std::unique_ptr<TextureAtlas> atlas;
 };
 
@@ -76,6 +79,57 @@ TEST_F(RenderTest, LayerOfASurfaceHasADarkEdge) {
     EXPECT_GE(layer[3], plain[3]) << "It hides more of what is behind it than it paints";
   }
   EXPECT_GT(edges, 0);
+}
+
+// The club is half as bright as other rooms, and its lights give the brightness back.
+TEST_F(RenderTest, DuskLeavesTheColorsOfTheLights) {
+  constexpr NSUInteger size = 64;
+  auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat width:size height:size mipmapped:NO];
+  descriptor.usage = MTLTextureUsageRenderTarget;
+  descriptor.storageMode = MTLStorageModeShared;
+  id<MTLTexture> picture = [device newTextureWithDescriptor:descriptor];
+  id<MTL4CommandQueue> queue = atlas->queue();
+  id<MTLResidencySet> residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
+  [residency addAllocation:picture];
+  [residency commit];
+  DarknessRenderer dusk(device, queue, darkness, Darkness::Dusk);
+  id<MTL4CommandAllocator> allocator = [device newCommandAllocator];
+  id<MTL4CommandBuffer> commands = [device newCommandBuffer];
+  [commands beginCommandBufferWithAllocator:allocator];
+  [commands useResidencySet:residency];
+  auto* pass = [MTL4RenderPassDescriptor new];
+  pass.colorAttachments[0].texture = picture;
+  pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+  pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+  pass.colorAttachments[0].clearColor = MTLClearColorMake(1, 1, 1, 1);
+  id<MTL4RenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
+  // A green circle with a bright edge, and a red beam that goes out at its far side.
+  const std::array lights{ViewLight{.position = {48, 16}, .radius = 12, .color = {0, 0.5F, 0}, .person = false, .edge = {0, 1, 0}, .steady = true}};
+  const std::array beams{ViewBeam{{glm::vec2(4, 48), glm::vec2(60, 36), glm::vec2(60, 60)}, {1, 0, 0}, {0, 0, 0}}};
+  dusk.encode(encoder, lights, beams, glm::vec2(size), {0, 1});
+  [encoder endEncoding];
+  [commands endCommandBuffer];
+  id<MTLSharedEvent> finished = [device newSharedEvent];
+  id<MTL4CommandBuffer> list[] = {commands};
+  [queue commit:list count:1];
+  [queue signalEvent:finished value:1];
+  ASSERT_TRUE([finished waitUntilSignaledValue:1 timeoutMS:3000]);
+
+  const auto at = [&](NSUInteger x, NSUInteger y) {
+    std::array<u8, 4> bytes{};
+    [picture getBytes:bytes.data() bytesPerRow:4 fromRegion:MTLRegionMake2D(x, y, 1, 1) mipmapLevel:0];
+    return std::array<i32, 3>{bytes[2], bytes[1], bytes[0]};
+  };
+  EXPECT_EQ(at(8, 8), (std::array{127, 127, 127})) << "Nothing shines here";
+  EXPECT_NEAR(at(48, 16)[1], 194, 4);
+  EXPECT_GT(at(58, 16)[1], 235) << "The edge of the circle is brighter than its middle";
+  EXPECT_EQ(at(58, 16)[0], 127);
+  EXPECT_EQ(at(62, 16)[1], 127);
+  EXPECT_GT(at(8, 48)[0], 235);
+  EXPECT_NEAR(at(32, 48)[0], 191, 6);
+  EXPECT_LT(at(58, 48)[0], 135);
+  EXPECT_EQ(at(32, 48)[2], 127);
+  EXPECT_EQ(at(32, 62)[0], 127) << "The beam is narrow at its start";
 }
 
 // The atlas has no transparent edges, so the sprite must keep its place and its origin.
