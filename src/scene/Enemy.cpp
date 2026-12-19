@@ -766,7 +766,7 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
 }
 
 void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state) {
-  constexpr f32 range = 300;
+  const f32 range = state.quietShots ? 100 : 300;
   constexpr usize listeners = 3;
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   // A shot in the hotel calls everybody who waits there.

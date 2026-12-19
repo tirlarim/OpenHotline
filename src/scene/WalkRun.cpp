@@ -170,11 +170,15 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::SaunaLeft:
     case RoomId::SaunaRight:
     case RoomId::SaunaUpstairs:
-    case RoomId::OfficeEntrance:
     case RoomId::OfficeFloor2:
     case RoomId::OfficeFloor3: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
     case RoomId::DenEntrance:
     case RoomId::DenFloor: return player_.missionDone() ? Music::Release : chapterInfo(Chapter::Crackdown).music;
+    case RoomId::OfficeEntrance: {
+      const auto& van = player_.state().van;
+      if (van) return van->fights() ? Music::Release : Music::Static;
+      return player_.missionDone() ? Music::Static : chapterInfo(Chapter::Deadline).music;
+    }
     case RoomId::VillaEntrance: {
       if (!player_.missionDone()) return chapterInfo(Chapter::Decadence).music;
       const auto& producer = player_.state().producer;
@@ -281,6 +285,7 @@ bool WalkRun::advance(const WalkInput& input) {
   fade_ = std::max(0, fade_ - 5);
   const bool depositing = player_.depositingBriefcase();
   const bool alone = player_.bikerWaits();
+  const bool quiet = !player_.state().van;
   player_.step(input);
   if (const auto date = player_.dateFade()) fade_ = static_cast<i32>(*date * fadeLimit);
   // The profile keeps a letter at once, so a death does not bring it back. Trials leave the profile alone.
@@ -294,7 +299,7 @@ bool WalkRun::advance(const WalkInput& input) {
     progress_.masks.set(static_cast<usize>(mask));
     retry_.removeHiddenMask();
   }
-  if (floorsClear() && !player_.missionDone()) player_.completeMission();
+  if (floorsClear() && !player_.missionDone() && !player_.besieged()) player_.completeMission();
   // objHobo replaces the alley-entry checkpoint once the encounter begins.
   if (depositing && !player_.depositingBriefcase()) {
     retry_ = player_;
@@ -302,6 +307,11 @@ bool WalkRun::advance(const WalkInput& input) {
   }
   // The biker has seen the player. From here on he starts again in front of him.
   if (alone && !player_.bikerWaits()) {
+    retry_ = player_;
+    retrySteps_ = elapsedSteps_;
+  }
+  // objVan saves the game when it comes, so a retry repeats only this fight.
+  if (quiet && player_.state().van) {
     retry_ = player_;
     retrySteps_ = elapsedSteps_;
   }

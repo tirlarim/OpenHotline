@@ -240,7 +240,8 @@ TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
     auto state = WalkSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     auto& last = state.enemies.front();
-    const auto place = room.spawn;
+    // The player starts right at the edge of some rooms, where he cannot strike.
+    const auto place = glm::max(room.spawn, glm::vec2(16));
     last = spawnEnemy({EnemyKind::Sentry, place, 0}, state.random);
     last.knockedOut = true;
     last.recovery = 600;
@@ -330,8 +331,8 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
       for (i32 tick = 0; tick < 300 && run.room().id == floor; ++tick) run.step({.movement = direction});
       ASSERT_NE(run.room().id, floor);
     };
-    // The house with four floors and the telephone company have their own tests.
-    if (chapterOf(room) == Chapter::Neighbors) continue;
+    // The house with four floors, the telephone company and the buildings with more than two floors have their own tests.
+    if (chapterOf(room) == Chapter::Neighbors || !chapterInfo(chapterOf(room)).floors.empty()) continue;
     climb(clear());
     ASSERT_TRUE(onUpperFloor(run.room().id) || onOtherFloor(run.room().id) || run.room().id == RoomId::DenFloor);
     EXPECT_GT(run.player().remainingEnemies(), 0u);

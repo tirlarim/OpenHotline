@@ -61,9 +61,8 @@ const Gun* enemyGun(WeaponKind weapon) {
 
 bool stopsBullet(const WalkRoom& room, const WalkRoomState& state, const CollisionShape& shape) {
   const auto bounds = enclosingBox(shape);
-  const auto& camera = room.scenery.camera;
-  if (bounds.left < 0 || bounds.top < 0 || bounds.right > static_cast<f32>(camera.width) ||
-      bounds.bottom > static_cast<f32>(camera.height)) return true;
+  const auto area = room.area();
+  if (bounds.left < area.left || bounds.top < area.top || bounds.right > area.right || bounds.bottom > area.bottom) return true;
   return std::ranges::any_of(room.geometry(state).obstacles, [&](const CollisionBox& box) {
     return overlaps(shape, box) && !room.low(box) && !std::ranges::contains(room.thinWalls, box);
   });

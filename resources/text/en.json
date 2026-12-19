@@ -635,6 +635,18 @@
       "Hope you can get on this\nshit ASAP... Don't go easy",
       "on the mop!\n*CLICK*"
     ],
+    "phone_office": [
+      "This is 'Jim' from the\n'office'... *AHEM*",
+      "Just wanted to remind you\nthat your 'report' is due",
+      "tomorrow morning. Have it\non my desk by eight.",
+      "312 SE st. is the address,\nin case you forgot...",
+      "...\n*CLICK*",
+      "*CLICK*\n*CLICK-CLICK*",
+      "*CLICK* *CLICK*\n*CLICK*",
+      "...",
+      "*CLICK* *CLICK* *CLICK*\n*CLICK* *CLICK* *CLICK*",
+      "...\n*CLICK*"
+    ],
     "phone_sauna": [
       "Hello there, this is 'Thomas'\nfrom the 'DOWNTOWN RELAXATION'.",
       "We need you to fill in at\nthe reception tonight.",
@@ -786,6 +798,10 @@
       "I don't like it.\nNot one bit.",
       "So, how about a drink?\nIt's on me."
     ],
+    "bar_stranger": [
+      "Hey you!\n...",
+      "VIPS only tonight!\nI think you better leave."
+    ],
     "familiar_stranger": [
       "What're you looking at?\n...",
       "Hey... I recognize you!\nYou look very familiar!",
@@ -829,8 +845,19 @@
       "IT CAN'T END NOW.\nNOT LIKE THIS...",
       "...\n*COUGH*"
     ],
+    "driver_gives_up": [
+      "I give up! You win!\n..."
+    ],
     "janitor": [
       "..."
+    ],
+    "kitchen_corpse": [
+      "Get out of my face,\nasshole!",
+      "*Cough*\n..."
+    ],
+    "dead_drinker": [
+      "What the fuck are\nyou looking at?",
+      "*Cough*\n..."
     ],
     "crocodile": [
       "HEY... *COUGH*\nI THINK I GET IT NOW...",

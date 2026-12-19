@@ -14,7 +14,7 @@ namespace openhotline {
 enum class EnemySprite;
 
 enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Debris,
-  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Helmet, BrokenCleaver, CellPhone, Count };
+  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Helmet, BrokenCleaver, CellPhone, WallDebris, LargeFlame, SmallFlame, TinyFlame, Scorch, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -132,6 +132,13 @@ void hitWall(EffectState& effects, glm::vec2 position, f32 direction);
 void addSmoke(EffectState& effects, glm::vec2 position, f32 angle);
 // The shards fly out on one side of the panel, away from the shot that goes along a direction.
 void shatterGlass(EffectState& effects, const CollisionBox& panel, glm::vec2 along);
+// Something heavy drives through a panel. Nothing but splinters is left, and the glass flies only if it was whole.
+void crushGlass(EffectState& effects, const CollisionBox& panel, bool whole, glm::vec2 from);
+// One small flame, and a ring of them around a fire that starts.
+void addFlame(EffectState& effects, glm::vec2 position, f32 direction, f32 speed, f32 friction);
+void addFlames(EffectState& effects, glm::vec2 position);
+// What a fire leaves on the floor.
+void addScorch(EffectState& effects, glm::vec2 position);
 // The glass of an aquarium falls out along its right side.
 void spillAquarium(EffectState& effects, glm::vec2 position, f32 rotation);
 void exhaleSmoke(EffectState& effects, glm::vec2 position, f32 direction);

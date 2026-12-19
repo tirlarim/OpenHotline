@@ -12,6 +12,7 @@ namespace {
 struct Recording {
   Sound sound;
   std::string_view resource;
+  f32 length = 0;
 };
 
 constexpr std::array recordings{
@@ -36,8 +37,10 @@ constexpr std::array recordings{
     Recording{Sound::Manhole, "sndManhole"}, Recording{Sound::Ladder, "sndLadder"},
     Recording{Sound::Uzi, "sndUzi"}, Recording{Sound::SubmachineGun, "sndMP5"},
     Recording{Sound::PhoneRing, "sndPhoneCall"}, Recording{Sound::DrawKnife, "sndDrawKnife"},
-    Recording{Sound::Drill, "sndDrill"}, Recording{Sound::Noise, "sndNoise"},
-    Recording{Sound::Siren, "sndPolice"},
+    Recording{Sound::Drill, "sndDrill"}, Recording{Sound::Noise, "sndNoise"}, Recording{Sound::Siren, "sndPolice"},
+    // The van brakes in its 33rd step.
+    Recording{Sound::CarThrottle, "sndCarThrottle", 32 / 60.0F}, Recording{Sound::CarSkid, "sndCarSkid"}, Recording{Sound::BreakDoor, "sndBreakDoor"},
+    Recording{Sound::Molotov, "sndMolotov"}, Recording{Sound::Lighter, "sndLighter"},
 };
 
 }
@@ -46,9 +49,9 @@ std::vector<SoundSource> loadGmxSounds(const std::filesystem::path& rooms) {
   const auto& catalog = gmx::Catalog::of(rooms.parent_path());
   std::vector<SoundSource> sources;
   sources.reserve(recordings.size());
-  for (const auto& [sound, resource] : recordings) {
+  for (const auto& [sound, resource, length] : recordings) {
     auto [file, volume] = catalog.sound(resource);
-    sources.push_back({sound, std::move(file), volume});
+    sources.push_back({sound, std::move(file), volume, length});
   }
   return sources;
 }

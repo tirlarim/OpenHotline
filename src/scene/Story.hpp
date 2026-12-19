@@ -61,6 +61,8 @@ struct StoryState {
   enum class DeadMan : u8 { Silent, Spoke, Over };
   DeadMan deadMan = DeadMan::Silent;
   i32 dogWait = 20;
+  // The dead man of this room has said what he thinks of the player.
+  bool corpseMet = false;
 };
 
 // Light at a point of the view. Everything else in a dark room stays almost black.

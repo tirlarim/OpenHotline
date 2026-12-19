@@ -12,7 +12,8 @@ namespace openhotline {
 
 bool WalkSession::elevatorsRun() const {
   // The player goes to his car after the mission, so the elevators on that floor only let him out.
-  return remainingEnemies() == 0 && !(room_->car && missionDone()) && !(state_.biker && state_.biker->phase != BikerPhase::Dead);
+  // Nobody runs away from the van either.
+  return remainingEnemies() == 0 && !(room_->car && missionDone()) && !state_.van && !(state_.biker && state_.biker->phase != BikerPhase::Dead);
 }
 
 void WalkSession::stepElevators() {
@@ -24,7 +25,8 @@ void WalkSession::stepElevators() {
     auto& state = state_.elevators[index];
     const bool wasOpen = state.open();
     const auto open = [&](f32 speed) { state.frame = std::min(ElevatorState::openFrame, state.frame + speed); };
-    if (dead() || !overlaps(shape, elevator.inside)) {
+    // It waits for a player who has somebody in his arms, as the stairs do. He cannot take him to another floor.
+    if (dead() || shield_ || executing() || !overlaps(shape, elevator.inside)) {
       state.wait = std::max(state.wait, boardingWait);
       if (elevatorsRun()) open(0.2F);
     } else if (elevatorsRun()) {

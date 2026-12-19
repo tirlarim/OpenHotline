@@ -196,6 +196,7 @@ table Speeches {
   phone_club:[string] (required);
   phone_open_house:[string] (required);
   phone_sauna:[string] (required);
+  phone_office:[string] (required);
   // The call in the house.
   phone_change_of_plans:[string] (required);
   letter_order:[string] (required);
@@ -227,10 +228,17 @@ table Speeches {
   dead_dog:[string] (required);
   // He sits in the place of the clerk, who is tied up beside him.
   familiar_stranger:[string] (required);
+  // The man behind the bar on the third visit is no barkeeper.
+  bar_stranger:[string] (required);
   biker_threatens:[string] (required);
   biker_despairs:[string] (required);
+  // The end of Deadline.
+  driver_gives_up:[string] (required);
   // Two men who say nothing.
   janitor:[string] (required);
+  // The dead who talk: one in the kitchen of the player, and one at a table of the bar.
+  kitchen_corpse:[string] (required);
+  dead_drinker:[string] (required);
   // The man in the secret sewer.
   crocodile:[string] (required);
   alley_hobo:[string] (required);

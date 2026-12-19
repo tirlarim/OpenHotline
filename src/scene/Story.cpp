@@ -28,6 +28,7 @@ const std::vector<std::string>& phoneMessage(RoomId home) {
     case RoomId::NinthHome: return texts().speeches->phone_club;
     case RoomId::TenthHome: return texts().speeches->phone_open_house;
     case RoomId::EleventhHome: return texts().speeches->phone_sauna;
+    case RoomId::TwelfthHome: return texts().speeches->phone_office;
     case RoomId::Apartment: return texts().speeches->phone_bakery;
     default: throw RuntimeError("The answering machine in {} has no message", roomName(home));
   }
@@ -50,6 +51,7 @@ Speech noteText(HomeNote note) {
 Speech clerkTalk(RoomId shop) {
   switch (shop) {
     case RoomId::SecondBar: return {texts().speeches->sad_barkeeper, Face::Barkeeper};
+    case RoomId::ThirdBar: return {texts().speeches->bar_stranger, Face::Assassin};
     case RoomId::Bar: return {texts().speeches->barkeeper, Face::Barkeeper};
     case RoomId::PizzaShop: return {texts().speeches->pizza_clerk, Face::Cook};
     case RoomId::SecondPizzaShop: return {texts().speeches->gloomy_cook, Face::Cook};
@@ -133,7 +135,7 @@ CollisionShape WalkSession::reach() const {
 
 bool WalkSession::giftReady() const {
   const auto& shop = *room_->shop;
-  return !shop.gift.texture.empty() && (shop.serve.empty() || state_.story->serveSteps >= drinkStops);
+  return shop.givesAway() && (shop.serve.empty() || state_.story->serveSteps >= drinkStops);
 }
 
 void WalkSession::stepShop(const WalkInput& input) {
@@ -155,16 +157,8 @@ void WalkSession::stepShop(const WalkInput& input) {
     room_->updateGeometry(state_);
   }
   if (story.greeted && !conversation_ && !shop.serve.empty()) ++story.serveSteps;
-  if (shop.deadMan && !talking()) {
-    using DeadMan = StoryState::DeadMan;
-    if (story.deadMan == DeadMan::Silent && glm::distance(position_, *shop.deadMan) < 40) {
-      story.deadMan = DeadMan::Spoke;
-      say({texts().speeches->dog_owner, Face::DogOwner});
-    } else if (story.deadMan == DeadMan::Spoke && story.dogWait-- == 0) {
-      story.deadMan = DeadMan::Over;
-      say({texts().speeches->dead_dog, Face::DeadDog});
-    }
-  }
+  meetDogOwner();
+  passDeadTable();
   if (!acts(input) || conversation_) return;
   if (!story.greeted) {
     if (!overlaps(collisionShape(room_->playerMask, position_), shop.counter)) return;
@@ -198,7 +192,7 @@ void WalkSession::appendShopDraws(std::vector<SpriteDraw>& draws) const {
     arrow.rotation = directionOf(shop.front) - 90;
     draws.push_back(std::move(arrow));
   }
-  if (shop.gift.texture.empty() || story.giftTaken || (!shop.serve.empty() && story.serveSteps < drinkAppears)) return;
+  if (!shop.givesAway() || story.giftTaken || (!shop.serve.empty() && story.serveSteps < drinkAppears)) return;
   if (!giftReady()) {
     auto drink = shop.gift;
     const auto left = static_cast<f32>(drinkStops - story.serveSteps);
@@ -227,6 +221,7 @@ void WalkSession::stepHome(const WalkInput& input) {
       story.machineOn = false;
     }
   }
+  meetKitchenCorpse();
   if (!acts(input) || conversation_ || dateSteps_) return;
   const auto& home = *room_->home;
   if (story.machineOn && overlaps(reach(), home.machineBounds)) {
@@ -409,6 +404,8 @@ std::optional<glm::vec2> WalkSession::speakerPosition() const {
   if (const auto& producer = state_.producer) {
     return producer->phase == ProducerPhase::Dead ? room_->producer->girl.front().position : producer->position - glm::vec2(0, 32);
   }
+  if (room_->deadTable && state_.story->corpseMet) return room_->deadTable->frames.front().position;
+  if (state_.van) return state_.van->driver;
   // The clerk talks to a player in the picture.
   if (state_.delusion && state_.delusion->phase == DelusionState::Phase::Gurgle) return room_->delusion->corpse.front().position;
   if (room_->shop) return position_;

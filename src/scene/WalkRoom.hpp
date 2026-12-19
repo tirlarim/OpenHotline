@@ -5,6 +5,7 @@
 #include "GmxScene.hpp"
 #include "Hatch.hpp"
 #include "Collision.hpp"
+#include "Corpses.hpp"
 #include "DanceFloor.hpp"
 #include "Delusion.hpp"
 #include "Effects.hpp"
@@ -22,6 +23,7 @@
 #include "Sound.hpp"
 #include "Story.hpp"
 #include "Telephone.hpp"
+#include "Van.hpp"
 #include "Water.hpp"
 
 #include <types/types.h>
@@ -284,6 +286,7 @@ struct Shop {
   CollisionBox victim{};
   // Empty if he gives nothing away.
   SpriteDraw gift;
+  bool givesAway() const { return !gift.texture.empty(); }
   CollisionBox giftBounds;
   // The side of the gift with its arrow.
   glm::vec2 giftSide{0, 0};
@@ -329,6 +332,8 @@ struct WalkRoomState {
   TelephoneState telephone;
   std::optional<BikerState> biker;
   std::optional<RaidState> raid;
+  // Empty until the van breaks in.
+  std::optional<VanState> van;
   bool clubTaken = false;
   std::vector<SpotlightState> spotlights;
   std::optional<DelusionState> delusion;
@@ -340,7 +345,11 @@ struct WalkRoomState {
   bool tameDogs = false;
   // With a third one every thrown weapon kills.
   bool deadlyThrows = false;
+  // And a fourth one makes his shots quiet.
+  bool quietShots = false;
   EffectState effects;
+  // Steps that noise still covers the view.
+  i32 noise = 0;
   // What the last step made audible.
   std::vector<Sound> sounds;
 };
@@ -405,8 +414,8 @@ struct WalkRoom {
   std::vector<SpriteDraw> snap;
   std::vector<SpriteDraw> bullet;
   std::vector<SpriteDraw> water;
-  // Blunt from behind and from the front, cut, shotgun, rifle, eaten by a dog and torn by a bomb.
-  std::array<std::vector<SpriteDraw>, 7> deathFrames;
+  // Blunt from behind and from the front, cut, shotgun, rifle, eaten by a dog, torn by a bomb and run over by a van.
+  std::array<std::vector<SpriteDraw>, 8> deathFrames;
   std::optional<Car> car;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;
@@ -434,7 +443,12 @@ struct WalkRoom {
   std::optional<Delusion> delusion;
   std::optional<RaidArt> raid;
   std::optional<Steam> steam;
+  std::optional<VanArt> van;
+  std::optional<KitchenCorpse> kitchenCorpse;
+  std::optional<DeadTable> deadTable;
   std::optional<Shop> shop;
+  // Covers the whole view now and then in the store and at the end of Deadline.
+  std::vector<SpriteDraw> noise;
   EffectArt effectArt;
   HudArt hudArt;
   // The room has the pulsing GMX gradient behind its tiles.
@@ -444,6 +458,8 @@ struct WalkRoom {
   // Call this after a door was unlocked or locked, or after a gate was opened.
   void updateGeometry(WalkRoomState& state) const;
   bool low(const CollisionBox& obstacle) const;
+  // The room with the cabins of its elevators, which can lie past its edge.
+  CollisionBox area() const;
   // Where the player can walk. It reaches past the edge of the room to a car that is parked outside.
   CollisionBox ground() const;
   // The landing of the stairs that lead back to the previous room, next to the place where the player left it.

@@ -8,6 +8,7 @@
 #include <glm/vec3.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <ranges>
 #include <string>
@@ -19,9 +20,10 @@ using namespace gm;
 
 constexpr i32 pageDelay = 10;
 constexpr i32 skipDelay = 30;
-constexpr f32 closedBars = 15;
 constexpr f32 openBars = 45;
 constexpr f32 openPanel = 180;
+
+static_assert(std::tuple_size_v<decltype(HudArt::faces)> == static_cast<usize>(Face::Count));
 
 }
 
@@ -55,9 +57,9 @@ void Conversation::step(bool advance, bool skip) {
   reload_ = pageDelay;
 }
 
-void Conversation::appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view) const {
-  draws.push_back(filledRectangle({0, 0}, {view.x, bars_}, pack(black)));
-  draws.push_back(filledRectangle({0, view.y - bars_ * 1.5F}, view, pack(black)));
+void Conversation::appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view, f32 height) {
+  draws.push_back(filledRectangle({0, 0}, {view.x, height}, pack(black)));
+  draws.push_back(filledRectangle({0, view.y - height * 1.5F}, view, pack(black)));
 }
 
 void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings,
@@ -84,7 +86,7 @@ void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm
     draws.push_back(std::move(cord));
   }
 
-  appendBars(draws, view);
+  appendBars(draws, view, bars_);
 
   const auto& face = art.faces[static_cast<usize>(speech_.face)];
   if (panel_ > 0 && !face.empty()) {

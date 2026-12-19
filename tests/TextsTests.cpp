@@ -70,7 +70,8 @@ TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
                                &all.girl_left_behind, &all.dream_horse_worries, &all.dream_owl_leaves, &all.dream_rooster_refuses,
                                &all.dream_horse_advises, &all.dream_rooster_predicts, &all.phone_club, &all.clerk_warns, &all.biker_gurgles,
                                &all.clerk_denies, &all.clerk_forgets, &all.phone_open_house, &all.cook_killer, &all.dog_owner, &all.dead_dog,
-                               &all.phone_sauna, &all.familiar_stranger}) {
+                               &all.phone_sauna, &all.familiar_stranger, &all.phone_office, &all.kitchen_corpse, &all.bar_stranger,
+                               &all.dead_drinker, &all.driver_gives_up}) {
       ASSERT_FALSE(speech->empty());
       for (const auto& page : *speech) {
         EXPECT_LE(std::ranges::count(page, '\n'), 1) << language << ": " << page;

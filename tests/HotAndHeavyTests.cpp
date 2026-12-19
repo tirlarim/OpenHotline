@@ -655,8 +655,9 @@ TEST_F(MetroTest, StrangerInTheVideoStoreHasNothingToGiveAway) {
   ASSERT_TRUE(stroll(run, {{112, 186}, {240, 190}, {240, 280}, {224, 300}, {224, 350}}));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(run.drive());
-  for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
-  EXPECT_TRUE(run.finished()) << "The twelfth chapter is not ported yet";
+  for (i32 tick = 0; tick < 400 && run.drive(); ++tick) run.step({});
+  EXPECT_FALSE(run.finished());
+  EXPECT_EQ(run.room().id, RoomId::TwelfthHome) << "The drive home leads to Deadline";
 }
 
 TEST_F(MetroTest, PlayerMayLeaveTheStrangerWithoutAWord) {

@@ -15,8 +15,6 @@ struct Delusion {
   std::vector<SpriteDraw> corpse;
   std::vector<SpriteDraw> stranger;
   CollisionBox strangerBounds{};
-  // Covers the whole view.
-  std::vector<SpriteDraw> noise;
 };
 
 struct DelusionState {
@@ -25,8 +23,6 @@ struct DelusionState {
   Phase phase = Phase::Silence;
   // The frame of the dying man.
   f32 frame = 0;
-  // Steps that the noise still covers the view.
-  i32 noise = 0;
 
   bool vanished() const { return phase >= Phase::Vanished; }
 };

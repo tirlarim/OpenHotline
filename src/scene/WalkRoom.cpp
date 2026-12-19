@@ -22,6 +22,9 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
     if (state.elevators[index].open()) open.push_back(elevators[index].gate);
   }
   if (producer && state.producer) open.push_back(producer->gateBounds);
+  for (usize index = 0; van && state.van && index < glass.size(); ++index) {
+    if (state.van->crushed[index]) open.push_back(glass[index].bounds);
+  }
   if (shop && state.story && state.story->threat != StoryState::Threat::Present) {
     std::ranges::copy_if(shop->gang, std::back_inserter(open), [&](const CollisionBox& box) {
       return state.story->threat == StoryState::Threat::None || box != shop->victim;
@@ -38,6 +41,7 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   }
   if (producer && state.producer) next->obstacles.push_back(producer->chairBounds);
   if (raid && state.raid->phase != RaidPhase::Waiting) std::ranges::transform(raid->vehicles, std::back_inserter(next->obstacles), &RaidArt::Vehicle::bounds);
+  if (van && state.van && state.van->parked()) next->obstacles.push_back(van->parkedBounds(*state.van));
   if (!enemies.empty()) {
     next->navigation = NavigationGrid(scenery.camera.width, scenery.camera.height, next->obstacles, clearance);
   }
@@ -48,8 +52,17 @@ bool WalkRoom::low(const CollisionBox& obstacle) const {
   return std::ranges::contains(lowObstacles, obstacle);
 }
 
+CollisionBox WalkRoom::area() const {
+  CollisionBox box{0, 0, static_cast<f32>(scenery.camera.width), static_cast<f32>(scenery.camera.height)};
+  for (const auto& elevator : elevators) {
+    const auto& cabin = elevator.inside;
+    box = {std::min(box.left, cabin.left), std::min(box.top, cabin.top), std::max(box.right, cabin.right), std::max(box.bottom, cabin.bottom)};
+  }
+  return box;
+}
+
 CollisionBox WalkRoom::ground() const {
-  const CollisionBox box{0, 0, static_cast<f32>(scenery.camera.width), static_cast<f32>(scenery.camera.height)};
+  const auto box = area();
   if (!car) return box;
   // scrPlayerMoveKeyboard keeps the player within 64 pixels of the room.
   constexpr f32 margin = 64;

@@ -2,6 +2,7 @@
 
 #include "Texts.hpp"
 
+#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 
 #include <algorithm>
@@ -63,6 +64,7 @@ void WalkSession::wearMask(i32 mask) {
   state_.lethalDoors = mask == donJuanMask;
   state_.tameDogs = mask == tedMask;
   state_.deadlyThrows = mask == jakeMask;
+  state_.quietShots = mask == peterMask;
   state_.effects.gore = mask == jonesMask;
   if (mask != aubreyMask) return;
   // Aubrey finds only guns. A room that he has seen before keeps them.
@@ -113,19 +115,42 @@ void WalkSession::completeMission() {
 
 void WalkSession::stepHud() {
   const bool clear = stageClear();
-  // Nobody counts any more when the mission is done.
-  if (clear && !wasClear_ && !state_.missionDone) {
+  // Nobody counts any more when the mission is done, also when the van comes after that.
+  if (clear && !wasClear_ && !state_.missionDone && !state_.van) {
     if (onUpperFloor(room_->id)) completeMission();
     else if (room_->dumpster) hud_.showChapterClear();
     else hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value(), .hint = hint(),
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value(), .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt});
 }
 
 void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
   hud_.appendPopups(draws, room_->hudArt, viewAmount_);
+}
+
+void WalkSession::startNoise(i32 steps) {
+  if (!noisy()) state_.sounds.push_back(Sound::Noise);
+  state_.noise = std::max(state_.noise, steps);
+}
+
+// objEffectorHouse with its variable brus. It paints the black bars again, but not the words.
+void WalkSession::appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
+  if (!noisy()) return;
+  const auto& picture = room_->noise[static_cast<usize>(state_.effects.ticks / 2) % room_->noise.size()];
+  const glm::vec2 size{picture.source.width, picture.source.height};
+  for (f32 y = 0; y < viewSize.y; y += size.y) {
+    for (f32 x = 0; x < viewSize.x; x += size.x) {
+      auto& tile = draws.emplace_back(picture);
+      // Only the part inside of the view.
+      const auto part = glm::min(size, glm::ceil(viewSize) - glm::vec2(x, y));
+      tile.source = {0, 0, static_cast<i32>(part.x), static_cast<i32>(part.y)};
+      tile.position = {x, y};
+    }
+  }
+  if (state_.van) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
+  else if (conversation_) Conversation::appendBars(draws, viewSize, conversation_->bars());
 }
 
 void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const {

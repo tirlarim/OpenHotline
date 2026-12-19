@@ -17,16 +17,6 @@ constexpr i32 vanishingNoise = 10;
 
 }
 
-void WalkSession::stepNoise() {
-  if (state_.delusion && state_.delusion->noise > 0) --state_.delusion->noise;
-}
-
-void WalkSession::startNoise(i32 steps) {
-  auto& noise = state_.delusion->noise;
-  if (noise == 0) state_.sounds.push_back(Sound::Noise);
-  noise = std::max(noise, steps);
-}
-
 void WalkSession::stepDelusion(bool acts) {
   using Phase = DelusionState::Phase;
   auto& delusion = *state_.delusion;
@@ -79,24 +69,6 @@ void WalkSession::appendDelusionDraws(std::vector<SpriteDraw>& draws) const {
   } else {
     draws.push_back(art.corpse[static_cast<usize>(state_.delusion->frame) % art.corpse.size()]);
   }
-}
-
-void WalkSession::appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
-  if (!noisy()) return;
-  const auto& frames = room_->delusion->noise;
-  const auto& picture = frames[static_cast<usize>(state_.effects.ticks / 2) % frames.size()];
-  const glm::vec2 size{picture.source.width, picture.source.height};
-  for (f32 y = 0; y < viewSize.y; y += size.y) {
-    for (f32 x = 0; x < viewSize.x; x += size.x) {
-      auto& tile = draws.emplace_back(picture);
-      // Only the part inside of the view.
-      const auto part = glm::min(size, glm::ceil(viewSize) - glm::vec2(x, y));
-      tile.source = {0, 0, static_cast<i32>(part.x), static_cast<i32>(part.y)};
-      tile.position = {x, y};
-    }
-  }
-  // objEffectorHouse paints the black bars again, but not the words.
-  if (conversation_) conversation_->appendBars(draws, viewSize);
 }
 
 }

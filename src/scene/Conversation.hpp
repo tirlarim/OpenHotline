@@ -12,7 +12,7 @@
 
 namespace openhotline {
 
-enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Cook, Cutting, VideoClerk, Producer, ProducerHurt, Girl, Barkeeper, Crocodile, Dennis, Jonatan, Biker, BikerHurt, BikerDying, Assassin, DogOwner, DeadDog, Count };
+enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Cook, Cutting, VideoClerk, Producer, ProducerHurt, Girl, Barkeeper, Crocodile, Dennis, Jonatan, Biker, BikerHurt, BikerDying, Assassin, DogOwner, DeadDog, KitchenCorpse, DeadDrinker, Driver, Count };
 
 // What somebody says. Each page is on the screen at once and can have several lines. The pages must outlive the conversation.
 struct Speech {
@@ -41,7 +41,10 @@ public:
   void append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings,
               std::optional<glm::vec3> light = {}) const;
   // Only the black bars at the top and at the bottom.
-  void appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view) const;
+  static void appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view, f32 height);
+  f32 bars() const { return bars_; }
+  // The height of the bars when nobody talks.
+  static constexpr f32 closedBars = 15;
 
 private:
   Speech speech_;

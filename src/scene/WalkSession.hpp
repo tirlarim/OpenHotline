@@ -61,6 +61,8 @@ public:
   const Elevator* ride() const { return ride_ ? &room_->elevators[*ride_] : nullptr; }
   // Nobody is left who keeps the player on this floor, and he does not have to come back.
   bool floorDone() const;
+  // The van stands in the entrance, and its driver is alive.
+  bool besieged() const { return state_.van && !state_.van->over; }
   // The biker sits at his computer and has not seen the player.
   bool bikerWaits() const { return state_.biker && state_.biker->phase == BikerPhase::Computer; }
   // The player is outside of the window, where nobody sees him.
@@ -146,7 +148,7 @@ public:
   const std::optional<Conversation>& conversation() const { return conversation_; }
   bool vomiting() const { return vomitFrame_.has_value(); }
   // Noise covers the view, as on a broken television.
-  bool noisy() const { return state_.delusion && state_.delusion->noise > 0; }
+  bool noisy() const { return state_.noise > 0; }
   // Fills the view behind the room.
   void appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 
@@ -169,6 +171,10 @@ private:
   void stepHome(const WalkInput& input);
   void stepShop(const WalkInput& input);
   bool giftReady() const;
+  void meetDogOwner();
+  void meetKitchenCorpse();
+  void passDeadTable();
+  void appendDeadTableDraws(std::vector<SpriteDraw>& draws) const;
   void appendShopDraws(std::vector<SpriteDraw>& draws) const;
   // objPlayerMouseHouse reaches twelve pixels ahead with either mouse button.
   CollisionShape reach() const;
@@ -212,6 +218,19 @@ private:
   void strikeBiker();
   void resumeBikerFight();
   bool finishesBiker() const;
+  // The van comes for a player who is on his way to the car.
+  void stepVan();
+  void driveVan();
+  void stepAsideOfVan();
+  void runOverPlayer();
+  void defendVan();
+  void stepFires();
+  void surrenderVan();
+  void finishDriver();
+  bool vanHoldsPlayer() const;
+  bool hiddenByVan() const { return state_.van && state_.van->hidesPlayer(); }
+  void appendVanDraws(std::vector<SpriteDraw>& draws) const;
+  void appendFireDraws(std::vector<SpriteDraw>& draws) const;
   // Closes or opens all doors of the room.
   void barDoors(bool barred);
   bool takeClub();
@@ -221,7 +240,7 @@ private:
   // The third visit to the store.
   void stepDelusion(bool acts);
   void appendDelusionDraws(std::vector<SpriteDraw>& draws) const;
-  void stepNoise();
+  // Noise covers the view for some steps. The sound ends with it.
   void startNoise(i32 steps);
   void appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
   // The circles of the spotlights.
@@ -352,6 +371,8 @@ private:
     f32 speed;
     f32 scaleY;
     bool shot = false;
+    // Flames cover him.
+    bool burning = false;
   };
 
   const WalkRoom* room_;
