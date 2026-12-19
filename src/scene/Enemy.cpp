@@ -820,11 +820,11 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
     });
     for (usize index = 0; index < hits.size(); ++index) {
       const auto [pellets, direction, farShot, throughWall, police] = hits[index];
+      auto& enemy = state.enemies[index];
+      if (pellets == 0) continue;
       // The source has a mark for the bullets of the police, so the player gets no points for them, but never sets it.
       MissionScore unused;
       auto& score = police ? unused : missionScore;
-      auto& enemy = state.enemies[index];
-      if (pellets == 0) continue;
       const bool dog = enemy.kind == EnemyKind::Dog;
       if (throughWall && !dog) {
         score.record(CombatAward::WallShot, enemy.position);
