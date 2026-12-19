@@ -46,18 +46,13 @@ bool WalkRoom::low(const CollisionBox& obstacle) const {
 }
 
 CollisionBox WalkRoom::ground() const {
-  CollisionBox box{0, 0, static_cast<f32>(scenery.camera.width), static_cast<f32>(scenery.camera.height)};
+  const CollisionBox box{0, 0, static_cast<f32>(scenery.camera.width), static_cast<f32>(scenery.camera.height)};
   if (!car) return box;
   // scrPlayerMoveKeyboard keeps the player within 64 pixels of the room.
   constexpr f32 margin = 64;
   const auto& parked = car->boardingBounds;
-  const auto right = box.right;
-  const auto bottom = box.bottom;
-  if (parked.bottom <= box.top) box.top = std::max(parked.top, -margin);
-  if (parked.top >= bottom) box.bottom = std::min(parked.bottom, bottom + margin);
-  if (parked.right <= box.left) box.left = std::max(parked.left, -margin);
-  if (parked.left >= right) box.right = std::min(parked.right, right + margin);
-  return box;
+  return {std::clamp(parked.left, box.left - margin, box.left), std::clamp(parked.top, box.top - margin, box.top),
+          std::clamp(parked.right, box.right, box.right + margin), std::clamp(parked.bottom, box.bottom, box.bottom + margin)};
 }
 
 glm::vec2 WalkRoom::arrivalFrom(const std::filesystem::path& previous, glm::vec2 left) const {

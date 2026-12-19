@@ -38,10 +38,8 @@ void WalkSession::stepParkedCar() {
   if (!near && car_.animationSteps == 1) state_.sounds.push_back(Sound::CarClose);
   car_.animationSteps = std::clamp(car_.animationSteps + (near ? 1 : -1), 0, doorOpen);
 
-  // rmAlley's car is rotated 180 degrees. Its boarding edge lies at the room boundary.
   const auto direction = car.boardingDirection;
-  const auto probe = collisionShape(room_->playerMask, position_ + direction);
-  if (glm::dot(position_ - position, direction) >= 0 || !overlaps(probe, car.boardingBounds)) return;
+  if (!overlaps(collisionShape(room_->playerMask, position_), car.doorway)) return;
   car_.phase = CarPhase::Boarding;
   velocity_ = {0, 0};
   attacking_ = false;

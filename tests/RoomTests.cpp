@@ -6,6 +6,37 @@
 namespace openhotline::test {
 namespace {
 
+// Nobody gets into the car through its bonnet.
+TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
+  for (const auto id : walkRooms) {
+    const auto room = loadWalkRoom(roomPath(rooms, id));
+    if (!room.car) continue;
+    SCOPED_TRACE(roomName(id));
+    const auto& car = *room.car;
+    const auto direction = car.boardingDirection;
+    const glm::vec2 side{std::abs(direction.y), std::abs(direction.x)};
+    const auto door = glm::vec2(car.doorway.left + car.doorway.right, car.doorway.top + car.doorway.bottom) * 0.5F;
+    const auto boards = [&](glm::vec2 place, bool ready) {
+      auto state = WalkSession(room, room.spawn).state();
+      for (auto& enemy : state.enemies) enemy.active = false;
+      state.missionDone = ready;
+      if (ready && state.train) state.train->cleared = true;
+      PlayerInventory inventory;
+      inventory.order = ready;
+      WalkSession player(room, place, std::move(state), inventory);
+      for (i32 tick = 0; tick < 40; ++tick) player.step({.movement = direction});
+      return player.car().phase != CarPhase::Parked;
+    };
+    const auto front = door - 45.0F * direction;
+    // The villa needs the girl, and the first two rooms have an encounter of their own.
+    if (room.producer || room.dumpster || room.id == RoomId::StationEntrance) continue;
+    EXPECT_TRUE(boards(front, true));
+    EXPECT_FALSE(boards(front - 28.0F * side, true));
+    EXPECT_FALSE(boards(front + 28.0F * side, true));
+    if (!inShop(id)) EXPECT_FALSE(boards(front, false));
+  }
+}
+
 TEST_F(MetroTest, EveryRoomIsPacked) {
   for (const auto id : {RoomId::Startup, RoomId::Score, RoomId::ScoreDetails, RoomId::MaskUnlock, RoomId::WeaponUnlock}) {
     const gmx::RoomFile file(roomPath(rooms, id));

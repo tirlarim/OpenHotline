@@ -199,10 +199,12 @@ TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
   EXPECT_EQ(run.player().facing(), 90);
   EXPECT_EQ(run.fade(), 0);
 
+  const auto seat = run.player().position().x;
+  EXPECT_NEAR(seat, 145.5F, 5.5F) << "The door is left of the middle of the car";
   constexpr WalkInput ignored{.movement = {1, 1}, .attackHeld = true};
   for (i32 tick = 0; tick < 90 && car.phase == CarPhase::Boarding; ++tick) {
     EXPECT_FALSE(run.step(ignored));
-    EXPECT_EQ(run.player().position().x, 152);
+    EXPECT_EQ(run.player().position().x, seat);
     EXPECT_FALSE(run.player().attacking());
   }
   ASSERT_EQ(car.phase, CarPhase::Departing);

@@ -71,6 +71,8 @@ struct Car {
   CollisionBox boardingBounds;
   std::filesystem::path destination;
   glm::vec2 boardingDirection;
+  // The driver gets in only where the door opens. This part is as solid as the rest until the car is ready.
+  CollisionBox doorway{};
 };
 
 enum class CarPhase { Parked, Boarding, Departing };

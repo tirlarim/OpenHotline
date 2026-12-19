@@ -561,8 +561,15 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   const glm::vec2 boardingDirection{std::round(std::sin(radians)), std::round(std::cos(radians))};
   room_.car = Car{std::move(bottom), std::move(frames), placedMask(resources_.sprite(instance.sprite).mask, draw),
                   std::move(destination), boardingDirection};
-  room_.obstacles.push_back(maskBounds(instance));
-  room_.lowObstacles.push_back(maskBounds(instance));
+  // sprCarMask leaves out the place of the open door.
+  constexpr CollisionBox doorway{-7, -23, 20, 16};
+  const CollisionBox whole = resources_.sprite(instance.mask).mask;
+  room_.car->doorway = placedMask(doorway, draw);
+  for (const auto& part : {CollisionBox{whole.left, whole.top, doorway.left, whole.bottom}, CollisionBox{doorway.right, whole.top, whole.right, whole.bottom},
+                           CollisionBox{doorway.left, doorway.bottom, doorway.right, whole.bottom}, doorway}) {
+    room_.obstacles.push_back(placedMask(part, draw));
+    room_.lowObstacles.push_back(placedMask(part, draw));
+  }
   return true;
 }
 

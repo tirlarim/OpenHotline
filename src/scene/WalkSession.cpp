@@ -121,7 +121,10 @@ f32 WalkSession::sweep(f32 distance, bool horizontal) const {
     if (distance > 0 && front <= near) distance = std::min(distance, near - front);
     if (distance < 0 && back >= far) distance = std::max(distance, far - back);
   };
-  for (const auto& box : room_->geometry(state_).obstacles) block(box);
+  const bool doorOpen = carReady();
+  for (const auto& box : room_->geometry(state_).obstacles) {
+    if (!doorOpen || box != room_->car->doorway) block(box);
+  }
   for (const auto& stairs : blockedStairs()) block(stairs.trigger);
   // objHorBarrier lets the player enter before the objective is complete.
   if (!missionDone()) {
@@ -152,7 +155,9 @@ bool WalkSession::placeFree(glm::vec2 position) const {
                                 : position.y > position_.y && position_.y + mask.bottom <= box.top);
         return leaves && intersects(box);
       })) return false;
-  return std::ranges::none_of(blockedStairs(), intersects, &Stairway::trigger) && std::ranges::none_of(room_->geometry(state_).obstacles, intersects);
+  const bool doorOpen = carReady();
+  return std::ranges::none_of(blockedStairs(), intersects, &Stairway::trigger) &&
+         std::ranges::none_of(room_->geometry(state_).obstacles, [&](const CollisionBox& box) { return intersects(box) && !(doorOpen && box == room_->car->doorway); });
 }
 
 void WalkSession::moveAxis(bool horizontal, f32 walkSpeed) {

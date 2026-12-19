@@ -140,6 +140,7 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
   ASSERT_TRUE(run.player().state().train->cleared);
   EXPECT_TRUE(run.player().carReady());
   EXPECT_FALSE(run.player().stairsOpen()) << "The train remains visible after the wave";
+  for (i32 tick = 0; tick < 12 && run.player().car().phase == CarPhase::Parked; ++tick) run.step(intoCar);
   EXPECT_EQ(run.player().car().phase, CarPhase::Boarding);
 }
 
