@@ -25,6 +25,7 @@ const std::vector<std::string>& phoneMessage(RoomId home) {
     case RoomId::SixthHome: return texts().speeches->phone_vermin;
     case RoomId::SeventhHome: return texts().speeches->phone_hotel;
     case RoomId::EighthHome: return texts().speeches->phone_flood;
+    case RoomId::TwelfthHome: return texts().speeches->phone_office;
     case RoomId::Apartment: return texts().speeches->phone_bakery;
     default: throw RuntimeError("The answering machine in {} has no message", roomName(home));
   }
@@ -47,6 +48,7 @@ Speech noteText(HomeNote note) {
 Speech clerkTalk(RoomId shop) {
   switch (shop) {
     case RoomId::SecondBar: return {texts().speeches->sad_barkeeper, Face::Barkeeper};
+    case RoomId::ThirdBar: return {texts().speeches->bar_stranger, Face::Stranger};
     case RoomId::Bar: return {texts().speeches->barkeeper, Face::Barkeeper};
     case RoomId::PizzaShop: return {texts().speeches->pizza_clerk, Face::Cook};
     case RoomId::SecondPizzaShop: return {texts().speeches->gloomy_cook, Face::Cook};
@@ -141,12 +143,13 @@ void WalkSession::stepShop(const WalkInput& input) {
     room_->updateGeometry(state_);
   }
   if (story.greeted && !conversation_ && !shop.serve.empty()) ++story.serveSteps;
+  passDeadTable();
   if (!acts(input) || conversation_) return;
   if (!story.greeted) {
     if (!overlaps(collisionShape(room_->playerMask, position_), shop.counter)) return;
     story.greeted = true;
     say(clerkTalk(room_->id));
-  } else if (!story.giftTaken && giftReady() && overlaps(reach(), shop.giftBounds)) {
+  } else if (shop.givesAway() && !story.giftTaken && giftReady() && overlaps(reach(), shop.giftBounds)) {
     story.giftTaken = true;
     state_.sounds.push_back(Sound::PickUp);
   }
@@ -174,7 +177,7 @@ void WalkSession::appendShopDraws(std::vector<SpriteDraw>& draws) const {
     arrow.rotation = directionOf(shop.front) - 90;
     draws.push_back(std::move(arrow));
   }
-  if (story.giftTaken || (!shop.serve.empty() && story.serveSteps < drinkAppears)) return;
+  if (!shop.givesAway() || story.giftTaken || (!shop.serve.empty() && story.serveSteps < drinkAppears)) return;
   if (!giftReady()) {
     auto drink = shop.gift;
     const auto left = static_cast<f32>(drinkStops - story.serveSteps);
@@ -203,6 +206,7 @@ void WalkSession::stepHome(const WalkInput& input) {
       story.machineOn = false;
     }
   }
+  meetKitchenCorpse();
   if (!acts(input) || conversation_ || dateSteps_) return;
   const auto& home = *room_->home;
   if (story.machineOn && overlaps(reach(), home.machineBounds)) {
@@ -384,6 +388,7 @@ std::optional<glm::vec2> WalkSession::speakerPosition() const {
   if (const auto& producer = state_.producer) {
     return producer->phase == ProducerPhase::Dead ? room_->producer->girl.front().position : producer->position - glm::vec2(0, 32);
   }
+  if (room_->deadTable && state_.story->corpseMet) return room_->deadTable->frames.front().position;
   // The clerk talks to a player in the picture.
   if (room_->shop) return position_;
   if (state_.story) {

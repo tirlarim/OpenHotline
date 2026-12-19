@@ -164,6 +164,9 @@ private:
   void stepHome(const WalkInput& input);
   void stepShop(const WalkInput& input);
   bool giftReady() const;
+  void meetKitchenCorpse();
+  void passDeadTable();
+  void appendDeadTableDraws(std::vector<SpriteDraw>& draws) const;
   void appendShopDraws(std::vector<SpriteDraw>& draws) const;
   // objPlayerMouseHouse reaches twelve pixels ahead with either mouse button.
   CollisionShape reach() const;

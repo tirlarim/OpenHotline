@@ -540,6 +540,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendTelephoneDraws(draws);
   appendBikerDraws(draws);
   appendShopDraws(draws);
+  appendDeadTableDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {
     const bool sideways = stairs.direction.x != 0;

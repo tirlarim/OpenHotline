@@ -5,6 +5,7 @@
 #include "GmxScene.hpp"
 #include "Hatch.hpp"
 #include "Collision.hpp"
+#include "Corpses.hpp"
 #include "Effects.hpp"
 #include "Elevator.hpp"
 #include "Enemy.hpp"
@@ -274,7 +275,9 @@ struct Shop {
   // The men in front of the second store and their victim, who stays there.
   std::vector<CollisionBox> gang;
   CollisionBox victim{};
+  // Nobody gives anything away in the last shops.
   SpriteDraw gift;
+  bool givesAway() const { return !gift.texture.empty(); }
   CollisionBox giftBounds;
   // The side of the gift with its arrow.
   glm::vec2 giftSide{0, 0};
@@ -416,6 +419,8 @@ struct WalkRoom {
   std::optional<Telephone> telephone;
   std::optional<BikerArt> biker;
   std::optional<GolfBag> golfBag;
+  std::optional<KitchenCorpse> kitchenCorpse;
+  std::optional<DeadTable> deadTable;
   std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;

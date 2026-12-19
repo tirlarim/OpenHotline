@@ -78,6 +78,9 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objETauntBat" || object == "objETauntSmoke") return {.frameSpeed = 0.15F, .pause = 175};
   if (object == "objVictimWall") return {.frameSpeed = 0.15F, .pause = 350};
   if (object == "objGirlfriendBathroom") return {.frameSpeed = 0.1F};
+  // The girl on the couch eats, and the dead man in the kitchen does the same.
+  if (object == "objGirlfriendEat") return {.frameSpeed = 0.15F, .pause = 450};
+  if (object == "objFatCorpseEat") return {.frameSpeed = 0.125F};
   if (object == "objBuddha") return {.frameSpeed = 0.15F};
   if (object == "objArcadeCabinet") return {.frame = below(3), .frameSpeed = 0.5F};
   if (object == "objAndersDesk") return {.frameSpeed = 0.25F};
@@ -119,6 +122,7 @@ std::optional<glm::vec2> shadowOffset(std::string_view object, bool furniture) {
   if (object.starts_with("objPellets")) return std::nullopt;
   if (object == "objJanitorClean" || object == "objJanitorVacuum" || object == "objStroller" || object == "objHatRack") return glm::vec2(1, 1);
   if (object == "objPeterCloset") return std::nullopt;
+  if (object == "objFatCorpseEat") return glm::vec2(1, 1);
   if (object == "objWindowH" || object == "objWallSoftH") return glm::vec2(0, 3);
   if (object == "objJukebox") return glm::vec2(1, 2);
   if (object == "objNigelScream" || object == "objEirik" || object == "objVictimWall" || object.starts_with("objETaunt")) return glm::vec2(1, 1);

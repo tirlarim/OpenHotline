@@ -335,3 +335,12 @@ The chapter starts at home, has four floors of a house and then a telephone comp
 - [x] Take the club from the golf bag, and another one when it is lost. See [objGolfBag](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGolfBag.object.gmx>).
 - [x] Add the eighth morning at home, the chapter title, the results and the mask of Ted, whom the dogs trust.
 - [x] Add the second visit to the bar before the drive home.
+
+## Twelfth chapter · Deadline
+
+The chapter starts at home, has three floors of an office, and ends in the bar. See [rmSequence12](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence12.room.gmx>), [rmOfficeEntrance](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmOfficeEntrance.room.gmx>), [rmOfficeFloor2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmOfficeFloor2.room.gmx>), [rmOfficeFloor3](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmOfficeFloor3.room.gmx>) and [rmBar3](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmBar3.room.gmx>).
+
+- [x] Load the three floors, whose elevators go in a circle, and end the mission when all of them are clear. See [objElevator](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objElevator.object.gmx>) and [scrCheckMissionComplete](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCheckMissionComplete.gml>).
+- [x] Darken the room with the projector, where the letter lies. See [objProjectorLight](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objProjectorLight.object.gmx>).
+- [x] Add the twelfth morning at home, with the dead man in the kitchen, the chapter title, the results and the mask of Peter, whose shots are quiet. See [objFatCorpseEat](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objFatCorpseEat.object.gmx>) and [scrHearPlayer](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrHearPlayer.gml>).
+- [x] Add the third visit to the bar, where nobody gives the player a drink and the dead at the table speak. See [objAssassinBar](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAssassinBar.object.gmx>) and [objDeadTable](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDeadTable.object.gmx>).

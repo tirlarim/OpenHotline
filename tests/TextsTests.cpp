@@ -67,7 +67,7 @@ TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
                                &all.phone_babysitter, &all.phone_clinic, &all.letter_order, &all.newsletter, &all.cutting_six_bodies,
                                &all.cutting_monster, &all.store_clerk, &all.pizza_clerk, &all.video_clerk, &all.alley_hobo, &all.phone_date,
                                &all.cutting_massacre, &all.barkeeper, &all.producer_greets, &all.producer_pleads, &all.girl_gives_up,
-                               &all.girl_left_behind}) {
+                               &all.girl_left_behind, &all.phone_office, &all.kitchen_corpse, &all.bar_stranger, &all.dead_drinker}) {
       ASSERT_FALSE(speech->empty());
       for (const auto& page : *speech) {
         EXPECT_LE(std::ranges::count(page, '\n'), 1) << language << ": " << page;

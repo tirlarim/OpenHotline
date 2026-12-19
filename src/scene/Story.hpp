@@ -56,6 +56,8 @@ struct StoryState {
   f32 pose = 0;
   // Steps since the barkeeper began to mix the drink.
   i32 serveSteps = 0;
+  // The dead man of this room has said what he thinks of the player.
+  bool corpseMet = false;
 };
 
 // Light at a point of the view. Everything else in a dark room stays almost black.

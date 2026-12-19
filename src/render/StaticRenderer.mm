@@ -688,6 +688,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   layers.try_emplace(room.bullet.front().depth);
   layers.try_emplace(room.shields[weaponSlot(WeaponKind::Pistol)].walk.front().depth);
   if (room.shop) layers.try_emplace(room.shop->clerk.front().depth);
+  if (room.deadTable) layers.try_emplace(room.deadTable->frames.front().depth);
   if (room.home) {
     layers.try_emplace(room.home->machineOff.depth);
     layers.try_emplace(room.home->arrow.front().depth);

@@ -646,7 +646,8 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
   }
   if (inShop(room_.id) && (instance.name == "objNicklasStore" || instance.name == "objSixpack" || instance.name == "objChipsBag" ||
                            instance.name == "objNicklasPizza" || instance.name == "objPizzaTake" ||
-                           instance.name == "objNicklasVHS" || instance.name == "objVHSTake" || instance.name == "objNicklasBar")) {
+                           instance.name == "objNicklasVHS" || instance.name == "objVHSTake" || instance.name == "objNicklasBar" ||
+                           instance.name == "objAssassinBar")) {
     placeShop(instance);
     return true;
   }
@@ -656,6 +657,17 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
   }
   if (atHome(room_.id) && (instance.name == "objAnsweringMachine" || instance.name == "objBox" || paperNote(instance.name))) {
     placeHome(instance);
+    return true;
+  }
+  if (instance.name == "objFatCorpseEat") {
+    room_.kitchenCorpse = KitchenCorpse{instance.draw.position};
+    return false;
+  }
+  if (instance.name == "objDeadTable") {
+    DeadTable table{resources_.animation(instance.sprite, instance.draw.depth)};
+    for (auto& frame : table.frames) frame.position = instance.draw.position;
+    room_.deadTable = std::move(table);
+    for (auto* const list : {&room_.obstacles, &room_.lowObstacles, &room_.furniture}) list->push_back(maskBounds(instance));
     return true;
   }
   if (instance.name != "objTutorialHobo") return false;
@@ -696,8 +708,10 @@ void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
     shop.giftBounds = placedMask(resources_.sprite(drink.sprite).mask, shop.gift);
     shop.giftSide = {0, 1};
   }
-  shop.clerkSpeed = pizza || bar ? 0.1F : video ? 0.2F : 0.15F;
-  shop.front = pizza || bar ? glm::vec2(0, 1) : video ? glm::vec2(1, 0) : glm::vec2(0, -1);
+  // A stranger stands behind the bar on the third visit.
+  const bool facesDown = pizza || bar || instance.name == "objAssassinBar";
+  shop.clerkSpeed = facesDown ? 0.1F : video ? 0.2F : 0.15F;
+  shop.front = facesDown ? glm::vec2(0, 1) : video ? glm::vec2(1, 0) : glm::vec2(0, -1);
   // He looks for the player 32 pixels in front of himself, on the other side of the counter.
   shop.counter = maskBounds(instance);
   const auto reach = 32.0F * shop.front;
@@ -900,6 +914,19 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
     room_.decorations.push_back({{std::move(shade)}, 0, 0, std::nullopt});
     return true;
   }
+  if (instance.name == "objProjectorLight") {
+    // It darkens the room around the ray of the projector, and each picture is a little different.
+    const auto pictures = placed(instance.sprite);
+    constexpr usize flickers = 60;
+    std::vector<SpriteDraw> frames;
+    for (usize index = 0; index < flickers; ++index) {
+      auto& frame = frames.emplace_back(pictures[index % pictures.size()]);
+      frame.subtract = true;
+      frame.color = gm::pack(gm::white * (1 - 0.05F * std::fmod(static_cast<f32>(index) * 0.618F, 1.0F)));
+    }
+    room_.decorations.push_back({std::move(frames), 0, 1, std::nullopt});
+    return true;
+  }
   if (instance.name == "objSurveillanceCamera") {
     auto camera = placed("sprCamera").front();
     camera.position += 5.0F * directionVector(draw.rotation);
@@ -1088,7 +1115,9 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprBlackGuyHurt", 0), resources_.animation("sprGirlfriendFace", 0),
                             resources_.animation("sprNicklasBarFace", 0), resources_.animation("sprCrocodileFace", 0),
                             resources_.animation("sprDennisFace", 0), resources_.animation("sprJonatanFace", 0),
-                            resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0)}};
+                            resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0),
+                            resources_.animation("sprFatCorpseFace", 0), resources_.animation("sprAssassinBloodyFace", 0),
+                            resources_.animation("sprDeadGuyFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
