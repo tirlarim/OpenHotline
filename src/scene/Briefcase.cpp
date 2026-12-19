@@ -46,6 +46,7 @@ void WalkSession::pickUpBriefcase() {
   inventory_ = {.briefcase = true};
   state_.briefcase.reset();
   startTrainShake(state_.effects);
+  hud_.showStageClear();
   attacking_ = false;
   secondaryHold_ = 0;
 }

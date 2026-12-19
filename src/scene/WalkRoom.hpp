@@ -4,6 +4,7 @@
 #include "Collision.hpp"
 #include "Effects.hpp"
 #include "Enemy.hpp"
+#include "Hud.hpp"
 #include "NavigationGrid.hpp"
 #include "RoomId.hpp"
 #include "Sound.hpp"
@@ -177,6 +178,7 @@ struct WalkRoom {
   std::optional<Dumpster> dumpster;
   std::vector<Decoration> decorations;
   EffectArt effectArt;
+  HudArt hudArt;
   // The room has the pulsing GMX gradient behind its tiles.
   bool gradient = false;
 

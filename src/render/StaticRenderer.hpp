@@ -8,6 +8,7 @@
 #import <Metal/Metal.h>
 
 #include <memory>
+#include <optional>
 
 namespace openhotline {
 
@@ -66,8 +67,9 @@ public:
                id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
   ~WalkRenderer();
 
+  // The cursor is relative to the center of the view. Without one, only the rest of the interface is drawn.
   void encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, glm::vec2 viewSize,
-              usize slot);
+              std::optional<glm::vec2> cursor, FrameTime time);
 
 private:
   struct Resources;

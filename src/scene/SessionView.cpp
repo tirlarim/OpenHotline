@@ -55,6 +55,7 @@ void blendWeapons(std::vector<WeaponDrop>& weapons, const std::vector<WeaponDrop
 
 WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const {
   auto view = *this;
+  view.viewAmount_ = amount;
   if (previous.room_ != room_) return view;
   const auto& effects = state_.effects;
   view.camera_.center += glm::mix(effects.previousShakeOffset, effects.shakeOffset, amount);

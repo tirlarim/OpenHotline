@@ -57,33 +57,17 @@ glm::vec2 rotated(glm::vec2 offset, f32 angle) {
           -offset.x * sine(angle) + offset.y * cosine(angle)};
 }
 
-f32 advance(const ResultsArt::Font& font, std::string_view value) {
-  f32 width = 0;
-  for (const char letter : value) width += font.glyphs.at(letter).advance;
-  return width;
-}
-
-void scoreText(GmxScene& scene, const ResultsArt::Font& font, std::string_view value, glm::vec2 anchor,
+void scoreText(GmxScene& scene, const Font& font, std::string_view value, glm::vec2 anchor,
                glm::vec2 scale, glm::vec2 alignment, u32 color, f32 angle = 0, bool outlined = true) {
-  const auto height = static_cast<f32>(font.glyphs.at(' ').source.height);
-  const f32 cursor = -advance(font, value) * alignment.x;
-  const auto layer = [&](glm::vec2 offset, u32 tintValue) {
-    auto x = cursor;
-    for (const char letter : value) {
-      const auto& glyph = font.glyphs.at(letter);
-      if (letter != ' ') {
-        const auto origin = glm::vec2(-x - glyph.offset, height * alignment.y);
-        scene.draws.push_back({font.texture, glyph.source, anchor + offset, origin, scale, angle, tintValue});
-      }
-      x += glyph.advance;
-    }
-  };
+  TextPlace place{anchor, alignment, scale, angle};
   if (outlined) {
     for (const auto offset : {glm::vec2{-1, 0}, glm::vec2{1, 0}, glm::vec2{0, -1}, glm::vec2{0, 1}}) {
-      layer(offset, 0xff000000);
+      place.anchor = anchor + offset;
+      appendText(scene.draws, font, value, place, 0xff000000);
     }
   }
-  layer({}, color);
+  place.anchor = anchor;
+  appendText(scene.draws, font, value, place, color);
 }
 
 void finishFilmFrame(GmxScene& scene, f32 fade) {
@@ -104,11 +88,9 @@ void finishFilmFrame(GmxScene& scene, f32 fade) {
                          ShadowGradient{fade > 0 ? right : left, true}});
 }
 
-void text(GmxScene& scene, const ResultsArt::Font& font, std::string_view label, glm::vec2 anchor,
+void text(GmxScene& scene, const Font& font, std::string_view label, glm::vec2 anchor,
           f32 scale, f32 alignment, u32 tint) {
-  f32 advance = 0;
-  for (const char letter : label) advance += font.glyphs.at(letter).advance;
-  auto cursor = anchor - glm::vec2(advance * scale * alignment, 0);
+  auto cursor = anchor - glm::vec2(textWidth(font, label) * scale * alignment, 0);
   for (const char letter : label) {
     const auto& glyph = font.glyphs.at(letter);
     if (letter != ' ') {
@@ -201,7 +183,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
       const auto rowEntrance = index == row_ ? static_cast<f32>(rowEntrance_) : 180.0F;
       const auto copies = 1 + static_cast<i32>(std::lround(std::abs(15 * sine(rowEntrance))));
       const auto y = 64 + i * 16;
-      const auto x = 60 + advance(art_.fonts.at("fntPointShow"), names[index]) * 0.5F;
+      const auto x = 60 + textWidth(art_.fonts.at("fntPointShow"), names[index]) * 0.5F;
       const auto front = glm::mix(purple, magenta, wave(phase * 8 + i * 25));
       const auto flare = glm::mix(cream, gold, 0.25F + 0.25F * sine(phase * 12 + i * 25));
       for (i32 layer = 0; layer < copies; ++layer) {

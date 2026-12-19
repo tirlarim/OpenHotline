@@ -1,0 +1,241 @@
+#include "Hud.hpp"
+
+#include <glm/common.hpp>
+#include <glm/trigonometric.hpp>
+#include <glm/vec3.hpp>
+
+#include <fmt/format.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace openhotline {
+namespace {
+
+constexpr glm::vec3 aqua{0, 1, 1};
+constexpr glm::vec3 fuchsia{1, 0, 1};
+constexpr glm::vec3 maroon{0.5F, 0, 0};
+constexpr glm::vec3 yellow{1, 1, 0};
+constexpr glm::vec3 white{1, 1, 1};
+constexpr u32 black = 0xff000000;
+
+constexpr i32 doneCycle = 240;
+constexpr i32 titleDuration = 240;
+constexpr f32 titleRamp = 60;
+
+f32 sine(f32 degrees) { return std::sin(glm::radians(degrees)); }
+f32 cosine(f32 degrees) { return std::cos(glm::radians(degrees)); }
+// lengthdir_x and lengthdir_y with a length of one.
+glm::vec2 around(f32 degrees) { return {cosine(degrees), -sine(degrees)}; }
+
+u32 pack(glm::vec3 rgb, f32 alpha = 1) {
+  const auto channel = [](f32 value) { return static_cast<u32>(std::lround(std::clamp(value, 0.0F, 1.0F) * 255)); };
+  return channel(rgb.r) | (channel(rgb.g) << 8) | (channel(rgb.b) << 16) | (channel(alpha) << 24);
+}
+
+// The two layers of every pulsing label move around each other.
+u32 innerColor(f32 phase) {
+  return pack(glm::mix(glm::mix(aqua, fuchsia, 0.5F + 0.5F * cosine(phase * 2.32F)), white, 0.5F + 0.5F * cosine(phase * 3)));
+}
+u32 outerColor(f32 phase, f32 direction) {
+  return pack(glm::mix(maroon, glm::mix(aqua, fuchsia, 0.5F + 0.5F * direction * cosine(phase * 2.32F)), 0.75F + 0.25F * cosine(phase * 3)));
+}
+
+void appendRectangle(std::vector<SpriteDraw>& draws, glm::vec2 first, glm::vec2 last, u32 color) {
+  draws.push_back({.texture = solidTexture, .source = {0, 0, 1, 1}, .position = first, .scale = last - first, .color = color});
+}
+
+void appendOutline(std::vector<SpriteDraw>& draws, const Font& font, std::string_view text, TextPlace place, u32 color) {
+  const auto anchor = place.anchor;
+  for (const auto offset : {glm::vec2{-1, 0}, glm::vec2{1, 0}, glm::vec2{0, -1}, glm::vec2{0, 1}}) {
+    place.anchor = anchor + offset;
+    appendText(draws, font, text, place, color);
+  }
+}
+
+}
+
+void Hud::step(const HudStatus& status) {
+  status_ = status;
+  ++steps_;
+
+  // The counter runs faster the further it is behind.
+  const auto behind = status.score - shownScore_;
+  rising_ = behind > 0 || !status.enemies || status.dead;
+  if (behind > 1'000) shownScore_ += 500;
+  else if (behind > 200) shownScore_ += 100;
+  else if (behind > 20) shownScore_ += 20;
+  else if (behind > 0) ++shownScore_;
+  else shownScore_ = status.score;
+  phase_ += rising_ ? 8 : 1;
+
+  if (status.done) doneSteps_ = doneSteps_ > 0 ? doneSteps_ - 1 : doneCycle;
+  else doneSteps_ = 0;
+  if (status.done || status.dead) promptHeight_ = std::min(20.0F, promptHeight_ + 1);
+  else promptHeight_ = std::max(-32.0F, promptHeight_ - 1);
+  titleSteps_ = std::max(0, titleSteps_ - 1);
+
+  if (banner_) {
+    banner_->angle += banner_->chapter ? 4 : 5;
+    banner_->wave += 8;
+    if (banner_->angle >= 360) banner_.reset();
+  }
+  for (auto& popup : popups_) {
+    popup.previous = popup.position;
+    popup.position.y += popup.speed;
+    popup.phase += 4;
+    if (popup.leaving) {
+      popup.scale -= 0.1F;
+      popup.speed += 0.2F;
+    } else if (popup.scale < 0.9F) {
+      popup.scale += 0.006125F;
+    } else {
+      popup.leaving = true;
+    }
+  }
+  std::erase_if(popups_, [](const ScorePopup& popup) { return popup.scale <= 0; });
+}
+
+void Hud::addPoints(i32 points, glm::vec2 position) {
+  popups_.push_back({.points = fmt::format("+{}pts", points), .position = position, .previous = position,
+                     .phase = static_cast<f32>(steps_ * 7 % 360)});
+}
+
+void Hud::addCombo(i32 size, i32 points, glm::vec2 position) {
+  addPoints(points, position);
+  popups_.back().title = fmt::format("{}x combo", size);
+}
+
+void Hud::showStageClear() {
+  banner_ = Banner{"STAGE CLEAR", false};
+}
+
+void Hud::showChapterClear() {
+  banner_ = Banner{"CHAPTER CLEAR", true};
+}
+
+void Hud::showTitle(std::string_view title) {
+  title_ = title;
+  titleSteps_ = titleDuration;
+}
+
+std::string Hud::scoreText() const {
+  if (status_.dead) return "YOU'RE DEAD!";
+  if (!status_.done) return fmt::format("{}pts", shownScore_);
+  return doneSteps_ <= doneCycle / 2 ? fmt::format("YOU GOT {}pts", shownScore_) : "CHAPTER DONE!";
+}
+
+std::string_view Hud::prompt() const {
+  if (status_.dead) return "R TO RESTART!";
+  return status_.done ? "GO TO CAR!" : "";
+}
+
+void Hud::appendPopups(std::vector<SpriteDraw>& draws, const HudArt& art, f32 amount) const {
+  const auto& font = art.points;
+  for (const auto& popup : popups_) {
+    const auto center = glm::mix(popup.previous, popup.position, amount);
+    const auto turn = around(popup.phase * 4);
+    const auto line = [&](std::string_view text, f32 offset) {
+      const TextPlace place{.alignment = {0.5F, 0.5F}, .scale = glm::vec2(popup.scale)};
+      const auto layer = [&](glm::vec2 shift, u32 color) {
+        auto moved = place;
+        moved.anchor = center + glm::vec2(0, offset * popup.scale) + shift;
+        appendText(draws, font, text, moved, color);
+      };
+      for (const auto edge : {glm::vec2{-1, 0}, glm::vec2{1, 0}, glm::vec2{0, -1}, glm::vec2{0, 1}}) {
+        layer(turn + edge, black);
+        layer(-turn + edge, black);
+      }
+      layer(turn, outerColor(popup.phase, 1));
+      layer(-turn, innerColor(popup.phase));
+    };
+    if (popup.title.empty()) {
+      line(popup.points, 0);
+      continue;
+    }
+    const auto half = lineHeight(font) * 0.5F;
+    line(popup.title, -half);
+    line(popup.points, half);
+  }
+}
+
+void Hud::appendBanner(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const {
+  const auto& font = banner_->chapter ? art.points : art.banner;
+  const auto growth = 0.5F - 0.5F * cosine(banner_->angle);
+  const auto outline = pack(glm::vec3(0), banner_->angle > 180 ? growth : 1);
+  auto x = view.x * 0.5F - textWidth(font, banner_->text) * 0.5F;
+  for (usize index = 0; index < banner_->text.size(); ++index) {
+    const auto letter = banner_->text.substr(index, 1);
+    TextPlace place{.anchor = {x, view.y * 0.5F}, .alignment = {0, 0.5F}};
+    appendOutline(draws, font, letter, place, outline);
+    // Each letter is a stack of copies. Its height runs along the word as a wave.
+    const auto height = (5 + 4 * cosine(banner_->wave + static_cast<f32>(index) * 60)) * growth;
+    for (i32 layer = 0; layer < static_cast<i32>(height); ++layer) {
+      const auto level = static_cast<f32>(layer);
+      place.anchor.y = view.y * 0.5F - level * 0.35F;
+      appendText(draws, font, letter, place, pack(glm::mix(maroon, yellow, level * 0.1F)));
+    }
+    x += textWidth(font, letter);
+  }
+}
+
+void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const {
+  const auto outer = outerColor(phase_, -1);
+  const auto inner = innerColor(phase_);
+  const auto label = [&](const Font& font, std::string_view text, glm::vec2 center, f32 scale, f32 sway) {
+    TextPlace place{.anchor = center + around(phase_) * scale, .alignment = {0.5F, 0.5F}, .scale = glm::vec2(scale),
+                    .angle = 2 * cosine(phase_ * 1.34F + sway)};
+    appendText(draws, font, text, place, outer);
+    place.anchor = center - around(phase_) * scale;
+    place.angle = 2 * cosine(phase_ * 1.34F + sway - 10);
+    appendText(draws, font, text, place, inner);
+  };
+
+  const auto score = scoreText();
+  const auto& scoreFont = rising_ ? art.scoreRising : art.score;
+  const auto scoreWidth = textWidth(scoreFont, score);
+  appendRectangle(draws, {view.x - 24 - scoreWidth, 8}, {view.x, 32}, black);
+  label(scoreFont, score, {view.x - 18 - scoreWidth * 0.5F, 20}, 1, 0);
+
+  if (const auto text = prompt(); !text.empty()) {
+    const auto width = textWidth(art.score, text);
+    const auto y = view.y - promptHeight_;
+    appendRectangle(draws, {0, y - 11}, {24 + width, y + 11}, black);
+    label(art.score, text, {18 + width * 0.5F, y}, 1, 0);
+  }
+  if (!status_.hint.empty()) {
+    constexpr f32 scale = 0.75F;
+    const auto half = textWidth(art.score, status_.hint) * scale * 0.5F + 3;
+    appendRectangle(draws, {view.x * 0.5F - half, view.y - 22}, {view.x * 0.5F + half, view.y}, black);
+    label(art.score, status_.hint, {view.x * 0.5F, view.y - 11}, scale, 90);
+  }
+  if (titleSteps_ > 0) {
+    const auto steps = static_cast<f32>(titleSteps_);
+    const auto alpha = std::min({1.0F, (titleDuration - steps) / titleRamp, steps / titleRamp});
+    TextPlace place{.anchor = {view.x * 0.5F + 1, view.y * 0.7F + 1}, .alignment = {0.5F, 0}};
+    appendText(draws, art.title, title_, place, pack(glm::vec3(0), alpha));
+    place.anchor -= glm::vec2(1, 1);
+    appendText(draws, art.title, title_, place, pack(white, alpha));
+  }
+  if (banner_) appendBanner(draws, art, view);
+}
+
+void Hud::appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 position, CursorAction action) const {
+  const auto append = [&](SpriteDraw pose, u32 color) {
+    pose.position = position + glm::vec2(1, 1);
+    pose.color = 0x80000000;
+    draws.push_back(pose);
+    pose.position = position;
+    pose.color = color;
+    draws.push_back(std::move(pose));
+  };
+  const auto time = static_cast<f32>(steps_);
+  if (action != CursorAction::None) {
+    const auto hue = glm::mix(aqua, fuchsia, 0.5F + 0.5F * cosine(time * 3.27F));
+    append(art.actions.at(action == CursorAction::Execute ? 0 : 1), pack(glm::mix(hue, white, 0.5F - 0.5F * sine(time * 1.97F))));
+  }
+  append(art.cursor[static_cast<usize>(time * 0.4F) % art.cursor.size()], 0xffffffff);
+}
+
+}

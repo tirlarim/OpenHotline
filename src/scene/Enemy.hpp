@@ -105,6 +105,9 @@ struct WalkRoomState;
 struct DoorState;
 class MissionScore;
 
+// The number of armed enemies that are after the player.
+i32 exposureFactor(const WalkRoomState& state);
+
 struct EnemyHit {
   WeaponKind weapon;
   glm::vec2 attacker;

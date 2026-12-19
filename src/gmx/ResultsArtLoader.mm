@@ -1,28 +1,10 @@
+#include "Fonts.hpp"
 #include "GmxResources.hpp"
 #include "GmxXml.hpp"
 
 #include "scene/Results.hpp"
 
 namespace openhotline {
-namespace {
-
-ResultsArt::Font loadFont(const std::filesystem::path& fonts, std::string_view name) {
-  using namespace gmx;
-  auto* definition = readXML(resourcePath(fonts, name, ".font.gmx"), @"font");
-  ResultsArt::Font font;
-  font.texture = fonts / localPath(text(field(definition, @"image")));
-  auto* glyphs = [[definition elementsForName:@"glyphs"] firstObject];
-  for (NSXMLElement* glyph in [glyphs elementsForName:@"glyph"]) {
-    const PixelRect source{number<i32>(attribute(glyph, @"x")), number<i32>(attribute(glyph, @"y")),
-                           number<i32>(attribute(glyph, @"w")), number<i32>(attribute(glyph, @"h"))};
-    font.glyphs.emplace(number<i32>(attribute(glyph, @"character")),
-                        ResultsArt::Glyph{source, number<f32>(attribute(glyph, @"shift")),
-                                          number<f32>(attribute(glyph, @"offset"))});
-  }
-  return font;
-}
-
-}
 
 ResultsArt loadResultsArt(const std::filesystem::path& directory) {
   @autoreleasepool {
@@ -33,7 +15,7 @@ ResultsArt loadResultsArt(const std::filesystem::path& directory) {
     }
     const auto root = directory.parent_path();
     for (const auto* name : {"fntPointShow", "fntChapter", "fntDate", "fntDetails", "fntFeats", "fntGrade", "fntGrading", "fntUnlock"}) {
-      art.fonts.emplace(name, loadFont(root / "fonts", name));
+      art.fonts.emplace(name, gmx::loadFont(root, name));
     }
     gmx::Resources resources(root);
     art.palms = resources.animation("sprPalmTrees", 0);

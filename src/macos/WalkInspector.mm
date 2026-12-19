@@ -99,6 +99,8 @@ WalkInspector::WalkInspector(SDL_Window* window, id<MTLDevice> device, id<MTL4Co
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
   ImGui::GetIO().IniFilename = nullptr;
+  // The app decides when the system cursor is visible.
+  ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
   ImGui::StyleColorsDark();
   if (!ImGui_ImplSDL3_InitForMetal(window)) {
     ImGui::DestroyContext();

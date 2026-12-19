@@ -1,0 +1,135 @@
+#include "TestSupport.hpp"
+
+namespace openhotline::test {
+namespace {
+
+TEST_F(MetroTest, HitsShowTheirPointsAndRaiseTheCounter) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  auto player = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
+  const auto target = player.state().enemies.front().position;
+  player.step({.look = glm::vec2(60, 0), .attackPressed = true});
+  ASSERT_EQ(player.hud().popups().size(), 1u);
+  const auto& popup = player.hud().popups().front();
+  EXPECT_EQ(popup.points, "+200pts");
+  EXPECT_NEAR(popup.position.x, target.x, 0.1F);
+  EXPECT_LT(popup.position.y, target.y - 11);
+
+  i32 previous = player.hud().shownScore();
+  for (i32 tick = 0; tick < 60; ++tick) {
+    player.step({});
+    EXPECT_GE(player.hud().shownScore(), previous) << "The counter must not run backwards";
+    previous = player.hud().shownScore();
+  }
+  EXPECT_EQ(player.hud().scoreText(), "200pts");
+  walk(player, {0, 0}, 60);
+  EXPECT_TRUE(player.hud().popups().empty()) << "Points must fade away";
+  EXPECT_EQ(player.score().points(), player.score().summary(0).kills.points);
+}
+
+TEST_F(MetroTest, RunningScoreMatchesTheResults) {
+  MissionScore score;
+  score.record(CombatAward::MeleeKillArmedEnemy, {100, 100}, 2);
+  score.record(CombatAward::PunchKnockout, {130, 100}, 1);
+  score.record(CombatAward::WeaponExecution, {220, 100}, 1);
+  const auto awards = score.takeAwards();
+  ASSERT_EQ(awards.size(), 3u);
+  EXPECT_EQ(awards[0].points, 600);
+  EXPECT_EQ(awards[1].points, 600);
+  EXPECT_EQ(awards[2].points, 1'000);
+  EXPECT_TRUE(score.takeAwards().empty());
+  i32 combo = 0;
+  for (i32 tick = 0; tick < 130 && combo == 0; ++tick) combo = score.advanceCombo();
+  EXPECT_EQ(combo, 2);
+  const auto results = score.summary(0);
+  EXPECT_EQ(score.points(), results.kills.points + results.boldness + results.combos);
+}
+
+TEST_F(MetroTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto pickUp = [&](bool alerted) {
+    auto state = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat).state();
+    auto& enemy = state.enemies.front();
+    enemy = spawnEnemy({EnemyKind::Stationary, {500, 100}, 0.0F}, state.random);
+    if (alerted) enemy.mode = EnemyMode::Charge;
+    WalkSession player(room, {300, 280}, std::move(state));
+    player.step({.look = glm::vec2(60, 0), .secondaryReleased = true});
+    EXPECT_EQ(player.inventory().weapon, WeaponKind::Bat);
+    return player.score();
+  };
+  EXPECT_EQ(pickUp(false).points(), 0);
+  const auto score = pickUp(true);
+  EXPECT_EQ(score.points(), 60);
+  EXPECT_EQ(score.summary(0).feats, std::vector<std::string>{"Dangerous Pickup"});
+}
+
+TEST_F(MetroTest, BannersFollowTheMission) {
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  EXPECT_EQ(run.player().hud().title(), "Brickell Metro Station");
+  EXPECT_TRUE(run.player().hud().bannerText().empty());
+  startTrial(run, RunTrial::Stairs);
+  for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {0, -1}});
+  EXPECT_TRUE(run.player().hud().bannerText().empty());
+  run.step({.movement = {1, 0}, .attackPressed = true});
+  EXPECT_EQ(run.player().hud().bannerText(), "STAGE CLEAR");
+  for (i32 tick = 0; tick < 80; ++tick) run.step({});
+  EXPECT_TRUE(run.player().hud().bannerText().empty()) << "The banner appears once";
+
+  WalkRun alley(rooms / "rmAlley.room.gmx");
+  startTrial(alley, RunTrial::Alley);
+  alley.step({.attackPressed = true});
+  for (i32 tick = 0; tick < 12; ++tick) alley.step({});
+  auto state = alley.player().state();
+  state.enemies.front().knockedOut = true;
+  state.enemies.front().recovery = 500;
+  WalkSession fight(alley.room(), state.enemies.front().position, state);
+  EXPECT_EQ(fight.cursorAction(), CursorAction::Execute);
+  fight.step({.executePressed = true});
+  ASSERT_TRUE(fight.executing());
+  for (i32 tick = 0; tick < 200 && fight.executing(); ++tick) fight.step({.attackPressed = true});
+  EXPECT_EQ(fight.hud().bannerText(), "CHAPTER CLEAR");
+  EXPECT_EQ(fight.hud().prompt(), "GO TO CAR!");
+}
+
+TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto hint = [](WalkSession player) {
+    player.step({});
+    return std::string(player.hud().hint());
+  };
+  EXPECT_EQ(hint(WalkSession(room, room.spawn)), "[SHIFT] TO AIM");
+  EXPECT_EQ(hint(makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat)), "[RIGHT MOUSE] TO TAKE WEAPON");
+  EXPECT_EQ(hint(makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None)), "[SPACE] FOR GROUND KILLS");
+  EXPECT_EQ(makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat).cursorAction(), CursorAction::PickUp);
+  EXPECT_EQ(WalkSession(room, room.spawn).cursorAction(), CursorAction::None);
+
+  auto attack = makeAiTrial(room, AiTrial::MeleeAttack);
+  for (i32 tick = 0; tick < 200 && !attack.dead(); ++tick) attack.step({});
+  ASSERT_TRUE(attack.dead());
+  attack.step({});
+  EXPECT_EQ(attack.hud().scoreText(), "YOU'RE DEAD!");
+  EXPECT_EQ(attack.hud().prompt(), "R TO RESTART!");
+  EXPECT_TRUE(attack.hud().hint().empty());
+}
+
+TEST_F(MetroTest, InterfaceStaysInsideEveryView) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  auto player = makeAiTrial(room, AiTrial::MeleeAttack);
+  for (i32 tick = 0; tick < 300; ++tick) player.step({});
+  for (const glm::vec2 view : {glm::vec2(480, 270), glm::vec2(700, 270), glm::vec2(480, 600)}) {
+    std::vector<SpriteDraw> draws;
+    player.appendHudDraws(draws, view, glm::vec2(0));
+    ASSERT_FALSE(draws.empty());
+    for (const auto& draw : draws) {
+      EXPECT_GE(draw.position.x, -1);
+      EXPECT_GE(draw.position.y, -1);
+      EXPECT_LE(draw.position.x, view.x + 1);
+      EXPECT_LE(draw.position.y, view.y + 1);
+    }
+    const auto& crosshair = draws.back();
+    EXPECT_TRUE(crosshair.texture.filename().string().starts_with("sprCursor_"));
+    EXPECT_EQ(crosshair.position, view * 0.5F);
+  }
+}
+
+}
+}

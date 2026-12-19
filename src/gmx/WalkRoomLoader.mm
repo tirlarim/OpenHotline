@@ -1,3 +1,4 @@
+#include "Fonts.hpp"
 #include "SceneLoader.hpp"
 
 #include "scene/WalkRoom.hpp"
@@ -132,6 +133,7 @@ private:
   void loadBriefcaseArt();
   void loadPlayerArt();
   void loadEffectArt();
+  void loadHudArt();
 
   CollisionBox maskBounds(const RoomInstance& instance) {
     return placedMask(resources_.sprite(instance.mask).mask, instance.draw);
@@ -352,6 +354,14 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::Smoke, "sprSmokeHit", "objSmokeHit");
 }
 
+void WalkRoomBuilder::loadHudArt() {
+  const auto root = directory_.parent_path();
+  room_.hudArt = {.points = loadFont(root, "fntPointShow"), .banner = loadFont(root, "fntCheckpoint"),
+                  .score = loadFont(root, "fntScore"), .scoreRising = loadFont(root, "fntScoreUpdate"),
+                  .title = loadFont(root, "fntDate"), .cursor = resources_.animation("sprCursor", 0),
+                  .actions = resources_.animation("sprCursorAction", 0)};
+}
+
 void WalkRoomBuilder::loadArt() {
   if (room_.stairs) {
     auto& stairs = *room_.stairs;
@@ -378,6 +388,7 @@ void WalkRoomBuilder::loadArt() {
   if (!room_.body.empty()) {
     loadPlayerArt();
     loadEffectArt();
+    loadHudArt();
   }
 }
 

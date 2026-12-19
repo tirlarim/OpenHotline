@@ -108,6 +108,12 @@ public:
     return input;
   }
 
+  static void showCursor(bool visible) {
+    if (visible == SDL_CursorVisible()) return;
+    if (visible) SDL_ShowCursor();
+    else SDL_HideCursor();
+  }
+
   void setTitle(const std::string& title) const { SDL_SetWindowTitle(window_, title.c_str()); }
   SDL_Window* handle() const { return window_; }
   NSView* view() const { return (__bridge NSView*)view_; }
@@ -127,6 +133,7 @@ struct Frame {
   f32 amount = 1;
   bool leaving = false;
   u64 step = 0;
+  std::optional<glm::vec2> cursor;
 };
 
 class MetalView {
@@ -227,7 +234,7 @@ public:
   }
 
   bool draw(CGSize size, const Frame& content = {}) {
-    const auto& [walk, room, results, fade, amount, leaving, step] = content;
+    const auto& [walk, room, results, fade, amount, leaving, step, cursor] = content;
     if (size.width <= 0 || size.height <= 0) return false;
     if (!CGSizeEqualToSize(layer_.drawableSize, size)) layer_.drawableSize = size;
     id<CAMetalDrawable> drawable = [layer_ nextDrawable];
@@ -263,7 +270,7 @@ public:
     if (results) {
       resultsRenderer_->encode(encoder, results->scene(fade, amount, fit.view.x), time);
     } else if (walk) {
-      walker_->encode(encoder, *walk, leaving, fit.view, slot);
+      walker_->encode(encoder, *walk, leaving, fit.view, cursor, time);
     } else {
       [encoder setRenderPipelineState:presentPipeline_];
       [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
@@ -537,6 +544,9 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           windowTitle = std::move(title);
           window.setTitle(windowTitle);
         }
+        // The game draws its own crosshair. The system cursor returns for menus and outside the view.
+        const bool crosshair = input.look && !run.results() && !inspector.paused();
+        window.showCursor(!crosshair);
         if (display.takeRefresh() || needsFrame) {
           const bool paused = inspector.paused() && !run.results();
           const auto amount = paused ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step);
@@ -545,7 +555,8 @@ i32 runWalkApp(std::filesystem::path roomPath) {
                                    .amount = amount, .step = steps});
           } else {
             const auto view = run.view(amount, paused ? std::nullopt : input.look);
-            renderer.draw(pixels, {.walk = &view, .room = &room, .fade = run.fade(amount), .leaving = run.leaving(), .step = steps});
+            renderer.draw(pixels, {.walk = &view, .room = &room, .fade = run.fade(amount), .leaving = run.leaving(), .step = steps,
+                                   .cursor = crosshair ? input.look : std::nullopt});
           }
           needsFrame = false;
         }

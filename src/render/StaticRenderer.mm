@@ -157,6 +157,40 @@ struct TextureBinding {
   id<MTL4ArgumentTable> arguments;
 };
 
+// The dark blue edge of the picture. GMX subtracts a circle with a new random radius and tint in every step.
+class VignetteFlicker {
+public:
+  static constexpr usize segments = 48;
+  static constexpr usize vertexCount = segments * 3;
+
+  void append(std::vector<SpriteVertex>& vertices, const SceneVignette& vignette, glm::vec2 view, u64 step) {
+    if (step_ != step) {
+      std::uniform_real_distribution<f32> amount(0, 1);
+      radius_ = amount(random_);
+      tint_ = amount(random_);
+      step_ = step;
+    }
+    const auto radius = (vignette.radius + radius_ * vignette.radiusVariation) * 2.0F / view;
+    const auto start = rgba(vignette.edgeColor);
+    const auto color = start + (rgba(vignette.maxEdgeColor) - start) * tint_;
+    const auto edge = [&](usize segment) {
+      const auto angle = glm::radians(360.0F * static_cast<f32>(segment) / static_cast<f32>(segments));
+      return SpriteVertex{{std::cos(angle) * radius.x, std::sin(angle) * radius.y}, {}, color};
+    };
+    for (usize segment = 0; segment < segments; ++segment) {
+      vertices.push_back({{}, {}, {0, 0, 0, 1}});
+      vertices.push_back(edge(segment));
+      vertices.push_back(edge(segment + 1));
+    }
+  }
+
+private:
+  f32 radius_ = 0;
+  f32 tint_ = 0;
+  std::optional<u64> step_;
+  std::mt19937 random_{std::random_device{}()};
+};
+
 // One vertex buffer per frame slot, so a frame never overwrites vertices that the GPU still reads.
 class FrameVertices {
 public:
@@ -405,10 +439,7 @@ struct ResultsRenderer::Resources {
   id<MTLTexture> white;
   std::map<std::filesystem::path, TextureBinding> textures;
   std::vector<SpriteVertex> frame;
-  f32 vignetteRadius = 0;
-  f32 vignetteTint = 0;
-  std::optional<u64> step;
-  std::mt19937 random{std::random_device{}()};
+  VignetteFlicker vignette;
 };
 
 ResultsRenderer::ResultsRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> sprites,
@@ -437,9 +468,8 @@ ResultsRenderer::~ResultsRenderer() {
 
 void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time) {
   auto& state = *resources_;
-  constexpr usize vignetteSegments = 48;
   const auto spriteVertices = (scene.draws.size() + 1) * 6;
-  const auto vignetteVertices = scene.vignette ? vignetteSegments * 3 : 0;
+  const auto vignetteVertices = scene.vignette ? VignetteFlicker::vertexCount : 0;
   bool newTextures = false;
   state.frame.clear();
   state.frame.reserve(spriteVertices + vignetteVertices);
@@ -464,27 +494,7 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
                             0, scene.clearColor};
   add(backdrop);
   for (const auto& draw : scene.draws) add(draw);
-  if (scene.vignette) {
-    if (state.step != time.step) {
-      std::uniform_real_distribution<f32> amount(0, 1);
-      state.vignetteRadius = amount(state.random);
-      state.vignetteTint = amount(state.random);
-      state.step = time.step;
-    }
-    const auto radius = scene.vignette->radius + state.vignetteRadius * scene.vignette->radiusVariation;
-    const auto edgeStart = rgba(scene.vignette->edgeColor);
-    const auto edgeColor = edgeStart + (rgba(scene.vignette->maxEdgeColor) - edgeStart) * state.vignetteTint;
-    const auto edge = [&](usize segment) {
-      const auto angle = glm::radians(360.0F * static_cast<f32>(segment) / static_cast<f32>(vignetteSegments));
-      return SpriteVertex{{std::cos(angle) * radius * 2 / static_cast<f32>(scene.camera.width),
-                           std::sin(angle) * radius * 2 / static_cast<f32>(scene.camera.height)}, {}, edgeColor};
-    };
-    for (usize segment = 0; segment < vignetteSegments; ++segment) {
-      state.frame.push_back({{}, {}, {0, 0, 0, 1}});
-      state.frame.push_back(edge(segment));
-      state.frame.push_back(edge(segment + 1));
-    }
-  }
+  if (scene.vignette) state.vignette.append(state.frame, *scene.vignette, size(scene.camera), time.step);
   if (newTextures) [state.residency commit];
   const auto address = state.vertices.upload(state.frame, time.slot);
 
@@ -529,6 +539,9 @@ struct WalkRenderer::Resources {
 
   id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> pipeline;
+  id<MTLRenderPipelineState> subtract;
+  VignetteFlicker vignette;
+  glm::vec2 gmxView;
   FrameVertices vertices;
   id<MTLResidencySet> residency;
   std::vector<Layer> layers;
@@ -545,6 +558,8 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     : resources_(std::make_unique<Resources>()) {
   auto& resources = *resources_;
   resources.pipeline = sprites;
+  resources.subtract = shadows;
+  resources.gmxView = size(room.view);
   std::map<i32, Resources::Layer, std::greater<>> layers;
   layers.try_emplace(room.body.front().depth);
   for (usize index = 0; index < room.doors.size(); ++index) {
@@ -645,6 +660,10 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   for (const auto& frames : room.effectArt) {
     for (const auto& frame : frames) bindActor(frame);
   }
+  const auto& hud = room.hudArt;
+  for (const auto* font : {&hud.points, &hud.banner, &hud.score, &hud.scoreRising, &hud.title}) bindActor({.texture = font->texture});
+  for (const auto& frame : hud.cursor) bindActor(frame);
+  for (const auto& frame : hud.actions) bindActor(frame);
   if (room.stairs) bindActor(room.stairs->arrow);
   if (room.car) {
     bindActor(room.car->bottom);
@@ -691,7 +710,7 @@ WalkRenderer::~WalkRenderer() {
 }
 
 void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, glm::vec2 viewSize,
-                          usize slot) {
+                          std::optional<glm::vec2> cursor, FrameTime time) {
   auto& resources = *resources_;
   const auto& camera = player.camera();
   resources.frame.clear();
@@ -728,7 +747,21 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   }
   if (actor != resources.actorDraws.end()) throw RuntimeError("A sprite depth is missing from the walk render layers");
   // Weapons can accumulate in a persistent room as the player carries them between floors, so the frame can grow.
-  const auto address = resources.vertices.upload(resources.frame, slot);
+  resources.actorDraws.clear();
+  player.appendPopupDraws(resources.actorDraws);
+  for (const auto& draw : resources.actorDraws) append(resources.actorTextures.at(draw.texture.native()), draw);
+  resources.actorDraws.clear();
+  player.appendHudDraws(resources.actorDraws, viewSize, cursor);
+  for (const auto& draw : resources.actorDraws) {
+    const auto& binding = resources.actorTextures.at(draw.texture.native()).binding;
+    appendQuad(resources.frame, draw, {}, viewSize, binding.texture);
+    resources.bindings.push_back(binding.arguments);
+  }
+  // objEffector draws this circle last. It stretches with the window, like the edges it darkens.
+  const auto spriteVertices = resources.frame.size();
+  constexpr SceneVignette vignette{.radius = 288, .radiusVariation = 24, .edgeColor = 0xff9f3f00, .maxEdgeColor = 0xffbf7f00};
+  resources.vignette.append(resources.frame, vignette, resources.gmxView, time.step);
+  const auto address = resources.vertices.upload(resources.frame, time.slot);
 
   [encoder setRenderPipelineState:resources.pipeline];
   for (usize index = 0; index < resources.bindings.size();) {
@@ -741,6 +774,8 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:(end - index) * 6];
     index = end;
   }
+  [encoder setRenderPipelineState:resources.subtract];
+  [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:spriteVertices vertexCount:VignetteFlicker::vertexCount];
 }
 
 }

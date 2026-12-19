@@ -39,6 +39,8 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     for (const auto& door : room.doors) state_.doors.push_back({door.draw.rotation});
     for (const auto& enemy : room.enemies) state_.enemies.push_back(spawnEnemy(enemy, state_.random));
   }
+  hud_ = Hud(score_.points());
+  wasClear_ = stageClear();
 }
 
 f32 WalkSession::sweep(f32 distance, bool horizontal) const {
@@ -123,7 +125,12 @@ void WalkSession::step(const WalkInput& input) {
   stepEffects(state_.effects, room_->effectArt);
   if (trainPasses(state_.effects)) state_.sounds.push_back(Sound::Train);
   stepWorld(input);
-  if (const auto combo = score_.advanceCombo(); combo > 1) flashBackground(state_.effects, 10 + combo * 5, true);
+  for (const auto& [points, position] : score_.takeAwards()) hud_.addPoints(points, position - glm::vec2(0, 12));
+  if (const auto combo = score_.advanceCombo(); combo > 1) {
+    flashBackground(state_.effects, 10 + combo * 5, true);
+    if (!dead()) hud_.addCombo(combo, MissionScore::comboPoints(combo), position_ - glm::vec2(0, 32));
+  }
+  stepHud();
 }
 
 void WalkSession::stepWorld(const WalkInput& requestedInput) {

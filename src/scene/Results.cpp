@@ -52,7 +52,13 @@ std::string_view MissionResults::playStyle() const {
   return "GENERIC";
 }
 
+void MissionScore::addPoints(i32 points, glm::vec2 position) {
+  points_ += points;
+  awards_.push_back({points, position});
+}
+
 void MissionScore::recordComboKill(i32 base, i32 boldness, glm::vec2 position) {
+  addPoints(base + boldness, position);
   ++kills_.defeated;
   kills_.points += base;
   boldness_ += boldness;
@@ -62,6 +68,7 @@ void MissionScore::recordComboKill(i32 base, i32 boldness, glm::vec2 position) {
 }
 
 void MissionScore::recordKnockout(i32 boldness, glm::vec2 position) {
+  addPoints(boldness, position);
   boldness_ += boldness;
   comboSteps_ += 100;
   scoringPositions_.push_back(position);
@@ -95,15 +102,23 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
       break;
     case CombatAward::UnarmedDoorSlam: feats_.emplace_back("Door Slam"); break;
     case CombatAward::KnifeThrowKillUnarmedEnemy:
+      addPoints(300 * exposure, position);
       boldness_ += 300 * exposure;
       ++kills_.defeated;
       break;
     case CombatAward::KnifeThrowKillArmedEnemy:
+      addPoints(800 * exposure, position);
+      ++kills_.defeated;
+      break;
     case CombatAward::CarrierKill: ++kills_.defeated; break;
   }
 }
 
-void MissionScore::pickUp(WeaponKind weapon) {
+void MissionScore::pickUp(WeaponKind weapon, glm::vec2 position, i32 exposure) {
+  if (exposure > 0) {
+    addPoints(60 * exposure, position);
+    feats_.emplace_back("Dangerous Pickup");
+  }
   const auto index = static_cast<i32>(weapon);
   if (index >= 0 && index < static_cast<i32>(pickups_.size())) pickups_.set(static_cast<usize>(index));
 }
@@ -116,7 +131,8 @@ i32 MissionScore::advanceCombo() {
     comboSteps_ = std::min(comboSteps_, 120) - 1;
   } else {
     if (comboSize_ > 1) {
-      comboPoints_ += (300 + comboSize_ * 125) * comboSize_;
+      comboPoints_ += comboPoints(comboSize_);
+      points_ += comboPoints(comboSize_);
       feats_.push_back(std::to_string(comboSize_) + "x combo");
     }
     return std::exchange(comboSize_, 0);

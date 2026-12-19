@@ -9,7 +9,14 @@ namespace openhotline {
 
 WalkRun::WalkRun(std::filesystem::path path, MetroProgress progress)
     : missionPath_(std::move(path)), path_(missionPath_), room_(loadWalkRoom(path_)),
-      player_(room_, room_.spawn, std::nullopt, room_.spawnInventory), retry_(player_), progress_(progress) {}
+      player_(room_, room_.spawn, std::nullopt, room_.spawnInventory), retry_(player_), progress_(progress) {
+  showTitle();
+}
+
+void WalkRun::showTitle() {
+  // The text appears over the first steps of the chapter and not again on a retry.
+  if (room_.id == RoomId::StationEntrance) player_.showTitle("Brickell Metro Station");
+}
 
 bool WalkRun::step(const WalkInput& input) {
   if (!results_) previous_ = player_;
@@ -180,6 +187,7 @@ void WalkRun::restartMission() {
   elapsedSteps_ = 0;
   setTrial(WalkSession(room_, room_.spawn, std::nullopt, room_.spawnInventory));
   trial_ = false;
+  showTitle();
 }
 
 void WalkRun::retry() {

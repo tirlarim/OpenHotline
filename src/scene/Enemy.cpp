@@ -137,13 +137,6 @@ bool armed(const EnemyState& enemy) {
   return isIdle(enemy) || enemy.weapon != WeaponKind::None;
 }
 
-i32 exposureFactor(const WalkRoomState& state) {
-  // scrGetFactor counts alert objEnemy instances, including an armed victim until it is replaced.
-  return static_cast<i32>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
-    return combatTarget(enemy) && armed(enemy) && enemy.alerted();
-  }));
-}
-
 void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::mt19937& random,
                      f32 direction, f32 speed, WeaponKind idleWeapon = WeaponKind::Knife) {
   if (isIdle(enemy)) {
@@ -621,6 +614,13 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
   weapons.insert(weapons.end(), drops.begin(), drops.end());
 }
 
+}
+
+i32 exposureFactor(const WalkRoomState& state) {
+  // scrGetFactor counts alert objEnemy instances, including an armed victim until it is replaced.
+  return static_cast<i32>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
+    return combatTarget(enemy) && armed(enemy) && enemy.alerted();
+  }));
 }
 
 EnemySprite EnemyState::sprite() const {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GmxScene.hpp"
+#include "Text.hpp"
 
 #include <types/types.h>
 
@@ -10,6 +11,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace openhotline {
 
@@ -48,16 +50,30 @@ enum class CombatAward {
 class MissionScore {
 public:
   void record(CombatAward award, glm::vec2 position, i32 exposure = 0);
-  void pickUp(WeaponKind weapon);
+  // Points appear over a weapon that is taken in front of alerted enemies.
+  void pickUp(WeaponKind weapon, glm::vec2 position = {}, i32 exposure = 0);
   // Returns the size of a chain that settles in this step, or zero.
   i32 advanceCombo();
   MissionResults summary(i32 elapsedSteps) const;
 
+  struct Award {
+    i32 points;
+    glm::vec2 position;
+  };
+  // The running score on the screen. The results add the bonuses that are only known at the end.
+  i32 points() const { return points_; }
+  static i32 comboPoints(i32 size) { return (300 + size * 125) * size; }
+  // Awards since the last call.
+  std::vector<Award> takeAwards() { return std::exchange(awards_, {}); }
+
 private:
+  void addPoints(i32 points, glm::vec2 position);
   void recordComboKill(i32 base, i32 boldness, glm::vec2 position);
   void recordKnockout(i32 boldness, glm::vec2 position);
 
   KillTally kills_;
+  i32 points_ = 0;
+  std::vector<Award> awards_;
   i32 boldness_ = 0;
   i32 comboPoints_ = 0;
   i32 comboSize_ = 0;
@@ -81,9 +97,6 @@ struct MetroProgress {
 enum class ResultsPage { Score, Details, Mask, Weapon, Complete };
 
 struct ResultsArt {
-  struct Glyph { PixelRect source; f32 advance; f32 offset; };
-  struct Font { std::filesystem::path texture; std::map<i32, Glyph> glyphs; };
-
   PixelRect view;
   std::map<std::string, Font, std::less<>> fonts;
   std::vector<SpriteDraw> palms;

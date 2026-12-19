@@ -50,6 +50,9 @@ public:
   glm::vec2 position() const { return position_; }
   f32 facing() const { return facing_; }
   const FollowCamera& camera() const { return camera_; }
+  const Hud& hud() const { return hud_; }
+  // What a click or Space would do here.
+  CursorAction cursorAction() const;
   const WalkRoomState& state() const { return state_; }
   const MissionScore& score() const { return score_; }
   const std::vector<DoorState>& doors() const { return state_.doors; }
@@ -62,6 +65,11 @@ public:
   bool executing() const { return execution_.has_value(); }
   void appendPlayerDraws(std::vector<SpriteDraw>& draws) const;
   void appendEnemyDraws(std::vector<SpriteDraw>& draws) const;
+  // Points that float in the room, over everything else.
+  void appendPopupDraws(std::vector<SpriteDraw>& draws) const;
+  // The interface, with the origin in the top-left corner of the view. The cursor is relative to the center.
+  void appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const;
+  void showTitle(std::string_view title) { hud_.showTitle(title); }
   // Fills the view behind the room.
   void appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 
@@ -69,6 +77,11 @@ private:
   void appendDecorationDraws(std::vector<SpriteDraw>& draws) const;
   void appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source) const;
   void stepWorld(const WalkInput& input);
+  void stepHud();
+  // All enemies of this stage are defeated.
+  bool stageClear() const;
+  bool objectiveDone() const;
+  std::string_view hint() const;
   // Converts the cursor from viewport coordinates to a vector from the player to the world cursor.
   glm::vec2 cursorOffset(glm::vec2 look) const;
   const CollisionBox* blockedStairs() const;
@@ -113,6 +126,10 @@ private:
   const WalkRoom* room_;
   WalkRoomState state_;
   MissionScore score_;
+  Hud hud_;
+  bool wasClear_ = false;
+  // The share of the last step that this copy shows.
+  f32 viewAmount_ = 1;
   glm::vec2 position_;
   glm::vec2 velocity_{0, 0};
   FollowCamera camera_;

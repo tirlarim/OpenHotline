@@ -83,7 +83,7 @@ void WalkSession::changeWeapon(bool drop) {
   });
   if (pickup != state_.weapons.end()) {
     next = {pickup->kind, pickup->ammo};
-    score_.pickUp(pickup->kind);
+    score_.pickUp(pickup->kind, pickup->position, pickup->ammo > 0 ? exposureFactor(state_) : 0);
     state_.sounds.push_back(Sound::PickUp);
     state_.weapons.erase(pickup);
   }

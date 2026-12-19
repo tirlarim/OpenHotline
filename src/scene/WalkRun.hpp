@@ -48,6 +48,7 @@ private:
 
   bool advance(const WalkInput& input);
   void restartMission();
+  void showTitle();
   // Drops the previous step after a cut, so nothing blends across it.
   void cutView();
   void travel(std::filesystem::path nextPath);
