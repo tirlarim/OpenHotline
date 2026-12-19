@@ -25,6 +25,8 @@ public:
   void play(std::span<const Sound> sounds, f32 volume = 1);
   // Cuts a recording off.
   void stop(Sound sound);
+  // Call this in every frame. The sound starts again at its end until the volume is zero.
+  void loop(Sound sound, f32 volume);
 
 private:
   struct Mixer;

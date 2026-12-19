@@ -111,14 +111,15 @@ void WalkSession::completeMission() {
 
 void WalkSession::stepHud() {
   const bool clear = stageClear();
-  if (clear && !wasClear_) {
+  // Nobody counts any more when the mission is done.
+  if (clear && !wasClear_ && !state_.missionDone) {
     if (onUpperFloor(room_->id)) completeMission();
     else if (room_->dumpster) hud_.showChapterClear();
     else hud_.showStageClear();
   }
   wasClear_ = clear;
   hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value(), .hint = hint(),
-             .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, magazine(inventory_.weapon))) : std::nullopt});
+             .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt});
 }
 
 void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {

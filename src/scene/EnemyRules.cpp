@@ -29,7 +29,7 @@ CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::ve
                                                             enemy.kind == EnemyKind::Sitting || enemy.kind == EnemyKind::Doorman ||
                                                             enemy.kind == EnemyKind::Drinking || enemy.kind == EnemyKind::Phoning);
   const bool turns = !idles && enemy.kind != EnemyKind::Gunman && enemy.kind != EnemyKind::Guard && enemy.kind != EnemyKind::Sentry &&
-                     enemy.kind != EnemyKind::Dog && enemy.kind != EnemyKind::Waiter && enemy.kind != EnemyKind::Brute;
+                     enemy.kind != EnemyKind::Dog && enemy.kind != EnemyKind::Waiter && enemy.kind != EnemyKind::Brute && enemy.kind != EnemyKind::Officer;
   return collisionShape(room.enemyAssets.art(enemy.sprite()).mask, position, turns ? enemy.direction : 0, {1, enemy.scaleY});
 }
 

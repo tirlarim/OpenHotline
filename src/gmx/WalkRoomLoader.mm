@@ -127,6 +127,12 @@ constexpr std::array hoboArt{
     ActorArt{EnemySprite::HoboGround, "objDeadBody", "sprHoboGround", false},
 };
 
+constexpr std::array raidArt{
+    ActorArt{EnemySprite::Officer, "objSwat", "sprSwatWalkM16", true},
+    ActorArt{EnemySprite::OfficerDown, "objSwatKnockedOut", "sprSwatGetUp", false},
+    ActorArt{EnemySprite::GiveUp, "objEGiveUp", "sprEGiveUp", false},
+};
+
 std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprite) {
   // Other sprites of objEnemy carry guns.
   if (name == "objEnemy") return sprite == "sprEWalkUnarmed" ? EnemyKind::Unarmed : EnemyKind::Gunman;
@@ -218,6 +224,7 @@ private:
   bool placeHotel(const RoomInstance& instance);
   bool placeNeighbors(const RoomInstance& instance);
   bool placeClub(const RoomInstance& instance);
+  bool placeRaid(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
@@ -247,7 +254,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -294,6 +301,7 @@ bool WalkRoomBuilder::placeEnemy(const RoomInstance& instance) {
                            // The idle men of the Metro have no guns.
                            room_.id == RoomId::StationEntrance && (*kind == EnemyKind::Pee || *kind == EnemyKind::Smoke) ? WeaponKind::None :
                            instance.sprite == "sprEWalkSilencer" ? WeaponKind::Pistol :
+                           instance.sprite == "sprEWalkDoubleBarrel" ? WeaponKind::DoubleBarrel :
                            instance.sprite == "sprEWalkShotgun" ? WeaponKind::Shotgun : WeaponKind::Rifle, instance.sprite == "sprWaiterWalkFood"});
   return true;
 }
@@ -622,6 +630,49 @@ bool WalkRoomBuilder::placeClub(const RoomInstance& instance) {
   return true;
 }
 
+bool WalkRoomBuilder::placeRaid(const RoomInstance& instance) {
+  if (!inDen(room_.id)) return false;
+  const auto& draw = instance.draw;
+  if (instance.name == "objSwatFade") {
+    // It hides the stairs of the police in black. A trace of them shines through and flickers.
+    std::vector<SpriteDraw> frames;
+    for (const auto red : {0.02F, 0.09F, 0.05F, 0.0F, 0.07F, 0.03F, 0.1F}) {
+      auto& frame = frames.emplace_back(draw);
+      resources_.setSprite(frame, instance.sprite, 0);
+      frame.color = gm::pack(glm::mix(gm::white, gm::red, red));
+      frame.subtract = true;
+    }
+    room_.decorations.push_back({std::move(frames), 0, 1, std::nullopt});
+    return true;
+  }
+  if (!room_.raid) room_.raid.emplace();
+  auto& raid = *room_.raid;
+  const auto placed = [&](std::string_view sprite) {
+    auto pose = draw;
+    resources_.setSprite(pose, sprite, 0);
+    return pose;
+  };
+  if (instance.name == "objSwatOpenDoor") {
+    raid.leader = draw.position;
+    raid.sign = resources_.animation("sprSwatSign", draw.depth);
+    raid.kick = resources_.animation("sprSwatKickDoor", draw.depth);
+  } else if (instance.name == "objSwatSpawn") {
+    raid.crew = draw.position;
+  } else if (instance.name == "objLaser") {
+    raid.sniper = draw.position;
+  } else if (instance.name == "objSwatVan" || instance.name == "objCopCar") {
+    const auto bounds = maskBounds(instance);
+    raid.vehicles.push_back({placed(instance.sprite), bounds, instance.name == "objCopCar"});
+    room_.lowObstacles.push_back(bounds);
+  } else if (room_.id == RoomId::DenFloor && instance.name == "objWindowH") {
+    raid.windows.push_back({placed(instance.sprite), placed("sprBrokenWindow"), maskBounds(instance)});
+    room_.obstacles.push_back(raid.windows.back().bounds);
+  } else {
+    return false;
+  }
+  return true;
+}
+
 bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   if (instance.name != "objPlayerCarEnter") return false;
   if (room_.car) throw RuntimeError("The Metro walk-through supports one car per room");
@@ -660,10 +711,17 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   if (instance.mask.empty()) return false;
   const bool solid = instance.placement.solid().value_or(instance.object.solid);
   const auto bounds = maskBounds(instance);
-  if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(bounds);
-  if (solid && !resources_.inherits(instance.name, "objSolid")) room_.lowObstacles.push_back(bounds);
-  if (instance.name.starts_with("objWallSoft")) room_.thinWalls.push_back(bounds);
-  if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(bounds);
+  std::vector<CollisionBox> parts{bounds};
+  // This couch goes around a corner and leaves the floor between its two halves free. In the den a man stands there.
+  if (instance.name == "objAndersCouch") {
+    parts = {placedMask({-32, -32, -8, 32}, instance.draw), placedMask({-8, 8, 32, 32}, instance.draw)};
+  }
+  for (const auto& part : parts) {
+    if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(part);
+    if (solid && !resources_.inherits(instance.name, "objSolid")) room_.lowObstacles.push_back(part);
+    if (instance.name.starts_with("objWallSoft")) room_.thinWalls.push_back(part);
+    if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(part);
+  }
 
   const bool horizontal = instance.name == "objDoorH" || instance.name == "objDoorH2";
   const bool mirrored = instance.name == "objDoorH2" || instance.name == "objDoorV2";
@@ -685,13 +743,18 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
   if (inShop(room_.id) && (instance.name == "objNicklasStore" || instance.name == "objSixpack" || instance.name == "objChipsBag" ||
                            instance.name == "objNicklasPizza" || instance.name == "objPizzaTake" ||
                            instance.name == "objNicklasVHS" || instance.name == "objVHSTake" || instance.name == "objNicklasBar" ||
-                           instance.name == "objNicklasStoreSpecial")) {
+                           instance.name == "objNicklasStoreSpecial" || instance.name == "objAssassinPizza")) {
     placeShop(instance);
     return true;
   }
   if (instance.name == "objBoss2Corpse" || instance.name == "objAssassinWait") {
     placeDelusion(instance);
     return true;
+  }
+  if (room_.id == RoomId::ThirdPizzaShop && instance.name == "objDogPetCorpse") {
+    if (!room_.shop) room_.shop.emplace();
+    room_.shop->deadMan = instance.draw.position;
+    return false;
   }
   if (inShop(room_.id) && (instance.name == "objVictimWall" || instance.name.starts_with("objETaunt"))) {
     placeThreat(instance);
@@ -714,7 +777,7 @@ void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
   auto& shop = *room_.shop;
   const auto& draw = instance.draw;
   shop.arrow = resources_.animation("sprArrow", draw.depth).front();
-  const bool pizza = room_.id == RoomId::PizzaShop || room_.id == RoomId::SecondPizzaShop;
+  const bool pizza = room_.id == RoomId::PizzaShop || room_.id == RoomId::SecondPizzaShop || room_.id == RoomId::ThirdPizzaShop;
   const bool video = room_.id == RoomId::VideoStore || room_.id == RoomId::SecondVideoStore;
   if (instance.name == "objSixpack" || instance.name == "objChipsBag" || instance.name == "objPizzaTake" || instance.name == "objVHSTake") {
     // Each gift turns by a random angle. A fixed one looks the same on every visit.
@@ -1055,8 +1118,9 @@ void WalkRoomBuilder::loadPlayerArt() {
   room_.maskSlip = resources_.animation("sprPMaskSlip", depth);
   constexpr std::array covers{std::pair{richardMask, "sprRoosterMask"}, std::pair{rasmusMask, "sprOwlMask"}, std::pair{tonyMask, "sprTigerMask"},
                               std::pair{aubreyMask, "sprPigMask"}, std::pair{donJuanMask, "sprHorseMask"},
-                              std::pair{grahamMask, "sprRabbitMask"}, std::pair{dennisMask, "sprWolfMask"}, std::pair{georgeMask, "sprGiraffeMask"}, std::pair{tedMask, "sprCollieMask"}, std::pair{earlMask, "sprWalrusMask"},
-                              std::pair{jonesMask, "sprCrocodileMask"}, std::pair{rufusMask, "sprElephantMask"}, std::pair{carlMask, "sprLocustMask"}};
+                              std::pair{grahamMask, "sprRabbitMask"}, std::pair{dennisMask, "sprWolfMask"}, std::pair{georgeMask, "sprGiraffeMask"}, std::pair{tedMask, "sprCollieMask"},
+                              std::pair{rufusMask, "sprElephantMask"}, std::pair{ramiMask, "sprCamelMask"}, std::pair{earlMask, "sprWalrusMask"},
+                              std::pair{jonesMask, "sprCrocodileMask"}, std::pair{carlMask, "sprLocustMask"}};
   for (const auto& [mask, sprite] : covers) room_.maskSlipCovers[static_cast<usize>(mask)] = resources_.animation(sprite, depth);
   room_.bagWalk = resources_.animation("sprPWalkBag", depth);
   room_.bagAttack = resources_.animation("sprPAttackBag", depth);
@@ -1148,7 +1212,8 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprNicklasBarFace", 0), resources_.animation("sprCrocodileFace", 0),
                             resources_.animation("sprDennisFace", 0), resources_.animation("sprJonatanFace", 0),
                             resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0),
-                            resources_.animation("sprBikerDestroyedFace", 0)}};
+                            resources_.animation("sprBikerDestroyedFace", 0), resources_.animation("sprAssassinBloodyFace", 0),
+                            resources_.animation("sprDogCorpseFace", 0), resources_.animation("sprDogFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
@@ -1177,6 +1242,12 @@ void WalkRoomBuilder::loadArt() {
     assets.waiterLegs = resources_.animation("sprWaiterLegs", resources_.object("objWaiter").depth);
     assets.kneelingLegs = resources_.animation("sprEM16CourchingLegs", resources_.object("objEHideM16").depth);
     assets.drinkingLegs = resources_.animation("sprEDrinkingLegs", resources_.object("objEnemySitDrink").depth);
+  }
+  if (room_.raid) {
+    loadActors(raidArt);
+    const auto depth = resources_.object("objSwat").depth;
+    room_.raid->legs = resources_.animation("sprSwatLegs", depth);
+    room_.raid->stumble = resources_.animation("sprSwatStumble", depth);
   }
   if (room_.dumpster) {
     loadActors(hoboArt);

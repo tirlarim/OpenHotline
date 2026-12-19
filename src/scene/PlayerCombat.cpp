@@ -24,6 +24,11 @@ struct AttackTiming {
 
 // scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, two submachine guns, two cues, axe, crowbar, drill, pan and two pots.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
+
+// What Rami makes of a number of shots, from scrPatchAmmo_ExtraPerk.
+i32 moreAmmo(i32 ammo) {
+  return static_cast<i32>(std::ceil(static_cast<f32>(ammo) * 1.33F));
+}
 // The frame of the execution in which the water comes out of the pot.
 constexpr f32 pourFrame = 4;
 constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
@@ -131,6 +136,10 @@ void WalkSession::stepCombat(const WalkInput& input) {
   }
 }
 
+i32 WalkSession::capacity(WeaponKind weapon) const {
+  return masked_ && mask_ == ramiMask ? moreAmmo(magazine(weapon)) : magazine(weapon);
+}
+
 bool WalkSession::takeLetter() {
   const auto& token = room_->token;
   if (!token || state_.letterTaken || !overlaps(collisionShape(room_->playerMask, position_), token->bounds)) return false;
@@ -159,6 +168,8 @@ void WalkSession::changeWeapon(bool drop) {
   });
   if (pickup != state_.weapons.end()) {
     next = {pickup->kind, pickup->ammo};
+    // Rami finds a third more in every gun. In the source the same gun gave more each time that it was thrown.
+    if (capacity(next.weapon) > magazine(next.weapon) && !pickup->used) next.ammo = std::min(capacity(next.weapon), moreAmmo(next.ammo));
     score_.pickUp(pickup->kind, pickup->position, pickup->ammo > 0 ? exposureFactor(state_) : 0);
     state_.sounds.push_back(Sound::PickUp);
     state_.weapons.erase(pickup);
@@ -177,6 +188,7 @@ void WalkSession::changeWeapon(bool drop) {
     const auto direction = angle + std::uniform_real_distribution<f32>(drop ? -20 : -5, drop ? 20 : 5)(state_.random);
     const auto speed = drop ? std::uniform_real_distribution<f32>(1, 3)(state_.random) : 8.0F;
     state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position, direction, speed, inventory_.ammo, state_.random));
+    state_.weapons.back().used = true;
     // Dropping a weapon to the side is silent.
     if (!drop) state_.sounds.push_back(Sound::Throw);
   }

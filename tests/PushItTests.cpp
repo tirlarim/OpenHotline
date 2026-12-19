@@ -453,8 +453,9 @@ TEST_F(ThirdStoreTest, ClerkMakesTheDeadManDisappear) {
   for (i32 tick = 0; tick < 300 && !run.drive(); ++tick) run.step({.movement = {-1, 0}});
   ASSERT_TRUE(run.drive());
   EXPECT_FALSE(run.noisy());
-  for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
-  EXPECT_TRUE(run.finished()) << "The tenth chapter is not ported yet";
+  for (i32 tick = 0; tick < 400 && run.drive(); ++tick) run.step({});
+  EXPECT_FALSE(run.finished());
+  EXPECT_EQ(run.room().id, RoomId::TenthHome) << "The drive home leads to Crackdown";
 }
 
 TEST_F(ThirdStoreTest, RestartBringsTheDeadManBack) {

@@ -333,7 +333,7 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
     // The house with four floors and the telephone company have their own tests.
     if (chapterOf(room) == Chapter::Neighbors) continue;
     climb(clear());
-    ASSERT_TRUE(onUpperFloor(run.room().id) || onOtherFloor(run.room().id));
+    ASSERT_TRUE(onUpperFloor(run.room().id) || onOtherFloor(run.room().id) || run.room().id == RoomId::DenFloor);
     EXPECT_GT(run.player().remainingEnemies(), 0u);
     climb(clear());
     ASSERT_EQ(run.room().id, room);

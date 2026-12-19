@@ -73,6 +73,8 @@ public:
   bool missionDone() const { return state_.missionDone || alleyCleared(); }
   // The producer rises when the player comes back from the upper floor of his villa.
   void meetProducer();
+  // The police wait in the den when the player comes back from its upper floor.
+  void surroundDen();
   bool carriesGirl() const;
   // An explosion drowns the music for a while, and the janitors make it quiet.
   f32 musicVolume() const;
@@ -224,6 +226,13 @@ private:
   void appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
   // The circles of the spotlights.
   void appendSpots(std::vector<ViewLight>& lights, glm::vec2 viewSize) const;
+  void stepRaid();
+  void stepAssault();
+  void kickDoorIn();
+  void stepSniper();
+  // Nobody can kill the police, but a blow sends an officer to the floor for a while.
+  void strikeOfficers();
+  void appendRaidDraws(std::vector<SpriteDraw>& draws) const;
   // The fight is over. The player only walks now.
   bool helpsGirl() const;
   void appendProducerDraws(std::vector<SpriteDraw>& draws) const;
@@ -257,6 +266,8 @@ private:
   void stepDead();
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
+  // The most shots that a gun has for this player.
+  i32 capacity(WeaponKind weapon) const;
   bool takeLetter();
   bool takeMask();
   // The frames of the mask that the player pulls on.

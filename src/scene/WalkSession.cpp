@@ -83,6 +83,12 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.elevators.resize(room.elevators.size());
     if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
     if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
+    if (room.raid) {
+      state_.raid.emplace();
+      state_.raid->leader = room.raid->leader;
+      state_.raid->beam = room.raid->sniper;
+      state_.raid->brokenWindows.resize(room.raid->windows.size());
+    }
     if (room.id == RoomId::Tutorial || peaceful(room.id)) {
       state_.story.emplace();
       if (room.id == RoomId::Tutorial) state_.story->wait = 30;
@@ -223,8 +229,13 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   }
   stepWater(*room_, state_);
   steamPots();
+  for (usize index = 0; index < state_.doors.size(); ++index) {
+    state_.doors[index].step(room_->doors[index], room_->furniture);
+  }
   if (car_.phase != CarPhase::Parked) {
     stepCarRide();
+    // The police do not stop to shoot at the car.
+    stepRaid();
     return;
   }
   stepTrain();
@@ -232,9 +243,6 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const bool depositLocked = depositingBriefcase();
   if (state_.alley && state_.alley->lidFrame() < 3) ++state_.alley->ticks;
   if (stairsOpen() || room_->dumpster) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
-  for (usize index = 0; index < state_.doors.size(); ++index) {
-    state_.doors[index].step(room_->doors[index], room_->furniture);
-  }
   stepBomb();
   quietJanitor();
   if (stepLedge(requestedInput)) {
@@ -256,6 +264,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     stepEnemies(*room_, std::nullopt, state_, score_);
     stepProducer();
     stepBiker();
+    stepRaid();
     updateTrain();
     return;
   }
@@ -330,6 +339,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     die(*hit);
     return;
   }
+  stepRaid();
+  if (dead()) return;
 
   // objPVomit replaces the player, so nothing moves the camera.
   if (vomitFrame_) return;
@@ -495,6 +506,9 @@ usize WalkSession::remainingEnemies(const WalkRoomState& state) {
 }
 
 bool WalkSession::stairsOpen() const {
+  // The police drive the player out of the den, whoever is left there. In the source the stairs also open when everybody
+  // is dead before the police come. Then the player stood in front of a closed car and did not know why.
+  if (room_->id == RoomId::DenFloor) return !state_.raid->officers.empty();
   return !room_->stairs.empty() && !state_.train && !state_.producer && remainingEnemies() == 0;
 }
 
@@ -514,7 +528,7 @@ std::optional<usize> WalkSession::stairsContact() const {
 bool WalkSession::wrongWay(const Stairway& stairs) const {
   const auto destination = roomIdOf(stairs.destination);
   // In a house with several floors a gray arrow marks the way back.
-  if (inCondo(room_->id)) return destination < room_->id != missionDone();
+  if (inCondo(room_->id) || inDen(room_->id)) return destination < room_->id != missionDone();
   const auto& chapter = chapterInfo(chapterOf(room_->id));
   if (chapter.floors.empty()) return state_.stairsUsed;
   // Nothing is left to do behind these stairs.
@@ -528,14 +542,18 @@ bool WalkSession::wrongWay(const Stairway& stairs) const {
 }
 
 void WalkSession::stepStairs() {
-  // The persistent GMX player walks along addy * 3 while the room fades out.
+  // Nothing hits a player who is on his way out. In the source the police can still shoot him while the picture fades,
+  // and then the next room has no player.
+  const bool trial = std::exchange(invulnerable_, true);
   if (climb_ || ride_) {
     step({});
-    return;
+  } else {
+    // The persistent GMX player walks along addy * 3 while the room fades out.
+    const auto direction = stairway().direction;
+    velocity_ = direction * 3.0F;
+    step({direction});
   }
-  const auto direction = stairway().direction;
-  velocity_ = direction * 3.0F;
-  step({direction});
+  invulnerable_ = trial;
 }
 
 void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const {
@@ -556,6 +574,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendBikerDraws(draws);
   appendDanceFloorDraws(draws);
   appendDelusionDraws(draws);
+  appendRaidDraws(draws);
   appendShopDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {
@@ -701,7 +720,8 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     if (!enemy.active || enemy.executing) continue;
     const auto& art = assets.art(enemy.sprite());
     const bool guest = isGuest(enemy.kind);
-    if (!enemy.corpse && !enemy.knockedOut && enemy.mode != EnemyMode::Eat && enemy.kind != EnemyKind::Waiter && !guest) {
+    const bool glows = enemy.mode != EnemyMode::Eat && enemy.mode != EnemyMode::Surrender && enemy.kind != EnemyKind::Waiter && !guest;
+    if (!enemy.corpse && !enemy.knockedOut && glows) {
       appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1, enemy.light);
     }
     if (art.legs) {

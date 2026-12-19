@@ -166,8 +166,6 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::ClubEntrance:
     case RoomId::ClubBasement:
     case RoomId::ClubUpstairs:
-    case RoomId::DenEntrance:
-    case RoomId::DenFloor:
     case RoomId::SaunaEntrance:
     case RoomId::SaunaLeft:
     case RoomId::SaunaRight:
@@ -175,6 +173,8 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::OfficeEntrance:
     case RoomId::OfficeFloor2:
     case RoomId::OfficeFloor3: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::DenEntrance:
+    case RoomId::DenFloor: return player_.missionDone() ? Music::Release : chapterInfo(Chapter::Crackdown).music;
     case RoomId::VillaEntrance: {
       if (!player_.missionDone()) return chapterInfo(Chapter::Decadence).music;
       const auto& producer = player_.state().producer;
@@ -199,6 +199,13 @@ f32 WalkRun::musicVolume() const {
   const bool changes = results_ ? resultsLeaving_ && results_->followingPage() == ResultsPage::Complete
                                 : player_.car().phase == CarPhase::Departing || player_.storyOver();
   return changes ? (1 - fade()) * volume : volume;
+}
+
+f32 WalkRun::sirenVolume() const {
+  if (showsScene() || !inDen(room_.id)) return 0;
+  const auto sounds = [](const WalkRoomState& state) { return state.raid && state.raid->siren; };
+  if (!sounds(player_.state()) && std::ranges::none_of(savedRooms_, [&](const auto& saved) { return sounds(saved.second); })) return 0;
+  return player_.car().phase == CarPhase::Departing ? 1 - fade() : 1;
 }
 
 void WalkRun::cutView() {
@@ -415,6 +422,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   if (done) {
     player_.finishMission();
     if (inEntrance(room_.id)) player_.meetProducer();
+    if (inEntrance(room_.id)) player_.surroundDen();
   }
   retry_ = player_;
   retrySteps_ = elapsedSteps_;

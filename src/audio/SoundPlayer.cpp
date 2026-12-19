@@ -47,6 +47,8 @@ struct SoundPlayer::Mixer {
   std::vector<AudioStream> voices;
   // What each voice has played last.
   std::vector<Sound> playing;
+  // Plays one sound that goes on, such as a siren.
+  AudioStream loop;
   usize oldest = 0;
   std::mt19937 random{std::random_device{}()};
 
@@ -84,6 +86,8 @@ SoundPlayer::SoundPlayer(const AudioDevice& device, const std::vector<SoundSourc
     }
   }
   mixer->playing.resize(voiceLimit, Sound::Count);
+  mixer->loop.reset(SDL_CreateAudioStream(&silence, &silence));
+  if (!mixer->loop || !SDL_BindAudioStream(device.id(), mixer->loop.get())) throw RuntimeError("Could not create a sound voice: {}", SDL_GetError());
   mixer_ = std::move(mixer);
 }
 
@@ -104,6 +108,24 @@ void SoundPlayer::stop(Sound sound) {
     if (mixer_->playing[index] != sound) continue;
     mixer_->playing[index] = Sound::Count;
     SDL_ClearAudioStream(mixer_->voices[index].get());
+  }
+}
+
+void SoundPlayer::loop(Sound sound, f32 volume) {
+  if (!mixer_) return;
+  auto* const stream = mixer_->loop.get();
+  const auto waiting = SDL_GetAudioStreamQueued(stream);
+  if (volume <= 0) {
+    if (waiting > 0) SDL_ClearAudioStream(stream);
+    return;
+  }
+  const auto& clips = mixer_->clips[static_cast<usize>(sound)];
+  if (clips.empty()) return;
+  const auto& clip = clips.front();
+  // One more round always waits behind the one that plays, so there is no gap between them.
+  if (!SDL_SetAudioStreamFormat(stream, &clip.format, nullptr) || !SDL_SetAudioStreamGain(stream, clip.volume * volume) ||
+      (waiting < clip.size && !SDL_PutAudioStreamData(stream, clip.samples.get(), clip.size))) {
+    tlr::Logger::warning("Could not play a sound: {}", SDL_GetError());
   }
 }
 

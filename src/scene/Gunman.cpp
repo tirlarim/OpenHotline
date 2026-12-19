@@ -160,6 +160,8 @@ void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<
     case EnemyMode::Patrol:
       if (enemy.kind == EnemyKind::Sentry) enemy.speed = 0;
       else if (enemy.kind == EnemyKind::Guard) patrol(world, enemy);
+      // An officer finds his way in Raid.cpp.
+      else if (enemy.kind == EnemyKind::Officer) break;
       // The tutorial keeps everybody in his place.
       else if (world.room.id != RoomId::Tutorial) wander(world, enemy, state.random);
       break;

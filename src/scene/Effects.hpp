@@ -128,6 +128,8 @@ void addWaterPool(EffectState& effects, glm::vec2 position);
 bool chance(EffectState& effects, i32 steps);
 // A bullet hits a wall or a door.
 void hitWall(EffectState& effects, glm::vec2 position, f32 direction);
+// A bullet stops without a flash.
+void addSmoke(EffectState& effects, glm::vec2 position, f32 angle);
 // The shards fly out on one side of the panel, away from the shot that goes along a direction.
 void shatterGlass(EffectState& effects, const CollisionBox& panel, glm::vec2 along);
 // The glass of an aquarium falls out along its right side.
