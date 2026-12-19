@@ -755,6 +755,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     if (!frames.empty()) layers.try_emplace(frames.front().depth);
   }
   layers.try_emplace(room.bullet.front().depth);
+  layers.try_emplace(room.shieldArt.walk.front().depth);
   if (room.shop) layers.try_emplace(room.shop->clerk.front().depth);
   if (room.home) {
     layers.try_emplace(room.home->machineOff.depth);
@@ -926,6 +927,9 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   for (const auto& frames : room.armedWalks) for (const auto& frame : frames) bindActor(frame);
   for (const auto& frames : room.attacks) for (const auto& frame : frames) bindActor(frame);
   for (const auto& frame : room.secondBarrel) bindActor(frame);
+  for (const auto* frames : {&room.shieldArt.walk, &room.shieldArt.firstShot, &room.shieldArt.secondShot, &room.shieldArt.snap}) {
+    for (const auto& frame : *frames) bindActor(frame);
+  }
   for (const auto& frames : room.executions) for (const auto& frame : frames) bindActor(frame);
   for (const auto& art : room.enemyAssets.actors) {
     for (const auto& frame : art.frames) bindActor(frame);

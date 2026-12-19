@@ -55,6 +55,7 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::SubwayDead, "objDeadBody", "sprESubwayDead", false},
     ActorArt{EnemySprite::BackShotgun, "objDeadBody", "sprEBackShotgun", false},
     ActorArt{EnemySprite::FrontShotgun, "objDeadBody", "sprEFrontShotgun", false},
+    ActorArt{EnemySprite::BackSnapped, "objDeadBody", "sprEBackShieldSnap", false},
     ActorArt{EnemySprite::Rifle, "objEnemy", "sprEWalkM16", true},
     ActorArt{EnemySprite::Shotgun, "objEnemy", "sprEWalkShotgun", true},
     ActorArt{EnemySprite::DoubleBarrel, "objEnemy", "sprEWalkDoubleBarrel", true},
@@ -540,6 +541,9 @@ void WalkRoomBuilder::loadPlayerArt() {
   room_.attacks[0] = resources_.animation("sprPAttackPunch", depth);
   room_.executions[0] = resources_.animation("sprPAttackBash", resources_.object("objEnemyBash").depth);
   room_.bullet = resources_.animation("sprBullet", resources_.object("objBullet").depth);
+  const auto shieldDepth = resources_.object("objPlayerShieldMouse").depth;
+  room_.shieldArt = {resources_.animation("sprPHumanShieldDoubleBarrel", shieldDepth), resources_.animation("sprPHumanShieldDoubleBarrelShoot1", shieldDepth),
+                     resources_.animation("sprPHumanShieldDoubleBarrelShoot2", shieldDepth), resources_.animation("sprShieldSnapDoubleBarrel", shieldDepth)};
   room_.secondBarrel = resources_.animation("sprPAttackDoubleBarrel2", depth);
   for (usize index = 0; index < weapons.size(); ++index) {
     const auto name = weapons[index];

@@ -73,7 +73,7 @@ A click on the last page of the results opens the store. Walk up to the counter 
 
 The second chapter starts at home on April 8th, 1989. A newsletter lies on the kitchen table. The message on the answering machine is the order, and the car stays shut until the player has heard it. Drive to the building on East 7th Street.
 
-Choose a mask, go up the stairs, kill everybody and return to the car. The enemies here have rifles and shotguns. One bullet kills the player every other time, and two always do. Guards who hear a shot come to look, so a quiet weapon attracts fewer of them. Take any gun from the floor with **RMB** and hold **LMB** to fire. Furniture stops people but not bullets. A letter lies in the kitchen.
+Choose a mask, go up the stairs, kill everybody and return to the car. The enemies here have rifles and shotguns. One bullet kills the player every other time, and two always do. Guards who hear a shot come to look, so a quiet weapon attracts fewer of them. Take any gun from the floor with **RMB** and hold **LMB** to fire. Furniture stops people but not bullets. With a loaded double-barrelled shotgun, **Space** lifts a knocked-out enemy as a shield. He stops bullets from the front, but the player walks and turns slowly, and two hits make the body too heavy to move. **RMB** breaks his neck and lets him go. A letter lies in the kitchen.
 
 The results count for the profile like those of The Metro, with a record of their own. A good one unlocks the mask of Tony. A click on the last page leads to the pizza shop. Talk to the man behind the counter, take the pizza, and drive home. The title screen follows, because the next chapters are not ported yet.
 
@@ -231,6 +231,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/Gunman.cpp`](src/scene/Gunman.cpp) | Enemies with guns: wandering, attack, aiming over furniture |
 | [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
 | [`src/scene/Chapter.cpp`](src/scene/Chapter.cpp) | The names, first rooms, music, par scores and rewards of the chapters |
+| [`src/scene/Shield.cpp`](src/scene/Shield.cpp) | An enemy as a human shield |
 | [`src/scene/Trials.cpp`](src/scene/Trials.cpp) | Repeatable setups for the inspector and the tests |
 | [`src/scene/RoomId.cpp`](src/scene/RoomId.cpp) | File names and titles of the rooms with their own rules |
 | [`shaders/`](shaders) | Metal 4 shaders, one file per pass. [`ShaderTypes.h`](shaders/ShaderTypes.h) has the layouts shared with C++ |

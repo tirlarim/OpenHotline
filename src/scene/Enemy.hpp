@@ -17,7 +17,7 @@ enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
   SearchClub, SearchPipe, SearchBat, SearchKnife,
-  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun, BackRifle, FrontRifle,
+  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun, BackRifle, FrontRifle, BackSnapped,
   Rifle, Shotgun, DoubleBarrel, SearchRifle, SearchShotgun, SearchDoubleBarrel, Sit, Rise,
   HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround, Count
 };
@@ -162,6 +162,8 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
 // The three closest guards come to look where the player has fired.
 void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state);
 std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score);
+// Leaves a body that slides in the direction of the hit.
+void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed);
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score);
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random);

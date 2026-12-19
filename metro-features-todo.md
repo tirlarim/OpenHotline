@@ -255,4 +255,5 @@ The second chapter starts at home, has two floors of an apartment building, and 
 - [x] Add the second morning at home: the letter on the table, the phone message and the way to the car.
 - [x] Show the chapter title, count the results of the chapter, unlock it in the list of chapters, and give the mask of Tony for a good result.
 - [x] Add the visit to the pizza shop before the drive home.
-- [ ] Take a knocked-out enemy as a human shield with a loaded double-barrelled shotgun. See [scrKillShield](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrKillShield.gml>).
+- [x] Take a knocked-out enemy as a human shield with a loaded double-barrelled shotgun. See [scrKillShield](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrKillShield.gml>).
+- [ ] Check whether Space kills an enemy on his feet within 12 pixels, and port it. The source has the whole rule, but this port never had it. See [scrThroatEnemy](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrThroatEnemy.gml>).

@@ -63,18 +63,6 @@ void stunEnemy(EnemyState& enemy, f32 direction, f32 speed, std::mt19937& random
   enemy.recovery = randomBetween(random, 100, 220);
 }
 
-void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed) {
-  stopCombat(enemy);
-  enemy.knockedOut = false;
-  enemy.executing = false;
-  enemy.corpse = sprite;
-  enemy.frame = static_cast<f32>(frame);
-  enemy.direction = direction;
-  enemy.speed = speed;
-  enemy.recovery = 0;
-  enemy.scaleY = 1;
-}
-
 void knockOut(EnemyState& enemy, const DoorDefinition& door, const DoorState& state,
               std::vector<WeaponDrop>& weapons, std::mt19937& random) {
   // In the Metro, a slammed idle enemy drops a bat (horizontal door) or knife (vertical door).
@@ -439,6 +427,18 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
   weapons.insert(weapons.end(), drops.begin(), drops.end());
 }
 
+}
+
+void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed) {
+  stopCombat(enemy);
+  enemy.knockedOut = false;
+  enemy.executing = false;
+  enemy.corpse = sprite;
+  enemy.frame = static_cast<f32>(frame);
+  enemy.direction = direction;
+  enemy.speed = speed;
+  enemy.recovery = 0;
+  enemy.scaleY = 1;
 }
 
 bool combatTarget(const EnemyState& enemy) {

@@ -164,7 +164,10 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (muzzleLight_ > 3) muzzleLight_ -= 3;
   else muzzleLight_ = 0;
   const bool exposed = !death_ && !invulnerable_ && car_.phase == CarPhase::Parked;
-  if (const auto hit = stepBullets(*room_, exposed ? std::optional(position_) : std::nullopt, state_, score_)) takeBullets(*hit);
+  if (const auto hit = stepBullets(*room_, exposed ? std::optional(position_) : std::nullopt, state_, score_)) {
+    if (shield_) takeBulletsWithShield(*hit);
+    else takeBullets(*hit);
+  }
   if (car_.phase != CarPhase::Parked) {
     stepCarRide();
     return;
@@ -211,10 +214,13 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   auto direction = input.movement;
   if (glm::length(direction) > 1) direction = glm::normalize(direction);
   const auto previousPosition = position_;
+  if (shield_) moveWithShield(input.movement);
   if (!executing()) {
-    velocity_ += glm::clamp(direction * walkSpeed - velocity_, -acceleration, acceleration);
-    moveAxis(true, walkSpeed);
-    moveAxis(false, walkSpeed);
+    if (!shield_) velocity_ += glm::clamp(direction * walkSpeed - velocity_, -acceleration, acceleration);
+    if (!shield_) {
+      moveAxis(true, walkSpeed);
+      moveAxis(false, walkSpeed);
+    }
     for (usize index = 0; index < state_.doors.size(); ++index) {
       auto& door = state_.doors[index];
       const bool quiet = std::abs(door.swingSpeed) < DoorState::quietSpeed;
@@ -224,14 +230,19 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   }
   const auto movement = position_ - previousPosition;
   const f32 travel = glm::length(movement);
-  if (travel > 0) strideDirection_ = directionOf(movement);
+  if (travel > 0 && !shield_) strideDirection_ = directionOf(movement);
   stride_ = travel > 0 ? std::fmod(stride_ + travel * 0.12F, static_cast<f32>(room_->legs.size())) : 0;
 
   const auto aim = aimOffset(input.look).value_or(direction);
   if (requestedInput.look) crosshair_ = position_ + *aimOffset(requestedInput.look);
-  if (!executing() && glm::length(aim) > 0.5F) facing_ = directionOf(aim);
+  if (!executing() && glm::length(aim) > 0.5F) {
+    const auto target = directionOf(aim);
+    // The body slows every turn.
+    facing_ = shield_ ? facing_ + std::clamp(std::remainder(target - facing_, 360.0F), -6.0F, 6.0F) : target;
+  }
 
-  if (!locked && !maskSlip_ && !peaceful(room_->id)) stepCombat(input);
+  if (shield_) stepShield(input);
+  else if (!locked && !maskSlip_ && !peaceful(room_->id)) stepCombat(input);
   const auto hit = depositLocked || depositingBriefcase() ? std::nullopt :
                    stepEnemies(*room_, position_, state_, score_, !invulnerable_);
   updateTrain();
@@ -253,7 +264,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const auto subject = trainLocked ? room_->train->draw.position : framed ? *speaker : position_;
   const auto offset = subject - (framed ? roomCenter - panelFraming : roomCenter);
   // objPlayerMouseHouse pans to the visible train or to the speaker, with an 88-pixel horizontal framing offset.
-  const auto target = framed ? subject - offset * 0.2F + panelFraming : position_ + lookAhead;
+  const bool centered = shield_ && !input.lookFurther;
+  const auto target = framed ? subject - offset * 0.2F + panelFraming : centered ? position_ - offset * 0.2F : position_ + lookAhead;
   // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
   if (!framed && (depositLocked || depositingBriefcase() || menu_)) camera_.center = position_ - offset * 0.2F;
   else camera_.center = glm::mix(camera_.center, target, 0.1F);
@@ -272,6 +284,11 @@ void WalkSession::die(const EnemyHit& hit) {
   const auto direction = directionOf(delta);
   const auto speed = std::uniform_real_distribution<f32>(1.5F, 2.5F)(state_.random);
   const auto side = std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F;
+  if (shield_) {
+    // The enemy in the arms falls with the player.
+    const auto turn = std::uniform_real_distribution<f32>(-8, 8)(state_.random);
+    dropShield(EnemySprite::BackBlunt, std::uniform_int_distribution<i32>(4, 9)(state_.random), direction + turn, speed, true);
+  }
   fall(sprite, static_cast<usize>(frame), direction, speed, side);
   if (inventory_.weapon != WeaponKind::None) {
     // scrPlayerDieMelee releases the held weapon at the player, in the direction of the hit.
@@ -351,7 +368,7 @@ const CollisionBox* WalkSession::blockedStairs() const {
 }
 
 bool WalkSession::stairsContact() const {
-  return !dead() && !executing() && stairsOpen() &&
+  return !dead() && !executing() && !shield_ && stairsOpen() &&
          overlaps(collisionShape(room_->playerMask, position_), room_->stairs->trigger);
 }
 

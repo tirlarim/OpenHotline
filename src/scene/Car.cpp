@@ -30,7 +30,7 @@ bool WalkSession::carReady() const {
 }
 
 void WalkSession::stepParkedCar() {
-  if (!carReady() || executing()) return;
+  if (!carReady() || executing() || shield_) return;
   const auto& car = *room_->car;
   const auto position = car.frames.front().position;
   const bool near = glm::distance(position_, position) < 80.0F;

@@ -159,6 +159,15 @@ struct GlassPanel {
   CollisionBox bounds;
 };
 
+// The player with an enemy as a shield and the double-barrelled shotgun beside him.
+struct ShieldArt {
+  std::vector<SpriteDraw> walk;
+  // The last barrel and the other one.
+  std::vector<SpriteDraw> firstShot;
+  std::vector<SpriteDraw> secondShot;
+  std::vector<SpriteDraw> snap;
+};
+
 // A fish tank that bursts. Its frame stays in the way.
 struct Aquarium {
   std::vector<SpriteDraw> intact;
@@ -283,6 +292,7 @@ struct WalkRoom {
   std::array<std::vector<SpriteDraw>, weaponSlots> executions;
   // The other barrel of the double-barrelled shotgun.
   std::vector<SpriteDraw> secondBarrel;
+  ShieldArt shieldArt;
   std::vector<SpriteDraw> bullet;
   // Blunt from behind and from the front, cut, shotgun and rifle.
   std::array<std::vector<SpriteDraw>, 5> deathFrames;

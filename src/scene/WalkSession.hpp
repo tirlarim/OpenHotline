@@ -74,6 +74,7 @@ public:
   i32 reload() const { return reload_; }
   bool attacking() const { return attacking_; }
   bool executing() const { return execution_.has_value(); }
+  bool shielded() const { return shield_.has_value(); }
   void appendPlayerDraws(std::vector<SpriteDraw>& draws) const;
   void appendEnemyDraws(std::vector<SpriteDraw>& draws) const;
   // Points that float in the room, over everything else.
@@ -175,6 +176,12 @@ private:
   void appendDumpsterDraws(std::vector<SpriteDraw>& draws) const;
   void stepExecution(bool attackPressed);
   void startExecution();
+  void takeShield(usize enemy);
+  void dropShield(EnemySprite sprite, i32 frame, f32 direction, f32 speed, bool keepGun);
+  void stepShield(const WalkInput& input);
+  void moveWithShield(glm::vec2 direction);
+  void takeBulletsWithShield(const BulletHit& hit);
+  void appendShieldDraws(std::vector<SpriteDraw>& draws) const;
 
   struct Execution {
     usize target;
@@ -183,6 +190,20 @@ private:
     i32 targetHurt = 0;
     i32 punches = 0;
     glm::vec2 previousPosition;
+  };
+
+  // An enemy whom the player holds in front of himself.
+  struct Shield {
+    usize enemy;
+    i32 strength;
+    f32 stride = 0;
+    // The frames of a shot and of breaking his neck.
+    std::optional<f32> shot;
+    std::optional<f32> snap;
+    // Steps until the dead body falls.
+    std::optional<i32> fallDelay;
+    bool blasted = false;
+    i32 lastBullets = 0;
   };
 
   struct Death {
@@ -238,6 +259,7 @@ private:
   f32 scaleY_ = 1;
   i32 secondaryHold_ = 0;
   std::optional<Execution> execution_;
+  std::optional<Shield> shield_;
 };
 
 }

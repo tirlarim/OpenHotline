@@ -33,7 +33,7 @@ void WalkSession::stepLock(const WalkInput& input) {
     lock_.reset();
     state_.sounds.push_back(Sound::Release);
   }
-  if (!input.lockPressed) return;
+  if (!input.lockPressed || shield_) return;
   if (lock_) {
     lock_.reset();
     state_.sounds.push_back(Sound::Release);
@@ -86,7 +86,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
   }
   if (input.executePressed) {
     startExecution();
-    if (execution_) return;
+    if (execution_ || shield_) return;
   }
 
   const auto slot = weaponSlot(inventory_.weapon);
@@ -172,6 +172,10 @@ void WalkSession::startExecution() {
     const auto shape = collisionShape(room_->enemyAssets.art(enemy.sprite()).mask,
                                       enemy.position, enemy.direction, glm::vec2(hobo ? 2 : 3));
     if (!overlaps(playerShape, shape) || !combatLineClear(*room_, state_, position_, enemy.position)) continue;
+    if (inventory_.weapon == WeaponKind::DoubleBarrel && inventory_.ammo > 0 && !hobo) {
+      takeShield(index);
+      return;
+    }
     // Nobody can be finished off with a gun. scrKillShield lets go of it and uses the fists.
     if (isGun(inventory_.weapon)) {
       const auto direction = facing_ + std::uniform_real_distribution<f32>(70, 110)(state_.random);
@@ -262,6 +266,10 @@ void WalkSession::stepExecution(bool attackPressed) {
 
 void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   if (dead() || car_.phase == CarPhase::Departing) return;
+  if (shield_) {
+    appendShieldDraws(draws);
+    return;
+  }
   const auto slot = weaponSlot(inventory_.weapon);
   const auto append = [&](SpriteDraw pose, f32 direction, f32 scaleY, u32 shadow = 0x80000000) {
     pose.position = position_;
