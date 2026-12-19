@@ -31,7 +31,7 @@ struct FollowCamera {
 class WalkSession {
 public:
   WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved = std::nullopt,
-              PlayerInventory inventory = {}, f32 facing = 0, MissionScore score = {});
+              PlayerInventory inventory = {}, f32 facing = 0, MissionScore score = {}, u32 seed = WalkRoomState::fixedSeed);
 
   void step(const WalkInput& input);
 

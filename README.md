@@ -249,7 +249,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/PauseMenu.cpp`](src/scene/PauseMenu.cpp) | Pause menu over the frozen game |
 | [`src/scene/MaskMenu.cpp`](src/scene/MaskMenu.cpp) | Mask selection at the start of the mission |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
-| [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, and retry |
+| [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, retry, and the luck of each session |
 | [`src/scene/Results.cpp`](src/scene/Results.cpp) | Combat awards, combo timing, bonus totals, and grade thresholds |
 | [`src/scene/ResultsPresentation.cpp`](src/scene/ResultsPresentation.cpp) | Animated score, detailed results, and mask and weapon reveal screens |
 | [`src/scene/Car.cpp`](src/scene/Car.cpp) | Contact-triggered boarding, car animation, and departure motion |

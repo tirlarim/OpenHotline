@@ -214,5 +214,21 @@ TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {
   EXPECT_TRUE(fire({.weapon = WeaponKind::Bat}, true));
 }
 
+TEST_F(MetroTest, RunWithASeedHasItsOwnLuck) {
+  const auto weapons = [&](std::optional<u32> seed) {
+    WalkRun run(rooms / "rmApartment1Upstairs.room", {}, seed);
+    std::vector<WeaponKind> result;
+    for (i32 visit = 0; visit < 6; ++visit) {
+      for (const auto& weapon : run.player().state().weapons) result.push_back(weapon.kind);
+      run.restartMission();
+    }
+    return result;
+  };
+  EXPECT_EQ(weapons(7), weapons(7));
+  EXPECT_NE(weapons(7), weapons(8));
+  const auto fixed = weapons({});
+  EXPECT_EQ(fixed[0], fixed[2]) << "A run without a seed always plays out the same way";
+}
+
 }
 }

@@ -31,6 +31,7 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <random>
 #include <string>
 
 namespace openhotline {
@@ -554,7 +555,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
     const auto scanlineArt = loadGmxScanlines(rooms);
     const auto pauseArt = loadPauseArt(rooms);
     const auto frontArt = loadFrontEndArt(rooms);
-    WalkRun run(roomPath(rooms, start.value_or(RoomId::StationEntrance)), storedProgress);
+    WalkRun run(roomPath(rooms, start.value_or(RoomId::StationEntrance)), storedProgress, std::random_device{}());
     run.startWithMaskMenu();
     run.setSettings(settings);
     const auto& room = run.room();

@@ -7,12 +7,16 @@
 
 namespace openhotline {
 
-WalkRun::WalkRun(std::filesystem::path path, GameProgress progress)
-    : missionPath_(std::move(path)), path_(missionPath_), room_(loadWalkRoom(path_)),
-      player_(room_, room_.spawn, std::nullopt, room_.spawnInventory), retry_(player_), progress_(progress) {
+WalkRun::WalkRun(std::filesystem::path path, GameProgress progress, std::optional<u32> seed)
+    : luck_(seed ? std::optional<std::mt19937>(*seed) : std::nullopt), missionPath_(std::move(path)), path_(missionPath_), room_(loadWalkRoom(path_)),
+      player_(room_, room_.spawn, std::nullopt, room_.spawnInventory, 0, {}, nextSeed()), retry_(player_), progress_(progress) {
   applyProgress(player_);
   retry_ = player_;
   showTitle();
+}
+
+u32 WalkRun::nextSeed() {
+  return luck_ ? static_cast<u32>((*luck_)()) : WalkRoomState::fixedSeed;
 }
 
 void WalkRun::applyProgress(WalkSession& session) const {
@@ -311,7 +315,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   room_ = std::move(nextRoom);
   auto saved = savedRooms_.extract(path_);
   player_ = WalkSession(room_, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())),
-                        inventory, facing, player_.score());
+                        inventory, facing, player_.score(), nextSeed());
   applyProgress(player_);
   if (leaving_) player_.startTrain();
   // The stairs of the building open only after the mission upstairs.
@@ -347,7 +351,7 @@ void WalkRun::resetRoom() {
   inventory.briefcase |= carriedFromAnotherRoom;
   elapsedSteps_ = 0;
   // The clock and the score restart in the middle of the mission, so the results stay a preview.
-  setTrial(WalkSession(room_, room_.spawn, std::nullopt, inventory));
+  setTrial(WalkSession(room_, room_.spawn, std::nullopt, inventory, 0, {}, nextSeed()));
 }
 
 void WalkRun::startMission(std::filesystem::path path) {
@@ -363,7 +367,7 @@ void WalkRun::restartMission() {
   savedRooms_.clear();
   multiRoomTrial_ = false;
   elapsedSteps_ = 0;
-  setTrial(WalkSession(room_, room_.spawn, std::nullopt, room_.spawnInventory));
+  setTrial(WalkSession(room_, room_.spawn, std::nullopt, room_.spawnInventory, 0, {}, nextSeed()));
   trial_ = false;
   beginMission();
 }

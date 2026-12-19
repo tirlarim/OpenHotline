@@ -270,7 +270,9 @@ struct WalkRoomState {
   std::optional<i32> aquariumBurst;
   // Empty while the room has its first walls.
   std::shared_ptr<const OpenedGeometry> opened;
-  std::mt19937 random{0x4d657472U};
+  // Tests and trials always play with the same luck.
+  static constexpr u32 fixedSeed = 0x4d657472U;
+  std::mt19937 random{fixedSeed};
   std::optional<BriefcaseDrop> briefcase;
   std::optional<SubwayTrainState> train;
   std::optional<AlleyEncounter> alley;

@@ -9,12 +9,14 @@
 #include <types/types.h>
 
 #include <map>
+#include <random>
 
 namespace openhotline {
 
 class WalkRun {
 public:
-  explicit WalkRun(std::filesystem::path path, GameProgress progress = {});
+  // With a seed, each room gets other weapons and enemies every time. Without one a run always plays out the same way.
+  explicit WalkRun(std::filesystem::path path, GameProgress progress = {}, std::optional<u32> seed = {});
   WalkRun(const WalkRun&) = delete;
   WalkRun& operator=(const WalkRun&) = delete;
 
@@ -87,7 +89,10 @@ private:
   void endStory();
   void enterMission(RoomId room);
 
+  u32 nextSeed();
+
   static constexpr i32 fadeLimit = 180;
+  std::optional<std::mt19937> luck_;
   std::filesystem::path missionPath_;
   std::filesystem::path path_;
   WalkRoom room_;

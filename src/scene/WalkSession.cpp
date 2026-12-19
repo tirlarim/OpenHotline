@@ -35,7 +35,7 @@ f32 cameraTurn(i32 steps) {
 }
 
 WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved,
-                         PlayerInventory inventory, f32 facing, MissionScore score)
+                         PlayerInventory inventory, f32 facing, MissionScore score, u32 seed)
     : room_(&room), score_(std::move(score)), position_(spawn), camera_{spawn}, facing_(facing), inventory_(inventory) {
   if (saved) {
     state_ = std::move(*saved);
@@ -54,6 +54,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       throw RuntimeError("Saved instances do not match the room");
     }
   } else {
+    state_.random.seed(seed);
     for (const auto& door : room.doors) state_.doors.push_back({door.draw.rotation});
     for (const auto& enemy : room.enemies) state_.enemies.push_back(spawnEnemy(enemy, state_.random));
     state_.weapons = room.weapons;
