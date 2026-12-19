@@ -78,7 +78,8 @@ struct RaidState {
 struct WalkRoom;
 struct WalkRoomState;
 
-// A bullet that does not come from an officer stops at his armor and makes him stumble.
+// A bullet of the player stops at the armor of an officer and makes him stumble. So does one that another officer has
+// fired at an outlaw.
 bool hitOfficer(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, const Bullet& bullet);
 // Everybody but the dogs drops his weapon and raises his hands.
 void surrenderOutlaws(WalkRoomState& state);

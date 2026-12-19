@@ -596,7 +596,7 @@ bool WalkRoomBuilder::placeRaid(const RoomInstance& instance) {
   if (!inDen(room_.id)) return false;
   const auto& draw = instance.draw;
   if (instance.name == "objSwatFade") {
-    // It hides the stairs of the police in black, with a trace of red that flickers.
+    // It hides the stairs of the police in black. A trace of them shines through and flickers.
     std::vector<SpriteDraw> frames;
     for (const auto red : {0.02F, 0.09F, 0.05F, 0.0F, 0.07F, 0.03F, 0.1F}) {
       auto& frame = frames.emplace_back(draw);
