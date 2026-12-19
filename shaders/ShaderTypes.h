@@ -26,6 +26,8 @@ struct SpriteVertex {
   unsigned int layer;
   // 1 paints the shape of the sprite white before the tint.
   float white;
+  // 1 draws the sprite as one layer of a GMX surface.
+  float surface;
 };
 
 struct ScanlineUniforms {

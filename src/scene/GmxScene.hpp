@@ -43,6 +43,8 @@ struct SpriteDraw {
   bool additive = false;
   // Keeps only the shape of the sprite and fills it with white, before the color.
   bool white = false;
+  // One of many layers on a GMX surface. Each layer has a dark edge there, which keeps the letters of a thick text apart.
+  bool surface = false;
   // Uses BlendMode::Subtract and ignores the texture.
   bool subtract = false;
 };

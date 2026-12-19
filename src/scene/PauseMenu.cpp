@@ -1,5 +1,6 @@
 #include "PauseMenu.hpp"
 
+#include "Film.hpp"
 #include "Palette.hpp"
 #include "ScreenFade.hpp"
 
@@ -9,7 +10,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <iterator>
 #include <string_view>
 
 namespace openhotline {
@@ -134,15 +134,7 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
     }
   }
 
-  scene.draws.reserve(text.size() * 5 + 3);
-  for (const auto offset : {glm::vec2{-1, 0}, glm::vec2{1, 0}, glm::vec2{0, 1}, glm::vec2{0, -1}}) {
-    for (auto letter : text) {
-      letter.position += offset;
-      letter.color = blackColor;
-      scene.draws.push_back(std::move(letter));
-    }
-  }
-  std::ranges::move(text, std::back_inserter(scene.draws));
+  appendOutlined(scene.draws, std::move(text));
 
   if (puzzle_) puzzle_->append(scene.draws, art.puzzle, size);
 

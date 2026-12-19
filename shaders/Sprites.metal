@@ -12,11 +12,12 @@ struct SpriteRaster {
   float coverage;
   uint layer [[flat]];
   float white;
+  float surface;
 };
 
 vertex SpriteRaster staticSpriteVertex(const device SpriteVertex* vertices [[buffer(0)]], uint index [[vertex_id]]) {
   const SpriteVertex point = vertices[index];
-  return {float4(point.position, 0, 1), point.texel, point.tint, point.coverage, point.layer, point.white};
+  return {float4(point.position, 0, 1), point.texel, point.tint, point.coverage, point.layer, point.white, point.surface};
 }
 
 // The texture is the atlas, or the pictures of the layers of a room.
@@ -24,7 +25,11 @@ fragment float4 staticSpriteFragment(SpriteRaster input [[stage_in]], texture2d_
   constexpr sampler nearestPixel(coord::pixel, filter::nearest, address::clamp_to_edge);
   const float4 pixel = pixels.sample(nearestPixel, input.texel, input.layer);
   const float3 color = mix(pixel.rgb, float3(pixel.a), input.white);
-  return float4(color * input.tint.rgb * input.tint.a, pixel.a * input.tint.a * input.coverage);
+  const float4 result(color * input.tint.rgb * input.tint.a, pixel.a * input.tint.a * input.coverage);
+  // GMX blends the alpha of a surface like a color. A half transparent edge over a solid layer leaves a hole of
+  // a * (1 - a), and the black outline below shows through it. That gives each layer of a text a dark edge.
+  const float kept = 1 - input.surface * pixel.a * (1 - pixel.a);
+  return float4(result.rgb * kept, 1 - (1 - result.a) * kept);
 }
 
 // Floor shadows and gradients have no texture.

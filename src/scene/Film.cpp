@@ -15,6 +15,7 @@ SpriteDraw filledRectangle(glm::vec2 first, glm::vec2 last, u32 color, std::opti
 
 void appendOutlined(std::vector<SpriteDraw>& draws, std::vector<SpriteDraw> sprites) {
   draws.reserve(draws.size() + sprites.size() * 5);
+  for (auto& sprite : sprites) sprite.surface = true;
   for (const auto offset : {glm::vec2{-1, 0}, glm::vec2{1, 0}, glm::vec2{0, 1}, glm::vec2{0, -1}}) {
     for (auto sprite : sprites) {
       sprite.position += offset;

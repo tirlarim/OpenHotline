@@ -1,3 +1,4 @@
+#include "Film.hpp"
 #include "Results.hpp"
 #include "ScreenFade.hpp"
 
@@ -60,19 +61,6 @@ glm::vec2 rotated(glm::vec2 offset, f32 angle) {
           -offset.x * sine(angle) + offset.y * cosine(angle)};
 }
 
-void scoreText(GmxScene& scene, const Font& font, std::string_view value, glm::vec2 anchor,
-               glm::vec2 scale, glm::vec2 alignment, u32 color, f32 angle = 0, bool outlined = true) {
-  TextPlace place{anchor, alignment, scale, angle};
-  if (outlined) {
-    for (const auto offset : {glm::vec2{-1, 0}, glm::vec2{1, 0}, glm::vec2{0, -1}, glm::vec2{0, 1}}) {
-      place.anchor = anchor + offset;
-      appendText(scene.draws, font, value, place, 0xff000000);
-    }
-  }
-  place.anchor = anchor;
-  appendText(scene.draws, font, value, place, color);
-}
-
 void finishFilmFrame(GmxScene& scene, f32 fade) {
   const auto fullWidth = static_cast<f32>(scene.camera.width);
   // drawVignette samples the radius and the navy-to-aqua edge tint separately.
@@ -124,11 +112,11 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
   const glm::vec2 middle{center, height * 0.5F};
   const auto cameraAngle = -2 * sine(phase * 2.33F);
   const auto screenPosition = [&](glm::vec2 position) { return middle + rotated(position - middle, cameraAngle); };
+  // All words of the score and of the details lie on one surface, so they share one outline.
+  std::vector<SpriteDraw> words;
   const auto filmedText = [&](const char* font, std::string_view value, glm::vec2 position,
-                              glm::vec2 scale, glm::vec2 alignment, u32 color,
-                              f32 swing = 0.0F, bool outlined = true) {
-    scoreText(scene, art_.fonts.at(font), value, screenPosition(position), scale, alignment, color,
-              cameraAngle + swing, outlined);
+                              glm::vec2 scale, glm::vec2 alignment, u32 color, f32 swing = 0.0F) {
+    appendText(words, art_.fonts.at(font), value, {screenPosition(position), alignment, scale, cameraAngle + swing}, color);
   };
   const auto ground = [&] {
     shade(220, 231, 0xffc4c4c4, 0xff000000);
@@ -193,35 +181,31 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
         const auto value = std::to_string(shown_[index]);
         const auto phaseShift = 0.35F + 0.35F * cosine(phase * 24);
         filmedText("fntPointShow", value, {width - 66, y}, {1, 1}, {1, 0.5F}, tint(teal * (1 - phaseShift)));
-        filmedText("fntPointShow", value, {width - 68, y}, {1, 1}, {1, 0.5F}, tint(glm::mix(aqua, teal, phaseShift)), 0, false);
-        filmedText("fntPointShow", value, {width - 70, y}, {1, 1}, {1, 0.5F}, 0xffc8ecff, 0, false);
+        filmedText("fntPointShow", value, {width - 68, y}, {1, 1}, {1, 0.5F}, tint(glm::mix(aqua, teal, phaseShift)));
+        filmedText("fntPointShow", value, {width - 70, y}, {1, 1}, {1, 0.5F}, 0xffc8ecff);
       }
     }
     if (totalTicks_ > 0) {
       const auto value = std::to_string(summary.total()) + "/" + std::to_string(summary.parScore()) + "pts";
       const glm::vec3 gradeColor = summary.total() < summary.parScore() ? red : glm::vec3(0, 1, 0);
       const auto copies = std::max(1, static_cast<i32>(std::lround(11 * cosine(phase * 15))));
-      const auto stack = [&](bool outline) {
-        for (i32 layer = 0; layer < copies; ++layer) {
-          const auto i = static_cast<f32>(layer);
-          const auto color = outline ? 0xff000000 : tint(glm::mix(gradeColor, cream, 0.5F - 0.5F * cosine(i * 16)));
-          filmedText("fntChapter", value, {center, height - 64}, {0.65F + i * 0.005F, 1 + i * 0.05F},
-                     {0.5F, 0.5F}, color, 4 * cosine(phase * 8), outline);
-        }
-      };
-      stack(true);
-      stack(false);
+      for (i32 layer = 0; layer < copies; ++layer) {
+        const auto i = static_cast<f32>(layer);
+        filmedText("fntChapter", value, {center, height - 64}, {0.65F + i * 0.005F, 1 + i * 0.05F}, {0.5F, 0.5F},
+                   tint(glm::mix(gradeColor, cream, 0.5F - 0.5F * cosine(i * 16))), 4 * cosine(phase * 8));
+      }
       std::string message;
       if (newWeapons_ > 0) message = "NEW WEAPON UNLOCKED!";
       else if (const auto remaining = pointsToNextWeapon()) {
         message = std::to_string(*remaining) + " POINTS UNTIL NEXT WEAPON UNLOCK";
       }
       const auto& font = art_.fonts.at("fntDate");
-      scoreText(scene, font, message, {center + 1, height - 23}, {1, 1}, {0.5F, 0},
-                tint(glm::mix(orange, gold, wave(phase * 5))));
-      scoreText(scene, font, message, {center, height - 24}, {1, 1}, {0.5F, 0},
-                tint(glm::mix(gold, orange, wave(phase * 5))), 0, false);
+      appendText(scene.draws, font, message, {.anchor = {center, height - 24}, .alignment = {0.5F, 0}},
+                 tint(glm::mix(gold, orange, wave(phase * 5))));
+      appendText(scene.draws, font, message, {.anchor = {center + 1, height - 23}, .alignment = {0.5F, 0}},
+                 tint(glm::mix(orange, gold, wave(phase * 5))));
     }
+    appendOutlined(scene.draws, std::move(words));
     finishFilmFrame(scene, fade);
     return scene;
   }
@@ -280,6 +264,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
                {1, 1}, {1, 0.5F}, tint(glm::mix(gold, orange, wave(phase * 10))));
     filmedText("fntDetails", "SCORE: " + std::to_string(summary.total()), {width - 12, 30},
                {1, 1}, {1, 0.5F}, tint(glm::mix(gold, orange, wave(phase * 10))));
+    f32 flash = 0;
     const auto revealed = shownFeats();
     for (usize index = 0; index < std::min<usize>(revealed, 13); ++index) {
       const auto i = static_cast<f32>(index);
@@ -305,13 +290,11 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
         filmedText("fntDetails", "PLAY STYLE:", {center, 19}, {1, 1}, {0.5F, 0.5F}, 0xff4ae732);
         filmedText("fntDetails", "\"" + std::string(summary.playStyle()) + "\"", {center, 30},
                    {1, 1}, {0.5F, 0.5F}, 0xff4ae732);
-        const auto flash = std::clamp(0.75F - (slide - gradeSlideSteps) * 0.1F, 0.0F, 0.75F);
-        if (flash > 0) {
-          const auto alpha = static_cast<u32>(flash * 255);
-          rectangle(scene, {}, {width, height}, (alpha << 24) | 0x00ffffff);
-        }
+        flash = std::clamp(0.75F - (slide - gradeSlideSteps) * 0.1F, 0.0F, 0.75F);
       }
     }
+    appendOutlined(scene.draws, std::move(words));
+    if (flash > 0) rectangle(scene, {}, {width, height}, (static_cast<u32>(flash * 255) << 24) | 0x00ffffff);
     finishFilmFrame(scene, fade);
     return scene;
   } else {

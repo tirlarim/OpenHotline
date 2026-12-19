@@ -59,6 +59,25 @@ TEST_F(RenderTest, GradientBlendsAcrossARectangleWithoutAnImage) {
   EXPECT_GT(pixel(draw, 8, 15)[0], 240);
 }
 
+// The smooth edge of a letter lets the black outline of the surface through. Its inside stays as it is.
+TEST_F(RenderTest, LayerOfASurfaceHasADarkEdge) {
+  i32 edges = 0;
+  for (NSUInteger x = 0; x < 16; ++x) {
+    SpriteDraw letter{.texture = "fntUnlock", .source = {333, 50, 16, 16}};
+    const auto plain = pixel(letter, x, 8);
+    letter.surface = true;
+    const auto layer = pixel(letter, x, 8);
+    if (plain[3] == 0 || plain[3] == 255) {
+      EXPECT_EQ(layer, plain);
+      continue;
+    }
+    EXPECT_LE(layer[0], plain[0]);
+    edges += layer[0] < plain[0];
+    EXPECT_GE(layer[3], plain[3]) << "It hides more of what is behind it than it paints";
+  }
+  EXPECT_GT(edges, 0);
+}
+
 // The atlas has no transparent edges, so the sprite must keep its place and its origin.
 TEST_F(RenderTest, SpriteKeepsItsTransparentEdges) {
   const auto& image = atlas->image("sprWeapons_27");
