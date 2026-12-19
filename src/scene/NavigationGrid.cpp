@@ -23,9 +23,9 @@ bool contains(CollisionBox box, glm::vec2 point) {
 
 bool intersects(CollisionBox box, glm::vec2 start, glm::vec2 end) {
   const auto delta = end - start;
-  float first = 0;
-  float last = 1;
-  const auto clip = [&](float origin, float direction, float minimum, float maximum) {
+  f32 first = 0;
+  f32 last = 1;
+  const auto clip = [&](f32 origin, f32 direction, f32 minimum, f32 maximum) {
     if (std::abs(direction) < 0.00001F) return origin > minimum && origin < maximum;
     const auto a = (minimum - origin) / direction;
     const auto b = (maximum - origin) / direction;
@@ -39,50 +39,50 @@ bool intersects(CollisionBox box, glm::vec2 start, glm::vec2 end) {
 
 }
 
-NavigationGrid::NavigationGrid(int width, int height, std::span<const CollisionBox> obstacles, float clearance)
+NavigationGrid::NavigationGrid(i32 width, i32 height, std::span<const CollisionBox> obstacles, f32 clearance)
     : columns_((width + cellSize - 1) / cellSize), rows_((height + cellSize - 1) / cellSize),
       width_(width), height_(height), clearance_(clearance), solids_(obstacles.begin(), obstacles.end()),
-      cells_(static_cast<std::size_t>(columns_ * rows_)) {
+      cells_(static_cast<usize>(columns_ * rows_)) {
   expanded_.reserve(solids_.size());
   for (const auto solid : solids_) {
     expanded_.push_back({solid.left - clearance, solid.top - clearance,
                          solid.right + clearance, solid.bottom + clearance});
   }
-  for (int y = 0; y < rows_; ++y) {
-    for (int x = 0; x < columns_; ++x) cells_[static_cast<std::size_t>(index(x, y))].free = pointClear(center(x, y));
+  for (i32 y = 0; y < rows_; ++y) {
+    for (i32 x = 0; x < columns_; ++x) cells_[static_cast<usize>(index(x, y))].free = pointClear(center(x, y));
   }
-  for (int y = 0; y < rows_; ++y) {
-    for (int x = 0; x < columns_; ++x) {
-      auto& cell = cells_[static_cast<std::size_t>(index(x, y))];
+  for (i32 y = 0; y < rows_; ++y) {
+    for (i32 x = 0; x < columns_; ++x) {
+      auto& cell = cells_[static_cast<usize>(index(x, y))];
       if (!cell.free) continue;
-      for (std::size_t link = 0; link < neighbors.size(); ++link) {
+      for (usize link = 0; link < neighbors.size(); ++link) {
         const auto offset = neighbors[link];
         if (!freeCell(x + offset.x, y + offset.y)) continue;
         if (link >= 4 && (!freeCell(x + offset.x, y) || !freeCell(x, y + offset.y))) continue;
         if (segmentClear(center(x, y), center(x + offset.x, y + offset.y))) {
-          cell.links |= static_cast<std::uint8_t>(1U << link);
+          cell.links |= static_cast<u8>(1U << link);
         }
       }
     }
   }
 }
 
-glm::vec2 NavigationGrid::center(int x, int y) const {
-  return glm::vec2(x, y) * static_cast<float>(cellSize) + static_cast<float>(cellSize) * 0.5F;
+glm::vec2 NavigationGrid::center(i32 x, i32 y) const {
+  return glm::vec2(x, y) * static_cast<f32>(cellSize) + static_cast<f32>(cellSize) * 0.5F;
 }
 
-glm::vec2 NavigationGrid::center(int cell) const {
+glm::vec2 NavigationGrid::center(i32 cell) const {
   return center(cell % columns_, cell / columns_);
 }
 
-bool NavigationGrid::freeCell(int x, int y) const {
-  return x >= 0 && y >= 0 && x < columns_ && y < rows_ && cells_[static_cast<std::size_t>(index(x, y))].free;
+bool NavigationGrid::freeCell(i32 x, i32 y) const {
+  return x >= 0 && y >= 0 && x < columns_ && y < rows_ && cells_[static_cast<usize>(index(x, y))].free;
 }
 
 bool NavigationGrid::pointClear(glm::vec2 position) const {
   if (position.x < clearance_ || position.y < clearance_ ||
-      position.x > static_cast<float>(width_) - clearance_ ||
-      position.y > static_cast<float>(height_) - clearance_) return false;
+      position.x > static_cast<f32>(width_) - clearance_ ||
+      position.y > static_cast<f32>(height_) - clearance_) return false;
   return std::ranges::none_of(expanded_, [&](auto box) { return contains(box, position); });
 }
 
@@ -100,13 +100,13 @@ bool NavigationGrid::connect(glm::vec2 position, glm::vec2 node) const {
   });
 }
 
-int NavigationGrid::nearestCell(glm::vec2 position) const {
-  const int x = static_cast<int>(std::floor(position.x / cellSize));
-  const int y = static_cast<int>(std::floor(position.y / cellSize));
-  int nearest = -1;
-  float distance = std::numeric_limits<float>::infinity();
-  for (int yy = y - 3; yy <= y + 3; ++yy) {
-    for (int xx = x - 3; xx <= x + 3; ++xx) {
+i32 NavigationGrid::nearestCell(glm::vec2 position) const {
+  const i32 x = static_cast<i32>(std::floor(position.x / cellSize));
+  const i32 y = static_cast<i32>(std::floor(position.y / cellSize));
+  i32 nearest = -1;
+  f32 distance = std::numeric_limits<f32>::infinity();
+  for (i32 yy = y - 3; yy <= y + 3; ++yy) {
+    for (i32 xx = x - 3; xx <= x + 3; ++xx) {
       if (!freeCell(xx, yy)) continue;
       const auto point = center(xx, yy);
       const auto candidateDistance = glm::distance(position, point);
@@ -121,30 +121,30 @@ int NavigationGrid::nearestCell(glm::vec2 position) const {
 
 std::vector<glm::vec2> NavigationGrid::path(glm::vec2 start, glm::vec2 goal) const {
   if (segmentClear(start, goal)) return {goal};
-  const int first = nearestCell(start);
-  const int last = nearestCell(goal);
+  const i32 first = nearestCell(start);
+  const i32 last = nearestCell(goal);
   if (first < 0 || last < 0) return {};
 
-  std::vector<float> cost(cells_.size(), std::numeric_limits<float>::infinity());
-  std::vector<int> parent(cells_.size(), -1);
+  std::vector<f32> cost(cells_.size(), std::numeric_limits<f32>::infinity());
+  std::vector<i32> parent(cells_.size(), -1);
   std::vector<bool> visited(cells_.size(), false);
-  using Candidate = std::pair<float, int>;
+  using Candidate = std::pair<f32, i32>;
   std::priority_queue<Candidate, std::vector<Candidate>, std::greater<>> open;
-  cost[static_cast<std::size_t>(first)] = 0;
+  cost[static_cast<usize>(first)] = 0;
   open.emplace(glm::distance(center(first), center(last)), first);
 
   while (!open.empty()) {
     const auto current = open.top().second;
     open.pop();
-    const auto currentIndex = static_cast<std::size_t>(current);
+    const auto currentIndex = static_cast<usize>(current);
     if (visited[currentIndex]) continue;
     visited[currentIndex] = true;
     if (current == last) break;
-    for (std::size_t link = 0; link < neighbors.size(); ++link) {
+    for (usize link = 0; link < neighbors.size(); ++link) {
       if ((cells_[currentIndex].links & (1U << link)) == 0) continue;
       const auto offset = neighbors[link];
       const auto next = current + offset.y * columns_ + offset.x;
-      const auto nextIndex = static_cast<std::size_t>(next);
+      const auto nextIndex = static_cast<usize>(next);
       const auto nextCost = cost[currentIndex] + glm::distance(center(current), center(next));
       if (nextCost >= cost[nextIndex]) continue;
       cost[nextIndex] = nextCost;
@@ -152,18 +152,18 @@ std::vector<glm::vec2> NavigationGrid::path(glm::vec2 start, glm::vec2 goal) con
       open.emplace(nextCost + glm::distance(center(next), center(last)), next);
     }
   }
-  if (!visited[static_cast<std::size_t>(last)]) return {};
+  if (!visited[static_cast<usize>(last)]) return {};
 
   std::vector<glm::vec2> route;
-  for (int cell = last; cell != -1; cell = parent[static_cast<std::size_t>(cell)]) route.push_back(center(cell));
+  for (i32 cell = last; cell != -1; cell = parent[static_cast<usize>(cell)]) route.push_back(center(cell));
   std::ranges::reverse(route);
   if (segmentClear(route.back(), goal)) route.push_back(goal);
 
   // Skip intermediate grid points only where the complete segment is collision-free.
   std::vector<glm::vec2> result;
   auto position = start;
-  for (std::size_t next = 0; next < route.size();) {
-    std::size_t furthest = next;
+  for (usize next = 0; next < route.size();) {
+    usize furthest = next;
     while (furthest + 1 < route.size() && segmentClear(position, route[furthest + 1])) ++furthest;
     result.push_back(route[furthest]);
     position = route[furthest];

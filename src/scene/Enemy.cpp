@@ -1,4 +1,6 @@
 #include "Enemy.hpp"
+
+#include "Angles.hpp"
 #include "Results.hpp"
 #include "WalkRoom.hpp"
 
@@ -18,24 +20,15 @@ struct EnemyEnvironment {
   const std::vector<DoorState>& doors;
 };
 
-float randomBetween(std::mt19937& random, float minimum, float maximum) {
-  return std::uniform_real_distribution<float>(minimum, maximum)(random);
+f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum) {
+  return std::uniform_real_distribution<f32>(minimum, maximum)(random);
 }
 
-int randomInt(std::mt19937& random, int minimum, int maximum) {
-  return std::uniform_int_distribution<int>(minimum, maximum)(random);
+i32 randomInt(std::mt19937& random, i32 minimum, i32 maximum) {
+  return std::uniform_int_distribution<i32>(minimum, maximum)(random);
 }
 
-glm::vec2 directionVector(float direction) {
-  const auto angle = glm::radians(direction);
-  return {std::cos(angle), -std::sin(angle)};
-}
-
-float facing(glm::vec2 delta) {
-  return glm::degrees(std::atan2(-delta.y, delta.x));
-}
-
-float turnToward(float direction, float target, float amount) {
+f32 turnToward(f32 direction, f32 target, f32 amount) {
   const auto delta = std::remainder(target - direction, 360.0F);
   return direction + std::clamp(delta, -amount, amount);
 }
@@ -48,8 +41,8 @@ bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape) {
   const auto bounds = enclosingBox(shape);
   const auto& room = world.room;
   if (bounds.left < 0 || bounds.top < 0 ||
-      bounds.right > static_cast<float>(room.scenery.camera.width) ||
-      bounds.bottom > static_cast<float>(room.scenery.camera.height)) return false;
+      bounds.right > static_cast<f32>(room.scenery.camera.width) ||
+      bounds.bottom > static_cast<f32>(room.scenery.camera.height)) return false;
   for (const auto& obstacle : world.geometry.obstacles) {
     if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||
         bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top) continue;
@@ -59,18 +52,18 @@ bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape) {
 }
 
 bool clearSight(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target,
-                float precision) {
+                f32 precision) {
   const auto& room = world.room;
   const auto& doors = world.doors;
   const auto delta = target - enemy.position;
   const auto distance = glm::length(delta);
   if (distance <= precision) return true;
   const auto step = delta / distance * precision;
-  const auto samples = static_cast<int>(std::round(distance / precision));
-  for (int index = 1; index <= samples; ++index) {
-    const auto shape = enemyShape(room, enemy, enemy.position + step * static_cast<float>(index));
+  const auto samples = static_cast<i32>(std::round(distance / precision));
+  for (i32 index = 1; index <= samples; ++index) {
+    const auto shape = enemyShape(room, enemy, enemy.position + step * static_cast<f32>(index));
     if (!freePosition(world, shape)) return false;
-    for (std::size_t door = 0; door < doors.size(); ++door) {
+    for (usize door = 0; door < doors.size(); ++door) {
       if (overlaps(shape, doors[door].shape(room.doors[door]))) return false;
     }
   }
@@ -86,10 +79,10 @@ Sight look(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 tar
   const auto distance = glm::length(delta);
   if (distance <= 8) return Sight::Clear;
   const auto step = delta / distance * 4.0F;
-  const auto samples = static_cast<int>(std::round((distance - 8) / 4));
+  const auto samples = static_cast<i32>(std::round((distance - 8) / 4));
   auto result = Sight::Clear;
-  for (int index = 0; index < samples; ++index) {
-    const auto shape = enemyShape(room, enemy, enemy.position + step * static_cast<float>(index));
+  for (i32 index = 0; index < samples; ++index) {
+    const auto shape = enemyShape(room, enemy, enemy.position + step * static_cast<f32>(index));
     const auto bounds = enclosingBox(shape);
     for (const auto& obstacle : world.geometry.obstacles) {
       if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||
@@ -102,7 +95,7 @@ Sight look(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 tar
       if (!furniture) return Sight::Blocked;
       result = Sight::ThroughFurniture;
     }
-    for (std::size_t door = 0; door < doors.size(); ++door) {
+    for (usize door = 0; door < doors.size(); ++door) {
       if (overlaps(shape, doors[door].shape(room.doors[door]))) return Sight::Blocked;
     }
   }
@@ -126,8 +119,8 @@ bool moveEnemy(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 delta
   return enemy.position != before;
 }
 
-void animate(const WalkRoom& room, EnemyState& enemy, float increment) {
-  const auto frames = static_cast<float>(room.enemyAssets.art(enemy.sprite()).frames.size());
+void animate(const WalkRoom& room, EnemyState& enemy, f32 increment) {
+  const auto frames = static_cast<f32>(room.enemyAssets.art(enemy.sprite()).frames.size());
   enemy.frame = std::fmod(enemy.frame + increment, frames);
 }
 
@@ -144,15 +137,15 @@ bool armed(const EnemyState& enemy) {
   return isIdle(enemy) || enemy.weapon != WeaponKind::None;
 }
 
-int exposureFactor(const WalkRoomState& state) {
+i32 exposureFactor(const WalkRoomState& state) {
   // scrGetFactor counts alert objEnemy instances, including an armed victim until it is replaced.
-  return static_cast<int>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
+  return static_cast<i32>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
     return combatTarget(enemy) && armed(enemy) && enemy.alerted();
   }));
 }
 
 void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::mt19937& random,
-                     float direction, float speed, WeaponKind idleWeapon = WeaponKind::Knife) {
+                     f32 direction, f32 speed, WeaponKind idleWeapon = WeaponKind::Knife) {
   if (isIdle(enemy)) {
     enemy.weapon = idleWeapon;
     enemy.ammo = idleWeapon == WeaponKind::Bat ? 0 : 24;
@@ -172,7 +165,7 @@ void stopCombat(EnemyState& enemy) {
   enemy.waypoint = 0;
 }
 
-void stunEnemy(EnemyState& enemy, float direction, float speed, std::mt19937& random) {
+void stunEnemy(EnemyState& enemy, f32 direction, f32 speed, std::mt19937& random) {
   stopCombat(enemy);
   // objKnockedOut records where the enemy fell. It stands up there if its resting place is obstructed.
   enemy.spawn = enemy.position;
@@ -183,12 +176,12 @@ void stunEnemy(EnemyState& enemy, float direction, float speed, std::mt19937& ra
   enemy.recovery = randomBetween(random, 100, 220);
 }
 
-void killEnemy(EnemyState& enemy, EnemySprite sprite, int frame, float direction, float speed) {
+void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed) {
   stopCombat(enemy);
   enemy.knockedOut = false;
   enemy.executing = false;
   enemy.corpse = sprite;
-  enemy.frame = static_cast<float>(frame);
+  enemy.frame = static_cast<f32>(frame);
   enemy.direction = direction;
   enemy.speed = speed;
   enemy.recovery = 0;
@@ -198,7 +191,7 @@ void killEnemy(EnemyState& enemy, EnemySprite sprite, int frame, float direction
 void knockOut(EnemyState& enemy, const DoorDefinition& door, const DoorState& state,
               std::vector<WeaponDrop>& weapons, std::mt19937& random) {
   // In the Metro, a slammed idle enemy drops a bat (horizontal door) or knife (vertical door).
-  const float base = door.horizontal ? (state.swingSpeed > 0 ? 90.0F : 270.0F)
+  const f32 base = door.horizontal ? (state.swingSpeed > 0 ? 90.0F : 270.0F)
                                     : (state.swingSpeed > 0 ? 0.0F : 180.0F);
   const auto dropDirection = base + randomBetween(random, -15, 15) + 25;
   const auto dropSpeed = randomBetween(random, 1, 3);
@@ -218,9 +211,9 @@ void placeRecoveredEnemy(const EnemyEnvironment& world, EnemyState& enemy) {
   }
   // objHobo calls move_outside_solid with a limit of 16 pixels. The recovered enemy faces back along its slide,
   // so try that direction first at each distance and fan out from it.
-  for (int pixel = 1; pixel <= 16; ++pixel) {
-    for (const float turn : {0.0F, 45.0F, -45.0F, 90.0F, -90.0F, 135.0F, -135.0F, 180.0F}) {
-      const auto position = resting + static_cast<float>(pixel) * directionVector(enemy.direction + turn);
+  for (i32 pixel = 1; pixel <= 16; ++pixel) {
+    for (const f32 turn : {0.0F, 45.0F, -45.0F, 90.0F, -90.0F, 135.0F, -135.0F, 180.0F}) {
+      const auto position = resting + static_cast<f32>(pixel) * directionVector(enemy.direction + turn);
       if (!fits(position)) continue;
       enemy.position = position;
       return;
@@ -244,7 +237,7 @@ void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
     return;
   }
   enemy.frame += 0.35F;
-  if (enemy.frame < static_cast<float>(room.enemyAssets.art(enemy.sprite()).frames.size())) return;
+  if (enemy.frame < static_cast<f32>(room.enemyAssets.art(enemy.sprite()).frames.size())) return;
   enemy.knockedOut = false;
   if (enemy.kind == EnemyKind::Hobo) {
     enemy.attackReload = 13;
@@ -268,7 +261,7 @@ void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<gl
     --enemy.smokeDelay;
   } else {
     enemy.frame += 0.2F;
-    if (enemy.frame >= static_cast<float>(room.enemyAssets.art(EnemySprite::Smoke).frames.size())) {
+    if (enemy.frame >= static_cast<f32>(room.enemyAssets.art(EnemySprite::Smoke).frames.size())) {
       enemy.frame = 0;
       enemy.smokeDelay = randomInt(random, 100, 299);
     }
@@ -318,7 +311,7 @@ PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy) {
   const auto delta = enemy.path[enemy.waypoint] - enemy.position;
   const auto distance = glm::length(delta);
   const auto previousDirection = enemy.direction;
-  enemy.direction = facing(delta);
+  enemy.direction = directionOf(delta);
   enemy.speed = 2;
   const auto movement = delta / distance * std::min(2.0F, distance);
   if (moveEnemy(world, enemy, movement)) return PathProgress::Moving;
@@ -326,7 +319,7 @@ PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy) {
   // Try a cardinal correction with its matching body orientation before replanning.
   for (const auto axis : {glm::vec2(movement.x, 0), glm::vec2(0, movement.y)}) {
     if (glm::length(axis) < 0.001F) continue;
-    enemy.direction = facing(axis);
+    enemy.direction = directionOf(axis);
     if (moveEnemy(world, enemy, axis)) return PathProgress::Moving;
   }
   enemy.direction = previousDirection;
@@ -375,7 +368,7 @@ void startAttack(EnemyState& enemy) {
 
 void advanceAttack(const WalkRoom& room, EnemyState& enemy) {
   enemy.frame += enemy.speed > 0 ? enemy.speed * 0.1F : 1.0F;
-  if (enemy.frame >= static_cast<float>(room.enemyAssets.art(enemy.sprite()).frames.size())) {
+  if (enemy.frame >= static_cast<f32>(room.enemyAssets.art(enemy.sprite()).frames.size())) {
     enemy.attacking = false;
     enemy.frame = 0;
     enemy.scaleY = -enemy.scaleY;
@@ -387,15 +380,15 @@ void charge(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player) 
   const auto distance = glm::length(delta);
   if (distance > 12) {
     // scrHoboStep passes a higher speed cap to scrAttack than the Metro guards.
-    const float speedCap = enemy.kind == EnemyKind::Hobo ? 4.0F : 3.0F;
+    const f32 speedCap = enemy.kind == EnemyKind::Hobo ? 4.0F : 3.0F;
     auto velocity = enemy.speed * directionVector(enemy.direction) + delta / distance * 0.5F;
     const auto length = glm::length(velocity);
     if (length > speedCap) velocity *= speedCap / length;
     enemy.speed = std::min(speedCap, length);
-    if (length > 0) enemy.direction = facing(velocity);
+    if (length > 0) enemy.direction = directionOf(velocity);
   } else {
     enemy.speed = std::max(0.0F, enemy.speed - 0.25F);
-    if (distance > 0) enemy.direction = turnToward(enemy.direction, facing(delta), 10);
+    if (distance > 0) enemy.direction = turnToward(enemy.direction, directionOf(delta), 10);
   }
   // The enclosing object Step and the melee script both decrement reload.
   if (enemy.attackReload > 0) --enemy.attackReload;
@@ -446,7 +439,7 @@ void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<g
       if (look(world, enemy, *player) == Sight::Clear) {
         startCharge(enemy);
         enemy.speed = 2;
-        enemy.direction = facing(*player - enemy.position);
+        enemy.direction = directionOf(*player - enemy.position);
       } else if (glm::distance(enemy.pathGoal, *player) > NavigationGrid::cellSize) {
         if (!startPath(world, enemy, *player, EnemyMode::Navigate)) startSearch(enemy);
       }
@@ -483,7 +476,7 @@ void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<g
     advanceAttack(room, enemy);
   } else if (enemy.mode == EnemyMode::Search) {
     enemy.frame += enemy.kind == EnemyKind::Mobile ? 0.2F : 0.15F;
-    if (enemy.frame >= static_cast<float>(room.enemyAssets.art(enemy.sprite()).frames.size())) resumePost(world, enemy);
+    if (enemy.frame >= static_cast<f32>(room.enemyAssets.art(enemy.sprite()).frames.size())) resumePost(world, enemy);
   } else if (enemy.speed > 0) {
     animate(room, enemy, enemy.speed * 0.1F);
   }
@@ -494,7 +487,7 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
   const auto& room = world.room;
   const bool hobo = enemy.kind == EnemyKind::Hobo;
   auto nearest = weapons.end();
-  float nearestDistance = hobo ? std::numeric_limits<float>::infinity() : 220;
+  f32 nearestDistance = hobo ? std::numeric_limits<f32>::infinity() : 220;
   for (auto it = weapons.begin(); it != weapons.end(); ++it) {
     if (it->speed > 0 || (hobo && it->kind != WeaponKind::Bat)) continue;
     const auto distance = glm::distance(enemy.position, it->position);
@@ -505,7 +498,7 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
   }
   if (nearest != weapons.end()) {
     enemy.mode = EnemyMode::SeekWeapon;
-    enemy.direction = facing(nearest->position - enemy.position);
+    enemy.direction = directionOf(nearest->position - enemy.position);
     enemy.speed = 2;
     moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction));
     animate(room, enemy, 0.2F);
@@ -524,7 +517,7 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
     }
   } else if (player && glm::distance(enemy.position, *player) < 64) {
     enemy.mode = EnemyMode::Flee;
-    enemy.direction = facing(*player - enemy.position);
+    enemy.direction = directionOf(*player - enemy.position);
     enemy.speed = 1;
     moveEnemy(world, enemy, -directionVector(enemy.direction));
     animate(room, enemy, 0.1F);
@@ -538,12 +531,12 @@ bool lineClear(const EnemyEnvironment& world, glm::vec2 from, glm::vec2 to) {
   const auto& room = world.room;
   const auto& doors = world.doors;
   const auto delta = to - from;
-  const int steps = std::max(1, static_cast<int>(std::ceil(glm::length(delta) / 4)));
-  for (int index = 0; index <= steps; ++index) {
-    const float progress = static_cast<float>(index) / static_cast<float>(steps);
+  const i32 steps = std::max(1, static_cast<i32>(std::ceil(glm::length(delta) / 4)));
+  for (i32 index = 0; index <= steps; ++index) {
+    const f32 progress = static_cast<f32>(index) / static_cast<f32>(steps);
     const auto shape = collisionShape(room.enemyAssets.weaponMask, from + delta * progress);
     if (!freePosition(world, shape)) return false;
-    for (std::size_t door = 0; door < doors.size(); ++door) {
+    for (usize door = 0; door < doors.size(); ++door) {
       if (overlaps(shape, doors[door].shape(room.doors[door]))) return false;
     }
   }
@@ -563,22 +556,22 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
     const auto blocked = [&](glm::vec2 position) {
       const auto shape = collisionShape(room.enemyAssets.weaponMask, position, weapon.angle);
       if (!freePosition(world, shape)) return true;
-      for (std::size_t index = 0; index < doors.size(); ++index) {
+      for (usize index = 0; index < doors.size(); ++index) {
         if (overlaps(shape, doors[index].shape(room.doors[index]))) return true;
       }
       return false;
     };
     // Sweep at the GMX collision-line spacing so a fast throw cannot skip a thin obstacle.
-    const int steps = std::max(1, static_cast<int>(std::ceil(weapon.speed / 4)));
-    const auto movement = delta / static_cast<float>(steps);
-    for (int step = 0; step < steps; ++step) {
+    const i32 steps = std::max(1, static_cast<i32>(std::ceil(weapon.speed / 4)));
+    const auto movement = delta / static_cast<f32>(steps);
+    for (i32 step = 0; step < steps; ++step) {
       const auto target = weapon.position + movement;
       if (blocked(target)) {
         const bool blockedX = blocked(weapon.position + glm::vec2(movement.x, 0));
         const bool blockedY = blocked(weapon.position + glm::vec2(0, movement.y));
         const auto reflected = glm::vec2(blockedX || !blockedY ? -delta.x : delta.x,
                                         blockedY || !blockedX ? -delta.y : delta.y);
-        weapon.direction = facing(reflected);
+        weapon.direction = directionOf(reflected);
         weapon.speed *= 0.6F;
         break;
       }
@@ -592,7 +585,7 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
             !overlaps(shape, enemyShape(room, enemy, enemy.position)) ||
             !lineClear(world, weapon.position, enemy.position)) continue;
         const bool armedVictim = armed(enemy);
-        const int exposure = exposureFactor(state);
+        const i32 exposure = exposureFactor(state);
         const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
         dropEnemyWeapon(enemy, drops, random, dropDirection, randomBetween(random, 2, 4));
         if (weapon.kind == WeaponKind::Knife && std::round(randomBetween(random, 0, 5)) < 4) {
@@ -647,8 +640,8 @@ EnemySprite EnemyState::sprite() const {
   return EnemySprite::Unarmed;
 }
 
-WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, float direction, float speed,
-                           int ammo, std::mt19937& random) {
+WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, f32 direction, f32 speed,
+                           i32 ammo, std::mt19937& random) {
   return {kind, position, direction, speed, randomBetween(random, 0, 360),
           randomInt(random, 0, 1) == 0 ? -1.0F : 1.0F, randomInt(random, 0, 1) == 0 ? -1.0F : 1.0F, ammo};
 }
@@ -657,7 +650,7 @@ bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2
   return lineClear({room, room.geometry(state), state.doors}, from, to);
 }
 
-void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, PlayerInventory inventory,
+void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
                  WalkRoomState& state, MissionScore& score) {
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   auto& random = state.random;
@@ -672,7 +665,7 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Player
       if (!overlaps(strike, enemyShape(room, enemy, enemy.position)) ||
           !lineClear(world, enemy.position, player)) continue;
       dropEnemyWeapon(enemy, state.weapons, random, randomBetween(random, 0, 360), randomBetween(random, 0, 2));
-      stunEnemy(enemy, facing(enemy.position - player), 2, random);
+      stunEnemy(enemy, directionOf(enemy.position - player), 2, random);
       continue;
     }
     if (enemy.kind == EnemyKind::Briefcase) {
@@ -691,7 +684,7 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Player
       }
       const auto frame = randomInt(random, 0, 1) + (weapon == WeaponKind::Knife ? 2 : 0);
       score.record(CombatAward::CarrierKill, enemy.position);
-      killEnemy(enemy, EnemySprite::SubwayDead, frame, facing(enemy.position - player), 2);
+      killEnemy(enemy, EnemySprite::SubwayDead, frame, directionOf(enemy.position - player), 2);
       continue;
     }
     if (!combatTarget(enemy)) continue;
@@ -700,8 +693,8 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, float direction, Player
     if (!lineClear(world, enemy.position, player)) continue;
 
     const bool armedVictim = armed(enemy);
-    const int exposure = exposureFactor(state);
-    const auto impactDirection = facing(enemy.position - player);
+    const i32 exposure = exposureFactor(state);
+    const auto impactDirection = directionOf(enemy.position - player);
     const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
     dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));
     if (weapon == WeaponKind::None) {
@@ -731,7 +724,7 @@ void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& st
   const auto weapon = inventory.weapon;
   const auto sprite = punch ? EnemySprite::BackBashed :
                       weapon == WeaponKind::Knife ? EnemySprite::FrontSlit : EnemySprite::BluntKill;
-  const int frame = punch ? randomInt(state.random, 0, 3) :
+  const i32 frame = punch ? randomInt(state.random, 0, 3) :
                     weapon == WeaponKind::Knife ? randomInt(state.random, 0, 1) : 11;
   killEnemy(enemy, sprite, frame, enemy.direction, 0);
 }
@@ -810,7 +803,7 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
     }
 
     const auto shape = enemyShape(room, enemy, enemy.position);
-    for (std::size_t index = 0; index < state.doors.size(); ++index) {
+    for (usize index = 0; index < state.doors.size(); ++index) {
       if (state.doors[index].contactEnemy(room.doors[index], enemy.position, shape) == DoorState::EnemyContact::KnockedOut) {
         score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam,
                      room.doors[index].draw.position, exposureFactor(state));

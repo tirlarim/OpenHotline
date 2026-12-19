@@ -1,6 +1,8 @@
 #pragma once
 
-#include "scene/WalkSession.hpp"
+#include "scene/Trials.hpp"
+
+#include <types/types.h>
 
 #import <Metal/Metal.h>
 
@@ -12,18 +14,12 @@ namespace openhotline {
 struct InspectorRequest {
   bool reset = false;
   bool step = false;
-  bool stairTrial = false;
-  bool briefcaseTrial = false;
-  bool trainTrial = false;
-  bool carTrial = false;
-  bool alleyTrial = false;
-  bool alleyDepartureTrial = false;
-  bool scoreTrial = false;
-  bool unlockTrial = false;
-  bool recordingTrial = false;
-  std::optional<std::pair<std::size_t, DoorTrial>> trial;
+  std::optional<RunTrial> runTrial;
+  std::optional<std::pair<usize, DoorTrial>> doorTrial;
   std::optional<AiTrial> aiTrial;
   std::optional<std::pair<CombatTrial, WeaponKind>> combatTrial;
+
+  bool restarts() const { return reset || runTrial || doorTrial || aiTrial || combatTrial; }
 };
 
 class WalkInspector {
@@ -47,7 +43,7 @@ private:
   bool paused_ = false;
   bool invulnerable_ = false;
   bool showPaths_ = true;
-  int trialWeapon_ = 0;
+  i32 trialWeapon_ = 0;
   InspectorRequest request_;
 };
 

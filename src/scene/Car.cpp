@@ -1,8 +1,9 @@
 #include "WalkSession.hpp"
 
+#include "Angles.hpp"
+
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-#include <glm/trigonometric.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -11,14 +12,14 @@ namespace openhotline {
 namespace {
 
 // objPlayerCarEnter advances the sprite by 0.2 frames per step.
-constexpr int stepsPerFrame = 5;
-constexpr int doorOpen = 2 * stepsPerFrame;
-constexpr int lastFrameStep = 12 * stepsPerFrame;
+constexpr i32 stepsPerFrame = 5;
+constexpr i32 doorOpen = 2 * stepsPerFrame;
+constexpr i32 lastFrameStep = 12 * stepsPerFrame;
 
 }
 
-std::size_t CarState::frame() const {
-  return static_cast<std::size_t>(animationSteps / stepsPerFrame);
+usize CarState::frame() const {
+  return static_cast<usize>(animationSteps / stepsPerFrame);
 }
 
 bool WalkSession::carReady() const {
@@ -41,7 +42,7 @@ void WalkSession::stepParkedCar() {
   velocity_ = {0, 0};
   attacking_ = false;
   secondaryHold_ = 0;
-  facing_ = std::fmod(glm::degrees(std::atan2(-direction.y, direction.x)) + 360.0F, 360.0F);
+  facing_ = std::fmod(directionOf(direction) + 360.0F, 360.0F);
 }
 
 void WalkSession::stepCarRide() {
@@ -57,7 +58,7 @@ void WalkSession::stepCarRide() {
   if (distance > 0) {
     position_ += direction * std::min(distance, 3.0F);
     strideDirection_ = facing_;
-    stride_ = std::fmod(stride_ + 0.4F, static_cast<float>(room_->legs.size()));
+    stride_ = std::fmod(stride_ + 0.4F, static_cast<f32>(room_->legs.size()));
   }
   if (car_.animationSteps < doorOpen) ++car_.animationSteps;
   if (glm::dot(seat - position_, direction) < 8) {
@@ -73,8 +74,8 @@ void WalkSession::appendCarDraws(std::vector<SpriteDraw>& draws) const {
   auto bottom = car.bottom;
   auto top = car.frames[car_.frame()];
   // The GMX headlights precede the fade. Roll the car forward as the screen fades out.
-  const float steps = static_cast<float>(car_.departureSteps);
-  const float distance = 0.35F * steps * steps;
+  const f32 steps = static_cast<f32>(car_.departureSteps);
+  const f32 distance = 0.35F * steps * steps;
   const auto offset = distance * glm::vec2(car.boardingDirection.y, -car.boardingDirection.x);
   bottom.position += offset;
   top.position += offset;

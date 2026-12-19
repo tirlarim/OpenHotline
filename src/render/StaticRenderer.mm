@@ -1,4 +1,6 @@
 #include "StaticRenderer.hpp"
+
+#include "errors/RuntimeError.hpp"
 #include "scene/WalkSession.hpp"
 
 #import <ImageIO/ImageIO.h>
@@ -8,13 +10,11 @@
 
 #include <array>
 #include <cmath>
-#include <cstdint>
 #include <cstring>
 #include <limits>
 #include <map>
 #include <random>
 #include <simd/simd.h>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -30,11 +30,11 @@ static_assert(sizeof(Vertex) == 32);
 
 constexpr auto imageLayout = kCGBitmapByteOrder32Little | static_cast<CGBitmapInfo>(kCGImageAlphaPremultipliedFirst);
 
-float unit(std::uint32_t value, unsigned shift) {
-  return static_cast<float>((value >> shift) & 255U) / 255.0F;
+f32 unit(u32 value, u32 shift) {
+  return static_cast<f32>((value >> shift) & 255U) / 255.0F;
 }
 
-simd_float4 rgba(std::uint32_t packed) {
+simd_float4 rgba(u32 packed) {
   return {unit(packed, 0), unit(packed, 8), unit(packed, 16), unit(packed, 24)};
 }
 
@@ -48,10 +48,10 @@ MTL4LibraryFunctionDescriptor* function(id<MTLLibrary> library, NSString* name) 
 id<MTLTexture> readTexture(id<MTLDevice> device, const std::filesystem::path& path) {
   auto* url = [NSURL fileURLWithPath:@(path.c_str())];
   CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, nullptr);
-  if (!source) throw std::runtime_error("Could not open GMX texture: " + path.string());
+  if (!source) throw RuntimeError("Could not open GMX texture: {}", path.string());
   CGImageRef image = CGImageSourceCreateImageAtIndex(source, 0, nullptr);
   CFRelease(source);
-  if (!image) throw std::runtime_error("Could not decode GMX texture: " + path.string());
+  if (!image) throw RuntimeError("Could not decode GMX texture: {}", path.string());
 
   const auto width = CGImageGetWidth(image);
   const auto height = CGImageGetHeight(image);
@@ -63,19 +63,19 @@ id<MTLTexture> readTexture(id<MTLDevice> device, const std::filesystem::path& pa
   id<MTLTexture> texture = [device newTextureWithDescriptor:descriptor];
   if (!texture) {
     CGImageRelease(image);
-    throw std::runtime_error("Could not allocate GMX texture: " + path.string());
+    throw RuntimeError("Could not allocate GMX texture: {}", path.string());
   }
 
-  std::vector<std::uint8_t> pixels(stride * height);
+  std::vector<u8> pixels(stride * height);
   CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
   CGContextRef context = CGBitmapContextCreate(pixels.data(), width, height, 8, stride, space, imageLayout);
   CGColorSpaceRelease(space);
   if (!context) {
     CGImageRelease(image);
-    throw std::runtime_error("Could not prepare GMX texture pixels: " + path.string());
+    throw RuntimeError("Could not prepare GMX texture pixels: {}", path.string());
   }
   CGContextSetBlendMode(context, kCGBlendModeCopy);
-  CGContextDrawImage(context, CGRectMake(0, 0, static_cast<double>(width), static_cast<double>(height)), image);
+  CGContextDrawImage(context, CGRectMake(0, 0, static_cast<f64>(width), static_cast<f64>(height)), image);
   CGContextRelease(context);
   CGImageRelease(image);
   [texture replaceRegion:MTLRegionMake2D(0, 0, width, height) mipmapLevel:0
@@ -86,17 +86,17 @@ id<MTLTexture> readTexture(id<MTLDevice> device, const std::filesystem::path& pa
 
 void appendQuad(std::vector<Vertex>& vertices, const SpriteDraw& draw, PixelRect camera, id<MTLTexture> texture,
                 const FollowCamera* follow = nullptr) {
-  const auto tw = texture ? static_cast<int>(texture.width) : draw.source.width;
-  const auto th = texture ? static_cast<int>(texture.height) : draw.source.height;
+  const auto tw = texture ? static_cast<i32>(texture.width) : draw.source.width;
+  const auto th = texture ? static_cast<i32>(texture.height) : draw.source.height;
   auto source = draw.source;
   if (!source.width && !source.height) source = {0, 0, tw, th};
   if (source.width <= 0 || source.height <= 0 || source.x < 0 || source.y < 0 ||
       source.x > tw - source.width || source.y > th - source.height) {
-    throw std::runtime_error("GMX source rectangle exceeds its texture: " + draw.texture.string());
+    throw RuntimeError("GMX source rectangle exceeds its texture: {}", draw.texture.string());
   }
 
-  const auto width = static_cast<float>(source.width);
-  const auto height = static_cast<float>(source.height);
+  const auto width = static_cast<f32>(source.width);
+  const auto height = static_cast<f32>(source.height);
   const auto radians = glm::radians(draw.rotation);
   const auto cosine = std::cos(radians);
   const auto sine = std::sin(radians);
@@ -117,8 +117,8 @@ void appendQuad(std::vector<Vertex>& vertices, const SpriteDraw& draw, PixelRect
     const bool end = draw.shadow && (draw.shadow->horizontal ? uv.x : uv.y) == 1;
     vertices.push_back({
         {view.x * 2 / viewSize.x - 1, 1 - view.y * 2 / viewSize.y},
-        {(static_cast<float>(source.x) + uv.x * width) / static_cast<float>(tw),
-         (static_cast<float>(source.y) + uv.y * height) / static_cast<float>(th)},
+        {(static_cast<f32>(source.x) + uv.x * width) / static_cast<f32>(tw),
+         (static_cast<f32>(source.y) + uv.y * height) / static_cast<f32>(th)},
         end ? rgba(draw.shadow->endColor) : tint
     });
   }
@@ -157,8 +157,7 @@ id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary
   NSError* error = nil;
   id<MTLRenderPipelineState> state = [compiler newRenderPipelineStateWithDescriptor:descriptor
       compilerTaskOptions:nil error:&error];
-  if (!state) throw std::runtime_error(std::string("Could not create the Metal 4 pipeline: ") +
-                                       error.localizedDescription.UTF8String);
+  if (!state) throw RuntimeError("Could not create the Metal 4 pipeline: {}", error.localizedDescription.UTF8String);
   return state;
 }
 
@@ -172,7 +171,7 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
   descriptor.storageMode = MTLStorageModeShared;
   descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
   id<MTLTexture> target = [device newTextureWithDescriptor:descriptor];
-  if (!target) throw std::runtime_error("Could not allocate the GMX frame texture");
+  if (!target) throw RuntimeError("Could not allocate the GMX frame texture");
   target.label = @"GMX logical frame";
 
   std::map<std::filesystem::path, TextureBinding> textures;
@@ -186,14 +185,14 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
 
   NSError* error = nil;
   id<MTLResidencySet> resources = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
-  if (!resources) throw std::runtime_error("Could not create the GMX frame residency set");
+  if (!resources) throw RuntimeError("Could not create the GMX frame residency set");
   [resources addAllocation:target];
 
   id<MTLBuffer> buffer = nil;
   if (!vertices.empty()) {
     buffer = [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(Vertex)
                                options:MTLResourceStorageModeShared];
-    if (!buffer) throw std::runtime_error("Could not allocate the GMX vertex buffer");
+    if (!buffer) throw RuntimeError("Could not allocate the GMX vertex buffer");
     [resources addAllocation:buffer];
 
     auto* bindings = [MTL4ArgumentTableDescriptor new];
@@ -201,7 +200,7 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
     bindings.maxTextureBindCount = 1;
     for (auto& [path, entry] : textures) {
       entry.arguments = [device newArgumentTableWithDescriptor:bindings error:&error];
-      if (!entry.arguments) throw std::runtime_error("Could not bind GMX texture: " + path.string());
+      if (!entry.arguments) throw RuntimeError("Could not bind GMX texture: {}", path.string());
       [entry.arguments setAddress:buffer.gpuAddress atIndex:0];
       if (entry.texture) {
         [entry.arguments setTexture:entry.texture.gpuResourceID atIndex:0];
@@ -214,7 +213,7 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
   id<MTL4CommandAllocator> allocator = [device newCommandAllocator];
   id<MTL4CommandBuffer> commands = [device newCommandBuffer];
   id<MTLSharedEvent> finished = [device newSharedEvent];
-  if (!allocator || !commands || !finished) throw std::runtime_error("Could not create the GMX render submission");
+  if (!allocator || !commands || !finished) throw RuntimeError("Could not create the GMX render submission");
 
   [commands beginCommandBufferWithAllocator:allocator];
   [commands useResidencySet:resources];
@@ -226,9 +225,9 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
   const auto clear = rgba(scene.clearColor);
   attachment.clearColor = MTLClearColorMake(clear.x, clear.y, clear.z, clear.w);
   id<MTL4RenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
-  if (!encoder) throw std::runtime_error("Could not begin the GMX static render pass");
+  if (!encoder) throw RuntimeError("Could not begin the GMX static render pass");
 
-  for (std::size_t index = 0; index < scene.draws.size();) {
+  for (usize index = 0; index < scene.draws.size();) {
     const auto& draw = scene.draws[index];
     auto end = index + 1;
     while (end < scene.draws.size() && scene.draws[end].texture == draw.texture) ++end;
@@ -243,7 +242,7 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
   id<MTL4CommandBuffer> list[] = {commands};
   [queue commit:list count:1];
   [queue signalEvent:finished value:1];
-  if (![finished waitUntilSignaledValue:1 timeoutMS:3000]) throw std::runtime_error("GMX frame rendering timed out");
+  if (![finished waitUntilSignaledValue:1 timeoutMS:3000]) throw RuntimeError("GMX frame rendering timed out");
   return target;
 }
 
@@ -251,12 +250,12 @@ void writeScenePNG(id<MTLTexture> texture, const std::filesystem::path& output) 
   const auto width = texture.width;
   const auto height = texture.height;
   const auto stride = width * 4;
-  std::vector<std::uint8_t> pixels(stride * height);
+  std::vector<u8> pixels(stride * height);
   [texture getBytes:pixels.data() bytesPerRow:stride fromRegion:MTLRegionMake2D(0, 0, width, height) mipmapLevel:0];
 
   auto* url = [NSURL fileURLWithPath:@(output.c_str())];
   CGImageDestinationRef destination = CGImageDestinationCreateWithURL((__bridge CFURLRef)url, CFSTR("public.png"), 1, nullptr);
-  if (!destination) throw std::runtime_error("Could not open the PNG output: " + output.string());
+  if (!destination) throw RuntimeError("Could not open the PNG output: {}", output.string());
   CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
   CGDataProviderRef provider = CGDataProviderCreateWithData(nullptr, pixels.data(), pixels.size(), nullptr);
   CGImageRef image = CGImageCreate(width, height, 8, 32, stride, space, imageLayout, provider,
@@ -270,7 +269,7 @@ void writeScenePNG(id<MTLTexture> texture, const std::filesystem::path& output) 
   CFRelease(destination);
   CGDataProviderRelease(provider);
   CGColorSpaceRelease(space);
-  if (!saved) throw std::runtime_error("Could not save the GMX frame: " + output.string());
+  if (!saved) throw RuntimeError("Could not save the GMX frame: {}", output.string());
 }
 
 struct ScanlineRenderer::Resources {
@@ -295,7 +294,7 @@ ScanlineRenderer::ScanlineRenderer(const ScanlineArt& art, id<MTLDevice> device,
   state.queue = queue;
   state.pipeline = pipeline;
   state.tile = readTexture(device, art.tile.texture);
-  const Resources::Uniforms initial{{static_cast<float>(art.gui.width), static_cast<float>(art.gui.height)}, {}};
+  const Resources::Uniforms initial{{static_cast<f32>(art.gui.width), static_cast<f32>(art.gui.height)}, {}};
   state.uniforms = [device newBufferWithBytes:&initial length:sizeof(initial) options:MTLResourceStorageModeShared];
   state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
   auto* descriptor = [MTL4ArgumentTableDescriptor new];
@@ -303,7 +302,7 @@ ScanlineRenderer::ScanlineRenderer(const ScanlineArt& art, id<MTLDevice> device,
   descriptor.maxBufferBindCount = 1;
   state.arguments = [device newArgumentTableWithDescriptor:descriptor error:nil];
   if (!state.uniforms || !state.residency || !state.arguments) {
-    throw std::runtime_error("Could not bind the GMX scanline overlay");
+    throw RuntimeError("Could not bind the GMX scanline overlay");
   }
   [state.arguments setTexture:state.tile.gpuResourceID atIndex:0];
   [state.arguments setAddress:state.uniforms.gpuAddress atIndex:0];
@@ -317,13 +316,13 @@ ScanlineRenderer::~ScanlineRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, float fade) {
+void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, f32 fade) {
   auto& state = *resources_;
   auto* uniforms = static_cast<Resources::Uniforms*>(state.uniforms.contents);
   // objScanlines samples random(32) independently on each axis in every Draw GUI event.
-  std::uniform_real_distribution<float> phase(0, 32);
+  std::uniform_real_distribution<f32> phase(0, 32);
   uniforms->offset = {phase(state.random), phase(state.random)};
-  const float light = 1 - std::clamp(fade, 0.0F, 1.0F);
+  const f32 light = 1 - std::clamp(fade, 0.0F, 1.0F);
   [encoder setRenderPipelineState:state.pipeline];
   [encoder setBlendColorRed:light green:light blue:light alpha:1];
   [encoder setArgumentTable:state.arguments atStages:MTLRenderStageFragment];
@@ -356,8 +355,8 @@ ResultsRenderer::ResultsRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queu
   descriptor.storageMode = MTLStorageModeShared;
   descriptor.usage = MTLTextureUsageShaderRead;
   state.white = [device newTextureWithDescriptor:descriptor];
-  if (!state.residency || !state.white) throw std::runtime_error("Could not allocate the results screen resources");
-  constexpr std::uint32_t white = 0xffffffff;
+  if (!state.residency || !state.white) throw RuntimeError("Could not allocate the results screen resources");
+  constexpr u32 white = 0xffffffff;
   [state.white replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&white bytesPerRow:4];
   [queue addResidencySet:state.residency];
 }
@@ -368,7 +367,7 @@ ResultsRenderer::~ResultsRenderer() {
 
 void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene) {
   auto& state = *resources_;
-  constexpr std::size_t vignetteSegments = 48;
+  constexpr usize vignetteSegments = 48;
   const auto spriteVertices = (scene.draws.size() + 1) * 6;
   const auto vignetteVertices = scene.vignette ? vignetteSegments * 3 : 0;
   const auto bytes = (spriteVertices + vignetteVertices) * sizeof(Vertex);
@@ -376,7 +375,7 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
   if (bytes > state.vertices.length) {
     auto buffer = [state.device newBufferWithLength:std::max(bytes, state.vertices.length * 2)
                                                 options:MTLResourceStorageModeShared];
-    if (!buffer) throw std::runtime_error("Could not allocate the results screen vertices");
+    if (!buffer) throw RuntimeError("Could not allocate the results screen vertices");
     if (state.vertices) [state.residency removeAllocation:state.vertices];
     state.vertices = buffer;
     [state.residency addAllocation:buffer];
@@ -393,7 +392,7 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
       descriptor.maxBufferBindCount = 1;
       descriptor.maxTextureBindCount = 1;
       binding.arguments = [state.device newArgumentTableWithDescriptor:descriptor error:nil];
-      if (!binding.arguments) throw std::runtime_error("Could not bind a results texture");
+      if (!binding.arguments) throw RuntimeError("Could not bind a results texture");
       [binding.arguments setAddress:state.vertices.gpuAddress atIndex:0];
       [binding.arguments setTexture:binding.texture.gpuResourceID atIndex:0];
       [state.residency addAllocation:binding.texture];
@@ -402,21 +401,21 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
     appendQuad(state.frame, draw, scene.camera, draw.shadow ? nil : binding.texture);
   };
   const SpriteDraw backdrop{{}, {0, 0, 1, 1}, {}, {},
-                            {static_cast<float>(scene.camera.width), static_cast<float>(scene.camera.height)},
+                            {static_cast<f32>(scene.camera.width), static_cast<f32>(scene.camera.height)},
                             0, scene.clearColor};
   add(backdrop);
   for (const auto& draw : scene.draws) add(draw);
   if (scene.vignette) {
-    std::uniform_real_distribution<float> amount(0, 1);
+    std::uniform_real_distribution<f32> amount(0, 1);
     const auto radius = scene.vignette->radius + amount(state.random) * scene.vignette->radiusVariation;
     const auto edgeStart = rgba(scene.vignette->edgeColor);
     const auto edgeColor = edgeStart + (rgba(scene.vignette->maxEdgeColor) - edgeStart) * amount(state.random);
-    const auto edge = [&](std::size_t segment) {
-      const auto angle = glm::radians(360.0F * static_cast<float>(segment) / static_cast<float>(vignetteSegments));
-      return Vertex{{std::cos(angle) * radius * 2 / static_cast<float>(scene.camera.width),
-                     std::sin(angle) * radius * 2 / static_cast<float>(scene.camera.height)}, {}, edgeColor};
+    const auto edge = [&](usize segment) {
+      const auto angle = glm::radians(360.0F * static_cast<f32>(segment) / static_cast<f32>(vignetteSegments));
+      return Vertex{{std::cos(angle) * radius * 2 / static_cast<f32>(scene.camera.width),
+                     std::sin(angle) * radius * 2 / static_cast<f32>(scene.camera.height)}, {}, edgeColor};
     };
-    for (std::size_t segment = 0; segment < vignetteSegments; ++segment) {
+    for (usize segment = 0; segment < vignetteSegments; ++segment) {
       state.frame.push_back({{}, {}, {0, 0, 0, 1}});
       state.frame.push_back(edge(segment));
       state.frame.push_back(edge(segment + 1));
@@ -425,14 +424,14 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
   if (newResources) [state.residency commit];
   std::memcpy(state.vertices.contents, state.frame.data(), bytes);
 
-  const auto encode = [&](const SpriteDraw& draw, std::size_t index, std::size_t count) {
+  const auto encode = [&](const SpriteDraw& draw, usize index, usize count) {
     [encoder setRenderPipelineState:draw.shadow ? state.shadows : state.sprites];
     [encoder setArgumentTable:state.textures.at(draw.texture).arguments
                       atStages:MTLRenderStageVertex | MTLRenderStageFragment];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:count * 6];
   };
   encode(backdrop, 0, 1);
-  for (std::size_t index = 0; index < scene.draws.size();) {
+  for (usize index = 0; index < scene.draws.size();) {
     const auto& draw = scene.draws[index];
     auto end = index + 1;
     while (end < scene.draws.size() && scene.draws[end].texture == draw.texture &&
@@ -456,8 +455,8 @@ struct WalkRenderer::Resources {
 
   struct Layer {
     Quad scenery;
-    std::vector<std::size_t> doors;
-    int depth = 0;
+    std::vector<usize> doors;
+    i32 depth = 0;
   };
 
   id<MTLDevice> device;
@@ -481,9 +480,9 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   resources.device = device;
   resources.view = room.view;
   resources.pipeline = sprites;
-  std::map<int, Resources::Layer, std::greater<>> layers;
+  std::map<i32, Resources::Layer, std::greater<>> layers;
   layers.try_emplace(room.body.front().depth);
-  for (std::size_t index = 0; index < room.doors.size(); ++index) {
+  for (usize index = 0; index < room.doors.size(); ++index) {
     const auto& door = room.doors[index];
     if (door.visible) layers[door.draw.depth].doors.push_back(index);
   }
@@ -525,7 +524,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
                                           options:MTLResourceStorageModeShared];
   NSError* error = nil;
   resources.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
-  if (!resources.vertices || !resources.residency) throw std::runtime_error("Could not allocate the walk render pass");
+  if (!resources.vertices || !resources.residency) throw RuntimeError("Could not allocate the walk render pass");
   [resources.residency addAllocation:resources.vertices];
 
   auto* descriptor = [MTL4ArgumentTableDescriptor new];
@@ -533,7 +532,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   descriptor.maxTextureBindCount = 1;
   const auto bind = [&](const SpriteDraw& draw, id<MTLTexture> texture) -> Resources::Quad {
     id<MTL4ArgumentTable> arguments = [device newArgumentTableWithDescriptor:descriptor error:&error];
-    if (!arguments) throw std::runtime_error("Could not bind a walk texture");
+    if (!arguments) throw RuntimeError("Could not bind a walk texture");
     [arguments setAddress:resources.vertices.gpuAddress atIndex:0];
     [arguments setTexture:texture.gpuResourceID atIndex:0];
     [resources.residency addAllocation:texture];
@@ -555,13 +554,13 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   }
   GmxScene foreground{room.scenery.camera, 0, {draw, room.scenery.draws.end()}};
   Resources::Layer lastLayer;
-  lastLayer.depth = std::numeric_limits<int>::min();
+  lastLayer.depth = std::numeric_limits<i32>::min();
   lastLayer.scenery = bind({}, renderStaticScene(foreground, device, queue, sprites, shadows));
   resources.layers.push_back(std::move(lastLayer));
 
   resources.doors.resize(room.doors.size());
   std::map<std::filesystem::path, id<MTLTexture>> doorTextures;
-  for (std::size_t index = 0; index < room.doors.size(); ++index) {
+  for (usize index = 0; index < room.doors.size(); ++index) {
     const auto& door = room.doors[index];
     if (!door.visible) continue;
     auto [texture, added] = doorTextures.try_emplace(door.draw.texture);
@@ -649,14 +648,14 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
       ++actor;
     }
   }
-  if (actor != resources.actorDraws.end()) throw std::runtime_error("A sprite depth is missing from the walk render layers");
+  if (actor != resources.actorDraws.end()) throw RuntimeError("A sprite depth is missing from the walk render layers");
   const auto bytes = resources.frame.size() * sizeof(Vertex);
   if (bytes > resources.vertices.length) {
     // Weapons can accumulate in a persistent room as the player carries them between floors.
     // MetalView has waited for the previous frame, so these bindings can be replaced.
     auto vertices = [resources.device newBufferWithLength:std::max(bytes, resources.vertices.length * 2)
                                                  options:MTLResourceStorageModeShared];
-    if (!vertices) throw std::runtime_error("Could not grow the walk vertex buffer");
+    if (!vertices) throw RuntimeError("Could not grow the walk vertex buffer");
     const auto address = vertices.gpuAddress;
     for (const auto& layer : resources.layers) [layer.scenery.binding.arguments setAddress:address atIndex:0];
     for (const auto& door : resources.doors) [door.binding.arguments setAddress:address atIndex:0];
@@ -669,7 +668,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   std::memcpy(resources.vertices.contents, resources.frame.data(), bytes);
 
   [encoder setRenderPipelineState:resources.pipeline];
-  for (std::size_t index = 0; index < resources.bindings.size(); ++index) {
+  for (usize index = 0; index < resources.bindings.size(); ++index) {
     [encoder setArgumentTable:resources.bindings[index] atStages:MTLRenderStageVertex | MTLRenderStageFragment];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:6];
   }

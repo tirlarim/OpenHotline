@@ -8,7 +8,7 @@
 namespace openhotline {
 namespace {
 
-float swingDirection(const DoorDefinition& door, float angle, glm::vec2 position) {
+f32 swingDirection(const DoorDefinition& door, f32 angle, glm::vec2 position) {
   const auto hinge = door.draw.position;
   const auto tipOffset = 32 * std::sin(glm::radians(angle));
   if (door.horizontal) {

@@ -1,5 +1,7 @@
 #include "WalkInspector.hpp"
 
+#include "errors/RuntimeError.hpp"
+
 #include <imgui.h>
 #include <imgui_impl_metal4.h>
 #include <imgui_impl_sdl3.h>
@@ -7,7 +9,6 @@
 #include <glm/mat2x2.hpp>
 #include <glm/trigonometric.hpp>
 #include <cmath>
-#include <stdexcept>
 
 namespace openhotline {
 namespace {
@@ -71,18 +72,18 @@ void drawPaths(const WalkRoom& room, const WalkSession& player, MTLViewport view
   const glm::vec2 viewSize(room.view.width, room.view.height);
   const auto project = [&](glm::vec2 world) {
     const auto logical = (rotation * (world - camera.center) + viewSize * 0.5F) / viewSize;
-    return ImVec2(static_cast<float>((viewport.originX + logical.x * viewport.width) / scale.x),
-                  static_cast<float>((viewport.originY + logical.y * viewport.height) / scale.y));
+    return ImVec2(static_cast<f32>((viewport.originX + logical.x * viewport.width) / scale.x),
+                  static_cast<f32>((viewport.originY + logical.y * viewport.height) / scale.y));
   };
   auto* draw = ImGui::GetBackgroundDrawList();
-  const ImVec2 minimum(static_cast<float>(viewport.originX / scale.x), static_cast<float>(viewport.originY / scale.y));
-  const ImVec2 maximum(static_cast<float>((viewport.originX + viewport.width) / scale.x),
-                       static_cast<float>((viewport.originY + viewport.height) / scale.y));
+  const ImVec2 minimum(static_cast<f32>(viewport.originX / scale.x), static_cast<f32>(viewport.originY / scale.y));
+  const ImVec2 maximum(static_cast<f32>((viewport.originX + viewport.width) / scale.x),
+                       static_cast<f32>((viewport.originY + viewport.height) / scale.y));
   draw->PushClipRect(minimum, maximum, true);
   for (const auto& enemy : player.state().enemies) {
     if (!enemy.active || enemy.knockedOut) continue;
     auto previous = project(enemy.position);
-    for (std::size_t waypoint = enemy.waypoint; waypoint < enemy.path.size(); ++waypoint) {
+    for (usize waypoint = enemy.waypoint; waypoint < enemy.path.size(); ++waypoint) {
       const auto point = project(enemy.path[waypoint]);
       draw->AddLine(previous, point, IM_COL32(255, 200, 60, 230), 2);
       draw->AddCircleFilled(point, 3, IM_COL32(255, 200, 60, 230));
@@ -101,12 +102,12 @@ WalkInspector::WalkInspector(SDL_Window* window, id<MTLDevice> device, id<MTL4Co
   ImGui::StyleColorsDark();
   if (!ImGui_ImplSDL3_InitForMetal(window)) {
     ImGui::DestroyContext();
-    throw std::runtime_error("Could not initialize the SDL3 inspector");
+    throw RuntimeError("Could not initialize the SDL3 inspector");
   }
   if (!ImGui_ImplMetal4_Init(device, queue, 1)) {
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
-    throw std::runtime_error("Could not initialize the Metal 4 inspector");
+    throw RuntimeError("Could not initialize the Metal 4 inspector");
   }
 }
 
@@ -146,7 +147,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
     ImGui::SetNextWindowSize(ImVec2(360, 650), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Metro inspector", &visible_)) {
       const auto position = player.position();
-      ImGui::Text("Player %.1f, %.1f", static_cast<double>(position.x), static_cast<double>(position.y));
+      ImGui::Text("Player %.1f, %.1f", static_cast<f64>(position.x), static_cast<f64>(position.y));
       const auto inventory = player.inventory();
       if (inventory.briefcase) ImGui::Text("Carrying briefcase   Reload %d", player.reload());
       else ImGui::Text("%s  Ammo %d  Reload %d", weaponName(inventory.weapon), inventory.ammo, player.reload());
@@ -164,21 +165,21 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       if (player.dead()) ImGui::TextColored(ImVec4(1, 0.4F, 0.3F, 1), "Player killed. R to retry.");
 
       if (room.stairs || room.dumpster) {
-        if (ImGui::Button("Score preview")) request_.scoreTrial = true;
+        if (ImGui::Button("Score preview")) request_.runTrial = RunTrial::Score;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Count up to 13,808 points and inspect grade C-.");
         ImGui::SameLine();
-        if (ImGui::Button("Unlock preview")) request_.unlockTrial = true;
+        if (ImGui::Button("Unlock preview")) request_.runTrial = RunTrial::Unlock;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Replay results with 45,000 prior points. Reveal Rasmus and Samurai Sword.");
-        if (ImGui::Button("Recording preview")) request_.recordingTrial = true;
+        if (ImGui::Button("Recording preview")) request_.runTrial = RunTrial::Recording;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Match the score and details from 0:45 to 1:05 in the reference recording.");
       }
-      const bool entrance = room.title == "The Metro — Station entrance";
+      const bool entrance = room.id == RoomId::StationEntrance;
       if (room.stairs) {
         ImGui::SeparatorText("Stairs");
         ImGui::Text("%s   Enemies remaining %zu", player.stairsOpen() ? "Open" : "Blocked", player.remainingEnemies());
         if (entrance) {
           if (ImGui::Button("Clear and return")) {
-            request_.stairTrial = true;
+            request_.runTrial = RunTrial::Stairs;
             paused_ = true;
             invulnerable_ = false;
           }
@@ -189,11 +190,11 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       }
       if (room.stairs) {
         if (const auto& item = player.state().briefcase) {
-          ImGui::Text("Briefcase on floor (%.0f, %.0f)", static_cast<double>(item->position.x),
-                      static_cast<double>(item->position.y));
+          ImGui::Text("Briefcase on floor (%.0f, %.0f)", static_cast<f64>(item->position.x),
+                      static_cast<f64>(item->position.y));
         }
         if (ImGui::Button("Briefcase pickup")) {
-          request_.briefcaseTrial = true;
+          request_.runTrial = RunTrial::Briefcase;
           paused_ = true;
           invulnerable_ = false;
         }
@@ -204,7 +205,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       if (room.train) {
         ImGui::SeparatorText("Subway");
         if (ImGui::Button("Train ambush")) {
-          request_.trainTrial = true;
+          request_.runTrial = RunTrial::Train;
           paused_ = true;
           invulnerable_ = true;
         }
@@ -218,8 +219,8 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         ImGui::SeparatorText("Car");
         const bool alley = room.dumpster.has_value();
         if (ImGui::Button(alley ? "Alley departure" : "Car departure")) {
-          if (alley) request_.alleyDepartureTrial = true;
-          else request_.carTrial = true;
+          if (alley) request_.runTrial = RunTrial::AlleyDeparture;
+          else request_.runTrial = RunTrial::Car;
           paused_ = true;
           invulnerable_ = false;
         }
@@ -235,7 +236,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       if (room.dumpster) {
         ImGui::SeparatorText("Alley");
         if (ImGui::Button("Dumpster ambush")) {
-          request_.alleyTrial = true;
+          request_.runTrial = RunTrial::Alley;
           paused_ = true;
           invulnerable_ = false;
         }
@@ -246,7 +247,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         else if (player.alleyCleared()) ImGui::TextUnformatted("Alley cleared");
         else if (player.state().alley) ImGui::TextUnformatted("Defeat the hobo");
       }
-      if (entrance || room.title == "The Metro — Downstairs") {
+      if (entrance || room.id == RoomId::StationDownstairs) {
         ImGui::SeparatorText("AI trials");
         if (ImGui::Button("Wall chase")) {
           request_.aiTrial = AiTrial::WallChase;
@@ -282,7 +283,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         ImGui::Combo("Weapon", &trialWeapon_, "Fists\0Club\0Pipe\0Bat\0Knife\0");
         const auto trial = [&](const char* name, CombatTrial type) {
           if (ImGui::Button(name)) {
-            request_.combatTrial = std::pair(type, choices[static_cast<std::size_t>(trialWeapon_)]);
+            request_.combatTrial = std::pair(type, choices[static_cast<usize>(trialWeapon_)]);
             paused_ = true;
             invulnerable_ = false;
           }
@@ -297,24 +298,24 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         ImGui::TextWrapped("Tab to resume. Aim right. LMB attack, Space execute, RMB pick up/throw, hold RMB to drop.");
       }
       ImGui::SeparatorText("Doors");
-      for (std::size_t index = 0; index < room.doors.size(); ++index) {
+      for (usize index = 0; index < room.doors.size(); ++index) {
         const auto& door = room.doors[index];
         const auto& state = player.doors()[index];
-        ImGui::PushID(static_cast<int>(index));
+        ImGui::PushID(static_cast<i32>(index));
         ImGui::Text("%c door (%.0f, %.0f)%s", door.horizontal ? 'H' : 'V',
-                    static_cast<double>(door.draw.position.x), static_cast<double>(door.draw.position.y),
+                    static_cast<f64>(door.draw.position.x), static_cast<f64>(door.draw.position.y),
                     door.solid ? " locked" : "");
-        ImGui::Text("Angle %.1f  Speed %.2f  Swinger %s", static_cast<double>(state.angle),
-                    static_cast<double>(state.swingSpeed), swingerName(state.swinger));
+        ImGui::Text("Angle %.1f  Speed %.2f  Swinger %s", static_cast<f64>(state.angle),
+                    static_cast<f64>(state.swingSpeed), swingerName(state.swinger));
         if (!door.solid && !room.enemies.empty()) {
           if (ImGui::Button("Enemy opens")) {
-            request_.trial = std::pair(index, DoorTrial::EnemyPush);
+            request_.doorTrial = std::pair(index, DoorTrial::EnemyPush);
             paused_ = true;
             invulnerable_ = false;
           }
           ImGui::SameLine();
           if (ImGui::Button(door.horizontal ? "Player slam (W)" : "Player slam (D)")) {
-            request_.trial = std::pair(index, DoorTrial::PlayerSlam);
+            request_.doorTrial = std::pair(index, DoorTrial::PlayerSlam);
             paused_ = true;
             invulnerable_ = false;
           }
@@ -325,23 +326,23 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       for (const auto& enemy : player.state().enemies) {
         if (!enemy.active) continue;
         ImGui::Text("%s (%.0f, %.0f)", enemyName(enemy.kind),
-                    static_cast<double>(enemy.position.x), static_cast<double>(enemy.position.y));
+                    static_cast<f64>(enemy.position.x), static_cast<f64>(enemy.position.y));
         if (enemy.corpse) ImGui::TextUnformatted("Dead");
         else if (enemy.executing) ImGui::TextUnformatted("Being executed");
         else if (enemy.knockedOut) {
-          if (enemy.recovery > 0) ImGui::Text("Knocked out  Recovery %.0f", static_cast<double>(enemy.recovery));
+          if (enemy.recovery > 0) ImGui::Text("Knocked out  Recovery %.0f", static_cast<f64>(enemy.recovery));
           else ImGui::TextUnformatted("Getting up");
         } else {
           ImGui::Text("%s  %s  Speed %.1f", modeName(enemy.mode),
-                      weaponName(enemy.weapon), static_cast<double>(enemy.speed));
-          if (enemy.attacking) ImGui::Text("Attack frame %.1f / reload %d", static_cast<double>(enemy.frame), enemy.attackReload);
+                      weaponName(enemy.weapon), static_cast<f64>(enemy.speed));
+          if (enemy.attacking) ImGui::Text("Attack frame %.1f / reload %d", static_cast<f64>(enemy.frame), enemy.attackReload);
           if (!enemy.path.empty()) ImGui::Text("Path %zu/%zu", enemy.waypoint, enemy.path.size());
         }
       }
       ImGui::SeparatorText("Dropped weapons");
       for (const auto& weapon : player.state().weapons) {
         ImGui::Text("%s (%.0f, %.0f)  %s", weaponName(weapon.kind),
-                    static_cast<double>(weapon.position.x), static_cast<double>(weapon.position.y),
+                    static_cast<f64>(weapon.position.x), static_cast<f64>(weapon.position.y),
                     weapon.speed > 0 ? "Moving" : "On floor");
       }
     }

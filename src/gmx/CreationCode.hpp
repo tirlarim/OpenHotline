@@ -1,0 +1,40 @@
+#pragma once
+
+#include <types/types.h>
+
+#include <charconv>
+#include <cmath>
+#include <functional>
+#include <map>
+#include <string_view>
+#include <system_error>
+#include <type_traits>
+
+namespace openhotline::gmx {
+
+// Literal assignments from an instance's GML creation code. The views point into that code.
+using Assignments = std::map<std::string_view, std::string_view, std::less<>>;
+
+bool identifier(std::string_view value);
+
+// Reads the leading assignments and stops where the code needs a GML runtime.
+Assignments creationAssignments(std::string_view code);
+std::string_view assigned(const Assignments& values, std::string_view key);
+
+template<typename T>
+T literal(std::string_view value, T fallback) {
+  if (value.empty()) return fallback;
+  T result{};
+  const auto* const end = value.data() + value.size();
+  const auto parsed = std::from_chars(value.data(), end, result);
+  if (parsed.ec != std::errc{} || parsed.ptr != end) return fallback;
+  if constexpr (std::is_floating_point_v<T>) {
+    if (!std::isfinite(result)) return fallback;
+  }
+  return result;
+}
+
+// Reads a number or a quotient of two numbers, such as "168/16".
+f32 scalar(const Assignments& values, std::string_view key, f32 fallback);
+
+}

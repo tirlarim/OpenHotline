@@ -2,6 +2,8 @@
 
 #include "scene/GmxScene.hpp"
 
+#include <types/types.h>
+
 #import <Metal/Metal.h>
 
 #include <memory>
@@ -28,7 +30,7 @@ public:
                    id<MTLRenderPipelineState> pipeline);
   ~ScanlineRenderer();
 
-  void encode(id<MTL4RenderCommandEncoder> encoder, float fade);
+  void encode(id<MTL4RenderCommandEncoder> encoder, f32 fade);
 
 private:
   struct Resources;

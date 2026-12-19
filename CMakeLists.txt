@@ -17,7 +17,7 @@ if(CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "26.0")
 endif()
 
 project(openhotline VERSION 0.1.0 LANGUAGES C CXX OBJC OBJCXX)
-set(CMAKE_OBJCXX_STANDARD 20)
+set(CMAKE_OBJCXX_STANDARD ${CMAKE_CXX_STANDARD})
 set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
 
 include(FetchContent)
@@ -82,6 +82,7 @@ file(GLOB_RECURSE PROJECT_CORE_SOURCES CONFIGURE_DEPENDS
     "${SRC_DIR}/*.cpp"
     "${SRC_DIR}/*.h"
     "${SRC_DIR}/*.hpp"
+    "${SRC_DIR}/*.mm"
 )
 list(REMOVE_ITEM PROJECT_CORE_SOURCES "${MAIN_SOURCE}")
 
@@ -96,12 +97,7 @@ find_package(CLI11 CONFIG REQUIRED)
 
 add_library(project_core STATIC)
 target_compile_features(project_core PUBLIC cxx_std_26)
-target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES}
-  src/macos/MacApp.mm
-  src/macos/WalkInspector.mm
-  src/render/StaticRenderer.mm
-  src/scene/GmxScene.mm
-)
+target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES})
 target_include_directories(project_core PUBLIC "${SRC_DIR}")
 target_precompile_headers(project_core PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${PCH_HEADER}>")
 target_compile_options(project_core PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
@@ -145,6 +141,7 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE "${PCH_HEADER}")
 target_link_libraries(${PROJECT_NAME} PRIVATE project_core CLI11::CLI11)
 find_program(XCRUN_EXECUTABLE xcrun REQUIRED)
 find_program(CODESIGN_EXECUTABLE codesign REQUIRED)
+set(metal_source "${CMAKE_CURRENT_SOURCE_DIR}/shaders/OpenHotline.metal")
 set(metal_library "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.metallib")
 set(metal_object "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.air")
 add_custom_command(
@@ -152,9 +149,9 @@ add_custom_command(
   BYPRODUCTS "${metal_object}"
   COMMAND "${XCRUN_EXECUTABLE}" --sdk macosx metal -std=metal4.0
     "-mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}"
-    -c "${CMAKE_CURRENT_SOURCE_DIR}/src/render/OpenHotline.metal" -o "${metal_object}"
+    -c "${metal_source}" -o "${metal_object}"
   COMMAND "${XCRUN_EXECUTABLE}" --sdk macosx metallib "${metal_object}" -o "${metal_library}"
-  DEPENDS src/render/OpenHotline.metal
+  DEPENDS "${metal_source}"
   COMMENT "Compile the Metal 4 shaders"
   VERBATIM
 )
@@ -183,7 +180,8 @@ if(BUILD_TESTING)
   )
   FetchContent_MakeAvailable(googletest)
 
-  add_executable(metro_walk_test tests/MetroWalk.cpp)
+  file(GLOB TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
+  add_executable(metro_walk_test ${TEST_SOURCES})
   target_link_libraries(metro_walk_test PRIVATE project_core GTest::gtest_main)
   target_compile_definitions(metro_walk_test PRIVATE
     OPENHOTLINE_TEST_ROOMS="${CMAKE_CURRENT_SOURCE_DIR}/external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms")

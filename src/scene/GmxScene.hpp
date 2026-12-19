@@ -1,8 +1,9 @@
 #pragma once
 
+#include <types/types.h>
+
 #include <glm/vec2.hpp>
 
-#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <vector>
@@ -10,14 +11,14 @@
 namespace openhotline {
 
 struct PixelRect {
-  int x = 0;
-  int y = 0;
-  int width = 0;
-  int height = 0;
+  i32 x = 0;
+  i32 y = 0;
+  i32 width = 0;
+  i32 height = 0;
 };
 
 struct ShadowGradient {
-  std::uint32_t endColor;
+  u32 endColor;
   bool horizontal;
 };
 
@@ -27,22 +28,22 @@ struct SpriteDraw {
   glm::vec2 position{0, 0};
   glm::vec2 origin{0, 0};
   glm::vec2 scale{1, 1};
-  float rotation = 0;
-  std::uint32_t color = 0xffffffff;
-  int depth = 0;
+  f32 rotation = 0;
+  u32 color = 0xffffffff;
+  i32 depth = 0;
   std::optional<ShadowGradient> shadow;
 };
 
 struct SceneVignette {
-  float radius;
-  float radiusVariation;
-  std::uint32_t edgeColor;
-  std::uint32_t maxEdgeColor;
+  f32 radius;
+  f32 radiusVariation;
+  u32 edgeColor;
+  u32 maxEdgeColor;
 };
 
 struct GmxScene {
   PixelRect camera;
-  std::uint32_t clearColor = 0xff000000;
+  u32 clearColor = 0xff000000;
   std::vector<SpriteDraw> draws;
   std::optional<SceneVignette> vignette;
 };

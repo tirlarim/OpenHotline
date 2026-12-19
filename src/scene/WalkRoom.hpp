@@ -4,6 +4,9 @@
 #include "Collision.hpp"
 #include "Enemy.hpp"
 #include "NavigationGrid.hpp"
+#include "RoomId.hpp"
+
+#include <types/types.h>
 
 #include <span>
 #include <string>
@@ -22,8 +25,8 @@ struct DoorState {
   enum class Swinger { None, Player, Enemy };
   enum class EnemyContact { None, Opened, KnockedOut };
 
-  float angle = 0;
-  float swingSpeed = 0;
+  f32 angle = 0;
+  f32 swingSpeed = 0;
   Swinger swinger = Swinger::None;
 
   void step(const DoorDefinition& door, std::span<const CollisionBox> furniture);
@@ -44,10 +47,10 @@ enum class CarPhase { Parked, Boarding, Departing };
 
 struct CarState {
   CarPhase phase = CarPhase::Parked;
-  int animationSteps = 0;
-  int departureSteps = 0;
+  i32 animationSteps = 0;
+  i32 departureSteps = 0;
 
-  std::size_t frame() const;
+  usize frame() const;
 };
 
 struct Stairway {
@@ -60,10 +63,10 @@ struct Stairway {
 
 struct BriefcaseDrop {
   glm::vec2 position;
-  float speed;
-  float angle;
-  float spin;
-  float phase;
+  f32 speed;
+  f32 angle;
+  f32 spin;
+  f32 phase;
 };
 
 struct BriefcaseArt {
@@ -80,11 +83,11 @@ struct Dumpster {
 };
 
 struct AlleyEncounter {
-  int ticks = 0;
+  i32 ticks = 0;
 
   // The deposit pose starts at frame 1 and advances by 0.5; the lid advances by 0.2.
   bool depositing() const { return ticks < 10; }
-  std::size_t lidFrame() const { return static_cast<std::size_t>(ticks / 5); }
+  usize lidFrame() const { return static_cast<usize>(ticks / 5); }
 };
 
 struct SubwayDoor {
@@ -102,14 +105,14 @@ struct SubwayTrain {
 };
 
 struct SubwayTrainState {
-  int ticks = 0;
+  i32 ticks = 0;
   bool solid = true;
   bool cleared = false;
 
   bool controlsLocked() const;
   bool enemiesSpawned() const;
   bool doorsClosing() const;
-  std::size_t doorFrame() const;
+  usize doorFrame() const;
 };
 
 struct WalkGeometry {
@@ -128,6 +131,7 @@ struct WalkRoomState {
 };
 
 struct WalkRoom {
+  RoomId id = RoomId::Other;
   GmxScene scenery;
   PixelRect view;
   std::string title;

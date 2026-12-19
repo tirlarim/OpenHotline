@@ -1,0 +1,46 @@
+#include "RoomId.hpp"
+
+#include "errors/RuntimeError.hpp"
+
+#include <algorithm>
+#include <array>
+
+namespace openhotline {
+namespace {
+
+struct RoomName {
+  RoomId room;
+  std::string_view file;
+  std::string_view title;
+};
+
+constexpr std::array roomNames{
+    RoomName{RoomId::StationEntrance, "rmTrainstationEntrance.room.gmx", "The Metro — Station entrance"},
+    RoomName{RoomId::StationDownstairs, "rmTrainstationDownstairs.room.gmx", "The Metro — Downstairs"},
+    RoomName{RoomId::Alley, "rmAlley.room.gmx", "The Metro — Alley"},
+    RoomName{RoomId::Score, "rmScore.room.gmx", "The Metro — Results"},
+};
+
+const RoomName& nameOf(RoomId room) {
+  const auto* const found = std::ranges::find(roomNames, room, &RoomName::room);
+  if (found == roomNames.end()) throw RuntimeError("This GMX room has no fixed name");
+  return *found;
+}
+
+}
+
+RoomId roomIdOf(const std::filesystem::path& room) {
+  const auto file = room.filename().string();
+  const auto* const found = std::ranges::find(roomNames, file, &RoomName::file);
+  return found == roomNames.end() ? RoomId::Other : found->room;
+}
+
+std::filesystem::path roomPath(const std::filesystem::path& directory, RoomId room) {
+  return directory / nameOf(room).file;
+}
+
+std::string_view roomTitle(RoomId room) {
+  return nameOf(room).title;
+}
+
+}

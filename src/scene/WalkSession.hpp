@@ -3,6 +3,8 @@
 #include "WalkRoom.hpp"
 #include "Results.hpp"
 
+#include <types/types.h>
+
 namespace openhotline {
 
 struct WalkInput {
@@ -19,18 +21,18 @@ struct WalkInput {
 
 struct FollowCamera {
   glm::vec2 center;
-  float angle = 0;
+  f32 angle = 0;
 };
 
 class WalkSession {
 public:
   WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved = std::nullopt,
-              PlayerInventory inventory = {}, float facing = 0, MissionScore score = {});
+              PlayerInventory inventory = {}, f32 facing = 0, MissionScore score = {});
 
   void step(const WalkInput& input);
   bool carReady() const;
   const CarState& car() const { return car_; }
-  std::size_t remainingEnemies() const;
+  usize remainingEnemies() const;
   bool stairsOpen() const;
   bool stairsContact() const;
   void stepStairs();
@@ -40,7 +42,7 @@ public:
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
 
   glm::vec2 position() const { return position_; }
-  float facing() const { return facing_; }
+  f32 facing() const { return facing_; }
   const FollowCamera& camera() const { return camera_; }
   const WalkRoomState& state() const { return state_; }
   const MissionScore& score() const { return score_; }
@@ -49,7 +51,7 @@ public:
   bool invulnerable() const { return invulnerable_; }
   void setInvulnerable(bool value) { invulnerable_ = value; }
   PlayerInventory inventory() const { return inventory_; }
-  int reload() const { return reload_; }
+  i32 reload() const { return reload_; }
   bool attacking() const { return attacking_; }
   bool executing() const { return execution_.has_value(); }
   void appendPlayerDraws(std::vector<SpriteDraw>& draws) const;
@@ -58,9 +60,9 @@ public:
 private:
   void stepWorld(const WalkInput& input);
   const CollisionBox* blockedStairs() const;
-  float sweep(float distance, bool horizontal) const;
+  f32 sweep(f32 distance, bool horizontal) const;
   bool placeFree(glm::vec2 position) const;
-  void moveAxis(bool horizontal, float walkSpeed);
+  void moveAxis(bool horizontal, f32 walkSpeed);
   void die(const EnemyHit& hit);
   void stepDead();
   void stepCombat(const WalkInput& input);
@@ -80,20 +82,20 @@ private:
   void startExecution();
 
   struct Execution {
-    std::size_t target;
-    float frame;
-    float hurt = 0;
-    int targetHurt = 0;
-    int punches = 0;
+    usize target;
+    f32 frame;
+    f32 hurt = 0;
+    i32 targetHurt = 0;
+    i32 punches = 0;
     glm::vec2 previousPosition;
   };
 
   struct Death {
-    std::size_t sprite;
-    std::size_t frame;
-    float direction;
-    float speed;
-    float scaleY;
+    usize sprite;
+    usize frame;
+    f32 direction;
+    f32 speed;
+    f32 scaleY;
   };
 
   const WalkRoom* room_;
@@ -103,30 +105,19 @@ private:
   glm::vec2 velocity_{0, 0};
   FollowCamera camera_;
   CarState car_;
-  float facing_ = 0;
-  float strideDirection_ = 0;
-  float stride_ = 0;
-  float arrowPhase_ = 0;
+  f32 facing_ = 0;
+  f32 strideDirection_ = 0;
+  f32 stride_ = 0;
+  f32 arrowPhase_ = 0;
   std::optional<Death> death_;
   bool invulnerable_ = false;
   PlayerInventory inventory_;
-  int reload_ = 0;
+  i32 reload_ = 0;
   bool attacking_ = false;
-  float attackFrame_ = 0;
-  float scaleY_ = 1;
-  int secondaryHold_ = 0;
+  f32 attackFrame_ = 0;
+  f32 scaleY_ = 1;
+  i32 secondaryHold_ = 0;
   std::optional<Execution> execution_;
 };
-
-enum class DoorTrial { EnemyPush, PlayerSlam };
-
-WalkSession makeDoorTrial(const WalkRoom& room, std::size_t doorIndex, DoorTrial trial);
-
-enum class AiTrial { WallChase, MeleeAttack, ReturnToPost, LostTarget };
-
-WalkSession makeAiTrial(const WalkRoom& room, AiTrial trial);
-
-enum class CombatTrial { Strike, Execution, Pickup, Throw };
-WalkSession makeCombatTrial(const WalkRoom& room, CombatTrial trial, WeaponKind weapon);
 
 }

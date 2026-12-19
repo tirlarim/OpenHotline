@@ -1,5 +1,7 @@
 #include "WalkSession.hpp"
 
+#include "Angles.hpp"
+
 #include <glm/trigonometric.hpp>
 
 #include <cmath>
@@ -10,8 +12,7 @@ bool WalkSession::tryDepositBriefcase() {
   if (!room_->dumpster || state_.alley || !inventory_.briefcase) return false;
   const auto& dumpster = *room_->dumpster;
   const auto bin = dumpster.frames.front().position;
-  const auto angle = glm::radians(facing_);
-  const auto probe = position_ + 12.0F * glm::vec2(std::cos(angle), -std::sin(angle));
+  const auto probe = position_ + 12.0F * directionVector(facing_);
   // objDumpster checks the player's forward mask from the left side of the opening.
   if (position_.x >= bin.x + 40 || !overlaps(collisionShape(room_->playerMask, probe), dumpster.bounds)) {
     return false;
@@ -20,8 +21,7 @@ bool WalkSession::tryDepositBriefcase() {
   inventory_ = {};
   velocity_ = {0, 0};
   attacking_ = false;
-  const auto aim = bin + glm::vec2(20, 12) - position_;
-  facing_ = glm::degrees(std::atan2(-aim.y, aim.x));
+  facing_ = directionOf(bin + glm::vec2(20, 12) - position_);
   state_.alley.emplace();
   state_.enemies.push_back(spawnEnemy({EnemyKind::Hobo, {52, 304}, std::nullopt}, state_.random));
   return true;

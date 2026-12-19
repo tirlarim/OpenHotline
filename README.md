@@ -15,7 +15,7 @@ ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
 
 The build writes `cmake-build-release-arm64-apple/OpenHotline.app`.
 
-CTest discovers the GoogleTest cases in [MetroWalk.cpp](tests/MetroWalk.cpp) and runs the separate `app-startup` command-line check. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The room tests skip if the local GMX checkout is absent. The navigation grid test runs independently of that checkout.
+CTest discovers the GoogleTest cases in [`tests/`](tests) and runs the separate `app-startup` command-line check. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The room tests skip if the local GMX checkout is absent. The navigation grid test runs independently of that checkout.
 
 ## Walk through The Metro
 
@@ -130,7 +130,9 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | --- | --- |
 | [`src/AppOptions.cpp`](src/AppOptions.cpp) | Command-line options |
 | [`src/App.cpp`](src/App.cpp) | Mode selection |
-| [`src/scene/GmxScene.mm`](src/scene/GmxScene.mm) | GMX rooms, sprite frames, collision bounds, and Metro room links |
+| [`src/gmx/SceneLoader.mm`](src/gmx/SceneLoader.mm) | Room scenery: backgrounds, tiles, and placed instances |
+| [`src/gmx/WalkRoomLoader.mm`](src/gmx/WalkRoomLoader.mm) | Gameplay instances, collision bounds, actor art, and Metro room links |
+| [`src/gmx/`](src/gmx) | GMX XML, creation code, object and sprite cache, and results art |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
 | [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, and retry |
 | [`src/scene/Results.cpp`](src/scene/Results.cpp) | Combat awards, combo timing, bonus totals, and grade thresholds |
@@ -144,11 +146,14 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | Enemy states, navigation, melee attacks, sight, door slams, recovery, and dropped weapons |
 | [`src/scene/Collision.cpp`](src/scene/Collision.cpp) | Shared rotated collision shapes |
 | [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
-| [`src/render/`](src/render) | Metal 4 shaders, room layers, and player rendering |
+| [`src/scene/Trials.cpp`](src/scene/Trials.cpp) | Repeatable setups for the inspector and the tests |
+| [`src/scene/RoomId.cpp`](src/scene/RoomId.cpp) | File names and titles of the rooms with their own rules |
+| [`shaders/`](shaders) | Metal 4 shaders |
+| [`src/render/`](src/render) | Room layers and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
 | [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
 | `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Local asset checkout with `rooms/`, `objects/`, `sprites/`, and `background/` |
-| [`tests/MetroWalk.cpp`](tests/MetroWalk.cpp) | Movement, door and wall collision, enemy states and drops, player combat, room links, and camera checks with the local GMX rooms |
+| [`tests/`](tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](tests/TestSupport.hpp) has the shared fixture |
 
 A C++26 application using CMake, precompiled headers and Conan
 2 by default, with optional vcpkg compatibility and selectable Apple Clang or

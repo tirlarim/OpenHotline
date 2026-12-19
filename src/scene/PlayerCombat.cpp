@@ -1,5 +1,7 @@
 #include "WalkSession.hpp"
 
+#include "Angles.hpp"
+
 #include <glm/geometric.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -9,15 +11,10 @@
 namespace openhotline {
 namespace {
 
-glm::vec2 directionVector(float direction) {
-  const auto angle = glm::radians(direction);
-  return {std::cos(angle), -std::sin(angle)};
-}
-
 struct AttackTiming {
-  int firstFrame;
-  float frameSpeed;
-  int reload;
+  i32 firstFrame;
+  f32 frameSpeed;
+  i32 reload;
 };
 
 // scrPlayerShoot: punch, club, pipe, bat, knife.
@@ -37,7 +34,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
   if ((input.attackHeld || input.attackPressed) && tryDepositBriefcase()) return;
   if (input.secondaryPressed) pickUpBriefcase();
   if (!inventory_.briefcase) {
-    constexpr int dropHoldSteps = 20;
+    constexpr i32 dropHoldSteps = 20;
     if (input.secondaryReleased) {
       if (secondaryHold_ < dropHoldSteps && reload_ == 0) changeWeapon(false);
       secondaryHold_ = 0;
@@ -61,14 +58,14 @@ void WalkSession::stepCombat(const WalkInput& input) {
   const auto& frames = inventory_.briefcase ? room_->bagAttack : room_->attacks[slot];
   if (attacking_) {
     attackFrame_ += timing.frameSpeed;
-    if (attackFrame_ >= static_cast<float>(frames.size())) {
+    if (attackFrame_ >= static_cast<f32>(frames.size())) {
       attacking_ = false;
       scaleY_ = -scaleY_;
     }
   }
   if ((input.attackHeld || input.attackPressed) && reload_ == 0) {
     attacking_ = true;
-    attackFrame_ = static_cast<float>(timing.firstFrame);
+    attackFrame_ = static_cast<f32>(timing.firstFrame);
     reload_ = timing.reload;
   }
   // The source tests the two forward contact probes while the attack sprite is active.
@@ -90,17 +87,17 @@ void WalkSession::changeWeapon(bool drop) {
   }
 
   if (inventory_.weapon != WeaponKind::None) {
-    const float angle = facing_ + (drop ? 90 : 0);
+    const f32 angle = facing_ + (drop ? 90 : 0);
     auto position = position_;
     const auto delta = directionVector(angle);
     // Advance to the throw origin, stopping at the first solid mask or door.
-    for (int pixel = 0; pixel < (drop ? 8 : 12); ++pixel) {
+    for (i32 pixel = 0; pixel < (drop ? 8 : 12); ++pixel) {
       const auto target = position + delta;
       if (!combatLineClear(*room_, state_, position, target)) break;
       position = target;
     }
-    const auto direction = angle + std::uniform_real_distribution<float>(drop ? -20 : -5, drop ? 20 : 5)(state_.random);
-    const auto speed = drop ? std::uniform_real_distribution<float>(1, 3)(state_.random) : 8.0F;
+    const auto direction = angle + std::uniform_real_distribution<f32>(drop ? -20 : -5, drop ? 20 : 5)(state_.random);
+    const auto speed = drop ? std::uniform_real_distribution<f32>(1, 3)(state_.random) : 8.0F;
     state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position, direction, speed, inventory_.ammo, state_.random));
   }
   inventory_ = next;
@@ -109,7 +106,7 @@ void WalkSession::changeWeapon(bool drop) {
 
 void WalkSession::startExecution() {
   const auto playerShape = collisionShape(room_->playerMask, position_);
-  for (std::size_t index = 0; index < state_.enemies.size(); ++index) {
+  for (usize index = 0; index < state_.enemies.size(); ++index) {
     auto& enemy = state_.enemies[index];
     if (!enemy.active || !enemy.knockedOut || enemy.executing) continue;
     const bool hobo = enemy.kind == EnemyKind::Hobo;
@@ -127,7 +124,7 @@ void WalkSession::startExecution() {
     enemy.executing = true;
     const bool punch = inventory_.unarmed();
     execution_ = Execution{index, punch ? 3.0F : 0.0F, 0, 0,
-                           punch ? std::uniform_int_distribution<int>(1, 4)(state_.random) : 0, previous};
+                           punch ? std::uniform_int_distribution<i32>(1, 4)(state_.random) : 0, previous};
     return;
   }
 }
@@ -150,15 +147,15 @@ void WalkSession::stepExecution(bool attackPressed) {
     finished = execution.frame >= 7;
   } else {
     // objPHoboBlunt needs one swing. objPBluntKill uses three.
-    const int lastHurt = state_.enemies[execution.target].kind == EnemyKind::Hobo ? 4 : 11;
-    if (execution.frame == 0 && execution.hurt == static_cast<float>(execution.targetHurt) && attackPressed) {
+    const i32 lastHurt = state_.enemies[execution.target].kind == EnemyKind::Hobo ? 4 : 11;
+    if (execution.frame == 0 && execution.hurt == static_cast<f32>(execution.targetHurt) && attackPressed) {
       execution.targetHurt = std::min(lastHurt, execution.targetHurt + 4);
       execution.hurt += 1;
       execution.frame = 7;
     }
-    execution.hurt = std::min(static_cast<float>(execution.targetHurt), execution.hurt + 0.25F);
+    execution.hurt = std::min(static_cast<f32>(execution.targetHurt), execution.hurt + 0.25F);
     execution.frame = std::max(0.0F, execution.frame - 0.5F);
-    finished = execution.hurt == static_cast<float>(lastHurt) && execution.frame == 0;
+    finished = execution.hurt == static_cast<f32>(lastHurt) && execution.frame == 0;
   }
   if (!finished) return;
 
@@ -167,8 +164,8 @@ void WalkSession::stepExecution(bool attackPressed) {
   // Restore a legal standing position if the execution was next to a wall.
   if (!placeFree(position_)) {
     const auto away = -directionVector(facing_);
-    for (int pixel = 1; pixel <= 16; ++pixel) {
-      const auto target = position_ + away * static_cast<float>(pixel);
+    for (i32 pixel = 1; pixel <= 16; ++pixel) {
+      const auto target = position_ + away * static_cast<f32>(pixel);
       if (placeFree(target)) {
         position_ = target;
         break;
@@ -182,7 +179,7 @@ void WalkSession::stepExecution(bool attackPressed) {
 void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   if (dead() || car_.phase == CarPhase::Departing) return;
   const auto slot = weaponSlot(inventory_.weapon);
-  const auto append = [&](SpriteDraw pose, float direction, float scaleY) {
+  const auto append = [&](SpriteDraw pose, f32 direction, f32 scaleY) {
     pose.position = position_;
     pose.rotation = direction;
     pose.scale.y = scaleY;
@@ -193,7 +190,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(pose));
   };
   if (depositingBriefcase()) {
-    const auto frame = static_cast<std::size_t>(1 + state_.alley->ticks / 2);
+    const auto frame = static_cast<usize>(1 + state_.alley->ticks / 2);
     append(room_->dumpster->depositFrames[frame], facing_, 1);
     return;
   }
@@ -203,49 +200,21 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
                                   inventory_.briefcase ? room_->bagExecution : room_->executions[slot];
     if (!inventory_.unarmed() && inventory_.weapon != WeaponKind::Knife) {
       const auto& frames = room_->enemyAssets.art(hobo ? EnemySprite::HoboGround : EnemySprite::BluntKill).frames;
-      auto bottom = frames[std::min(static_cast<std::size_t>(execution_->hurt), frames.size() - 1)];
+      auto bottom = frames[std::min(static_cast<usize>(execution_->hurt), frames.size() - 1)];
       bottom.depth = executionFrames.front().depth;
       append(std::move(bottom), facing_, 1);
     }
-    append(executionFrames[static_cast<std::size_t>(execution_->frame)], facing_, 1);
+    append(executionFrames[static_cast<usize>(execution_->frame)], facing_, 1);
     return;
   }
-  append(room_->legs[static_cast<std::size_t>(stride_)], strideDirection_, 1);
+  append(room_->legs[static_cast<usize>(stride_)], strideDirection_, 1);
   const auto& attacks = inventory_.briefcase ? room_->bagAttack : room_->attacks[slot];
   const auto& walks = car_.phase == CarPhase::Boarding ? room_->body :
                       inventory_.briefcase ? room_->bagWalk :
                       slot == 0 ? room_->body : room_->armedWalks[slot];
   const auto& frames = attacking_ ? attacks : walks;
-  const auto frame = attacking_ ? static_cast<std::size_t>(attackFrame_) : static_cast<std::size_t>(stride_ * 0.5F);
+  const auto frame = attacking_ ? static_cast<usize>(attackFrame_) : static_cast<usize>(stride_ * 0.5F);
   append(frames[frame % frames.size()], facing_, scaleY_);
-}
-
-WalkSession makeCombatTrial(const WalkRoom& room, CombatTrial trial, WeaponKind weapon) {
-  if (room.title != "The Metro — Station entrance") throw std::runtime_error("Combat trials require the station entrance");
-  const glm::vec2 player{300, 280};
-  WalkSession initial(room, player);
-  auto state = initial.state();
-  for (auto& enemy : state.enemies) enemy.active = false;
-  PlayerInventory inventory{weapon, 0};
-  if (trial == CombatTrial::Pickup) {
-    state.weapons.push_back({weapon == WeaponKind::None ? WeaponKind::Bat : weapon, player + glm::vec2(20, 0),
-                             0, 0, 0, 1, 1, 24});
-    inventory = {};
-  } else {
-    const auto distance = trial == CombatTrial::Throw ? 76.0F : 24.0F;
-    auto& enemy = state.enemies.front();
-    enemy = spawnEnemy({EnemyKind::Stationary, player + glm::vec2(distance, 0), 0}, state.random);
-    enemy.weapon = WeaponKind::Club;
-    enemy.checkDelay = 600;
-    if (trial == CombatTrial::Execution) {
-      enemy.knockedOut = true;
-      enemy.weapon = WeaponKind::None;
-      enemy.recovery = 600;
-      enemy.frame = 1;
-    }
-  }
-  if (trial == CombatTrial::Throw && weapon == WeaponKind::None) inventory.weapon = WeaponKind::Bat;
-  return WalkSession(room, player, std::move(state), inventory);
 }
 
 }

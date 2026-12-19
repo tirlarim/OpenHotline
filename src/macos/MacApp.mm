@@ -1,6 +1,7 @@
 #include "MacApp.hpp"
 #include "WalkInspector.hpp"
 
+#include "errors/RuntimeError.hpp"
 #include "render/StaticRenderer.hpp"
 #include "scene/GmxScene.hpp"
 #include "scene/WalkRun.hpp"
@@ -12,28 +13,27 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_metal.h>
 
+#include <logger/Logger.hpp>
+
 #include <algorithm>
 #include <atomic>
 #include <cmath>
-#include <cstdint>
-#include <cstdio>
 #include <limits>
 #include <memory>
-#include <stdexcept>
 #include <string>
 
 namespace openhotline {
 namespace {
 
-std::runtime_error sdlError(const char* operation) {
-  return std::runtime_error(std::string(operation) + ": " + SDL_GetError());
+RuntimeError sdlError(const char* operation) {
+  return RuntimeError("{}: {}", operation, SDL_GetError());
 }
 
 MTLViewport fittedViewport(CGSize size, PixelRect scene) {
-  const auto width = static_cast<double>(size.width);
-  const auto height = static_cast<double>(size.height);
-  const auto sceneWidth = static_cast<double>(scene.width);
-  const auto sceneHeight = static_cast<double>(scene.height);
+  const auto width = static_cast<f64>(size.width);
+  const auto height = static_cast<f64>(size.height);
+  const auto sceneWidth = static_cast<f64>(scene.width);
+  const auto sceneHeight = static_cast<f64>(scene.height);
   const auto fit = std::min(width / sceneWidth, height / sceneHeight);
   const auto scale = fit >= 1 ? std::floor(fit) : fit;
   return {std::floor((width - sceneWidth * scale) / 2), std::floor((height - sceneHeight * scale) / 2),
@@ -55,7 +55,7 @@ public:
 
   void open(PixelRect camera) {
     constexpr auto flags = SDL_WINDOW_METAL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    int scale = 3;
+    i32 scale = 3;
     SDL_Rect usable{};
     if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &usable)) {
       scale = std::max(1, std::min({scale, usable.w / camera.width, (usable.h - 32) / camera.height}));
@@ -74,8 +74,8 @@ public:
   }
 
   CGSize pixelSize() const {
-    int width = 0;
-    int height = 0;
+    i32 width = 0;
+    i32 height = 0;
     if (!(SDL_GetWindowFlags(window_) & SDL_WINDOW_MINIMIZED)) {
       if (!SDL_GetWindowSizeInPixels(window_, &width, &height)) throw sdlError("Could not read the drawable size");
     }
@@ -90,15 +90,15 @@ public:
     const bool right = keys[SDL_SCANCODE_D] || keys[SDL_SCANCODE_RIGHT];
     const bool up = keys[SDL_SCANCODE_W] || keys[SDL_SCANCODE_UP];
     const bool down = keys[SDL_SCANCODE_S] || keys[SDL_SCANCODE_DOWN];
-    input.movement = {static_cast<float>(right - left), static_cast<float>(down - up)};
+    input.movement = {static_cast<f32>(right - left), static_cast<f32>(down - up)};
     input.lookFurther = keys[SDL_SCANCODE_LSHIFT] || keys[SDL_SCANCODE_RSHIFT];
 
-    int width = 0;
-    int height = 0;
+    i32 width = 0;
+    i32 height = 0;
     if (SDL_GetMouseFocus() != window_ || !SDL_GetWindowSize(window_, &width, &height) ||
         width <= 0 || height <= 0 || pixels.width <= 0 || pixels.height <= 0) return input;
-    float x = 0;
-    float y = 0;
+    f32 x = 0;
+    f32 y = 0;
     const auto buttons = SDL_GetMouseState(&x, &y);
     const auto viewport = fittedViewport(pixels, view);
     const auto u = x * pixels.width / width - viewport.originX;
@@ -124,19 +124,19 @@ public:
   explicit MetalView(CAMetalLayer* layer = nil, const ScanlineArt* scanlineArt = nullptr)
       : layer_(layer), device_(MTLCreateSystemDefaultDevice()) {
     if (!device_ || ![device_ supportsFamily:MTLGPUFamilyMetal4]) {
-      throw std::runtime_error("The current GPU does not support Metal 4");
+      throw RuntimeError("The current GPU does not support Metal 4");
     }
 
     queue_ = [device_ newMTL4CommandQueue];
-    if (!queue_) throw std::runtime_error("Could not create the Metal 4 command queue");
+    if (!queue_) throw RuntimeError("Could not create the Metal 4 command queue");
 
     auto* libraryURL = [NSBundle.mainBundle URLForResource:@"OpenHotline" withExtension:@"metallib"];
-    if (!libraryURL) throw std::runtime_error("The app bundle is missing OpenHotline.metallib");
+    if (!libraryURL) throw RuntimeError("The app bundle is missing OpenHotline.metallib");
     NSError* error = nil;
     id<MTLLibrary> library = [device_ newLibraryWithURL:libraryURL error:&error];
-    if (!library) throw std::runtime_error(error.localizedDescription.UTF8String);
+    if (!library) throw RuntimeError(error.localizedDescription.UTF8String);
     id<MTL4Compiler> compiler = [device_ newCompilerWithDescriptor:[MTL4CompilerDescriptor new] error:&error];
-    if (!compiler) throw std::runtime_error(error.localizedDescription.UTF8String);
+    if (!compiler) throw RuntimeError(error.localizedDescription.UTF8String);
 
     spritePipeline_ = makePipeline(compiler, library, @"staticSpriteVertex",
         @"staticSpriteFragment", BlendMode::PremultipliedAlpha);
@@ -153,7 +153,7 @@ public:
     commands_ = [device_ newCommandBuffer];
     finished_ = [device_ newSharedEvent];
     if (!allocator_ || !commands_ || !finished_) {
-      throw std::runtime_error("Could not allocate Metal 4 submission resources");
+      throw RuntimeError("Could not allocate Metal 4 submission resources");
     }
     [queue_ addResidencySet:layer_.residencySet];
     presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
@@ -175,7 +175,7 @@ public:
     NSError* error = nil;
     presentArguments_ = [device_ newArgumentTableWithDescriptor:arguments error:&error];
     residency_ = [device_ newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
-    if (!presentArguments_ || !residency_) throw std::runtime_error("Could not bind the GMX frame");
+    if (!presentArguments_ || !residency_) throw RuntimeError("Could not bind the GMX frame");
     [presentArguments_ setTexture:scene_.gpuResourceID atIndex:0];
     [residency_ addAllocation:scene_];
     [residency_ commit];
@@ -213,7 +213,7 @@ public:
   }
 
   bool draw(CGSize size, const WalkSession* walk = nullptr, const WalkRoom* room = nullptr,
-            float fade = 0, bool leaving = false, const ResultsScreen* results = nullptr) {
+            f32 fade = 0, bool leaving = false, const ResultsScreen* results = nullptr) {
     if (size.width <= 0 || size.height <= 0) return false;
     if (!CGSizeEqualToSize(layer_.drawableSize, size)) layer_.drawableSize = size;
     id<CAMetalDrawable> drawable = [layer_ nextDrawable];
@@ -237,9 +237,9 @@ public:
     color.clearColor = results && results->hasColorFade() ? MTLClearColorMake(0, 0, 0, 1) :
                                                             MTLClearColorMake(0.04, 0.05, 0.07, 1);
     id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
-    if (!encoder) throw std::runtime_error("Could not encode the Metal 4 render pass");
-    const auto viewport = fittedViewport(CGSizeMake(static_cast<double>(drawable.texture.width),
-                                                   static_cast<double>(drawable.texture.height)), view_);
+    if (!encoder) throw RuntimeError("Could not encode the Metal 4 render pass");
+    const auto viewport = fittedViewport(CGSizeMake(static_cast<f64>(drawable.texture.width),
+                                                   static_cast<f64>(drawable.texture.height)), view_);
     [encoder setViewport:viewport];
     if (results) {
       resultsRenderer_->encode(encoder, results->scene(fade));
@@ -268,14 +268,13 @@ public:
 
   void capture(const GmxScene& scene, const std::filesystem::path& output) const {
     writeScenePNG(renderStaticScene(scene, device_, queue_, spritePipeline_, shadowPipeline_), output);
-    std::printf("OpenHotline captured the %dx%d GMX frame on %s\n",
-                scene.camera.width, scene.camera.height, device_.name.UTF8String);
+    tlr::Logger::info("Captured the {}x{} GMX frame on {}", scene.camera.width, scene.camera.height, device_.name.UTF8String);
   }
 
 private:
   void waitForFrame() const {
     if (submitted_ && ![finished_ waitUntilSignaledValue:submitted_ timeoutMS:2000]) {
-      throw std::runtime_error("Metal 4 did not finish the previous frame");
+      throw RuntimeError("Metal 4 did not finish the previous frame");
     }
   }
 
@@ -296,7 +295,7 @@ private:
   std::unique_ptr<ScanlineRenderer> scanlines_;
   std::unique_ptr<WalkInspector> inspector_;
   PixelRect view_{};
-  std::uint64_t submitted_ = 0;
+  u64 submitted_ = 0;
   std::shared_ptr<std::atomic_bool> presented_ = std::make_shared<std::atomic_bool>(false);
 };
 
@@ -321,7 +320,7 @@ NSString* const metroProgressKey = @"MetroProgress.v1";
 MetroProgress loadMetroProgress() {
   const auto* saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:metroProgressKey];
   return {
-    std::clamp<std::int64_t>([saved[@"totalScore"] longLongValue], 0, std::numeric_limits<std::int64_t>::max() / 2),
+    std::clamp<i64>([saved[@"totalScore"] longLongValue], 0, std::numeric_limits<i64>::max() / 2),
     std::max(0, [saved[@"highScore"] intValue]),
     std::clamp([saved[@"bestGrade"] intValue], 0, 15),
     std::clamp([saved[@"weapons"] intValue], 0, 16),
@@ -355,12 +354,12 @@ std::filesystem::path defaultGmxRoom() {
       if (std::filesystem::is_regular_file(room)) return room;
       if (directory == directory.root_path()) break;
     }
-    throw std::runtime_error("The Metro GMX room is missing. Clone HotlineMiami.gmx into external/HotlineMiami.gmx "
+    throw RuntimeError("The Metro GMX room is missing. Clone HotlineMiami.gmx into external/HotlineMiami.gmx "
                              "or pass a room file with --room PATH.");
   }
 }
 
-int runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
+i32 runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
   @autoreleasepool {
     if (!capture.empty()) {
       MetalView().capture(scene, std::filesystem::absolute(capture));
@@ -390,7 +389,7 @@ int runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
   }
 }
 
-int runWalkApp(std::filesystem::path roomPath) {
+i32 runWalkApp(std::filesystem::path roomPath) {
   @autoreleasepool {
     auto storedProgress = loadMetroProgress();
     const auto scanlineArt = loadGmxScanlines(roomPath.parent_path());
@@ -403,9 +402,9 @@ int runWalkApp(std::filesystem::path roomPath) {
     renderer.showWalkRoom(room);
     auto& inspector = renderer.enableInspector(window.handle());
 
-    constexpr Uint64 step = 16'666'667;
+    constexpr u64 step = 16'666'667;
     auto previous = SDL_GetTicksNS();
-    Uint64 elapsed = 0;
+    u64 elapsed = 0;
     bool needsFrame = true;
     WalkInput pending;
     std::string windowTitle;
@@ -436,28 +435,17 @@ int runWalkApp(std::filesystem::path roomPath) {
         }
 
         const auto request = inspector.takeRequest();
-        if (request.reset || request.trial || request.aiTrial || request.combatTrial ||
-            request.stairTrial || request.briefcaseTrial || request.trainTrial || request.carTrial ||
-            request.alleyTrial || request.alleyDepartureTrial || request.scoreTrial || request.unlockTrial ||
-            request.recordingTrial || retry) {
+        if (request.restarts() || retry) {
           const bool wasShowingResults = run.results().has_value();
-          if (request.scoreTrial || request.unlockTrial || request.recordingTrial) {
-            if (request.recordingTrial) run.startRecordingTrial();
-            else run.startScoreTrial(request.unlockTrial);
-            renderer.showResults(*run.results());
-          } else if (request.briefcaseTrial) {
-            if (run.startBriefcaseTrial()) renderer.showWalkRoom(room);
-          } else if (request.carTrial) run.startCarTrial();
-          else if (request.alleyDepartureTrial) run.startAlleyDepartureTrial();
-          else if (request.alleyTrial) run.startAlleyTrial();
-          else if (request.trainTrial) run.startTrainTrial();
-          else if (request.stairTrial) run.startStairTrial();
+          bool reload = false;
+          if (request.runTrial) reload = startTrial(run, *request.runTrial);
           else if (request.combatTrial) run.setTrial(makeCombatTrial(room, request.combatTrial->first, request.combatTrial->second));
           else if (request.aiTrial) run.setTrial(makeAiTrial(room, *request.aiTrial));
-          else if (request.trial) run.setTrial(makeDoorTrial(room, request.trial->first, request.trial->second));
+          else if (request.doorTrial) run.setTrial(makeDoorTrial(room, request.doorTrial->first, request.doorTrial->second));
           else if (request.reset) run.resetRoom();
           else run.retry();
-          if (wasShowingResults && !run.results()) renderer.showWalkRoom(room);
+          if (run.results() && reload) renderer.showResults(*run.results());
+          else if (reload || (wasShowingResults && !run.results())) renderer.showWalkRoom(room);
           pending = {};
           elapsed = 0;
           previous = SDL_GetTicksNS();
@@ -508,7 +496,7 @@ int runWalkApp(std::filesystem::path roomPath) {
         }
 
         auto title = "OpenHotline — " + room.title;
-        if (run.results()) title = "OpenHotline — The Metro — Results";
+        if (run.results()) title = fmt::format("OpenHotline — {}", roomTitle(RoomId::Score));
         else if (player.dead()) title += " — R: Retry";
         else {
           if (player.alleyCleared()) title += " — Alley cleared";

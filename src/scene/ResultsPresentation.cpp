@@ -23,51 +23,51 @@ constexpr glm::vec3 cream{1, 1, 1};
 constexpr glm::vec3 teal{0, 0.5F, 0.5F};
 constexpr glm::vec3 aqua{0, 1, 1};
 
-float sine(float angle) { return std::sin(glm::radians(angle)); }
-float cosine(float angle) { return std::cos(glm::radians(angle)); }
-float wave(float angle) { return 0.5F + 0.5F * sine(angle); }
+f32 sine(f32 angle) { return std::sin(glm::radians(angle)); }
+f32 cosine(f32 angle) { return std::cos(glm::radians(angle)); }
+f32 wave(f32 angle) { return 0.5F + 0.5F * sine(angle); }
 
-std::uint32_t tint(glm::vec3 rgb) {
+u32 tint(glm::vec3 rgb) {
   rgb = glm::clamp(rgb, 0.0F, 1.0F);
-  return 0xff000000U | static_cast<std::uint32_t>(std::lround(rgb.r * 255)) |
-         (static_cast<std::uint32_t>(std::lround(rgb.g * 255)) << 8) |
-         (static_cast<std::uint32_t>(std::lround(rgb.b * 255)) << 16);
+  return 0xff000000U | static_cast<u32>(std::lround(rgb.r * 255)) |
+         (static_cast<u32>(std::lround(rgb.g * 255)) << 8) |
+         (static_cast<u32>(std::lround(rgb.b * 255)) << 16);
 }
 
-void rectangle(GmxScene& scene, glm::vec2 position, glm::vec2 size, std::uint32_t color) {
+void rectangle(GmxScene& scene, glm::vec2 position, glm::vec2 size, u32 color) {
   scene.draws.push_back({{}, {0, 0, 1, 1}, position, {}, size, 0, color});
 }
 
-void band(GmxScene& scene, int first, int end, glm::vec3 top, glm::vec3 bottom) {
-  for (int y = first; y < end; ++y) {
-    const auto fraction = static_cast<float>(y - first) / static_cast<float>(end - first);
-    rectangle(scene, {0, static_cast<float>(y)}, {static_cast<float>(scene.camera.width), 1},
+void band(GmxScene& scene, i32 first, i32 end, glm::vec3 top, glm::vec3 bottom) {
+  for (i32 y = first; y < end; ++y) {
+    const auto fraction = static_cast<f32>(y - first) / static_cast<f32>(end - first);
+    rectangle(scene, {0, static_cast<f32>(y)}, {static_cast<f32>(scene.camera.width), 1},
               tint(glm::mix(top, bottom, fraction)));
   }
 }
 
-glm::vec3 sunset(float phase) {
+glm::vec3 sunset(f32 phase) {
   const auto sky = glm::mix(magenta, red, 0.5F + 0.5F * cosine(phase * 3.12F));
   const auto accent = sine(phase * 1.73F);
   return glm::mix(gold, glm::mix(sky, maroon, 0.125F - 0.125F * accent), 0.5F - 0.5F * accent);
 }
 
-glm::vec2 rotated(glm::vec2 offset, float angle) {
+glm::vec2 rotated(glm::vec2 offset, f32 angle) {
   return {offset.x * cosine(angle) + offset.y * sine(angle),
           -offset.x * sine(angle) + offset.y * cosine(angle)};
 }
 
-float advance(const ResultsArt::Font& font, std::string_view value) {
-  float width = 0;
+f32 advance(const ResultsArt::Font& font, std::string_view value) {
+  f32 width = 0;
   for (const char letter : value) width += font.glyphs.at(letter).advance;
   return width;
 }
 
 void scoreText(GmxScene& scene, const ResultsArt::Font& font, std::string_view value, glm::vec2 anchor,
-               glm::vec2 scale, glm::vec2 alignment, std::uint32_t color, float angle = 0, bool outlined = true) {
-  const auto height = static_cast<float>(font.glyphs.at(' ').source.height);
-  const float cursor = -advance(font, value) * alignment.x;
-  const auto layer = [&](glm::vec2 offset, std::uint32_t tintValue) {
+               glm::vec2 scale, glm::vec2 alignment, u32 color, f32 angle = 0, bool outlined = true) {
+  const auto height = static_cast<f32>(font.glyphs.at(' ').source.height);
+  const f32 cursor = -advance(font, value) * alignment.x;
+  const auto layer = [&](glm::vec2 offset, u32 tintValue) {
     auto x = cursor;
     for (const char letter : value) {
       const auto& glyph = font.glyphs.at(letter);
@@ -86,10 +86,10 @@ void scoreText(GmxScene& scene, const ResultsArt::Font& font, std::string_view v
   layer({}, color);
 }
 
-void finishFilmFrame(GmxScene& scene, float fade) {
-  const int width = scene.camera.width;
-  const int height = scene.camera.height;
-  const auto fullWidth = static_cast<float>(width);
+void finishFilmFrame(GmxScene& scene, f32 fade) {
+  const i32 width = scene.camera.width;
+  const i32 height = scene.camera.height;
+  const auto fullWidth = static_cast<f32>(width);
   // drawVignette samples the radius and the navy-to-aqua edge tint separately.
   constexpr glm::vec3 navy{0, 0, 0.5F};
   scene.vignette = SceneVignette{fullWidth * 0.6F, 24, tint(glm::mix(navy, aqua, 0.25F)),
@@ -105,8 +105,8 @@ void finishFilmFrame(GmxScene& scene, float fade) {
 }
 
 void text(GmxScene& scene, const ResultsArt::Font& font, std::string_view label, glm::vec2 anchor,
-          float scale, float alignment, std::uint32_t tint) {
-  float advance = 0;
+          f32 scale, f32 alignment, u32 tint) {
+  f32 advance = 0;
   for (const char letter : label) advance += font.glyphs.at(letter).advance;
   auto cursor = anchor - glm::vec2(advance * scale * alignment, 0);
   for (const char letter : label) {
@@ -123,23 +123,23 @@ void text(GmxScene& scene, const ResultsArt::Font& font, std::string_view label,
 
 }
 
-GmxScene ResultsScreen::scene(float fade) const {
+GmxScene ResultsScreen::scene(f32 fade) const {
   GmxScene scene{art_.view, 0xff2b55ed};
-  const auto width = static_cast<float>(scene.camera.width);
-  const auto height = static_cast<float>(scene.camera.height);
+  const auto width = static_cast<f32>(scene.camera.width);
+  const auto height = static_cast<f32>(scene.camera.height);
   const auto center = width * 0.5F;
-  const auto shade = [&](int top, int bottom, std::uint32_t start, std::uint32_t end) {
-    scene.draws.push_back({{}, {0, 0, scene.camera.width, bottom - top}, {0, static_cast<float>(top)},
+  const auto shade = [&](i32 top, i32 bottom, u32 start, u32 end) {
+    scene.draws.push_back({{}, {0, 0, scene.camera.width, bottom - top}, {0, static_cast<f32>(top)},
                            {}, {1, 1}, 0, start, 0, ShadowGradient{end, false}});
   };
   const auto label = [&](const char* font, std::string_view value, glm::vec2 position,
-                         float scale, float alignment, std::uint32_t color) {
+                         f32 scale, f32 alignment, u32 color) {
     text(scene, art_.fonts.at(font), value, position, scale, alignment, color);
   };
-  const auto points = [&](std::string_view value, glm::vec2 position, float scale, float alignment, std::uint32_t color) {
+  const auto points = [&](std::string_view value, glm::vec2 position, f32 scale, f32 alignment, u32 color) {
     label("fntPointShow", value, position, scale, alignment, color);
   };
-  const auto steps = static_cast<float>(pageTicks_);
+  const auto steps = static_cast<f32>(pageTicks_);
   const auto phase = steps * 0.25F;
   const auto sky = sunset(phase);
   const glm::vec3 skyTop{15.0F / 255, 0, 0};
@@ -147,8 +147,8 @@ GmxScene ResultsScreen::scene(float fade) const {
   const auto cameraAngle = -2 * sine(phase * 2.33F);
   const auto screenPosition = [&](glm::vec2 position) { return middle + rotated(position - middle, cameraAngle); };
   const auto filmedText = [&](const char* font, std::string_view value, glm::vec2 position,
-                              glm::vec2 scale, glm::vec2 alignment, std::uint32_t color,
-                              float swing = 0.0F, bool outlined = true) {
+                              glm::vec2 scale, glm::vec2 alignment, u32 color,
+                              f32 swing = 0.0F, bool outlined = true) {
     scoreText(scene, art_.fonts.at(font), value, screenPosition(position), scale, alignment, color,
               cameraAngle + swing, outlined);
   };
@@ -161,29 +161,29 @@ GmxScene ResultsScreen::scene(float fade) const {
     band(scene, 40, 231, skyTop, sky);
     ground();
     constexpr std::array scales{0.82F, 0.98F, 0.88F, 0.76F, 0.94F};
-    for (std::size_t index = 0; index < scales.size(); ++index) {
+    for (usize index = 0; index < scales.size(); ++index) {
       const auto scale = scales[index];
       const auto speed = scale * scale * scale * 3;
-      const auto x = std::fmod(steps * speed + static_cast<float>(index) * 121 + 115, width + 230) - 130;
-      const auto frame = std::clamp(static_cast<int>(std::lround(9 - x * 9 / width)), 0, 9);
-      auto building = art_.scoreBuildings[static_cast<std::size_t>(frame)];
+      const auto x = std::fmod(steps * speed + static_cast<f32>(index) * 121 + 115, width + 230) - 130;
+      const auto frame = std::clamp(static_cast<i32>(std::lround(9 - x * 9 / width)), 0, 9);
+      auto building = art_.scoreBuildings[static_cast<usize>(frame)];
       building.position = {x, 80 - scale * 32};
       building.scale.x = scale;
       building.color = 0xff000000;
       scene.draws.push_back(std::move(building));
     }
-    for (std::size_t index = 0; index < 5; ++index) {
-      const auto travel = width / 4 * static_cast<float>(index) + steps * 8 + 60;
-      const auto lap = static_cast<std::size_t>(travel / (width + 120));
+    for (usize index = 0; index < 5; ++index) {
+      const auto travel = width / 4 * static_cast<f32>(index) + steps * 8 + 60;
+      const auto lap = static_cast<usize>(travel / (width + 120));
       auto palm = art_.palms[(index + lap * 5) % art_.palms.size()];
       palm.position = {std::fmod(travel, width + 120) - 60, height + 65};
       palm.color = 0xff000000;
       scene.draws.push_back(std::move(palm));
     }
     if (totalTicks_ > 0) {
-      const auto factor = static_cast<float>(totalTicks_) / totalRevealSteps;
-      for (int stripe = 0; stripe < 9; ++stripe) {
-        const auto phaseOffset = static_cast<float>(stripe);
+      const auto factor = static_cast<f32>(totalTicks_) / totalRevealSteps;
+      for (i32 stripe = 0; stripe < 9; ++stripe) {
+        const auto phaseOffset = static_cast<f32>(stripe);
         const auto start = 100 + 32 * cosine(phase * 16 + phaseOffset * 90) * factor;
         const auto brightness = 0.5F + 0.4F * cosine(180 - factor * 180) +
                                 0.1F * cosine(phase * 16 + phaseOffset * 90);
@@ -195,16 +195,16 @@ GmxScene ResultsScreen::scene(float fade) const {
     shade(231, scene.camera.height, 0xffffffff, 0xffffffff);
     constexpr std::array names{"KILLINGS:", "BOLDNESS:", "COMBOS:", "TIME BONUS:", "FLEXIBILITY:", "MOBILITY:"};
     const auto visible = std::min(names.size(), row_ + 1);
-    for (std::size_t index = 0; index < visible; ++index) {
-      const auto i = static_cast<float>(index);
-      const auto rowEntrance = index == row_ ? static_cast<float>(rowEntrance_) : 180.0F;
-      const auto copies = 1 + static_cast<int>(std::lround(std::abs(15 * sine(rowEntrance))));
+    for (usize index = 0; index < visible; ++index) {
+      const auto i = static_cast<f32>(index);
+      const auto rowEntrance = index == row_ ? static_cast<f32>(rowEntrance_) : 180.0F;
+      const auto copies = 1 + static_cast<i32>(std::lround(std::abs(15 * sine(rowEntrance))));
       const auto y = 64 + i * 16;
       const auto x = 60 + advance(art_.fonts.at("fntPointShow"), names[index]) * 0.5F;
       const auto front = glm::mix(purple, magenta, wave(phase * 8 + i * 25));
       const auto flare = glm::mix(cream, gold, 0.25F + 0.25F * sine(phase * 12 + i * 25));
-      for (int layer = 0; layer < copies; ++layer) {
-        const auto layerAngle = static_cast<float>(layer) * (180.0F / 16);
+      for (i32 layer = 0; layer < copies; ++layer) {
+        const auto layerAngle = static_cast<f32>(layer) * (180.0F / 16);
         const auto fan = 45 - 45 * cosine(layerAngle);
         const auto stretch = std::abs(sine(fan));
         const auto lineY = y + (y - height / 2) * 0.25F * sine(fan);
@@ -222,10 +222,10 @@ GmxScene ResultsScreen::scene(float fade) const {
     if (totalTicks_ > 0) {
       const auto value = std::to_string(summary.total()) + "/" + std::to_string(MissionResults::parScore) + "pts";
       const glm::vec3 gradeColor = summary.total() < MissionResults::parScore ? red : glm::vec3(0, 1, 0);
-      const auto copies = std::max(1, static_cast<int>(std::lround(11 * cosine(phase * 15))));
+      const auto copies = std::max(1, static_cast<i32>(std::lround(11 * cosine(phase * 15))));
       const auto stack = [&](bool outline) {
-        for (int layer = 0; layer < copies; ++layer) {
-          const auto i = static_cast<float>(layer);
+        for (i32 layer = 0; layer < copies; ++layer) {
+          const auto i = static_cast<f32>(layer);
           const auto color = outline ? 0xff000000 : tint(glm::mix(gradeColor, cream, 0.5F - 0.5F * cosine(i * 16)));
           filmedText("fntChapter", value, {center, height - 64}, {0.65F + i * 0.005F, 1 + i * 0.05F},
                      {0.5F, 0.5F}, color, 4 * cosine(phase * 8), outline);
@@ -249,9 +249,9 @@ GmxScene ResultsScreen::scene(float fade) const {
   }
   if (page_ == ResultsPage::Complete) {
     shade(40, scene.camera.height - 40, 0xff2b4ed5, 0xff000000);
-    for (std::size_t index = 0; index < 5; ++index) {
+    for (usize index = 0; index < 5; ++index) {
       auto palm = art_.palms[index % art_.palms.size()];
-      palm.position = {std::fmod(width / 4 * static_cast<float>(index) + steps * 8 + 60, width + 120) - 60, height + 65};
+      palm.position = {std::fmod(width / 4 * static_cast<f32>(index) + steps * 8 + 60, width + 120) - 60, height + 65};
       palm.color = 0xff000000;
       scene.draws.push_back(std::move(palm));
     }
@@ -264,36 +264,36 @@ GmxScene ResultsScreen::scene(float fade) const {
     prompt = "R REPLAY";
   } else if (page_ == ResultsPage::Details) {
     scene.clearColor = 0xff000000;
-    constexpr int horizon = 162;
-    constexpr int bottom = 231;
+    constexpr i32 horizon = 162;
+    constexpr i32 bottom = 231;
     band(scene, 40, horizon, skyTop, glm::mix(skyTop, sky, 0.64F));
     band(scene, horizon, bottom, sky, skyTop);
     const auto amber = glm::mix(orange, gold, wave(phase * 3));
     const auto glow = glm::mix(sky, amber, 0.5F);
     const auto sunCenter = glm::mix(cream, gold, 0.25F + 0.25F * sine(phase * 2));
-    for (int y = horizon - 62; y < horizon; ++y) {
-      const auto dy = static_cast<float>(horizon - y);
+    for (i32 y = horizon - 62; y < horizon; ++y) {
+      const auto dy = static_cast<f32>(horizon - y);
       const auto outer = std::sqrt(63 * 63 - dy * dy);
-      rectangle(scene, {center - outer, static_cast<float>(y)}, {2 * outer, 1}, tint(glow));
+      rectangle(scene, {center - outer, static_cast<f32>(y)}, {2 * outer, 1}, tint(glow));
       if (dy >= 60) continue;
       const auto inner = std::sqrt(60 * 60 - dy * dy);
       const auto color = glm::mix(sunCenter, amber, dy / 60);
-      rectangle(scene, {center - inner, static_cast<float>(y)}, {2 * inner, 1}, tint(color));
+      rectangle(scene, {center - inner, static_cast<f32>(y)}, {2 * inner, 1}, tint(color));
     }
     ground();
-    for (int layer = 0; layer < 3; ++layer) {
-      for (int index = 0; index < 11; ++index) {
-        auto house = art_.houses[static_cast<std::size_t>(layer == 0 ? 1 : 0)];
+    for (i32 layer = 0; layer < 3; ++layer) {
+      for (i32 index = 0; index < 11; ++index) {
+        auto house = art_.houses[static_cast<usize>(layer == 0 ? 1 : 0)];
         constexpr std::array speeds{0.666F, 0.333F, 1.0F};
-        const auto drift = std::fmod(steps * 0.05F * speeds[static_cast<std::size_t>(layer)], 48.0F);
-        house.position = {static_cast<float>(index * 48) - drift, static_cast<float>(horizon - 2 + layer)};
-        house.color = tint(glow * (0.25F + 0.25F * static_cast<float>(layer)));
+        const auto drift = std::fmod(steps * 0.05F * speeds[static_cast<usize>(layer)], 48.0F);
+        house.position = {static_cast<f32>(index * 48) - drift, static_cast<f32>(horizon - 2 + layer)};
+        house.color = tint(glow * (0.25F + 0.25F * static_cast<f32>(layer)));
         scene.draws.push_back(std::move(house));
       }
     }
-    for (int line = 0; line < 7; ++line) {
-      const auto intensity = 0.25F + 0.25F * cosine(phase * 4 + static_cast<float>(line) * 35);
-      rectangle(scene, {0, static_cast<float>(12 + line * 3)}, {width, 1}, tint(maroon * intensity));
+    for (i32 line = 0; line < 7; ++line) {
+      const auto intensity = 0.25F + 0.25F * cosine(phase * 4 + static_cast<f32>(line) * 35);
+      rectangle(scene, {0, static_cast<f32>(12 + line * 3)}, {width, 1}, tint(maroon * intensity));
     }
     filmedText("fntDetails", "LEVEL: \"THE METRO\"", {11, 19}, {1, 1}, {0, 0.5F}, 0xff808080);
     filmedText("fntDetails", "TIME: " + std::to_string(summary.elapsedSteps / 60) + "s",
@@ -303,21 +303,21 @@ GmxScene ResultsScreen::scene(float fade) const {
     filmedText("fntDetails", "SCORE: " + std::to_string(summary.total()), {width - 12, 30},
                {1, 1}, {1, 0.5F}, tint(glm::mix(gold, orange, wave(phase * 10))));
     const auto revealed = shownFeats();
-    for (std::size_t index = 0; index < std::min<std::size_t>(revealed, 13); ++index) {
-      const auto i = static_cast<float>(index);
+    for (usize index = 0; index < std::min<usize>(revealed, 13); ++index) {
+      const auto i = static_cast<f32>(index);
       const auto color = glm::mix(glm::mix(cream, aqua, wave(steps * 4 + i * 20)), teal, wave(steps * 4 + i * 30));
       filmedText("fntFeats", summary.feats[revealed - 1 - index],
                  {width - 48 + 3 * cosine(steps * 4 + i * 40), 190 - i * 12}, {1, 1}, {1, 0.5F}, tint(color));
     }
     if (revealed < summary.feats.size()) {
-      const auto burst = std::abs(sine(static_cast<float>(pageTicks_ % featRevealSteps) * 18));
-      for (int layer = 0; layer < 1 + static_cast<int>(burst * 19); ++layer) {
-        const auto i = static_cast<float>(layer);
+      const auto burst = std::abs(sine(static_cast<f32>(pageTicks_ % featRevealSteps) * 18));
+      for (i32 layer = 0; layer < 1 + static_cast<i32>(burst * 19); ++layer) {
+        const auto i = static_cast<f32>(layer);
         filmedText("fntChapter", summary.feats[revealed], {width - 45, 214 + i * 0.1F},
                    {0.65F + i * 0.005F, 1 + i * 0.025F}, {1, 0.5F}, tint(glm::mix(orange, cream, burst)));
       }
     } else {
-      const auto slide = static_cast<float>(pageTicks_ - static_cast<int>(summary.feats.size()) * featRevealSteps);
+      const auto slide = static_cast<f32>(pageTicks_ - static_cast<i32>(summary.feats.size()) * featRevealSteps);
       const auto gradeX = std::min(width - 120, -10 + slide * 10);
       filmedText("fntGrading", "GRADE:", {gradeX, 216}, {1, 1}, {1, 0.5F}, tint(glm::mix(gold, cream, wave(steps * 12))));
       if (canContinue()) {
@@ -329,7 +329,7 @@ GmxScene ResultsScreen::scene(float fade) const {
                    {1, 1}, {0.5F, 0.5F}, 0xff4ae732);
         const auto flash = std::clamp(0.75F - (slide - gradeSlideSteps) * 0.1F, 0.0F, 0.75F);
         if (flash > 0) {
-          const auto alpha = static_cast<std::uint32_t>(flash * 255);
+          const auto alpha = static_cast<u32>(flash * 255);
           rectangle(scene, {}, {width, height}, (alpha << 24) | 0x00ffffff);
         }
       }
@@ -346,16 +346,16 @@ GmxScene ResultsScreen::scene(float fade) const {
     shade(0, 44, 0xffffffff, 0xffffffff);
     shade(218, 270, 0xffffffff, 0xffffffff);
     label("fntUnlock", mask ? "NEW MASK" : "NEW WEAPON", {center, 7}, 0.87F, 0.5F, pink);
-    auto image = mask ? art_.rasmus : art_.weapons.at(static_cast<std::size_t>(weaponIndex() + 7));
-    const auto revealSteps = static_cast<float>(mask ? maskRevealSteps : weaponRevealSteps);
-    const auto reveal = std::min(1.0F, static_cast<float>(rewardTicks_) / revealSteps);
+    auto image = mask ? art_.rasmus : art_.weapons.at(static_cast<usize>(weaponIndex() + 7));
+    const auto revealSteps = static_cast<f32>(mask ? maskRevealSteps : weaponRevealSteps);
+    const auto reveal = std::min(1.0F, static_cast<f32>(rewardTicks_) / revealSteps);
     image.position = {center, mask ? 136.0F : 121.0F};
     image.scale = glm::vec2(mask ? 1.32F + 0.28F * reveal : 2.12F + 0.68F * reveal);
     image.rotation = mask ? 0 : 25 + std::sin(steps * 0.055F) * 4;
     image.color = rewardRevealed_ ? 0xffffffff : 0xff171019;
     scene.draws.push_back(std::move(image));
     if (rewardRevealed_) {
-      const auto name = mask ? std::string_view("RASMUS") : names[static_cast<std::size_t>(weaponIndex())];
+      const auto name = mask ? std::string_view("RASMUS") : names[static_cast<usize>(weaponIndex())];
       label("fntUnlock", name, {center, 218}, 0.72F, 0.5F, mint);
     }
     if (canContinue()) prompt = rewardRevealed_ ? "LMB CONTINUE" : "LMB REVEAL";

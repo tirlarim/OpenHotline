@@ -1,0 +1,65 @@
+#pragma once
+
+#include "errors/RuntimeError.hpp"
+#include "scene/Trials.hpp"
+
+#include <types/types.h>
+
+#include <glm/geometric.hpp>
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <filesystem>
+
+namespace openhotline::test {
+
+class MetroTest : public testing::Test {
+protected:
+  const std::filesystem::path rooms{OPENHOTLINE_TEST_ROOMS};
+
+  void SetUp() override {
+    if (!std::filesystem::is_directory(rooms)) GTEST_SKIP() << "Missing GMX room assets at " << rooms;
+  }
+};
+
+inline void walk(WalkSession& player, glm::vec2 direction, i32 steps) {
+  for (i32 i = 0; i < steps; ++i) player.step({direction});
+}
+
+inline void walkTo(WalkRun& run, glm::vec2 direction, f32 coordinate) {
+  for (i32 tick = 0; tick < 170; ++tick) {
+    const auto position = run.player().position();
+    const f32 distance = direction.x != 0 ? (coordinate - position.x) * direction.x :
+                                            (coordinate - position.y) * direction.y;
+    if (distance < 2) break;
+    run.step({.movement = direction});
+  }
+  for (i32 tick = 0; tick < 6; ++tick) run.step({});
+}
+
+inline WalkSession movementSession(const WalkRoom& room, glm::vec2 position) {
+  WalkSession initial(room, position);
+  auto state = initial.state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  return WalkSession(room, position, std::move(state));
+}
+
+inline bool overlaps(const WalkRoom& room, glm::vec2 player) {
+  const auto& mask = room.playerMask;
+  for (const auto& solid : room.obstacles) {
+    if (player.x + mask.left < solid.right && player.x + mask.right > solid.left &&
+        player.y + mask.top < solid.bottom && player.y + mask.bottom > solid.top) return true;
+  }
+  return false;
+}
+
+inline usize doorAt(const WalkRoom& room, glm::vec2 hinge) {
+  for (usize index = 0; index < room.doors.size(); ++index) {
+    if (room.doors[index].draw.position == hinge) return index;
+  }
+  throw RuntimeError("Missing GMX door at its Create event position");
+}
+
+}

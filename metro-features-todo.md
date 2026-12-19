@@ -35,7 +35,7 @@ The GMX links below refer to files in this checkout. In an object XML file, read
 - [x] Render body and leg frames and follow the player with the 480 × 270 camera, mouse aim, and Shift look-ahead.
 - [x] Travel by contact at open stairs and board the car after clearing the station wave to reach the alley.
 
-Existing code is in [WalkRoom.hpp](src/scene/WalkRoom.hpp), [WalkSession.cpp](src/scene/WalkSession.cpp), [WalkRun.cpp](src/scene/WalkRun.cpp), [Door.cpp](src/scene/Door.cpp), [GmxScene.mm](src/scene/GmxScene.mm), [StaticRenderer.mm](src/render/StaticRenderer.mm), and [MacApp.mm](src/macos/MacApp.mm). [MetroWalk.cpp](tests/MetroWalk.cpp) covers static and door collision, door motion, stair gates, round-trip persistence, and camera easing.
+Existing code is in [WalkRoom.hpp](src/scene/WalkRoom.hpp), [WalkSession.cpp](src/scene/WalkSession.cpp), [WalkRun.cpp](src/scene/WalkRun.cpp), [Door.cpp](src/scene/Door.cpp), [WalkRoomLoader.mm](src/gmx/WalkRoomLoader.mm), [StaticRenderer.mm](src/render/StaticRenderer.mm), and [MacApp.mm](src/macos/MacApp.mm). The [tests](tests) cover static and door collision, door motion, stair gates, round-trip persistence, and camera easing.
 
 ## P0 · Shared runtime and doors
 

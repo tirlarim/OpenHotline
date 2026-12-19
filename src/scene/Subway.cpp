@@ -8,15 +8,15 @@ namespace {
 // objTrain alarms lock the bag carrier for 100 steps, starting at step 40.
 // objSubwayDoor receives its alarm at 90, waits 100 steps from first visibility,
 // opens 12 frames at 0.5 per step, then spawns on the following step.
-constexpr int lockStep = 40;
-constexpr int unlockStep = lockStep + 100;
-constexpr int doorAlarm = 90;
-constexpr int doorWait = 100;
-constexpr int openingDelay = std::max(doorAlarm, doorWait);
-constexpr int animationSteps = 24;
-constexpr int spawnStep = openingDelay + animationSteps + 1;
-constexpr int closingStep = spawnStep + 100;
-constexpr int closedStep = closingStep + animationSteps - 1;
+constexpr i32 lockStep = 40;
+constexpr i32 unlockStep = lockStep + 100;
+constexpr i32 doorAlarm = 90;
+constexpr i32 doorWait = 100;
+constexpr i32 openingDelay = std::max(doorAlarm, doorWait);
+constexpr i32 animationSteps = 24;
+constexpr i32 spawnStep = openingDelay + animationSteps + 1;
+constexpr i32 closingStep = spawnStep + 100;
+constexpr i32 closedStep = closingStep + animationSteps - 1;
 
 }
 
@@ -32,9 +32,9 @@ bool SubwayTrainState::doorsClosing() const {
   return ticks >= closingStep;
 }
 
-std::size_t SubwayTrainState::doorFrame() const {
-  const int amount = doorsClosing() ? closedStep - ticks : ticks - openingDelay;
-  return static_cast<std::size_t>(std::clamp(amount, 0, animationSteps) / 2);
+usize SubwayTrainState::doorFrame() const {
+  const i32 amount = doorsClosing() ? closedStep - ticks : ticks - openingDelay;
+  return static_cast<usize>(std::clamp(amount, 0, animationSteps) / 2);
 }
 
 void WalkSession::startTrain() {

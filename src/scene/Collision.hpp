@@ -1,15 +1,17 @@
 #pragma once
 
+#include <types/types.h>
+
 #include <glm/mat2x2.hpp>
 #include <glm/vec2.hpp>
 
 namespace openhotline {
 
 struct CollisionBox {
-  float left;
-  float top;
-  float right;
-  float bottom;
+  f32 left;
+  f32 top;
+  f32 right;
+  f32 bottom;
 };
 
 struct CollisionShape {
@@ -19,7 +21,7 @@ struct CollisionShape {
 };
 
 CollisionShape collisionShape(CollisionBox mask, glm::vec2 position = {0, 0},
-                              float angle = 0, glm::vec2 scale = {1, 1});
+                              f32 angle = 0, glm::vec2 scale = {1, 1});
 CollisionBox enclosingBox(const CollisionShape& shape);
 bool overlaps(const CollisionShape& first, const CollisionShape& second);
 bool overlaps(const CollisionShape& shape, CollisionBox box);

@@ -9,7 +9,7 @@
 
 namespace openhotline {
 
-CollisionShape collisionShape(CollisionBox mask, glm::vec2 position, float angle, glm::vec2 scale) {
+CollisionShape collisionShape(CollisionBox mask, glm::vec2 position, f32 angle, glm::vec2 scale) {
   const auto rotation = glm::radians(angle);
   const auto c = std::cos(rotation);
   const auto s = std::sin(rotation);
