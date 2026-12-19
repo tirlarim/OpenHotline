@@ -680,6 +680,8 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
         } else if (back) {
           const bool frozen = inspector.paused() && !run.showsScene();
           pause = Pause{.menu = PauseMenu(run.progress().letters), .amount = frozen ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step), .look = look};
+          // Nothing steps behind the menu, so nothing else ends the noise there.
+          sounds.stop(Sound::Noise);
           pending = {};
           needsFrame = true;
         }
