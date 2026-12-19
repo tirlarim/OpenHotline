@@ -56,7 +56,7 @@ void appendInstance(std::vector<SpriteDraw>& draws, RoomInstance& instance, Reso
     draw.gradient = Gradient{placement.shadow_end(), instance.name == "objShadowH"};
   } else {
     if (instance.sprite.empty()) return;
-    draw.subtract = instance.name == "objSecretSewerShadow";
+    draw.subtract = instance.name == "objSecretSewerShadow" || instance.name == "objSwatFade";
     if (instance.name == "objEnemyIdlePee") draw.rotation = placement.direction().value_or(draw.rotation);
     const auto count = resources.sprite(instance.sprite).frames.size();
     resources.setSprite(draw, instance.sprite, static_cast<i32>(static_cast<usize>(instance.frame) % std::max<usize>(count, 1)));
@@ -111,8 +111,8 @@ void appendInstances(std::vector<SpriteDraw>& draws, const roomdata::Room& room,
     RoomInstance instance{name, object, *placement, std::move(draw), sprite, mask, visible,
                           frame, look.frameSpeed, shadowOffset(name, furniture), look.pause};
     if (place && place(instance)) continue;
-    // The room is still whole.
-    if (name == "objExplosion") continue;
+    // The room is still whole, and the police have not come yet.
+    if (name == "objExplosion" || name == "objSwatVan" || name == "objLaser") continue;
     const auto seat = instance.draw;
     appendInstance(draws, instance, resources);
     if (name == "objDreamPeople") appendDreamMask(draws, placement->mask(), seat, resources);
