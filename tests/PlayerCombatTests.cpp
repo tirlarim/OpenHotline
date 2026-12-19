@@ -325,5 +325,22 @@ TEST_F(MetroTest, PlayerStaysWhereHeHasCutAThroatBesideAWall) {
   }
 }
 
+// objPlayerMouse breaks every panel that a blow touches. The boiling pot only wets it.
+TEST_F(MetroTest, BlowsBreakWindows) {
+  const auto room = loadWalkRoom(rooms / "rmApartment2Entrance.room");
+  ASSERT_FALSE(room.glass.empty());
+  for (const auto weapon : {WeaponKind::None, WeaponKind::Bat, WeaponKind::Knife, WeaponKind::Drill, WeaponKind::BoilingPot}) {
+    auto state = WalkSession(room, room.spawn).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    const auto& panel = room.glass.front().bounds;
+    const auto out = panel.upright() ? glm::vec2(1, 0) : glm::vec2(0, 1);
+    WalkSession player(room, panel.center() - 13.0F * out, std::move(state), {.weapon = weapon}, directionOf(out));
+    player.step({.look = 40.0F * out});
+    EXPECT_FALSE(player.state().brokenGlass.front());
+    for (i32 tick = 0; tick < 20; ++tick) player.step({.look = 40.0F * out, .attackPressed = tick == 0});
+    EXPECT_EQ(player.state().brokenGlass.front(), weapon != WeaponKind::BoilingPot) << static_cast<i32>(weapon);
+  }
+}
+
 }
 }

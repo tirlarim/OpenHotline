@@ -129,6 +129,12 @@ void WalkSession::stepCombat(const WalkInput& input) {
   }
   // The source tests the two forward contact probes while the attack sprite is active.
   if (attacking_ && !gun) {
+    // Every blow breaks a window. Only the water of the pot runs down the glass.
+    if (inventory_.weapon != WeaponKind::BoilingPot) {
+      const auto ahead = directionVector(facing_);
+      const bool light = inventory_.weapon == WeaponKind::Drill || (inventory_.weapon == WeaponKind::None && !strongFists());
+      if (breakGlass(*room_, state_, collisionShape(room_->playerMask, position_ + 12.0F * ahead), ahead)) shakeCamera(state_.effects, light ? 2 : 4);
+    }
     const auto weapon = playerMelee(*room_, position_, facing_, inventory_, state_, score_, strongFists());
     if (weapon != inventory_.weapon) {
       inventory_.weapon = weapon;

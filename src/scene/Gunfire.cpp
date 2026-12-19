@@ -68,13 +68,16 @@ bool stopsBullet(const WalkRoom& room, const WalkRoomState& state, const Collisi
   });
 }
 
-void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, glm::vec2 along) {
+bool breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, glm::vec2 along) {
+  bool broke = false;
   for (usize index = 0; index < room.glass.size(); ++index) {
     if (state.brokenGlass[index] || !overlaps(shape, room.glass[index].bounds)) continue;
     state.brokenGlass[index] = true;
     state.sounds.push_back(Sound::Glass);
     shatterGlass(state.effects, room.glass[index].bounds, along);
+    broke = true;
   }
+  return broke;
 }
 
 void burstAquarium(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape) {
