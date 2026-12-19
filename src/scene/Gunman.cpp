@@ -150,6 +150,7 @@ void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<
     return;
   }
   if (player && (enemy.mode == EnemyMode::Patrol || enemy.mode == EnemyMode::Return)) notice(world, enemy, *player);
+  if (enemy.mode == EnemyMode::Navigate || enemy.mode == EnemyMode::Return) leaveWall(world, enemy);
   switch (enemy.mode) {
     case EnemyMode::Charge: charge(world, enemy, *player, state); break;
     case EnemyMode::Aim: aimOver(world, enemy, *player, state); break;

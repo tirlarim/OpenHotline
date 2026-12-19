@@ -237,6 +237,34 @@ TEST_F(MetroTest, EveryIdleEnemyNoticesThePlayer) {
   EXPECT_GT(found, 10);
 }
 
+// A sentry in Deadline stands with his mask in a table. When he lost sight of the player once, he never moved again.
+TEST_F(MetroTest, SentryBesideATableFindsThePlayerAgain) {
+  const auto room = loadWalkRoom(rooms / "rmOfficeFloor3.room");
+  const auto sentry = static_cast<usize>(std::ranges::find(room.enemies, glm::vec2(392, 80), &EnemySpawn::position) - room.enemies.begin());
+  ASSERT_LT(sentry, room.enemies.size());
+  auto state = WalkSession(room, room.spawn).state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  state.enemies[sentry].active = true;
+  constexpr glm::vec2 seen{372, 146};
+  WalkSession player(room, seen, std::move(state));
+  player.setInvulnerable(true);
+  const auto walkTo = [&](glm::vec2 place) {
+    for (i32 tick = 0; tick < 900 && glm::distance(player.position(), place) > 4; ++tick) {
+      const auto path = room.geometry(player.state()).navigation.path(player.position(), place);
+      player.step({.movement = (path.empty() ? place : path.front()) - player.position()});
+    }
+  };
+  for (i32 tick = 0; tick < 300 && !player.state().enemies[sentry].alerted(); ++tick) player.step({});
+  ASSERT_TRUE(player.state().enemies[sentry].alerted());
+  for (i32 tick = 0; tick < 30; ++tick) player.step({});
+  walkTo({449, 120});
+  for (i32 tick = 0; tick < 120; ++tick) player.step({});
+  walkTo(seen);
+  player.setInvulnerable(false);
+  for (i32 tick = 0; tick < 600 && !player.dead(); ++tick) player.step({});
+  EXPECT_TRUE(player.dead()) << "He shoots at whoever stands in front of him";
+}
+
 TEST_F(MetroTest, IdleEnemiesHaveGunsOutsideOfTheMetro) {
   const auto weapons = [&](std::string_view file) {
     const auto room = loadWalkRoom(rooms / file);

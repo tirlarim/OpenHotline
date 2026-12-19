@@ -202,6 +202,8 @@ void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<gl
     if (enemy.weapon != WeaponKind::None) {
       // The man with the phone always draws a gun.
       takeArms(enemy, random, enemy.kind == EnemyKind::Phoning);
+      // The man at the toilet stands in it, and from there he would see only porcelain.
+      leaveWall(world, enemy);
       return;
     }
     // In the Metro both idle objects replace themselves with an alerted objEnemyMeleeStationary.
@@ -248,20 +250,6 @@ void charge(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player) 
   if (enemy.attackReload > 0) --enemy.attackReload;
   else if (distance < (enemy.kind == EnemyKind::Brute ? 24 : 18)) startAttack(enemy);
   if (enemy.speed > 0 && !moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction))) enemy.speed = 0;
-}
-
-// A body that turns beside a wall or a pool can reach into it, and then every way is blocked. objEnemyMelee moves itself out.
-void leaveWall(const EnemyEnvironment& world, EnemyState& enemy) {
-  const auto fits = [&](glm::vec2 position) { return freePosition(world, enemyShape(world.room, enemy, position)); };
-  if (fits(enemy.position)) return;
-  for (i32 pixel = 1; pixel <= 6; ++pixel) {
-    for (const f32 turn : {0.0F, 45.0F, -45.0F, 90.0F, -90.0F, 135.0F, -135.0F, 180.0F}) {
-      const auto position = enemy.position + static_cast<f32>(pixel) * directionVector(enemy.direction + turn);
-      if (!fits(position)) continue;
-      enemy.position = position;
-      return;
-    }
-  }
 }
 
 void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player) {

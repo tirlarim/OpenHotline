@@ -124,6 +124,20 @@ bool moveEnemy(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 delta
   return enemy.position != before;
 }
 
+// objEnemyMelee and the path of a gunman do the same in the source.
+void leaveWall(const EnemyEnvironment& world, EnemyState& enemy) {
+  const auto fits = [&](glm::vec2 position) { return freePosition(world, enemyShape(world.room, enemy, position)); };
+  if (fits(enemy.position)) return;
+  for (i32 pixel = 1; pixel <= 6; ++pixel) {
+    for (const f32 turn : {0.0F, 45.0F, -45.0F, 90.0F, -90.0F, 135.0F, -135.0F, 180.0F}) {
+      const auto position = enemy.position + static_cast<f32>(pixel) * directionVector(enemy.direction + turn);
+      if (!fits(position)) continue;
+      enemy.position = position;
+      return;
+    }
+  }
+}
+
 void animate(const WalkRoom& room, EnemyState& enemy, f32 increment) {
   const auto frames = static_cast<f32>(room.enemyAssets.art(enemy.sprite()).frames.size());
   enemy.frame = std::fmod(enemy.frame + increment, frames);
@@ -146,7 +160,9 @@ bool startPath(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 targe
 
 PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy, f32 speed) {
   while (enemy.waypoint < enemy.path.size() && glm::distance(enemy.position, enemy.path[enemy.waypoint]) < 0.05F) {
-    ++enemy.waypoint;
+    // A passage can be exactly as wide as his body. Then the rest of the way to the point would hold him back.
+    const auto point = enemy.path[enemy.waypoint++];
+    if (freePosition(world, enemyShape(world.room, enemy, point))) enemy.position = point;
   }
   if (enemy.waypoint == enemy.path.size()) {
     stopPath(enemy);
@@ -224,7 +240,12 @@ void navigate(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player
       if (look(world, enemy, player) == Sight::Clear) startCharge(enemy);
       else startSearch(enemy);
     }
-    if (progress == PathProgress::Blocked && !startPath(world, enemy, player, EnemyMode::Navigate)) startSearch(enemy);
+    if (progress == PathProgress::Blocked) {
+      // Somebody who gets no further still looks around.
+      const auto check = enemy.checkDelay;
+      if (startPath(world, enemy, player, EnemyMode::Navigate)) enemy.checkDelay = check;
+      else startSearch(enemy);
+    }
   }
 }
 
