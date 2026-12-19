@@ -673,10 +673,17 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   if (instance.mask.empty()) return false;
   const bool solid = instance.placement.solid().value_or(instance.object.solid);
   const auto bounds = maskBounds(instance);
-  if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(bounds);
-  if (solid && !resources_.inherits(instance.name, "objSolid")) room_.lowObstacles.push_back(bounds);
-  if (instance.name.starts_with("objWallSoft")) room_.thinWalls.push_back(bounds);
-  if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(bounds);
+  std::vector<CollisionBox> parts{bounds};
+  // This couch goes around a corner and leaves the floor between its two halves free. In the den a man stands there.
+  if (instance.name == "objAndersCouch") {
+    parts = {placedMask({-32, -32, -8, 32}, instance.draw), placedMask({-8, 8, 32, 32}, instance.draw)};
+  }
+  for (const auto& part : parts) {
+    if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(part);
+    if (solid && !resources_.inherits(instance.name, "objSolid")) room_.lowObstacles.push_back(part);
+    if (instance.name.starts_with("objWallSoft")) room_.thinWalls.push_back(part);
+    if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(part);
+  }
 
   const bool horizontal = instance.name == "objDoorH" || instance.name == "objDoorH2";
   const bool mirrored = instance.name == "objDoorH2" || instance.name == "objDoorV2";

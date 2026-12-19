@@ -102,6 +102,35 @@ TEST_F(CrackdownTest, BothFloorsHaveWhatTheSourcePutsThere) {
   }
 }
 
+TEST_F(CrackdownTest, EverybodyNoticesThePlayer) {
+  for (const auto* room : {&downstairs, &upstairs}) {
+    for (usize index = 0; index < room->enemies.size(); ++index) {
+      const auto man = room->enemies[index].position;
+      SCOPED_TRACE(fmt::format("{} at {}, {}", roomName(room->id), man.x, man.y));
+      i32 visible = 0;
+      i32 noticed = 0;
+      for (f32 angle = 0; angle < 360; angle += 30) {
+        const auto place = man + 34.0F * directionVector(angle);
+        const auto shape = collisionShape(room->playerMask, place);
+        if (std::ranges::any_of(room->obstacles, [&](const CollisionBox& box) { return overlaps(shape, box); })) continue;
+        auto state = WalkSession(*room, room->spawn).state();
+        if (!combatLineClear(*room, state, man, place)) continue;
+        ++visible;
+        for (auto& enemy : state.enemies) enemy.active = false;
+        state.enemies[index].active = true;
+        WalkSession player(*room, place, std::move(state));
+        player.setInvulnerable(true);
+        const auto& enemy = player.state().enemies[index];
+        // The police come later, and then everybody gives up.
+        for (i32 tick = 0; tick < 100 && !enemy.alerted(); ++tick) player.step({});
+        if (enemy.alerted()) ++noticed;
+      }
+      EXPECT_GT(visible, 0);
+      EXPECT_GE(noticed * 5, visible * 3);
+    }
+  }
+}
+
 TEST_F(CrackdownTest, SirenAndPoliceComeWhenFewAreLeft) {
   auto many = den(11, corner);
   many.step({});
@@ -427,7 +456,8 @@ TEST_F(CrackdownTest, RetryStartsTheFloorAgain) {
   const auto all = run.player().remainingEnemies();
   EXPECT_EQ(all, 14u);
   MissionBot bot(run);
-  bot.carry({.weapon = WeaponKind::Rifle, .ammo = 1'000'000});
+  // A rifle shoots past a dog that stands on the bot.
+  bot.carry({.weapon = WeaponKind::Bat});
   // The bot sets the checkpoint anew with its weapon, so compare with this one.
   bot.clearFloor();
   for (i32 tick = 0; tick < 1'500 && raid(run.player()).officers.size() < 9; ++tick) run.step({});
