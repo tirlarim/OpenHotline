@@ -13,7 +13,8 @@ namespace openhotline {
 
 enum class EnemySprite;
 
-enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Debris, Count };
+enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Debris,
+  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -33,6 +34,8 @@ struct Effect {
   f32 frame = 0;
   f32 frameSpeed = 0;
   u32 color = 0xffffffff;
+  // A piece of a body falls after this many pixels. A heavy drop stops below this speed.
+  f32 limit = 0;
 };
 
 // Blood, impacts, camera shake and flicker. Effects only change the picture: they have their own random
@@ -51,6 +54,8 @@ struct EffectState {
   bool comboFlash = false;
   // Steps since the passing train was called, or a negative number.
   i32 trainSteps = -1;
+  // The mask of Jones shows more of every wound.
+  bool gore = false;
 };
 
 void stepEffects(EffectState& effects, const EffectArt& art);
@@ -78,6 +83,9 @@ void bluntExecutionHit(EffectState& effects, glm::vec2 position, f32 direction, 
 // Something long goes through a body.
 void pierceBody(EffectState& effects, glm::vec2 wound, i32 squirts);
 void cutThroat(EffectState& effects, glm::vec2 position, f32 direction);
+
+// What else a deadly hit tears out with the mask of Jones. It depends on the picture of the body.
+void spillGore(EffectState& effects, EnemySprite corpse, i32 frame, glm::vec2 position, f32 direction);
 
 void addBloodPool(EffectState& effects, glm::vec2 position);
 void addBloodCloud(EffectState& effects, glm::vec2 position, f32 direction, f32 speed, f32 angle, f32 scale);

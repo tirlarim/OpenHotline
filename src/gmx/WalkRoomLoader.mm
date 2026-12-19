@@ -776,7 +776,8 @@ void WalkRoomBuilder::loadPlayerArt() {
   room_.maskSlip = resources_.animation("sprPMaskSlip", depth);
   constexpr std::array covers{std::pair{richardMask, "sprRoosterMask"}, std::pair{rasmusMask, "sprOwlMask"}, std::pair{tonyMask, "sprTigerMask"},
                               std::pair{aubreyMask, "sprPigMask"}, std::pair{donJuanMask, "sprHorseMask"},
-                              std::pair{grahamMask, "sprRabbitMask"}, std::pair{earlMask, "sprWalrusMask"}};
+                              std::pair{grahamMask, "sprRabbitMask"}, std::pair{dennisMask, "sprWolfMask"}, std::pair{earlMask, "sprWalrusMask"},
+                              std::pair{jonesMask, "sprCrocodileMask"}};
   for (const auto& [mask, sprite] : covers) room_.maskSlipCovers[static_cast<usize>(mask)] = resources_.animation(sprite, depth);
   room_.bagWalk = resources_.animation("sprPWalkBag", depth);
   room_.bagAttack = resources_.animation("sprPAttackBag", depth);
@@ -826,6 +827,16 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::Shard, "sprShards", "objShard");
   load(EffectSprite::Impact, "sprHit", "objHit");
   load(EffectSprite::Debris, "sprDebris", "objDoorDebris");
+  load(EffectSprite::GoreDrop, "sprBloodDrop2", "objBloodDrop2");
+  load(EffectSprite::GoreSmoke, "sprBloodSmoke2", "objBloodSmoke2");
+  load(EffectSprite::GoreHit, "sprBloodHit1", "objBloodHit");
+  load(EffectSprite::GoreStain, "sprBloodSplat2", "objBloodSplat2");
+  load(EffectSprite::Skin, "sprSkinPiece2", "objSkinPiece2");
+  load(EffectSprite::Brains, "sprBrains2", "objBrains2");
+  load(EffectSprite::BrainChunk, "sprBrainChunk2", "objBrainChunk2");
+  load(EffectSprite::Guts, "sprGuts2", "objGuts2");
+  load(EffectSprite::GoreCut, "sprCut", "objBloodCut");
+  load(EffectSprite::BulletWound, "sprBulletHit", "objBulletHit");
   load(EffectSprite::MaskFront, "sprMaskDropFront", "objMaskDrop");
   load(EffectSprite::MaskBack, "sprMaskDropBack", "objMaskDrop");
 }

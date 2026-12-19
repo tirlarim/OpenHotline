@@ -195,6 +195,7 @@ bool WalkRun::advance(const WalkInput& input) {
     if (player_.choosingMask()) return false;
     // The mission starts here. A retry keeps the mask and skips the menu.
     progress_.mask = player_.mask();
+    player_.takeStartWeapon();
     retry_ = player_;
     retry_.wearMask(progress_.mask);
     showTitle();

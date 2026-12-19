@@ -109,6 +109,8 @@ public:
 
   void wearMask(i32 mask);
   void removeMask() { masked_ = false; }
+  // Dennis starts the mission with a knife.
+  void takeStartWeapon();
   // Takes the mask off and opens the menu. The player can move again when it has closed.
   void chooseMask(UnlockedMasks unlocked, i32 selected);
   bool choosingMask() const { return menu_.has_value(); }

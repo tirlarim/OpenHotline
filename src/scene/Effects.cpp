@@ -36,6 +36,11 @@ u32 bloodColor(f32 amount) {
   return 0xff000000U | static_cast<u32>(std::lround(255 - 127 * amount));
 }
 
+// make_color_hsv(0,255,255-dark)
+u32 brightBlood(f32 dark) {
+  return 0xff000000U | static_cast<u32>(std::lround(255 - dark));
+}
+
 const std::vector<SpriteDraw>& framesOf(const EffectArt& art, EffectSprite sprite) {
   return art[static_cast<usize>(sprite)];
 }
@@ -80,6 +85,37 @@ bool droplet(const Effect& effect) {
   return effect.sprite == EffectSprite::BloodDrop || effect.sprite == EffectSprite::BloodSpray;
 }
 
+// Skin, guts and brains slide for a while and then bleed where they lie.
+bool bodyPiece(const Effect& effect) {
+  return effect.sprite == EffectSprite::Skin || effect.sprite == EffectSprite::Guts || effect.sprite == EffectSprite::Brains ||
+         effect.sprite == EffectSprite::BrainChunk;
+}
+
+Effect goreDrop(EffectState& effects, glm::vec2 position, f32 direction, f32 speed) {
+  const Dice dice{effects.random};
+  auto drop = effectAt(EffectSprite::GoreDrop, position);
+  drop.direction = drop.angle = direction;
+  drop.speed = speed;
+  drop.friction = dice.between(0.1F, 0.3F);
+  drop.limit = dice.between(0.5F, 2.5F);
+  drop.scale = dice.between(0.8F, 1);
+  drop.frame = 2 * std::floor(dice.below(5));
+  drop.color = brightBlood(dice.below(55));
+  return drop;
+}
+
+Effect bodyPart(EffectState& effects, EffectSprite sprite, glm::vec2 position, f32 direction, f32 speed) {
+  const Dice dice{effects.random};
+  auto piece = effectAt(sprite, position);
+  piece.direction = piece.angle = direction;
+  piece.speed = speed;
+  piece.limit = dice.between(6, 28);
+  piece.frame = std::floor(dice.below(100));
+  if (sprite == EffectSprite::Skin || sprite == EffectSprite::Guts) piece.spin = dice.below(2) < 1 ? -8 : 8;
+  else piece.frameSpeed = dice.between(0.1F, 0.2F);
+  return piece;
+}
+
 bool squirting(const Effect& effect) {
   return effect.sprite == EffectSprite::ShortSquirt || effect.sprite == EffectSprite::LongSquirt;
 }
@@ -119,6 +155,11 @@ void stepEffects(EffectState& effects, const EffectArt& art) {
   }
 
   for (auto& stain : effects.stains) {
+    // Pieces and heavy drops keep the picture with which they fell.
+    if (bodyPiece(stain) || stain.sprite == EffectSprite::GoreDrop) {
+      stain.previous = stain.position;
+      continue;
+    }
     const auto last = stain.sprite == EffectSprite::BloodStain ? stainFrames :
                       static_cast<f32>(framesOf(art, stain.sprite).size() - 1);
     stain.frame = std::min(last, stain.frame + stain.frameSpeed);
@@ -129,7 +170,8 @@ void stepEffects(EffectState& effects, const EffectArt& art) {
     stain.angle += stain.spin * stain.speed;
   }
 
-  // Drips and stains append to the stains only, so the particles can be walked in place.
+  // Drips and stains append to the stains only, so the particles can be walked in place. New pieces wait until the end.
+  std::vector<Effect> torn;
   for (auto& effect : effects.particles) {
     effect.previous = effect.position;
     effect.speed = std::max(0.0F, effect.speed - effect.friction);
@@ -139,12 +181,37 @@ void stepEffects(EffectState& effects, const EffectArt& art) {
       if (effect.speed == 0) addStain(effects, effect.position, effect.scale);
       continue;
     }
+    if (effect.sprite == EffectSprite::GoreDrop) {
+      if (effects.ticks % 3 == 0) effect.frame += 2;
+      if (effect.speed >= effect.limit) continue;
+      ++effect.frame;
+      effect.speed = effect.friction = 0;
+      effect.color = brightBlood(0);
+      effects.stains.push_back(effect);
+      continue;
+    }
     effect.frame += effect.frameSpeed;
+    effect.angle += effect.spin * effect.speed;
+    if (bodyPiece(effect)) {
+      effect.limit -= effect.speed;
+      if (effect.limit > 0) continue;
+      effect.speed = effect.frameSpeed = effect.spin = 0;
+      effects.stains.push_back(effect);
+      const auto drops = effect.sprite == EffectSprite::Brains ? 1 : 8;
+      for (i32 index = 0; index < drops; ++index) torn.push_back(goreDrop(effects, effect.position + dice.offset(2), dice.below(360), 0.1F));
+      const auto pieces = effect.sprite == EffectSprite::BrainChunk ? dice.count(2, 4) : 0;
+      for (i32 index = 0; index < pieces; ++index) {
+        torn.push_back(bodyPart(effects, EffectSprite::Brains, effect.position, dice.between(-45, 45), 3));
+        torn.back().limit = dice.below(9);
+      }
+      continue;
+    }
     if (squirting(effect)) drip(effects, effect);
   }
   std::erase_if(effects.particles, [&](const Effect& effect) {
-    return droplet(effect) ? effect.speed == 0 : effect.frame >= static_cast<f32>(framesOf(art, effect.sprite).size());
+    return droplet(effect) || bodyPiece(effect) || effect.sprite == EffectSprite::GoreDrop ? effect.speed == 0 : effect.frame >= static_cast<f32>(framesOf(art, effect.sprite).size());
   });
+  effects.particles.insert(effects.particles.end(), torn.begin(), torn.end());
 }
 
 void shakeCamera(EffectState& effects, f32 strength) {
@@ -162,6 +229,75 @@ void startTrainShake(EffectState& effects) {
 
 bool trainPasses(const EffectState& effects) {
   return effects.trainSteps == trainWait;
+}
+
+void spillGore(EffectState& effects, EnemySprite corpse, i32 frame, glm::vec2 position, f32 direction) {
+  if (!effects.gore) return;
+  const Dice dice{effects.random};
+  const auto add = [&](EffectSprite sprite, glm::vec2 place, f32 away, f32 speed, f32 friction) -> Effect& {
+    auto& effect = effects.particles.emplace_back(effectAt(sprite, place));
+    effect.direction = effect.angle = away;
+    effect.speed = speed;
+    effect.friction = friction;
+    effect.frameSpeed = dice.between(0.4F, 0.5F);
+    effect.scale = dice.between(0.8F, 1);
+    effect.color = brightBlood(dice.below(55));
+    return effect;
+  };
+  const auto addPieces = [&](EffectSprite sprite, i32 count, glm::vec2 place, f32 away, f32 spread, f32 slowest) {
+    for (i32 index = 0; index < count; ++index) {
+      effects.particles.push_back(bodyPart(effects, sprite, place, away + dice.between(-spread, spread), dice.between(slowest, slowest + 1)));
+    }
+  };
+  const bool blunt = corpse == EnemySprite::BackBlunt || corpse == EnemySprite::FrontBlunt;
+  const bool cut = corpse == EnemySprite::BackCut;
+  const bool shotgun = corpse == EnemySprite::BackShotgun || corpse == EnemySprite::FrontShotgun;
+  const bool bullet = corpse == EnemySprite::BackRifle || corpse == EnemySprite::FrontRifle || corpse == EnemySprite::BackHeadshot;
+  if (!blunt && !cut && !shotgun && !bullet) return;
+
+  for (i32 index = 0; index < 18; ++index) effects.particles.push_back(goreDrop(effects, position, dice.below(360), dice.between(2, 3)));
+  for (i32 index = 0; index < 6; ++index) add(EffectSprite::GoreSmoke, position, dice.below(360), dice.between(2, 3), dice.between(0.2F, 0.3F));
+  // The blood flies back to the attacker. After a blunt hit it can go anywhere.
+  const auto back = blunt ? dice.below(360) : direction - 180;
+  for (i32 index = 0; index < 12; ++index) {
+    add(EffectSprite::GoreHit, position + dice.offset(2), back + dice.between(-45, 45), dice.between(1, 3), 0.2F);
+  }
+  const auto stains = dice.count(2, 3);
+  for (i32 index = 0; index < stains; ++index) {
+    auto stain = effectAt(EffectSprite::GoreStain, position + dice.offset(14));
+    stain.angle = dice.below(360);
+    stain.scale = dice.between(0.75F, 1.25F);
+    stain.frameSpeed = dice.between(0.2F, 0.3F);
+    stain.color = brightBlood(0);
+    effects.stains.push_back(stain);
+  }
+
+  const auto head = position + 23.0F * directionVector(direction);
+  if (blunt && (corpse == EnemySprite::BackBlunt ? frame == 6 || frame == 12 || frame == 14 : frame >= 6 && frame <= 8)) {
+    addPieces(EffectSprite::Skin, dice.count(1, 2), head, direction, 10, 1);
+    if (dice.below(2) < 1) addPieces(EffectSprite::Brains, 6, head, direction, 10, 2);
+    else addPieces(EffectSprite::BrainChunk, dice.count(1, 2), head, direction, 10, 1);
+  }
+  if (cut) {
+    if (frame >= 3 && frame <= 4) addPieces(EffectSprite::Guts, 8, position, back - 40, 20, 1);
+    add(EffectSprite::GoreCut, position, back, dice.between(1, 2), dice.between(0.1F, 0.2F));
+  }
+  if (bullet) {
+    add(EffectSprite::BulletWound, position + 8.0F * directionVector(back), back, 0, 0);
+    if (corpse == EnemySprite::BackHeadshot) {
+      addPieces(EffectSprite::Brains, 6, position, 0, 180, 2);
+      addPieces(EffectSprite::Skin, 5, position, 0, 180, 2);
+    }
+  }
+  if (shotgun) {
+    const bool fromBehind = corpse == EnemySprite::BackShotgun;
+    if (frame == 1 || (frame == 0 && fromBehind)) addPieces(EffectSprite::Guts, 8, position, back - 40, 20, 1);
+    if (frame == 2 && fromBehind) addPieces(EffectSprite::Skin, 5, position + 18.0F * directionVector(direction + 20), direction - 90, 20, 1);
+    if (frame == 3) {
+      addPieces(EffectSprite::Brains, 6, head, direction, 180, 2);
+      addPieces(EffectSprite::Skin, 5, head, direction, 20, 1);
+    }
+  }
 }
 
 void addBloodPool(EffectState& effects, glm::vec2 position) {
@@ -460,7 +596,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
   };
   for (const auto& stain : effects.stains) {
     append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell ||
-                  stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
+                  bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect) && effect.sprite != EffectSprite::Steam);
 }

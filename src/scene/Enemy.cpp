@@ -599,6 +599,7 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
       const auto frame = knife ? randomInt(random, 2, 4) : randomInt(random, 4, 14);
       const auto speed = randomBetween(random, 1.5F, 2.5F);
       const auto rare = rareDeath(sprite, random);
+      spillGore(state.effects, sprite, frame, enemy.position, impactDirection);
       killEnemy(enemy, rare, rare == sprite ? frame : 0, impactDirection, rare == EnemySprite::Crawl ? 0 : speed);
       // Nobody crawls out of a wall.
       if (rare == EnemySprite::Crawl && !freePosition(world, enemyShape(room, enemy, enemy.position))) {
@@ -775,6 +776,7 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
       const auto rare = rareDeath(sprite, random);
       // A hit in the head throws him down where he stands.
       const bool headshot = rare == EnemySprite::BackHeadshot;
+      spillGore(state.effects, headshot ? rare : sprite, frame, enemy.position, direction);
       killEnemy(enemy, rare, rare == sprite ? frame : 0, headshot ? direction - 180 : direction, headshot ? 0 : speed);
     }
   }

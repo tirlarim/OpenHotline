@@ -318,5 +318,60 @@ TEST_F(MetroTest, GrahamWalksFaster) {
   EXPECT_FLOAT_EQ(walked(grahamMask), 35);
 }
 
+TEST_F(MetroTest, DennisStartsWithAKnife) {
+  const auto start = [&](i32 mask) {
+    WalkRun run(rooms / "rmApartment1Entrance.room", {.masks = 0b1111111, .mask = mask});
+    run.startWithMaskMenu();
+    for (i32 tick = 0; tick < 400 && run.player().choosingMask(); ++tick) run.step({.executePressed = tick > 60});
+    EXPECT_EQ(run.player().mask(), mask);
+    EXPECT_EQ(run.player().inventory().weapon, mask == dennisMask ? WeaponKind::Knife : WeaponKind::None);
+    run.retry();
+    EXPECT_EQ(run.player().inventory().weapon, mask == dennisMask ? WeaponKind::Knife : WeaponKind::None) << "He keeps it after a death";
+  };
+  start(richardMask);
+  start(dennisMask);
+}
+
+TEST_F(MetroTest, JonesShowsMoreGoreButChangesNothingElse) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto kill = [&](WeaponKind weapon, i32 mask) {
+    auto player = makeCombatTrial(room, CombatTrial::Strike, weapon);
+    player.wearMask(mask);
+    for (i32 tick = 0; tick < 200; ++tick) player.step({.attackPressed = tick == 0});
+    return player;
+  };
+  const auto stains = [](const WalkSession& player) {
+    return std::ranges::count(player.state().effects.stains, EffectSprite::GoreDrop, &Effect::sprite);
+  };
+  for (const auto weapon : {WeaponKind::Bat, WeaponKind::Knife}) {
+    const auto plain = kill(weapon, richardMask);
+    const auto gory = kill(weapon, jonesMask);
+    EXPECT_EQ(stains(plain), 0);
+    EXPECT_GE(stains(gory), 18);
+    EXPECT_TRUE(std::ranges::none_of(gory.state().effects.particles, [](const auto& effect) { return effect.sprite == EffectSprite::GoreDrop; }));
+    EXPECT_EQ(gory.state().enemies.front().corpse, plain.state().enemies.front().corpse);
+    EXPECT_EQ(gory.state().enemies.front().position, plain.state().enemies.front().position);
+    EXPECT_EQ(gory.score().points(), plain.score().points());
+  }
+}
+
+TEST_F(MetroTest, EveryPieceComesToRest) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  EffectState effects;
+  effects.gore = true;
+  for (const auto sprite : {EnemySprite::BackBlunt, EnemySprite::FrontBlunt, EnemySprite::BackCut, EnemySprite::BackShotgun,
+                            EnemySprite::FrontShotgun, EnemySprite::BackRifle, EnemySprite::BackHeadshot}) {
+    for (i32 frame = 0; frame < 15; ++frame) spillGore(effects, sprite, frame, {200, 200}, static_cast<f32>(frame) * 20);
+  }
+  for (i32 tick = 0; tick < 200; ++tick) stepEffects(effects, room.effectArt);
+  EXPECT_TRUE(effects.particles.empty());
+  for (const auto sprite : {EffectSprite::Skin, EffectSprite::Brains, EffectSprite::BrainChunk, EffectSprite::Guts}) {
+    EXPECT_GT(std::ranges::count(effects.stains, sprite, &Effect::sprite), 0);
+  }
+  std::vector<SpriteDraw> draws;
+  appendEffectDraws(effects, room.effectArt, draws);
+  EXPECT_GT(draws.size(), effects.stains.size());
+}
+
 }
 }

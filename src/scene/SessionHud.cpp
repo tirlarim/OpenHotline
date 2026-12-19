@@ -58,6 +58,7 @@ void WalkSession::wearMask(i32 mask) {
   maskSlip_.reset();
   wounds_ = 0;
   state_.lethalDoors = mask == donJuanMask;
+  state_.effects.gore = mask == jonesMask;
   if (mask != aubreyMask) return;
   // Aubrey finds only guns. A room that he has seen before keeps them.
   constexpr std::array guns{WeaponKind::Rifle, WeaponKind::Shotgun, WeaponKind::DoubleBarrel};
@@ -66,6 +67,12 @@ void WalkSession::wearMask(i32 mask) {
     weapon.kind = guns[std::uniform_int_distribution<usize>(0, guns.size() - 1)(state_.random)];
     weapon.ammo = magazine(weapon.kind);
   }
+}
+
+void WalkSession::takeStartWeapon() {
+  if (mask_ != dennisMask || !inventory_.unarmed()) return;
+  inventory_.weapon = WeaponKind::Knife;
+  inventory_.ammo = 0;
 }
 
 const std::vector<SpriteDraw>& WalkSession::maskCovers() const {
