@@ -564,10 +564,3 @@ Temporary Items
 
 # Local GameMaker source checkout
 /external/HotlineMiami.gmx/
-
-# Media files of the original game. scripts/import_gmx.py copies them from the GameMaker checkout
-/resources/sprites/
-/resources/tilesets/
-/resources/fonts/
-/resources/sounds/
-/resources/music/

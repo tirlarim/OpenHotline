@@ -12,7 +12,7 @@ The JSON files here are the sources of the game data. Edit and commit them like 
 
 A field that is missing in JSON has the default value of the schema. The build stops at unknown fields and wrong types.
 
-The media files have the name of their resource: `sprites/sprToken_0.png` is the first frame of `sprToken`, and there are `tilesets/`, `fonts/`, `sounds/` and `music/`. [`pack_assets.py`](pack_assets.py) packs the images as lossless KTX2 textures and copies the rest.
+Git tracks the media files alongside the JSON data. The media files have the name of their resource: `sprites/sprToken_0.png` is the first frame of `sprToken`, and there are `tilesets/`, `fonts/`, `sounds/` and `music/`. [`pack_assets.py`](pack_assets.py) packs the images as lossless KTX2 textures and copies the rest.
 
 ## Import from the original game
 

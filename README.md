@@ -8,13 +8,11 @@ Use Apple Silicon, macOS 26 or later, Xcode with its Metal Toolchain component, 
 
 ```sh
 git submodule update --init --recursive
-git clone --depth 1 https://github.com/Pi0h1/HotlineMiami.gmx.git external/HotlineMiami.gmx
-scripts/import_gmx.py
 ./scripts/build.sh release-arm64-apple
 ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
 ```
 
-The import copies the images, sounds and music of the original game into [`resources/`](resources/README.md). The build reads only that directory, so the checkout is not needed afterwards.
+The Git checkout includes the images, sounds and music in [`resources/`](resources/README.md). Use the [GMX importer](resources/README.md#import-from-the-original-game) to add resources from the original GameMaker project.
 
 The build writes `cmake-build-release-arm64-apple/OpenHotline.app` with everything that the game needs in `Contents/Resources/Game`. The app loads these files regardless of its working directory.
 
@@ -257,7 +255,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
 | [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
-| [`resources/`](resources/README.md) | JSON sources of the game data, their schemas, and the packer |
+| [`resources/`](resources/README.md) | Game media, JSON data, schemas and the packer |
 | [`scripts/import_gmx.py`](scripts/import_gmx.py) | Copies resources of the original game into `resources/` |
 | [`tests/`](tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](tests/TestSupport.hpp) has the shared fixture |
 
