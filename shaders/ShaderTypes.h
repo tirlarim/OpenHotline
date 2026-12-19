@@ -20,4 +20,12 @@ struct ScanlineUniforms {
   simd_float2 offset;
 };
 
+struct PauseUniforms {
+  simd_float4 tint;
+  // The shift of the two copies, in UV units.
+  simd_float2 offset;
+  // The opacity of the first and the second copy.
+  simd_float2 alpha;
+};
+
 }

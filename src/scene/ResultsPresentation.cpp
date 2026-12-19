@@ -75,7 +75,7 @@ void finishFilmFrame(GmxScene& scene, f32 fade) {
   const auto fullWidth = static_cast<f32>(scene.camera.width);
   // drawVignette samples the radius and the navy-to-aqua edge tint separately.
   constexpr glm::vec3 navy{0, 0, 0.5F};
-  scene.vignette = SceneVignette{fullWidth * 0.6F, 24, tint(glm::mix(navy, aqua, 0.25F)),
+  scene.vignette = SceneVignette{{scene.camera.width, scene.camera.height}, fullWidth * 0.6F, 24, tint(glm::mix(navy, aqua, 0.25F)),
                                  tint(glm::mix(navy, aqua, 0.5F))};
   if (fade != 0) scene.draws.push_back(screenFade(fade, {scene.camera.width, scene.camera.height}));
 }

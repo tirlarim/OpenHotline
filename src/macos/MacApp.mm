@@ -7,6 +7,7 @@
 #include "errors/RuntimeError.hpp"
 #include "render/StaticRenderer.hpp"
 #include "scene/GmxScene.hpp"
+#include "scene/PauseMenu.hpp"
 #include "scene/ViewFit.hpp"
 #include "scene/WalkRun.hpp"
 
@@ -134,12 +135,14 @@ struct Frame {
   bool leaving = false;
   u64 step = 0;
   std::optional<glm::vec2> cursor;
+  // With a menu, everything above is the frozen picture behind it.
+  const PauseMenu* pause = nullptr;
 };
 
 class MetalView {
 public:
-  explicit MetalView(CAMetalLayer* layer = nil, const ScanlineArt* scanlineArt = nullptr)
-      : layer_(layer), device_(MTLCreateSystemDefaultDevice()) {
+  explicit MetalView(CAMetalLayer* layer = nil, const ScanlineArt* scanlineArt = nullptr, const PauseArt* pauseArt = nullptr)
+      : layer_(layer), device_(MTLCreateSystemDefaultDevice()), pauseArt_(pauseArt) {
     if (!device_ || ![device_ supportsFamily:MTLGPUFamilyMetal4]) {
       throw RuntimeError("The current GPU does not support Metal 4");
     }
@@ -178,6 +181,10 @@ public:
     }
     [queue_ addResidencySet:layer_.residencySet];
     presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
+    if (pauseArt_) {
+      pausePipeline_ = makePipeline(compiler, library, @"pauseVertex", @"pauseFragment", BlendMode::Replace);
+      menuRenderer_ = std::make_unique<SceneRenderer>(device_, queue_, spritePipeline_, shadowPipeline_);
+    }
     if (scanlineArt) {
       const auto pipeline = makePipeline(compiler, library, @"scanlineVertex", @"scanlineFragment",
                                          BlendMode::Subtract);
@@ -234,7 +241,7 @@ public:
   }
 
   bool draw(CGSize size, const Frame& content = {}) {
-    const auto& [walk, room, results, fade, amount, leaving, step, cursor] = content;
+    const auto& [walk, room, results, fade, amount, leaving, step, cursor, pause] = content;
     if (size.width <= 0 || size.height <= 0) return false;
     if (!CGSizeEqualToSize(layer_.drawableSize, size)) layer_.drawableSize = size;
     id<CAMetalDrawable> drawable = [layer_ nextDrawable];
@@ -254,28 +261,42 @@ public:
     id<MTL4CommandAllocator> allocator = allocators_[slot];
     [allocator reset];
     [commands_ beginCommandBufferWithAllocator:allocator];
-    auto* pass = [MTL4RenderPassDescriptor new];
-    auto* color = pass.colorAttachments[0];
-    color.texture = drawable.texture;
-    color.loadAction = MTLLoadActionClear;
-    color.storeAction = MTLStoreActionStore;
-    color.clearColor = MTLClearColorMake(0, 0, 0, 1);
-    id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
-    if (!encoder) throw RuntimeError("Could not encode the Metal 4 render pass");
-    const auto fit = fitView(glm::dvec2(drawable.texture.width, drawable.texture.height), view_,
+    const glm::uvec2 pixels(drawable.texture.width, drawable.texture.height);
+    const auto fit = fitView(glm::dvec2(pixels), view_,
                              results ? ViewMode::ExtendWidth : walk ? ViewMode::Fill : ViewMode::Contain);
     const MTLViewport viewport{fit.origin.x, fit.origin.y, fit.size.x, fit.size.y, 0, 1};
-    [encoder setViewport:viewport];
     const FrameTime time{slot, step};
-    if (results) {
-      sceneRenderer_->encode(encoder, results->scene(fade, amount, fit.view.x), time);
-    } else if (walk) {
-      walker_->encode(encoder, *walk, leaving, fit.view, cursor, fade, time);
-    } else {
-      [encoder setRenderPipelineState:presentPipeline_];
-      [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
-      [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+
+    if (!pause) {
+      if (pauseRenderer_) {
+        waitForFrame(submitted_);
+        pauseRenderer_.reset();
+      }
+    } else if (!pauseRenderer_ || !pauseRenderer_->holds(pixels)) {
+      // The game stands still, so one picture lasts until the window changes.
+      waitForFrame(submitted_);
+      if (!pauseRenderer_) pauseRenderer_ = std::make_unique<PauseRenderer>(device_, queue_, pausePipeline_);
+      id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:
+          renderPass(pauseRenderer_->createPicture(pixels))];
+      if (!encoder) throw RuntimeError("Could not encode the pause picture");
+      [encoder setViewport:viewport];
+      encodeContent(encoder, content, fit, time);
+      [encoder endEncoding];
     }
+
+    auto* pass = renderPass(drawable.texture);
+    id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
+    if (!encoder) throw RuntimeError("Could not encode the Metal 4 render pass");
+    if (pause) {
+      const auto menu = fitView(glm::dvec2(pixels), view_, ViewMode::Fill);
+      [encoder setViewport:{0, 0, static_cast<f64>(pixels.x), static_cast<f64>(pixels.y), 0, 1}];
+      pauseRenderer_->encode(encoder, pause->picture(), 1.0F / menu.view, slot);
+      menuRenderer_->encode(encoder, pause->scene(*pauseArt_, menu.view), time);
+    } else {
+      [encoder setViewport:viewport];
+      encodeContent(encoder, content, fit, time);
+    }
+    [encoder setViewport:viewport];
     if (scanlines_) scanlines_->encode(encoder, fit.view / glm::vec2(view_.width, view_.height), time);
     if (inspector_ && room) inspector_->render(pass, commands_, encoder, viewport, fit.view, *room, walk, slot);
     [encoder endEncoding];
@@ -299,6 +320,28 @@ public:
   }
 
 private:
+  static MTL4RenderPassDescriptor* renderPass(id<MTLTexture> target) {
+    auto* pass = [MTL4RenderPassDescriptor new];
+    auto* color = pass.colorAttachments[0];
+    color.texture = target;
+    color.loadAction = MTLLoadActionClear;
+    color.storeAction = MTLStoreActionStore;
+    color.clearColor = MTLClearColorMake(0, 0, 0, 1);
+    return pass;
+  }
+
+  void encodeContent(id<MTL4RenderCommandEncoder> encoder, const Frame& content, const ViewFit& fit, FrameTime time) {
+    if (content.results) {
+      sceneRenderer_->encode(encoder, content.results->scene(content.fade, content.amount, fit.view.x), time);
+    } else if (content.walk) {
+      walker_->encode(encoder, *content.walk, content.leaving, fit.view, content.cursor, content.fade, time);
+    } else {
+      [encoder setRenderPipelineState:presentPipeline_];
+      [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
+      [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    }
+  }
+
   void waitForFrame(u64 frame) const {
     if (frame && ![finished_ waitUntilSignaledValue:frame timeoutMS:2000]) {
       throw RuntimeError("Metal 4 did not finish frame {}", frame);
@@ -320,6 +363,11 @@ private:
   std::unique_ptr<WalkRenderer> walker_;
   std::unique_ptr<SceneRenderer> sceneRenderer_;
   std::unique_ptr<ScanlineRenderer> scanlines_;
+  const PauseArt* pauseArt_;
+  id<MTLRenderPipelineState> pausePipeline_;
+  // Exists while the game is paused.
+  std::unique_ptr<PauseRenderer> pauseRenderer_;
+  std::unique_ptr<SceneRenderer> menuRenderer_;
   std::unique_ptr<WalkInspector> inspector_;
   PixelRect view_{};
   u64 submitted_ = 0;
@@ -423,13 +471,14 @@ i32 runWalkApp(std::filesystem::path roomPath) {
     auto storedProgress = loadMetroProgress();
     const auto scanlineArt = loadGmxScanlines(roomPath.parent_path());
     const auto rooms = roomPath.parent_path();
+    const auto pauseArt = loadPauseArt(rooms);
     WalkRun run(std::move(roomPath), storedProgress);
     run.startWithMaskMenu();
     const auto& room = run.room();
     const auto& player = run.player();
     Window window;
     window.open(room.view);
-    MetalView renderer(window.layer(), &scanlineArt);
+    MetalView renderer(window.layer(), &scanlineArt, &pauseArt);
     renderer.showWalkRoom(room);
     auto& inspector = renderer.enableInspector(window.handle());
 
@@ -446,22 +495,32 @@ i32 runWalkApp(std::filesystem::path roomPath) {
     bool needsFrame = true;
     WalkInput pending;
     std::string windowTitle;
+    // The menu and the moment that it froze.
+    struct Pause {
+      PauseMenu menu;
+      f32 amount;
+      std::optional<glm::vec2> look;
+      bool back = false;
+    };
+    std::optional<Pause> pause;
+    std::optional<glm::vec2> look;
     for (;;) {
       @autoreleasepool {
         bool retry = false;
+        bool back = false;
         SDL_Event event{};
         while (SDL_PollEvent(&event)) {
           inspector.processEvent(event);
           if (!windowEvent(event, needsFrame)) return 0;
           if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
-            if (event.key.scancode == SDL_SCANCODE_ESCAPE) return 0;
+            if (event.key.scancode == SDL_SCANCODE_ESCAPE) back = true;
             if (event.key.scancode == SDL_SCANCODE_F1 || event.key.scancode == SDL_SCANCODE_TAB) {
               inspector.toggle();
               needsFrame = true;
             }
-            if (event.key.scancode == SDL_SCANCODE_R && (run.results() || !inspector.captureKeyboard())) retry = true;
+            if (event.key.scancode == SDL_SCANCODE_R && !pause && (run.results() || !inspector.captureKeyboard())) retry = true;
             if (event.key.scancode == SDL_SCANCODE_SPACE && !inspector.captureKeyboard()) pending.executePressed = true;
-            if ((run.results() || player.choosingMask() || player.talking()) && event.key.scancode == SDL_SCANCODE_RETURN) pending.executePressed = true;
+            if ((pause || run.results() || player.choosingMask() || player.talking()) && event.key.scancode == SDL_SCANCODE_RETURN) pending.executePressed = true;
           }
           if (!inspector.captureMouse()) {
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) pending.attackPressed = true;
@@ -472,8 +531,18 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           }
         }
 
+        if (back && pause) {
+          pause->back = true;
+        } else if (back) {
+          const bool frozen = inspector.paused() && !run.results();
+          pause = Pause{.menu = {}, .amount = frozen ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step), .look = look};
+          pending = {};
+          needsFrame = true;
+        }
+
         const auto request = inspector.takeRequest();
         if (request.restarts() || retry) {
+          pause.reset();
           const bool wasShowingResults = run.results().has_value();
           bool reload = false;
           if (request.runTrial) reload = startTrial(run, *request.runTrial);
@@ -523,13 +592,30 @@ i32 runWalkApp(std::filesystem::path roomPath) {
         while (elapsed >= step) {
           elapsed -= step;
           ++steps;
+          if (pause) {
+            const bool confirm = pending.attackPressed || pending.executePressed;
+            pending = {};
+            const auto choice = pause->menu.step(input.movement.y, confirm, std::exchange(pause->back, false));
+            if (!choice) continue;
+            if (choice == PauseChoice::Quit) return 0;
+            // The game goes on from the moment between two steps where it stopped.
+            elapsed = static_cast<u64>(pause->amount * static_cast<f32>(step));
+            pause.reset();
+            pending = {};
+            if (choice == PauseChoice::Restart) {
+              run.restartMission();
+              renderer.showWalkRoom(room);
+              elapsed = 0;
+            }
+            break;
+          }
           if (!inspector.paused() || run.results()) stepPlayer();
         }
-        if (inspector.paused()) {
+        if (inspector.paused() && !pause) {
           if (request.step) stepPlayer();
           pending = {};
         }
-        music.play(run.music(), run.musicVolume());
+        music.play(run.music(), run.musicVolume() * (pause ? pause->menu.volume() : 1));
         if (run.progress() != storedProgress) {
           storedProgress = run.progress();
           saveMetroProgress(storedProgress);
@@ -547,18 +633,21 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           window.setTitle(windowTitle);
         }
         // The game draws its own crosshair. The system cursor returns for menus and outside the view.
-        const bool crosshair = input.look && !run.results() && !inspector.paused();
-        window.showCursor(!crosshair);
+        // The pause menu needs no pointer either, because a click anywhere confirms the choice.
+        look = pause ? pause->look : input.look;
+        const bool crosshair = look && !run.results() && !inspector.paused();
+        window.showCursor(!crosshair && (!pause || inspector.captureMouse()));
         if (display.takeRefresh() || needsFrame) {
           const bool paused = inspector.paused() && !run.results();
-          const auto amount = paused ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step);
+          const auto amount = pause ? pause->amount : paused ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step);
+          const auto* menu = pause ? &pause->menu : nullptr;
           if (run.results()) {
             renderer.draw(pixels, {.room = &room, .results = &*run.results(), .fade = run.resultsFade(amount),
-                                   .amount = amount, .step = steps});
+                                   .amount = amount, .step = steps, .pause = menu});
           } else {
-            const auto view = run.view(amount, paused ? std::nullopt : input.look);
+            const auto view = run.view(amount, paused ? std::nullopt : look);
             renderer.draw(pixels, {.walk = &view, .room = &room, .fade = run.roomFade(amount), .leaving = run.leaving(), .step = steps,
-                                   .cursor = crosshair ? input.look : std::nullopt});
+                                   .cursor = crosshair ? look : std::nullopt, .pause = menu});
           }
           needsFrame = false;
         }

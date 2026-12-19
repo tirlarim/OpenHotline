@@ -49,11 +49,16 @@ inline const std::filesystem::path lightTexture{"builtin:light"};
 inline constexpr i32 lightTextureSize = 128;
 
 struct SceneVignette {
+  // The view that the radius belongs to. The circle stretches with a view of another shape.
+  glm::vec2 view;
   f32 radius;
   f32 radiusVariation;
   u32 edgeColor;
   u32 maxEdgeColor;
 };
+
+// objEffector and drawVignette darken every view with this circle.
+inline constexpr SceneVignette viewVignette{.view = {480, 270}, .radius = 288, .radiusVariation = 24, .edgeColor = 0xff9f3f00, .maxEdgeColor = 0xffbf7f00};
 
 struct GmxScene {
   PixelRect camera;

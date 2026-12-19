@@ -44,6 +44,8 @@ public:
   void setTrial(WalkSession session);
   // Lets the player choose a mask now and on every new start of the mission from the station.
   void startWithMaskMenu();
+  // Starts the mission again from its first room and forgets everything since then.
+  void restartMission();
   void resetRoom();
   // Returns to the last checkpoint. A mission with saved results restarts from its first room instead,
   // so one run cannot add to the career score twice.
@@ -53,7 +55,6 @@ private:
   friend class WalkTrials;
 
   bool advance(const WalkInput& input);
-  void restartMission();
   void beginMission();
   void showTitle();
   // Drops the previous step after a cut, so nothing blends across it.

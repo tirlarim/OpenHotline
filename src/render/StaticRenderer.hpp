@@ -14,6 +14,7 @@ namespace openhotline {
 
 class WalkSession;
 struct WalkRoom;
+struct PausePicture;
 
 inline constexpr auto scenePixelFormat = MTLPixelFormatBGRA8Unorm;
 
@@ -43,6 +44,23 @@ public:
   ~ScanlineRenderer();
 
   void encode(id<MTL4RenderCommandEncoder> encoder, glm::vec2 viewScale, FrameTime time);
+
+private:
+  struct Resources;
+  std::unique_ptr<Resources> resources_;
+};
+
+// Keeps one finished frame and draws it behind the pause menu.
+class PauseRenderer {
+public:
+  PauseRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline);
+  ~PauseRenderer();
+
+  bool holds(glm::uvec2 size) const;
+  // Returns a new render target for the frame. All earlier frames must be finished.
+  id<MTLTexture> createPicture(glm::uvec2 size);
+  // The pixel size is the size of a GMX pixel as a share of the picture.
+  void encode(id<MTL4RenderCommandEncoder> encoder, const PausePicture& look, glm::vec2 pixelSize, usize slot);
 
 private:
   struct Resources;

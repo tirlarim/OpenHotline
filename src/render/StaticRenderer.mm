@@ -2,6 +2,7 @@
 
 #include "ShaderTypes.h"
 #include "errors/RuntimeError.hpp"
+#include "scene/PauseMenu.hpp"
 #include "scene/ScreenFade.hpp"
 #include "scene/WalkSession.hpp"
 
@@ -165,14 +166,14 @@ public:
   static constexpr usize segments = 48;
   static constexpr usize vertexCount = segments * 3;
 
-  void append(std::vector<SpriteVertex>& vertices, const SceneVignette& vignette, glm::vec2 view, u64 step) {
+  void append(std::vector<SpriteVertex>& vertices, const SceneVignette& vignette, u64 step) {
     if (step_ != step) {
       std::uniform_real_distribution<f32> amount(0, 1);
       radius_ = amount(random_);
       tint_ = amount(random_);
       step_ = step;
     }
-    const auto radius = (vignette.radius + radius_ * vignette.radiusVariation) * 2.0F / view;
+    const auto radius = (vignette.radius + radius_ * vignette.radiusVariation) * 2.0F / vignette.view;
     const auto start = rgba(vignette.edgeColor);
     const auto color = start + (rgba(vignette.maxEdgeColor) - start) * tint_;
     const auto edge = [&](usize segment) {
@@ -427,6 +428,78 @@ void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, glm::vec2 vi
   [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
 }
 
+struct PauseRenderer::Resources {
+  // Metal 4 reads constants through addresses, which need this alignment at most.
+  static constexpr usize stride = 256;
+  static_assert(sizeof(PauseUniforms) <= stride);
+
+  id<MTLDevice> device;
+  id<MTL4CommandQueue> queue;
+  id<MTLRenderPipelineState> pipeline;
+  id<MTLResidencySet> residency;
+  id<MTLBuffer> uniforms;
+  id<MTLTexture> picture;
+  id<MTL4ArgumentTable> arguments;
+};
+
+PauseRenderer::PauseRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline)
+    : resources_(std::make_unique<Resources>()) {
+  auto& state = *resources_;
+  state.device = device;
+  state.queue = queue;
+  state.pipeline = pipeline;
+  state.uniforms = [device newBufferWithLength:maxFramesInFlight * Resources::stride options:MTLResourceStorageModeShared];
+  state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
+  auto* descriptor = [MTL4ArgumentTableDescriptor new];
+  descriptor.maxTextureBindCount = 1;
+  descriptor.maxBufferBindCount = 1;
+  state.arguments = [device newArgumentTableWithDescriptor:descriptor error:nil];
+  if (!state.uniforms || !state.residency || !state.arguments) throw RuntimeError("Could not bind the pause picture");
+  [state.residency addAllocation:state.uniforms];
+  [state.residency commit];
+  [queue addResidencySet:state.residency];
+}
+
+PauseRenderer::~PauseRenderer() {
+  [resources_->queue removeResidencySet:resources_->residency];
+}
+
+bool PauseRenderer::holds(glm::uvec2 size) const {
+  const auto picture = resources_->picture;
+  return picture && picture.width == size.x && picture.height == size.y;
+}
+
+id<MTLTexture> PauseRenderer::createPicture(glm::uvec2 size) {
+  auto& state = *resources_;
+  auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat
+      width:size.x height:size.y mipmapped:NO];
+  descriptor.storageMode = MTLStorageModePrivate;
+  descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+  id<MTLTexture> picture = [state.device newTextureWithDescriptor:descriptor];
+  if (!picture) throw RuntimeError("Could not allocate the pause picture");
+  picture.label = @"Paused game";
+  if (state.picture) [state.residency removeAllocation:state.picture];
+  [state.residency addAllocation:picture];
+  [state.residency commit];
+  [state.arguments setTexture:picture.gpuResourceID atIndex:0];
+  state.picture = picture;
+  return picture;
+}
+
+void PauseRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const PausePicture& look, glm::vec2 pixelSize, usize slot) {
+  auto& state = *resources_;
+  const auto offset = slot * Resources::stride;
+  const auto shift = look.offset * pixelSize;
+  const PauseUniforms uniforms{{look.tint.r, look.tint.g, look.tint.b, 1}, {shift.x, shift.y}, {look.firstAlpha, look.secondAlpha}};
+  std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
+  [state.arguments setAddress:state.uniforms.gpuAddress + offset atIndex:0];
+  // The picture can come from an earlier pass of the same submission. Metal 4 does not track that.
+  [encoder barrierAfterQueueStages:MTLStageFragment beforeStages:MTLStageFragment visibilityOptions:MTL4VisibilityOptionDevice];
+  [encoder setRenderPipelineState:state.pipeline];
+  [encoder setArgumentTable:state.arguments atStages:MTLRenderStageFragment];
+  [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+}
+
 struct SceneRenderer::Resources {
   id<MTLDevice> device;
   id<MTL4CommandQueue> queue;
@@ -492,7 +565,7 @@ void SceneRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene&
                             0, scene.clearColor};
   add(backdrop);
   for (const auto& draw : scene.draws) add(draw);
-  if (scene.vignette) state.vignette.append(state.frame, *scene.vignette, size(scene.camera), time.step);
+  if (scene.vignette) state.vignette.append(state.frame, *scene.vignette, time.step);
   if (newTextures) [state.residency commit];
   const auto address = state.vertices.upload(state.frame, time.slot);
 
@@ -539,7 +612,6 @@ struct WalkRenderer::Resources {
   id<MTLRenderPipelineState> pipeline;
   id<MTLRenderPipelineState> subtract;
   VignetteFlicker vignette;
-  glm::vec2 gmxView;
   FrameVertices vertices;
   id<MTLResidencySet> residency;
   std::vector<Layer> layers;
@@ -562,7 +634,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   auto& resources = *resources_;
   resources.pipeline = sprites;
   resources.subtract = shadows;
-  resources.gmxView = size(room.view);
   std::map<i32, Resources::Layer, std::greater<>> layers;
   layers.try_emplace(room.body.front().depth);
   for (usize index = 0; index < room.doors.size(); ++index) {
@@ -778,8 +849,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   const auto spriteVertices = resources.frame.size();
   if (fade != 0) appendQuad(resources.frame, screenFade(fade, viewSize), {}, viewSize, nil);
   // objEffector draws this circle last. It stretches with the window, like the edges it darkens.
-  constexpr SceneVignette vignette{.radius = 288, .radiusVariation = 24, .edgeColor = 0xff9f3f00, .maxEdgeColor = 0xffbf7f00};
-  resources.vignette.append(resources.frame, vignette, resources.gmxView, time.step);
+  resources.vignette.append(resources.frame, viewVignette, time.step);
   const auto address = resources.vertices.upload(resources.frame, time.slot);
 
   for (usize index = 0; index < resources.bindings.size();) {
