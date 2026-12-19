@@ -13,6 +13,7 @@ struct AppOptions {
   std::filesystem::path capture;
   bool staticView{false};
   bool useCamera{false};
+  bool profile{false};
 };
 
 // Options must outlive the CLI::App that binds to them.

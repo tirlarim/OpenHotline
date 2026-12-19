@@ -6,6 +6,7 @@
 #include "audio/SoundPlayer.hpp"
 #include "errors/RuntimeError.hpp"
 #include "gmx/Catalog.hpp"
+#include "render/Profile.hpp"
 #include "render/StaticRenderer.hpp"
 #include "render/TextureLibrary.hpp"
 #include "scene/FrontEnd.hpp"
@@ -135,6 +136,15 @@ private:
   SDL_MetalView view_ = nullptr;
 };
 
+id<MTLLibrary> bundledShaders(id<MTLDevice> device) {
+  auto* url = [NSBundle.mainBundle URLForResource:@"OpenHotline" withExtension:@"metallib"];
+  if (!url) throw RuntimeError("The app bundle is missing OpenHotline.metallib");
+  NSError* error = nil;
+  id<MTLLibrary> library = [device newLibraryWithURL:url error:&error];
+  if (!library) throw RuntimeError(error.localizedDescription.UTF8String);
+  return library;
+}
+
 // What to draw in one frame. Without a session or a scene, the view shows the static scene.
 struct Frame {
   const WalkSession* walk = nullptr;
@@ -161,11 +171,8 @@ public:
     if (!queue_) throw RuntimeError("Could not create the Metal 4 command queue");
     textures_ = std::make_unique<TextureLibrary>(device_, queue_);
 
-    auto* libraryURL = [NSBundle.mainBundle URLForResource:@"OpenHotline" withExtension:@"metallib"];
-    if (!libraryURL) throw RuntimeError("The app bundle is missing OpenHotline.metallib");
+    id<MTLLibrary> library = bundledShaders(device_);
     NSError* error = nil;
-    id<MTLLibrary> library = [device_ newLibraryWithURL:libraryURL error:&error];
-    if (!library) throw RuntimeError(error.localizedDescription.UTF8String);
     id<MTL4Compiler> compiler = [device_ newCompilerWithDescriptor:[MTL4CompilerDescriptor new] error:&error];
     if (!compiler) throw RuntimeError(error.localizedDescription.UTF8String);
 
@@ -487,6 +494,15 @@ std::filesystem::path bundledRooms() {
       throw RuntimeError("OpenHotline.app is missing its game resources. Build with OPENHOTLINE_GMX_SOURCE.");
     }
     return rooms;
+  }
+}
+
+i32 runProfile(const std::filesystem::path& rooms, std::optional<RoomId> room) {
+  @autoreleasepool {
+    id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+    if (!device) throw RuntimeError("There is no GPU to profile");
+    profileRooms(rooms, room ? std::span(&*room, 1) : std::span<const RoomId>(walkRooms), bundledShaders(device));
+    return 0;
   }
 }
 

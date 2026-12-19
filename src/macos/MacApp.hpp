@@ -14,6 +14,8 @@ struct GmxScene;
 // The directory with the rooms of the app bundle.
 std::filesystem::path bundledRooms();
 i32 runMacApp(const GmxScene& scene, const std::filesystem::path& capture = {});
+// Measures one room, or all of them without a room.
+i32 runProfile(const std::filesystem::path& rooms, std::optional<RoomId> room);
 // Starts with the title screen, or in the given room without one.
 i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start);
 

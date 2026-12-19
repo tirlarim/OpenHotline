@@ -197,6 +197,15 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 
 The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, and `rmApartment1Upstairs`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
+### Measure the performance
+
+```sh
+"$app" --profile
+"$app" --profile --room 12
+```
+
+The app loads each room in the order of the story and plays 300 frames of it without a window. It logs the time to load all textures at the start. For each room it logs the time for the data and for the pictures of its layers, then the average cost of a frame: the simulation step, the encoding, the slowest of both together, and the time on the GPU at the size of the first window on a Retina display. Use a release build, and compare the numbers only on the same Mac.
+
 ## Project map
 
 | Path | Contents |

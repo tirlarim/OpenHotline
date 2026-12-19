@@ -48,6 +48,9 @@ void configureCommandLine(CLI::App& cli, AppOptions& options) {
   cli.add_option("--capture", options.capture, "Export a static frame to PNG without opening a window")
       ->check(pathValue)
       ->type_name("PATH");
+  cli.add_flag("--profile", options.profile, "Measure the loading and the frames of every room, or of --room, without a window")
+      ->disable_flag_override()
+      ->excludes("--static", "--camera", "--capture");
   cli.footer(roomList() + "\n"
       "Walk with WASD or arrow keys. Aim with the mouse, hold Shift to look further, and walk into open stairs. "
       "Walk into the car after clearing the station wave or the alley encounter.\n"
