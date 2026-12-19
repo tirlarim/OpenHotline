@@ -58,6 +58,17 @@ class ImporterTest(unittest.TestCase):
             self.assertEqual((stairs["destination"], stairs["stair_direction"]), ("rmLast", {"x": 1.0, "y": 0.0}))
         self.assertEqual(self.place("nextroom=room_previous(room)\naddy=-1", "objTransitioner")["destination"], "rmFirst")
 
+    def test_a_teleporter_shifts_the_player(self):
+        stairs = self.place("while place_free(x+1,y) image_xscale+=0.5\nnextroom=room_next(room)\naddy=-1\nmovex=-32\nmovey=128", "objTeleporter")
+        self.assertEqual((stairs["destination"], stairs["stair_shift"]), ("rmLast", {"x": -32.0, "y": 128.0}))
+
+    def test_looks_at_another_object(self):
+        for setting in ("image_angle", "direction"):
+            self.assertEqual(self.place(f"{setting}=point_direction(x,y,objChair.x,objChair.y)")["object"], "objChair")
+        item = import_gmx.ElementTree.fromstring('<instance objName="objA" x="0" y="0" scaleX="1" scaleY="1" colour="4294967295" rotation="0"'
+                                                 ' code="image_angle=point_direction(x,y,objB.x,objB.y)"/>')
+        self.assertEqual(self.project.placement("rmTest", item, {"objB": (0.0, 10.0)})["rotation"], -90.0)
+
     def test_a_barrier_closes_the_way_out(self):
         self.assertEqual(self.place("ylimit=1", "objHorBarrier")["exit_barrier"], -1)
         self.assertEqual(self.place("ylimit=-1", "objHorBarrier")["exit_barrier"], 1)

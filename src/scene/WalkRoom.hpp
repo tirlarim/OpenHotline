@@ -80,6 +80,8 @@ struct Stairway {
   glm::vec2 arrival;
   glm::vec2 direction;
   CollisionBox trigger;
+  // How far the same stairs lie from here in the other room.
+  glm::vec2 shift;
   // It says GO until the player has taken the stairs for the first time.
   SpriteDraw arrow;
   // After that a gray one marks them.

@@ -12,6 +12,7 @@ sounds and music that the JSON files name and that are still missing.
 
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 import shutil
@@ -28,9 +29,10 @@ SHADOW_COLORS = {"c_black": 0xFF000000, "c_dkgray": 0xFF404040, "c_gray": 0xFF80
 LIGHT_COLORS = {"c_red": 0xFF0000FF, "c_yellow": 0xFF00FFFF, "c_aqua": 0xFFFFFF00}
 
 NUMBER_SETTINGS = {"image_xscale", "image_yscale", "image_angle", "depth", "visible", "solid", "image_index",
-                   "direction", "on", "xlimit", "ylimit", "letter", "maskindex", "radius", "offset_x", "offset_y", "turn"}
+                   "direction", "on", "xlimit", "ylimit", "letter", "maskindex", "radius", "offset_x", "offset_y", "turn", "movex", "movey", "dir"}
 NAME_SETTINGS = {"sprite_index", "color", "color1", "color2", "nextroom", "addx", "addy"}
 # GMX assigns the first two and never reads them. The lights of the port grow with the story.
+STAIRS = ("objTransitioner", "objTeleporter")
 # The port has a list of everything that moves, so a room does not have to stop the boss in his chair.
 UNUSED_SETTINGS = {"add", "talks", "targetstrength", "image_speed"}
 
@@ -82,6 +84,12 @@ def middle_of_random(text):
                for sign, limit, plain in re.findall(term, text))
 
 
+def facing(text):
+    """Read the name of an object in a call such as "point_direction(x,y,objWall.x,objWall.y)"."""
+    match = re.fullmatch(r"point_direction\(\s*x\s*,\s*y\s*,\s*(\w+)\.x\s*,\s*\1\.y\s*\)", text or "")
+    return match[1] if match else None
+
+
 def choices(text):
     """Read the numbers in a call such as "choose(2,3,4,5)"."""
     match = re.fullmatch(r"choose\(\s*(\d+(?:\s*,\s*\d+)*)\s*\)", text or "")
@@ -97,10 +105,12 @@ def check_settings(name, values, rest):
             raise ResourceError(f"Unknown setting of {name}: {key}={value}")
         if key == "image_index" and choices(value):
             continue
+        if key in ("image_angle", "direction") and facing(value):
+            continue
         if number(value) is None and middle_of_random(value) is None:
             raise ResourceError(f"Unreadable setting of {name}: {key}={value}")
     # Stairs have a loop before their destination, and the secret mask belongs to the console versions.
-    if rest and name not in ("objTransitioner", "objSecretMask"):
+    if rest and name not in (*STAIRS, "objSecretMask"):
         raise ResourceError(f"Unsupported creation code of {name}: {rest}")
 
 
@@ -190,7 +200,8 @@ class Project:
         room["backgrounds"] = [self.background(item) for item in xml.iter("background")
                                if int(item.get("visible")) and defined(item.get("name"))]
         room["tile_layers"] = self.tile_layers(xml)
-        room["objects"] = [self.placement(name, item) for item in xml.iter("instance")]
+        places = {item.get("objName"): (float(item.get("x")), float(item.get("y"))) for item in xml.iter("instance")}
+        room["objects"] = [self.placement(name, item, places) for item in xml.iter("instance")]
         return room
 
     @staticmethod
@@ -218,7 +229,7 @@ class Project:
                                         "color": int(item.get("colour")) & 0xFFFFFFFF})
         return layers
 
-    def placement(self, room, item):
+    def placement(self, room, item, places):
         name, code = item.get("objName"), item.get("code") or ""
         values, rest = parse_code(code)
         check_settings(name, values, rest)
@@ -232,6 +243,11 @@ class Project:
             placement["color"] = color
         rotation = middle_of_random(values.get("image_angle"))
         rotation = float(item.get("rotation")) + (middle_of_random(values.get("turn")) or 0) if rotation is None else rotation
+        # One of the men at the store sets only his direction, but they all look at the same victim.
+        target = facing(values.get("image_angle")) or facing(values.get("direction"))
+        if target:
+            x, y = places[target]
+            rotation = round(math.degrees(math.atan2(float(item.get("y")) - y, x - float(item.get("x")))), 2)
         if rotation:
             placement["rotation"] = rotation
         if setting("image_angle") is not None:
@@ -245,8 +261,9 @@ class Project:
                 placement[key] = setting(key) != 0
         if setting("image_index") is not None:
             placement["frame"] = setting("image_index")
-        if setting("direction") is not None:
-            placement["direction"] = setting("direction")
+        direction = setting("direction") if setting("dir") is None else setting("dir")
+        if direction is not None:
+            placement["direction"] = direction
         if setting("on") == 0:
             placement["train_door_opens"] = True
         if choices(values.get("image_index")):
@@ -261,7 +278,7 @@ class Project:
             shadow = named_color(SHADOW_COLORS, values.get(key, "c_black"), "shadow")
             if shadow != SHADOW_COLORS["c_black"]:
                 placement[field] = shadow
-        if name == "objTransitioner":
+        if name in STAIRS:
             placement.update(self.stairs(room, code))
         if name == "objLight":
             placement["light"] = {"color": named_color(LIGHT_COLORS, values.get("color"), "light"),
@@ -276,8 +293,11 @@ class Project:
         steps = {"room_next(room)": 1, "room_previous(room)": -1}
         if values.get("nextroom") not in steps:
             return {}
-        return {"destination": self.neighbor(room, steps[values["nextroom"]]),
-                "stair_direction": point(number(values.get("addx", "0")), number(values.get("addy", "0")))}
+        stairs = {"destination": self.neighbor(room, steps[values["nextroom"]]),
+                  "stair_direction": point(number(values.get("addx", "0")), number(values.get("addy", "0")))}
+        if "movex" in values or "movey" in values:
+            stairs["stair_shift"] = point(number(values.get("movex", "0")), number(values.get("movey", "0")))
+        return stairs
 
 
 def format_json(value, indent=0):

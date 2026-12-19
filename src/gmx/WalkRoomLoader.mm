@@ -208,7 +208,7 @@ bool WalkRoomBuilder::place(RoomInstance& instance) {
 
 bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
   if (instance.name == "objBackgroundColor") room_.gradient = true;
-  if (instance.name != "objTransitioner") return false;
+  if (instance.name != "objTransitioner" && instance.name != "objTeleporter") return false;
   const auto* stairs = instance.placement.stair_direction();
   // Stairs of a room without gameplay rules lead nowhere.
   if (!stairs) return true;
@@ -218,10 +218,11 @@ bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
     throw RuntimeError("Invalid stair direction or destination");
   }
   const auto arrival = instance.draw.position - direction * 22.0F;
+  const auto* shift = instance.placement.stair_shift();
   // The frames of the arrow point right, up, left and down.
   resources_.setSprite(instance.draw, "sprGoArrow", direction.x > 0 ? 0 : direction.y < 0 ? 1 : direction.x < 0 ? 2 : 3);
   auto& stairway = room_.stairs.emplace_back(std::move(destination), arrival, direction, resources_.sprite(instance.mask).mask,
-                                             instance.draw, resources_.animation("sprArrowGray", instance.draw.depth));
+                                             shift ? glm::vec2(shift->x(), shift->y()) : glm::vec2(0), instance.draw, resources_.animation("sprArrowGray", instance.draw.depth));
   for (auto& frame : stairway.usedArrow) {
     frame.position = instance.draw.position;
     frame.rotation = direction.x != 0 ? direction.x * 90 : direction.y > 0 ? 0 : 180;

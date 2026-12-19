@@ -60,6 +60,8 @@ table Placement {
   // The name of the room that the stairs or the car lead to.
   destination:string;
   stair_direction:Point;
+  // The two floors lie at different places in their rooms, so the stairs also move the player.
+  stair_shift:Point;
   light:Light;
   mask:int;
 }

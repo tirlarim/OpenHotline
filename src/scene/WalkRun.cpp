@@ -294,11 +294,12 @@ bool WalkRun::stepResults(const WalkInput& input) {
 
 void WalkRun::travel(std::filesystem::path nextPath) {
   auto nextRoom = loadWalkRoom(nextPath);
-  auto spawn = nextRoom.arrivalFrom(path_, player_.position());
+  const auto left = player_.position() + (leaving_ ? player_.stairway().shift : glm::vec2(0));
+  auto spawn = nextRoom.arrivalFrom(path_, left);
   if (leaving_) {
     // Both rooms share the same stairwell lane. Fall back to the landing center if the lane is obstructed.
     const bool vertical = player_.stairway().direction.x == 0;
-    const auto landing = vertical ? glm::vec2(player_.position().x, spawn.y) : glm::vec2(spawn.x, player_.position().y);
+    const auto landing = vertical ? glm::vec2(left.x, spawn.y) : glm::vec2(spawn.x, left.y);
     const auto shape = collisionShape(nextRoom.playerMask, landing);
     if (std::ranges::none_of(nextRoom.obstacles, [&](auto box) { return overlaps(shape, box); })) spawn = landing;
   }
