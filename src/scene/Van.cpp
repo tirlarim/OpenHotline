@@ -194,9 +194,11 @@ void WalkSession::defendVan() {
   if (first && position_.y > wayBack) {
     if (van.wait-- > 0) return;
     van.wait = 2;
-    const auto muzzle = window + glm::vec2(0, 18);
-    const auto aim = directionOf(position_ - window);
-    state_.bullets.push_back({muzzle, muzzle, muzzle, aim, 12, true});
+    // The bullet starts below the van and on the straight way to the player, so no corner is safe.
+    constexpr f32 gap = 5;
+    const auto way = position_ - window;
+    const auto muzzle = window + way * ((room_->van->parkedBounds(van).bottom + gap - window.y) / way.y);
+    state_.bullets.push_back({muzzle, muzzle, muzzle, directionOf(way), 12, true});
     state_.sounds.push_back(Sound::Rifle);
     return;
   }

@@ -303,14 +303,21 @@ TEST_F(VanTest, RunsThePlayerOver) {
 TEST_F(VanTest, DriverShootsAtWhoeverRunsBackToTheElevator) {
   comeBack({464, 0});
   waitFor(VanPhase::FirstMen, 200);
-  for (const auto place : {glm::vec2(464, 410), glm::vec2(434, 438), glm::vec2(502, 438)}) {
-    auto state = player().state();
-    put(place, state);
-    i32 steps = 0;
-    for (; steps < 120 && !player().dead(); ++steps) run->step({});
-    EXPECT_TRUE(player().dead()) << place.x;
-    EXPECT_EQ(player().state().van->landed, 0u);
+  const auto state = player().state();
+  // Nobody else comes to a player behind the van, so a corner without bullets would hold him there for ever.
+  i32 places = 0;
+  for (f32 y = 389; y < 444; y += 6) {
+    for (f32 x = 432; x <= 504; x += 8) {
+      const auto shape = collisionShape(run->room().playerMask, {x, y});
+      if (std::ranges::any_of(run->room().geometry(state).obstacles, [&](const auto& box) { return overlaps(shape, box); })) continue;
+      ++places;
+      put({x, y}, state);
+      for (i32 tick = 0; tick < 120 && !player().dead(); ++tick) run->step({});
+      EXPECT_TRUE(player().dead()) << x << ' ' << y;
+      EXPECT_EQ(player().state().van->landed, 0u);
+    }
   }
+  EXPECT_GT(places, 60);
   // The elevator is shut as well.
   EXPECT_FALSE(player().state().elevators.front().open());
 }
