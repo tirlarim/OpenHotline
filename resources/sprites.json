@@ -17,6 +17,7 @@
     {"name": "sprArrow", "size": {"width": 16, "height": 16}, "origin": {"x": 7, "y": 16}, "mask": {"x": 2, "y": 5, "width": 11, "height": 11}, "frames": 12},
     {"name": "sprArrowGray", "size": {"width": 16, "height": 16}, "origin": {"x": 7, "y": 16}, "mask": {"x": 2, "y": 5, "width": 11, "height": 11}, "frames": 12},
     {"name": "sprAssassinBar", "size": {"width": 24, "height": 24}, "origin": {"x": 12, "y": 12}, "mask": {"x": 0, "y": 3, "width": 24, "height": 16}, "frames": 8},
+    {"name": "sprAssassinBloodyFace", "size": {"width": 120, "height": 100}, "origin": {"x": 61, "y": 40}, "mask": {"x": 37, "y": 8, "width": 53, "height": 64}, "frames": 16},
     {"name": "sprAssassinPizza", "size": {"width": 32, "height": 32}, "origin": {"x": 16, "y": 16}, "mask": {"x": 4, "y": 8, "width": 24, "height": 16}, "frames": 6},
     {"name": "sprAssassinStore", "size": {"width": 32, "height": 32}, "origin": {"x": 16, "y": 16}, "mask": {"x": 6, "y": 5, "width": 20, "height": 22}, "frames": 4},
     {"name": "sprAssassinVHS", "size": {"width": 32, "height": 32}, "origin": {"x": 16, "y": 16}, "mask": {"x": 9, "y": 5, "width": 18, "height": 22}, "frames": 6},

@@ -275,6 +275,7 @@ struct Shop {
   // The men in front of the second store and their victim, who stays there.
   std::vector<CollisionBox> gang;
   CollisionBox victim{};
+  // Without a texture there is nothing to take.
   SpriteDraw gift;
   CollisionBox giftBounds;
   // The side of the gift with its arrow.

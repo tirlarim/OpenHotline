@@ -335,3 +335,16 @@ The chapter starts at home, has four floors of a house and then a telephone comp
 - [x] Take the club from the golf bag, and another one when it is lost. See [objGolfBag](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGolfBag.object.gmx>).
 - [x] Add the eighth morning at home, the chapter title, the results and the mask of Ted, whom the dogs trust.
 - [x] Add the second visit to the bar before the drive home.
+
+## Eleventh chapter · Hot & Heavy
+
+The chapter starts at home, has four parts of a sauna, and ends in the video store. See [rmSequence11](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence11.room.gmx>), [rmSequence11Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence11Downstairs.room.gmx>), [rmHouse4Middle](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHouse4Middle.room.gmx>), [rmHouse4Left](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHouse4Left.room.gmx>), [rmHouse4Right](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHouse4Right.room.gmx>), [rmHouse4Upstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHouse4Upstairs.room.gmx>) and [rmVideoStore3](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmVideoStore3.room.gmx>).
+
+- [x] End the mission when all four parts are clear, in any order. See [scrCheckMissionComplete](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCheckMissionComplete.gml>).
+- [x] Move the fountains, the lanterns, the fish tanks, the heaters and the sunbeds.
+- [x] Let the steam drift through the hot rooms. See [objSaunaSteam](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSaunaSteam.object.gmx>).
+- [x] Leave the middle of the karaoke rooms free. See [objKaraokeCouchBlack](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objKaraokeCouchBlack.object.gmx>).
+- [x] Lock the doors behind the stairs, so nobody gets out of the house. See [objTeleporter](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTeleporter.object.gmx>).
+- [x] Hide the mask of Jake on a dead man. See [objCobraDead](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCobraDead.object.gmx>). With it every thrown weapon kills.
+- [x] Add the eleventh morning at home, the chapter title, the results and the mask of Willem, who keeps the weapon of his victim. See [objPAttackThroat](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPAttackThroat.object.gmx>).
+- [x] Add the visit to the video store, where a stranger sits in the place of the clerk. See [objAssassinVHS](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAssassinVHS.object.gmx>) and [objNickeTiedUp](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objNickeTiedUp.object.gmx>).

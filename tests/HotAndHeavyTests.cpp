@@ -353,5 +353,211 @@ TEST_F(SaunaTest, DeadManHasTheMaskOfJake) {
   EXPECT_EQ(roomDraws(run.player(), "sprCobraDead_0").size(), 1u) << "The body stays there";
 }
 
+// Walks from place to place in the rooms without enemies.
+bool stroll(WalkRun& run, std::initializer_list<glm::vec2> places) {
+  for (const auto place : places) {
+    i32 tick = 0;
+    for (; tick < 400 && glm::distance(run.player().position(), place) > 4; ++tick) {
+      run.step({.movement = glm::normalize(place - run.player().position()), .look = cursorOver(run.player(), place)});
+    }
+    if (tick == 400) return false;
+  }
+  return true;
+}
+
+TEST_F(MetroTest, EleventhMorningLeadsOverTheHallToTheSauna) {
+  WalkRun run(rooms / "rmSequence11.room");
+  EXPECT_EQ(run.music(), Music::DeepCover);
+  EXPECT_EQ(chapterOf(run.room().id), Chapter::HotAndHeavy);
+  EXPECT_TRUE(run.room().home->papers.empty());
+  ASSERT_TRUE(stroll(run, {{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}, {262, 172}}));
+  EXPECT_FALSE(run.player().inventory().order);
+  run.step({.look = glm::vec2(0, -24)});
+  run.step({.look = glm::vec2(0, -24), .attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_TRUE(run.player().inventory().order);
+  finishConversation(run);
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+
+  // The stairs lie on the other side of the door in the corridor.
+  ASSERT_TRUE(stroll(run, {{262, 204}, {265, 296}, {336, 290}, {336, 230}, {380, 200}, {384, 122}, {470, 122}, {552, 122}, {552, 62}}));
+  for (i32 tick = 0; tick < 200 && run.room().id == RoomId::EleventhHome; ++tick) run.step({.movement = {-1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::EleventhHomeHall);
+  EXPECT_TRUE(run.player().inventory().order);
+  EXPECT_EQ(run.room().car->destination.filename(), "rmHouse4Middle.room");
+  EXPECT_TRUE(run.player().carReady());
+  run.setTrial(WalkSession(run.room(), {610, 208}, run.player().state(), run.player().inventory()));
+  ASSERT_TRUE(stroll(run, {{612, 160}}));
+  for (i32 tick = 0; tick < 400 && !run.chapterTitle(); ++tick) run.step({.movement = {1, 0}});
+  ASSERT_TRUE(run.chapterTitle());
+  EXPECT_EQ(run.chapterTitle()->chapter(), Chapter::HotAndHeavy);
+  EXPECT_EQ(run.music(), Music::Hotline);
+  for (i32 tick = 0; tick < 2'000 && run.chapterTitle(); ++tick) run.step({});
+  EXPECT_EQ(run.room().id, RoomId::SaunaEntrance);
+  EXPECT_EQ(run.player().hud().title(), chapterText(Chapter::HotAndHeavy).street);
+}
+
+class SaunaMissionTest : public SaunaTest {
+protected:
+  static void take(WalkRun& run, MissionBot& bot, RoomId next) {
+    const auto stairs = *std::ranges::find(run.room().stairs, next, [](const auto& stairway) { return roomIdOf(stairway.destination); });
+    bot.go(stairs.arrival);
+    bot.leave(stairs.direction, next);
+  }
+
+  // How often each of the two banners has come since the last call.
+  struct Banners {
+    i32 stage = 0;
+    i32 chapter = 0;
+  };
+  static Banners wait(WalkRun& run, i32 steps) {
+    Banners result;
+    auto before = std::string(run.player().hud().bannerText());
+    for (i32 tick = 0; tick < steps; ++tick) {
+      run.step({});
+      const auto banner = std::string(run.player().hud().bannerText());
+      result.stage += banner != before && banner == texts().hud->stage_clear;
+      result.chapter += banner != before && banner == texts().hud->chapter_clear;
+      before = banner;
+    }
+    return result;
+  }
+};
+
+TEST_F(SaunaMissionTest, HotAndHeavyLeadsThroughFourPartsToTheVideoStore) {
+  const GameProgress before{.totalScore = 100'000, .masks = 0b111, .mask = tonyMask};
+  for (const auto& order : {std::array{RoomId::SaunaLeft, RoomId::SaunaRight, RoomId::SaunaUpstairs},
+                            std::array{RoomId::SaunaUpstairs, RoomId::SaunaLeft, RoomId::SaunaRight}}) {
+    WalkRun run(rooms / "rmHouse4Middle.room", before);
+    EXPECT_EQ(run.music(), Music::Hotline);
+    MissionBot bot(run);
+    walkTo(run, {0, -1}, 540);
+    for (i32 tick = 0; tick < 60; ++tick) run.step({.movement = {0, 1}});
+    EXPECT_LT(run.player().position().y, 580) << "The door to the street is closed now";
+    bot.carry({.weapon = WeaponKind::Rifle, .ammo = 1'000'000});
+    bot.clearFloor();
+    EXPECT_FALSE(run.player().carReady());
+    for (const auto floor : order) {
+      SCOPED_TRACE(roomName(floor));
+      take(run, bot, floor);
+      EXPECT_GT(run.player().remainingEnemies(), 0u);
+      const auto corpses = run.room().enemies.size();
+      bot.clearFloor();
+      const auto banners = wait(run, 60);
+      EXPECT_EQ(run.player().missionDone(), floor == order.back());
+      EXPECT_EQ(banners.stage + banners.chapter, 0) << "It came while the bot was still busy";
+      // The floor remembers the dead and does not celebrate them again.
+      take(run, bot, RoomId::SaunaEntrance);
+      const auto again = wait(run, 120);
+      EXPECT_EQ(again.stage + again.chapter, 0);
+      EXPECT_EQ(run.player().remainingEnemies(), 0u);
+      EXPECT_EQ(std::ranges::count_if(run.player().state().enemies, [](const auto& enemy) { return enemy.corpse.has_value(); }), 13);
+      EXPECT_GT(corpses, 13u);
+    }
+    ASSERT_TRUE(run.player().missionDone());
+    EXPECT_EQ(run.music(), Music::Static);
+    EXPECT_TRUE(run.player().carReady());
+    bot.go({176, 540});
+    bot.finish({0, 1}, Chapter::HotAndHeavy, 59, RoomId::ThirdVideoStore);
+  }
+}
+
+TEST_F(SaunaMissionTest, RetryOnTheLastFloorKeepsTheOthersClear) {
+  WalkRun run(rooms / "rmHouse4Middle.room");
+  MissionBot bot(run);
+  const auto clear = [&] {
+    auto state = run.player().state();
+    for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
+    run.setTrial(WalkSession(run.room(), run.player().position(), std::move(state), run.player().inventory(), 0, run.player().score()));
+    run.step({});
+  };
+  run.setTrial(WalkSession(run.room(), {176, 500}, run.player().state()));
+  clear();
+  for (const auto floor : {RoomId::SaunaRight, RoomId::SaunaLeft}) {
+    take(run, bot, floor);
+    clear();
+    take(run, bot, RoomId::SaunaEntrance);
+  }
+  take(run, bot, RoomId::SaunaUpstairs);
+  const auto enemies = run.player().remainingEnemies();
+  const auto start = run.player().position();
+  EXPECT_EQ(enemies, 15u);
+  for (i32 life = 0; life < 2; ++life) {
+    run.setInvulnerable(false);
+    // He runs into the two guards at the top of the stairs.
+    for (i32 tick = 0; tick < 2'000 && !run.player().dead(); ++tick) run.step({.movement = bot.toward({80, 340})});
+    ASSERT_TRUE(run.player().dead());
+    EXPECT_FALSE(run.player().missionDone());
+    run.retry();
+    EXPECT_FALSE(run.player().dead());
+    EXPECT_EQ(run.player().remainingEnemies(), enemies);
+    EXPECT_EQ(run.player().position(), start);
+  }
+  clear();
+  EXPECT_TRUE(run.player().missionDone()) << "The other three parts are still clear";
+  EXPECT_EQ(run.player().hud().bannerText(), texts().hud->chapter_clear);
+  take(run, bot, RoomId::SaunaEntrance);
+  EXPECT_TRUE(run.player().carReady());
+  // Nobody has to go to the other parts again, but everybody there is still dead.
+  for (const auto floor : {RoomId::SaunaLeft, RoomId::SaunaRight}) {
+    take(run, bot, floor);
+    EXPECT_EQ(run.player().remainingEnemies(), 0u);
+    EXPECT_TRUE(run.player().missionDone());
+    take(run, bot, RoomId::SaunaEntrance);
+    EXPECT_EQ(wait(run, 60).chapter, 0);
+  }
+}
+
+TEST_F(SaunaMissionTest, WeaponsStayWhereTheyFell) {
+  WalkRun run(rooms / "rmHouse4Middle.room");
+  MissionBot bot(run);
+  auto state = run.player().state();
+  for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
+  state.weapons.push_back({.kind = WeaponKind::Shotgun, .position = {560, 270}, .direction = 0, .speed = 0, .angle = 0, .spin = 1, .scaleY = 1, .ammo = 5});
+  run.setTrial(WalkSession(run.room(), {600, 272}, std::move(state), {.weapon = WeaponKind::Bat}));
+  take(run, bot, RoomId::SaunaRight);
+  EXPECT_EQ(run.player().inventory().weapon, WeaponKind::Bat);
+  auto wing = run.player().state();
+  for (auto& enemy : wing.enemies) enemy.corpse = EnemySprite::BackBlunt;
+  run.setTrial(WalkSession(run.room(), run.player().position(), std::move(wing), run.player().inventory()));
+  take(run, bot, RoomId::SaunaEntrance);
+  const auto& weapons = run.player().state().weapons;
+  const auto gun = std::ranges::find(weapons, WeaponKind::Shotgun, &WeaponDrop::kind);
+  ASSERT_NE(gun, weapons.end());
+  EXPECT_EQ(gun->position, glm::vec2(560, 270));
+  EXPECT_EQ(gun->ammo, 5);
+}
+
+TEST_F(MetroTest, StrangerInTheVideoStoreHasNothingToGiveAway) {
+  WalkRun run(rooms / "rmVideoStore3.room");
+  EXPECT_EQ(run.music(), Music::Daisuke);
+  EXPECT_EQ(chapterOf(run.room().id), Chapter::HotAndHeavy);
+  ASSERT_TRUE(run.room().shop);
+  EXPECT_TRUE(run.room().shop->gift.texture.empty());
+  EXPECT_FALSE(roomDraws(run.player(), "sprAssassinVHS_").empty());
+  EXPECT_EQ(roomDraws(run.player(), "sprArrow_").size(), 1u) << "It points at him";
+  ASSERT_TRUE(stroll(run, {{224, 300}, {240, 280}, {240, 190}, {112, 186}, {98, 124}}));
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  finishConversation(run);
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  EXPECT_TRUE(roomDraws(run.player(), "sprArrow_").empty());
+  EXPECT_TRUE(roomDraws(run.player(), "sprVHStapes_").empty());
+  // Another click changes nothing, and he does not repeat himself.
+  for (i32 tick = 0; tick < 20; ++tick) run.step({.attackPressed = tick % 2 == 0, .secondaryPressed = tick % 2 == 1});
+  EXPECT_FALSE(run.player().talking());
+  ASSERT_TRUE(stroll(run, {{112, 186}, {240, 190}, {240, 280}, {224, 300}, {224, 350}}));
+  for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.drive());
+  for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
+  EXPECT_TRUE(run.finished()) << "The twelfth chapter is not ported yet";
+}
+
+TEST_F(MetroTest, PlayerMayLeaveTheStrangerWithoutAWord) {
+  WalkRun run(rooms / "rmVideoStore3.room");
+  for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
+  EXPECT_TRUE(run.drive());
+}
+
 }
 }

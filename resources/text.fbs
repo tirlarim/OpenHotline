@@ -188,6 +188,7 @@ table Speeches {
   phone_vermin:[string] (required);
   phone_hotel:[string] (required);
   phone_flood:[string] (required);
+  phone_sauna:[string] (required);
   // The call in the house.
   phone_change_of_plans:[string] (required);
   letter_order:[string] (required);
@@ -208,6 +209,8 @@ table Speeches {
   gloomy_cook:[string] (required);
   excited_clerk:[string] (required);
   sad_barkeeper:[string] (required);
+  // He sits in the place of the clerk, who is tied up beside him.
+  familiar_stranger:[string] (required);
   biker_threatens:[string] (required);
   biker_despairs:[string] (required);
   // Two men who say nothing.

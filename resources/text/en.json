@@ -605,6 +605,13 @@
       "Hope you can get on this\nshit ASAP... Don't go easy",
       "on the mop!\n*CLICK*"
     ],
+    "phone_sauna": [
+      "Hello there, this is 'Thomas'\nfrom the 'DOWNTOWN RELAXATION'.",
+      "We need you to fill in at\nthe reception tonight.",
+      "One of our employees has\n'called in sick'.",
+      "Wear something fitting\nand discreet.",
+      "...\n*CLICK*"
+    ],
     "phone_change_of_plans": [
       "THERE'S BEEN A SMALL\nCHANGE OF PLANS...",
       "WE HAVE A PRANK CALLER\nAT THE TELEPHONE COMPANY.",
@@ -733,6 +740,11 @@
       "I haven't felt this way\nsince San Francisco...",
       "I don't like it.\nNot one bit.",
       "So, how about a drink?\nIt's on me."
+    ],
+    "familiar_stranger": [
+      "What're you looking at?\n...",
+      "Hey... I recognize you!\nYou look very familiar!",
+      "Have we met before?\n..."
     ],
     "biker_threatens": [
       "YOU'RE DEAD MEAT\n..."

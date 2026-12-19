@@ -146,9 +146,22 @@ A biker waits in the office upstairs, and the doors close behind the player. Tak
 
 A good result unlocks the mask of Ted. The bar follows. Talk to the barkeeper, take the drink, and drive home. The title screen follows, because the next chapters are not ported yet.
 
+### Hot & Heavy
+
+The eleventh chapter starts at home on June 3rd, 1989. No papers lie there this morning, and the message on the phone opens the car. Drive to East 7th Street.
+
+The sauna has four parts: the hall with the car, a left wing, a right wing, and the upper floor. Kill everybody in the hall, and red arrows show the ways to the other three. Choose any order. An arrow turns gray when nobody is left behind it, and the mission ends when all four parts are clear.
+
+- A brute walks in the black karaoke room of the left wing. Only bullets stop him, so bring a gun.
+- A dead man lies in the room at the top of the left wing. Stand on him and tap **RMB** to take the mask of Jake.
+- The letter lies in the right wing, in the lower left room with a pool, at the wall below the deck chairs.
+- Steam fills the hot rooms upstairs. The enemies see through it.
+
+A good result unlocks the mask of Willem. The video store follows. The clerk is tied up, and a stranger sits in his place. Talk to him or leave him alone: he has nothing to give away. Walk back to the car and drive home. The title screen follows, because the next chapters are not ported yet.
+
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Dogs do not attack Ted, the reward of Neighbors, unless they hear a shot. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Dogs do not attack Ted, the reward of Neighbors, unless they hear a shot. Willem, the reward of Hot & Heavy, keeps the weapon of an enemy whose throat he cuts. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. With Jake, the mask from the sauna, every thrown weapon kills. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 
@@ -260,7 +273,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, `rmBar1`, `rmDream2`, `rmSequence5`, `rmSequence5Downstairs`, `rmHouse5Downstairs`, `rmHouse5Upstairs`, `rmStore2`, `rmSequence6`, `rmSequence6Downstairs`, `rmHouse2Downstairs`, `rmHouse2Upstairs`, `rmSecretSewer`, `rmPizzaHut2`, `rmSequence7`, `rmSequence7Downstairs`, `rmHotelEntrance`, `rmHotelSuite`, `rmVideoStore2`, `rmSequence8`, `rmSequence8Downstairs`, `rmBuildingFloor1` to `rmBuildingFloor4`, `rmPhoneHomEntrance`, `rmPhoneHomUpstairs`, and `rmBar2`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, `rmBar1`, `rmDream2`, `rmSequence5`, `rmSequence5Downstairs`, `rmHouse5Downstairs`, `rmHouse5Upstairs`, `rmStore2`, `rmSequence6`, `rmSequence6Downstairs`, `rmHouse2Downstairs`, `rmHouse2Upstairs`, `rmSecretSewer`, `rmPizzaHut2`, `rmSequence7`, `rmSequence7Downstairs`, `rmHotelEntrance`, `rmHotelSuite`, `rmVideoStore2`, `rmSequence8`, `rmSequence8Downstairs`, `rmBuildingFloor1` to `rmBuildingFloor4`, `rmPhoneHomEntrance`, `rmPhoneHomUpstairs`, `rmBar2`, `rmSequence11`, `rmSequence11Downstairs`, `rmHouse4Middle`, `rmHouse4Left`, `rmHouse4Right`, `rmHouse4Upstairs`, and `rmVideoStore3`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ### Measure the performance
 
@@ -315,6 +328,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Hatch.cpp`](src/scene/Hatch.cpp) | The manhole behind the house, the climb, and the man in the sewer |
 | [`src/scene/Biker.cpp`](src/scene/Biker.cpp) | The fight with the biker |
 | [`src/scene/Telephone.cpp`](src/scene/Telephone.cpp) | The call on the last floor of Neighbors |
+| [`src/scene/Sauna.cpp`](src/scene/Sauna.cpp) | The steam in the sauna |
 | [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel |
 | [`src/scene/HotelStaff.cpp`](src/scene/HotelStaff.cpp) | The waiters, the guests and the guards of the hotel |
 | [`src/scene/Ledge.cpp`](src/scene/Ledge.cpp) | The way over the ledge, the janitors and the fire axe |

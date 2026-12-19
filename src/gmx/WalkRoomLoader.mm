@@ -688,7 +688,8 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
   }
   if (inShop(room_.id) && (instance.name == "objNicklasStore" || instance.name == "objSixpack" || instance.name == "objChipsBag" ||
                            instance.name == "objNicklasPizza" || instance.name == "objPizzaTake" ||
-                           instance.name == "objNicklasVHS" || instance.name == "objVHSTake" || instance.name == "objNicklasBar")) {
+                           instance.name == "objNicklasVHS" || instance.name == "objVHSTake" || instance.name == "objNicklasBar" ||
+                           instance.name == "objAssassinVHS")) {
     placeShop(instance);
     return true;
   }
@@ -714,7 +715,7 @@ void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
   const auto& draw = instance.draw;
   shop.arrow = resources_.animation("sprArrow", draw.depth).front();
   const bool pizza = room_.id == RoomId::PizzaShop || room_.id == RoomId::SecondPizzaShop;
-  const bool video = room_.id == RoomId::VideoStore || room_.id == RoomId::SecondVideoStore;
+  const bool video = room_.id == RoomId::VideoStore || room_.id == RoomId::SecondVideoStore || room_.id == RoomId::ThirdVideoStore;
   if (instance.name == "objSixpack" || instance.name == "objChipsBag" || instance.name == "objPizzaTake" || instance.name == "objVHSTake") {
     // Each gift turns by a random angle. A fixed one looks the same on every visit.
     shop.gift = draw;
@@ -738,7 +739,7 @@ void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
     shop.giftBounds = placedMask(resources_.sprite(drink.sprite).mask, shop.gift);
     shop.giftSide = {0, 1};
   }
-  shop.clerkSpeed = pizza || bar ? 0.1F : video ? 0.2F : 0.15F;
+  shop.clerkSpeed = instance.name == "objAssassinVHS" ? 0.125F : pizza || bar ? 0.1F : video ? 0.2F : 0.15F;
   shop.front = pizza || bar ? glm::vec2(0, 1) : video ? glm::vec2(1, 0) : glm::vec2(0, -1);
   // He looks for the player 32 pixels in front of himself, on the other side of the counter.
   shop.counter = maskBounds(instance);
@@ -1149,7 +1150,8 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprBlackGuyHurt", 0), resources_.animation("sprGirlfriendFace", 0),
                             resources_.animation("sprNicklasBarFace", 0), resources_.animation("sprCrocodileFace", 0),
                             resources_.animation("sprDennisFace", 0), resources_.animation("sprJonatanFace", 0),
-                            resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0)}};
+                            resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0),
+                            resources_.animation("sprAssassinBloodyFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
