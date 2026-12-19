@@ -706,6 +706,12 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
       legs.rotation = enemy.direction;
       appendWithShadow(std::move(legs));
     }
+    if (enemy.kind == EnemyKind::Drinking && !enemy.corpse && !enemy.knockedOut) {
+      auto legs = assets.drinkingLegs.front();
+      legs.position = enemy.position;
+      legs.rotation = enemy.direction;
+      appendWithShadow(std::move(legs));
+    }
     auto body = art.frames[static_cast<usize>(enemy.frame) % art.frames.size()];
     body.position = enemy.position;
     if (enemy.recoil > 0) {

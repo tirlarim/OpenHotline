@@ -206,7 +206,8 @@ TEST_F(MetroTest, EveryIdleEnemyNoticesThePlayer) {
     const auto room = loadWalkRoom(roomPath(rooms, id));
     for (usize index = 0; index < room.enemies.size(); ++index) {
       const auto& spawn = room.enemies[index];
-      if (spawn.kind != EnemyKind::Pee && spawn.kind != EnemyKind::Smoke && spawn.kind != EnemyKind::Sitting && spawn.kind != EnemyKind::Doorman) continue;
+      if (spawn.kind != EnemyKind::Pee && spawn.kind != EnemyKind::Smoke && spawn.kind != EnemyKind::Sitting && spawn.kind != EnemyKind::Doorman &&
+          spawn.kind != EnemyKind::Drinking && spawn.kind != EnemyKind::Phoning) continue;
       SCOPED_TRACE(fmt::format("{} at {}, {}", roomName(id), spawn.position.x, spawn.position.y));
       i32 visible = 0;
       i32 noticed = 0;

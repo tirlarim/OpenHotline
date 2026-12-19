@@ -113,6 +113,8 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::DogShot, "objDeadBody", "sprDogDeadShot", false},
     ActorArt{EnemySprite::DogBlunt, "objDeadBody", "sprDogDeadBlunt", false},
     ActorArt{EnemySprite::DogCut, "objDeadBody", "sprDogDeadCut", false},
+    ActorArt{EnemySprite::Drinking, "objEnemySitDrink", "sprEDrinking", false},
+    ActorArt{EnemySprite::Phoning, "objEnemyPhone", "sprEnemyCellPhone", false},
 };
 
 constexpr std::array hoboArt{
@@ -143,6 +145,8 @@ std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprit
   if (name == "objEHideM16") return EnemyKind::Ambusher;
   if (name == "objDogPatrol") return EnemyKind::Dog;
   if (name == "objESubwayStatic") return EnemyKind::Briefcase;
+  if (name == "objEnemySitDrink") return EnemyKind::Drinking;
+  if (name == "objEnemyPhone") return EnemyKind::Phoning;
   return std::nullopt;
 }
 
@@ -1067,6 +1071,7 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::BrokenCleaver, "sprCleaverDrop", "objMCHelmet");
   load(EffectSprite::Bottle, "sprBreakingBottle", "objWineBottle");
   load(EffectSprite::Tray, "sprFoodTray", "objFoodTray");
+  load(EffectSprite::CellPhone, "sprCellPhone", "objCellPhone");
   load(EffectSprite::MaskFront, "sprMaskDropFront", "objMaskDrop");
   load(EffectSprite::MaskBack, "sprMaskDropBack", "objMaskDrop");
 }
@@ -1116,6 +1121,7 @@ void WalkRoomBuilder::loadArt() {
     assets.bruteLegs = resources_.animation("sprEFatLegs", resources_.object("objEnemyFat").depth);
     assets.waiterLegs = resources_.animation("sprWaiterLegs", resources_.object("objWaiter").depth);
     assets.kneelingLegs = resources_.animation("sprEM16CourchingLegs", resources_.object("objEHideM16").depth);
+    assets.drinkingLegs = resources_.animation("sprEDrinkingLegs", resources_.object("objEnemySitDrink").depth);
   }
   if (room_.dumpster) {
     loadActors(hoboArt);

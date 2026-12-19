@@ -540,6 +540,17 @@ void ejectShell(EffectState& effects, EffectSprite sprite, glm::vec2 position, f
   effects.stains.push_back(shell);
 }
 
+void dropPhone(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  auto phone = effectAt(EffectSprite::CellPhone, position);
+  phone.direction = dice.below(360);
+  phone.speed = 2.5F;
+  phone.friction = 0.2F;
+  // The source forgets to add the turns up, so its phones all end up straight.
+  phone.spin = dice.below(2) < 1 ? -10 : 10;
+  effects.stains.push_back(phone);
+}
+
 void hitWall(EffectState& effects, glm::vec2 position, f32 direction) {
   const Dice dice{effects.random};
   auto flash = effectAt(EffectSprite::Impact, position);
@@ -675,7 +686,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
   };
   for (const auto& stain : effects.stains) {
     append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::Helmet ||
-                  stain.sprite == EffectSprite::BrokenCleaver ||
+                  stain.sprite == EffectSprite::BrokenCleaver || stain.sprite == EffectSprite::CellPhone ||
                   bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect) && effect.sprite != EffectSprite::Steam);

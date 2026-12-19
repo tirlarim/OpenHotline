@@ -18,7 +18,7 @@ namespace {
 
 bool isIdle(const EnemyState& enemy) {
   return enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Smoke || enemy.kind == EnemyKind::Sitting ||
-         enemy.kind == EnemyKind::Doorman;
+         enemy.kind == EnemyKind::Doorman || enemy.kind == EnemyKind::Drinking || enemy.kind == EnemyKind::Phoning;
 }
 
 bool isWaiter(const EnemyState& enemy) {
@@ -136,9 +136,25 @@ void takeArms(EnemyState& enemy, std::mt19937& random, bool gunOnly = false) {
   enemy.checkDelay = 15;
 }
 
-// objEnemySit gets up for a player in sight. He has a gun or a melee weapon then.
+// objEnemySitDrink takes a sip every four seconds.
+void sip(const WalkRoom& room, EnemyState& enemy) {
+  constexpr i32 interval = 250;
+  constexpr f32 speed = 0.2F;
+  if (enemy.smokeDelay > 0) {
+    --enemy.smokeDelay;
+    return;
+  }
+  const auto length = static_cast<f32>(room.enemyAssets.art(EnemySprite::Drinking).frames.size());
+  enemy.frame += speed;
+  if (enemy.frame < length) return;
+  enemy.frame = 0;
+  enemy.smokeDelay = interval - static_cast<i32>(length / speed);
+}
+
+// objEnemySit and objEnemySitDrink get up for a player in sight. They have a gun or a melee weapon then.
 void stepSitting(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, std::mt19937& random) {
   if (enemy.mode != EnemyMode::Rise) {
+    if (enemy.kind == EnemyKind::Drinking) sip(world.room, enemy);
     if (enemy.checkDelay > 0) {
       --enemy.checkDelay;
       return;
@@ -161,7 +177,7 @@ void stepSitting(const EnemyEnvironment& world, EnemyState& enemy, std::optional
 void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player,
               std::mt19937& random) {
   const auto& room = world.room;
-  if (enemy.kind == EnemyKind::Pee) {
+  if (enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Phoning) {
     animate(room, enemy, 0.15F);
   } else if (enemy.smokeDelay > 0) {
     --enemy.smokeDelay;
@@ -179,7 +195,8 @@ void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<gl
   enemy.checkDelay = enemy.kind == EnemyKind::Pee ? 20 : 15;
   if (player && glm::distance(enemy.position, *player) < 220 && clearSight(world, enemy, *player, 3)) {
     if (enemy.weapon != WeaponKind::None) {
-      takeArms(enemy, random);
+      // The man with the phone always draws a gun.
+      takeArms(enemy, random, enemy.kind == EnemyKind::Phoning);
       return;
     }
     // In the Metro both idle objects replace themselves with an alerted objEnemyMeleeStationary.
@@ -521,6 +538,8 @@ EnemySprite EnemyState::sprite() const {
   if (kind == EnemyKind::CallingGuest) return surrenders ? EnemySprite::CallingSurrender : EnemySprite::CallingGuest;
   if (kind == EnemyKind::ToiletGuest) return surrenders ? EnemySprite::ToiletSurrender : EnemySprite::ToiletGuest;
   if (kind == EnemyKind::Sitting) return mode == EnemyMode::Rise ? EnemySprite::Rise : EnemySprite::Sit;
+  if (kind == EnemyKind::Drinking) return mode == EnemyMode::Rise ? EnemySprite::Rise : EnemySprite::Drinking;
+  if (kind == EnemyKind::Phoning) return EnemySprite::Phoning;
   switch (weapon) {
     case WeaponKind::Club: return attacking ? EnemySprite::AttackClub :
         mode == EnemyMode::Search ? EnemySprite::SearchClub : EnemySprite::Club;
@@ -924,7 +943,7 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
   else if (spawn.kind == EnemyKind::Briefcase || spawn.kind == EnemyKind::Hobo) {
     enemy.direction = randomBetween(random, 260, 280);
   }
-  else if (spawn.kind == EnemyKind::Smoke || spawn.kind == EnemyKind::Stationary) {
+  else if (spawn.kind == EnemyKind::Smoke || spawn.kind == EnemyKind::Stationary || spawn.kind == EnemyKind::Phoning) {
     enemy.direction = randomBetween(random, 0, 360);
   }
   enemy.startDirection = enemy.direction;
@@ -963,11 +982,12 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     if (!spawn.direction) enemy.direction = randomBetween(random, 0, 360);
     enemy.attackReload = 13;
     enemy.mode = EnemyMode::Patrol;
-  } else if (spawn.kind == EnemyKind::Sitting || spawn.kind == EnemyKind::Doorman) {
+  } else if (spawn.kind == EnemyKind::Sitting || spawn.kind == EnemyKind::Doorman || spawn.kind == EnemyKind::Drinking || spawn.kind == EnemyKind::Phoning) {
     // Whoever is killed in his seat leaves one of two guns.
     enemy.weapon = randomInt(random, 0, 1) == 0 ? WeaponKind::Shotgun : WeaponKind::Rifle;
     enemy.ammo = magazine(enemy.weapon);
-    enemy.frame = spawn.kind == EnemyKind::Sitting ? static_cast<f32>(randomInt(random, 0, 2)) : 0;
+    enemy.frame = spawn.kind == EnemyKind::Sitting || spawn.kind == EnemyKind::Drinking ? static_cast<f32>(randomInt(random, 0, 2)) : 0;
+    if (spawn.kind == EnemyKind::Drinking) enemy.smokeDelay = randomInt(random, 0, 249);
   } else if (spawn.kind == EnemyKind::Waiter) {
     enemy.weapon = WeaponKind::Uzi;
     enemy.ammo = magazine(enemy.weapon);
@@ -1060,12 +1080,14 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
         if (!hit) hit = EnemyHit{.weapon = WeaponKind::None, .attacker = enemy.position, .dog = static_cast<usize>(&enemy - state.enemies.data())};
         if (lethal) player.reset();
       }
-    } else if (enemy.kind == EnemyKind::Sitting) stepSitting(world, enemy, player, state.random);
+    } else if (enemy.kind == EnemyKind::Sitting || enemy.kind == EnemyKind::Drinking) stepSitting(world, enemy, player, state.random);
     else if (enemy.kind == EnemyKind::Doorman) stepDoorman(world, enemy, player);
     else if (isIdle(enemy)) {
       const auto frame = enemy.frame;
+      const bool phones = enemy.kind == EnemyKind::Phoning;
       stepIdle(world, enemy, player, state.random);
       if (enemy.kind == EnemyKind::Smoke && enemy.frame < frame) exhaleSmoke(state.effects, enemy.position, enemy.direction);
+      if (phones && enemy.kind != EnemyKind::Phoning) dropPhone(state.effects, enemy.position);
     }
     else if (enemy.kind == EnemyKind::Unarmed || (hobo && enemy.weapon == WeaponKind::None)) {
       stepUnarmed(world, enemy, player, state);
