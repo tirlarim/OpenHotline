@@ -1,5 +1,7 @@
 #include "TestSupport.hpp"
 
+#include "scene/Angles.hpp"
+
 namespace openhotline::test {
 namespace {
 
@@ -303,6 +305,24 @@ TEST_F(MetroTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
   EXPECT_EQ(hunter.state().enemies.front().corpse, EnemySprite::FrontSnap);
   EXPECT_TRUE(std::ranges::contains(hunter.score().summary(0).feats, Feat{Feat::Kind::MercyKill}));
   EXPECT_TRUE(hunter.inventory().unarmed());
+}
+
+// A body that touches a wall exactly is not in it, so nothing puts the player back after he has cut a throat there.
+TEST_F(MetroTest, PlayerStaysWhereHeHasCutAThroatBesideAWall) {
+  const auto room = loadWalkRoom(rooms / "rmApartment2Upstairs.room");
+  for (i32 pixel = 0; pixel <= 8; ++pixel) {
+    auto state = WalkSession(room, room.spawn).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    state.weapons.clear();
+    const glm::vec2 place{112 + pixel, 184};
+    state.enemies.front() = spawnEnemy({EnemyKind::Unarmed, place + glm::vec2(14, 0), 0}, state.random);
+    WalkSession player(room, place, std::move(state), {.weapon = WeaponKind::Bat});
+    player.step({.look = glm::vec2(40, 0), .executePressed = true});
+    ASSERT_TRUE(player.executing());
+    const auto there = player.position();
+    for (i32 tick = 0; tick < 200 && player.executing(); ++tick) player.step({.look = glm::vec2(40, 0)});
+    EXPECT_EQ(player.position(), there);
+  }
 }
 
 }

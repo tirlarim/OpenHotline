@@ -355,7 +355,8 @@ void WalkSession::stepExecution(bool attackPressed) {
   const auto open = [&](glm::vec2 from, glm::vec2 to) {
     const auto steps = static_cast<i32>(std::ceil(glm::distance(from, to)));
     for (i32 step = 0; step < steps; ++step) {
-      if (!placeFree(glm::mix(from, to, static_cast<f32>(step) / static_cast<f32>(steps)))) return false;
+      // glm::mix would round a coordinate that stays the same, and a body that touches a wall would be in it.
+      if (!placeFree(from + (to - from) * (static_cast<f32>(step) / static_cast<f32>(steps)))) return false;
     }
     return true;
   };
