@@ -193,14 +193,16 @@ bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
       Passage{RoomId::StationEntrance, RoomId::StationDownstairs, {0, -1}, "room_next(room)", 1},
       Passage{RoomId::StationDownstairs, RoomId::StationEntrance, {0, 1}, "room_previous(room)", 3},
       Passage{RoomId::Apartment, RoomId::ApartmentHall, {-1, 0}, "room_next(room)", 2},
-      Passage{RoomId::ApartmentHall, RoomId::Apartment, {1, 0}, "room_previous(room)", 0}};
+      Passage{RoomId::ApartmentHall, RoomId::Apartment, {1, 0}, "room_previous(room)", 0},
+      Passage{RoomId::BuildingEntrance, RoomId::BuildingFloor, {1, 0}, "room_next(room)", 0},
+      Passage{RoomId::BuildingFloor, RoomId::BuildingEntrance, {-1, 0}, "room_previous(room)", 2}};
   const auto* const passage = std::ranges::find(passages, room_.id, &Passage::room);
   if (passage == passages.end()) return true;
 
-  // Parse the literal assignments after the mask widening loop.
+  // Parse the literal assignments on one side of the mask widening loop.
   const auto nextRoom = instance.code.find("nextroom=");
   if (nextRoom == std::string_view::npos) throw RuntimeError("These stairs have no GMX destination");
-  const auto settings = creationAssignments(instance.code.substr(nextRoom));
+  const auto settings = creationAssignments(instance.code.substr(std::min(nextRoom, instance.code.find("addx="))));
   if (scalar(settings, "addx", 0) != passage->direction.x || scalar(settings, "addy", 0) != passage->direction.y ||
       assigned(settings, "nextroom") != passage->next) {
     throw RuntimeError("Unexpected GMX stair direction or destination");
@@ -258,10 +260,10 @@ bool WalkRoomBuilder::placeSubway(RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placeAlley(const RoomInstance& instance) {
-  if (room_.id != RoomId::Alley) return false;
+  if (room_.id != RoomId::Alley && room_.id != RoomId::BuildingEntrance) return false;
   const auto& draw = instance.draw;
   if (instance.name == "objHorBarrier" && scalar(instance.values, "ylimit", 0) > 0) {
-    room_.alleyExitBarriers.push_back(maskBounds(instance));
+    room_.exitBarriers.push_back(maskBounds(instance));
     return true;
   }
   if (instance.name != "objDumpster") return false;
@@ -297,7 +299,7 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   }
   std::filesystem::path destination;
   if (room_.id == RoomId::StationEntrance) destination = roomPath(directory_, RoomId::Alley);
-  else if (room_.id == RoomId::Alley) destination = roomPath(directory_, RoomId::Score);
+  else if (room_.id == RoomId::Alley || room_.id == RoomId::BuildingEntrance) destination = roomPath(directory_, RoomId::Score);
   // The store is the last room of the chapter, so its car only drives away.
   else if (room_.id == RoomId::Store) destination = roomPath(directory_, RoomId::Apartment);
   else if (room_.id == RoomId::ApartmentHall) destination = roomPath(directory_, RoomId::StationEntrance);
@@ -400,6 +402,10 @@ void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
+  if (instance.name == "objWeapon") {
+    room_.randomWeapons.push_back(instance.draw.position);
+    return true;
+  }
   if (instance.name != "objSpecificWeapon") return false;
   const auto kind = static_cast<WeaponKind>(instance.frame);
   if (kind != WeaponKind::Shotgun && kind != WeaponKind::Bat) throw RuntimeError("Unsupported weapon on the floor: {}", instance.frame);

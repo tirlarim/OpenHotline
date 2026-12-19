@@ -163,7 +163,7 @@ TEST_F(MetroTest, HoboRecoversAndCanFinishWithHisOwnBat) {
 TEST_F(MetroTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
   WalkRun run(rooms / "rmAlley.room.gmx");
   const auto& room = run.room();
-  ASSERT_EQ(room.alleyExitBarriers.size(), 3u);
+  ASSERT_EQ(room.exitBarriers.size(), 3u);
   WalkSession arriving(room, room.spawn, std::nullopt, room.spawnInventory);
   walk(arriving, {0, 1}, 26);
   ASSERT_GT(arriving.position().y, 80);

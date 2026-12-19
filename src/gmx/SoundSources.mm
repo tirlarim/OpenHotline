@@ -52,7 +52,8 @@ MusicFiles findGmxMusic(const std::filesystem::path& rooms) {
   const auto directory = rooms.parent_path() / "datafiles";
   return {directory / "Paris2.ogg", directory / "Static.ogg", directory / "Release.ogg",
           directory / "Miami2.ogg", directory / "Daisuke.ogg", directory / "HorseSteppin.ogg",
-          directory / "SilverLights.ogg", directory / "DeepCover.ogg"};
+          directory / "SilverLights.ogg", directory / "DeepCover.ogg",
+          directory / "Crystals.ogg"};
 }
 
 }

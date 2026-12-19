@@ -48,6 +48,11 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     for (const auto& door : room.doors) state_.doors.push_back({door.draw.rotation});
     for (const auto& enemy : room.enemies) state_.enemies.push_back(spawnEnemy(enemy, state_.random));
     state_.weapons = room.weapons;
+    for (const auto place : room.randomWeapons) {
+      // objWeapon chooses between the weapons that need no unlocking.
+      const auto weapon = static_cast<WeaponKind>(std::uniform_int_distribution<i32>(0, 6)(state_.random));
+      state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon)});
+    }
     state_.brokenGlass.resize(room.glass.size());
     if (room.id == RoomId::Tutorial || peaceful(room.id)) {
       state_.story.emplace();
@@ -73,8 +78,8 @@ f32 WalkSession::sweep(f32 distance, bool horizontal) const {
   const f32 back = center + (horizontal ? mask.left : mask.top);
   const f32 crossMin = crossCenter + (horizontal ? mask.top : mask.left);
   const f32 crossMax = crossCenter + (horizontal ? mask.bottom : mask.right);
-  const f32 limit = static_cast<f32>(horizontal ? room_->scenery.camera.width : room_->scenery.camera.height);
-  distance = std::clamp(distance, -back, limit - front);
+  const auto ground = room_->ground();
+  distance = std::clamp(distance, (horizontal ? ground.left : ground.top) - back, (horizontal ? ground.right : ground.bottom) - front);
 
   const auto block = [&](const CollisionBox& box) {
     const f32 obstacleCrossMin = horizontal ? box.top : box.left;
@@ -88,8 +93,8 @@ f32 WalkSession::sweep(f32 distance, bool horizontal) const {
   for (const auto& box : room_->geometry(state_).obstacles) block(box);
   if (const auto* gate = blockedStairs()) block(*gate);
   // objHorBarrier with ylimit=1 lets the player enter the alley before the objective is complete.
-  if (!horizontal && distance < 0 && !alleyCleared()) {
-    for (const auto& barrier : room_->alleyExitBarriers) block(barrier);
+  if (!horizontal && distance < 0 && !missionDone()) {
+    for (const auto& barrier : room_->exitBarriers) block(barrier);
   }
   return distance;
 }
@@ -100,14 +105,14 @@ bool WalkSession::placeFree(glm::vec2 position) const {
   const auto top = position.y + mask.top;
   const auto right = position.x + mask.right;
   const auto bottom = position.y + mask.bottom;
-  if (left < 0 || top < 0 || right > static_cast<f32>(room_->scenery.camera.width) ||
-      bottom > static_cast<f32>(room_->scenery.camera.height)) return false;
+  const auto ground = room_->ground();
+  if (left < ground.left || top < ground.top || right > ground.right || bottom > ground.bottom) return false;
   const auto intersects = [&](const CollisionBox& box) {
     return left < box.right && right > box.left && top < box.bottom && bottom > box.top;
   };
   const auto* gate = blockedStairs();
-  if (position.y < position_.y && !alleyCleared() &&
-      std::ranges::any_of(room_->alleyExitBarriers, [&](const auto& barrier) {
+  if (position.y < position_.y && !missionDone() &&
+      std::ranges::any_of(room_->exitBarriers, [&](const auto& barrier) {
         return position_.y + mask.top >= barrier.bottom && intersects(barrier);
       })) return false;
   return (!gate || !intersects(*gate)) && std::ranges::none_of(room_->geometry(state_).obstacles, intersects);

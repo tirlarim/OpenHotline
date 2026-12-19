@@ -35,6 +35,17 @@ bool WalkRoom::low(const CollisionBox& obstacle) const {
   });
 }
 
+CollisionBox WalkRoom::ground() const {
+  CollisionBox box{0, 0, static_cast<f32>(scenery.camera.width), static_cast<f32>(scenery.camera.height)};
+  if (!car) return box;
+  const auto& parked = car->boardingBounds;
+  if (parked.bottom <= box.top) box.top = parked.top;
+  if (parked.top >= box.bottom) box.bottom = parked.bottom;
+  if (parked.right <= box.left) box.left = parked.left;
+  if (parked.left >= box.right) box.right = parked.right;
+  return box;
+}
+
 glm::vec2 WalkRoom::arrivalFrom(const std::filesystem::path& previous) const {
   if (stairs && stairs->destination.filename() == previous.filename()) return stairs->arrival;
   return spawn;

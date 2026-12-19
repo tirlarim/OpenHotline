@@ -49,6 +49,9 @@ public:
   void startTrain();
   bool depositingBriefcase() const { return state_.alley && state_.alley->depositing(); }
   bool alleyCleared() const { return state_.alley && remainingEnemies() == 0; }
+  bool missionDone() const { return state_.missionDone || alleyCleared(); }
+  // Opens the way to the car after everybody upstairs is dead.
+  void finishMission() { state_.missionDone = true; }
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
 
   glm::vec2 position() const { return position_; }

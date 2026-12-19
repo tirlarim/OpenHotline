@@ -29,7 +29,7 @@ void WalkRun::startWithMaskMenu() {
 
 void WalkRun::beginMission() {
   if (room_.id == RoomId::Apartment) player_.showDate();
-  if (!maskMenu_ || room_.id != RoomId::StationEntrance) {
+  if (!maskMenu_ || (room_.id != RoomId::StationEntrance && room_.id != RoomId::BuildingEntrance)) {
     showTitle();
     return;
   }
@@ -42,6 +42,7 @@ void WalkRun::beginMission() {
 void WalkRun::showTitle() {
   // The text appears over the first steps of the chapter and not again on a retry.
   if (room_.id == RoomId::StationEntrance) player_.showTitle("Brickell Metro Station");
+  if (room_.id == RoomId::BuildingEntrance) player_.showTitle("East 7th St");
 }
 
 bool WalkRun::step(const WalkInput& input) {
@@ -102,6 +103,8 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::Apartment:
     case RoomId::ApartmentHall: return Music::DeepCover;
     case RoomId::Store: return Music::Daisuke;
+    case RoomId::BuildingEntrance:
+    case RoomId::BuildingFloor: return player_.missionDone() ? Music::Static : Music::Crystals;
     case RoomId::Score:
     case RoomId::Other: return std::nullopt;
   }
@@ -170,7 +173,13 @@ bool WalkRun::advance(const WalkInput& input) {
     if (fade_ < fadeLimit) return false;
     const auto& destination = leaving_ ? room_.stairs->destination : room_.car->destination;
     if (roomIdOf(destination) == RoomId::Score) {
-      showResults(destination, player_.score().summary(elapsedSteps_), trial_ ? std::optional(progress_) : std::nullopt);
+      auto preview = trial_ ? std::optional(progress_) : std::nullopt;
+      if (room_.id == RoomId::BuildingEntrance) {
+        // The profile counts only the first chapter so far. Its mask is not a reward of this one.
+        preview = progress_;
+        preview->rasmus = true;
+      }
+      showResults(destination, player_.score().summary(elapsedSteps_), preview);
     } else if (room_.id == RoomId::ApartmentHall && !leaving_) {
       startChapter();
     } else if (room_.id == RoomId::Store) {
@@ -235,7 +244,12 @@ bool WalkRun::stepResults(const WalkInput& input) {
     results_->step(false, false);
     fade_ = std::min(fadeLimit, fade_ + 5);
     if (fade_ == fadeLimit && results_->page() == ResultsPage::Complete) {
-      enterMission(RoomId::Store);
+      if (room_.id == RoomId::BuildingEntrance) {
+        closeScenes();
+        drive_.emplace(loadCityArt(path_.parent_path()));
+      } else {
+        enterMission(RoomId::Store);
+      }
       return true;
     }
     if (fade_ == fadeLimit) {
@@ -273,6 +287,8 @@ void WalkRun::travel(std::filesystem::path nextPath) {
                         inventory, facing, player_.score());
   applyProgress(player_);
   if (leaving_) player_.startTrain();
+  // The stairs of the building open only after the mission upstairs.
+  if (leaving_ && room_.id == RoomId::BuildingEntrance) player_.finishMission();
   retry_ = player_;
   retrySteps_ = elapsedSteps_;
 }

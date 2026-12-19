@@ -10,6 +10,9 @@ bool WalkSession::stageClear() const {
   if (state_.story) return false;
   if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
+  if (room_->id == RoomId::BuildingFloor) {
+    return remainingEnemies() == 0 && std::ranges::none_of(state_.bullets, &Bullet::hostile);
+  }
   // The lower floor is clear only after the briefcase is taken, which shows its own banner.
   return room_->id != RoomId::StationEntrance || remainingEnemies() == 0;
 }
@@ -17,11 +20,13 @@ bool WalkSession::stageClear() const {
 bool WalkSession::objectiveDone() const {
   if (state_.story) return false;
   if (room_->dumpster) return alleyCleared();
+  if (inBuilding(room_->id)) return missionDone();
   return state_.train ? state_.train->cleared : inventory_.briefcase;
 }
 
 std::string_view WalkSession::hint() const {
-  if (room_->id == RoomId::Other || state_.story || dead() || objectiveDone()) return {};
+  // Only the first chapter explains the controls.
+  if (room_->id == RoomId::Other || inBuilding(room_->id) || state_.story || dead() || objectiveDone()) return {};
   const auto knockedOut = [](const EnemyState& enemy) { return enemy.active && enemy.knockedOut && !enemy.executing; };
   if (std::ranges::any_of(state_.enemies, knockedOut)) return "[{execute}] FOR GROUND KILLS";
   if (!inventory_.unarmed()) {
@@ -72,7 +77,11 @@ void WalkSession::stepMask(const WalkInput& input) {
 void WalkSession::stepHud() {
   const bool clear = stageClear();
   if (clear && !wasClear_) {
-    if (room_->dumpster) hud_.showChapterClear();
+    if (room_->id == RoomId::BuildingFloor) {
+      state_.sounds.push_back(Sound::MissionClear);
+      finishMission();
+    }
+    if (room_->dumpster || room_->id == RoomId::BuildingFloor) hud_.showChapterClear();
     else hud_.showStageClear();
   }
   wasClear_ = clear;

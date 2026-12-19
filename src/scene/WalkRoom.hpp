@@ -212,6 +212,8 @@ struct WalkRoomState {
   std::optional<AlleyEncounter> alley;
   // The hidden letter is no longer in the room.
   bool letterTaken = false;
+  // Everybody upstairs is dead, so the player may go home.
+  bool missionDone = false;
   std::optional<StoryState> story;
   EffectState effects;
   // What the last step made audible.
@@ -231,10 +233,13 @@ struct WalkRoom {
   std::vector<CollisionBox> furniture;
   // Obstacles that nobody can walk through but that stop no shot, throw, strike or glance.
   std::vector<CollisionBox> lowObstacles;
-  std::vector<CollisionBox> alleyExitBarriers;
+  // They let the player in and keep him from leaving before the mission is done.
+  std::vector<CollisionBox> exitBarriers;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
   std::vector<WeaponDrop> weapons;
+  // Places of weapons that are different in every session.
+  std::vector<glm::vec2> randomWeapons;
   std::vector<EnemySpawn> enemies;
   EnemyAssets enemyAssets;
   NavigationGrid navigation;
@@ -278,6 +283,8 @@ struct WalkRoom {
   // Call this after a door was unlocked or a window was broken.
   void updateGeometry(WalkRoomState& state) const;
   bool low(const CollisionBox& obstacle) const;
+  // Where the player can walk. It reaches past the edge of the room to a car that is parked outside.
+  CollisionBox ground() const;
   glm::vec2 arrivalFrom(const std::filesystem::path& previous) const;
 };
 

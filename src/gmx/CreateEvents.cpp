@@ -38,6 +38,14 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   // The arcade machine plays its demo after every few seconds.
   if (object == "objLoneSurvivor") return {.frameSpeed = 0.15F, .pause = 300};
   if (object == "objLamps") return {.frame = pick(5)};
+  if (object == "objBeds" || object == "objBigTable") return {.frame = pick(7)};
+  if (object == "objShelves") return {.frame = pick(4)};
+  if (object == "objVinylPlayer") return {.frame = pick(3)};
+  if (object == "objVinylRecord") {
+    const auto frame = pick(7);
+    return {.frame = frame, .rotation = below(360)};
+  }
+  if (object == "objAquarium") return {.frameSpeed = 0.2F};
   if (object == "objShirts" || object == "objJackets") {
     const auto frame = pick(object == "objShirts" ? 12 : 8);
     return {.frame = frame, .rotation = below(360)};
@@ -48,7 +56,7 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
 
 std::optional<glm::vec2> shadowOffset(std::string_view object) {
   if (object == "objClotheslineH" || object == "objClotheslineV" || object == "objUrinalV") return glm::vec2(2, 3);
-  if (object == "objTVBlack") return glm::vec2(2, 3);
+  if (object == "objTVBlack" || object == "objSpeaker" || object == "objVinylPlayer") return glm::vec2(2, 3);
   if (object == "objWindowH" || object == "objWallSoftH") return glm::vec2(0, 3);
   if (object == "objWallSoftV") return glm::vec2(3, 0);
   return std::nullopt;

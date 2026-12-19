@@ -69,6 +69,17 @@ The player wakes up at home on April 3rd, 1989. Walk to the answering machine in
 
 A click on the last page of the results opens the store. Walk up to the counter and press **LMB**, **RMB** or **Space** to talk to the clerk. After that he gives the beer on the left shelf away, and the same buttons take it. The car outside is open at any time. It drives home through the city, and the title screen follows, because the next chapter is not ported yet.
 
+### Apartment building
+
+The mission of the second chapter, No Talk, is playable on its own. The title screen does not lead there yet, and its results do not count for the profile. Start it with its room:
+
+```sh
+open -n cmake-build-release-arm64-apple/OpenHotline.app --args \
+  --room "$PWD/external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmApartment1Entrance.room.gmx"
+```
+
+Choose a mask, go up the stairs, kill everybody and return to the car. The enemies here have rifles and shotguns. One bullet kills the player every other time, and two always do. Guards who hear a shot come to look, so a quiet weapon attracts fewer of them. Take any gun from the floor with **RMB** and hold **LMB** to fire. Furniture stops people but not bullets. A letter lies in the kitchen.
+
 ### Masks
 
 The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
@@ -181,7 +192,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTutorial.room.gmx`, `rmDream1.room.gmx`, `rmSequence1.room.gmx`, `rmSequence1Downstairs.room.gmx`, `rmStore1.room.gmx`, `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTutorial.room.gmx`, `rmDream1.room.gmx`, `rmSequence1.room.gmx`, `rmSequence1Downstairs.room.gmx`, `rmStore1.room.gmx`, `rmApartment1Entrance.room.gmx`, `rmApartment1Upstairs.room.gmx`, `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ## Project map
 
@@ -220,6 +231,8 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | Enemy states, navigation, melee attacks, sight, door slams, recovery, and dropped weapons |
 | [`src/scene/Collision.cpp`](src/scene/Collision.cpp) | Shared rotated collision shapes |
 | [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
+| [`src/scene/Gunman.cpp`](src/scene/Gunman.cpp) | Enemies with guns: wandering, attack, aiming over furniture |
+| [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
 | [`src/scene/Trials.cpp`](src/scene/Trials.cpp) | Repeatable setups for the inspector and the tests |
 | [`src/scene/RoomId.cpp`](src/scene/RoomId.cpp) | File names and titles of the rooms with their own rules |
 | [`shaders/`](shaders) | Metal 4 shaders, one file per pass. [`ShaderTypes.h`](shaders/ShaderTypes.h) has the layouts shared with C++ |

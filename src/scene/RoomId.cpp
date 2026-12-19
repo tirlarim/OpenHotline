@@ -23,6 +23,8 @@ constexpr std::array roomNames{
     RoomName{RoomId::Apartment, "rmSequence1.room.gmx", "Apartment"},
     RoomName{RoomId::ApartmentHall, "rmSequence1Downstairs.room.gmx", "Apartment — Downstairs"},
     RoomName{RoomId::Store, "rmStore1.room.gmx", "Store"},
+    RoomName{RoomId::BuildingEntrance, "rmApartment1Entrance.room.gmx", "No Talk — Entrance"},
+    RoomName{RoomId::BuildingFloor, "rmApartment1Upstairs.room.gmx", "No Talk — Upstairs"},
     RoomName{RoomId::Score, "rmScore.room.gmx", "The Metro — Results"},
 };
 
