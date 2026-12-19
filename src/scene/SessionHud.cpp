@@ -118,7 +118,7 @@ void WalkSession::stepHud() {
   }
   wasClear_ = clear;
   hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value(), .hint = hint(),
-             .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, magazine(inventory_.weapon))) : std::nullopt});
+             .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt});
 }
 
 void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {

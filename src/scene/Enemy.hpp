@@ -164,6 +164,8 @@ struct WeaponDrop {
   bool untouched = false;
   // Furniture hides what falls under it. Weapons that the room has laid out lie on top of it.
   i32 depth = 1;
+  // The player has held it before.
+  bool used = false;
 };
 
 // One bullet or pellet in flight.

@@ -21,6 +21,7 @@ void WalkSession::letGoOfWeapon(f32 side) {
   const auto speed = between(1, 3);
   state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position_ + 8.0F * directionVector(facing_ + side * 90), direction, speed,
                                            inventory_.ammo, state_.random));
+  state_.weapons.back().used = true;
   inventory_.weapon = WeaponKind::None;
   inventory_.ammo = 0;
 }

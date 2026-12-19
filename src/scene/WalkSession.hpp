@@ -245,6 +245,8 @@ private:
   void stepDead();
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
+  // The most shots that a gun has for this player.
+  i32 capacity(WeaponKind weapon) const;
   bool takeLetter();
   bool takeMask();
   // The frames of the mask that the player pulls on.
