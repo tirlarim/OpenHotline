@@ -2,6 +2,7 @@
 
 #include "Film.hpp"
 #include "Palette.hpp"
+#include "Texts.hpp"
 
 #include <glm/common.hpp>
 
@@ -19,10 +20,7 @@ constexpr Control executeKey[]{Control::Execute};
 constexpr Control restartKey[]{Control::Restart};
 
 struct Page {
-  std::string_view title;
-  // {keys} stands for the names of the controls.
-  std::string_view control;
-  std::string_view condition;
+  std::unique_ptr<textdata::ControlT> textdata::ControlsT::*text;
   std::span<const Control> keys;
   Pose pose;
   // The figure changes to this pose and back every 90 steps. The item belongs to the first pose.
@@ -34,25 +32,23 @@ struct Page {
   bool still = false;
 };
 
-constexpr std::string_view change = "[enter] to change";
 constexpr Page pages[]{
-    {"Walk", "{keys}", change, walkKeys, Pose::Walk, Pose::Walk, {}},
-    {"Interact", "Left/Right Mouse Button", "(story object)", {}, Pose::Walk, Pose::Call, Item::Machine, {32, 0}},
-    {"Punch", "Left Mouse Button", "(unarmed)", {}, Pose::Punch, Pose::Punch, {}},
-    {"Pick Up", "Right Mouse Button", "(close to weapon)", {}, Pose::Walk, Pose::WithBat, Item::Bat, {16, 16}},
-    {"Swing Weapon", "Left Mouse Button", "(melee weapon)", {}, Pose::SwingBat, Pose::SwingBat, {}},
-    {"Shoot Weapon", "Left Mouse Button", "(firearm)", {}, Pose::Shoot, Pose::Shoot, {}},
-    {"Throw Weapon", "Right Mouse Button", "(when armed)", {}, Pose::Walk, Pose::WithKnife, Item::Knife, {16, 0}, {6, 0}},
-    {"Drop Weapon", "Hold Right Mouse Button", "(when armed)", {}, Pose::Walk, Pose::WithBat, Item::Bat, {8, 16}},
-    {"Finish Enemy", "{keys}", change, executeKey, Pose::Walk, Pose::Execution, Item::Enemy},
-    {"Look", "{keys}", change, lookKey, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
-    {"Lock On", "Mouse Wheel or {keys}", change, lockKey, Pose::Walk, Pose::Walk, {}},
-    {"Advance Dialogue", "Left Mouse Button", "(cutscene)", {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
-    {"Skip Dialogue", "Hold Right Mouse Button", "(cutscene)", {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
-    {"Pause Menu", "ESC", "", {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
-    {"Restart", "{keys}", change, restartKey, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true}};
+    {&textdata::ControlsT::walk, walkKeys, Pose::Walk, Pose::Walk, {}},
+    {&textdata::ControlsT::interact, {}, Pose::Walk, Pose::Call, Item::Machine, {32, 0}},
+    {&textdata::ControlsT::punch, {}, Pose::Punch, Pose::Punch, {}},
+    {&textdata::ControlsT::pick_up, {}, Pose::Walk, Pose::WithBat, Item::Bat, {16, 16}},
+    {&textdata::ControlsT::swing, {}, Pose::SwingBat, Pose::SwingBat, {}},
+    {&textdata::ControlsT::shoot, {}, Pose::Shoot, Pose::Shoot, {}},
+    {&textdata::ControlsT::throw_weapon, {}, Pose::Walk, Pose::WithKnife, Item::Knife, {16, 0}, {6, 0}},
+    {&textdata::ControlsT::drop_weapon, {}, Pose::Walk, Pose::WithBat, Item::Bat, {8, 16}},
+    {&textdata::ControlsT::finish, executeKey, Pose::Walk, Pose::Execution, Item::Enemy},
+    {&textdata::ControlsT::look, lookKey, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
+    {&textdata::ControlsT::lock_on, lockKey, Pose::Walk, Pose::Walk, {}},
+    {&textdata::ControlsT::advance_dialogue, {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
+    {&textdata::ControlsT::skip_dialogue, {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
+    {&textdata::ControlsT::pause, {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
+    {&textdata::ControlsT::restart, restartKey, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true}};
 
-constexpr std::array<std::string_view, controlCount> names{"up", "left", "down", "right", "look", "finish", "lock", "restart"};
 constexpr i32 poseSteps = 90;
 
 }
@@ -107,6 +103,8 @@ void ControlsScreen::append(std::vector<SpriteDraw>& draws, const ControlsArt& a
   palms_.append(draws, art.palms, middle, 250, glow, amount);
 
   const auto& page = pages[page_];
+  const auto& words = *texts().controls;
+  const auto& shown = *(words.*page.text);
   const auto light = glm::mix(white, glm::mix(aqua, fuchsia, 0.5F + 0.5F * cosine(dir * 3)), 0.25F + 0.25F * cosine(dir));
   const auto lit = [&](glm::vec3 color) { return pack(color * light); };
   std::vector<SpriteDraw> text;
@@ -114,7 +112,7 @@ void ControlsScreen::append(std::vector<SpriteDraw>& draws, const ControlsArt& a
   for (i32 layer = 0; layer < stack; ++layer) {
     const auto level = static_cast<f32>(layer);
     const auto color = glm::mix(glm::mix(lime, yellow, 0.5F + 0.5F * cosine(dir * 3.232F)), white, level / 22);
-    appendText(text, art.menu, page.title, {.anchor = {middle.x, view.y * 0.28F - level * 0.5F}, .alignment = {0.5F, 0.5F},
+    appendText(text, art.menu, shown.title, {.anchor = {middle.x, view.y * 0.28F - level * 0.5F}, .alignment = {0.5F, 0.5F},
                                             .scale = glm::vec2(1 + level * 0.01F)}, lit(color));
   }
   const auto line = [&](std::string_view value, f32 y, glm::vec3 color) {
@@ -128,12 +126,11 @@ void ControlsScreen::append(std::vector<SpriteDraw>& draws, const ControlsArt& a
   };
   std::string control;
   for (const auto key : page.keys) control += (control.empty() ? "" : ", ") + settings.key(key).name;
-  std::string value(page.control);
-  if (const auto at = value.find("{keys}"); at != value.npos) value.replace(at, 6, control);
   const auto edited = editing();
-  line(value, view.y * 0.67F, edited ? lime : orange);
-  if (edited) line("[press a key for " + std::string(names[static_cast<usize>(*edited)]) + "]", view.y * 0.75F, lime);
-  else if (!page.condition.empty()) line(page.condition, view.y * 0.75F, lime);
+  line(withValue(shown.input, "keys", control), view.y * 0.67F, edited ? lime : orange);
+  if (edited) line(withValue(words.press_key, "control", words.names[static_cast<usize>(*edited)]), view.y * 0.75F, lime);
+  else if (!page.keys.empty()) line(words.change, view.y * 0.75F, lime);
+  else if (!shown.condition.empty()) line(shown.condition, view.y * 0.75F, lime);
   appendOutlined(draws, std::move(text));
 
   // The figure and its item turn together.

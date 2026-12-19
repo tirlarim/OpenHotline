@@ -23,6 +23,9 @@ bake_json("${resources_dir}/room.fbs" "${baked_dir}/rooms" room ${room_sources})
 bake_json("${resources_dir}/catalog.fbs" "${baked_dir}" bin
   "${resources_dir}/sprites.json" "${resources_dir}/objects.json" "${resources_dir}/fonts.json" "${resources_dir}/sounds.json")
 
+file(GLOB text_sources CONFIGURE_DEPENDS "${resources_dir}/text/*.json")
+bake_json("${resources_dir}/text.fbs" "${baked_dir}/text" text ${text_sources})
+
 add_executable(pack_openhotline_game resources/PackGame.cpp resources/PngImage.cpp)
 target_link_libraries(pack_openhotline_game PRIVATE project_core Taskflow::Taskflow "-framework CoreGraphics" "-framework ImageIO")
 set(game_stamp "${CMAKE_CURRENT_BINARY_DIR}/GameResources.stamp")

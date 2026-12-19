@@ -11,6 +11,7 @@
 #include "scene/FrontEnd.hpp"
 #include "scene/GmxScene.hpp"
 #include "scene/PauseMenu.hpp"
+#include "scene/Texts.hpp"
 #include "scene/ViewFit.hpp"
 #include "scene/WalkRun.hpp"
 
@@ -450,7 +451,7 @@ NSString* const progressKey = @"MetroProgress.v1";
 GameProgress loadProgress() {
   const auto* saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:progressKey];
   GameProgress progress{.totalScore = std::clamp<i64>([saved[@"totalScore"] longLongValue], 0, std::numeric_limits<i64>::max() / 2),
-                        .weapons = std::clamp([saved[@"weapons"] intValue], 0, 16),
+                        .weapons = std::clamp([saved[@"weapons"] intValue], 0, weaponLimit),
                         .mask = std::clamp([saved[@"mask"] intValue], 0, maskCount - 1),
                         .letters = FoundLetters([saved[@"letters"] unsignedLongLongValue])};
   const auto read = [](const NSDictionary* record, NSString* cleared) {
@@ -752,13 +753,14 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start) 
           saveProgress(storedProgress);
         }
 
+        const auto& words = *texts().window;
         auto title = "OpenHotline — " + room.title;
         if (front) title = "OpenHotline";
-        else if (run.results()) title = fmt::format("OpenHotline — {}", roomTitle(RoomId::Score));
-        else if (player.dead()) title += " — R: Retry";
+        else if (run.results()) title = "OpenHotline — " + words.results;
+        else if (player.dead()) title += " — " + words.retry;
         else {
-          if (player.alleyCleared()) title += " — Alley cleared";
-          if (player.carReady() && player.car().phase == CarPhase::Parked) title += " — Walk into the car";
+          if (player.alleyCleared()) title += " — " + words.alley_cleared;
+          if (player.carReady() && player.car().phase == CarPhase::Parked) title += " — " + words.enter_car;
         }
         if (title != windowTitle) {
           windowTitle = std::move(title);

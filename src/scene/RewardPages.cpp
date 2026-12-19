@@ -2,6 +2,7 @@
 
 #include "Film.hpp"
 #include "Palette.hpp"
+#include "Texts.hpp"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -16,9 +17,6 @@ namespace {
 
 using namespace gm;
 
-constexpr std::array<std::string_view, 16> weaponNames{
-    "SAMURAI SWORD", "GLASS BOTTLE", "MAGNUM", "MACHETE", "BEER CAN", "SCORPION", "HAMMER", "BRICK",
-    "UZI MACHINE GUN", "SLEDGE HAMMER", "NINJA STAR", "DART", "MP5 SUBMACHINE GUN", "FIRE AXE", "SCISSORS", "SILENCED PISTOL"};
 // The first pictures show the weapons that nobody has to unlock.
 constexpr i32 knownWeapons = 7;
 constexpr f32 weaponDistance = 100;
@@ -91,7 +89,7 @@ void ResultsScreen::appendMaskPage(GmxScene& scene, f32 steps, f32 revealed) con
   draws.push_back(std::move(mask));
   turn(std::span(draws).subspan(first), view * 0.5F, 3 * cosine(dir * 12));
 
-  const auto text = rewardRevealed_ ? maskInfo(static_cast<i32>(reward())).name : std::string_view("NEW MASK");
+  const auto text = rewardRevealed_ ? maskInfo(static_cast<i32>(reward())).name : std::string_view(texts().results->new_mask);
   const auto hue = 0.2F + 0.2F * cosine(dir * 3.33F);
   const auto base = rewardRevealed_ ? glm::mix(teal, navy, hue) : glm::mix(maroon, purple, hue);
   const auto copies = std::max(2.0F, 16 + 10 * cosine(dir * 8));
@@ -148,9 +146,9 @@ void ResultsScreen::appendWeaponPage(GmxScene& scene, f32 steps, f32 revealed, f
     }
   };
   const auto blend = pulse(dir * 3.232F);
-  stack("NEW WEAPON", view.y * 0.15F, -1, std::clamp(7 + 15 * cosine(dir * 3), 1.0F, 22.0F), glm::mix(purple, fuchsia, blend));
+  stack(texts().results->new_weapon, view.y * 0.15F, -1, std::clamp(7 + 15 * cosine(dir * 3), 1.0F, 22.0F), glm::mix(purple, fuchsia, blend));
   if (factor > 0) {
-    stack(weaponNames.at(static_cast<usize>(weaponIndex())), view.y * 0.85F, 1, std::clamp((7 - 15 * cosine(dir * 3)) * factor, 1.0F, 22.0F),
+    stack(texts().weapons.at(static_cast<usize>(weaponIndex())), view.y * 0.85F, 1, std::clamp((7 - 15 * cosine(dir * 3)) * factor, 1.0F, 22.0F),
           glm::mix(aqua, teal, blend));
   }
   appendOutlined(draws, std::move(words));

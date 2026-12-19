@@ -2,6 +2,7 @@
 
 #include "Film.hpp"
 #include "Palette.hpp"
+#include "Texts.hpp"
 
 #include <glm/common.hpp>
 
@@ -34,10 +35,11 @@ void TitleScreen::open(Menu menu, usize line) {
 }
 
 std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings) {
+  const auto& words = *texts().menu;
   switch (menu) {
-    case Menu::Main: return {"START GAME", "CONTINUE", "OPTIONS", "EXIT GAME"};
-    case Menu::Options: return {"CONTROLS", "VOLUME", "BACK"};
-    case Menu::Volume: return {fmt::format("MUSIC {}%", settings.music), fmt::format("SOUND {}%", settings.sound), "BACK"};
+    case Menu::Main: return {words.start_game, words.continue_game, words.options, words.exit_game};
+    case Menu::Options: return {words.controls, words.volume, words.back};
+    case Menu::Volume: return {withValue(words.music, "percent", settings.music), withValue(words.sound, "percent", settings.sound), words.back};
   }
   return {};
 }

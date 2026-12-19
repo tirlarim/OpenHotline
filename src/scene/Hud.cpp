@@ -1,12 +1,11 @@
 #include "Hud.hpp"
 
 #include "Palette.hpp"
+#include "Texts.hpp"
 
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
-
-#include <fmt/format.h>
 
 #include <algorithm>
 #include <array>
@@ -92,21 +91,21 @@ void Hud::step(const HudStatus& status) {
 }
 
 void Hud::addPoints(i32 points, glm::vec2 position) {
-  popups_.push_back({.points = fmt::format("+{}pts", points), .position = position, .previous = position,
+  popups_.push_back({.points = withValue(texts().hud->award, "points", points), .position = position, .previous = position,
                      .phase = static_cast<f32>(steps_ * 7 % 360)});
 }
 
 void Hud::addCombo(i32 size, i32 points, glm::vec2 position) {
   addPoints(points, position);
-  popups_.back().title = fmt::format("{}x combo", size);
+  popups_.back().title = withValue(texts().hud->combo, "size", size);
 }
 
 void Hud::showStageClear() {
-  banner_ = Banner{"STAGE CLEAR", false};
+  banner_ = Banner{texts().hud->stage_clear, false};
 }
 
 void Hud::showChapterClear() {
-  banner_ = Banner{"CHAPTER CLEAR", true};
+  banner_ = Banner{texts().hud->chapter_clear, true};
 }
 
 void Hud::showFind(std::string_view text) {
@@ -119,20 +118,21 @@ void Hud::showTitle(std::string_view title) {
 }
 
 std::string Hud::scoreText() const {
-  if (status_.dead) return "YOU'RE DEAD!";
-  if (!status_.done) return fmt::format("{}pts", shownScore_);
-  return doneSteps_ <= doneCycle / 2 ? fmt::format("YOU GOT {}pts", shownScore_) : "CHAPTER DONE!";
+  const auto& words = *texts().hud;
+  if (status_.dead) return words.dead;
+  if (!status_.done) return withValue(words.points, "points", shownScore_);
+  return doneSteps_ <= doneCycle / 2 ? withValue(words.final_points, "points", shownScore_) : words.chapter_done;
 }
 
 std::string Hud::prompt() const {
-  if (status_.dead) return "{restart} TO RESTART!";
-  if (status_.done) return "GO TO CAR!";
+  if (status_.dead) return texts().hud->restart;
+  if (status_.done) return texts().hud->go_to_car;
   if (status_.story || promptHeight_ <= -32) return "";
-  return status_.ammo ? ammoText() : "NO GUN!";
+  return status_.ammo ? ammoText() : texts().hud->no_gun;
 }
 
 std::string Hud::ammoText() const {
-  return fmt::format("{}/{}rnds", status_.ammo->first, status_.ammo->second);
+  return withValue(withValue(texts().hud->rounds, "loaded", status_.ammo->first), "capacity", status_.ammo->second);
 }
 
 void Hud::appendPopups(std::vector<SpriteDraw>& draws, const HudArt& art, f32 amount) const {

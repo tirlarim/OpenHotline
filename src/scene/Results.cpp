@@ -1,5 +1,6 @@
 #include "Results.hpp"
 #include "Enemy.hpp"
+#include "Texts.hpp"
 
 #include <glm/geometric.hpp>
 
@@ -29,34 +30,36 @@ std::array<i32, 7> MissionResults::categories() const {
 }
 
 std::string Feat::name() const {
+  const auto& words = *texts().results->feats;
   switch (kind) {
-    case Kind::Exposure: return "Exposure";
-    case Kind::DoubleExposure: return "Double Exposure";
-    case Kind::TripleExposure: return "Triple Exposure";
-    case Kind::SevereExposure: return "Severe Exposure";
-    case Kind::Execution: return "Execution";
-    case Kind::DoorSlam: return "Door Slam";
-    case Kind::MercyKill: return "Mercy Kill";
-    case Kind::SharpShooter: return "Sharp Shooter";
-    case Kind::SneakyShot: return "Sneaky Shot";
-    case Kind::DangerousPickup: return "Dangerous Pickup";
-    case Kind::Combo: return std::to_string(size) + "x combo";
+    case Kind::Exposure: return words.exposure;
+    case Kind::DoubleExposure: return words.double_exposure;
+    case Kind::TripleExposure: return words.triple_exposure;
+    case Kind::SevereExposure: return words.severe_exposure;
+    case Kind::Execution: return words.execution;
+    case Kind::DoorSlam: return words.door_slam;
+    case Kind::MercyKill: return words.mercy_kill;
+    case Kind::SharpShooter: return words.sharp_shooter;
+    case Kind::SneakyShot: return words.sneaky_shot;
+    case Kind::DangerousPickup: return words.dangerous_pickup;
+    case Kind::Combo: return withValue(words.combo, "size", size);
   }
   return {};
 }
 
 std::string_view styleName(PlayStyle style) {
+  const auto& words = *texts().results->play_styles;
   switch (style) {
-    case PlayStyle::Generic: return "GENERIC";
-    case PlayStyle::InvisibleMan: return "INVISIBLE MAN";
-    case PlayStyle::Sadist: return "SADIST";
-    case PlayStyle::Executioner: return "EXECUTIONER";
-    case PlayStyle::ComboMaster: return "COMBO MASTER";
-    case PlayStyle::ComboSpecialist: return "COMBO SPECIALIST";
-    case PlayStyle::ComboTrainee: return "COMBO TRAINEE";
-    case PlayStyle::DoorMan: return "DOOR MAN";
-    case PlayStyle::ComboBreaker: return "COMBO BREAKER";
-    case PlayStyle::Exhibitionist: return "EXHIBITIONIST";
+    case PlayStyle::Generic: return words.generic;
+    case PlayStyle::InvisibleMan: return words.invisible_man;
+    case PlayStyle::Sadist: return words.sadist;
+    case PlayStyle::Executioner: return words.executioner;
+    case PlayStyle::ComboMaster: return words.combo_master;
+    case PlayStyle::ComboSpecialist: return words.combo_specialist;
+    case PlayStyle::ComboTrainee: return words.combo_trainee;
+    case PlayStyle::DoorMan: return words.door_man;
+    case PlayStyle::ComboBreaker: return words.combo_breaker;
+    case PlayStyle::Exhibitionist: return words.exhibitionist;
   }
   return {};
 }
@@ -201,7 +204,6 @@ MissionResults MissionScore::summary(i32 elapsedSteps) const {
 
 namespace {
 
-constexpr i32 weaponLimit = 16;
 constexpr i32 weaponInterval = 50'000;
 
 }

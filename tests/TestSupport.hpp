@@ -1,6 +1,7 @@
 #pragma once
 
 #include "errors/RuntimeError.hpp"
+#include "scene/Texts.hpp"
 #include "scene/Trials.hpp"
 
 #include <types/types.h>
@@ -25,6 +26,7 @@ protected:
 
   void SetUp() override {
     if (!std::filesystem::is_directory(rooms)) GTEST_SKIP() << "Missing game resources at " << rooms;
+    loadTexts(rooms.parent_path(), "en");
   }
 };
 

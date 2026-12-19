@@ -1,6 +1,7 @@
 #include "Film.hpp"
 #include "Results.hpp"
 #include "ScreenFade.hpp"
+#include "Texts.hpp"
 
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
@@ -114,14 +115,15 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
   const auto cameraAngle = -2 * sine(phase * 2.33F);
   const auto screenPosition = [&](glm::vec2 position) { return middle + rotated(position - middle, cameraAngle); };
   // All words of the score and of the details lie on one surface, so they share one outline.
-  std::vector<SpriteDraw> words;
+  std::vector<SpriteDraw> letters;
   const auto filmedText = [&](const char* font, std::string_view value, glm::vec2 position,
                               glm::vec2 scale, glm::vec2 alignment, u32 color, f32 swing = 0.0F) {
-    appendText(words, art_.fonts.at(font), value, {screenPosition(position), alignment, scale, cameraAngle + swing}, color);
+    appendText(letters, art_.fonts.at(font), value, {screenPosition(position), alignment, scale, cameraAngle + swing}, color);
   };
   const auto ground = [&] {
     shade(220, 231, 0xffc4c4c4, 0xff000000);
   };
+  const auto& words = *texts().results;
   std::string prompt;
   if (page_ == ResultsPage::Score) {
     scene.clearColor = 0xff000000;
@@ -160,7 +162,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
       }
     }
     shade(231, scene.camera.height, 0xffffffff, 0xffffffff);
-    constexpr std::array names{"KILLINGS:", "BOLDNESS:", "COMBOS:", "TIME BONUS:", "FLEXIBILITY:", "MOBILITY:"};
+    const std::array<std::string_view, 6> names{words.killings, words.boldness, words.combos, words.time_bonus, words.flexibility, words.mobility};
     const auto visible = std::min(names.size(), row_ + 1);
     for (usize index = 0; index < visible; ++index) {
       const auto i = static_cast<f32>(index);
@@ -187,7 +189,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
       }
     }
     if (totalTicks_ > 0) {
-      const auto value = std::to_string(summary.total()) + "/" + std::to_string(summary.parScore()) + "pts";
+      const auto value = withValue(withValue(words.total, "points", summary.total()), "par", summary.parScore());
       const glm::vec3 gradeColor = summary.total() < summary.parScore() ? red : glm::vec3(0, 1, 0);
       const auto copies = std::max(1, static_cast<i32>(std::lround(11 * cosine(phase * 15))));
       for (i32 layer = 0; layer < copies; ++layer) {
@@ -196,9 +198,9 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
                    tint(glm::mix(gradeColor, cream, 0.5F - 0.5F * cosine(i * 16))), 4 * cosine(phase * 8));
       }
       std::string message;
-      if (newWeapons_ > 0) message = "NEW WEAPON UNLOCKED!";
+      if (newWeapons_ > 0) message = words.weapon_unlocked;
       else if (const auto remaining = pointsToNextWeapon()) {
-        message = std::to_string(*remaining) + " POINTS UNTIL NEXT WEAPON UNLOCK";
+        message = withValue(words.points_to_weapon, "points", *remaining);
       }
       const auto& font = art_.fonts.at("fntDate");
       appendText(scene.draws, font, message, {.anchor = {center, height - 24}, .alignment = {0.5F, 0}},
@@ -206,7 +208,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
       appendText(scene.draws, font, message, {.anchor = {center + 1, height - 23}, .alignment = {0.5F, 0}},
                  tint(glm::mix(orange, gold, wave(phase * 5))));
     }
-    appendOutlined(scene.draws, std::move(words));
+    appendOutlined(scene.draws, std::move(letters));
     finishFilmFrame(scene, fade);
     return scene;
   }
@@ -220,11 +222,11 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
     }
     shade(0, 40, 0xffffffff, 0xffffffff);
     shade(scene.camera.height - 40, scene.camera.height, 0xffffffff, 0xffffffff);
-    label("fntChapter", chapterInfo(summary.chapter).title, {center, 8}, 0.54F, 0.5F, white);
-    label("fntChapter", "CHAPTER COMPLETE", {center, 85}, 0.67F, 0.5F, yellow);
-    points("HIGH SCORE " + std::to_string(progress_.record(summary.chapter).highScore), {center, 148}, 0.85F, 0.5F, mint);
-    points("CAREER SCORE " + std::to_string(progress_.totalScore), {center, 176}, 0.8F, 0.5F, white);
-    prompt = withKeys("LMB CONTINUE     {restart} REPLAY", settings);
+    label("fntChapter", chapterText(summary.chapter).title, {center, 8}, 0.54F, 0.5F, white);
+    label("fntChapter", words.chapter_complete, {center, 85}, 0.67F, 0.5F, yellow);
+    points(withValue(words.best_score, "points", progress_.record(summary.chapter).highScore), {center, 148}, 0.85F, 0.5F, mint);
+    points(withValue(words.career_score, "points", progress_.totalScore), {center, 176}, 0.8F, 0.5F, white);
+    prompt = withKeys(words.prompt, settings);
   } else if (page_ == ResultsPage::Details) {
     scene.clearColor = 0xff000000;
     constexpr i32 horizon = 162;
@@ -258,12 +260,12 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
       const auto intensity = 0.25F + 0.25F * cosine(phase * 4 + static_cast<f32>(line) * 35);
       rectangle(scene, {0, static_cast<f32>(12 + line * 3)}, {width, 1}, tint(maroon * intensity));
     }
-    filmedText("fntDetails", fmt::format("LEVEL: \"{}\"", chapterInfo(summary.chapter).title), {11, 19}, {1, 1}, {0, 0.5F}, 0xff808080);
-    filmedText("fntDetails", "TIME: " + std::to_string(summary.elapsedSteps / 60) + "s",
+    filmedText("fntDetails", withValue(words.level, "title", chapterText(summary.chapter).title), {11, 19}, {1, 1}, {0, 0.5F}, 0xff808080);
+    filmedText("fntDetails", withValue(words.time, "seconds", summary.elapsedSteps / 60),
                {11, 30}, {1, 1}, {0, 0.5F}, 0xff808080);
-    filmedText("fntDetails", "HIGHSCORE: " + std::to_string(progress_.record(summary.chapter).highScore), {width - 12, 19},
+    filmedText("fntDetails", withValue(words.high_score, "points", progress_.record(summary.chapter).highScore), {width - 12, 19},
                {1, 1}, {1, 0.5F}, tint(glm::mix(gold, orange, wave(phase * 10))));
-    filmedText("fntDetails", "SCORE: " + std::to_string(summary.total()), {width - 12, 30},
+    filmedText("fntDetails", withValue(words.score, "points", summary.total()), {width - 12, 30},
                {1, 1}, {1, 0.5F}, tint(glm::mix(gold, orange, wave(phase * 10))));
     f32 flash = 0;
     const auto revealed = shownFeats();
@@ -283,18 +285,18 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
     } else {
       const auto slide = steps - static_cast<f32>(static_cast<i32>(summary.feats.size()) * featRevealSteps);
       const auto gradeX = std::min(width - 120, -10 + slide * 10);
-      filmedText("fntGrading", "GRADE:", {gradeX, 216}, {1, 1}, {1, 0.5F}, tint(glm::mix(gold, cream, wave(steps * 12))));
+      filmedText("fntGrading", words.grade, {gradeX, 216}, {1, 1}, {1, 0.5F}, tint(glm::mix(gold, cream, wave(steps * 12))));
       if (canContinue()) {
         const auto hit = std::max(0.0F, -1 + 2 * cosine(steps * 4));
         filmedText("fntGrade", summary.grade(), {width - 105, 215}, {0.95F + hit * 0.05F, 0.9F + hit * 0.1F},
                    {0, 0.5F}, tint(glm::mix(red, cream, hit)));
-        filmedText("fntDetails", "PLAY STYLE:", {center, 19}, {1, 1}, {0.5F, 0.5F}, 0xff4ae732);
+        filmedText("fntDetails", words.play_style, {center, 19}, {1, 1}, {0.5F, 0.5F}, 0xff4ae732);
         filmedText("fntDetails", "\"" + std::string(styleName(summary.playStyle())) + "\"", {center, 30},
                    {1, 1}, {0.5F, 0.5F}, 0xff4ae732);
         flash = std::clamp(0.75F - (slide - gradeSlideSteps) * 0.1F, 0.0F, 0.75F);
       }
     }
-    appendOutlined(scene.draws, std::move(words));
+    appendOutlined(scene.draws, std::move(letters));
     if (flash > 0) rectangle(scene, {}, {width, height}, (static_cast<u32>(flash * 255) << 24) | 0x00ffffff);
     finishFilmFrame(scene, fade);
     return scene;

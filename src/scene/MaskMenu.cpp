@@ -1,6 +1,7 @@
 #include "MaskMenu.hpp"
 
 #include "Palette.hpp"
+#include "Texts.hpp"
 
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
@@ -35,7 +36,7 @@ MaskMenu::MaskMenu(UnlockedMasks unlocked, i32 selected)
 }
 
 std::string_view MaskMenu::name() const {
-  return unlocked(selected_) ? maskInfo(selected_).name : "Unavailable";
+  return unlocked(selected_) ? maskInfo(selected_).name : texts().unavailable_mask;
 }
 
 std::optional<i32> MaskMenu::step(f32 vertical, bool confirm) {

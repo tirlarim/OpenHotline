@@ -179,6 +179,7 @@ Media findMedia(const fs::path& resources, const std::vector<fs::path>& baked) {
       for (const auto* background : *room.data().backgrounds()) tilesets.insert(background->tileset()->str());
       continue;
     }
+    if (file.extension() == ".text") continue;
     const auto bytes = gmx::readBinaryFile(file);
     const auto& catalog = *catalogdata::GetCatalog(bytes.data());
     if (catalog.sprites()) {
@@ -227,10 +228,14 @@ void packGame(const fs::path& resources, const fs::path& game, const fs::path& s
   const auto pending = stamp.parent_path() / "PendingGame";
   fs::remove_all(pending);
   fs::create_directories(pending / "rooms");
+  fs::create_directories(pending / "text");
   fs::create_directories(pending / "sounds");
   fs::create_directories(pending / "music");
   packAtlas(media.images, pending);
-  for (const auto& file : baked) fs::copy_file(file, pending / (file.extension() == ".room" ? "rooms" : "") / file.filename());
+  for (const auto& file : baked) {
+    const auto* const directory = file.extension() == ".room" ? "rooms" : file.extension() == ".text" ? "text" : "";
+    fs::copy_file(file, pending / directory / file.filename());
+  }
   for (const auto& file : media.sounds) fs::copy_file(resources / file, pending / file);
   fs::create_directories(game.parent_path());
   fs::remove_all(game);

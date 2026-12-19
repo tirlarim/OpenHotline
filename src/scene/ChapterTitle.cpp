@@ -3,28 +3,18 @@
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "ScreenFade.hpp"
+#include "Texts.hpp"
 
 #include <glm/common.hpp>
 
 #include <string_view>
 
 namespace openhotline {
-namespace {
-
 using namespace gm;
 
-constexpr std::array<std::string_view, 14> tips{
-    "TIP: MELEE WEAPONS ARE SILENT", "TIP: GUNS ATTRACT ATTENTION", "TIP: YOU CAN THROW WEAPONS",
-    "TIP: DON'T BE AFRAID OF DYING", "TIP: RECKLESSNESS IS REWARDED", "TIP: ENEMIES ARE PREDICTABLE",
-    "TIP: USE DOORS STRATEGICALLY", "TIP: VARIATION IS REWARDING", "TIP: HIGH SCORES UNLOCK MASKS",
-    "TIP: FOLLOW THE RED ARROWS", "TIP: PAY ATTENTION TO DETAILS", "TIP: BE FAST AND EFFICIENT",
-    "TIP: YOU CAN SHOOT THROUGH SOME WALLS", "TIP: FINISH OFF FALLEN ENEMIES"};
-
-}
-
 ChapterTitle::ChapterTitle(ChapterTitleArt art, Chapter chapter) : art_(std::move(art)), chapter_(chapter) {
-  tip_ = random_() % tips.size();
-  flicker_.resize(splitLetters(chapterInfo(chapter).title).size());
+  tip_ = random_() % texts().tips.size();
+  flicker_.resize(splitLetters(chapterText(chapter).title).size());
 }
 
 void ChapterTitle::step() {
@@ -37,8 +27,8 @@ void ChapterTitle::step() {
 GmxScene ChapterTitle::scene(f32 amount, f32 visibleWidth) const {
   GmxScene scene{.camera = {0, 0, std::max(480, static_cast<i32>(std::ceil(visibleWidth - 0.01F))), 270}, .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
-  const auto number = chapterInfo(chapter_).number;
-  const auto title = chapterInfo(chapter_).title;
+  const std::string_view number = chapterText(chapter_).opening;
+  const std::string_view title = chapterText(chapter_).title;
   const auto middle = view.x * 0.5F;
   auto& draws = scene.draws;
   const auto time = static_cast<f32>(steps_) + amount - 1;
@@ -86,7 +76,7 @@ GmxScene ChapterTitle::scene(f32 amount, f32 visibleWidth) const {
   draws.push_back(filledRectangle({0, 0}, {view.x, 55}, pack(black)));
   draws.push_back(filledRectangle({0, view.y - 65}, view, pack(black)));
   std::vector<SpriteDraw> tip;
-  appendText(tip, art_.tip, tips[tip_], {.anchor = {middle, view.y - 58}, .alignment = {0.5F, 0.5F}}, pack(darkGray));
+  appendText(tip, art_.tip, texts().tips[tip_], {.anchor = {middle, view.y - 58}, .alignment = {0.5F, 0.5F}}, pack(darkGray));
   appendOutlined(draws, std::move(tip));
   const auto fade = glm::mix(previousFade_, fade_, amount);
   if (fade > 0) draws.push_back(screenFade(steps_ > duration ? -fade : fade, view));

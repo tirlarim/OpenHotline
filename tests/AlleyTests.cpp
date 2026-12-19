@@ -351,7 +351,7 @@ TEST_F(MetroTest, HoboSpeaksBeforeTheFight) {
 }
 
 TEST_F(MetroTest, ConversationTurnsPagesAndCanBeSkipped) {
-  static constexpr SpeechPage pages[]{{"one", "two"}, {"three", "four"}};
+  const std::vector<std::string> pages{"one\ntwo", "three\nfour"};
   Conversation reader({pages});
   reader.step(true, false);
   EXPECT_EQ(reader.page(), 0u) << "The click that opened the conversation does not turn the page";

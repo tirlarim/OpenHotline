@@ -39,8 +39,8 @@ void WalkRun::beginMission() {
 
 void WalkRun::showTitle() {
   // The text appears over the first steps of the chapter and not again on a retry.
-  const auto& chapter = chapterInfo(chapterOf(room_.id));
-  if (room_.id == chapter.mission) player_.showTitle(chapter.street);
+  const auto chapter = chapterOf(room_.id);
+  if (room_.id == chapterInfo(chapter).mission) player_.showTitle(chapterText(chapter).street);
 }
 
 bool WalkRun::step(const WalkInput& input) {

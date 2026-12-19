@@ -111,7 +111,7 @@ TEST_F(MetroTest, MissionStartsWithTheMaskMenu) {
   const auto start = run.player().position();
   for (i32 tick = 0; tick < 60; ++tick) run.step({.movement = {1, 0}});
   EXPECT_EQ(run.player().position(), start) << "The player must not walk behind the menu";
-  EXPECT_EQ(run.player().maskMenu()->name(), "Richard");
+  EXPECT_EQ(run.player().maskMenu()->name(), maskInfo(richardMask).name);
 
   run.step(confirm);
   EXPECT_FALSE(run.player().maskMenu()->choosing());
@@ -123,7 +123,7 @@ TEST_F(MetroTest, MissionStartsWithTheMaskMenu) {
   EXPECT_LT(closing, 90);
   EXPECT_TRUE(run.player().masked());
   EXPECT_EQ(run.player().mask(), richardMask);
-  EXPECT_EQ(run.player().hud().title(), "Brickell Metro Station");
+  EXPECT_EQ(run.player().hud().title(), chapterText(Chapter::Metro).street);
   for (i32 tick = 0; tick < 10; ++tick) run.step({.movement = {1, 0}});
   EXPECT_GT(run.player().position().x, start.x);
   run.retry();
@@ -152,7 +152,7 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   locked.startWithMaskMenu();
   settle(locked);
   locked.step(nextMask);
-  EXPECT_EQ(locked.player().maskMenu()->name(), "Unavailable");
+  EXPECT_EQ(locked.player().maskMenu()->name(), texts().unavailable_mask);
   locked.step(confirm);
   EXPECT_TRUE(locked.player().maskMenu()->choosing());
 
@@ -160,7 +160,7 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   run.startWithMaskMenu();
   settle(run);
   run.step(nextMask);
-  EXPECT_EQ(run.player().maskMenu()->name(), "Rasmus");
+  EXPECT_EQ(run.player().maskMenu()->name(), maskInfo(rasmusMask).name);
   run.step(confirm);
   settle(run, 120);
   ASSERT_FALSE(run.player().choosingMask());

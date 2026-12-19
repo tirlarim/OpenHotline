@@ -55,6 +55,7 @@ constexpr bool inBuilding(RoomId room) {
 
 RoomId roomIdOf(const std::filesystem::path& room);
 std::filesystem::path roomPath(const std::filesystem::path& directory, RoomId room);
+// For the title of the window, in the current language.
 std::string_view roomTitle(RoomId room);
 // The short name of a walk room for the command line.
 std::string_view roomName(RoomId room);

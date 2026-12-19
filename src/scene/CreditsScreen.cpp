@@ -2,6 +2,7 @@
 
 #include "Film.hpp"
 #include "Palette.hpp"
+#include "Texts.hpp"
 
 #include <glm/common.hpp>
 
@@ -89,7 +90,7 @@ void CreditsScreen::append(std::vector<SpriteDraw>& draws, const CreditsArt& art
   std::vector<SpriteDraw> text;
   const auto heading = [&](glm::vec2 offset, f32 phase) {
     const auto color = glm::mix(red, glm::mix(maroon, black, 0.5F + 0.5F * cosine(dir * 3.26F)), 0.5F + 0.5F * cosine(dir * 1.5F + phase));
-    appendText(text, art.heading, "FEATURES MUSIC BY", {.anchor = glm::vec2(middle.x, view.y * 0.35F - 16) + offset, .alignment = {0.5F, 0.5F}},
+    appendText(text, art.heading, texts().menu->credits, {.anchor = glm::vec2(middle.x, view.y * 0.35F - 16) + offset, .alignment = {0.5F, 0.5F}},
                pack(color));
   };
   if (spread_ < view.x) {

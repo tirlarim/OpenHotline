@@ -1,7 +1,8 @@
 #include "Mask.hpp"
 
+#include "Texts.hpp"
+
 #include <algorithm>
-#include <iterator>
 #include <span>
 
 namespace openhotline {
@@ -44,16 +45,8 @@ std::span<const glm::vec2> offsets(MaskPose pose) {
 }
 
 MaskInfo maskInfo(i32 mask) {
-  static constexpr MaskInfo masks[]{
-      {"Richard", ""}, {"Rasmus", "An eye for secrets"}, {"Tony", "Fists of fury"}, {"Aubrey", "More guns"},
-      {"Don Juan", "Lethal doors"}, {"Graham", "Walk fast"}, {"Dennis", "Start with knife"}, {"George", "Look further"},
-      {"Ted", "Dogs don't attack"}, {"Rufus", "Survive one bullet"}, {"Rami", "Extra ammo"}, {"Willem", "Rip and steal"},
-      {"Peter", "Quiet gunshots"}, {"Zack", "Longer combo window"}, {"Oscar", "Darkness"}, {"Rick", "Good shot"},
-      {"Brandon", "Walk faster"}, {"Charlie", "More melee weapons"}, {"Louie", "Hard to spot"},
-      {"Phil", "French translation"}, {"Nigel", "Reversed controls"}, {"Earl", "Survive two bullets"},
-      {"Jones", "More gore"}, {"Carl", "Start with drill"}, {"Jake", "Killing throws"}, {"Richter", "Start with silenced uzi"}};
-  static_assert(std::size(masks) == maskCount);
-  return masks[static_cast<usize>(std::clamp(mask, 0, maskCount - 1))];
+  const auto& words = *texts().masks[static_cast<usize>(std::clamp(mask, 0, maskCount - 1))];
+  return {words.name, words.description};
 }
 
 glm::vec2 maskOffset(MaskPose pose, usize frame) {

@@ -1,6 +1,9 @@
 #include "Settings.hpp"
 
+#include "Text.hpp"
+
 #include <algorithm>
+#include <utility>
 
 namespace openhotline {
 
@@ -29,15 +32,11 @@ std::string withKeys(std::string_view text, const Settings& settings) {
     }
     return names;
   };
-  std::string result(text);
-  const auto replace = [&](std::string_view token, const std::string& name) {
-    for (auto at = result.find(token); at != result.npos; at = result.find(token, at + name.size())) result.replace(at, token.size(), name);
-  };
-  replace("{move}", move());
-  replace("{look}", settings.key(Control::Look).name);
-  replace("{execute}", settings.key(Control::Execute).name);
-  replace("{lock}", settings.key(Control::Lock).name);
-  replace("{restart}", settings.key(Control::Restart).name);
+  auto result = withValue(text, "move", move());
+  for (const auto& [name, control] : {std::pair("look", Control::Look), std::pair("execute", Control::Execute), std::pair("lock", Control::Lock),
+                                      std::pair("restart", Control::Restart)}) {
+    result = withValue(result, name, settings.key(control).name);
+  }
   return result;
 }
 

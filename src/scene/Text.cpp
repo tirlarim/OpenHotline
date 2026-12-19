@@ -61,6 +61,17 @@ std::string upperCase(std::string_view text) {
   return result;
 }
 
+std::string withValue(std::string_view text, std::string_view name, std::string_view value) {
+  std::string result(text);
+  const auto token = fmt::format("{{{}}}", name);
+  for (auto at = result.find(token); at != result.npos; at = result.find(token, at + value.size())) result.replace(at, token.size(), value);
+  return result;
+}
+
+std::string withValue(std::string_view text, std::string_view name, i64 value) {
+  return withValue(text, name, std::to_string(value));
+}
+
 f32 textWidth(const Font& font, std::string_view value) {
   f32 width = 0;
   while (!value.empty()) width += font.glyph(takeLetter(value)).advance;

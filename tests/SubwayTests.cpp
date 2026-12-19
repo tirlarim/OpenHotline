@@ -238,7 +238,7 @@ TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
   EXPECT_EQ(rolling.front().position, rolling.back().position);
   for (i32 tick = 1; tick < 17; ++tick) EXPECT_FALSE(run.step({}));
   ASSERT_TRUE(run.step({}));
-  EXPECT_EQ(run.room().title, "The Metro — Alley");
+  EXPECT_EQ(run.room().title, texts().window->rooms->alley);
   EXPECT_EQ(run.fade(), 1);
   EXPECT_EQ(run.player().position(), glm::vec2(152, 16));
   EXPECT_TRUE(run.player().inventory().briefcase);

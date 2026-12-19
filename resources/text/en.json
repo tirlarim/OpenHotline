@@ -1,0 +1,566 @@
+{
+  "menu": {
+    "start_game": "START GAME",
+    "continue_game": "CONTINUE",
+    "options": "OPTIONS",
+    "exit_game": "EXIT GAME",
+    "controls": "CONTROLS",
+    "volume": "VOLUME",
+    "back": "BACK",
+    "music": "MUSIC {percent}%",
+    "sound": "SOUND {percent}%",
+    "credits": "FEATURES MUSIC BY"
+  },
+  "pause": {
+    "title": "PAUSE",
+    "resume": "Resume",
+    "puzzle": "Puzzle",
+    "restart": "Restart",
+    "quit": "Quit"
+  },
+  "controls": {
+    "walk": {
+      "title": "Walk",
+      "input": "{keys}"
+    },
+    "interact": {
+      "title": "Interact",
+      "input": "Left/Right Mouse Button",
+      "condition": "(story object)"
+    },
+    "punch": {
+      "title": "Punch",
+      "input": "Left Mouse Button",
+      "condition": "(unarmed)"
+    },
+    "pick_up": {
+      "title": "Pick Up",
+      "input": "Right Mouse Button",
+      "condition": "(close to weapon)"
+    },
+    "swing": {
+      "title": "Swing Weapon",
+      "input": "Left Mouse Button",
+      "condition": "(melee weapon)"
+    },
+    "shoot": {
+      "title": "Shoot Weapon",
+      "input": "Left Mouse Button",
+      "condition": "(firearm)"
+    },
+    "throw_weapon": {
+      "title": "Throw Weapon",
+      "input": "Right Mouse Button",
+      "condition": "(when armed)"
+    },
+    "drop_weapon": {
+      "title": "Drop Weapon",
+      "input": "Hold Right Mouse Button",
+      "condition": "(when armed)"
+    },
+    "finish": {
+      "title": "Finish Enemy",
+      "input": "{keys}"
+    },
+    "look": {
+      "title": "Look",
+      "input": "{keys}"
+    },
+    "lock_on": {
+      "title": "Lock On",
+      "input": "Mouse Wheel or {keys}"
+    },
+    "advance_dialogue": {
+      "title": "Advance Dialogue",
+      "input": "Left Mouse Button",
+      "condition": "(cutscene)"
+    },
+    "skip_dialogue": {
+      "title": "Skip Dialogue",
+      "input": "Hold Right Mouse Button",
+      "condition": "(cutscene)"
+    },
+    "pause": {
+      "title": "Pause Menu",
+      "input": "ESC"
+    },
+    "restart": {
+      "title": "Restart",
+      "input": "{keys}"
+    },
+    "change": "[enter] to change",
+    "press_key": "[press a key for {control}]",
+    "names": [
+      "up",
+      "left",
+      "down",
+      "right",
+      "look",
+      "finish",
+      "lock",
+      "restart"
+    ]
+  },
+  "levels": {
+    "high_score": "HIGHSCORE:",
+    "grade": "GRADE:",
+    "start_with_intro": "START WITH INTRO:",
+    "yes": "YES",
+    "no": "NO",
+    "locked": "LOCKED"
+  },
+  "chapters": [
+    {
+      "number": "PRELUDE",
+      "title": "THE METRO",
+      "opening": "PRELUDE",
+      "street": "Brickell Metro Station",
+      "date": "April 3rd, 1989"
+    },
+    {
+      "number": "CHAPTER ONE",
+      "title": "NO TALK",
+      "opening": "FIRST CHAPTER",
+      "street": "East 7th St",
+      "date": "April 8th, 1989"
+    },
+    {
+      "number": "CHAPTER TWO",
+      "title": "OVERDOSE",
+      "opening": "SECOND CHAPTER",
+      "street": "North West 184th St",
+      "date": "April 16th, 1989"
+    },
+    {
+      "number": "CHAPTER THREE",
+      "title": "DECADENCE"
+    },
+    {
+      "number": "CHAPTER FOUR",
+      "title": "TENSION"
+    },
+    {
+      "number": "CHAPTER FIVE",
+      "title": "FULL HOUSE"
+    },
+    {
+      "number": "CHAPTER SIX",
+      "title": "CLEAN HIT"
+    },
+    {
+      "number": "CHAPTER SEVEN",
+      "title": "NEIGHBORS"
+    },
+    {
+      "number": "CHAPTER EIGHT",
+      "title": "PUSH IT"
+    },
+    {
+      "number": "CHAPTER NINE",
+      "title": "CRACKDOWN"
+    },
+    {
+      "number": "CHAPTER TEN",
+      "title": "HOT&HEAVY"
+    },
+    {
+      "number": "CHAPTER ELEVEN",
+      "title": "DEADLINE"
+    },
+    {
+      "number": "CHAPTER TWELVE",
+      "title": "TRAUMA"
+    },
+    {
+      "number": "CHAPTER THIRTEEN",
+      "title": "ASSAULT"
+    },
+    {
+      "number": "CHAPTER FOURTEEN",
+      "title": "VENGEANCE"
+    },
+    {
+      "number": "FINAL CHAPTER",
+      "title": "SHOWDOWN"
+    }
+  ],
+  "city": "Miami - Florida",
+  "part_one": [
+    "PART ONE.",
+    "PHONECALLS."
+  ],
+  "tips": [
+    "TIP: MELEE WEAPONS ARE SILENT",
+    "TIP: GUNS ATTRACT ATTENTION",
+    "TIP: YOU CAN THROW WEAPONS",
+    "TIP: DON'T BE AFRAID OF DYING",
+    "TIP: RECKLESSNESS IS REWARDED",
+    "TIP: ENEMIES ARE PREDICTABLE",
+    "TIP: USE DOORS STRATEGICALLY",
+    "TIP: VARIATION IS REWARDING",
+    "TIP: HIGH SCORES UNLOCK MASKS",
+    "TIP: FOLLOW THE RED ARROWS",
+    "TIP: PAY ATTENTION TO DETAILS",
+    "TIP: BE FAST AND EFFICIENT",
+    "TIP: YOU CAN SHOOT THROUGH SOME WALLS",
+    "TIP: FINISH OFF FALLEN ENEMIES"
+  ],
+  "hud": {
+    "points": "{points}pts",
+    "award": "+{points}pts",
+    "combo": "{size}x combo",
+    "rounds": "{loaded}/{capacity}rnds",
+    "no_gun": "NO GUN!",
+    "dead": "YOU'RE DEAD!",
+    "restart": "{restart} TO RESTART!",
+    "chapter_done": "CHAPTER DONE!",
+    "final_points": "YOU GOT {points}pts",
+    "go_to_car": "GO TO CAR!",
+    "stage_clear": "STAGE CLEAR",
+    "chapter_clear": "CHAPTER CLEAR",
+    "hint_execute": "[{execute}] FOR GROUND KILLS",
+    "hint_throw": "[RIGHT MOUSE] TO THROW WEAPON",
+    "hint_take": "[RIGHT MOUSE] TO TAKE WEAPON",
+    "hint_aim": "[{look}] TO AIM"
+  },
+  "masks": [
+    {
+      "name": "Richard"
+    },
+    {
+      "name": "Rasmus",
+      "description": "An eye for secrets"
+    },
+    {
+      "name": "Tony",
+      "description": "Fists of fury"
+    },
+    {
+      "name": "Aubrey",
+      "description": "More guns"
+    },
+    {
+      "name": "Don Juan",
+      "description": "Lethal doors"
+    },
+    {
+      "name": "Graham",
+      "description": "Walk fast"
+    },
+    {
+      "name": "Dennis",
+      "description": "Start with knife"
+    },
+    {
+      "name": "George",
+      "description": "Look further"
+    },
+    {
+      "name": "Ted",
+      "description": "Dogs don't attack"
+    },
+    {
+      "name": "Rufus",
+      "description": "Survive one bullet"
+    },
+    {
+      "name": "Rami",
+      "description": "Extra ammo"
+    },
+    {
+      "name": "Willem",
+      "description": "Rip and steal"
+    },
+    {
+      "name": "Peter",
+      "description": "Quiet gunshots"
+    },
+    {
+      "name": "Zack",
+      "description": "Longer combo window"
+    },
+    {
+      "name": "Oscar",
+      "description": "Darkness"
+    },
+    {
+      "name": "Rick",
+      "description": "Good shot"
+    },
+    {
+      "name": "Brandon",
+      "description": "Walk faster"
+    },
+    {
+      "name": "Charlie",
+      "description": "More melee weapons"
+    },
+    {
+      "name": "Louie",
+      "description": "Hard to spot"
+    },
+    {
+      "name": "Phil",
+      "description": "French translation"
+    },
+    {
+      "name": "Nigel",
+      "description": "Reversed controls"
+    },
+    {
+      "name": "Earl",
+      "description": "Survive two bullets"
+    },
+    {
+      "name": "Jones",
+      "description": "More gore"
+    },
+    {
+      "name": "Carl",
+      "description": "Start with drill"
+    },
+    {
+      "name": "Jake",
+      "description": "Killing throws"
+    },
+    {
+      "name": "Richter",
+      "description": "Start with silenced uzi"
+    }
+  ],
+  "unavailable_mask": "Unavailable",
+  "weapons": [
+    "SAMURAI SWORD",
+    "GLASS BOTTLE",
+    "MAGNUM",
+    "MACHETE",
+    "BEER CAN",
+    "SCORPION",
+    "HAMMER",
+    "BRICK",
+    "UZI MACHINE GUN",
+    "SLEDGE HAMMER",
+    "NINJA STAR",
+    "DART",
+    "MP5 SUBMACHINE GUN",
+    "FIRE AXE",
+    "SCISSORS",
+    "SILENCED PISTOL"
+  ],
+  "results": {
+    "killings": "KILLINGS:",
+    "boldness": "BOLDNESS:",
+    "combos": "COMBOS:",
+    "time_bonus": "TIME BONUS:",
+    "flexibility": "FLEXIBILITY:",
+    "mobility": "MOBILITY:",
+    "total": "{points}/{par}pts",
+    "weapon_unlocked": "NEW WEAPON UNLOCKED!",
+    "points_to_weapon": "{points} POINTS UNTIL NEXT WEAPON UNLOCK",
+    "level": "LEVEL: \"{title}\"",
+    "time": "TIME: {seconds}s",
+    "high_score": "HIGHSCORE: {points}",
+    "score": "SCORE: {points}",
+    "grade": "GRADE:",
+    "play_style": "PLAY STYLE:",
+    "feats": {
+      "exposure": "Exposure",
+      "double_exposure": "Double Exposure",
+      "triple_exposure": "Triple Exposure",
+      "severe_exposure": "Severe Exposure",
+      "execution": "Execution",
+      "door_slam": "Door Slam",
+      "mercy_kill": "Mercy Kill",
+      "sharp_shooter": "Sharp Shooter",
+      "sneaky_shot": "Sneaky Shot",
+      "dangerous_pickup": "Dangerous Pickup",
+      "combo": "{size}x combo"
+    },
+    "play_styles": {
+      "generic": "GENERIC",
+      "invisible_man": "INVISIBLE MAN",
+      "sadist": "SADIST",
+      "executioner": "EXECUTIONER",
+      "combo_master": "COMBO MASTER",
+      "combo_specialist": "COMBO SPECIALIST",
+      "combo_trainee": "COMBO TRAINEE",
+      "door_man": "DOOR MAN",
+      "combo_breaker": "COMBO BREAKER",
+      "exhibitionist": "EXHIBITIONIST"
+    },
+    "new_mask": "NEW MASK",
+    "new_weapon": "NEW WEAPON",
+    "chapter_complete": "CHAPTER COMPLETE",
+    "best_score": "HIGH SCORE {points}",
+    "career_score": "CAREER SCORE {points}",
+    "prompt": "LMB CONTINUE     {restart} REPLAY"
+  },
+  "speeches": {
+    "tutorial_welcome": [
+      "I'm here to tell you how\nto kill people.",
+      "This game is controlled with\nyour {move}-keys and MOUSE.",
+      "Press the left mouse button\nto punch. Aim for the face!",
+      "Once you've knocked someone\nout you have to finish him!",
+      "To do this you press {execute}.\nYou got it? Are you sure?",
+      "Left mouse button to punch!\n{execute} to finish!",
+      "Do you understand me?\nDon't mess this up!"
+    ],
+    "tutorial_bat": [
+      "Alright, now you should try\nkilling the next guy.",
+      "But use the bat in the\nred room over here, ok?",
+      "Press the right mouse button\nwhen next to it to take it.",
+      "Then you press the left\nmouse button to swing it!",
+      "Did that get through your\nthick skull? Did it?",
+      "Right mouse to pick up!\nLeft mouse to swing it!",
+      "Are you even listening?\nWell get to it then!"
+    ],
+    "tutorial_gun": [
+      "Well done! so let's get\nto the guns, shall we?",
+      "You go and get the shotgun\nin the blue room.",
+      "You do it the same way you\npicked up the bat...",
+      "Just press the right mouse\nbutton, can you handle that?",
+      "Use the {look} button to look\nfor enemies out of view!",
+      "It is very useful for not\ngetting yourself killed!",
+      "You can press the scroll\nwheel to lock on to enemies.",
+      "Just make sure to place your\ncrosshair over them first!",
+      "Right mouse button to grab!\n{look} to look!",
+      "Left mouse button to shoot!\nScroll wheel to lock on!",
+      "Now go ahead and kill the\nguy in the yellow room!"
+    ],
+    "tutorial_farewell": [
+      "Alright, that about sums\nup the basics. However...",
+      "There's always more tricks\nto learn!",
+      "You can throw any weapon\nyou pick up...",
+      "By pressing your right\nmouse button.",
+      "You can use doors to\nknock enemies over.",
+      "Guns are very loud, and will\nalert your foes.",
+      "So plan your moves and use\nmelee weapons when you can.",
+      "Goddamn it, you'll just get\nyourself killed anyway...",
+      "Won't you?\n..."
+    ],
+    "dream_horse_greets": [
+      "AND WHO DO WE HAVE HERE?",
+      "OH, YOU DON'T KNOW\nWHO YOU ARE..?",
+      "MAYBE WE SHOULD LEAVE\nIT THAT WAY?"
+    ],
+    "dream_rooster_knows": [
+      "BUT I KNOW YOU.",
+      "Look at my face.\nWE'VE MET BEFORE...",
+      "HAVEN'T WE?"
+    ],
+    "dream_owl_rejects": [
+      "I don't know you!",
+      "Why are you here?",
+      "You're no guest\nof mine!"
+    ],
+    "dream_horse_warns": [
+      "Do you really want me to\nreveal who you are?",
+      "Knowing oneself means\nacknowledging ones actions.",
+      "As of lately you've done\nsome terrible things..."
+    ],
+    "dream_rooster_hints": [
+      "You don't remember me?\nI'll give you a clue...",
+      "Does April the 3rd mean\nanything to you?",
+      "I believe that was the day\nof our first encounter.",
+      "You look like you might be\nremembering something...",
+      "..."
+    ],
+    "phone_bakery": [
+      "YOU HAVE ONE NEW MESSAGE!\n*BEEP*",
+      "HI THIS IS 'TIM' AT THE\nBAKERY. THE COOKIES THAT",
+      "YOU ORDERED SHOULD BE\nDELIVERED BY NOW...",
+      "A LIST OF INGREDIENTS ARE\nINCLUDED... MAKE SURE",
+      "THAT YOU READ THEM\nCAREFULY!",
+      "...\n*CLICK*"
+    ],
+    "phone_babysitter": [
+      "YOU HAVE ONE NEW MESSAGE!\n*BEEP*",
+      "HELLO, IT'S 'LINDA'...\nI NEED A BABYSITTER",
+      "RIGHT AWAY. GOT A FEW\nKIDS THAT NEED TO BE",
+      "DISCIPLINED HERE. I'M\nAT EAST 7TH STREET.",
+      "MAKE SURE YOU HAVE A\nLONG TALK WITH THEM,",
+      "I REALLY NEED SOMEONE\nTO GET THROUGH TO",
+      "THESE RASCALS. AND LIKE\nLAST TIME...",
+      "PLEASE BE discreet!\n*CLICK*"
+    ],
+    "phone_clinic": [
+      "YOU HAVE ONE NEW MESSAGE!\n*BEEP*",
+      "This is 'Thomas' from the\nmethadone clinic.",
+      "We've scheduled a short\nmeeting for you tonight.",
+      "We're at NW 184th Street,\nApt 105. And don't worry...",
+      "We know discretion is of\nimportance to our clients.",
+      "...\n*CLICK*"
+    ],
+    "letter_order": [
+      "The target is a briefcase.\nDiscretion is of essence.",
+      "Leave target at point\nF-32, inside the dumpster.",
+      "Failure is not an option.\nWe'll be watching you."
+    ],
+    "newsletter": [
+      "Thank you for subscribing\nto our newsletter!",
+      "We appreciate your interest\nin our cause.",
+      "America is a tune. It\nmust be sung together.",
+      "-50 blessings"
+    ],
+    "cutting_six_bodies": [
+      "...SIX BODIES FOUND ON\nEast 7th St...",
+      "...POLICE SUSPECTS TIES TO\nILLEGAL DRUG TRADE..."
+    ],
+    "cutting_monster": [
+      "...WITNESS CLAIMS SEEING\nMONSTER LEAVING THE SCENE..."
+    ],
+    "store_clerk": [
+      "Hi there, man!\nHaven't seen you around.",
+      "Thought something might\nhave happened to you.",
+      "You seemed really down over\nlosing your girlfriend.",
+      "Don't remember seeing\nyou after that...",
+      "...",
+      "Maybe we should talk\nabout something else...",
+      "So, out for a midnight\nsnack, huh?",
+      "Oh, don't worry about it.\nIt's on the house...",
+      "Good to see you!\nHave a nice night!"
+    ],
+    "pizza_clerk": [
+      "Hi there, welcome!",
+      "Oh, you don't need to order,\nyour pizza's already done.",
+      "Had a feelin you were on\nyour way here, heh...",
+      "Well, let's just leave it at\nthat for now, shall we?",
+      "Don't worry about paying,\nit's on the house!"
+    ],
+    "video_clerk": [
+      "Hey dude!\nGood to see you again!",
+      "Did you hear about the\n'massacre' the other night?",
+      "A bunch of ruskies I heard.\nNo loss, if you ask me!",
+      "They say some maniac wearing\na rubber mask did it!",
+      "Sounds like a scene straight\nfrom a slasher flick, heh!",
+      "Oh yeah, I have the perfect\nfilm for you!",
+      "The one on the desk...\nTake it! It's on the house.",
+      "Enjoy yourself, dude!"
+    ],
+    "alley_hobo": [
+      "Who's there? I can hear\nyou! I know you're there!"
+    ]
+  },
+  "window": {
+    "rooms": {
+      "tutorial": "Tutorial",
+      "dream": "Dream",
+      "apartment": "Apartment",
+      "apartment_downstairs": "Apartment — Downstairs",
+      "station_entrance": "The Metro — Station entrance",
+      "station_downstairs": "The Metro — Downstairs",
+      "alley": "The Metro — Alley",
+      "store": "Store",
+      "building_entrance": "No Talk — Entrance",
+      "building_upstairs": "No Talk — Upstairs",
+      "pizza_shop": "Pizza shop",
+      "clinic_entrance": "Overdose — Entrance",
+      "clinic_upstairs": "Overdose — Upstairs",
+      "video_store": "Video store"
+    },
+    "results": "The Metro — Results",
+    "retry": "R: Retry",
+    "alley_cleared": "Alley cleared",
+    "enter_car": "Walk into the car"
+  }
+}

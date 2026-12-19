@@ -2,6 +2,7 @@
 
 #include "Angles.hpp"
 #include "Palette.hpp"
+#include "Texts.hpp"
 #include "errors/RuntimeError.hpp"
 
 #include <glm/geometric.hpp>
@@ -15,160 +16,29 @@ namespace {
 // The stages of objTutorialHobo.
 enum TutorialStage { Arrive, Welcome, PunchSomebody, ExplainBat, UseBat, ExplainGun, UseGun, Farewell, Leave };
 
-// scrGetMessage in rmTutorial.
-constexpr SpeechPage welcome[]{
-    {"I'm here to tell you how", "to kill people."},
-    {"This game is controlled with", "your {move}-keys and MOUSE."},
-    {"Press the left mouse button", "to punch. Aim for the face!"},
-    {"Once you've knocked someone", "out you have to finish him!"},
-    {"To do this you press {execute}.", "You got it? Are you sure?"},
-    {"Left mouse button to punch!", "{execute} to finish!"},
-    {"Do you understand me?", "Don't mess this up!"}};
-constexpr SpeechPage explainBat[]{
-    {"Alright, now you should try", "killing the next guy."},
-    {"But use the bat in the", "red room over here, ok?"},
-    {"Press the right mouse button", "when next to it to take it."},
-    {"Then you press the left", "mouse button to swing it!"},
-    {"Did that get through your", "thick skull? Did it?"},
-    {"Right mouse to pick up!", "Left mouse to swing it!"},
-    {"Are you even listening?", "Well get to it then!"}};
-constexpr SpeechPage explainGun[]{
-    {"Well done! so let's get", "to the guns, shall we?"},
-    {"You go and get the shotgun", "in the blue room."},
-    {"You do it the same way you", "picked up the bat..."},
-    {"Just press the right mouse", "button, can you handle that?"},
-    {"Use the {look} button to look ", "for enemies out of view!"},
-    {"It is very useful for not", "getting yourself killed!"},
-    {"You can press the scroll", "wheel to lock on to enemies."},
-    {"Just make sure to place your", "crosshair over them first!"},
-    {"Right mouse button to grab!", "{look} to look!"},
-    {"Left mouse button to shoot!", "Scroll wheel to lock on!"},
-    {"Now go ahead and kill the", "guy in the yellow room!"}};
-constexpr SpeechPage farewell[]{
-    {"Alright, that about sums", "up the basics. However..."},
-    {"There's always more tricks", "to learn!"},
-    {"You can throw any weapon", "you pick up..."},
-    {"By pressing your right", "mouse button."},
-    {"You can use doors to", "knock enemies over."},
-    {"Guns are very loud, and will", "alert your foes."},
-    {"So plan your moves and use", "melee weapons when you can."},
-    {"Goddamn it, you'll just get", "yourself killed anyway..."},
-    {"Won't you?", "..."}};
-
-// scrGetMessage in rmDream1. Each mask has its own light and its own face.
-constexpr SpeechPage horseGreets[]{
-    {"AND WHO DO WE HAVE HERE?", ""}, {"OH, YOU DON'T KNOW", "WHO YOU ARE..?"}, {"MAYBE WE SHOULD LEAVE", "IT THAT WAY?"}};
-constexpr SpeechPage roosterKnows[]{
-    {"BUT I KNOW YOU.", ""}, {"Look at my face.", "WE'VE MET BEFORE..."}, {"HAVEN'T WE?", ""}};
-constexpr SpeechPage owlRejects[]{
-    {"I don't know you!", ""}, {"Why are you here?", ""}, {"You're no guest", "of mine!"}};
-constexpr SpeechPage horseWarns[]{
-    {"Do you really want me to", "reveal who you are?"},
-    {"Knowing oneself means", "acknowledging ones actions."},
-    {"As of lately you've done ", "some terrible things..."}};
-constexpr SpeechPage roosterHints[]{
-    {"You don't remember me?", "I'll give you a clue..."},
-    {"Does April the 3rd mean", "anything to you?"},
-    {"I believe that was the day", "of our first encounter."},
-    {"You look like you might be", "remembering something..."},
-    {"...", ""}};
-
-// scrGetMessage in rmSequence1.
-constexpr SpeechPage message[]{
-    {"YOU HAVE ONE NEW MESSAGE!", "*BEEP*"},
-    {"HI THIS IS 'TIM' AT THE", "BAKERY. THE COOKIES THAT"},
-    {"YOU ORDERED SHOULD BE", "DELIVERED BY NOW..."},
-    {"A LIST OF INGREDIENTS ARE", "INCLUDED... MAKE SURE"},
-    {"THAT YOU READ THEM", "CAREFULY!"},
-    {"...", "*CLICK*"}};
-constexpr SpeechPage order[]{
-    {"The target is a briefcase.", "Discretion is of essence."},
-    {"Leave target at point", "F-32, inside the dumpster."},
-    {"Failure is not an option.", "We'll be watching you."}};
-
-// scrGetMessage in rmSequence2.
-constexpr SpeechPage babysitter[]{
-    {"YOU HAVE ONE NEW MESSAGE!", "*BEEP*"},
-    {"HELLO, IT'S 'LINDA'...", "I NEED A BABYSITTER"},
-    {"RIGHT AWAY. GOT A FEW", "KIDS THAT NEED TO BE"},
-    {"DISCIPLINED HERE. I'M", "AT EAST 7TH STREET."},
-    {"MAKE SURE YOU HAVE A", "LONG TALK WITH THEM,"},
-    {"I REALLY NEED SOMEONE", "TO GET THROUGH TO"},
-    {"THESE RASCALS. AND LIKE", "LAST TIME..."},
-    {"PLEASE BE discreet!", "*CLICK*"}};
-constexpr SpeechPage newsletter[]{
-    {"Thank you for subscribing", "to our newsletter!"},
-    {"We appreciate your interest", "in our cause."},
-    {"America is a tune. It", "must be sung together."},
-    {"-50 blessings", ""}};
-
-// scrGetMessage in rmSequence3.
-constexpr SpeechPage meeting[]{
-    {"YOU HAVE ONE NEW MESSAGE!", "*BEEP*"},
-    {"This is 'Thomas' from the", "methadone clinic."},
-    {"We've scheduled a short", "meeting for you tonight."},
-    {"We're at NW 184th Street,", "Apt 105. And don't worry..."},
-    {"We know discretion is of", "importance to our clients."},
-    {"...", "*CLICK*"}};
-constexpr SpeechPage sixBodies[]{
-    {"...SIX BODIES FOUND ON", "East 7th St..."},
-    {"...POLICE SUSPECTS TIES TO", "ILLEGAL DRUG TRADE..."}};
-constexpr SpeechPage monster[]{{"...WITNESS CLAIMS SEEING", "MONSTER LEAVING THE SCENE..."}};
-
-std::span<const SpeechPage> phoneMessage(RoomId home) {
+const std::vector<std::string>& phoneMessage(RoomId home) {
   switch (home) {
-    case RoomId::SecondHome: return babysitter;
-    case RoomId::ThirdHome: return meeting;
-    case RoomId::Apartment: return message;
+    case RoomId::SecondHome: return texts().speeches->phone_babysitter;
+    case RoomId::ThirdHome: return texts().speeches->phone_clinic;
+    case RoomId::Apartment: return texts().speeches->phone_bakery;
     default: throw RuntimeError("The answering machine in {} has no message", roomName(home));
   }
 }
 
 Speech noteText(HomeNote note) {
   switch (note) {
-    case HomeNote::SixBodies: return {sixBodies, Face::Cutting};
-    case HomeNote::Monster: return {monster, Face::Cutting};
+    case HomeNote::SixBodies: return {texts().speeches->cutting_six_bodies, Face::Cutting};
+    case HomeNote::Monster: return {texts().speeches->cutting_monster, Face::Cutting};
     case HomeNote::Newsletter: break;
   }
-  return {newsletter, Face::Form};
+  return {texts().speeches->newsletter, Face::Form};
 }
-
-// scrGetMessage in rmStore1.
-constexpr SpeechPage smallTalk[]{
-    {"Hi there, man! ", "Haven't seen you around."},
-    {"Thought something might", "have happened to you."},
-    {"You seemed really down over", "losing your girlfriend."},
-    {"Don't remember seeing", "you after that..."},
-    {"...", ""},
-    {"Maybe we should talk", "about something else..."},
-    {"So, out for a midnight", "snack, huh?"},
-    {"Oh, don't worry about it.", "It's on the house..."},
-    {"Good to see you!", "Have a nice night!"}};
-
-// scrGetMessage in rmPizzaHut1.
-constexpr SpeechPage pizzaTalk[]{
-    {"Hi there, welcome!", ""},
-    {"Oh, you don't need to order,", "your pizza's already done."},
-    {"Had a feelin you were on", "your way here, heh..."},
-    {"Well, let's just leave it at", "that for now, shall we?"},
-    {"Don't worry about paying,", "it's on the house!"}};
-
-// scrGetMessage in rmVideoStore1.
-constexpr SpeechPage videoTalk[]{
-    {"Hey dude!", "Good to see you again!"},
-    {"Did you hear about the", "'massacre' the other night?"},
-    {"A bunch of ruskies I heard.", "No loss, if you ask me!"},
-    {"They say some maniac wearing", "a rubber mask did it!"},
-    {"Sounds like a scene straight", "from a slasher flick, heh!"},
-    {"Oh yeah, I have the perfect", "film for you!"},
-    {"The one on the desk...", "Take it! It's on the house."},
-    {"Enjoy yourself, dude!", ""}};
 
 Speech clerkTalk(RoomId shop) {
   switch (shop) {
-    case RoomId::PizzaShop: return {pizzaTalk, Face::Cook};
-    case RoomId::VideoStore: return {videoTalk, Face::VideoClerk};
-    case RoomId::Store: return {smallTalk, Face::Clerk};
+    case RoomId::PizzaShop: return {texts().speeches->pizza_clerk, Face::Cook};
+    case RoomId::VideoStore: return {texts().speeches->video_clerk, Face::VideoClerk};
+    case RoomId::Store: return {texts().speeches->store_clerk, Face::Clerk};
     default: throw RuntimeError("The clerk in {} has nothing to say", roomName(shop));
   }
 }
@@ -179,12 +49,14 @@ bool acts(const WalkInput& input) {
 }
 
 struct DreamSpeech {
-  std::span<const SpeechPage> pages;
+  std::vector<std::string> textdata::SpeechesT::*pages;
   usize face;
   glm::vec3 light;
 };
-constexpr DreamSpeech dream[]{{horseGreets, 1, gm::aqua}, {roosterKnows, 0, gm::yellow}, {owlRejects, 2, gm::red},
-                              {horseWarns, 1, gm::aqua}, {roosterHints, 0, gm::yellow}};
+// Each mask has its own light and its own face.
+constexpr DreamSpeech dream[]{{&textdata::SpeechesT::dream_horse_greets, 1, gm::aqua}, {&textdata::SpeechesT::dream_rooster_knows, 0, gm::yellow},
+                              {&textdata::SpeechesT::dream_owl_rejects, 2, gm::red}, {&textdata::SpeechesT::dream_horse_warns, 1, gm::aqua},
+                              {&textdata::SpeechesT::dream_rooster_hints, 0, gm::yellow}};
 
 // The player stops in front of the three chairs.
 constexpr f32 dreamLine = 148;
@@ -306,7 +178,7 @@ void WalkSession::stepHome(const WalkInput& input) {
   } else {
     story.package = PackageState::Empty;
     inventory_.order = true;
-    say({order, Face::Letter});
+    say({texts().speeches->letter_order, Face::Letter});
     state_.sounds.push_back(Sound::PickUp);
   }
 }
@@ -386,7 +258,7 @@ void WalkSession::stepTutorial() {
   switch (story.stage) {
     case Arrive:
       if (!waited()) break;
-      say({welcome, Face::Hobo});
+      say({texts().speeches->tutorial_welcome, Face::Hobo});
       next(Welcome);
       break;
     case Welcome:
@@ -394,7 +266,7 @@ void WalkSession::stepTutorial() {
       break;
     case PunchSomebody:
       if (remainingEnemies() >= 3 || executing() || !waited()) break;
-      say({explainBat, Face::Hobo});
+      say({texts().speeches->tutorial_bat, Face::Hobo});
       aimLight(gm::red, 1);
       next(ExplainBat);
       break;
@@ -406,7 +278,7 @@ void WalkSession::stepTutorial() {
       break;
     case UseBat:
       if (remainingEnemies() >= 2 || executing() || !waited()) break;
-      say({explainGun, Face::Hobo});
+      say({texts().speeches->tutorial_gun, Face::Hobo});
       aimLight(gm::aqua, 1);
       next(ExplainGun);
       break;
@@ -420,7 +292,7 @@ void WalkSession::stepTutorial() {
     case UseGun:
       if (inventory_.weapon == WeaponKind::Shotgun) aimLight(gm::yellow, 0.8F);
       if (remainingEnemies() > 0 || executing()) break;
-      say({farewell, Face::Hobo});
+      say({texts().speeches->tutorial_farewell, Face::Hobo});
       next(Farewell);
       break;
     case Farewell:
@@ -453,7 +325,7 @@ void WalkSession::stepDream(const WalkInput& input) {
   }
   const auto& speech = dream[index];
   for (const auto& light : room_->lights) aimLight(light.color, light.color == speech.light ? 1.0F : 0.0F);
-  say({speech.pages, Face::Dream, speech.face});
+  say({(*texts().speeches).*speech.pages, Face::Dream, speech.face});
   ++story.stage;
 }
 

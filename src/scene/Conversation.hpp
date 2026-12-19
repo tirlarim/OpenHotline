@@ -6,21 +6,17 @@
 
 #include <glm/vec3.hpp>
 
-#include <array>
 #include <optional>
 #include <span>
-#include <string_view>
+#include <string>
 
 namespace openhotline {
 
-// Two lines of text that are on the screen together.
-using SpeechPage = std::array<std::string_view, 2>;
-
 enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Cook, Cutting, VideoClerk, Count };
 
-// What somebody says. The pages must outlive the conversation.
+// What somebody says. Each page is on the screen at once and can have several lines. The pages must outlive the conversation.
 struct Speech {
-  std::span<const SpeechPage> pages;
+  std::span<const std::string> pages;
   Face face = Face::Hobo;
   // Without a frame the face moves.
   std::optional<usize> frame;

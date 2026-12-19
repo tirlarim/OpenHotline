@@ -1,0 +1,237 @@
+// The words of the game in one language. Every file in text/ has all of them: the build stops at a missing field.
+// A name in braces stands for a value, such as {points}, or for the name of a key: {move}, {look}, {execute}, {lock}
+// and {restart}. A translation can move them to another place. A new line begins with \n.
+namespace openhotline.textdata;
+
+// The title screen and its options.
+table Menu {
+  start_game:string (required);
+  continue_game:string (required);
+  options:string (required);
+  exit_game:string (required);
+  controls:string (required);
+  volume:string (required);
+  back:string (required);
+  music:string (required);
+  sound:string (required);
+  // Over the names of the musicians.
+  credits:string (required);
+}
+
+table Pause {
+  title:string (required);
+  resume:string (required);
+  puzzle:string (required);
+  restart:string (required);
+  quit:string (required);
+}
+
+// What the player can do, on a page of its own.
+table Control {
+  title:string (required);
+  // {keys} stands for the names of the keys.
+  input:string (required);
+  condition:string;
+}
+
+table Controls {
+  walk:Control (required);
+  interact:Control (required);
+  punch:Control (required);
+  pick_up:Control (required);
+  swing:Control (required);
+  shoot:Control (required);
+  throw_weapon:Control (required);
+  drop_weapon:Control (required);
+  finish:Control (required);
+  look:Control (required);
+  lock_on:Control (required);
+  advance_dialogue:Control (required);
+  skip_dialogue:Control (required);
+  pause:Control (required);
+  restart:Control (required);
+  change:string (required);
+  // {control} is one of the names below.
+  press_key:string (required);
+  // In the order up, left, down, right, look, finish, lock, restart.
+  names:[string] (required);
+}
+
+// The list of the chapters.
+table Levels {
+  high_score:string (required);
+  grade:string (required);
+  start_with_intro:string (required);
+  yes:string (required);
+  no:string (required);
+  locked:string (required);
+}
+
+table Chapter {
+  // In the list of the chapters.
+  number:string (required);
+  title:string (required);
+  // Over the title when the chapter starts. The chapters that cannot be played yet have no more than a title.
+  opening:string;
+  // The street that opens the mission, and the morning before it.
+  street:string;
+  date:string;
+}
+
+table Hud {
+  points:string (required);
+  award:string (required);
+  combo:string (required);
+  rounds:string (required);
+  no_gun:string (required);
+  dead:string (required);
+  restart:string (required);
+  chapter_done:string (required);
+  final_points:string (required);
+  go_to_car:string (required);
+  stage_clear:string (required);
+  chapter_clear:string (required);
+  // The hints at the bottom of the first chapter.
+  hint_execute:string (required);
+  hint_throw:string (required);
+  hint_take:string (required);
+  hint_aim:string (required);
+}
+
+table Mask {
+  name:string (required);
+  description:string;
+}
+
+table Feats {
+  exposure:string (required);
+  double_exposure:string (required);
+  triple_exposure:string (required);
+  severe_exposure:string (required);
+  execution:string (required);
+  door_slam:string (required);
+  mercy_kill:string (required);
+  sharp_shooter:string (required);
+  sneaky_shot:string (required);
+  dangerous_pickup:string (required);
+  combo:string (required);
+}
+
+table PlayStyles {
+  generic:string (required);
+  invisible_man:string (required);
+  sadist:string (required);
+  executioner:string (required);
+  combo_master:string (required);
+  combo_specialist:string (required);
+  combo_trainee:string (required);
+  door_man:string (required);
+  combo_breaker:string (required);
+  exhibitionist:string (required);
+}
+
+table Results {
+  killings:string (required);
+  boldness:string (required);
+  combos:string (required);
+  time_bonus:string (required);
+  flexibility:string (required);
+  mobility:string (required);
+  total:string (required);
+  weapon_unlocked:string (required);
+  points_to_weapon:string (required);
+  level:string (required);
+  time:string (required);
+  high_score:string (required);
+  score:string (required);
+  grade:string (required);
+  play_style:string (required);
+  feats:Feats (required);
+  play_styles:PlayStyles (required);
+  new_mask:string (required);
+  new_weapon:string (required);
+  chapter_complete:string (required);
+  best_score:string (required);
+  career_score:string (required);
+  prompt:string (required);
+}
+
+// What people say and what the player reads. Each text is one page on the screen.
+table Speeches {
+  tutorial_welcome:[string] (required);
+  tutorial_bat:[string] (required);
+  tutorial_gun:[string] (required);
+  tutorial_farewell:[string] (required);
+  dream_horse_greets:[string] (required);
+  dream_rooster_knows:[string] (required);
+  dream_owl_rejects:[string] (required);
+  dream_horse_warns:[string] (required);
+  dream_rooster_hints:[string] (required);
+  // The answering machine and the papers at home.
+  phone_bakery:[string] (required);
+  phone_babysitter:[string] (required);
+  phone_clinic:[string] (required);
+  letter_order:[string] (required);
+  newsletter:[string] (required);
+  cutting_six_bodies:[string] (required);
+  cutting_monster:[string] (required);
+  // The clerks of the shops.
+  store_clerk:[string] (required);
+  pizza_clerk:[string] (required);
+  video_clerk:[string] (required);
+  alley_hobo:[string] (required);
+}
+
+// The names of the rooms in the title of the window.
+table Rooms {
+  tutorial:string (required);
+  dream:string (required);
+  apartment:string (required);
+  apartment_downstairs:string (required);
+  station_entrance:string (required);
+  station_downstairs:string (required);
+  alley:string (required);
+  store:string (required);
+  building_entrance:string (required);
+  building_upstairs:string (required);
+  pizza_shop:string (required);
+  clinic_entrance:string (required);
+  clinic_upstairs:string (required);
+  video_store:string (required);
+}
+
+table Window {
+  rooms:Rooms (required);
+  results:string (required);
+  retry:string (required);
+  alley_cleared:string (required);
+  enter_car:string (required);
+}
+
+table Texts {
+  menu:Menu (required);
+  pause:Pause (required);
+  controls:Controls (required);
+  levels:Levels (required);
+  // All chapters of the game, in their order.
+  chapters:[Chapter] (required);
+  // The city under the date of the morning.
+  city:string (required);
+  // The words of the first part appear one after the other.
+  part_one:[string] (required);
+  // One of them stands under the title of a chapter.
+  tips:[string] (required);
+  hud:Hud (required);
+  // By mask number.
+  masks:[Mask] (required);
+  unavailable_mask:string (required);
+  // In the order in which the player unlocks them.
+  weapons:[string] (required);
+  results:Results (required);
+  speeches:Speeches (required);
+  window:Window (required);
+}
+
+root_type Texts;
+file_identifier "OHTX";
+file_extension "text";

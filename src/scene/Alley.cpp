@@ -1,19 +1,13 @@
 #include "WalkSession.hpp"
 
 #include "Angles.hpp"
+#include "Texts.hpp"
 
 #include <glm/trigonometric.hpp>
 
 #include <cmath>
 
 namespace openhotline {
-
-namespace {
-
-// scrGetMessage(0) in rmAlley.
-constexpr SpeechPage hoboSpeech[]{{"Who's there? I can hear", "you! I know you're there!"}};
-
-}
 
 bool WalkSession::tryDepositBriefcase() {
   if (!room_->dumpster || state_.alley || !inventory_.briefcase) return false;
@@ -31,7 +25,7 @@ bool WalkSession::tryDepositBriefcase() {
   facing_ = directionOf(bin + glm::vec2(20, 12) - position_);
   state_.alley.emplace();
   state_.enemies.push_back(spawnEnemy({EnemyKind::Hobo, {52, 304}, std::nullopt}, state_.random));
-  say({hoboSpeech, Face::Hobo});
+  say({texts().speeches->alley_hobo, Face::Hobo});
   return true;
 }
 

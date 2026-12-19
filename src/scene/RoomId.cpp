@@ -1,6 +1,7 @@
 #include "RoomId.hpp"
 
 #include "Chapter.hpp"
+#include "Texts.hpp"
 #include "errors/RuntimeError.hpp"
 
 #include <algorithm>
@@ -15,34 +16,35 @@ namespace {
 struct RoomName {
   RoomId room;
   std::string_view file;
-  std::string_view title;
+  // Only the rooms that the player walks through have a name and a title.
   std::string_view name = {};
+  std::string textdata::RoomsT::*title = nullptr;
 };
 
 constexpr std::array roomNames{
-    RoomName{RoomId::StationEntrance, "rmTrainstationEntrance", "The Metro — Station entrance", "station"},
-    RoomName{RoomId::StationDownstairs, "rmTrainstationDownstairs", "The Metro — Downstairs", "station-downstairs"},
-    RoomName{RoomId::Alley, "rmAlley", "The Metro — Alley", "alley"},
-    RoomName{RoomId::Tutorial, "rmTutorial", "Tutorial", "tutorial"},
-    RoomName{RoomId::Dream, "rmDream1", "Dream", "dream"},
-    RoomName{RoomId::Apartment, "rmSequence1", "Apartment", "apartment"},
-    RoomName{RoomId::ApartmentHall, "rmSequence1Downstairs", "Apartment — Downstairs", "apartment-hall"},
-    RoomName{RoomId::Store, "rmStore1", "Store", "store"},
-    RoomName{RoomId::SecondHome, "rmSequence2", "Apartment", "apartment-2"},
-    RoomName{RoomId::SecondHomeHall, "rmSequence2Downstairs", "Apartment — Downstairs", "apartment-2-hall"},
-    RoomName{RoomId::BuildingEntrance, "rmApartment1Entrance", "No Talk — Entrance", "building"},
-    RoomName{RoomId::BuildingFloor, "rmApartment1Upstairs", "No Talk — Upstairs", "building-upstairs"},
-    RoomName{RoomId::PizzaShop, "rmPizzaHut1", "Pizza shop", "pizza-shop"},
-    RoomName{RoomId::ThirdHome, "rmSequence3", "Apartment", "apartment-3"},
-    RoomName{RoomId::ThirdHomeHall, "rmSequence3Downstairs", "Apartment — Downstairs", "apartment-3-hall"},
-    RoomName{RoomId::ClinicEntrance, "rmApartment2Entrance", "Overdose — Entrance", "clinic"},
-    RoomName{RoomId::ClinicFloor, "rmApartment2Upstairs", "Overdose — Upstairs", "clinic-upstairs"},
-    RoomName{RoomId::VideoStore, "rmVideoStore1", "Video store", "video-store"},
-    RoomName{RoomId::Score, "rmScore", "The Metro — Results"},
-    RoomName{RoomId::Startup, "rmEnableSteam", "Startup"},
-    RoomName{RoomId::ScoreDetails, "rmScoreDetails", "Score details"},
-    RoomName{RoomId::MaskUnlock, "rmUnlock", "Mask unlock"},
-    RoomName{RoomId::WeaponUnlock, "rmWeaponUnlock", "Weapon unlock"},
+    RoomName{RoomId::StationEntrance, "rmTrainstationEntrance", "station", &textdata::RoomsT::station_entrance},
+    RoomName{RoomId::StationDownstairs, "rmTrainstationDownstairs", "station-downstairs", &textdata::RoomsT::station_downstairs},
+    RoomName{RoomId::Alley, "rmAlley", "alley", &textdata::RoomsT::alley},
+    RoomName{RoomId::Tutorial, "rmTutorial", "tutorial", &textdata::RoomsT::tutorial},
+    RoomName{RoomId::Dream, "rmDream1", "dream", &textdata::RoomsT::dream},
+    RoomName{RoomId::Apartment, "rmSequence1", "apartment", &textdata::RoomsT::apartment},
+    RoomName{RoomId::ApartmentHall, "rmSequence1Downstairs", "apartment-hall", &textdata::RoomsT::apartment_downstairs},
+    RoomName{RoomId::Store, "rmStore1", "store", &textdata::RoomsT::store},
+    RoomName{RoomId::SecondHome, "rmSequence2", "apartment-2", &textdata::RoomsT::apartment},
+    RoomName{RoomId::SecondHomeHall, "rmSequence2Downstairs", "apartment-2-hall", &textdata::RoomsT::apartment_downstairs},
+    RoomName{RoomId::BuildingEntrance, "rmApartment1Entrance", "building", &textdata::RoomsT::building_entrance},
+    RoomName{RoomId::BuildingFloor, "rmApartment1Upstairs", "building-upstairs", &textdata::RoomsT::building_upstairs},
+    RoomName{RoomId::PizzaShop, "rmPizzaHut1", "pizza-shop", &textdata::RoomsT::pizza_shop},
+    RoomName{RoomId::ThirdHome, "rmSequence3", "apartment-3", &textdata::RoomsT::apartment},
+    RoomName{RoomId::ThirdHomeHall, "rmSequence3Downstairs", "apartment-3-hall", &textdata::RoomsT::apartment_downstairs},
+    RoomName{RoomId::ClinicEntrance, "rmApartment2Entrance", "clinic", &textdata::RoomsT::clinic_entrance},
+    RoomName{RoomId::ClinicFloor, "rmApartment2Upstairs", "clinic-upstairs", &textdata::RoomsT::clinic_upstairs},
+    RoomName{RoomId::VideoStore, "rmVideoStore1", "video-store", &textdata::RoomsT::video_store},
+    RoomName{RoomId::Score, "rmScore"},
+    RoomName{RoomId::Startup, "rmEnableSteam"},
+    RoomName{RoomId::ScoreDetails, "rmScoreDetails"},
+    RoomName{RoomId::MaskUnlock, "rmUnlock"},
+    RoomName{RoomId::WeaponUnlock, "rmWeaponUnlock"},
 };
 
 const RoomName& recordOf(RoomId room) {
@@ -75,7 +77,8 @@ std::filesystem::path roomPath(const std::filesystem::path& directory, RoomId ro
 }
 
 std::string_view roomTitle(RoomId room) {
-  return recordOf(room).title;
+  const auto& record = recordOf(room);
+  return record.title ? std::string_view((*texts().window->rooms).*record.title) : record.file;
 }
 
 std::string_view roomName(RoomId room) {

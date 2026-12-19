@@ -2,6 +2,7 @@
 
 #include "RoomId.hpp"
 #include "Sound.hpp"
+#include "Texts.hpp"
 
 #include <types/types.h>
 
@@ -16,12 +17,6 @@ inline constexpr usize playableChapters = 3;
 struct ChapterInfo {
   // The fixed name for the command line. The title is for the screen.
   std::string_view name;
-  std::string_view number;
-  std::string_view title;
-  // The street name that opens the mission.
-  std::string_view street;
-  // The morning before the mission.
-  std::string_view date;
   // The story before the mission starts here.
   RoomId intro;
   RoomId mission;
@@ -36,6 +31,8 @@ struct ChapterInfo {
 };
 
 const ChapterInfo& chapterInfo(Chapter chapter);
+// The title and the other words of a chapter.
+const textdata::ChapterT& chapterText(Chapter chapter);
 // The chapter of a room. The rooms before the first mission belong to The Metro.
 Chapter chapterOf(RoomId room);
 

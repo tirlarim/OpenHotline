@@ -1,5 +1,7 @@
 #include "WalkSession.hpp"
 
+#include "Texts.hpp"
+
 #include <glm/geometric.hpp>
 
 #include <algorithm>
@@ -29,12 +31,12 @@ std::string_view WalkSession::hint() const {
   // Only the first chapter explains the controls.
   if (room_->id == RoomId::Other || inBuilding(room_->id) || state_.story || dead() || objectiveDone()) return {};
   const auto knockedOut = [](const EnemyState& enemy) { return enemy.active && enemy.knockedOut && !enemy.executing; };
-  if (std::ranges::any_of(state_.enemies, knockedOut)) return "[{execute}] FOR GROUND KILLS";
+  if (std::ranges::any_of(state_.enemies, knockedOut)) return texts().hud->hint_execute;
   if (!inventory_.unarmed()) {
-    return room_->id == RoomId::StationDownstairs ? "[RIGHT MOUSE] TO THROW WEAPON" : "[{look}] TO AIM";
+    return room_->id == RoomId::StationDownstairs ? texts().hud->hint_throw : texts().hud->hint_aim;
   }
   const bool weapons = std::ranges::any_of(state_.weapons, [](const WeaponDrop& weapon) { return weapon.speed == 0; });
-  return weapons ? "[RIGHT MOUSE] TO TAKE WEAPON" : "[{look}] TO AIM";
+  return weapons ? texts().hud->hint_take : texts().hud->hint_aim;
 }
 
 CursorAction WalkSession::cursorAction() const {

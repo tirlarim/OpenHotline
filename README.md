@@ -28,7 +28,7 @@ The rooms are JSON files in [`resources/rooms/`](resources/rooms/README.md). Edi
 ./scripts/build.sh release-arm64-apple
 ```
 
-CMake bakes the JSON into FlatBuffers. At runtime the loader verifies them and reads the fields directly, so the game parses no text. The sprites, objects, fonts and sounds have [JSON files](resources/README.md) too.
+CMake bakes the JSON into FlatBuffers. At runtime the loader verifies them and reads the fields directly, so the game parses no text. The sprites, objects, fonts, sounds and [words](resources/README.md#words) have [JSON files](resources/README.md) too.
 
 ## Walk through The Metro
 

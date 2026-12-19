@@ -25,7 +25,7 @@ TEST_F(MetroTest, EveryRoomIsPacked) {
 TEST(RoomChoiceTest, AcceptsNumbersNamesAndLevels) {
   for (usize index = 0; index < walkRooms.size(); ++index) {
     const auto room = walkRooms[index];
-    SCOPED_TRACE(std::string(roomTitle(room)));
+    SCOPED_TRACE(std::string(roomName(room)));
     EXPECT_FALSE(roomName(room).empty());
     EXPECT_EQ(findRoom(std::to_string(index + 1)), room);
     EXPECT_EQ(findRoom(roomName(room)), room);

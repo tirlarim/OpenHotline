@@ -3,6 +3,7 @@
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "ScreenFade.hpp"
+#include "Texts.hpp"
 
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
@@ -17,7 +18,7 @@ namespace {
 
 using namespace gm;
 
-constexpr std::array<std::string_view, 4> labels{"Resume", "Puzzle", "Restart", "Quit"};
+constexpr usize choiceCount = 4;
 constexpr i32 quitDuration = 36;
 
 constexpr u32 blackColor = 0xff000000;
@@ -54,7 +55,7 @@ std::optional<PauseChoice> PauseMenu::step(const PauseInput& input) {
   }
 
   if (moved) {
-    constexpr auto count = static_cast<i32>(labels.size());
+    constexpr auto count = static_cast<i32>(choiceCount);
     const auto next = [&] { return static_cast<PauseChoice>((static_cast<i32>(selected_) + direction + count) % count); };
     selected_ = next();
     if (selected_ == PauseChoice::Puzzle && letters_.none()) selected_ = next();
@@ -98,7 +99,8 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
   const auto shown = progress();
 
   std::vector<SpriteDraw> text;
-  constexpr std::string_view title = "PAUSE";
+  const auto& words = *texts().pause;
+  const std::string_view title = words.title;
   auto x = middle.x - textWidth(art.title, title) * 0.5F;
   const auto letters = splitLetters(title);
   const auto visible = static_cast<usize>(std::lround(static_cast<f32>(letters.size()) * shown));
@@ -116,6 +118,8 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
 
   // Neighboring choices come from opposite sides and leave through the other one.
   const auto distance = (middle.x + 80) * (1 - shown) * (leaving() ? -1.0F : 1.0F);
+  // In the order of PauseChoice.
+  const std::array<std::string_view, choiceCount> labels{words.resume, words.puzzle, words.restart, words.quit};
   for (usize index = 0; index < labels.size(); ++index) {
     const auto side = index % 2 == 0 ? -1.0F : 1.0F;
     const glm::vec2 anchor{middle.x - 56 + side * distance, middle.y + static_cast<f32>(index) * 20};

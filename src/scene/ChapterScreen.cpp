@@ -3,6 +3,7 @@
 #include "Film.hpp"
 #include "Mask.hpp"
 #include "Palette.hpp"
+#include "Texts.hpp"
 
 #include <glm/common.hpp>
 
@@ -14,17 +15,6 @@ namespace openhotline {
 namespace {
 
 using namespace gm;
-
-struct ChapterName {
-  std::string_view number;
-  std::string_view title;
-};
-
-constexpr std::array<ChapterName, chapterCount> chapters{{
-    {"PRELUDE", "THE METRO"}, {"CHAPTER ONE", "NO TALK"}, {"CHAPTER TWO", "OVERDOSE"}, {"CHAPTER THREE", "DECADENCE"},
-    {"CHAPTER FOUR", "TENSION"}, {"CHAPTER FIVE", "FULL HOUSE"}, {"CHAPTER SIX", "CLEAN HIT"}, {"CHAPTER SEVEN", "NEIGHBORS"},
-    {"CHAPTER EIGHT", "PUSH IT"}, {"CHAPTER NINE", "CRACKDOWN"}, {"CHAPTER TEN", "HOT&HEAVY"}, {"CHAPTER ELEVEN", "DEADLINE"},
-    {"CHAPTER TWELVE", "TRAUMA"}, {"CHAPTER THIRTEEN", "ASSAULT"}, {"CHAPTER FOURTEEN", "VENGEANCE"}, {"FINAL CHAPTER", "SHOWDOWN"}}};
 
 // Two buildings have more floors and start complete.
 f32 startLayers(usize chapter) { return chapter == 0 || chapter == 8 ? 16 : 8; }
@@ -92,20 +82,21 @@ void ChapterScreen::append(std::vector<SpriteDraw>& draws, const ChapterArt& art
 
   // The details come in from the right with the same movement.
   const glm::vec2 column{middle.x + 5 + (96 + slide_) * 3.3F, 104};
+  const auto& words = *texts().levels;
   if (slide_ < 0) {
     const auto line = [&](const Font& font, std::string_view text, glm::vec2 offset, glm::vec3 color) {
       appendText(sprites, font, text, {.anchor = column + offset}, lit(color));
     };
     const auto record = chapter_ < playableChapters ? progress_.chapters[chapter_] : ChapterRecord{};
     const bool played = !locked() && record.highScore > 0;
-    line(art.date, "HIGHSCORE:", {0, 0}, yellow);
-    line(art.date, played ? fmt::format("{}", record.highScore) : "-", {textWidth(art.date, "HIGHSCORE: "), 0}, white);
-    line(art.date, "GRADE:", {0, 15}, lime);
-    line(art.date, "START WITH INTRO:", {0, 44}, yellow);
-    line(art.date, "YES", {0, 54}, intro_ ? white : gray);
-    line(art.date, "/", {textWidth(art.date, "YES"), 54}, gray);
-    line(art.date, "NO", {textWidth(art.date, "YES/"), 54}, intro_ ? gray : white);
-    line(art.grade, played ? MissionResults::gradeName(record.bestGrade) : "-", {46, 3}, red);
+    line(art.date, words.high_score, {0, 0}, yellow);
+    line(art.date, played ? fmt::format("{}", record.highScore) : "-", {textWidth(art.date, words.high_score) + textWidth(art.date, " "), 0}, white);
+    line(art.date, words.grade, {0, 15}, lime);
+    line(art.date, words.start_with_intro, {0, 44}, yellow);
+    line(art.date, words.yes, {0, 54}, intro_ ? white : gray);
+    line(art.date, "/", {textWidth(art.date, words.yes), 54}, gray);
+    line(art.date, words.no, {textWidth(art.date, words.yes) + textWidth(art.date, "/"), 54}, intro_ ? gray : white);
+    line(art.grade, played ? MissionResults::gradeName(record.bestGrade) : "-", {std::max(46.0F, textWidth(art.date, words.grade) + 4), 3}, red);
   }
 
   const auto stack = [&](std::string_view text, f32 y, f32 direction, f32 pulse, glm::vec3 color) {
@@ -117,8 +108,9 @@ void ChapterScreen::append(std::vector<SpriteDraw>& draws, const ChapterArt& art
     }
   };
   const auto blend = 0.5F + 0.5F * cosine(dir * 3.232F);
-  stack(chapters[chapter_].number, view.y * 0.28F, -1, dir * 15, glm::mix(lime, yellow, blend));
-  stack(locked() ? "LOCKED" : chapters[chapter_].title, view.y * 0.72F, 1, dir * 15 - 180, glm::mix(aqua, fuchsia, blend));
+  const auto& chapter = *texts().chapters[chapter_];
+  stack(chapter.number, view.y * 0.28F, -1, dir * 15, glm::mix(lime, yellow, blend));
+  stack(locked() ? words.locked : chapter.title, view.y * 0.72F, 1, dir * 15 - 180, glm::mix(aqua, fuchsia, blend));
   appendOutlined(draws, std::move(sprites));
 
   if (slide_ < 0) {

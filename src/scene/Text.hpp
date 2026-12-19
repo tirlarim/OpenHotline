@@ -41,6 +41,9 @@ i32 takeLetter(std::string_view& text);
 // The letters one by one, for effects that move each of them.
 std::vector<std::string_view> splitLetters(std::string_view text);
 std::string upperCase(std::string_view text);
+// Replaces every {name} with the value.
+std::string withValue(std::string_view text, std::string_view name, std::string_view value);
+std::string withValue(std::string_view text, std::string_view name, i64 value);
 
 f32 textWidth(const Font& font, std::string_view value);
 f32 lineHeight(const Font& font);

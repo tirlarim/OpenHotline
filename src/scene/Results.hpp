@@ -32,6 +32,7 @@ struct Feat {
   i32 size = 0;
 
   bool exposure() const { return kind <= Kind::SevereExposure; }
+  // In the current language.
   std::string name() const;
 
   bool operator==(const Feat&) const = default;
@@ -116,6 +117,9 @@ private:
   std::vector<glm::vec2> scoringPositions_;
   std::vector<Feat> feats_;
 };
+
+// The weapons that the career score unlocks.
+inline constexpr i32 weaponLimit = 16;
 
 // The best results of one chapter.
 struct ChapterRecord {

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <ranges>
 #include <string>
 
 namespace openhotline {
@@ -100,9 +101,10 @@ void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm
   const auto back = pack(glm::mix(glm::mix(maroon, teal, 0.5F + 0.5F * cosine(phase)), black, hidden));
   const auto front = pack(glm::mix(glm::mix(white, yellow, 0.25F - 0.25F * cosine(phase)), black, hidden));
   const auto sway = 0.5F * cosine(phase * 4);
+  const auto page = upperCase(withKeys(speech_.pages[page_], settings));
   const auto layer = [&](glm::vec2 position, u32 color) {
-    for (const auto line : speech_.pages[page_]) {
-      appendText(draws, art.score, upperCase(withKeys(line, settings)), {.anchor = position}, color);
+    for (const auto line : std::views::split(page, '\n')) {
+      appendText(draws, art.score, std::string_view(line), {.anchor = position}, color);
       position.y += 18;
     }
   };

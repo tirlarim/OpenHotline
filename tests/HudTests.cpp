@@ -64,13 +64,13 @@ TEST_F(MetroTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
 
 TEST_F(MetroTest, BannersFollowTheMission) {
   WalkRun run(rooms / "rmTrainstationEntrance.room");
-  EXPECT_EQ(run.player().hud().title(), "Brickell Metro Station");
+  EXPECT_EQ(run.player().hud().title(), chapterText(Chapter::Metro).street);
   EXPECT_TRUE(run.player().hud().bannerText().empty());
   startTrial(run, RunTrial::Stairs);
   for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {0, -1}});
   EXPECT_TRUE(run.player().hud().bannerText().empty());
   run.step({.movement = {1, 0}, .attackPressed = true});
-  EXPECT_EQ(run.player().hud().bannerText(), "STAGE CLEAR");
+  EXPECT_EQ(run.player().hud().bannerText(), texts().hud->stage_clear);
   for (i32 tick = 0; tick < 80; ++tick) run.step({});
   EXPECT_TRUE(run.player().hud().bannerText().empty()) << "The banner appears once";
 
@@ -86,8 +86,8 @@ TEST_F(MetroTest, BannersFollowTheMission) {
   fight.step({.executePressed = true});
   ASSERT_TRUE(fight.executing());
   for (i32 tick = 0; tick < 200 && fight.executing(); ++tick) fight.step({.attackPressed = true});
-  EXPECT_EQ(fight.hud().bannerText(), "CHAPTER CLEAR");
-  EXPECT_EQ(fight.hud().prompt(), "GO TO CAR!");
+  EXPECT_EQ(fight.hud().bannerText(), texts().hud->chapter_clear);
+  EXPECT_EQ(fight.hud().prompt(), texts().hud->go_to_car);
 }
 
 TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
@@ -96,9 +96,9 @@ TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
     player.step({});
     return std::string(player.hud().hint());
   };
-  EXPECT_EQ(hint(WalkSession(room, room.spawn)), "[{look}] TO AIM");
-  EXPECT_EQ(hint(makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat)), "[RIGHT MOUSE] TO TAKE WEAPON");
-  EXPECT_EQ(hint(makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None)), "[{execute}] FOR GROUND KILLS");
+  EXPECT_EQ(hint(WalkSession(room, room.spawn)), texts().hud->hint_aim);
+  EXPECT_EQ(hint(makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat)), texts().hud->hint_take);
+  EXPECT_EQ(hint(makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None)), texts().hud->hint_execute);
   EXPECT_EQ(makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat).cursorAction(), CursorAction::PickUp);
   EXPECT_EQ(WalkSession(room, room.spawn).cursorAction(), CursorAction::None);
 
@@ -106,8 +106,8 @@ TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
   for (i32 tick = 0; tick < 200 && !attack.dead(); ++tick) attack.step({});
   ASSERT_TRUE(attack.dead());
   attack.step({});
-  EXPECT_EQ(attack.hud().scoreText(), "YOU'RE DEAD!");
-  EXPECT_EQ(attack.hud().prompt(), "{restart} TO RESTART!");
+  EXPECT_EQ(attack.hud().scoreText(), texts().hud->dead);
+  EXPECT_EQ(attack.hud().prompt(), texts().hud->restart);
   EXPECT_TRUE(attack.hud().hint().empty());
 }
 
@@ -147,7 +147,7 @@ TEST_F(MetroTest, RoundsStandOnTheSignOfAMission) {
   player.step({.secondaryPressed = true, .secondaryHeld = true});
   player.step({.secondaryReleased = true});
   EXPECT_TRUE(player.inventory().unarmed());
-  EXPECT_EQ(player.hud().prompt(), "NO GUN!");
+  EXPECT_EQ(player.hud().prompt(), texts().hud->no_gun);
   for (i32 tick = 0; tick < 60; ++tick) player.step({});
   EXPECT_EQ(player.hud().prompt(), "") << "The sign has left the view";
 
