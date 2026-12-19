@@ -15,6 +15,8 @@ ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
 
 The build writes `cmake-build-release-arm64-apple/OpenHotline.app`. It collects the files used by the game and copies them into `Contents/Resources/Game`. The app loads these bundled files regardless of its working directory. To use another local checkout at build time, configure `OPENHOTLINE_GMX_SOURCE` with the path to its `Source/GameMaker Studio 1.4` directory.
 
+Packaging game assets needs Python 3 and the Khronos KTX-Software `ktx` CLI with `create --premultiply-alpha` support. The packer encodes eligible images directly as ASTC 4×4 in KTX2 for Metal on Apple Silicon. Bitmap fonts, scanlines, images used to calculate weapon hit bounds, and images with dimensions outside the 4×4 block grid stay as PNG. ASTC can change pixel values and can take more disk space than PNG. The game samples ASTC using the same UNORM color convention and premultiplied alpha as its PNG path. To build a PNG comparison, configure `OPENHOTLINE_COMPRESS_TEXTURES=OFF`.
+
 CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help, and captures a frame from the bundled assets offscreen when the checkout is available. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The room tests skip if the local GMX checkout is absent. The navigation grid test runs independently of that checkout.
 
 ## Walk through The Metro

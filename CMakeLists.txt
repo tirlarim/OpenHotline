@@ -153,13 +153,24 @@ set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${metal_librar
 set(OPENHOTLINE_GMX_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/external/HotlineMiami.gmx/Source/GameMaker Studio 1.4"
   CACHE PATH "GMX source assets used to build the game resource bundle")
 if(IS_DIRECTORY "${OPENHOTLINE_GMX_SOURCE}/rooms")
-  add_executable(pack_openhotline_assets resources/PackAssets.cpp)
-  target_link_libraries(pack_openhotline_assets PRIVATE project_core)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  option(OPENHOTLINE_COMPRESS_TEXTURES "Encode game textures as ASTC in KTX2" ON)
+  if(OPENHOTLINE_COMPRESS_TEXTURES)
+    find_program(OPENHOTLINE_KTX_EXECUTABLE NAMES ktx REQUIRED)
+    set(texture_encoder --ktx "${OPENHOTLINE_KTX_EXECUTABLE}")
+    set(texture_encoder_dependency "${OPENHOTLINE_KTX_EXECUTABLE}")
+  endif()
+
+  add_executable(list_openhotline_assets resources/ListAssets.cpp)
+  target_link_libraries(list_openhotline_assets PRIVATE project_core)
+  set(asset_packer "${CMAKE_CURRENT_SOURCE_DIR}/resources/pack_assets.py")
   set(game_manifest "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/Assets.txt")
+  set(game_selection "${CMAKE_CURRENT_BINARY_DIR}/GameAssetSelection.txt")
   set(game_depfile "${CMAKE_CURRENT_BINARY_DIR}/GameAssets.d")
   add_custom_command(OUTPUT "${game_manifest}"
-    COMMAND pack_openhotline_assets "${OPENHOTLINE_GMX_SOURCE}" "${game_manifest}" "${game_depfile}"
-    DEPENDS pack_openhotline_assets
+    COMMAND list_openhotline_assets "${OPENHOTLINE_GMX_SOURCE}" "${game_selection}" "${game_manifest}" "${game_depfile}"
+    COMMAND Python3::Interpreter "${asset_packer}" "${OPENHOTLINE_GMX_SOURCE}" "${game_selection}" "${game_manifest}" ${texture_encoder}
+    DEPENDS list_openhotline_assets "${asset_packer}" ${texture_encoder_dependency}
     DEPFILE "${game_depfile}"
     VERBATIM
   )

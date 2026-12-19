@@ -1,3 +1,4 @@
+#include "AssetFiles.hpp"
 #include "Fonts.hpp"
 #include "SceneLoader.hpp"
 
@@ -98,6 +99,7 @@ CollisionBox stairTrigger(glm::vec2 position, CollisionBox mask, std::span<const
 
 // The bounds of the opaque pixels in a sprite frame.
 CollisionBox opaqueBounds(const SpriteDraw& frame) {
+  recordAssetFile(frame.texture, AssetUse::ExactPixels);
   auto* bitmap = [[NSBitmapImageRep alloc] initWithData:[NSData dataWithContentsOfFile:@(frame.texture.c_str())]];
   if (!bitmap) throw RuntimeError("Could not read weapon collision bounds: {}", frame.texture.string());
   NSInteger left = bitmap.pixelsWide, top = bitmap.pixelsHigh, right = 0, bottom = 0;

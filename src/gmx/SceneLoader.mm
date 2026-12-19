@@ -1,5 +1,7 @@
 #include "SceneLoader.hpp"
 
+#include "AssetFiles.hpp"
+
 #include <algorithm>
 #include <limits>
 #include <ranges>
@@ -148,7 +150,9 @@ ScanlineArt loadGmxScanlines(const std::filesystem::path& rooms) {
     auto* startup = gmx::readXML(gmx::resourcePath(rooms, "rmEnableSteam", ".room.gmx"), @"room");
     gmx::Resources resources(rooms.parent_path());
     const auto& object = resources.object("objScanlines");
-    return {gmx::camera(startup, SceneView::Room), resources.animation(object.sprite, object.depth).at(0)};
+    auto tile = resources.animation(object.sprite, object.depth).at(0);
+    gmx::recordAssetFile(tile.texture, gmx::AssetUse::ExactPixels);
+    return {gmx::camera(startup, SceneView::Room), std::move(tile)};
   }
 }
 

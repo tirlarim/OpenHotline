@@ -44,22 +44,18 @@ std::string depfilePath(const fs::path& path) {
   return escaped;
 }
 
-void packAssets(const fs::path& source, const fs::path& manifest, const fs::path& depfile) {
+void listAssets(const fs::path& source, const fs::path& selection, const fs::path& manifest, const fs::path& depfile) {
   gmx::AssetFiles assets;
   collectAssets(source);
-  const auto destination = manifest.parent_path();
   std::string dependencies = depfilePath(manifest) + ":";
   std::string listing;
-  for (const auto& file : assets.paths()) {
+  for (const auto& [file, use] : assets.paths()) {
     const auto relative = file.lexically_relative(source);
     if (relative.empty() || *relative.begin() == "..") {
       throw RuntimeError("Asset lies outside the GMX project: {}", file.string());
     }
-    const auto output = destination / relative;
-    fs::create_directories(output.parent_path());
-    fs::copy_file(file, output, fs::copy_options::overwrite_existing);
     dependencies += " " + depfilePath(file);
-    listing += relative.generic_string() + '\n';
+    listing += (use == gmx::AssetUse::ExactPixels ? "exact\t" : "default\t") + relative.generic_string() + '\n';
   }
   std::ofstream dependencyFile;
   dependencyFile.exceptions(std::ios::failbit | std::ios::badbit);
@@ -67,19 +63,19 @@ void packAssets(const fs::path& source, const fs::path& manifest, const fs::path
   dependencyFile << dependencies << '\n';
   dependencyFile.close();
 
-  std::ofstream manifestFile;
-  manifestFile.exceptions(std::ios::failbit | std::ios::badbit);
-  manifestFile.open(manifest);
-  manifestFile << listing;
-  manifestFile.close();
+  std::ofstream selectionFile;
+  selectionFile.exceptions(std::ios::failbit | std::ios::badbit);
+  selectionFile.open(selection);
+  selectionFile << listing;
+  selectionFile.close();
 }
 
 }
 }
 
 i32 main(i32 argc, char* argv[]) try {
-  if (argc != 4) throw openhotline::RuntimeError("Usage: pack_openhotline_assets GMX_SOURCE MANIFEST DEPFILE");
-  openhotline::packAssets(std::filesystem::absolute(argv[1]).lexically_normal(), std::filesystem::absolute(argv[2]), argv[3]);
+  if (argc != 5) throw openhotline::RuntimeError("Usage: list_openhotline_assets GMX_SOURCE SELECTION MANIFEST DEPFILE");
+  openhotline::listAssets(std::filesystem::absolute(argv[1]).lexically_normal(), argv[2], std::filesystem::absolute(argv[3]), argv[4]);
   return 0;
 } catch (const std::exception& error) {
   tlr::Logger::critical("Could not package game resources: {}", error.what());

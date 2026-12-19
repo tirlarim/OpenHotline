@@ -1,11 +1,12 @@
 #pragma once
 
 #include <filesystem>
-#include <set>
+#include <map>
 
 namespace openhotline::gmx {
 
-using AssetPaths = std::set<std::filesystem::path>;
+enum class AssetUse { Default, ExactPixels };
+using AssetPaths = std::map<std::filesystem::path, AssetUse>;
 
 // Collect the paths the game loaders resolve when the asset packer opens the game data.
 class AssetFiles {
@@ -22,6 +23,6 @@ private:
   AssetPaths* previous_;
 };
 
-void recordAssetFile(const std::filesystem::path& path);
+void recordAssetFile(const std::filesystem::path& path, AssetUse use = AssetUse::Default);
 
 }

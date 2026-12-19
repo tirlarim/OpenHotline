@@ -1,5 +1,7 @@
 #include "StaticRenderer.hpp"
 
+#include "KtxTexture.hpp"
+
 #include "ShaderTypes.h"
 #include "errors/RuntimeError.hpp"
 #include "scene/PauseMenu.hpp"
@@ -74,6 +76,11 @@ id<MTLTexture> readTexture(id<MTLDevice> device, const std::filesystem::path& pa
   if (path == solidTexture) return generateTexture(device, 1, {0xffffffff});
   if (path == additiveTexture) return generateTexture(device, 1, {0x00ffffff});
   if (path == lightTexture) return generateTexture(device, lightTextureSize, lightPixels());
+  if (path.extension() == ".png") {
+    auto compressed = path;
+    compressed.replace_extension(".ktx2");
+    if (std::filesystem::is_regular_file(compressed)) return readAstcTexture(device, compressed);
+  }
   auto* url = [NSURL fileURLWithPath:@(path.c_str())];
   CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, nullptr);
   if (!source) throw RuntimeError("Could not open GMX texture: {}", path.string());
