@@ -43,6 +43,12 @@ TEST(TextTest, UpperCaseKnowsMoreThanEnglish) {
   EXPECT_EQ(upperCase("ёлка, щётка – ça łódź"), "ЁЛКА, ЩЁТКА – ÇA ŁÓDŹ");
 }
 
+TEST(TextTest, ValuesReplaceTheirNames) {
+  EXPECT_EQ(withValue("{points}/{par}pts", "points", 120), "120/{par}pts");
+  EXPECT_EQ(withValue("{key}, {key}", "key", "{key}"), "{key}, {key}") << "A value is not searched again";
+  EXPECT_EQ(withValue("no names", "key", "R"), "no names");
+}
+
 TEST(TextTest, DrawsOneGlyphForEachLetter) {
   const auto font = fontWith(U" ?AЖЯ");
   EXPECT_EQ(textWidth(font, "AЖ Я"), 3 + 4 + 1 + 5);

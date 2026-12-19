@@ -1,5 +1,6 @@
 #include "Text.hpp"
 
+#include <absl/strings/str_replace.h>
 #include <unicode/uchar.h>
 #include <unicode/utf8.h>
 
@@ -63,10 +64,7 @@ std::string upperCase(std::string_view text) {
 }
 
 std::string withValue(std::string_view text, std::string_view name, std::string_view value) {
-  std::string result(text);
-  const auto token = fmt::format("{{{}}}", name);
-  for (auto at = result.find(token); at != result.npos; at = result.find(token, at + value.size())) result.replace(at, token.size(), value);
-  return result;
+  return absl::StrReplaceAll(text, {{fmt::format("{{{}}}", name), value}});
 }
 
 std::string withValue(std::string_view text, std::string_view name, i64 value) {
