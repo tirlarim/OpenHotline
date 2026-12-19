@@ -327,17 +327,45 @@ bool bleed(EnemyState& brute, WalkRoomState& state, MissionScore& score) {
   return false;
 }
 
+// scrGoGetWeapon looks past furniture but not through a window, because nobody gets through its frame.
+bool behindWindow(const WalkRoom& room, const EnemyState& enemy, glm::vec2 target) {
+  const auto delta = target - enemy.position;
+  const auto samples = static_cast<i32>(std::ceil(glm::length(delta) / 4));
+  for (i32 index = 1; index <= samples; ++index) {
+    const auto shape = enemyShape(room, enemy, enemy.position + delta * (static_cast<f32>(index) / static_cast<f32>(samples)));
+    if (std::ranges::any_of(room.glass, [&](const GlassPanel& panel) { return overlaps(shape, panel.bounds); })) return true;
+  }
+  return false;
+}
+
+// Something stands between him and the weapon. He turns back from it for a moment, like in the source, and then looks again.
+void bumpInto(const EnemyEnvironment& world, EnemyState& enemy) {
+  constexpr i32 turnedBack = 10;
+  const auto ahead = 3 * enemy.speed * directionVector(enemy.direction);
+  const auto fits = [&](glm::vec2 step) { return freePosition(world, enemyShape(world.room, enemy, enemy.position + step)); };
+  const glm::vec2 back{fits({ahead.x, 0}) ? ahead.x : -ahead.x, fits({0, ahead.y}) ? ahead.y : -ahead.y};
+  enemy.direction = directionOf(back);
+  enemy.checkDelay = turnedBack;
+}
+
 void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player,
                  WalkRoomState& state) {
   auto& weapons = state.weapons;
   const auto& room = world.room;
   const bool hobo = enemy.kind == EnemyKind::Hobo;
+  if (!hobo) leaveWall(world, enemy);
+  if (enemy.mode == EnemyMode::SeekWeapon && enemy.checkDelay > 0) {
+    --enemy.checkDelay;
+    moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction));
+    animate(room, enemy, 0.2F);
+    return;
+  }
   auto nearest = weapons.end();
   f32 nearestDistance = hobo ? std::numeric_limits<f32>::infinity() : 220;
   for (auto it = weapons.begin(); it != weapons.end(); ++it) {
     if (it->speed > 0 || !enemiesUse(it->kind) || (hobo && it->kind != WeaponKind::Bat)) continue;
     const auto distance = glm::distance(enemy.position, it->position);
-    if (distance < nearestDistance && clearSight(world, enemy, it->position, 4)) {
+    if (distance < nearestDistance && clearSight(world, enemy, it->position, 4) && !behindWindow(room, enemy, it->position)) {
       nearest = it;
       nearestDistance = distance;
     }
@@ -346,9 +374,12 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
     enemy.mode = EnemyMode::SeekWeapon;
     enemy.direction = directionOf(nearest->position - enemy.position);
     enemy.speed = 2;
+    enemy.checkDelay = 0;
     moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction));
     animate(room, enemy, 0.2F);
-    if (glm::distance(enemy.position, nearest->position) < 8) {
+    const auto left = glm::distance(enemy.position, nearest->position);
+    if (left >= 8 && left > nearestDistance - 0.1F) bumpInto(world, enemy);
+    if (left < 8) {
       enemy.weapon = nearest->kind;
       enemy.ammo = nearest->ammo;
       if (hobo) {

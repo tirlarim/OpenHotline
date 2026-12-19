@@ -268,6 +268,35 @@ TEST_F(SaunaTest, NobodyGetsStuckOnHisRound) {
   }
 }
 
+// Windows and pools stand between the weapons and whoever gets up without one.
+TEST_F(SaunaTest, UnarmedEnemyDoesNotWalkOnTheSpot) {
+  const auto seek = [&](glm::vec2 place, glm::vec2 weapon) {
+    auto state = WalkSession(right, right.spawn).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    state.enemies.front() = spawnEnemy({EnemyKind::Unarmed, place, 0}, state.random);
+    state.weapons = {{WeaponKind::Bat, weapon, 0, 0, 0, 1, 1, 0}};
+    return WalkSession(right, {-500, -500}, std::move(state));
+  };
+  auto window = seek({352, 180}, {300, 180});
+  for (i32 tick = 0; tick < 120; ++tick) {
+    window.step({});
+    ASSERT_EQ(window.state().enemies.front().mode, EnemyMode::Idle) << "He does not want what lies behind the glass";
+  }
+
+  auto pool = seek({490, 110}, {435, 110});
+  i32 still = 0;
+  for (i32 tick = 0; tick < 300; ++tick) {
+    const auto before = pool.state().enemies.front().position;
+    pool.step({});
+    still = glm::distance(pool.state().enemies.front().position, before) < 0.5F ? still + 1 : 0;
+    ASSERT_LT(still, 5) << "He turns back from the edge of the pool and tries again";
+  }
+
+  auto wall = seek({106, 200}, {150, 260});
+  for (i32 tick = 0; tick < 100 && wall.state().enemies.front().kind == EnemyKind::Unarmed; ++tick) wall.step({});
+  EXPECT_EQ(wall.state().enemies.front().weapon, WeaponKind::Bat) << "He frees himself from the wall";
+}
+
 // The player cannot follow anybody over the stairs while somebody is alive, and he cannot go back through the front door.
 TEST_F(SaunaTest, NobodyLeavesTheHouse) {
   for (const auto* room : {&middle, &left, &right, &upstairs}) {
