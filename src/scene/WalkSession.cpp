@@ -527,14 +527,18 @@ bool WalkSession::wrongWay(const Stairway& stairs) const {
 }
 
 void WalkSession::stepStairs() {
-  // The persistent GMX player walks along addy * 3 while the room fades out.
+  // Nothing hits a player who is on his way out. In the source the police can still shoot him while the picture fades,
+  // and then the next room has no player.
+  const bool trial = std::exchange(invulnerable_, true);
   if (climb_ || ride_) {
     step({});
-    return;
+  } else {
+    // The persistent GMX player walks along addy * 3 while the room fades out.
+    const auto direction = stairway().direction;
+    velocity_ = direction * 3.0F;
+    step({direction});
   }
-  const auto direction = stairway().direction;
-  velocity_ = direction * 3.0F;
-  step({direction});
+  invulnerable_ = trial;
 }
 
 void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const {

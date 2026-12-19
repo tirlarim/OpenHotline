@@ -495,6 +495,36 @@ TEST_F(CrackdownTest, StairsWaitForThePolice) {
   EXPECT_TRUE(run.player().stairsOpen());
 }
 
+TEST_F(CrackdownTest, NobodyDiesOnTheWayOut) {
+  // Three officers shoot at a player who has just reached the stairs. He used to fall and to stand up again on the next floor.
+  WalkRun run(rooms / "rmSwatUpstairs.room");
+  const auto stairs = run.room().stairs.front();
+  auto state = facing(stairs.arrival - stairs.direction * 34.0F, stairs.arrival).state();
+  state.missionDone = true;
+  auto& officers = state.raid->officers;
+  officers.front().body.mode = EnemyMode::Charge;
+  officers.front().body.attackReload = 0;
+  officers.resize(3, officers.front());
+  for (usize index = 0; index < 3; ++index) officers[index].body.position.x += 8 * static_cast<f32>(index) - 8;
+  run.setTrial(WalkSession(run.room(), stairs.arrival, std::move(state), {WeaponKind::Rifle, 24}));
+  for (i32 tick = 0; tick < 20 && !run.leaving(); ++tick) {
+    run.setInvulnerable(true);
+    run.step({.movement = stairs.direction});
+  }
+  ASSERT_TRUE(run.leaving());
+  run.setInvulnerable(false);
+  bool shots = false;
+  for (i32 tick = 0; tick < 40 && run.room().id == RoomId::DenFloor; ++tick) {
+    run.step({});
+    shots |= std::ranges::contains(run.player().state().sounds, Sound::EnemyRifle);
+    EXPECT_FALSE(run.player().dead()) << tick;
+  }
+  EXPECT_TRUE(shots);
+  ASSERT_EQ(run.room().id, RoomId::DenEntrance);
+  EXPECT_EQ(run.player().inventory().weapon, WeaponKind::Rifle);
+  EXPECT_FALSE(run.player().invulnerable()) << "Only the way out is safe";
+}
+
 TEST(CrackdownRewardTest, GoodResultGivesTheMaskOfRami) {
   const auto result = [](i32 points) { return MissionResults{.kills = {26, points}, .elapsedSteps = 18'000, .chapter = Chapter::Crackdown}; };
   EXPECT_FALSE(ResultsScreen(result(20'000), {.masks = 1}).newMask());
