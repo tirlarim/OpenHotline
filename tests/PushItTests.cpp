@@ -304,6 +304,8 @@ TEST_F(MetroTest, ThirdDreamEndsWithThreePredictions) {
   const auto& scenery = run.room().scenery.draws;
   EXPECT_EQ(std::ranges::count_if(scenery, [](const SpriteDraw& draw) { return draw.texture.string().starts_with("sprShards_") && draw.depth == 999; }), 8);
   EXPECT_EQ(std::ranges::count_if(scenery, [](const SpriteDraw& draw) { return draw.texture.string().starts_with("sprTinyShard_"); }), 24);
+  EXPECT_EQ(std::ranges::count_if(scenery, [](const SpriteDraw& draw) { return draw.texture.string().starts_with("sprDreamSit_") && draw.color == 0x80000000; }), 3)
+      << "Everybody in a chair has a shadow";
 
   for (i32 tick = 0; tick < 200 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
   ASSERT_TRUE(run.player().talking());
