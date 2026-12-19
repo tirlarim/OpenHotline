@@ -80,7 +80,24 @@ TEST_F(MetroTest, TwelfthMorningHasADeadManInTheKitchen) {
   ASSERT_TRUE(run.player().talking());
   EXPECT_TRUE(run.player().inventory().order);
   finishConversation(run);
-  walkAlong(run, {{262, 204}, {265, 296}, {336, 296}, {336, 230}, {352, 172}});
+  walkAlong(run, {{262, 204}, {265, 296}, {336, 296}, {336, 230}, {352, 122}, {550, 122}, {550, 60}});
+
+  for (i32 tick = 0; tick < 200 && run.room().id == RoomId::TwelfthHome; ++tick) run.step({.movement = {-1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::TwelfthHomeHall);
+  EXPECT_EQ(run.music(), Music::DeepCover);
+  walkAlong(run, {{380, 60}, {380, 210}, {600, 210}});
+  EXPECT_TRUE(run.player().carReady());
+  const auto& door = run.room().car->doorway;
+  for (i32 tick = 0; tick < 400 && !run.chapterTitle(); ++tick) {
+    const auto up = (door.top + door.bottom) * 0.5F - run.player().position().y;
+    run.step({.movement = std::abs(up) > 4 && run.player().car().phase == CarPhase::Parked ? glm::vec2(0, up) : glm::vec2(1, 0)});
+  }
+  ASSERT_TRUE(run.chapterTitle());
+  EXPECT_EQ(run.chapterTitle()->chapter(), Chapter::Deadline);
+  EXPECT_EQ(run.music(), Music::Hydrogen);
+  for (i32 tick = 0; tick < 2'000 && run.chapterTitle(); ++tick) run.step({});
+  EXPECT_EQ(run.room().id, RoomId::OfficeEntrance);
+  EXPECT_EQ(run.player().hud().title(), chapterText(Chapter::Deadline).street);
 }
 
 TEST_F(MetroTest, ThirdVisitToTheBarEndsTheTwelfthChapter) {
