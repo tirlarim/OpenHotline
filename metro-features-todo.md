@@ -254,5 +254,5 @@ The second chapter starts at home, has two floors of an apartment building, and 
   - [ ] Break the aquarium with a shot or a thrown weapon. See [objAquarium](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAquarium.object.gmx>).
 - [x] Add the second morning at home: the letter on the table, the phone message and the way to the car.
 - [x] Show the chapter title, count the results of the chapter, unlock it in the list of chapters, and give the mask of Tony for a good result.
-- [ ] Add the visit to the pizza shop before the drive home.
+- [x] Add the visit to the pizza shop before the drive home.
 - [ ] Take a knocked-out enemy as a human shield with a loaded double-barrelled shotgun. See [scrKillShield](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrKillShield.gml>).

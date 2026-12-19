@@ -39,6 +39,12 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objLoneSurvivor") return {.frameSpeed = 0.15F, .pause = 300};
   if (object == "objLamps") return {.frame = pick(5)};
   if (object == "objBeds" || object == "objBigTable") return {.frame = pick(7)};
+  if (object == "objPizzaTable") return {.frame = pick(7)};
+  if (object == "objPizzaOven") return {.frame = pick(7), .frameSpeed = 0.2F};
+  // The pizzas do not move, but their glass is drawn over them like an animation.
+  if (object == "objPizzaDisplay") return {.frameSpeed = 0.2F};
+  // The guest takes a bite every ten seconds or so.
+  if (object == "objOscar") return {.frameSpeed = 0.15F, .pause = 600};
   if (object == "objShelves") return {.frame = pick(4)};
   if (object == "objVinylPlayer") return {.frame = pick(3)};
   if (object == "objVinylRecord") {
@@ -56,6 +62,7 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
 
 std::optional<glm::vec2> shadowOffset(std::string_view object) {
   if (object == "objClotheslineH" || object == "objClotheslineV" || object == "objUrinalV") return glm::vec2(2, 3);
+  if (object == "objPizzaDisplay") return glm::vec2(1, 2);
   if (object == "objTVBlack" || object == "objSpeaker" || object == "objVinylPlayer") return glm::vec2(2, 3);
   if (object == "objWindowH" || object == "objWallSoftH") return glm::vec2(0, 3);
   if (object == "objWallSoftV") return glm::vec2(3, 0);

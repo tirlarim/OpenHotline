@@ -188,13 +188,18 @@ struct Home {
   std::vector<SpriteDraw> call;
 };
 
-// The clerk behind the counter and the beer that he gives away.
+// The man behind the counter and what he gives away.
 struct Shop {
   std::vector<SpriteDraw> clerk;
+  f32 clerkSpeed = 0;
+  // The direction from him to his customers: up in the store and down in the pizza shop.
+  f32 front = 0;
   // Where the player stands to talk to him.
   CollisionBox counter;
-  SpriteDraw beer;
-  CollisionBox beerBounds;
+  SpriteDraw gift;
+  CollisionBox giftBounds;
+  // The side of the gift with its arrow.
+  glm::vec2 giftSide{0, 0};
   SpriteDraw arrow;
 };
 

@@ -23,6 +23,8 @@ struct ChapterInfo {
   // The story before the mission starts here.
   RoomId intro;
   RoomId mission;
+  // The player stops here on his way home.
+  RoomId shop;
   Music music;
   // The score that counts as perfect, from scrGetMaxpoints.
   i32 maxPoints;

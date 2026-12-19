@@ -113,6 +113,14 @@ constexpr SpeechPage smallTalk[]{
     {"Oh, don't worry about it.", "It's on the house..."},
     {"Good to see you!", "Have a nice night!"}};
 
+// scrGetMessage in rmPizzaHut1.
+constexpr SpeechPage pizzaTalk[]{
+    {"Hi there, welcome!", ""},
+    {"Oh, you don't need to order,", "your pizza's already done."},
+    {"Had a feelin you were on", "your way here, heh..."},
+    {"Well, let's just leave it at", "that for now, shall we?"},
+    {"Don't worry about paying,", "it's on the house!"}};
+
 // Space works like the mouse buttons wherever nobody fights.
 bool acts(const WalkInput& input) {
   return input.attackPressed || input.secondaryPressed || input.executePressed;
@@ -172,9 +180,10 @@ void WalkSession::stepShop(const WalkInput& input) {
   if (!story.greeted) {
     if (!overlaps(collisionShape(room_->playerMask, position_), shop.counter)) return;
     story.greeted = true;
-    say({smallTalk, Face::Clerk});
-  } else if (!story.beerTaken && overlaps(reach(), shop.beerBounds)) {
-    story.beerTaken = true;
+    if (room_->id == RoomId::PizzaShop) say({pizzaTalk, Face::Cook});
+    else say({smallTalk, Face::Clerk});
+  } else if (!story.giftTaken && overlaps(reach(), shop.giftBounds)) {
+    story.giftTaken = true;
     state_.sounds.push_back(Sound::PickUp);
   }
 }
@@ -191,23 +200,24 @@ void WalkSession::appendShopDraws(std::vector<SpriteDraw>& draws) const {
     pose.position += glm::vec2(lift);
     draws.push_back(std::move(pose));
   };
-  const auto& clerk = shop.clerk[static_cast<usize>(ticks * 0.15F) % shop.clerk.size()];
+  const auto& clerk = shop.clerk[static_cast<usize>(ticks * shop.clerkSpeed) % shop.clerk.size()];
   floating(clerk, -1);
   if (!story.greeted) {
     auto arrow = shop.arrow;
-    arrow.position = clerk.position - glm::vec2(0, 16 - 3 * gm::cosine(ticks * 8));
+    arrow.position = clerk.position + glm::vec2(0, shop.front * (16 - 3 * gm::cosine(ticks * 8)));
+    arrow.rotation = shop.front > 0 ? 180 : 0;
     draws.push_back(std::move(arrow));
   }
-  if (story.beerTaken) return;
+  if (story.giftTaken) return;
   const bool offered = story.greeted && !conversation_;
   if (!offered) {
-    floating(shop.beer, -0.3F);
+    floating(shop.gift, -0.3F);
     return;
   }
-  appendTreasure(draws, shop.beer, ticks * 4);
+  appendTreasure(draws, shop.gift, ticks * 4);
   auto arrow = shop.arrow;
-  arrow.position = shop.beer.position + glm::vec2(12 + 4 * gm::cosine(ticks * 8), 0);
-  arrow.rotation = -90;
+  arrow.position = shop.gift.position + shop.giftSide * (12 + 4 * gm::cosine(ticks * 8));
+  arrow.rotation = shop.giftSide.x > 0 ? -90 : 180;
   draws.push_back(std::move(arrow));
 }
 

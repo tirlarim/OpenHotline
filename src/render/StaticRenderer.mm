@@ -857,7 +857,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   }
   if (room.shop) {
     for (const auto& frame : room.shop->clerk) bindActor(frame);
-    bindActor(room.shop->beer);
+    bindActor(room.shop->gift);
     bindActor(room.shop->arrow);
   }
   if (room.home) {

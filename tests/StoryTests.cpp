@@ -296,7 +296,7 @@ TEST_F(MetroTest, ResultsLeadToTheStoreAndTheDriveHome) {
   for (const auto point : {glm::vec2{231, 304}, {231, 339}, {336, 339}, {338, 350}}) ASSERT_TRUE(pupil.walkTo(point));
   run.step({.attackPressed = true});
   ASSERT_TRUE(run.player().talking());
-  EXPECT_FALSE(run.player().state().story->beerTaken);
+  EXPECT_FALSE(run.player().state().story->giftTaken);
   pupil.listen();
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
   run.step({.attackPressed = true});
@@ -306,7 +306,7 @@ TEST_F(MetroTest, ResultsLeadToTheStoreAndTheDriveHome) {
   const glm::vec2 beer{182, 208};
   run.step({.look = cursorOver(run.player(), beer)});
   run.step({.look = cursorOver(run.player(), beer), .secondaryPressed = true});
-  EXPECT_TRUE(run.player().state().story->beerTaken);
+  EXPECT_TRUE(run.player().state().story->giftTaken);
 
   for (const auto point : {glm::vec2{212, 300}, {190, 304}, {124, 304}, {124, 352}}) ASSERT_TRUE(pupil.walkTo(point));
   bool driving = false;
@@ -337,7 +337,7 @@ TEST_F(MetroTest, ClerkOffersBeerOnlyAfterTheTalk) {
   const auto room = loadWalkRoom(rooms / "rmStore1.room.gmx");
   WalkSession player(room, {206, 212}, std::nullopt, {}, 180);
   player.step({.attackPressed = true});
-  EXPECT_FALSE(player.state().story->beerTaken);
+  EXPECT_FALSE(player.state().story->giftTaken);
   EXPECT_TRUE(player.carReady()) << "Nobody has to buy anything";
 }
 

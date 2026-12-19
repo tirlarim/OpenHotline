@@ -100,8 +100,8 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
   for (i32 tick = 0; tick < 600 && !run.results(); ++tick) run.step({.movement = {0, -1}});
   ASSERT_TRUE(run.results());
   EXPECT_TRUE(run.results()->preview());
-  for (i32 tick = 0; tick < 6'000 && !run.drive(); ++tick) run.step({.attackPressed = tick % 2 == 0, .executePressed = tick % 2 == 0});
-  ASSERT_TRUE(run.drive());
+  for (i32 tick = 0; tick < 6'000 && run.results(); ++tick) run.step({.attackPressed = tick % 2 == 0, .executePressed = tick % 2 == 0});
+  ASSERT_EQ(run.room().id, RoomId::PizzaShop);
   EXPECT_FALSE(run.results());
   EXPECT_EQ(run.progress(), before);
 }
@@ -158,12 +158,33 @@ TEST_F(MetroTest, NoTalkCountsForTheProfileAndGoesHome) {
   EXPECT_FALSE(run.results()->preview());
   const auto score = run.results()->summary.total();
   EXPECT_EQ(run.results()->summary.kills.defeated, 6);
-  for (i32 tick = 0; tick < 6'000 && !run.drive(); ++tick) run.step({.attackPressed = tick % 2 == 0});
-  ASSERT_TRUE(run.drive());
+  for (i32 tick = 0; tick < 6'000 && run.results(); ++tick) run.step({.attackPressed = tick % 2 == 0});
+  ASSERT_EQ(run.room().id, RoomId::PizzaShop);
   EXPECT_TRUE(run.progress().record(Chapter::NoTalk).cleared);
   EXPECT_EQ(run.progress().record(Chapter::NoTalk).highScore, score);
   EXPECT_EQ(run.progress().record(Chapter::Metro), before.record(Chapter::Metro));
   EXPECT_EQ(run.progress().totalScore, before.totalScore + score);
+
+  EXPECT_EQ(run.music(), Music::Daisuke);
+  EXPECT_EQ(run.musicVolume(), 1);
+  EXPECT_FALSE(run.player().masked());
+  walkTo(run, {0, -1}, 136);
+  walkTo(run, {1, 0}, 236);
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  finishConversation(run);
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  walkTo(run, {-1, 0}, 207);
+  walkTo(run, {0, -1}, 136);
+  const glm::vec2 pizza{194, 116};
+  EXPECT_FALSE(run.player().state().story->giftTaken);
+  run.step({.look = cursorOver(run.player(), pizza)});
+  run.step({.look = cursorOver(run.player(), pizza), .secondaryPressed = true});
+  EXPECT_TRUE(run.player().state().story->giftTaken);
+  walkTo(run, {0, 1}, 230);
+  walkTo(run, {1, 0}, 224);
+  for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.drive());
   for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
   EXPECT_TRUE(run.finished()) << "The next chapter is not ported yet";
 }

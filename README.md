@@ -75,7 +75,7 @@ The second chapter starts at home on April 8th, 1989. A newsletter lies on the k
 
 Choose a mask, go up the stairs, kill everybody and return to the car. The enemies here have rifles and shotguns. One bullet kills the player every other time, and two always do. Guards who hear a shot come to look, so a quiet weapon attracts fewer of them. Take any gun from the floor with **RMB** and hold **LMB** to fire. Furniture stops people but not bullets. A letter lies in the kitchen.
 
-The results count for the profile like those of The Metro, with a record of their own. A good one unlocks the mask of Tony. The drive home and the title screen follow, because the pizza shop and the next chapters are not ported yet.
+The results count for the profile like those of The Metro, with a record of their own. A good one unlocks the mask of Tony. A click on the last page leads to the pizza shop. Talk to the man behind the counter, take the pizza, and drive home. The title screen follows, because the next chapters are not ported yet.
 
 ### Masks
 
@@ -189,7 +189,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTutorial.room.gmx`, `rmDream1.room.gmx`, `rmSequence1.room.gmx`, `rmSequence1Downstairs.room.gmx`, `rmStore1.room.gmx`, `rmApartment1Entrance.room.gmx`, `rmApartment1Upstairs.room.gmx`, `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTutorial.room.gmx`, `rmDream1.room.gmx`, `rmSequence1.room.gmx`, `rmSequence1Downstairs.room.gmx`, `rmStore1.room.gmx`, `rmApartment1Entrance.room.gmx`, `rmApartment1Upstairs.room.gmx`, `rmSequence2.room.gmx`, `rmSequence2Downstairs.room.gmx`, `rmPizzaHut1.room.gmx`, `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ## Project map
 

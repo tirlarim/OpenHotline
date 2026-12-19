@@ -101,7 +101,8 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::ApartmentHall:
     case RoomId::SecondHome:
     case RoomId::SecondHomeHall: return Music::DeepCover;
-    case RoomId::Store: return Music::Daisuke;
+    case RoomId::Store:
+    case RoomId::PizzaShop: return Music::Daisuke;
     case RoomId::BuildingEntrance:
     case RoomId::BuildingFloor: return player_.missionDone() ? Music::Static : chapterInfo(Chapter::NoTalk).music;
     case RoomId::Score:
@@ -113,8 +114,8 @@ std::optional<Music> WalkRun::music() const {
 f32 WalkRun::musicVolume() const {
   if (partTitle_ || chapterTitle_) return 1;
   if (drive_) return drive_->volume();
-  // The same track goes on from the results to the store and on the way home.
-  if (results_ ? results_->page() == ResultsPage::Complete : room_.id == RoomId::Store) return 1;
+  // The same track goes on from the results to the shop and on the way home.
+  if (results_ ? results_->page() == ResultsPage::Complete : inShop(room_.id)) return 1;
   const bool changes = results_ ? resultsLeaving_ && results_->followingPage() == ResultsPage::Complete
                                 : player_.car().phase == CarPhase::Departing || player_.storyOver();
   return changes ? 1 - fade() : 1;
@@ -179,7 +180,7 @@ bool WalkRun::advance(const WalkInput& input) {
       showResults(destination, player_.score().summary(elapsedSteps_), trial_ ? std::optional(progress_) : std::nullopt);
     } else if (inHomeHall(room_.id) && !leaving_) {
       startChapter(chapterOf(room_.id));
-    } else if (room_.id == RoomId::Store) {
+    } else if (inShop(room_.id)) {
       drive_.emplace(loadCityArt(path_.parent_path()));
     } else {
       travel(destination);
@@ -245,12 +246,7 @@ bool WalkRun::stepResults(const WalkInput& input) {
     results_->step(false, false);
     fade_ = std::min(fadeLimit, fade_ + 5);
     if (fade_ == fadeLimit && results_->page() == ResultsPage::Complete) {
-      if (room_.id == RoomId::BuildingEntrance) {
-        closeScenes();
-        drive_.emplace(loadCityArt(path_.parent_path()));
-      } else {
-        enterMission(RoomId::Store);
-      }
+      enterMission(chapterInfo(chapterOf(room_.id)).shop);
       return true;
     }
     if (fade_ == fadeLimit) {
