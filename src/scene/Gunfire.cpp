@@ -110,6 +110,12 @@ void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 dire
   addPellets(state, gun, player + 16.0F * directionVector(direction - offset), direction, false);
 }
 
+void fireAmbusherGun(const EnemyState& enemy, WalkRoomState& state) {
+  static constexpr Gun rifle{1, 4, 16, 16, 2, 0, 0, Sound::EnemyRifle};
+  state.sounds.push_back(rifle.sound);
+  addPellets(state, rifle, enemy.position + 24.0F * directionVector(enemy.direction), enemy.direction, true);
+}
+
 void fireEnemyGun(const WalkRoom& room, EnemyState& enemy, f32 aim, WalkRoomState& state) {
   const auto& gun = *enemyGun(enemy.weapon);
   --enemy.ammo;

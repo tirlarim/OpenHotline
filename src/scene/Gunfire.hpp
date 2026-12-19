@@ -31,6 +31,8 @@ void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 dire
              bool shielded = false);
 // Fires a gun of an enemy and uses one of his shots.
 void fireEnemyGun(const WalkRoom& room, EnemyState& enemy, f32 aim, WalkRoomState& state);
+// Fires the rifle of an ambusher, which never runs out.
+void fireAmbusherGun(const EnemyState& enemy, WalkRoomState& state);
 // Walls stop bullets. Furniture, windows and thin walls let them through.
 bool stopsBullet(const WalkRoom& room, const WalkRoomState& state, const CollisionShape& shape);
 // Bullets and thrown weapons go through a window and break it. Its frame still stops everybody.

@@ -85,6 +85,8 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::FrontRifle, "objDeadBody", "sprEFrontMachinegun", false},
     ActorArt{EnemySprite::Dog, "objDogPatrol", "sprDogWalk", false},
     ActorArt{EnemySprite::DogEat, "objDogBite", "sprDogEat", false},
+    ActorArt{EnemySprite::Kneel, "objEHideM16", "sprEM16Crouching", false},
+    ActorArt{EnemySprite::KneelAim, "objEHideM16", "sprEWalkM16", false},
     ActorArt{EnemySprite::DogShot, "objDeadBody", "sprDogDeadShot", false},
     ActorArt{EnemySprite::DogBlunt, "objDeadBody", "sprDogDeadBlunt", false},
     ActorArt{EnemySprite::DogCut, "objDeadBody", "sprDogDeadCut", false},
@@ -109,6 +111,7 @@ std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprit
   if (name == "objEnemyIdleSmoke") return EnemyKind::Smoke;
   if (name == "objEnemyMelee") return EnemyKind::Mobile;
   if (name == "objEnemyMeleeStationary") return EnemyKind::Stationary;
+  if (name == "objEHideM16") return EnemyKind::Ambusher;
   if (name == "objDogPatrol") return EnemyKind::Dog;
   if (name == "objESubwayStatic") return EnemyKind::Briefcase;
   return std::nullopt;
@@ -240,7 +243,8 @@ bool WalkRoomBuilder::placeEnemy(const RoomInstance& instance) {
   const auto kind = enemyKind(instance.name, instance.sprite);
   if (!kind || !instance.visible) return false;
   room_.enemies.push_back({*kind, instance.draw.position, instance.placement.direction(),
-                           instance.sprite == "sprEWalkSilencer" ? WeaponKind::Pistol : WeaponKind::Rifle});
+                           instance.sprite == "sprEWalkSilencer" ? WeaponKind::Pistol :
+                           instance.sprite == "sprEWalkShotgun" ? WeaponKind::Shotgun : WeaponKind::Rifle});
   return true;
 }
 
@@ -773,6 +777,7 @@ void WalkRoomBuilder::loadArt() {
   if (!room_.enemies.empty()) {
     loadActors(enemyArt);
     assets.legs = resources_.animation("sprELegs", resources_.object("objEnemyMelee").depth);
+    assets.kneelingLegs = resources_.animation("sprEM16CourchingLegs", resources_.object("objEHideM16").depth);
   }
   if (room_.dumpster) {
     loadActors(hoboArt);

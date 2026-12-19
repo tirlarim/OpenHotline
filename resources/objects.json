@@ -56,6 +56,7 @@
     {"name": "objDrink", "sprite": "sprDrink", "depth": -1},
     {"name": "objDumpster", "sprite": "sprDumpster", "parent": "objSolid", "solid": true},
     {"name": "objECrawl", "sprite": "sprECrawl"},
+    {"name": "objEHideM16", "sprite": "sprEM16Crouching", "mask": "sprMask"},
     {"name": "objESubwayStatic", "sprite": "sprESubwayWalk", "mask": "sprMask", "depth": -1},
     {"name": "objEffector", "sprite": "sprCursor", "parent": "objExporter", "depth": -10000},
     {"name": "objEffectorHouse", "sprite": "sprCursor", "parent": "objEffector", "depth": -10000},

@@ -613,6 +613,12 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
       legs.depth = art.frames.front().depth;
       appendWithShadow(std::move(legs));
     }
+    if (enemy.sprite() == EnemySprite::KneelAim) {
+      auto legs = assets.kneelingLegs.front();
+      legs.position = enemy.position;
+      legs.rotation = enemy.direction;
+      appendWithShadow(std::move(legs));
+    }
     auto body = art.frames[static_cast<usize>(enemy.frame) % art.frames.size()];
     body.position = enemy.position;
     if (enemy.recoil > 0) {

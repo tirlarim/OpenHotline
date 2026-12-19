@@ -28,6 +28,7 @@ const char* enemyName(EnemyKind kind) {
     case EnemyKind::Sentry: return "Sentry";
     case EnemyKind::Sitting: return "Sitting";
     case EnemyKind::Dog: return "Dog";
+    case EnemyKind::Ambusher: return "Ambusher";
   }
   return "";
 }

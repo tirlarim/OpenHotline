@@ -445,7 +445,11 @@ void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, 
 
 bool combatTarget(const EnemyState& enemy) {
   return enemy.active && !enemy.corpse && !enemy.knockedOut &&
-         enemy.kind != EnemyKind::Briefcase && enemy.kind != EnemyKind::Hobo;
+         enemy.kind != EnemyKind::Briefcase && enemy.kind != EnemyKind::Hobo && enemy.kind != EnemyKind::Ambusher;
+}
+
+bool lockTarget(const EnemyState& enemy) {
+  return combatTarget(enemy) || (enemy.kind == EnemyKind::Ambusher && enemy.active && !enemy.corpse);
 }
 
 i32 exposureFactor(const WalkRoomState& state) {
@@ -463,6 +467,7 @@ EnemySprite EnemyState::sprite() const {
     return weapon == WeaponKind::Bat ? EnemySprite::HoboBat : EnemySprite::HoboUnarmed;
   }
   if (knockedOut) return EnemySprite::KnockedOut;
+  if (kind == EnemyKind::Ambusher) return frame > 0 ? EnemySprite::Kneel : EnemySprite::KneelAim;
   if (kind == EnemyKind::Dog) return mode == EnemyMode::Eat ? EnemySprite::DogEat : EnemySprite::Dog;
   if (kind == EnemyKind::Pee) return EnemySprite::Pee;
   if (kind == EnemyKind::Smoke) return EnemySprite::Smoke;
@@ -700,7 +705,9 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
       }
       for (usize index = 0; index < state.enemies.size(); ++index) {
         const auto& enemy = state.enemies[index];
-        if (bullet.hostile || !combatTarget(enemy)) continue;
+        // Bullets fly over an ambusher who kneels.
+        const bool rises = enemy.kind == EnemyKind::Ambusher && lockTarget(enemy) && enemy.frame <= 4;
+        if (bullet.hostile || !(combatTarget(enemy) || rises)) continue;
         const auto body = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction, glm::vec2(1.5F));
         if (!overlaps(shape, body)) continue;
         hits[index] = {hits[index].pellets + 1, bullet.direction, glm::distance(bullet.position, bullet.origin) > 150, bullet.entry.has_value()};
@@ -751,7 +758,9 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
       }
       const bool armedVictim = armed(enemy);
       const auto dropDirection = direction + randomBetween(random, -70, -30);
-      score.record(armedVictim ? CombatAward::GunKillArmedEnemy : CombatAward::GunKillUnarmedEnemy, enemy.position, exposureFactor(state));
+      const auto award = enemy.kind == EnemyKind::Ambusher ? CombatAward::AmbusherShot :
+                         armedVictim ? CombatAward::GunKillArmedEnemy : CombatAward::GunKillUnarmedEnemy;
+      score.record(award, enemy.position, exposureFactor(state), pellets);
       dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));
       spillBlood(state.effects, enemy.position, direction, {.sprays = 2 * pellets, .drops = 1 + pellets / 2, .clouds = pellets});
       flashBackground(state.effects, 12, false);
@@ -854,6 +863,16 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     enemy.ammo = magazine(enemy.weapon);
     enemy.frame = static_cast<f32>(randomInt(random, 0, 2));
   }
+  else if (spawn.kind == EnemyKind::Ambusher) {
+    enemy.weapon = WeaponKind::Rifle;
+    // What is left for the player. He himself never runs out.
+    enemy.ammo = 20;
+    enemy.frame = 5;
+    enemy.attackReload = 20;
+    enemy.mode = EnemyMode::Aim;
+    // The first bullet kills him.
+    enemy.wounded = true;
+  }
   else if (spawn.kind == EnemyKind::Dog) {
     enemy.speed = 1;
     enemy.mode = EnemyMode::Patrol;
@@ -893,6 +912,10 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
     }
     // objESubwayStatic has its own encounter and does not inherit objEnemy.
     if (enemy.kind == EnemyKind::Briefcase) continue;
+    if (enemy.kind == EnemyKind::Ambusher) {
+      stepAmbusher(world, enemy, player, state);
+      continue;
+    }
     const bool hobo = enemy.kind == EnemyKind::Hobo;
     const bool attacked = enemy.attacking;
     const bool dog = enemy.kind == EnemyKind::Dog;

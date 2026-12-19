@@ -11,8 +11,9 @@
 
 namespace openhotline {
 
-// A gunman wanders about. A guard with a rifle walks along the walls. A sentry keeps his place.
-enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog };
+// A gunman wanders about. A guard with a rifle walks along the walls. A sentry keeps his place. An ambusher kneels
+// behind a barricade and rises to shoot.
+enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
@@ -21,7 +22,7 @@ enum class EnemySprite {
   Crawl, BackThroat, FrontSnap, BackCracked, BackVomit, BackJerk, BackHeadshot,
   Rifle, Shotgun, DoubleBarrel, Pistol, SearchRifle, SearchShotgun, SearchDoubleBarrel, SearchPistol, Sit, Rise,
   HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround,
-  Dog, DogEat, DogShot, DogBlunt, DogCut, Count
+  Dog, DogEat, DogShot, DogBlunt, DogCut, Kneel, KneelAim, Count
 };
 // The values are the frames of sprWeapons.
 enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Cue = 13, BrokenCue = 14, BoilingPot = 23, Pot = 24 };
@@ -76,6 +77,7 @@ struct EnemyAssets {
   std::array<EnemyArt, static_cast<usize>(EnemySprite::Count)> actors;
   std::vector<SpriteDraw> legs;
   std::vector<SpriteDraw> hoboLegs;
+  std::vector<SpriteDraw> kneelingLegs;
   std::vector<SpriteDraw> hoboBash;
   std::vector<SpriteDraw> weapons;
   CollisionBox weaponMask{};
@@ -170,8 +172,11 @@ struct WalkRoomState;
 struct DoorState;
 class MissionScore;
 
-// An enemy on his feet. The briefcase carrier and the hobo do not inherit objEnemy and have their own rules.
+// An enemy on his feet. The briefcase carrier, the hobo and the ambusher do not inherit objEnemy and have their own rules.
 bool combatTarget(const EnemyState& enemy);
+
+// The player can aim at him, also at an ambusher behind his barricade.
+bool lockTarget(const EnemyState& enemy);
 
 // The number of armed enemies that are after the player.
 i32 exposureFactor(const WalkRoomState& state);

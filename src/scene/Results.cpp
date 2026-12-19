@@ -170,6 +170,10 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
       feats_.emplace_back(Feat::Kind::Execution);
       recordComboKill(200, 800 + 400 * exposure, position);
       break;
+    case CombatAward::AmbusherShot:
+      recordComboKill(100 + 20 * bullets, 80 * exposure, position);
+      recordExposure(exposure);
+      break;
     case CombatAward::DogShot:
       recordComboKill(100 + 20 * bullets, 200 * exposure, position);
       recordExposure(exposure);

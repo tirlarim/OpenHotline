@@ -108,6 +108,35 @@ void wander(const EnemyEnvironment& world, EnemyState& enemy, std::mt19937& rand
 
 }
 
+void stepAmbusher(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state) {
+  constexpr f32 rising = 0.25F;
+  constexpr i32 firstShot = 20;
+  constexpr i32 nextShot = 2;
+  // He kneels in the last frame and aims in the first one.
+  const auto kneeling = static_cast<f32>(world.room.enemyAssets.art(EnemySprite::Kneel).frames.size() - 1);
+  if (!player || look(world, enemy, *player) == Sight::Blocked) {
+    enemy.attackReload = firstShot;
+    enemy.frame = std::min(kneeling, enemy.frame + rising);
+    enemy.direction = enemy.startDirection;
+    enemy.recoil = 0;
+    return;
+  }
+  if (enemy.frame > 0) {
+    enemy.direction = enemy.startDirection;
+    enemy.frame -= rising;
+  } else {
+    enemy.direction = turnToward(enemy.direction, directionOf(*player - enemy.position), 10);
+  }
+  if (enemy.frame > 0) return;
+  if (enemy.attackReload > 0) {
+    --enemy.attackReload;
+    return;
+  }
+  enemy.attackReload = nextShot;
+  enemy.recoil = 1;
+  fireAmbusherGun(enemy, state);
+}
+
 void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state) {
   enemy.light = std::max(0.0F, enemy.light - 1);
   enemy.recoil = std::max(0.0F, enemy.recoil - 0.5F);
