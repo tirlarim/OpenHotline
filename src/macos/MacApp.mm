@@ -205,7 +205,7 @@ public:
 
   void showWalkRoom(const WalkRoom& room) {
     waitForFrame(submitted_);
-    resultsRenderer_.reset();
+    sceneRenderer_.reset();
     if (residency_) {
       [queue_ removeResidencySet:residency_];
       residency_ = nil;
@@ -219,7 +219,7 @@ public:
   void showResults(const ResultsScreen& results) {
     waitForFrame(submitted_);
     walker_.reset();
-    resultsRenderer_ = std::make_unique<ResultsRenderer>(device_, queue_, spritePipeline_, shadowPipeline_);
+    sceneRenderer_ = std::make_unique<SceneRenderer>(device_, queue_, spritePipeline_, shadowPipeline_);
     view_ = results.view();
   }
 
@@ -268,7 +268,7 @@ public:
     [encoder setViewport:viewport];
     const FrameTime time{slot, step};
     if (results) {
-      resultsRenderer_->encode(encoder, results->scene(fade, amount, fit.view.x), time);
+      sceneRenderer_->encode(encoder, results->scene(fade, amount, fit.view.x), time);
     } else if (walk) {
       walker_->encode(encoder, *walk, leaving, fit.view, cursor, fade, time);
     } else {
@@ -318,7 +318,7 @@ private:
   id<MTL4ArgumentTable> presentArguments_;
   id<MTLResidencySet> residency_;
   std::unique_ptr<WalkRenderer> walker_;
-  std::unique_ptr<ResultsRenderer> resultsRenderer_;
+  std::unique_ptr<SceneRenderer> sceneRenderer_;
   std::unique_ptr<ScanlineRenderer> scanlines_;
   std::unique_ptr<WalkInspector> inspector_;
   PixelRect view_{};

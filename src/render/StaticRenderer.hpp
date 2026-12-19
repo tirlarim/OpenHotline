@@ -49,11 +49,13 @@ private:
   std::unique_ptr<Resources> resources_;
 };
 
-class ResultsRenderer {
+// Draws a whole scene that is new in every frame, such as the results. It loads each texture on first use.
+// A transparent clear color keeps the picture behind the scene.
+class SceneRenderer {
 public:
-  ResultsRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue,
+  SceneRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue,
                   id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
-  ~ResultsRenderer();
+  ~SceneRenderer();
 
   void encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time);
 

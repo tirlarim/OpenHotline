@@ -427,7 +427,7 @@ void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, glm::vec2 vi
   [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
 }
 
-struct ResultsRenderer::Resources {
+struct SceneRenderer::Resources {
   id<MTLDevice> device;
   id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> sprites;
@@ -440,7 +440,7 @@ struct ResultsRenderer::Resources {
   VignetteFlicker vignette;
 };
 
-ResultsRenderer::ResultsRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> sprites,
+SceneRenderer::SceneRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> sprites,
                                  id<MTLRenderPipelineState> shadows)
     : resources_(std::make_unique<Resources>()) {
   auto& state = *resources_;
@@ -453,18 +453,18 @@ ResultsRenderer::ResultsRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queu
   descriptor.storageMode = MTLStorageModeShared;
   descriptor.usage = MTLTextureUsageShaderRead;
   state.white = [device newTextureWithDescriptor:descriptor];
-  if (!state.residency || !state.white) throw RuntimeError("Could not allocate the results screen resources");
+  if (!state.residency || !state.white) throw RuntimeError("Could not allocate the scene renderer resources");
   constexpr u32 white = 0xffffffff;
   state.vertices = FrameVertices(device, state.residency);
   [state.white replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&white bytesPerRow:4];
   [queue addResidencySet:state.residency];
 }
 
-ResultsRenderer::~ResultsRenderer() {
+SceneRenderer::~SceneRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time) {
+void SceneRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time) {
   auto& state = *resources_;
   const auto spriteVertices = (scene.draws.size() + 1) * 6;
   const auto vignetteVertices = scene.vignette ? VignetteFlicker::vertexCount : 0;
@@ -480,7 +480,7 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
       descriptor.maxBufferBindCount = 1;
       descriptor.maxTextureBindCount = 1;
       binding.arguments = [state.device newArgumentTableWithDescriptor:descriptor error:nil];
-      if (!binding.arguments) throw RuntimeError("Could not bind a results texture");
+      if (!binding.arguments) throw RuntimeError("Could not bind a scene texture");
       [binding.arguments setTexture:binding.texture.gpuResourceID atIndex:0];
       [state.residency addAllocation:binding.texture];
       newTextures = true;
