@@ -143,7 +143,10 @@
     },
     {
       "number": "CHAPTER FOUR",
-      "title": "TENSION"
+      "title": "TENSION",
+      "opening": "FOURTH CHAPTER",
+      "street": "North East 24th St",
+      "date": "May 5th, 1989"
     },
     {
       "number": "CHAPTER FIVE",
@@ -194,6 +197,10 @@
   "part_one": [
     "PART ONE.",
     "PHONECALLS."
+  ],
+  "part_two": [
+    "PART TWO.",
+    "QUESTIONS."
   ],
   "tips": [
     "TIP: MELEE WEAPONS ARE SILENT",
@@ -474,6 +481,39 @@
       "You look like you might be\nremembering something...",
       "..."
     ],
+    "dream_horse_returns": [
+      "Oh, it's you again...",
+      "It looks like you've been\nbusy since we last met."
+    ],
+    "dream_rooster_doubts": [
+      "I see that you remember me\nnow. Don't you?",
+      "But you still don't know\nwho I am.",
+      "You don't even know who\nintroduced us, do you?"
+    ],
+    "dream_owl_insults": [
+      "Why did you come back here?",
+      "You're not a nice person,\nare you?",
+      "You make me sick!"
+    ],
+    "dream_horse_wonders": [
+      "A picture is starting to\ntake form here...",
+      "I wonder if it's accurate.",
+      "Some pieces don't quite\nseem to fit.",
+      "Or maybe I just don't\nlike the way it looks."
+    ],
+    "dream_rooster_asks": [
+      "I think our time is up...\nBut we'll meet again.",
+      "Before you go, here's\nfour questions to ponder.",
+      "Question number one:",
+      "Do you like hurting other\npeople?",
+      "Question number two:",
+      "Who is leaving messages\non your answering machine?",
+      "Question number three:",
+      "Where are you right now?",
+      "And the final question:",
+      "Why are we having this\nconversation?",
+      "That's all for now.\nSee you soon..."
+    ],
     "phone_bakery": [
       "YOU HAVE ONE NEW MESSAGE!\n*BEEP*",
       "HI THIS IS 'TIM' AT THE\nBAKERY. THE COOKIES THAT",
@@ -507,6 +547,15 @@
       "As usual, make sure you\nwear something fancy.",
       "...\n*CLICK*"
     ],
+    "phone_outage": [
+      "Good evening!\nThis is 'Blake' speaking.",
+      "We have a job for you.\nThere's a power outage...",
+      "Over on 24th NE St. We want\nyou to take care of it.",
+      "We already sent someone\nover a while ago...",
+      "But it seems he didn't\ndo a very good job.",
+      "Head over there right away!\nThey're expecting you.",
+      "Keep it quick and clean!\n*CLICK*"
+    ],
     "letter_order": [
       "The target is a briefcase.\nDiscretion is of essence.",
       "Leave target at point\nF-32, inside the dumpster.",
@@ -528,6 +577,11 @@
     "cutting_massacre": [
       "...ANOTHER MASSACRE HAS BEEN\nREPORTED ON NW 184th St...",
       "...STRING OF GANG RELATED\nVIOLENCE THROUGHOUT MIAMI..."
+    ],
+    "cutting_producer": [
+      "...MOVIE PRODUCER FOUND\nDEAD IN VILLA LAST NIGHT...",
+      "...SURVEILLANCE TAPE REVEALS\nMASKED ASSAILANT...",
+      "...UNIDENTIFIED FEMALE\nABDUCTED FROM THE SCENE..."
     ],
     "store_clerk": [
       "Hi there, man!\nHaven't seen you around.",
@@ -564,6 +618,14 @@
       "Alright... Then I will get\nyou something special.",
       "Do you like sweet or sour?\nMaybe you want it bitter?",
       "I think I know what you\nwant... One moment."
+    ],
+    "worried_clerk": [
+      "Oh, hi there!\nGood to see you!",
+      "I was a bit worried\nabout you...",
+      "The city streets don't seem\nso safe anymore, y'know?",
+      "What with all the killings\nand all that I mean.",
+      "Don't worry about paying.\nYou're my friend...",
+      "Your money's no good here.\nNow have a nice night!"
     ],
     "alley_hobo": [
       "Who's there? I can hear\nyou! I know you're there!"
@@ -603,7 +665,9 @@
       "video_store": "Video store",
       "villa_entrance": "Decadence — Entrance",
       "villa_upstairs": "Decadence — Upstairs",
-      "bar": "Bar"
+      "bar": "Bar",
+      "bomb_house_entrance": "Tension — Entrance",
+      "bomb_house_upstairs": "Tension — Upstairs"
     },
     "results": "Results",
     "retry": "{restart}: Retry",

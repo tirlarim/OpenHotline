@@ -85,8 +85,10 @@ private:
   // Returns true when the results end and the store opens.
   bool stepResults(const WalkInput& input);
   void closeScenes();
-  // Goes on from the tutorial to the dream, and from the dream to the apartment.
+  // Goes on from the tutorial to the first dream, and from a dream to the apartment.
   void endStory();
+  // Shows the title of the part if the chapter opens one, and then its first room.
+  void openChapter(Chapter chapter);
   void enterMission(RoomId room);
 
   u32 nextSeed();

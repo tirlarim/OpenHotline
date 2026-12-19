@@ -174,21 +174,29 @@ table Speeches {
   dream_owl_rejects:[string] (required);
   dream_horse_warns:[string] (required);
   dream_rooster_hints:[string] (required);
+  dream_horse_returns:[string] (required);
+  dream_rooster_doubts:[string] (required);
+  dream_owl_insults:[string] (required);
+  dream_horse_wonders:[string] (required);
+  dream_rooster_asks:[string] (required);
   // The answering machine and the papers at home.
   phone_bakery:[string] (required);
   phone_babysitter:[string] (required);
   phone_clinic:[string] (required);
   phone_date:[string] (required);
+  phone_outage:[string] (required);
   letter_order:[string] (required);
   newsletter:[string] (required);
   cutting_six_bodies:[string] (required);
   cutting_monster:[string] (required);
   cutting_massacre:[string] (required);
+  cutting_producer:[string] (required);
   // The clerks of the shops.
   store_clerk:[string] (required);
   pizza_clerk:[string] (required);
   video_clerk:[string] (required);
   barkeeper:[string] (required);
+  worried_clerk:[string] (required);
   alley_hobo:[string] (required);
   // The end of Decadence. The girl speaks when the producer is dead, and asks for more if the player walks away.
   producer_greets:[string] (required);
@@ -216,6 +224,8 @@ table Rooms {
   villa_entrance:string (required);
   villa_upstairs:string (required);
   bar:string (required);
+  bomb_house_entrance:string (required);
+  bomb_house_upstairs:string (required);
 }
 
 table Window {
@@ -239,6 +249,7 @@ table Texts {
   city:string (required);
   // The words of the first part appear one after the other.
   part_one:[string] (required);
+  part_two:[string] (required);
   // One of them stands under the title of a chapter.
   tips:[string] (required);
   hud:Hud (required);

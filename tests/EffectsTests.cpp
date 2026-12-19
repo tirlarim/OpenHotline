@@ -7,13 +7,6 @@ usize count(const std::vector<Effect>& effects, EffectSprite sprite) {
   return static_cast<usize>(std::ranges::count(effects, sprite, &Effect::sprite));
 }
 
-std::vector<SpriteDraw> roomDraws(const WalkSession& session, std::string_view sprite) {
-  std::vector<SpriteDraw> draws;
-  session.appendRoomDraws(draws, false);
-  std::erase_if(draws, [&](const SpriteDraw& draw) { return !draw.texture.filename().string().starts_with(sprite); });
-  return draws;
-}
-
 TEST_F(MetroTest, LethalStrikeSpillsBloodAndLeavesAPool) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto player = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);

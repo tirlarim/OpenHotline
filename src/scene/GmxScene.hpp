@@ -45,7 +45,7 @@ struct SpriteDraw {
   bool white = false;
   // One of many layers on a GMX surface. Each layer has a dark edge there, which keeps the letters of a thick text apart.
   bool surface = false;
-  // Uses BlendMode::Subtract and ignores the texture.
+  // Uses BlendMode::Subtract: the picture loses the colors of the image and of the draw.
   bool subtract = false;
 };
 

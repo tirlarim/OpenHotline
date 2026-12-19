@@ -103,7 +103,8 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::StationDownstairs: return chapterInfo(Chapter::Metro).music;
     case RoomId::Alley: return player_.state().alley && !player_.alleyCleared() ? Music::Release : Music::Static;
     case RoomId::Tutorial: return Music::Static;
-    case RoomId::Dream: return Music::SilverLights;
+    case RoomId::Dream:
+    case RoomId::SecondDream: return Music::SilverLights;
     case RoomId::Apartment:
     case RoomId::ApartmentHall:
     case RoomId::SecondHome:
@@ -111,16 +112,21 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::ThirdHome:
     case RoomId::ThirdHomeHall:
     case RoomId::FourthHome:
-    case RoomId::FourthHomeHall: return Music::DeepCover;
+    case RoomId::FourthHomeHall:
+    case RoomId::FifthHome:
+    case RoomId::FifthHomeHall: return Music::DeepCover;
     case RoomId::Store:
     case RoomId::PizzaShop:
     case RoomId::VideoStore:
-    case RoomId::Bar: return Music::Daisuke;
+    case RoomId::Bar:
+    case RoomId::SecondStore: return Music::Daisuke;
     case RoomId::BuildingEntrance:
     case RoomId::BuildingFloor:
     case RoomId::ClinicEntrance:
     case RoomId::ClinicFloor:
-    case RoomId::VillaFloor: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::VillaFloor:
+    case RoomId::BombHouseEntrance:
+    case RoomId::BombHouseFloor: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
     case RoomId::VillaEntrance: {
       if (!player_.missionDone()) return chapterInfo(Chapter::Decadence).music;
       const auto& producer = player_.state().producer;
@@ -141,9 +147,10 @@ f32 WalkRun::musicVolume() const {
   if (drive_) return drive_->volume();
   // The same track goes on from the results to the shop and on the way home.
   if (results_ ? results_->page() == ResultsPage::Complete : inShop(room_.id)) return 1;
+  const auto volume = results_ ? 1.0F : player_.musicVolume();
   const bool changes = results_ ? resultsLeaving_ && results_->followingPage() == ResultsPage::Complete
                                 : player_.car().phase == CarPhase::Departing || player_.storyOver();
-  return changes ? 1 - fade() : 1;
+  return changes ? (1 - fade()) * volume : volume;
 }
 
 void WalkRun::cutView() {
@@ -160,13 +167,13 @@ bool WalkRun::advance(const WalkInput& input) {
     const auto next = static_cast<usize>(chapterOf(room_.id)) + 1;
     finished_ = next == playableChapters;
     if (finished_) return false;
-    enterMission(chapterInfo(static_cast<Chapter>(next)).intro);
+    openChapter(static_cast<Chapter>(next));
     return true;
   }
   if (partTitle_) {
     partTitle_->step();
     if (!partTitle_->finished()) return false;
-    enterMission(RoomId::Dream);
+    enterMission(chapterInfo(partTitle_->chapter()).intro);
     return true;
   }
   if (chapterTitle_) {
@@ -243,8 +250,17 @@ bool WalkRun::advance(const WalkInput& input) {
 }
 
 void WalkRun::endStory() {
-  if (room_.id == RoomId::Tutorial) partTitle_.emplace(loadPartTitleArt(path_.parent_path()));
-  else enterMission(RoomId::Apartment);
+  if (room_.id == RoomId::Tutorial) openChapter(Chapter::Metro);
+  else enterMission(room_.id == RoomId::SecondDream ? RoomId::FifthHome : RoomId::Apartment);
+}
+
+void WalkRun::openChapter(Chapter chapter) {
+  if (!chapterInfo(chapter).part) {
+    enterMission(chapterInfo(chapter).intro);
+    return;
+  }
+  closeScenes();
+  partTitle_.emplace(loadPartTitleArt(path_.parent_path()), chapter);
 }
 
 void WalkRun::closeScenes() {

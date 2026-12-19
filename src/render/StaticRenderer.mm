@@ -108,7 +108,7 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm
         draw.additive ? 0.0F : 1.0F,
         image.layer,
         draw.white ? 1.0F : 0.0F,
-        draw.surface ? 1.0F : 0.0F
+        draw.surface || (draw.subtract && !draw.texture.empty()) ? 1.0F : 0.0F
     });
   }
 }
@@ -696,6 +696,12 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* draw : {&art.idle, &art.chair, &art.jacket, &art.gate, &art.corpse, &art.walk.front(), &art.shot.front(), &art.finish.front(),
                              &art.girl.front(), &art.carry.front()}) layers.try_emplace(draw->depth);
   }
+  if (room.bomb) {
+    const auto& art = *room.bomb;
+    for (const auto* draw : {&art.flames.front(), &art.smoke.front(), &art.carrier.front(), &art.remains.front(), &art.crater, &art.tinker.front(),
+                             &art.tinkerBody, &art.guard, &art.guardBody, &art.cables, &art.brokenCables.front(), &art.window,
+                             &art.brokenWindow.front(), &art.leaf.front()}) layers.try_emplace(draw->depth);
+  }
   if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
   if (room.aquarium) {
     for (const auto* frames : {&room.aquarium->intact, &room.aquarium->broken, &room.aquarium->water}) layers.try_emplace(frames->front().depth);
@@ -783,7 +789,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   resources.actorDraws.clear();
   const auto append = [&](const SpriteDraw& pose) {
     appendSprite(resources.frame, pose, {}, viewSize, resources.atlas, &camera);
-    resources.bindings.push_back({resources.atlas.arguments()});
+    resources.bindings.push_back({resources.atlas.arguments(), pose.subtract});
   };
   // The interface does not turn with the room.
   const auto appendFlat = [&](const SpriteDraw& draw) {
@@ -805,6 +811,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
     }
     for (const auto index : layer.doors) {
       const auto& door = resources.doors[index];
+      if (player.doors()[index].destroyed) continue;
       auto pose = door;
       pose.rotation = player.doors()[index].angle;
       auto shadow = pose;

@@ -527,8 +527,53 @@ TEST_F(MetroTest, BarkeeperMixesADrinkAfterTheTalk) {
   for (const auto point : {glm::vec2{432, 172}, {560, 172}, {590, 220}}) ASSERT_TRUE(pupil.walkTo(point));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {1, 0}});
   ASSERT_TRUE(run.drive());
-  for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
-  EXPECT_TRUE(run.finished()) << "The fifth chapter is not ported yet";
+  for (i32 tick = 0; tick < 400 && run.drive(); ++tick) run.step({});
+  ASSERT_TRUE(run.partTitle()) << "The fifth chapter opens the second part";
+  EXPECT_FALSE(run.music());
+  i32 letters = 0;
+  for (i32 tick = 0; tick < 1'000 && run.partTitle(); ++tick) {
+    run.step({});
+    letters += static_cast<i32>(std::ranges::count(run.sounds(), Sound::Typewriter));
+  }
+  EXPECT_EQ(letters, 8 + 10) << "PART TWO. QUESTIONS.";
+  EXPECT_EQ(run.room().id, RoomId::SecondDream);
+  EXPECT_FALSE(run.finished());
+}
+
+TEST_F(MetroTest, SecondDreamEndsWithFourQuestions) {
+  WalkRun run(rooms / "rmDream2.room");
+  EXPECT_EQ(run.music(), Music::SilverLights);
+  EXPECT_FALSE(run.player().masked());
+  ASSERT_EQ(run.room().lights.size(), 3u);
+  Pupil pupil(run);
+  ASSERT_TRUE(pupil.walkTo({272, 146}, 2) || run.player().talking());
+  i32 speeches = 0;
+  for (i32 tick = 0; tick < 5'000 && !run.player().storyOver(); ++tick) {
+    const bool talking = run.player().talking();
+    run.step({.attackPressed = true});
+    if (!talking && run.player().talking()) ++speeches;
+  }
+  EXPECT_GE(speeches, 4);
+  EXPECT_TRUE(run.player().storyOver());
+  for (i32 tick = 0; tick < 200 && run.room().id == RoomId::SecondDream; ++tick) run.step({});
+  EXPECT_EQ(run.room().id, RoomId::FifthHome);
+  EXPECT_TRUE(run.player().dateFade());
+}
+
+TEST_F(MetroTest, FifthMorningTellsAboutTheProducer) {
+  WalkRun run(rooms / "rmSequence5.room");
+  EXPECT_EQ(run.music(), Music::DeepCover);
+  ASSERT_EQ(run.room().home->papers.size(), 1u);
+  const auto& paper = run.room().home->papers.front();
+  EXPECT_EQ(paper.note, HomeNote::Producer);
+  Pupil pupil(run);
+  for (const auto point : {glm::vec2{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}}) ASSERT_TRUE(pupil.walkTo(point));
+  ASSERT_TRUE(pupil.walkTo({262, 172}));
+  run.step({.look = glm::vec2(0, -24)});
+  run.step({.look = glm::vec2(0, -24), .attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_TRUE(run.player().inventory().order);
+  EXPECT_EQ(loadWalkRoom(rooms / "rmSequence5Downstairs.room").car->destination.filename(), "rmHouse5Downstairs.room");
 }
 
 }

@@ -61,6 +61,8 @@ public:
   // The producer rises when the player comes back from the upper floor of his villa.
   void meetProducer();
   bool carriesGirl() const;
+  // An explosion drowns the music for a while.
+  f32 musicVolume() const;
   // Opens the way to the car after everybody upstairs is dead.
   void finishMission() { state_.missionDone = true; }
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
@@ -148,6 +150,10 @@ private:
   CollisionShape reach() const;
   std::optional<EnemyHit> stepProducer();
   void stepGirl();
+  void stepBomb();
+  void explode();
+  void dieOfBlast();
+  void appendBombDraws(std::vector<SpriteDraw>& draws) const;
   void takeGirl(const WalkInput& input);
   void finishProducer();
   bool finishesProducer() const;

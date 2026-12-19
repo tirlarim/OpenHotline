@@ -99,7 +99,17 @@ Kill everybody on both floors of the villa. A billiard cue lies on the table ups
 
 On the way back the front door is locked, and the producer waits downstairs. He takes every weapon out of the hands of a player who swings it, and his fists kill. A single bullet only makes him laugh, but a load of shot knocks him down. Arrows show the shotguns. After the second load the player can walk up to him on the floor and finish him, and after the third one he does not get up any more. **R** repeats only this fight. Then talk to the girl, take her in your arms with **RMB**, and carry her to the car.
 
-A good result unlocks the mask of Don Juan. The bar follows. Talk to the barkeeper, wait for the drink, and drive home. The title screen follows, because the next chapters are not ported yet.
+A good result unlocks the mask of Don Juan. The bar follows. Talk to the barkeeper, wait for the drink, and drive home to the second part of the game.
+
+### Tension
+
+The fifth chapter opens part two. After its title the three masks of the first dream ask four questions, and the player wakes up on May 5th, 1989. A newspaper cutting lies on the living room table, and the message on the phone opens the car. Drive to North East 24th Street.
+
+A dog walks along the walls of the lower floor. It is faster than the player, hears shots, and kills with one bite. Fists, doors and thrown weapons do not hurt it, so use a weapon or a gun.
+
+Upstairs two doors lead to a room with a bomb, and the first move of either one sets it off. Shoot at a door from a distance: the blast comes out of the doorways and kills whoever stands in front of them. The letter lies in this room. Behind it two men with rifles kneel behind barricades. They rise as soon as they see the player, and only a bullet kills them.
+
+A good result unlocks the mask of Graham. The store follows. Most of the time three men threaten a fourth one in front of it. Talk to the clerk, take the bag from the shelf on the right, and drive home. The title screen follows, because the next chapters are not ported yet.
 
 ### Masks
 
@@ -213,7 +223,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, and `rmBar1`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, `rmBar1`, `rmDream2`, `rmSequence5`, `rmSequence5Downstairs`, `rmHouse5Downstairs`, `rmHouse5Upstairs`, and `rmStore2`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ### Measure the performance
 
@@ -264,6 +274,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Gunman.cpp`](src/scene/Gunman.cpp) | Enemies with guns: wandering, attack, aiming over furniture, ambushes |
 | [`src/scene/Dog.cpp`](src/scene/Dog.cpp) | Dogs: walking along the walls, attack and bite |
 | [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
+| [`src/scene/Bomb.cpp`](src/scene/Bomb.cpp) | The room with the bomb: the explosion, its flames and its smoke |
 | [`src/scene/Producer.cpp`](src/scene/Producer.cpp) | The fight with the producer and the rescue of the girl |
 | [`src/scene/Water.cpp`](src/scene/Water.cpp) | Boiling water from the pot |
 | [`src/scene/Chapter.cpp`](src/scene/Chapter.cpp) | The names, first rooms, music, par scores and rewards of the chapters |

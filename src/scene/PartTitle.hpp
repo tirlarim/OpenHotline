@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Chapter.hpp"
 #include "Text.hpp"
 
 #include <types/types.h>
@@ -18,9 +19,11 @@ PartTitleArt loadPartTitleArt(const std::filesystem::path& directory);
 // objPartTitle: two lines of text that a typewriter writes, one after the other.
 class PartTitle {
 public:
-  explicit PartTitle(PartTitleArt art);
+  // The chapter opens a part of the game.
+  PartTitle(PartTitleArt art, Chapter chapter);
 
   void step();
+  Chapter chapter() const { return chapter_; }
   // A letter hit the paper in the last step.
   bool typed() const { return typed_; }
   bool finished() const { return fadingOut_ && fade_ >= 1; }
@@ -36,7 +39,11 @@ private:
     f32 size;
   };
 
+  // In the current language.
+  const std::vector<std::string>& lines() const;
+
   PartTitleArt art_;
+  Chapter chapter_;
   usize line_ = 0;
   f32 letters_ = 0;
   // The glow of each new letter.

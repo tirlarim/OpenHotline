@@ -26,7 +26,7 @@ struct SpriteVertex {
   unsigned int layer;
   // 1 paints the shape of the sprite white before the tint.
   float white;
-  // 1 draws the sprite as one layer of a GMX surface.
+  // 1 draws the sprite as one layer of a GMX surface. A shadow has the picture of its texture with 1, and one color with 0.
   float surface;
 };
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Bomb.hpp"
 #include "GmxScene.hpp"
 #include "Collision.hpp"
 #include "Effects.hpp"
@@ -32,6 +33,8 @@ struct DoorDefinition {
   bool visible;
   // The hinge is at the right or at the lower end.
   bool mirrored = false;
+  // Its first move sets off the bomb of the room.
+  bool trapped = false;
 };
 
 struct DoorState {
@@ -46,6 +49,8 @@ struct DoorState {
   // The story opened a door that was locked at first, or locked one that was open.
   bool unlocked = false;
   bool barred = false;
+  // Only splinters are left of it.
+  bool destroyed = false;
 
   void step(const DoorDefinition& door, std::span<const CollisionBox> furniture);
   void contactPlayer(const DoorDefinition& door, glm::vec2 position, CollisionBox playerMask);
@@ -128,6 +133,11 @@ struct Decoration {
   f32 pause = 0;
   // A surveillance camera turns from side to side and starts at this step of its tour.
   std::optional<i32> tour = {};
+  // The men in front of the second store disappear after the talk with the clerk, and then their victim is dead.
+  enum class Scene : u8 { Always, Threat, Murder, ThreatOrMurder };
+  Scene scene = Scene::Always;
+  // He breathes out smoke at the end of the animation.
+  bool smokes = false;
 };
 
 // A letter that moves only for a player who is near or has an eye for secrets.
@@ -247,6 +257,9 @@ struct Shop {
   glm::vec2 front{0, 0};
   // Where the player stands to talk to him.
   CollisionBox counter;
+  // The men in front of the second store and their victim, who stays there.
+  std::vector<CollisionBox> gang;
+  CollisionBox victim{};
   SpriteDraw gift;
   CollisionBox giftBounds;
   // The side of the gift with its arrow.
@@ -285,6 +298,8 @@ struct WalkRoomState {
   bool missionDone = false;
   std::optional<StoryState> story;
   std::optional<ProducerState> producer;
+  // Empty until the bomb goes off.
+  std::optional<BombState> bomb;
   // A mask makes every door kill.
   bool lethalDoors = false;
   EffectState effects;
@@ -350,8 +365,8 @@ struct WalkRoom {
   std::vector<SpriteDraw> snap;
   std::vector<SpriteDraw> bullet;
   std::vector<SpriteDraw> water;
-  // Blunt from behind and from the front, cut, shotgun, rifle and eaten by a dog.
-  std::array<std::vector<SpriteDraw>, 6> deathFrames;
+  // Blunt from behind and from the front, cut, shotgun, rifle, eaten by a dog and torn by a bomb.
+  std::array<std::vector<SpriteDraw>, 7> deathFrames;
   std::optional<Car> car;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;
@@ -365,6 +380,7 @@ struct WalkRoom {
   std::optional<Speaker> speaker;
   std::optional<Home> home;
   std::optional<ProducerArt> producer;
+  std::optional<BombArt> bomb;
   std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;

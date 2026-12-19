@@ -13,7 +13,7 @@ namespace openhotline {
 
 enum class EnemySprite;
 
-enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Count };
+enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Debris, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -93,6 +93,10 @@ void appendFloating(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 phase);
 void sprayWound(EffectState& effects, glm::vec2 position, f32 angle);
 // Blood flies from this place to all sides.
 void burstOfBlood(EffectState& effects, glm::vec2 position);
+// Blood sprays from this place to all sides.
+void splashBlood(EffectState& effects, glm::vec2 position, i32 drops);
+// A splinter of wood that stays where it falls.
+void addDebris(EffectState& effects, glm::vec2 position, f32 direction, f32 speed, f32 friction);
 // Steam rises from boiling water, or flies away from it at a speed.
 void addSteam(EffectState& effects, glm::vec2 position, f32 speed = 0);
 void addPuddle(EffectState& effects, glm::vec2 position);

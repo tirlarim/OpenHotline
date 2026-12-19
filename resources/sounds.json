@@ -1,5 +1,6 @@
 {
   "sounds": [
+    {"name": "sndBigExplosion", "volume": 1.0},
     {"name": "sndBoilingWater", "volume": 1.0},
     {"name": "sndBonesBreak", "volume": 0.86},
     {"name": "sndBox", "volume": 0.88},

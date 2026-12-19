@@ -240,6 +240,25 @@ void pierceBody(EffectState& effects, glm::vec2 wound, i32 squirts) {
   }
 }
 
+void splashBlood(EffectState& effects, glm::vec2 position, i32 drops) {
+  const Dice dice{effects.random};
+  for (i32 index = 0; index < drops; ++index) {
+    addDrop(effects, EffectSprite::BloodSpray, position, dice.below(360), dice.between(2, 6));
+  }
+}
+
+void addDebris(EffectState& effects, glm::vec2 position, f32 direction, f32 speed, f32 friction) {
+  const Dice dice{effects.random};
+  auto splinter = effectAt(EffectSprite::Debris, position);
+  splinter.frame = std::floor(dice.below(8));
+  splinter.direction = direction;
+  splinter.speed = speed;
+  splinter.friction = friction;
+  splinter.angle = dice.below(360);
+  splinter.spin = 2 * std::round(dice.between(-1, 1));
+  effects.stains.push_back(splinter);
+}
+
 void cutThroat(EffectState& effects, glm::vec2 position, f32 direction) {
   const Dice dice{effects.random};
   const auto squirts = dice.count(2, 2);

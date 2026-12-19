@@ -32,7 +32,9 @@ fragment float4 staticSpriteFragment(SpriteRaster input [[stage_in]], texture2d_
   return float4(result.rgb * kept, 1 - (1 - result.a) * kept);
 }
 
-// Floor shadows and gradients have no texture.
-fragment float4 staticShadowFragment(SpriteRaster input [[stage_in]]) {
-  return input.tint;
+// Floor shadows and gradients have no texture, but smoke has one.
+fragment float4 staticShadowFragment(SpriteRaster input [[stage_in]], texture2d_array<float> pixels [[texture(0)]]) {
+  constexpr sampler nearestPixel(coord::pixel, filter::nearest, address::clamp_to_edge);
+  const float3 picture = pixels.sample(nearestPixel, input.texel, input.layer).rgb;
+  return float4(mix(float3(1), picture, input.surface) * input.tint.rgb, input.tint.a);
 }

@@ -25,11 +25,13 @@ f32 swingDirection(const DoorDefinition& door, f32 angle, glm::vec2 position) {
 }
 
 CollisionShape DoorState::shape(const DoorDefinition& door) const {
+  // Far away from everything, so nobody can touch it.
+  if (destroyed) return collisionShape({0, 0, 0, 0}, glm::vec2(-1e6F));
   return collisionShape(door.mask, door.draw.position, angle, door.draw.scale);
 }
 
 void DoorState::step(const DoorDefinition& door, std::span<const CollisionBox> furniture) {
-  if (locked(door) || swingSpeed == 0) return;
+  if (destroyed || locked(door) || swingSpeed == 0) return;
 
   // objDoorH and objDoorV have the same Step event.
   angle += swingSpeed;

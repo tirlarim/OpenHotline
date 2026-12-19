@@ -88,6 +88,14 @@ inline usize doorAt(const WalkRoom& room, glm::vec2 hinge) {
   throw RuntimeError("Missing GMX door at its Create event position");
 }
 
+// What the room draws from the sprites whose names start like this.
+inline std::vector<SpriteDraw> roomDraws(const WalkSession& session, std::string_view sprite) {
+  std::vector<SpriteDraw> draws;
+  session.appendRoomDraws(draws, false);
+  std::erase_if(draws, [&](const SpriteDraw& draw) { return !draw.texture.filename().string().starts_with(sprite); });
+  return draws;
+}
+
 // The file name of the player's body sprite, which lies under the mask.
 inline std::string bodySprite(const WalkSession& player) {
   std::vector<SpriteDraw> draws;

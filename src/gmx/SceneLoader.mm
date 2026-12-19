@@ -110,6 +110,8 @@ void appendInstances(std::vector<SpriteDraw>& draws, const roomdata::Room& room,
     RoomInstance instance{name, object, *placement, std::move(draw), sprite, mask, visible,
                           frame, look.frameSpeed, shadowOffset(name, furniture), look.pause};
     if (place && place(instance)) continue;
+    // The room is still whole.
+    if (name == "objExplosion") continue;
     const auto seat = instance.draw;
     appendInstance(draws, instance, resources);
     if (name == "objDreamPeople") appendDreamMask(draws, placement->mask(), seat, resources);

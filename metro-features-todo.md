@@ -282,5 +282,17 @@ The chapter starts at home, has two floors of a villa with a fight at the end, a
 - [x] Talk to the girl and carry her to the car. See [objGirlfriend](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGirlfriend.object.gmx>).
 - [x] Add the fourth morning at home, the chapter title, the results and the mask of Don Juan.
 - [x] Add the visit to the bar before the drive home. See [objNicklasBar](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objNicklasBar.object.gmx>) and [objDrink](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDrink.object.gmx>).
-- [ ] Show the title of part two after the drive home. It belongs to the start of the fifth chapter.
+- [x] Show the title of part two after the drive home. It belongs to the start of the fifth chapter.
+
+## Fifth chapter · Tension
+
+The chapter starts with the second dream, has two floors of a house with a bomb, and ends in the store. See [rmDream2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmDream2.room.gmx>), [rmSequence5](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence5.room.gmx>), [rmSequence5Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence5Downstairs.room.gmx>), [rmHouse5Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHouse5Downstairs.room.gmx>), [rmHouse5Upstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHouse5Upstairs.room.gmx>) and [rmStore2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmStore2.room.gmx>).
+
+- [x] Show the title of the part and the dream with its four questions. See [objPartTitle](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPartTitle.object.gmx>) and [objLightingEngine](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objLightingEngine.object.gmx>).
+- [x] Load both floors of the house. The stairs lie at different places in the two rooms. See [objTeleporter](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTeleporter.object.gmx>).
+- [x] Add dogs, which follow the walls, rush at the player and eat him. See [objDogPatrol](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDogPatrol.object.gmx>), [scrDogStep](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrDogStep.gml>) and [objDogBite](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDogBite.object.gmx>).
+- [x] Add ambushers, who rise behind their barricades. See [objEHideM16](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEHideM16.object.gmx>).
+- [x] Set off the bomb when a trapped door moves. The flames kill in front of the doorways, and the smoke covers the room for a while. See [objExplosion](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objExplosion.object.gmx>).
+- [x] Add the fifth morning at home, the chapter title, the results and the mask of Graham.
+- [x] Add the visit to the store before the drive home, with the men in front of it. See [objVictimWall](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objVictimWall.object.gmx>) and [objChipsBag](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objChipsBag.object.gmx>).
 

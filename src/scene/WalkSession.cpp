@@ -32,6 +32,18 @@ f32 cameraTurn(i32 steps) {
   return phase < way + rest ? turn : -turn;
 }
 
+bool shown(Decoration::Scene scene, const WalkRoomState& state) {
+  using Threat = StoryState::Threat;
+  const auto threat = state.story ? state.story->threat : Threat::None;
+  switch (scene) {
+    case Decoration::Scene::Always: return true;
+    case Decoration::Scene::Threat: return threat == Threat::Present;
+    case Decoration::Scene::Murder: return threat == Threat::Over;
+    case Decoration::Scene::ThreatOrMurder: return threat != Threat::None;
+  }
+  return true;
+}
+
 }
 
 WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved,
@@ -70,6 +82,11 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       state_.story.emplace();
       if (room.id == RoomId::Tutorial) state_.story->wait = 30;
       state_.story->lights.resize(room.lights.size());
+      if (room.shop && !room.shop->gang.empty()) {
+        // objVictimWall removes itself and the others in one case of four.
+        if (std::uniform_int_distribution<i32>(0, 3)(state_.random) > 0) state_.story->threat = StoryState::Threat::Present;
+        else room.updateGeometry(state_);
+      }
     }
   }
   hud_ = Hud(score_.points());
@@ -202,6 +219,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   for (usize index = 0; index < state_.doors.size(); ++index) {
     state_.doors[index].step(room_->doors[index], room_->furniture);
   }
+  stepBomb();
   if (death_) {
     stepDead();
     feedDogs();
@@ -469,6 +487,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendStoryDraws(draws);
   appendHomeDraws(draws);
   appendProducerDraws(draws);
+  appendBombDraws(draws);
   appendShopDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {
@@ -538,6 +557,7 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(pose));
   }
   for (const auto& decoration : room_->decorations) {
+    if (!shown(decoration.scene, state_)) continue;
     const auto length = static_cast<f32>(decoration.frames.size());
     auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
     if (decoration.pause > 0) frame = std::max(0.0F, std::fmod(frame, length + decoration.pause * decoration.frameSpeed) - decoration.pause * decoration.frameSpeed);

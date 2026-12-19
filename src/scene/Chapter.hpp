@@ -6,13 +6,15 @@
 
 #include <types/types.h>
 
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace openhotline {
 
 // The chapters that this port can play, in their order in the game.
-enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence };
-inline constexpr usize playableChapters = 4;
+enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence, Tension };
+inline constexpr usize playableChapters = 5;
 
 struct ChapterInfo {
   // The fixed name for the command line. The title is for the screen.
@@ -28,6 +30,8 @@ struct ChapterInfo {
   // The reward for a good result, and the letter that is hidden in the mission.
   i32 mask;
   usize letter;
+  // The title of the part that the chapter opens.
+  std::vector<std::string> textdata::TextsT::*part = nullptr;
 };
 
 const ChapterInfo& chapterInfo(Chapter chapter);
