@@ -30,6 +30,7 @@ const char* enemyName(EnemyKind kind) {
     case EnemyKind::Dog: return "Dog";
     case EnemyKind::Ambusher: return "Ambusher";
     case EnemyKind::Doorman: return "Doorman";
+    case EnemyKind::Brute: return "Brute";
     case EnemyKind::Waiter: return "Waiter";
     case EnemyKind::EatingGuest: return "Eating guest";
     case EnemyKind::CallingGuest: return "Calling guest";

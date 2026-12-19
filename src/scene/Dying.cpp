@@ -49,6 +49,16 @@ bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& 
   const auto wound = [&](f32 distance, f32 turn = 0) { return enemy.position + distance * directionVector(enemy.direction + turn); };
   const auto animate = [&](f32 last, f32 speed) { enemy.frame = std::min(last, enemy.frame + speed); };
   const auto sprite = *enemy.corpse;
+  if (sprite == EnemySprite::BruteDying) {
+    const auto frames = world.room.enemyAssets.art(sprite).frames.size();
+    enemy.frame += frameSpeed;
+    if (enemy.frame < static_cast<f32>(frames)) return true;
+    enemy.corpse = EnemySprite::BruteDead;
+    enemy.frame = static_cast<f32>(randomInt(random, 0, 1) + (enemy.blasted ? 0 : 2));
+    enemy.direction -= 180;
+    enemy.speed = 0.5F;
+    return true;
+  }
   if (isGuest(enemy.kind)) {
     // The source stops one of these animations in the middle.
     animate(static_cast<f32>(world.room.enemyAssets.art(sprite).frames.size() - 1), 0.2F);

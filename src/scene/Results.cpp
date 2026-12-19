@@ -174,6 +174,10 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
       recordComboKill(100 + 20 * bullets, 80 * exposure, position);
       recordExposure(exposure);
       break;
+    case CombatAward::BruteShot:
+      recordComboKill(500 + 20 * bullets, 150 * exposure, position);
+      recordExposure(exposure);
+      break;
     case CombatAward::GuestShot: recordComboKill(100 + 20 * bullets, 80 * exposure, position); break;
     case CombatAward::DogShot:
       recordComboKill(100 + 20 * bullets, 200 * exposure, position);

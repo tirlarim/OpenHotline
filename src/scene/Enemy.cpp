@@ -26,7 +26,7 @@ bool isWaiter(const EnemyState& enemy) {
 }
 
 bool armed(const EnemyState& enemy) {
-  return isIdle(enemy) || enemy.weapon != WeaponKind::None;
+  return isIdle(enemy) || enemy.kind == EnemyKind::Brute || enemy.weapon != WeaponKind::None;
 }
 
 WeaponKind randomGun(std::mt19937& random) {
@@ -199,7 +199,7 @@ void startAttack(EnemyState& enemy) {
 }
 
 void advanceAttack(const WalkRoom& room, EnemyState& enemy) {
-  enemy.frame += enemy.speed > 0 ? enemy.speed * 0.1F : 1.0F;
+  enemy.frame += enemy.kind == EnemyKind::Brute ? 0.5F : enemy.speed > 0 ? enemy.speed * 0.1F : 1.0F;
   if (enemy.frame >= static_cast<f32>(room.enemyAssets.art(enemy.sprite()).frames.size())) {
     enemy.attacking = false;
     enemy.frame = 0;
@@ -224,7 +224,7 @@ void charge(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player) 
   }
   // The enclosing object Step and the melee script both decrement reload.
   if (enemy.attackReload > 0) --enemy.attackReload;
-  else if (distance < 18) startAttack(enemy);
+  else if (distance < (enemy.kind == EnemyKind::Brute ? 24 : 18)) startAttack(enemy);
   if (enemy.speed > 0 && !moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction))) enemy.speed = 0;
 }
 
@@ -286,6 +286,25 @@ void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<g
   } else if (enemy.speed > 0) {
     animate(room, enemy, enemy.speed * 0.1F);
   }
+}
+
+// A bullet does not stop a brute, but he loses blood and staggers. Returns false while he does not move.
+bool bleed(EnemyState& brute, WalkRoomState& state, MissionScore& score) {
+  constexpr i32 mostHits = 6;
+  if (brute.hits == 0) return true;
+  if (brute.numbness > 0) {
+    --brute.numbness;
+    return false;
+  }
+  brute.numbness = std::max(0, 4 - brute.hits);
+  brute.blood -= 1 + static_cast<f32>(brute.hits) * 0.25F;
+  if (chance(state.effects, 4)) sprinkleBlood(state.effects, brute.position, 16);
+  if (brute.blood > 0 && brute.hits <= mostHits) return true;
+  score.record(CombatAward::BruteShot, brute.position, exposureFactor(state), brute.hits);
+  const auto frame = randomInt(state.random, 0, 1) + (brute.blasted ? 0 : 2);
+  if (brute.speed > 0) killEnemy(brute, EnemySprite::BruteDead, frame, brute.direction, brute.speed);
+  else killEnemy(brute, EnemySprite::BruteDying, 1, brute.direction, 0);
+  return false;
 }
 
 void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player,
@@ -397,6 +416,12 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
         if (!combatTarget(enemy) || enemy.kind == EnemyKind::Dog ||
             !overlaps(shape, enemyShape(room, enemy, enemy.position)) ||
             !lineClear(world, weapon.position, enemy.position)) continue;
+        if (enemy.kind == EnemyKind::Brute) {
+          weapon.direction = directionOf(weapon.position - enemy.position);
+          weapon.speed *= 0.8F;
+          impacted = true;
+          break;
+        }
         const bool armedVictim = armed(enemy);
         const i32 exposure = exposureFactor(state);
         const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
@@ -488,6 +513,7 @@ EnemySprite EnemyState::sprite() const {
   if (kind == EnemyKind::Pee) return EnemySprite::Pee;
   if (kind == EnemyKind::Smoke) return EnemySprite::Smoke;
   if (kind == EnemyKind::Briefcase) return EnemySprite::Briefcase;
+  if (kind == EnemyKind::Brute) return attacking ? EnemySprite::BruteAttack : mode == EnemyMode::Search ? EnemySprite::BruteSearch : EnemySprite::Brute;
   if (kind == EnemyKind::Doorman) return EnemySprite::Doorman;
   if (kind == EnemyKind::Waiter) return mode == EnemyMode::Aim ? EnemySprite::WaiterGun : tray ? EnemySprite::WaiterTray : EnemySprite::WaiterBottle;
   const bool surrenders = mode == EnemyMode::Surrender;
@@ -588,7 +614,7 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
       killEnemy(enemy, EnemySprite::ToiletBeheaded, 0, 0, 0);
       continue;
     }
-    if (!combatTarget(enemy)) continue;
+    if (!combatTarget(enemy) || enemy.kind == EnemyKind::Brute) continue;
     if (!overlaps(probe, enemyShape(room, enemy, enemy.position)) &&
         !overlaps(probe, enemyShape(room, enemy, enemy.position + offset))) continue;
     if (!lineClear(world, enemy.position, player)) continue;
@@ -674,7 +700,7 @@ void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state) {
   };
   std::vector<Listener> heard;
   for (auto& enemy : state.enemies) {
-    const bool deaf = enemy.weapon == WeaponKind::None && enemy.kind != EnemyKind::Dog;
+    const bool deaf = enemy.weapon == WeaponKind::None && enemy.kind != EnemyKind::Dog && enemy.kind != EnemyKind::Brute;
     // A sentry keeps his place whatever he hears.
     if (!combatTarget(enemy) || isIdle(enemy) || enemy.kind == EnemyKind::Sentry || deaf || enemy.alerted() ||
         glm::distance(enemy.position, player) > range) continue;
@@ -713,7 +739,7 @@ void alarmWitnesses(const WalkRoom& room, WalkRoomState& state, glm::vec2 victim
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   for (auto& enemy : state.enemies) {
     const bool dog = enemy.kind == EnemyKind::Dog;
-    if (!combatTarget(enemy) || isIdle(enemy) || (enemy.weapon == WeaponKind::None && !dog) || !lineClear(world, enemy.position, victim)) continue;
+    if (!combatTarget(enemy) || isIdle(enemy) || (enemy.weapon == WeaponKind::None && !dog && enemy.kind != EnemyKind::Brute) || !lineClear(world, enemy.position, victim)) continue;
     if (dog) {
       alarmDog(world, enemy, player);
       continue;
@@ -797,6 +823,14 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         if (player) alarmWitnesses(room, state, enemy.position, *player);
       }
       if (farShot) score.record(CombatAward::LongShot, enemy.position);
+      if (enemy.kind == EnemyKind::Brute) {
+        enemy.hits += pellets;
+        enemy.blasted |= pellets > 3;
+        enemy.speed = std::max(0.0F, enemy.speed - 0.2F);
+        spillBlood(state.effects, enemy.position, direction, {.sprays = 2 * pellets, .drops = 1 + pellets / 2, .clouds = pellets});
+        state.sounds.push_back(Sound::Hit);
+        continue;
+      }
       // One enemy in two has the energy for a single bullet, and even then every other bullet is enough.
       if (pellets == 1 && !enemy.wounded && randomInt(random, 0, 3) == 0) {
         enemy.wounded = true;
@@ -955,6 +989,11 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     // The first bullet kills him.
     enemy.wounded = true;
   }
+  else if (spawn.kind == EnemyKind::Brute) {
+    enemy.speed = 1;
+    enemy.mode = EnemyMode::Patrol;
+    enemy.attackReload = 15;
+  }
   else if (spawn.kind == EnemyKind::Dog) {
     enemy.speed = 1;
     enemy.mode = EnemyMode::Patrol;
@@ -1011,6 +1050,8 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
       stepGuest(world, enemy, player);
       continue;
     }
+    const bool brute = enemy.kind == EnemyKind::Brute;
+    if (brute && !bleed(enemy, state, score)) continue;
     const bool hobo = enemy.kind == EnemyKind::Hobo;
     const bool attacked = enemy.attacking;
     const bool dog = enemy.kind == EnemyKind::Dog;
@@ -1044,11 +1085,18 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
       continue;
     }
 
+    if (brute && player && enemy.attacking &&
+        overlaps(enemyShape(room, enemy, enemy.position + 16.0F * directionVector(enemy.direction)), collisionShape(room.playerMask, *player)) &&
+        lineClear(world, enemy.position, *player)) {
+      if (!hit) hit = EnemyHit{WeaponKind::None, enemy.position};
+      if (lethal) player.reset();
+    }
+
     const auto shape = enemyShape(room, enemy, enemy.position);
     for (usize index = 0; index < state.doors.size(); ++index) {
       auto& door = state.doors[index];
       const bool quiet = std::abs(door.swingSpeed) < DoorState::quietSpeed;
-      const auto contact = door.contactEnemy(room.doors[index], enemy.position, shape, dog);
+      const auto contact = door.contactEnemy(room.doors[index], enemy.position, shape, dog || brute);
       if (contact == DoorState::EnemyContact::Opened && quiet) state.sounds.push_back(Sound::DoorOpen);
       if (contact == DoorState::EnemyContact::KnockedOut) {
         score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam,

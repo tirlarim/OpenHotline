@@ -43,7 +43,7 @@ bool WalkSession::cutThroatOfEnemy() {
   const auto reach = collisionShape(room_->playerMask, position_ + 12.0F * ahead);
   for (usize index = 0; index < state_.enemies.size(); ++index) {
     auto& enemy = state_.enemies[index];
-    if (!combatTarget(enemy) || enemy.kind == EnemyKind::Dog) continue;
+    if (!combatTarget(enemy) || enemy.kind == EnemyKind::Dog || enemy.kind == EnemyKind::Brute) continue;
     const auto body = collisionShape(room_->enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction, {1, enemy.scaleY});
     if (!overlaps(reach, body) || !combatLineClear(*room_, state_, position_, enemy.position)) continue;
     seizeEnemy(enemy, state_);

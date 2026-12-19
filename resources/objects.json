@@ -97,6 +97,7 @@
     {"name": "objElliott", "sprite": "sprElliott", "parent": "objFurniture", "depth": -1, "solid": true},
     {"name": "objEnemy", "sprite": "sprEWalkM16", "mask": "sprMask", "depth": -1},
     {"name": "objEnemyBash", "sprite": "sprPAttackBash", "parent": "objPlayer"},
+    {"name": "objEnemyFat", "sprite": "sprEFatWalk", "mask": "sprMask", "parent": "objEnemy", "depth": -1},
     {"name": "objEnemyIdle", "parent": "objEnemy"},
     {"name": "objEnemyIdleGuard", "sprite": "sprEStandGuard", "parent": "objEnemyIdle"},
     {"name": "objEnemyIdlePee", "sprite": "sprEIdlePee", "parent": "objEnemyIdle"},

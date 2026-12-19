@@ -12,8 +12,9 @@
 namespace openhotline {
 
 // A gunman wanders about. A guard walks along the walls. A sentry keeps his place. An ambusher kneels
-// behind a barricade and rises to shoot. A doorman stands at a door. The guests of the hotel only give up.
-enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher, Doorman, Waiter, EatingGuest, CallingGuest, ToiletGuest };
+// behind a barricade and rises to shoot. A doorman stands at a door. The guests of the hotel only give up. A brute
+// has fists that kill, and only bullets stop him.
+enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher, Doorman, Waiter, EatingGuest, CallingGuest, ToiletGuest, Brute };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
@@ -24,7 +25,8 @@ enum class EnemySprite {
   HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround,
   Dog, DogEat, DogShot, DogBlunt, DogCut, Kneel, KneelAim,
   Doorman, WaiterBottle, WaiterTray, WaiterGun, WaiterShotgun, WaiterRifle, EatingGuest, EatingSurrender, EatingDead,
-  CallingGuest, CallingSurrender, CallingDead, ToiletGuest, ToiletSurrender, ToiletDead, ToiletBeheaded, Count
+  CallingGuest, CallingSurrender, CallingDead, ToiletGuest, ToiletSurrender, ToiletDead, ToiletBeheaded,
+  Brute, BruteAttack, BruteSearch, BruteDying, BruteDead, Count
 };
 // The values are the frames of sprWeapons.
 enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Uzi = 9, SubmachineGun = 12, Cue = 13, BrokenCue = 14, Axe = 15, Crowbar = 17, Pan = 22, BoilingPot = 23, Pot = 24 };
@@ -85,6 +87,7 @@ struct EnemyAssets {
   std::vector<SpriteDraw> legs;
   std::vector<SpriteDraw> hoboLegs;
   std::vector<SpriteDraw> waiterLegs;
+  std::vector<SpriteDraw> bruteLegs;
   std::vector<SpriteDraw> kneelingLegs;
   std::vector<SpriteDraw> hoboBash;
   std::vector<SpriteDraw> weapons;
@@ -129,6 +132,11 @@ struct EnemyState {
   bool tray = false;
   // A bullet has hit him already. The next one kills.
   bool wounded = false;
+  // The bullets in a brute, the blood that is left, and the steps until he bleeds and walks again.
+  i32 hits = 0;
+  f32 blood = 120;
+  i32 numbness = 0;
+  bool blasted = false;
   // The speed on a path. Only dogs run faster than others.
   f32 pathSpeed = 2;
   // A dog walks straight on to find a wall, or goes around the end of one. It counts the degrees of these turns.

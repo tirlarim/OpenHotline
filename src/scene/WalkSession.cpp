@@ -674,7 +674,8 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     if (art.legs) {
       const auto& legFrames = enemy.kind == EnemyKind::Briefcase ? room_->legs :
                               enemy.kind == EnemyKind::Hobo ? assets.hoboLegs :
-                              enemy.kind == EnemyKind::Waiter ? assets.waiterLegs : assets.legs;
+                              enemy.kind == EnemyKind::Waiter ? assets.waiterLegs :
+                              enemy.kind == EnemyKind::Brute ? assets.bruteLegs : assets.legs;
       const auto index = static_cast<usize>(enemy.frame * 2) % legFrames.size();
       auto legs = legFrames[index];
       legs.position = enemy.position;

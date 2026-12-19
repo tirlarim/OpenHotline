@@ -89,6 +89,11 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::DogEat, "objDogBite", "sprDogEat", false},
     ActorArt{EnemySprite::Kneel, "objEHideM16", "sprEM16Crouching", false},
     ActorArt{EnemySprite::KneelAim, "objEHideM16", "sprEWalkM16", false},
+    ActorArt{EnemySprite::Brute, "objEnemyFat", "sprEFatWalk", true},
+    ActorArt{EnemySprite::BruteAttack, "objEnemyFat", "sprEFatAttack", true},
+    ActorArt{EnemySprite::BruteSearch, "objEnemyFat", "sprESearchFat", false},
+    ActorArt{EnemySprite::BruteDying, "objEnemyFat", "sprEFatDie", false},
+    ActorArt{EnemySprite::BruteDead, "objDeadBody", "sprEFatDead", false},
     ActorArt{EnemySprite::Doorman, "objEnemyIdleGuard", "sprEStandGuard", false},
     ActorArt{EnemySprite::WaiterBottle, "objWaiter", "sprWaiterWalkWine", true},
     ActorArt{EnemySprite::WaiterTray, "objWaiter", "sprWaiterWalkFood", true},
@@ -126,6 +131,7 @@ std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprit
   if (name == "objEnemyStationary") return EnemyKind::Sentry;
   if (name == "objEnemySit") return EnemyKind::Sitting;
   if (name == "objEnemyIdleGuard") return EnemyKind::Doorman;
+  if (name == "objEnemyFat") return EnemyKind::Brute;
   if (name == "objWaiter") return EnemyKind::Waiter;
   if (name == "objFatmanEating") return EnemyKind::EatingGuest;
   if (name == "objFatmanTelephone") return EnemyKind::CallingGuest;
@@ -1047,6 +1053,7 @@ void WalkRoomBuilder::loadArt() {
   if (!room_.enemies.empty()) {
     loadActors(enemyArt);
     assets.legs = resources_.animation("sprELegs", resources_.object("objEnemyMelee").depth);
+    assets.bruteLegs = resources_.animation("sprEFatLegs", resources_.object("objEnemyFat").depth);
     assets.waiterLegs = resources_.animation("sprWaiterLegs", resources_.object("objWaiter").depth);
     assets.kneelingLegs = resources_.animation("sprEM16CourchingLegs", resources_.object("objEHideM16").depth);
   }

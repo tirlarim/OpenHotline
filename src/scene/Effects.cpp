@@ -311,6 +311,11 @@ void spillGore(EffectState& effects, EnemySprite corpse, i32 frame, glm::vec2 po
   }
 }
 
+void sprinkleBlood(EffectState& effects, glm::vec2 position, f32 size) {
+  const Dice dice{effects.random};
+  addStain(effects, position + dice.offset(size), dice.between(0.25F, 1));
+}
+
 void addBloodPool(EffectState& effects, glm::vec2 position) {
   const Dice dice{effects.random};
   auto pool = effectAt(EffectSprite::BloodPool, position);
