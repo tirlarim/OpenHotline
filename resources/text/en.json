@@ -10,6 +10,7 @@
     "back": "BACK",
     "music": "MUSIC {percent}%",
     "sound": "SOUND {percent}%",
+    "language": "LANGUAGE: {language}",
     "credits": "FEATURES MUSIC BY"
   },
   "pause": {

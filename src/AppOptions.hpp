@@ -10,6 +10,8 @@ class App;
 
 struct AppOptions {
   std::optional<openhotline::RoomId> room;
+  // A code such as "ru". Empty for the language in the options of the game.
+  std::string language;
   std::filesystem::path capture;
   bool staticView{false};
   bool useCamera{false};

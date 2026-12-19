@@ -26,6 +26,8 @@ struct Settings {
   // Percent.
   i32 music = 100;
   i32 sound = 100;
+  // The code of the language. Until the player chooses one, it is empty and the game follows the system.
+  std::string language;
 
   const Key& key(Control control) const { return keys[static_cast<usize>(control)]; }
   // A key that another control uses changes places with the old one, so no control loses its key.

@@ -17,6 +17,18 @@ TEST_F(MetroTest, TextsNeedAKnownLanguage) {
   EXPECT_FALSE(texts().menu->start_game.empty()) << "The old language stays";
 }
 
+TEST_F(MetroTest, LanguageFollowsTheSystem) {
+  EXPECT_EQ(language(), "en");
+  EXPECT_TRUE(std::ranges::contains(languages(), "en"));
+  EXPECT_TRUE(std::ranges::is_sorted(languages()));
+  const auto chosen = [](std::vector<std::string> preferred) { return std::string(supportedLanguage(preferred)); };
+  EXPECT_EQ(chosen({"ru-RU", "en-US"}), "ru");
+  EXPECT_EQ(chosen({"uk-UA", "ru-UA"}), "ru") << "The first one that the game has";
+  EXPECT_EQ(chosen({"en-GB", "ru"}), "en");
+  EXPECT_EQ(chosen({"ja"}), "en");
+  EXPECT_EQ(chosen({}), "en");
+}
+
 class LanguageTest : public MetroTest {
 protected:
   void TearDown() override {

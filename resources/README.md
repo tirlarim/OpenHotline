@@ -25,7 +25,7 @@ The atlas is an array texture in `atlas.ktx2`. An array has independent layers o
 - Each text in `speeches` is one page on the screen, and `\n` begins a new line. The view has room for two lines.
 - The files are UTF-8. The fonts of the original game have only ASCII. A text with any other letter uses the `fallback` of its font in `fonts.json`, which has Cyrillic letters and those of most European languages. A question mark stands for a letter that is in neither of them.
 
-To add a language, copy the file under the code of the language, such as `text/ru.json`, and translate the values. `App.cpp` names the language that the game loads. The letters of the puzzle, the names of the musicians, the command line and the inspector are not part of these files.
+To add a language, copy the file under the code of the language, such as `text/de.json`, and translate the values. The options of the game offer every language in this directory. The tests check that a translation keeps all values, that its speeches fit into the view, and that the fonts have its letters. The letters of the puzzle, the names of the musicians, the command line and the inspector are not part of these files.
 
 ## Import from the original game
 

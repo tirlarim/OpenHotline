@@ -668,7 +668,7 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
   @autoreleasepool {
     WalkRoom room;
     room.id = roomIdOf(path);
-    room.title = room.id == RoomId::Other ? path.stem().stem().string() : std::string(roomTitle(room.id));
+    room.file = path.stem().string();
 
     const RoomFile file(path);
     const auto& data = file.data();

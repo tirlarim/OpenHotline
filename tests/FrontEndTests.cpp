@@ -191,6 +191,30 @@ TEST_F(FrontEndTest, VolumeChangesWhileTheKeyIsDown) {
   EXPECT_EQ(front.title()->line(), 2u);
 }
 
+TEST_F(FrontEndTest, LanguageChangesInTheOptions) {
+  FrontEnd front(art, {});
+  settle(front);
+  for (const i32 line : {2, 2}) {
+    for (i32 press = 0; press < line; ++press) {
+      front.step(down);
+      front.step({});
+    }
+    front.step(confirm);
+    front.step({});
+  }
+  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Options) << "The menu stays open";
+  EXPECT_NE(front.settings().language, language());
+  for (usize count = 1; count < languages().size(); ++count) {
+    loadTexts(rooms.parent_path(), front.settings().language);
+    EXPECT_NE(language(), "en");
+    EXPECT_FALSE(front.scene(1, 480).draws.empty());
+    front.step({});
+    front.step(confirm);
+  }
+  EXPECT_EQ(front.settings().language, "en") << "After the last language comes the first one";
+  loadTexts(rooms.parent_path(), "en");
+}
+
 TEST_F(FrontEndTest, ControlsGetNewKeysOneAfterTheOther) {
   FrontEnd front(art, {});
   settle(front);

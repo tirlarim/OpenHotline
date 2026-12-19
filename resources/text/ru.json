@@ -10,6 +10,7 @@
     "back": "НАЗАД",
     "music": "МУЗЫКА {percent}%",
     "sound": "ЗВУКОВЫЕ ЭФФЕКТЫ {percent}%",
+    "language": "ЯЗЫК: {language}",
     "credits": "МУЗЫКУ НАПИСАЛИ"
   },
   "pause": {

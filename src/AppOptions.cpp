@@ -43,6 +43,7 @@ void configureCommandLine(CLI::App& cli, AppOptions& options) {
          "Start in this room without the title screen. The list is below")
       ->check(roomValue)
       ->type_name("ROOM");
+  cli.add_option("--language", options.language, "Use this language, such as ru, instead of the one in the options")->type_name("CODE");
   auto* staticView = cli.add_flag("--static", options.staticView, "Show the full room")->disable_flag_override();
   cli.add_flag("--camera", options.useCamera, "Show the saved GMX view")->disable_flag_override()->excludes(staticView);
   cli.add_option("--capture", options.capture, "Export a static frame to PNG without opening a window")

@@ -280,7 +280,9 @@ struct WalkRoom {
   RoomId id = RoomId::Other;
   GmxScene scenery;
   PixelRect view;
-  std::string title;
+  // For the title of the window. A room without a fixed name has the name of its file.
+  std::string_view title() const { return id == RoomId::Other ? std::string_view(file) : roomTitle(id); }
+  std::string file;
   glm::vec2 spawn{0, 0};
   PlayerInventory spawnInventory;
   CollisionBox playerMask{-8, -8, 8, 8};
