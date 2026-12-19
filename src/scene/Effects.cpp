@@ -122,6 +122,11 @@ void stepEffects(EffectState& effects, const EffectArt& art) {
     const auto last = stain.sprite == EffectSprite::BloodStain ? stainFrames :
                       static_cast<f32>(framesOf(art, stain.sprite).size() - 1);
     stain.frame = std::min(last, stain.frame + stain.frameSpeed);
+    stain.previous = stain.position;
+    if (stain.speed == 0) continue;
+    stain.speed = std::max(0.0F, stain.speed - stain.friction);
+    stain.position += directionVector(stain.direction) * stain.speed;
+    stain.angle += stain.spin * stain.speed;
   }
 
   // Drips and stains append to the stains only, so the particles can be walked in place.
@@ -232,6 +237,18 @@ void cutThroat(EffectState& effects, glm::vec2 position, f32 direction) {
   }
 }
 
+void dropMask(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  auto mask = effectAt(dice.below(2) < 1 ? EffectSprite::MaskFront : EffectSprite::MaskBack,
+                       position + directionVector(direction) * 24.0F);
+  mask.direction = direction + dice.between(-40, 40);
+  mask.speed = dice.between(1.5F, 2.5F);
+  mask.friction = 0.1F;
+  mask.angle = dice.below(360);
+  mask.spin = dice.between(-8, 8);
+  effects.stains.push_back(mask);
+}
+
 void exhaleSmoke(EffectState& effects, glm::vec2 position, f32 direction) {
   const Dice dice{effects.random};
   auto smoke = effectAt(EffectSprite::Smoke, position + directionVector(direction) * 7.0F);
@@ -290,7 +307,9 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
     pose.color = effect.color;
     draws.push_back(std::move(pose));
   };
-  for (const auto& stain : effects.stains) append(stain, false);
+  for (const auto& stain : effects.stains) {
+    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack);
+  }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect));
 }
 

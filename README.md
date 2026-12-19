@@ -34,7 +34,7 @@ Enemies patrol or stay at their posts, detect and pursue the player, navigate ar
 
 A fast player-driven door swing can knock an enemy out and dislodge its weapon. The enemy recovers after its timer and can retrieve a settled weapon. Punch with **left mouse button** to knock out an enemy. With a club, pipe, bat or knife equipped, the same input swings the weapon and can kill. Hold the button to attack again after the cooldown. Attacks require a forward hit and a clear path to the target.
 
-Lethal hits spill blood and shake the camera. Stains and pools stay on the floor when you return to it. Effects only change the picture and never the outcome of a fight.
+Lethal hits spill blood and shake the camera. Stains and pools stay on the floor when you return to it. The player wears the rooster mask of Richard and loses it on death. Effects only change the picture and never the outcome of a fight.
 
 Press **Space** near a knocked-out enemy to begin an execution. With fists or a blunt weapon, click the left mouse button again between strikes until the execution finishes. With a knife, the execution completes automatically.
 
@@ -156,6 +156,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
 | [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
 | [`src/scene/Hud.cpp`](src/scene/Hud.cpp) | Crosshair, score, banners, hints, and prompts |
+| [`src/scene/Mask.cpp`](src/scene/Mask.cpp) | Mask positions for each animation |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
 | [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, and retry |
 | [`src/scene/Results.cpp`](src/scene/Results.cpp) | Combat awards, combo timing, bonus totals, and grade thresholds |

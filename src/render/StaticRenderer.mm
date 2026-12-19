@@ -686,6 +686,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   for (const auto& frame : room.bagExecution) bindActor(frame);
   for (const auto& frame : room.body) bindActor(frame);
   for (const auto& frame : room.legs) bindActor(frame);
+  bindActor(room.mask);
   for (const auto& frames : room.armedWalks) for (const auto& frame : frames) bindActor(frame);
   for (const auto& frames : room.attacks) for (const auto& frame : frames) bindActor(frame);
   for (const auto& frames : room.executions) for (const auto& frame : frames) bindActor(frame);

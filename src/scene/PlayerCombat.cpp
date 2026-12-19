@@ -1,6 +1,7 @@
 #include "WalkSession.hpp"
 
 #include "Angles.hpp"
+#include "Mask.hpp"
 
 #include <glm/geometric.hpp>
 #include <glm/trigonometric.hpp>
@@ -196,19 +197,27 @@ void WalkSession::stepExecution(bool attackPressed) {
 void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   if (dead() || car_.phase == CarPhase::Departing) return;
   const auto slot = weaponSlot(inventory_.weapon);
-  const auto append = [&](SpriteDraw pose, f32 direction, f32 scaleY) {
+  const auto append = [&](SpriteDraw pose, f32 direction, f32 scaleY, u32 shadow = 0x80000000) {
     pose.position = position_;
     pose.rotation = direction;
     pose.scale.y = scaleY;
     auto shade = pose;
     shade.position += glm::vec2(1, 1);
-    shade.color = 0x80000000;
+    shade.color = shadow;
     draws.push_back(std::move(shade));
     draws.push_back(std::move(pose));
   };
+  // The mask turns with the body around the same point, so its offset moves the origin of the sprite.
+  const auto appendMasked = [&](const SpriteDraw& pose, MaskPose maskPose, usize frame, f32 scaleY) {
+    append(pose, facing_, scaleY);
+    auto mask = room_->mask;
+    mask.origin -= maskOffset(maskPose, frame);
+    mask.depth = pose.depth;
+    append(std::move(mask), facing_, scaleY, 0x40000000);
+  };
   if (depositingBriefcase()) {
     const auto frame = static_cast<usize>(1 + state_.alley->ticks / 2);
-    append(room_->dumpster->depositFrames[frame], facing_, 1);
+    appendMasked(room_->dumpster->depositFrames[frame], MaskPose::Walk, frame, 1);
     return;
   }
   if (execution_) {
@@ -221,7 +230,12 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
       bottom.depth = executionFrames.front().depth;
       append(std::move(bottom), facing_, 1);
     }
-    append(executionFrames[static_cast<usize>(execution_->frame)], facing_, 1);
+    const auto frame = static_cast<usize>(execution_->frame);
+    // The bag and the bat against the hobo have no positions of their own in the source.
+    const auto pose = inventory_.unarmed() ? MaskPose::FistExecution :
+                      inventory_.weapon == WeaponKind::Knife ? MaskPose::KnifeExecution :
+                      hobo || inventory_.briefcase ? MaskPose::Walk : MaskPose::BluntExecution;
+    appendMasked(executionFrames[frame], pose, frame, 1);
     return;
   }
   appendLight(draws, position_, room_->body.front().depth, 0);
@@ -232,7 +246,9 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
                       slot == 0 ? room_->body : room_->armedWalks[slot];
   const auto& frames = attacking_ ? attacks : walks;
   const auto frame = attacking_ ? static_cast<usize>(attackFrame_) : static_cast<usize>(stride_ * 0.5F);
-  append(frames[frame % frames.size()], facing_, scaleY_);
+  const auto attack = inventory_.briefcase ? MaskPose::Walk : inventory_.weapon == WeaponKind::None ? MaskPose::Punch :
+                      inventory_.weapon == WeaponKind::Knife ? MaskPose::Stab : MaskPose::Swing;
+  appendMasked(frames[frame % frames.size()], attacking_ ? attack : MaskPose::Walk, frame % frames.size(), scaleY_);
 }
 
 }

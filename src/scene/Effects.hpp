@@ -12,7 +12,7 @@ namespace openhotline {
 
 enum class EnemySprite;
 
-enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, Count };
+enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -26,6 +26,8 @@ struct Effect {
   f32 speed = 0;
   f32 friction = 0;
   f32 angle = 0;
+  // Degrees per pixel of movement.
+  f32 spin = 0;
   f32 scale = 1;
   f32 frame = 0;
   f32 frameSpeed = 0;
@@ -36,7 +38,7 @@ struct Effect {
 // numbers, so the same fight plays out the same way with or without them.
 struct EffectState {
   std::vector<Effect> particles;
-  // Stains and pools stay on the floor for the rest of the mission.
+  // Stains, pools and lost masks stay on the floor for the rest of the mission.
   std::vector<Effect> stains;
   std::mt19937 random{0x626c6f6fU};
   i32 ticks = 0;
@@ -76,6 +78,8 @@ void cutThroat(EffectState& effects, glm::vec2 position, f32 direction);
 
 void addBloodPool(EffectState& effects, glm::vec2 position);
 void addBloodCloud(EffectState& effects, glm::vec2 position, f32 direction, f32 speed, f32 angle, f32 scale);
+// The mask flies off the head of a player who was hit in this direction.
+void dropMask(EffectState& effects, glm::vec2 position, f32 direction);
 void exhaleSmoke(EffectState& effects, glm::vec2 position, f32 direction);
 
 // A body bleeds once, when it stops sliding.

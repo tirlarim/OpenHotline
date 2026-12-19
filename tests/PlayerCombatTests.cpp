@@ -25,10 +25,7 @@ TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
         << "Fists must stun and an armed strike must kill";
     EXPECT_EQ(player.score().summary(0).kills.points, weapon == WeaponKind::None ? 0 : 200);
     EXPECT_EQ(player.score().summary(0).boldness, weapon == WeaponKind::None ? 200 : 0);
-    std::vector<SpriteDraw> sprites;
-    player.appendPlayerDraws(sprites);
-    ASSERT_FALSE(sprites.empty());
-    EXPECT_TRUE(sprites.back().texture.filename().string().starts_with("sprPAttack"))
+    EXPECT_TRUE(bodySprite(player).starts_with("sprPAttack"))
         << "The player attack sprite was not drawn";
     player.step(attack);
     EXPECT_EQ(player.state().weapons.size(), 1u) << "A repeated hit duplicated an enemy weapon";
@@ -37,7 +34,7 @@ TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
       EXPECT_TRUE(returned.state().enemies.front().corpse == enemy.corpse &&
           returned.inventory().weapon == weapon)
           << "Death or inventory was lost in the room snapshot";
-      sprites.clear();
+      std::vector<SpriteDraw> sprites;
       returned.appendEnemyDraws(sprites);
       EXPECT_TRUE(std::ranges::any_of(sprites, [](const auto& draw) { return draw.depth == 2; }))
           << "The slain enemy has no corpse at the GMX depth";

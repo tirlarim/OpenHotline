@@ -237,6 +237,7 @@ void WalkSession::die(const EnemyHit& hit) {
   attacking_ = false;
   velocity_ = {0, 0};
   spillBlood(state_.effects, position_, direction);
+  dropMask(state_.effects, position_, direction);
   shakeCamera(state_.effects, 10);
   state_.sounds.push_back(cut ? Sound::Cut : Sound::Hit);
 }

@@ -26,10 +26,7 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   EXPECT_EQ(run.player().state().enemies.front().position, glm::vec2(52, 304));
   EXPECT_EQ(run.player().state().enemies.front().sprite(), EnemySprite::HoboBat);
 
-  std::vector<SpriteDraw> draws;
-  run.player().appendPlayerDraws(draws);
-  ASSERT_FALSE(draws.empty());
-  EXPECT_EQ(draws.back().texture.filename(), "sprPLeaveBag_1.png");
+  EXPECT_EQ(bodySprite(run.player()), "sprPLeaveBag_1.png");
   for (i32 tick = 1; tick <= 15; ++tick) {
     const auto input = tick <= 10 ? WalkInput{.movement = {-1, 0}, .attackHeld = true} : WalkInput{};
     run.step(input);
@@ -37,15 +34,12 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
     EXPECT_EQ(run.player().state().alley->lidFrame(), static_cast<usize>(tick / 5));
     EXPECT_EQ(run.player().depositingBriefcase(), tick < 10);
   }
-  draws.clear();
+  std::vector<SpriteDraw> draws;
   run.player().appendRoomDraws(draws, false);
   EXPECT_EQ(std::ranges::count_if(draws, [](const SpriteDraw& draw) {
     return draw.texture.filename() == "sprDumpster_3.png";
   }), 2);
-  draws.clear();
-  run.player().appendPlayerDraws(draws);
-  ASSERT_FALSE(draws.empty());
-  EXPECT_EQ(draws.back().texture.filename(), "sprPWalkUnarmed_0.png");
+  EXPECT_EQ(bodySprite(run.player()), "sprPWalkUnarmed_0.png");
   EXPECT_EQ(run.player().state().enemies.size(), 1u);
 
   WalkSession walker(run.room(), approach, std::nullopt, {.briefcase = true}, 90);

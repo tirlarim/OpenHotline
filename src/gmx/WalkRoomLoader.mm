@@ -325,6 +325,7 @@ void WalkRoomBuilder::loadPlayerArt() {
 
   const auto depth = room_.body.front().depth;
   room_.legs = resources_.animation("sprLegs", depth);
+  room_.mask = resources_.animation("sprMasks", depth).front();
   room_.bagWalk = resources_.animation("sprPWalkBag", depth);
   room_.bagAttack = resources_.animation("sprPAttackBag", depth);
   room_.bagExecution = resources_.animation("sprPBagKill", resources_.object("objPBluntKill").depth);
@@ -352,6 +353,8 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::ShortSquirt, "sprBloodSquirt1", "objBloodSquirt");
   load(EffectSprite::LongSquirt, "sprBloodSquirt2", "objBloodSquirt");
   load(EffectSprite::Smoke, "sprSmokeHit", "objSmokeHit");
+  load(EffectSprite::MaskFront, "sprMaskDropFront", "objMaskDrop");
+  load(EffectSprite::MaskBack, "sprMaskDropBack", "objMaskDrop");
 }
 
 void WalkRoomBuilder::loadHudArt() {

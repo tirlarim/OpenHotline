@@ -118,6 +118,8 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 ## P0 · Mission progression
 
 - [ ] **Mask selection and start**. Set up the selected mask, player initial state, mask animation, and camera. Match the default Richard mask and prevent movement while selecting it.
+  - [x] Draw the mask of Richard on the player in every walk, attack, execution and deposit frame, and throw it off on death.
+  - [ ] Choose a mask before the mission and apply its powers.
   - GMX reference — [objMaskMenu](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objMaskMenu.object.gmx>), [scrDrawMaskMenu](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrDrawMaskMenu.gml>), [scrDrawMask](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrDrawMask.gml>)
 
 - [x] **Floor clear and stair transitions**. A solid gate spans the stairwell while any counted enemy remains, including idle and knocked-out enemies and the briefcase carrier. A visible train also blocks the entrance stairs. The GMX arrow bobs above an open trigger. Contact starts the automatic transition.
@@ -178,7 +180,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Light standing characters with the flickering 48-pixel circle and flash the background after bold kills and combos.
   - [x] Blend shadows, scanlines, the dark edge and the colored room fades like the GMX `bm_subtract`, which multiplies by one minus the color.
   - [x] Draw the pulsing background gradient. Animate burning trash cans, open trash bags and clotheslines, and apply the random frames and angles of the Create events.
-  - [ ] Mask drop on death, weapon glow, crawling and cracked corpses, and the gore of the Russell mask.
+  - [ ] Weapon glow, crawling and cracked corpses, and the gore of the Russell mask.
   - GMX reference — [objBackgroundColor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBackgroundColor.object.gmx>), [objGoreSurface](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGoreSurface.object.gmx>), [objBloodDrop](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBloodDrop.object.gmx>), [objTrainshake](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrainshake.object.gmx>), Draw events in actors and effectors
 
 - [ ] **HUD and feedback**. Show the mission title, aim cursor, weapon state, contextual arrows, stage-clear feedback for briefcase pickup and wave completion, death/restart prompt, and score popups. Match visibility gates and animation timing.

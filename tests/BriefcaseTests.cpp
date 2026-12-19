@@ -71,10 +71,7 @@ TEST_F(MetroTest, BriefcaseExecutionUsesBagSpritesAndKeepsTheCase) {
   WalkSession carrying(room, trial.position(), trial.state(), {.briefcase = true});
   carrying.step({.executePressed = true});
   ASSERT_TRUE(carrying.executing());
-  std::vector<SpriteDraw> draws;
-  carrying.appendPlayerDraws(draws);
-  ASSERT_FALSE(draws.empty());
-  EXPECT_EQ(draws.back().texture.filename(), "sprPBagKill_0.png");
+  EXPECT_EQ(bodySprite(carrying), "sprPBagKill_0.png");
 
   for (i32 tick = 0; tick < 60 && carrying.executing(); ++tick) {
     carrying.step({.attackPressed = tick % 16 == 0});
@@ -115,11 +112,8 @@ TEST_F(MetroTest, ReturningUpstairsWithTheBriefcaseStartsTheTrain) {
   EXPECT_EQ(run.player().inventory().weapon, WeaponKind::None);
   ASSERT_EQ(run.player().state().weapons.size(), 1u);
 
-  std::vector<SpriteDraw> draws;
   EXPECT_FALSE(run.step({.attackPressed = true}));
-  run.player().appendPlayerDraws(draws);
-  ASSERT_FALSE(draws.empty());
-  EXPECT_TRUE(draws.back().texture.filename().string().starts_with("sprPAttackBag_"));
+  EXPECT_TRUE(bodySprite(run.player()).starts_with("sprPAttackBag_"));
 
   constexpr WalkInput down{.movement = {0, 1}};
   bool upstairs = false;
@@ -129,10 +123,7 @@ TEST_F(MetroTest, ReturningUpstairsWithTheBriefcaseStartsTheTrain) {
   EXPECT_TRUE(run.player().inventory().briefcase);
   EXPECT_FALSE(run.player().state().briefcase);
   EXPECT_TRUE(run.player().state().train);
-  draws.clear();
-  run.player().appendPlayerDraws(draws);
-  ASSERT_FALSE(draws.empty());
-  EXPECT_TRUE(draws.back().texture.filename().string().starts_with("sprPWalkBag_"));
+  EXPECT_TRUE(bodySprite(run.player()).starts_with("sprPWalkBag_"));
 
   EXPECT_FALSE(run.player().stairsOpen());
   run.retry();

@@ -164,6 +164,8 @@ struct WalkRoom {
   NavigationGrid navigation;
   std::vector<SpriteDraw> body;
   std::vector<SpriteDraw> legs;
+  // The mask of Richard, which the player wears in this chapter.
+  SpriteDraw mask;
   std::vector<SpriteDraw> bagWalk;
   std::vector<SpriteDraw> bagAttack;
   std::vector<SpriteDraw> bagExecution;

@@ -13,6 +13,7 @@
 #include <cmath>
 #include <filesystem>
 #include <memory>
+#include <ranges>
 #include <set>
 
 namespace openhotline::test {
@@ -62,6 +63,17 @@ inline usize doorAt(const WalkRoom& room, glm::vec2 hinge) {
     if (room.doors[index].draw.position == hinge) return index;
   }
   throw RuntimeError("Missing GMX door at its Create event position");
+}
+
+// The file name of the player's body sprite, which lies under the mask.
+inline std::string bodySprite(const WalkSession& player) {
+  std::vector<SpriteDraw> draws;
+  player.appendPlayerDraws(draws);
+  for (const auto& draw : draws | std::views::reverse) {
+    const auto name = draw.texture.filename().string();
+    if (!name.starts_with("sprMasks_")) return name;
+  }
+  return {};
 }
 
 }
