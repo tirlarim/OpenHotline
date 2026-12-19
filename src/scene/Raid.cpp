@@ -132,6 +132,7 @@ void stepStumble(const EnemyEnvironment& world, Officer& officer) {
   if (!free({officer.push.x * 2, 0})) officer.push.x = 0;
   if (!free({0, officer.push.y * 2})) officer.push.y = 0;
   moveEnemy(world, body, officer.push);
+  body.light = std::max(0.0F, body.light - 1);
   *officer.stumble += stumbleSpeed;
   if (*officer.stumble < static_cast<f32>(world.room.raid->stumble.size())) return;
   officer.stumble.reset();
@@ -329,7 +330,9 @@ void WalkSession::stepSniper() {
     });
   };
   while (!blocked(raid.beam.y - 1)) raid.beam.y -= 4;
-  if (dead() || invulnerable_ || position_.y <= raid.beam.y || std::abs(position_.x - raid.beam.x) >= beamWidth) return;
+  // Bullets pass a player who holds somebody by the throat.
+  const bool ambush = execution_ && execution_->style != ExecutionStyle::Finish;
+  if (dead() || invulnerable_ || ambush || position_.y <= raid.beam.y || std::abs(position_.x - raid.beam.x) >= beamWidth) return;
   raid.fired = true;
   for (usize index = 0; index < windows.size(); ++index) {
     if (raid.brokenWindows[index] || raid.beam.x < windows[index].bounds.left || raid.beam.x >= windows[index].bounds.right) continue;

@@ -86,6 +86,22 @@ TEST_F(MetroTest, RamiFindsAThirdMoreInEveryGun) {
   EXPECT_EQ(again.inventory().ammo, 32);
 }
 
+TEST_F(CrackdownTest, BothFloorsHaveWhatTheSourcePutsThere) {
+  EXPECT_EQ(downstairs.enemies.size(), 12u);
+  EXPECT_EQ(upstairs.enemies.size(), 14u);
+  const auto guards = [](const EnemySpawn& spawn) { return spawn.kind == EnemyKind::Guard && spawn.weapon == WeaponKind::DoubleBarrel; };
+  EXPECT_EQ(std::ranges::count_if(upstairs.enemies, guards), 1);
+  ASSERT_TRUE(upstairs.token);
+  EXPECT_EQ(upstairs.token->letter, chapterInfo(Chapter::Crackdown).letter);
+  EXPECT_FALSE(downstairs.token);
+  // The police come from a stairwell that stays black.
+  for (const auto* room : {&downstairs, &upstairs}) {
+    EXPECT_TRUE(std::ranges::any_of(room->decorations, [](const Decoration& decoration) {
+      return decoration.frames.front().subtract && decoration.frames.front().texture.string().starts_with("sprSwatFade_");
+    }));
+  }
+}
+
 TEST_F(CrackdownTest, SirenAndPoliceComeWhenFewAreLeft) {
   auto many = den(11, corner);
   many.step({});
@@ -477,6 +493,19 @@ TEST_F(CrackdownTest, StairsWaitForThePolice) {
   take(RoomId::DenFloor);
   EXPECT_FALSE(raid(run.player()).officers.empty());
   EXPECT_TRUE(run.player().stairsOpen());
+}
+
+TEST(CrackdownRewardTest, GoodResultGivesTheMaskOfRami) {
+  const auto result = [](i32 points) { return MissionResults{.kills = {26, points}, .elapsedSteps = 18'000, .chapter = Chapter::Crackdown}; };
+  EXPECT_FALSE(ResultsScreen(result(20'000), {.masks = 1}).newMask());
+  ResultsScreen screen(result(68'000), {.masks = 1});
+  ASSERT_TRUE(screen.newMask());
+  while (screen.page() != ResultsPage::Mask) {
+    for (i32 tick = 0; tick < 600 && !screen.canContinue(); ++tick) screen.step(true, false);
+    screen.nextPage();
+  }
+  screen.step(false, true);
+  EXPECT_TRUE(screen.progress().masks.test(ramiMask));
 }
 
 class CrackdownStoryTest : public MetroTest {
