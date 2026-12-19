@@ -1,5 +1,6 @@
 #include "PauseMenu.hpp"
 
+#include "Palette.hpp"
 #include "ScreenFade.hpp"
 
 #include <glm/common.hpp>
@@ -14,24 +15,12 @@
 namespace openhotline {
 namespace {
 
+using namespace gm;
+
 constexpr std::array<std::string_view, 4> labels{"Resume", "Puzzle", "Restart", "Quit"};
 constexpr i32 quitDuration = 36;
 
-constexpr glm::vec3 white{1, 1, 1};
-constexpr glm::vec3 red{1, 0, 0};
-constexpr glm::vec3 aqua{0, 1, 1};
-constexpr glm::vec3 fuchsia{1, 0, 1};
-constexpr glm::vec3 teal{0, 0.5F, 0.5F};
-constexpr glm::vec3 darkGray{0.25F, 0.25F, 0.25F};
-constexpr u32 black = 0xff000000;
-
-f32 sine(f32 degrees) { return std::sin(glm::radians(degrees)); }
-f32 cosine(f32 degrees) { return std::cos(glm::radians(degrees)); }
-
-u32 pack(glm::vec3 rgb) {
-  const auto channel = [](f32 value) { return static_cast<u32>(std::lround(std::clamp(value, 0.0F, 1.0F) * 255)); };
-  return black | channel(rgb.r) | (channel(rgb.g) << 8) | (channel(rgb.b) << 16);
-}
+constexpr u32 blackColor = 0xff000000;
 
 }
 
@@ -149,7 +138,7 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
   for (const auto offset : {glm::vec2{-1, 0}, glm::vec2{1, 0}, glm::vec2{0, 1}, glm::vec2{0, -1}}) {
     for (auto letter : text) {
       letter.position += offset;
-      letter.color = black;
+      letter.color = blackColor;
       scene.draws.push_back(std::move(letter));
     }
   }
@@ -159,7 +148,7 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
 
   const auto bar = 44 * bars_;
   for (const auto top : {0.0F, size.y - bar}) {
-    scene.draws.push_back({.source = {0, 0, 1, 1}, .position = {0, top}, .scale = {size.x, bar}, .color = black});
+    scene.draws.push_back({.source = {0, 0, 1, 1}, .position = {0, top}, .scale = {size.x, bar}, .color = blackColor});
   }
   if (quitSteps_ > 0) scene.draws.push_back(screenFade(-static_cast<f32>(quitSteps_) / quitDuration, size));
   return scene;

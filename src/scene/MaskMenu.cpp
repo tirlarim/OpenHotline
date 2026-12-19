@@ -1,5 +1,7 @@
 #include "MaskMenu.hpp"
 
+#include "Palette.hpp"
+
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
@@ -12,28 +14,14 @@
 namespace openhotline {
 namespace {
 
+using namespace gm;
+
 constexpr f32 spacing = 80;
 // The masks start and end below the view.
 constexpr f32 hiddenScroll = 417;
 
-constexpr glm::vec3 orange{1, 160.0F / 255, 64.0F / 255};
-constexpr glm::vec3 yellow{1, 1, 0};
-constexpr glm::vec3 red{1, 0, 0};
-constexpr glm::vec3 fuchsia{1, 0, 1};
-constexpr glm::vec3 purple{0.5F, 0, 0.5F};
-constexpr glm::vec3 maroon{0.5F, 0, 0};
-constexpr glm::vec3 aqua{0, 1, 1};
-constexpr glm::vec3 white{1, 1, 1};
 constexpr u32 blackColor = 0xff000000;
 constexpr u32 whiteColor = 0xffffffff;
-
-f32 sine(f32 degrees) { return std::sin(glm::radians(degrees)); }
-f32 cosine(f32 degrees) { return std::cos(glm::radians(degrees)); }
-
-u32 pack(glm::vec3 rgb) {
-  const auto channel = [](f32 value) { return static_cast<u32>(std::lround(std::clamp(value, 0.0F, 1.0F) * 255)); };
-  return blackColor | channel(rgb.r) | (channel(rgb.g) << 8) | (channel(rgb.b) << 16);
-}
 
 SpriteDraw rectangle(glm::vec2 first, glm::vec2 last, u32 start, u32 end, bool horizontal) {
   return {.texture = solidTexture, .source = {0, 0, 1, 1}, .position = first, .scale = last - first, .color = start,

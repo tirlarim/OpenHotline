@@ -1,5 +1,7 @@
 #include "Hud.hpp"
 
+#include "Palette.hpp"
+
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
@@ -13,26 +15,16 @@
 namespace openhotline {
 namespace {
 
-constexpr glm::vec3 aqua{0, 1, 1};
-constexpr glm::vec3 fuchsia{1, 0, 1};
-constexpr glm::vec3 maroon{0.5F, 0, 0};
-constexpr glm::vec3 yellow{1, 1, 0};
-constexpr glm::vec3 white{1, 1, 1};
-constexpr u32 black = 0xff000000;
+using namespace gm;
+
+constexpr u32 blackColor = 0xff000000;
 
 constexpr i32 doneCycle = 240;
 constexpr i32 titleDuration = 240;
 constexpr f32 titleRamp = 60;
 
-f32 sine(f32 degrees) { return std::sin(glm::radians(degrees)); }
-f32 cosine(f32 degrees) { return std::cos(glm::radians(degrees)); }
 // lengthdir_x and lengthdir_y with a length of one.
 glm::vec2 around(f32 degrees) { return {cosine(degrees), -sine(degrees)}; }
-
-u32 pack(glm::vec3 rgb, f32 alpha = 1) {
-  const auto channel = [](f32 value) { return static_cast<u32>(std::lround(std::clamp(value, 0.0F, 1.0F) * 255)); };
-  return channel(rgb.r) | (channel(rgb.g) << 8) | (channel(rgb.b) << 16) | (channel(alpha) << 24);
-}
 
 // The two layers of every pulsing label move around each other.
 u32 innerColor(f32 phase) {
@@ -148,8 +140,8 @@ void Hud::appendPopups(std::vector<SpriteDraw>& draws, const HudArt& art, f32 am
         appendText(draws, font, text, moved, color);
       };
       for (const auto edge : {glm::vec2{-1, 0}, glm::vec2{1, 0}, glm::vec2{0, -1}, glm::vec2{0, 1}}) {
-        layer(turn + edge, black);
-        layer(-turn + edge, black);
+        layer(turn + edge, blackColor);
+        layer(-turn + edge, blackColor);
       }
       layer(turn, outerColor(popup.phase, 1));
       layer(-turn, innerColor(popup.phase));
@@ -199,19 +191,19 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
   const auto score = scoreText();
   const auto& scoreFont = rising_ ? art.scoreRising : art.score;
   const auto scoreWidth = textWidth(scoreFont, score);
-  appendRectangle(draws, {view.x - 24 - scoreWidth, 8}, {view.x, 32}, black);
+  appendRectangle(draws, {view.x - 24 - scoreWidth, 8}, {view.x, 32}, blackColor);
   label(scoreFont, score, {view.x - 18 - scoreWidth * 0.5F, 20}, 1, 0);
 
   if (const auto text = prompt(); !text.empty()) {
     const auto width = textWidth(art.score, text);
     const auto y = view.y - promptHeight_;
-    appendRectangle(draws, {0, y - 11}, {24 + width, y + 11}, black);
+    appendRectangle(draws, {0, y - 11}, {24 + width, y + 11}, blackColor);
     label(art.score, text, {18 + width * 0.5F, y}, 1, 0);
   }
   if (!status_.hint.empty()) {
     constexpr f32 scale = 0.75F;
     const auto half = textWidth(art.score, status_.hint) * scale * 0.5F + 3;
-    appendRectangle(draws, {view.x * 0.5F - half, view.y - 22}, {view.x * 0.5F + half, view.y}, black);
+    appendRectangle(draws, {view.x * 0.5F - half, view.y - 22}, {view.x * 0.5F + half, view.y}, blackColor);
     label(art.score, status_.hint, {view.x * 0.5F, view.y - 11}, scale, 90);
   }
   if (titleSteps_ > 0) {

@@ -1,5 +1,7 @@
 #include "Conversation.hpp"
 
+#include "Palette.hpp"
+
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
@@ -12,27 +14,13 @@
 namespace openhotline {
 namespace {
 
+using namespace gm;
+
 constexpr i32 pageDelay = 10;
 constexpr i32 skipDelay = 30;
 constexpr f32 closedBars = 15;
 constexpr f32 openBars = 45;
 constexpr f32 openPanel = 180;
-
-constexpr glm::vec3 black{0, 0, 0};
-constexpr glm::vec3 white{1, 1, 1};
-constexpr glm::vec3 yellow{1, 1, 0};
-constexpr glm::vec3 orange{1, 160.0F / 255, 64.0F / 255};
-constexpr glm::vec3 lime{0, 1, 0};
-constexpr glm::vec3 maroon{0.5F, 0, 0};
-constexpr glm::vec3 navy{0, 0, 0.5F};
-constexpr glm::vec3 teal{0, 0.5F, 0.5F};
-
-f32 cosine(f32 degrees) { return std::cos(glm::radians(degrees)); }
-
-u32 pack(glm::vec3 rgb) {
-  const auto channel = [](f32 value) { return static_cast<u32>(std::lround(std::clamp(value, 0.0F, 1.0F) * 255)); };
-  return 0xff000000 | channel(rgb.r) | (channel(rgb.g) << 8) | (channel(rgb.b) << 16);
-}
 
 }
 
