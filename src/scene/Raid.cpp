@@ -36,8 +36,8 @@ constexpr f32 stumbleSpeed = 0.2F;
 constexpr f32 outlawRange = 120;
 
 constexpr f32 beamWidth = 4;
-// Long enough that the foot of the beam below the house is never in the picture.
-constexpr f32 beamLength = 480;
+// Long enough that the foot of the beam below the house is never in the picture, also in a very tall window.
+constexpr f32 beamLength = 4'096;
 
 Officer makeOfficer(glm::vec2 position, f32 direction, f32 side, std::mt19937& random) {
   EnemyState body{EnemyKind::Officer, position, position, direction, direction};
