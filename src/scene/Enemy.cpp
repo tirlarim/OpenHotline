@@ -1101,13 +1101,29 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
   return enemy;
 }
 
+namespace {
+
+// Nobody leaves the house any more when the player is in it. Whoever is still outside then may come in.
+std::span<const CollisionBox> exitsFor(const WalkRoom& room, const WalkRoomState& state, const EnemyState& enemy) {
+  constexpr f32 near = 48;
+  const auto& exits = state.shutExits;
+  if (!std::ranges::any_of(exits, [&](const CollisionBox& exit) { return glm::distance(exit.center(), enemy.position) < near; })) return {};
+  const auto shape = enemyShape(room, enemy, enemy.position);
+  const bool passes = std::ranges::any_of(exits, [&](const CollisionBox& exit) { return overlaps(shape, exit); });
+  if (passes || (room.street && room.street->contains(enemy.position))) return {};
+  return exits;
+}
+
+}
+
 std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec2> player,
                                   WalkRoomState& state, MissionScore& score, bool lethal) {
-  const EnemyEnvironment world{room, room.geometry(state), state.doors};
+  const EnemyEnvironment house{room, room.geometry(state), state.doors};
   std::optional<EnemyHit> hit;
-  stepWeapons(world, state, score);
+  stepWeapons(house, state, score);
   for (auto& enemy : state.enemies) {
     if (!enemy.active || enemy.executing) continue;
+    const EnemyEnvironment world{room, house.geometry, state.doors, true, exitsFor(room, state, enemy)};
     if (enemy.corpse) {
       if (enemy.speed > 0) {
         if (moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction))) {

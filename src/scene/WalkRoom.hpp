@@ -203,13 +203,27 @@ struct SubwayTrainState {
 };
 
 // A window that stops people but not bullets.
-// It lets the player in and keeps him from leaving before the mission is done.
+// It lets the player in and keeps him from leaving before the mission is done. Nobody else gets past it then either.
 struct ExitBarrier {
   CollisionBox bounds;
   // The way out leads up or to the left (-1), or down or to the right (1).
   i32 exit;
   // The way leads to a side.
   bool sideways = false;
+
+  // Somebody has come in and does not stand in the way any more.
+  bool behind(const CollisionBox& body) const {
+    if (sideways) return exit < 0 ? body.left >= bounds.right : body.right <= bounds.left;
+    return exit < 0 ? body.top >= bounds.bottom : body.bottom <= bounds.top;
+  }
+};
+
+// The part of a room in front of its exit, where the player starts.
+struct Street {
+  NavigationGrid grid;
+  std::vector<bool> cells;
+
+  bool contains(glm::vec2 position) const { return grid.inRegion(cells, position); }
 };
 
 struct GlassPanel {
@@ -350,6 +364,8 @@ struct WalkRoomState {
   EffectState effects;
   // Steps that noise still covers the view.
   i32 noise = 0;
+  // The exits that are closed for everybody at the moment.
+  std::vector<CollisionBox> shutExits;
   // What the last step made audible.
   std::vector<Sound> sounds;
 };
@@ -378,8 +394,9 @@ struct WalkRoom {
   // Obstacles that only bullets go through.
   std::vector<CollisionBox> thinWalls;
   std::vector<ExitBarrier> exitBarriers;
-  // Stairs and doors that nobody but the player and the dogs may pass, because he could not follow.
+  // Stairs that nobody but the player and the dogs may pass, because he could not follow.
   std::vector<CollisionBox> enemyFences;
+  std::optional<Street> street;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
   std::optional<Aquarium> aquarium;

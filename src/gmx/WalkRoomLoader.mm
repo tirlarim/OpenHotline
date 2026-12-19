@@ -1169,13 +1169,12 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
   return true;
 }
 
-// Nobody gets out of the sauna or to a place where the player cannot follow him. Then the mission could not end.
+// Nobody gets to a place where the player cannot follow him. Then the mission could not end.
 void WalkRoomBuilder::closeHouse() {
-  // The player comes in here and cannot go back, so nobody waits outside.
-  for (const auto& barrier : room_.exitBarriers) room_.enemyFences.push_back(barrier.bounds);
+  // objTeleporter and objTransitioner are solid for everybody while somebody is alive.
+  for (const auto& stairs : room_.stairs) room_.enemyFences.push_back(stairs.trigger);
+  if (!inSauna(room_.id)) return;
   for (const auto& stairs : room_.stairs) {
-    // objTeleporter is solid for everybody while somebody is alive.
-    room_.enemyFences.push_back(stairs.trigger);
     // A door behind each of the stairs leads out of the house. The source locks only one of the six.
     for (auto& door : room_.doors) {
       const auto way = door.draw.position - stairs.arrow.position;
@@ -1343,7 +1342,7 @@ void WalkRoomBuilder::loadHudArt() {
 
 void WalkRoomBuilder::loadArt() {
   for (auto& stairs : room_.stairs) stairs.trigger = stairTrigger(stairs, room_.obstacles);
-  if (inSauna(room_.id)) closeHouse();
+  closeHouse();
   if (room_.body.empty() && (!room_.stairs.empty() || !room_.elevators.empty())) {
     // The second floor has no player instance. The player comes by the stairs or by the elevator.
     const auto& player = resources_.object("objPlayerMouse");
@@ -1441,6 +1440,12 @@ void buildNavigation(WalkRoom& room) {
   }
   room.clearance = clearance;
   room.navigation = NavigationGrid(bounds.width, bounds.height, room.obstacles, clearance);
+  if (room.exitBarriers.empty() || room.dumpster) return;
+  auto closed = room.obstacles;
+  std::ranges::transform(room.exitBarriers, std::back_inserter(closed), &ExitBarrier::bounds);
+  Street street{NavigationGrid(bounds.width, bounds.height, closed, clearance), {}};
+  street.cells = street.grid.region(room.spawn);
+  room.street = std::move(street);
 }
 
 }

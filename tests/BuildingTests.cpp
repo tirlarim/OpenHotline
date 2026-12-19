@@ -1,5 +1,7 @@
 #include "TestSupport.hpp"
 
+#include "scene/Angles.hpp"
+
 namespace openhotline::test {
 namespace {
 
@@ -341,6 +343,73 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
     EXPECT_EQ(run.player().remainingEnemies(), 0u);
     EXPECT_TRUE(std::ranges::all_of(run.player().state().enemies, [](const auto& enemy) { return enemy.corpse.has_value(); }));
   }
+}
+
+// The player cannot follow anybody over the stairs while somebody is alive, and he cannot go back through the front door.
+TEST_F(MetroTest, NobodyLeavesAHouseBehindThePlayer) {
+  for (const auto id : walkRooms) {
+    const auto room = loadWalkRoom(roomPath(rooms, id));
+    if (room.dumpster || room.enemies.empty() || room.train) continue;
+    const auto leaves = [&](const CollisionBox& end, glm::vec2 out, glm::vec2 place, bool falls) {
+      auto state = WalkSession(room, room.spawn).state();
+      for (auto& enemy : state.enemies) enemy.active = false;
+      auto& enemy = state.enemies.front();
+      enemy = spawnEnemy({EnemyKind::Guard, end.center() - 22.0F * out, directionOf(out)}, state.random);
+      enemy.knockedOut = falls;
+      enemy.speed = falls ? 4 : 1;
+      enemy.recovery = 400;
+      WalkSession player(room, place, std::move(state));
+      for (i32 tick = 0; tick < 200; ++tick) {
+        player.step({});
+        if (glm::dot(player.state().enemies.front().position - end.center(), out) >= 0) return true;
+      }
+      return false;
+    };
+    for (const auto& stairs : room.stairs) {
+      for (const bool falls : {false, true}) EXPECT_FALSE(leaves(stairs.trigger, stairs.direction, {-500, -500}, falls)) << room.file << " to " << stairs.destination;
+    }
+    for (const auto& barrier : room.exitBarriers) {
+      const auto out = static_cast<f32>(barrier.exit) * (barrier.sideways ? glm::vec2(1, 0) : glm::vec2(0, 1));
+      for (const bool falls : {false, true}) {
+        EXPECT_FALSE(leaves(barrier.bounds, out, -5'000.0F * out, falls)) << room.file;
+        EXPECT_TRUE(leaves(barrier.bounds, out, 5'000.0F * out, falls)) << room.file << ": the way is open as long as the player is outside";
+      }
+    }
+  }
+}
+
+// Whoever is in front of the house when the player goes in must not keep him there for ever.
+TEST_F(MetroTest, PlayerGoesBackToAnEnemyInFrontOfTheHouse) {
+  i32 houses = 0;
+  for (const auto id : walkRooms) {
+    const auto room = loadWalkRoom(roomPath(rooms, id));
+    if (room.dumpster || room.enemies.empty() || room.exitBarriers.empty()) continue;
+    SCOPED_TRACE(room.file);
+    ++houses;
+    ASSERT_TRUE(room.street);
+    EXPECT_TRUE(room.street->contains(room.spawn));
+    EXPECT_TRUE(std::ranges::none_of(room.enemies, [&](const EnemySpawn& enemy) { return room.street->contains(enemy.position); }));
+    const auto& barrier = room.exitBarriers.front();
+    const auto out = static_cast<f32>(barrier.exit) * (barrier.sideways ? glm::vec2(1, 0) : glm::vec2(0, 1));
+    for (const bool outside : {false, true}) {
+      auto state = WalkSession(room, room.spawn).state();
+      for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
+      if (outside) {
+        state.enemies.front() = spawnEnemy({EnemyKind::Unarmed, room.spawn, 0}, state.random);
+        state.enemies.front().knockedOut = true;
+        state.enemies.front().recovery = 1'000;
+      } else {
+        // Somebody is alive, but not here.
+        state.enemies.front().corpse.reset();
+      }
+      state.weapons.clear();
+      WalkSession player(room, barrier.bounds.center() - 20.0F * out, std::move(state));
+      player.setInvulnerable(true);
+      for (i32 tick = 0; tick < 20; ++tick) player.step({.movement = out});
+      EXPECT_EQ(glm::dot(player.position() - barrier.bounds.center(), out) > 0, outside);
+    }
+  }
+  EXPECT_EQ(houses, 10);
 }
 
 }

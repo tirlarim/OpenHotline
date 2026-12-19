@@ -8,6 +8,7 @@
 #include <types/types.h>
 
 #include <random>
+#include <span>
 #include <vector>
 
 namespace openhotline {
@@ -16,8 +17,9 @@ struct EnemyEnvironment {
   const WalkRoom& room;
   WalkGeometry geometry;
   const std::vector<DoorState>& doors;
-  // Dogs go everywhere, because they always come back.
+  // Dogs run over the stairs, because they always come back.
   bool fences = true;
+  std::span<const CollisionBox> exits = {};
 };
 
 f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum);

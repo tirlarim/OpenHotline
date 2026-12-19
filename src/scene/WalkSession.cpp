@@ -141,12 +141,31 @@ f32 WalkSession::sweep(f32 distance, bool horizontal) const {
   }
   for (const auto& stairs : blockedStairs()) block(stairs.trigger);
   // objHorBarrier lets the player enter before the objective is complete.
-  if (!missionDone()) {
+  if (!mayLeave()) {
     for (const auto& barrier : room_->exitBarriers) {
       if (barrier.sideways == horizontal && distance * static_cast<f32>(barrier.exit) > 0) block(barrier.bounds);
     }
   }
   return distance;
+}
+
+// In the source whoever is outside when the barrier closes can never be reached again, and the mission never ends.
+// Here the player may go out to him.
+void WalkSession::watchExits() {
+  constexpr f32 near = 48;
+  state_.shutExits.clear();
+  outsiders_ = false;
+  if (missionDone()) return;
+  const auto& mask = room_->playerMask;
+  const CollisionBox body{position_.x + mask.left, position_.y + mask.top, position_.x + mask.right, position_.y + mask.bottom};
+  for (const auto& barrier : room_->exitBarriers) {
+    if (!barrier.behind(body)) continue;
+    state_.shutExits.push_back(barrier.bounds);
+    if (!room_->street || glm::distance(barrier.bounds.center(), position_) > near) continue;
+    outsiders_ = outsiders_ || std::ranges::any_of(state_.enemies, [&](const EnemyState& enemy) {
+      return enemy.active && !enemy.corpse && room_->street->contains(enemy.position);
+    });
+  }
 }
 
 bool WalkSession::placeFree(glm::vec2 position) const {
@@ -160,7 +179,7 @@ bool WalkSession::placeFree(glm::vec2 position) const {
   const auto intersects = [&](const CollisionBox& box) {
     return left < box.right && right > box.left && top < box.bottom && bottom > box.top;
   };
-  if (!missionDone() && std::ranges::any_of(room_->exitBarriers, [&](const auto& barrier) {
+  if (!mayLeave() && std::ranges::any_of(room_->exitBarriers, [&](const auto& barrier) {
         const auto& box = barrier.bounds;
         const bool leaves = barrier.sideways
             ? (barrier.exit < 0 ? position.x < position_.x && position_.x + mask.left >= box.right
@@ -246,6 +265,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (stairsOpen() || room_->dumpster) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
   stepBomb();
   quietJanitor();
+  watchExits();
   if (stepLedge(requestedInput)) {
     stepEnemies(*room_, std::nullopt, state_, score_);
     centerCamera();

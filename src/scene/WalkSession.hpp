@@ -274,6 +274,8 @@ private:
   bool wrongWay(const Stairway& stairs) const;
   f32 sweep(f32 distance, bool horizontal) const;
   bool placeFree(glm::vec2 position) const;
+  void watchExits();
+  bool mayLeave() const { return missionDone() || outsiders_; }
   void moveAxis(bool horizontal, f32 walkSpeed);
   void die(const EnemyHit& hit);
   void dieOfBite(const EnemyHit& hit);
@@ -412,6 +414,8 @@ private:
   // Brightens the light around the player after a shot.
   f32 muzzleLight_ = 0;
   bool invulnerable_ = false;
+  // Somebody is still in front of the house.
+  bool outsiders_ = false;
   // Single bullets that he has survived since he put on his mask.
   i32 wounds_ = 0;
   static constexpr i32 maxWounds = 2;

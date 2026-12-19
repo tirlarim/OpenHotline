@@ -14,6 +14,7 @@ struct CollisionBox {
   f32 bottom;
 
   bool upright() const { return bottom - top > right - left; }
+  glm::vec2 center() const { return {(left + right) * 0.5F, (top + bottom) * 0.5F}; }
   bool operator==(const CollisionBox&) const = default;
 };
 

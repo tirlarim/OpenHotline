@@ -20,6 +20,9 @@ public:
   std::vector<glm::vec2> path(glm::vec2 start, glm::vec2 goal) const;
   bool segmentClear(glm::vec2 start, glm::vec2 end) const;
   bool freeCell(i32 x, i32 y) const;
+  // All cells that can be reached from a place, by index. Empty if the place is closed.
+  std::vector<bool> region(glm::vec2 start) const;
+  bool inRegion(const std::vector<bool>& region, glm::vec2 position) const;
   i32 columns() const { return columns_; }
   i32 rows() const { return rows_; }
   glm::vec2 center(i32 x, i32 y) const;

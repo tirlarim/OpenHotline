@@ -119,6 +119,32 @@ i32 NavigationGrid::nearestCell(glm::vec2 position) const {
   return nearest;
 }
 
+std::vector<bool> NavigationGrid::region(glm::vec2 start) const {
+  const auto first = nearestCell(start);
+  if (first < 0) return {};
+  std::vector<bool> reached(cells_.size());
+  std::vector<i32> open{first};
+  reached[static_cast<usize>(first)] = true;
+  while (!open.empty()) {
+    const auto current = open.back();
+    open.pop_back();
+    for (usize link = 0; link < neighbors.size(); ++link) {
+      if ((cells_[static_cast<usize>(current)].links & (1U << link)) == 0) continue;
+      const auto next = current + neighbors[link].y * columns_ + neighbors[link].x;
+      if (reached[static_cast<usize>(next)]) continue;
+      reached[static_cast<usize>(next)] = true;
+      open.push_back(next);
+    }
+  }
+  return reached;
+}
+
+bool NavigationGrid::inRegion(const std::vector<bool>& region, glm::vec2 position) const {
+  if (region.empty()) return false;
+  const auto cell = nearestCell(position);
+  return cell >= 0 && region[static_cast<usize>(cell)];
+}
+
 std::vector<glm::vec2> NavigationGrid::path(glm::vec2 start, glm::vec2 goal) const {
   if (segmentClear(start, goal)) return {goal};
   const i32 first = nearestCell(start);
