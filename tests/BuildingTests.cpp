@@ -281,6 +281,7 @@ TEST_F(MetroTest, MissionWithSeveralFloorsEndsWhenAllOfThemAreClear) {
     take(floor);
     clear(run.player().position());
     EXPECT_FALSE(run.player().missionDone());
+    EXPECT_EQ(arrows(), std::pair(usize{1}, usize{0})) << "The only way leads back through a clear floor";
     take(RoomId::SaunaEntrance);
     EXPECT_FALSE(run.player().missionDone());
   }

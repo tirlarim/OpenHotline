@@ -512,7 +512,14 @@ bool WalkSession::wrongWay(const Stairway& stairs) const {
   if (inCondo(room_->id)) return destination < room_->id != missionDone();
   const auto& chapter = chapterInfo(chapterOf(room_->id));
   if (chapter.floors.empty()) return state_.stairsUsed;
-  return missionDone() ? destination != chapter.mission : std::ranges::contains(state_.clearedFloors, destination);
+  // Nothing is left to do behind these stairs.
+  const auto idle = [&](const Stairway& way) {
+    const auto floor = roomIdOf(way.destination);
+    return missionDone() ? floor != chapter.mission : std::ranges::contains(state_.clearedFloors, floor);
+  };
+  if (!idle(stairs)) return false;
+  // If that is true for all stairs, the way leads through one of those floors. Only the player at his car has arrived.
+  return (missionDone() && room_->id == chapter.mission) || !std::ranges::all_of(room_->stairs, idle);
 }
 
 void WalkSession::stepStairs() {
