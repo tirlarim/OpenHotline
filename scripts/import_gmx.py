@@ -28,10 +28,11 @@ SHADOW_COLORS = {"c_black": 0xFF000000, "c_dkgray": 0xFF404040, "c_gray": 0xFF80
 LIGHT_COLORS = {"c_red": 0xFF0000FF, "c_yellow": 0xFF00FFFF, "c_aqua": 0xFFFFFF00}
 
 NUMBER_SETTINGS = {"image_xscale", "image_yscale", "image_angle", "depth", "visible", "solid", "image_index",
-                   "direction", "on", "ylimit", "letter", "maskindex", "radius", "offset_x", "offset_y"}
+                   "direction", "on", "xlimit", "ylimit", "letter", "maskindex", "radius", "offset_x", "offset_y"}
 NAME_SETTINGS = {"sprite_index", "color", "color1", "color2", "nextroom", "addx", "addy"}
 # GMX assigns the first two and never reads them. The lights of the port grow with the story.
-UNUSED_SETTINGS = {"add", "talks", "targetstrength"}
+# The port has a list of everything that moves, so a room does not have to stop the boss in his chair.
+UNUSED_SETTINGS = {"add", "talks", "targetstrength", "image_speed"}
 
 
 class ResourceError(Exception):
@@ -68,11 +69,18 @@ def number(text):
 
 
 def middle_of_random(text):
-    """Read the middle of a random range, such as "170+random(20)", so a room looks the same on every visit."""
-    match = re.fullmatch(r"(-?\d+(?:\.\d+)?)?\s*([+-])?\s*random\(\s*(\d+(?:\.\d+)?)\s*\)", text or "")
-    if not match or (match[1] and not match[2]):
+    """Read the middle of a random range, such as "270-5+random(10)", so a room looks the same on every visit."""
+    term = r"\s*([+-]?)\s*(?:random\(\s*(\d+(?:\.\d+)?)\s*\)|(\d+(?:\.\d+)?))\s*"
+    if "random" not in (text or "") or not re.fullmatch(f"{term}(?:(?=[+-]){term})*", text):
         return None
-    return float(match[1] or 0) + float(match[3]) * (-0.5 if match[2] == "-" else 0.5)
+    return sum(float(plain or 0) + float(limit or 0) * 0.5 if sign != "-" else -float(plain or 0) - float(limit or 0) * 0.5
+               for sign, limit, plain in re.findall(term, text))
+
+
+def choices(text):
+    """Read the numbers in a call such as "choose(2,3,4,5)"."""
+    match = re.fullmatch(r"choose\(\s*(\d+(?:\s*,\s*\d+)*)\s*\)", text or "")
+    return [int(value) for value in match[1].split(",")] if match else None
 
 
 def check_settings(name, values, rest):
@@ -82,6 +90,8 @@ def check_settings(name, values, rest):
             continue
         if key not in NUMBER_SETTINGS:
             raise ResourceError(f"Unknown setting of {name}: {key}={value}")
+        if key == "image_index" and choices(value):
+            continue
         if number(value) is None and middle_of_random(value) is None:
             raise ResourceError(f"Unreadable setting of {name}: {key}={value}")
     # Stairs have a loop before their destination, and the secret mask belongs to the console versions.
@@ -234,9 +244,12 @@ class Project:
             placement["direction"] = setting("direction")
         if setting("on") == 0:
             placement["train_door_opens"] = True
-        if setting("ylimit"):
-            # With a positive limit the player comes from above.
-            placement["exit_barrier"] = -1 if setting("ylimit") > 0 else 1
+        if choices(values.get("image_index")):
+            placement["frame_choices"] = choices(values["image_index"])
+        limit = setting("ylimit") or setting("xlimit")
+        if limit:
+            # With a positive limit the player comes from above or from the left.
+            placement["exit_barrier"] = -1 if limit > 0 else 1
         if setting("letter"):
             placement["letter"] = int(setting("letter"))
         for key, field in (("color1", "shadow_start"), ("color2", "shadow_end")):

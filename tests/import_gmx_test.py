@@ -42,6 +42,7 @@ class ImporterTest(unittest.TestCase):
     def test_reads_random_ranges_on_both_sides(self):
         self.assertEqual(self.place("image_angle=-80-random(20)")["rotation"], -90.0)
         self.assertEqual(self.place("image_angle=random(20)")["rotation"], 10.0)
+        self.assertEqual(self.place("image_angle=265-5+random(10)")["rotation"], 265.0)
 
     def test_an_angle_replaces_the_rotation(self):
         chair = self.place("image_angle=210")
@@ -57,6 +58,12 @@ class ImporterTest(unittest.TestCase):
     def test_a_barrier_closes_the_way_out(self):
         self.assertEqual(self.place("ylimit=1", "objHorBarrier")["exit_barrier"], -1)
         self.assertEqual(self.place("ylimit=-1", "objHorBarrier")["exit_barrier"], 1)
+        self.assertEqual(self.place("xlimit=1", "objVertBarrier")["exit_barrier"], -1)
+
+    def test_keeps_a_choice_of_frames(self):
+        weapon = self.place("image_index=choose(2,3,4,5)", "objSpecificWeapon")
+        self.assertEqual(weapon["frame_choices"], [2, 3, 4, 5])
+        self.assertNotIn("frame", weapon)
 
     def test_rejects_settings_that_a_room_would_lose(self):
         for code in ("wobble=3", "image_index=frames", "color1=c_lime", "depth=2\nif global.done instance_destroy()"):

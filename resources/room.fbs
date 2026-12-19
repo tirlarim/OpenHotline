@@ -48,9 +48,11 @@ table Placement {
   visible:bool = null;
   solid:bool = null;
   frame:float = null;
+  // The weapon is one of these in every session.
+  frame_choices:[int];
   direction:float = null;
   train_door_opens:bool;
-  // The way out that a barrier closes: -1 leads up and 1 leads down.
+  // The way out that a barrier closes: -1 leads up or to the left, and 1 leads down or to the right.
   exit_barrier:int;
   letter:int;
   shadow_start:uint = 4278190080;
