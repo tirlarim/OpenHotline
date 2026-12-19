@@ -15,7 +15,7 @@ std::string roomList() {
   }
   list += "Levels, which start at the first room of the mission:\n";
   for (usize index = 0; index < openhotline::playableChapters; ++index) {
-    list += fmt::format("  \"{}\"\n", openhotline::chapterInfo(static_cast<openhotline::Chapter>(index)).title);
+    list += fmt::format("  {}\n", openhotline::chapterInfo(static_cast<openhotline::Chapter>(index)).name);
   }
   return list;
 }

@@ -30,6 +30,10 @@ TEST(RoomChoiceTest, AcceptsNumbersNamesAndLevels) {
     EXPECT_EQ(findRoom(std::to_string(index + 1)), room);
     EXPECT_EQ(findRoom(roomName(room)), room);
   }
+  for (usize index = 0; index < playableChapters; ++index) {
+    const auto& chapter = chapterInfo(static_cast<Chapter>(index));
+    EXPECT_EQ(findRoom(chapter.name), chapter.mission) << chapter.name;
+  }
   EXPECT_EQ(findRoom("Station Downstairs"), RoomId::StationDownstairs);
   EXPECT_EQ(findRoom("the metro"), RoomId::StationEntrance);
   EXPECT_EQ(findRoom("No_Talk"), RoomId::BuildingEntrance);

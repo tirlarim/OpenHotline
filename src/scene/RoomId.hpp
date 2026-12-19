@@ -58,7 +58,7 @@ std::filesystem::path roomPath(const std::filesystem::path& directory, RoomId ro
 std::string_view roomTitle(RoomId room);
 // The short name of a walk room for the command line.
 std::string_view roomName(RoomId room);
-// Accepts the number or the short name of a walk room, or the title of a chapter for the first room of its mission.
+// Accepts the number or the short name of a walk room, or the name of a chapter for the first room of its mission.
 // Case does not matter, and words can be separated by spaces, hyphens or underscores.
 std::optional<RoomId> findRoom(std::string_view choice);
 

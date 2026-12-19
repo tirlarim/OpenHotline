@@ -94,7 +94,7 @@ std::optional<RoomId> findRoom(std::string_view choice) {
   }
   for (usize index = 0; index < playableChapters; ++index) {
     const auto& chapter = chapterInfo(static_cast<Chapter>(index));
-    if (name == normalized(chapter.title)) return chapter.mission;
+    if (name == chapter.name) return chapter.mission;
   }
   return std::nullopt;
 }

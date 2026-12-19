@@ -14,6 +14,8 @@ enum class Chapter : u8 { Metro, NoTalk, Overdose };
 inline constexpr usize playableChapters = 3;
 
 struct ChapterInfo {
+  // The fixed name for the command line. The title is for the screen.
+  std::string_view name;
   std::string_view number;
   std::string_view title;
   // The street name that opens the mission.
