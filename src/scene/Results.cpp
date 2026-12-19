@@ -183,6 +183,7 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
       recordComboKill(100 + 20 * bullets, 200 * exposure, position);
       recordExposure(exposure);
       break;
+    case CombatAward::ThrowKill: recordComboKill(300, 500 * exposure, position); break;
     case CombatAward::LongShot: feats_.emplace_back(Feat::Kind::SharpShooter); break;
     case CombatAward::WallShot: feats_.emplace_back(Feat::Kind::SneakyShot); break;
   }

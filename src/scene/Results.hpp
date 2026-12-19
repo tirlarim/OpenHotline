@@ -78,7 +78,7 @@ enum class CombatAward {
   MeleeKillArmedEnemy, MeleeKillUnarmedEnemy, PunchExecution, WeaponExecution, HoboBatExecution,
   PunchKnockout, ThrowKnockout, DoorSlam, UnarmedDoorSlam, KnifeThrowKillArmedEnemy, KnifeThrowKillUnarmedEnemy, CarrierKill,
   GunKillArmedEnemy, GunKillUnarmedEnemy, LongShot, WallShot, SplinterExecution,
-  ThroatExecution, MercyKill, DogShot, AmbusherShot, GuestShot, BruteShot
+  ThroatExecution, MercyKill, DogShot, AmbusherShot, GuestShot, BruteShot, ThrowKill
 };
 
 class MissionScore {

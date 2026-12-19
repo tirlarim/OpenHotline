@@ -326,6 +326,8 @@ struct WalkRoomState {
   bool lethalDoors = false;
   // Another one calms the dogs.
   bool tameDogs = false;
+  // With a third one every thrown weapon kills.
+  bool deadlyThrows = false;
   EffectState effects;
   // What the last step made audible.
   std::vector<Sound> sounds;

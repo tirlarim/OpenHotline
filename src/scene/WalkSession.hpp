@@ -291,6 +291,8 @@ private:
     i32 punches = 0;
     glm::vec2 previousPosition;
     ExecutionStyle style = ExecutionStyle::Finish;
+    // The weapon that Willem takes from the victim.
+    PlayerInventory loot = {};
   };
 
   // An enemy whom the player holds in front of himself.

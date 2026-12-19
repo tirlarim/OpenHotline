@@ -34,6 +34,11 @@ WeaponKind randomGun(std::mt19937& random) {
   return guns[static_cast<usize>(randomInt(random, 0, 2))];
 }
 
+// scrGetAmmo: a stolen gun is not quite full.
+constexpr i32 stolenAmmo(WeaponKind weapon) {
+  return weapon == WeaponKind::Rifle ? 20 : weapon == WeaponKind::Pistol ? 12 : magazine(weapon);
+}
+
 void stopCombat(EnemyState& enemy) {
   enemy.light = 0;
   enemy.recoil = 0;
@@ -438,6 +443,15 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
           weapon.kind = WeaponKind::None;
           weapon.speed = 0;
           state.sounds.push_back(Sound::Cut);
+        } else if (state.deadlyThrows) {
+          // The weapon flies on and can hit others.
+          const auto direction = directionOf(enemy.position - weapon.position);
+          score.record(CombatAward::ThrowKill, enemy.position, exposure);
+          spillBlood(state.effects, enemy.position, direction);
+          shakeCamera(state.effects, 7);
+          state.sounds.insert(state.sounds.end(), {Sound::Hit, Sound::Punch});
+          killEnemy(enemy, EnemySprite::BackBlunt, randomInt(random, 4, 13), direction, randomBetween(random, 1.5F, 2.5F));
+          continue;
         } else {
           if (armedVictim) score.record(CombatAward::ThrowKnockout, enemy.position, exposure);
           stunEnemy(enemy, weapon.direction + randomBetween(random, -10, 10), weapon.speed * 0.25F, random);
@@ -884,13 +898,23 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
   return playerHit;
 }
 
-void seizeEnemy(EnemyState& enemy, WalkRoomState& state) {
+PlayerInventory seizeEnemy(EnemyState& enemy, WalkRoomState& state, bool steal) {
   auto& random = state.random;
-  const auto direction = enemy.direction + randomBetween(random, -115, -65);
-  const auto speed = randomBetween(random, 2, 3);
-  dropEnemyWeapon(enemy, state.weapons, random, direction, speed, static_cast<WeaponKind>(randomInt(random, 0, 6)));
+  PlayerInventory loot;
+  if (steal) {
+    const bool pockets = isIdle(enemy) && enemy.weapon == WeaponKind::None;
+    loot.weapon = pockets ? static_cast<WeaponKind>(randomInt(random, 0, 6)) : enemy.weapon;
+    loot.ammo = stolenAmmo(loot.weapon);
+    enemy.weapon = WeaponKind::None;
+    enemy.ammo = 0;
+  } else {
+    const auto direction = enemy.direction + randomBetween(random, -115, -65);
+    const auto speed = randomBetween(random, 2, 3);
+    dropEnemyWeapon(enemy, state.weapons, random, direction, speed, static_cast<WeaponKind>(randomInt(random, 0, 6)));
+  }
   stopCombat(enemy);
   enemy.knockedOut = true;
+  return loot;
 }
 
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score) {
