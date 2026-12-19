@@ -25,9 +25,9 @@ struct Speech {
 // A talking head that slides in from the right, with its words below. The game waits until the player has read them.
 class Conversation {
 public:
-  explicit Conversation(const Speech& speech) : speech_(speech) {}
+  explicit Conversation(const Speech& speech) { say(speech); }
 
-  // Goes on with other words. The picture stays where it is.
+  // Goes on with other words. The picture stays where it is. Without pages there is nothing to wait for.
   void say(const Speech& speech);
 
   // A press turns the page. Holding the skip button for half a second ends the conversation.

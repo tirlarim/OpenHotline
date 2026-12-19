@@ -27,7 +27,7 @@ constexpr f32 openPanel = 180;
 void Conversation::say(const Speech& speech) {
   speech_ = speech;
   page_ = 0;
-  talking_ = true;
+  talking_ = !speech.pages.empty();
   reload_ = pageDelay;
   skipSteps_ = 0;
 }

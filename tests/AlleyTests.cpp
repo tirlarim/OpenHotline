@@ -363,6 +363,7 @@ TEST_F(MetroTest, ConversationTurnsPagesAndCanBeSkipped) {
   reader.step(true, false);
   EXPECT_FALSE(reader.talking());
 
+  EXPECT_FALSE(Conversation({}).talking()) << "A translation can leave a speech out";
   Conversation skipped({pages});
   for (i32 tick = 0; tick < 30; ++tick) skipped.step(false, true);
   EXPECT_TRUE(skipped.talking());
