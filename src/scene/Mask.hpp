@@ -4,6 +4,7 @@
 
 #include <glm/vec2.hpp>
 
+#include <bitset>
 #include <string_view>
 
 namespace openhotline {
@@ -13,8 +14,12 @@ namespace openhotline {
 inline constexpr i32 maskCount = 26;
 inline constexpr i32 richardMask = 0;
 inline constexpr i32 rasmusMask = 1;
+inline constexpr i32 tonyMask = 2;
 // The masks that this chapter can put on the player.
 inline constexpr i32 wearableMasks = 2;
+
+// The masks that the player owns, by mask number.
+using UnlockedMasks = std::bitset<maskCount>;
 
 struct MaskInfo {
   std::string_view name;

@@ -14,7 +14,7 @@ namespace openhotline {
 
 class WalkRun {
 public:
-  explicit WalkRun(std::filesystem::path path, MetroProgress progress = {});
+  explicit WalkRun(std::filesystem::path path, GameProgress progress = {});
   WalkRun(const WalkRun&) = delete;
   WalkRun& operator=(const WalkRun&) = delete;
 
@@ -29,7 +29,7 @@ public:
   // The results, the titles and the drive home fill the view instead of the room.
   bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_; }
   GmxScene scene(f32 amount, f32 visibleWidth) const;
-  const MetroProgress& progress() const { return progress_; }
+  const GameProgress& progress() const { return progress_; }
   // The mission time. Menus and conversations do not count.
   i32 elapsedSteps() const { return elapsedSteps_; }
 
@@ -79,7 +79,7 @@ private:
   // Drops the previous step after a cut, so nothing blends across it.
   void cutView();
   void travel(std::filesystem::path nextPath);
-  void showResults(const std::filesystem::path& path, MissionResults summary, std::optional<MetroProgress> preview = {});
+  void showResults(const std::filesystem::path& path, MissionResults summary, std::optional<GameProgress> preview = {});
   // Returns true when the results end and the store opens.
   bool stepResults(const WalkInput& input);
   void closeScenes();
@@ -98,7 +98,7 @@ private:
   std::optional<PartTitle> partTitle_;
   std::optional<ChapterTitle> chapterTitle_;
   std::optional<CityDrive> drive_;
-  MetroProgress progress_;
+  GameProgress progress_;
   Settings settings_;
   i32 elapsedSteps_ = 0;
   i32 retrySteps_ = 0;

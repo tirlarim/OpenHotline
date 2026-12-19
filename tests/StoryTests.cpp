@@ -57,7 +57,7 @@ private:
 };
 
 TEST_F(MetroTest, NewGameLeadsThroughTheTutorialAndTheDreamToTheApartment) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", {.rasmus = true, .mask = rasmusMask});
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", {.masks = 0b11, .mask = rasmusMask});
   run.startWithMaskMenu();
   run.startMission(rooms / "rmTutorial.room.gmx");
   ASSERT_EQ(run.room().id, RoomId::Tutorial);
@@ -135,7 +135,7 @@ TEST_F(MetroTest, NewGameLeadsThroughTheTutorialAndTheDreamToTheApartment) {
 }
 
 TEST_F(MetroTest, ApartmentLeadsToTheMission) {
-  WalkRun run(rooms / "rmDream1.room.gmx", {.rasmus = true, .mask = rasmusMask});
+  WalkRun run(rooms / "rmDream1.room.gmx", {.masks = 0b11, .mask = rasmusMask});
   run.startWithMaskMenu();
   run.startMission(rooms / "rmSequence1.room.gmx");
   ASSERT_EQ(run.room().id, RoomId::Apartment);

@@ -13,9 +13,9 @@ i32 MissionResults::gradeRank() const {
   // objScoreDetails uses strict comparisons against the unrounded score bands.
   const auto scaled = static_cast<i64>(total()) * 15;
   for (i32 rank = 15; rank >= 3; --rank) {
-    if (scaled > maxPoints * rank) return rank;
+    if (scaled > maxPoints() * rank) return rank;
   }
-  return scaled < maxPoints ? 1 : 2;
+  return scaled < maxPoints() ? 1 : 2;
 }
 
 std::string_view MissionResults::gradeName(i32 rank) {
@@ -170,15 +170,16 @@ constexpr i32 weaponInterval = 50'000;
 
 }
 
-ResultsScreen::ResultsScreen(MissionResults result, MetroProgress progress, bool preview, ResultsArt art)
+ResultsScreen::ResultsScreen(MissionResults result, GameProgress progress, bool preview, ResultsArt art)
     : summary(std::move(result)), progress_(progress), preview_(preview), art_(std::move(art)),
       targets_(summary.categories()), firstWeapon_(std::clamp(progress.weapons, 0, weaponLimit)) {
   progress_.weapons = firstWeapon_;
   progress_.totalScore += summary.total();
-  progress_.highScore = std::max(progress_.highScore, summary.total());
-  progress_.bestGrade = std::max(progress_.bestGrade, summary.gradeRank());
+  auto& record = progress_.record(summary.chapter);
+  record.highScore = std::max(record.highScore, summary.total());
+  record.bestGrade = std::max(record.bestGrade, summary.gradeRank());
   // objScoreDetails uses its own 5000-point check and requires at least a C-.
-  newMask_ = !progress_.rasmus && summary.total() >= 5'000 && summary.gradeRank() >= 7;
+  newMask_ = !progress_.masks.test(reward()) && summary.total() >= 5'000 && summary.gradeRank() >= 7;
   for (i32 index = firstWeapon_; index < std::min(weaponLimit, firstWeapon_ + 2); ++index) {
     const auto threshold = (index + 1) * weaponInterval;
     if (progress.totalScore < threshold && progress_.totalScore > threshold) newWeapons_ = index - firstWeapon_ + 1;
@@ -234,7 +235,7 @@ bool ResultsScreen::step(bool held, bool pressed) {
       if (rewardRevealed_) ++rewardTicks_;
       if (pressed && !rewardRevealed_) {
         rewardRevealed_ = true;
-        if (page_ == ResultsPage::Mask) progress_.rasmus = true;
+        if (page_ == ResultsPage::Mask) progress_.masks.set(reward());
         else ++progress_.weapons;
         return false;
       }
@@ -264,7 +265,7 @@ ResultsPage ResultsScreen::followingPage() const {
 
 void ResultsScreen::nextPage() {
   if (page_ == ResultsPage::Complete) return;
-  if (page_ == ResultsPage::Details) progress_.metroCleared = true;
+  if (page_ == ResultsPage::Details) progress_.record(summary.chapter).cleared = true;
   page_ = followingPage();
   pageTicks_ = 0;
   rewardRevealed_ = false;

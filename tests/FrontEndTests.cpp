@@ -41,7 +41,7 @@ TEST_F(FrontEndTest, StartGameFadesOutWithTheMusic) {
 }
 
 TEST_F(FrontEndTest, ContinueOffersOnlyTheUnlockedChapter) {
-  FrontEnd front(art, {.highScore = 16'200, .bestGrade = 9});
+  FrontEnd front(art, {.chapters = {{{16'200, 9}}}});
   settle(front);
   front.step(down);
   front.step(confirm);
@@ -114,7 +114,7 @@ TEST_F(FrontEndTest, EscapeReturnsToTheTitleAndThenToTheCredits) {
 
 TEST_F(FrontEndTest, ScenesFillWideWindows) {
   for (const f32 width : {480.0F, 900.5F}) {
-    FrontEnd front(art, {.rasmus = true});
+    FrontEnd front(art, {.masks = 0b11});
     settle(front);
     const auto scene = front.scene(1, width);
     EXPECT_GE(static_cast<f32>(scene.camera.width), width);

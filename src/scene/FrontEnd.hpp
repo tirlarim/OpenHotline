@@ -29,7 +29,7 @@ enum class FrontEndChoice { NewGame, Chapter, ChapterWithIntro, Quit };
 class FrontEnd {
 public:
   // The art must outlive the front end.
-  FrontEnd(const FrontEndArt& art, const MetroProgress& progress, Settings settings = {});
+  FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings = {});
 
   // Returns the choice in the step in which the picture has faded out.
   std::optional<FrontEndChoice> step(const MenuInput& input);
@@ -57,7 +57,7 @@ private:
   bool ends() const { return target_ >= Target::NewGame; }
 
   const FrontEndArt* art_;
-  MetroProgress progress_;
+  GameProgress progress_;
   Settings settings_;
   std::variant<TitleScreen, ChapterScreen, CreditsScreen, ControlsScreen> screen_;
   Target target_ = Target::None;

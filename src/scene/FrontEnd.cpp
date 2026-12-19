@@ -6,7 +6,7 @@
 
 namespace openhotline {
 
-FrontEnd::FrontEnd(const FrontEndArt& art, const MetroProgress& progress, Settings settings)
+FrontEnd::FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings)
     : art_(&art), progress_(progress), settings_(std::move(settings)) {}
 
 std::span<const Sound> FrontEnd::sounds() const {

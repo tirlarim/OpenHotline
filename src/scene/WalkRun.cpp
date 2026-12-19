@@ -7,7 +7,7 @@
 
 namespace openhotline {
 
-WalkRun::WalkRun(std::filesystem::path path, MetroProgress progress)
+WalkRun::WalkRun(std::filesystem::path path, GameProgress progress)
     : missionPath_(std::move(path)), path_(missionPath_), room_(loadWalkRoom(path_)),
       player_(room_, room_.spawn, std::nullopt, room_.spawnInventory), retry_(player_), progress_(progress) {
   applyProgress(player_);
@@ -33,16 +33,13 @@ void WalkRun::beginMission() {
     showTitle();
     return;
   }
-  UnlockedMasks unlocked;
-  unlocked.set(richardMask);
-  unlocked.set(rasmusMask, progress_.rasmus);
-  player_.chooseMask(unlocked, progress_.mask);
+  player_.chooseMask(progress_.masks, progress_.mask);
 }
 
 void WalkRun::showTitle() {
   // The text appears over the first steps of the chapter and not again on a retry.
-  if (room_.id == RoomId::StationEntrance) player_.showTitle("Brickell Metro Station");
-  if (room_.id == RoomId::BuildingEntrance) player_.showTitle("East 7th St");
+  const auto& chapter = chapterInfo(chapterOf(room_.id));
+  if (room_.id == chapter.mission) player_.showTitle(chapter.street);
 }
 
 bool WalkRun::step(const WalkInput& input) {
@@ -91,12 +88,12 @@ std::span<const Sound> WalkRun::sounds() const {
 
 std::optional<Music> WalkRun::music() const {
   if (partTitle_) return std::nullopt;
-  if (chapterTitle_) return Music::Paris2;
+  if (chapterTitle_) return chapterInfo(chapterTitle_->chapter()).music;
   if (drive_) return Music::Daisuke;
   if (results_) return results_->page() == ResultsPage::Complete ? Music::Daisuke : Music::Miami2;
   switch (room_.id) {
     case RoomId::StationEntrance:
-    case RoomId::StationDownstairs: return Music::Paris2;
+    case RoomId::StationDownstairs: return chapterInfo(Chapter::Metro).music;
     case RoomId::Alley: return player_.state().alley && !player_.alleyCleared() ? Music::Release : Music::Static;
     case RoomId::Tutorial: return Music::Static;
     case RoomId::Dream: return Music::SilverLights;
@@ -104,7 +101,7 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::ApartmentHall: return Music::DeepCover;
     case RoomId::Store: return Music::Daisuke;
     case RoomId::BuildingEntrance:
-    case RoomId::BuildingFloor: return player_.missionDone() ? Music::Static : Music::Crystals;
+    case RoomId::BuildingFloor: return player_.missionDone() ? Music::Static : chapterInfo(Chapter::NoTalk).music;
     case RoomId::Score:
     case RoomId::Other: return std::nullopt;
   }
@@ -175,9 +172,8 @@ bool WalkRun::advance(const WalkInput& input) {
     if (roomIdOf(destination) == RoomId::Score) {
       auto preview = trial_ ? std::optional(progress_) : std::nullopt;
       if (room_.id == RoomId::BuildingEntrance) {
-        // The profile counts only the first chapter so far. Its mask is not a reward of this one.
+        // The profile counts only the first chapter so far.
         preview = progress_;
-        preview->rasmus = true;
       }
       showResults(destination, player_.score().summary(elapsedSteps_), preview);
     } else if (room_.id == RoomId::ApartmentHall && !leaving_) {
@@ -225,7 +221,7 @@ void WalkRun::closeScenes() {
 
 void WalkRun::startChapter() {
   closeScenes();
-  chapterTitle_.emplace(loadChapterTitleArt(path_.parent_path()));
+  chapterTitle_.emplace(loadChapterTitleArt(path_.parent_path()), chapterOf(room_.id));
 }
 
 void WalkRun::enterMission(RoomId room) {
@@ -233,7 +229,8 @@ void WalkRun::enterMission(RoomId room) {
   fade_ = fadeLimit;
 }
 
-void WalkRun::showResults(const std::filesystem::path& path, MissionResults summary, std::optional<MetroProgress> preview) {
+void WalkRun::showResults(const std::filesystem::path& path, MissionResults summary, std::optional<GameProgress> preview) {
+  summary.chapter = chapterOf(room_.id);
   results_.emplace(std::move(summary), preview.value_or(progress_), preview.has_value(),
                    loadResultsArt(path.parent_path()));
   resultsLeaving_ = false;

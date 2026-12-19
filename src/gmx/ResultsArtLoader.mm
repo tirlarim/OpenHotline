@@ -21,7 +21,7 @@ ResultsArt loadResultsArt(const std::filesystem::path& directory) {
     art.palms = resources.animation("sprPalmTrees", 0);
     art.scoreBuildings = resources.animation("sprHouse", 0);
     art.houses = resources.animation("sprHouseSilhouettes", 0);
-    art.rasmus = resources.animation("sprMasksBig", 0).at(1);
+    art.masks = resources.animation("sprMasksBig", 0);
     art.weapons = resources.animation("sprBigWeapons", 0);
     return art;
   }

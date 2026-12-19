@@ -432,33 +432,42 @@ void saveSettings(const Settings& settings) {
                                           forKey:settingsKey];
 }
 
-NSString* const metroProgressKey = @"MetroProgress.v1";
+NSString* const progressKey = @"MetroProgress.v1";
 
-MetroProgress loadMetroProgress() {
-  const auto* saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:metroProgressKey];
-  return {
-    std::clamp<i64>([saved[@"totalScore"] longLongValue], 0, std::numeric_limits<i64>::max() / 2),
-    std::max(0, [saved[@"highScore"] intValue]),
-    std::clamp([saved[@"bestGrade"] intValue], 0, 15),
-    std::clamp([saved[@"weapons"] intValue], 0, 16),
-    [saved[@"metroCleared"] boolValue] != NO,
-    [saved[@"rasmus"] boolValue] != NO,
-    std::clamp([saved[@"mask"] intValue], 0, maskCount - 1),
-    FoundLetters([saved[@"letters"] unsignedLongLongValue])
+GameProgress loadProgress() {
+  const auto* saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:progressKey];
+  GameProgress progress{.totalScore = std::clamp<i64>([saved[@"totalScore"] longLongValue], 0, std::numeric_limits<i64>::max() / 2),
+                        .weapons = std::clamp([saved[@"weapons"] intValue], 0, 16),
+                        .mask = std::clamp([saved[@"mask"] intValue], 0, maskCount - 1),
+                        .letters = FoundLetters([saved[@"letters"] unsignedLongLongValue])};
+  const auto read = [](const NSDictionary* record, NSString* cleared) {
+    return ChapterRecord{std::max(0, [record[@"highScore"] intValue]), std::clamp([record[@"bestGrade"] intValue], 0, 15),
+                         [record[cleared] boolValue] != NO};
   };
+  // The first profiles knew only The Metro and the mask of Rasmus.
+  const NSArray<NSDictionary*>* chapters = saved[@"chapters"];
+  progress.chapters[0] = read(saved, @"metroCleared");
+  for (usize index = 0; index < std::min<usize>(chapters.count, playableChapters); ++index) {
+    progress.chapters[index] = read(chapters[index], @"cleared");
+  }
+  progress.masks |= UnlockedMasks([saved[@"masks"] unsignedLongLongValue]);
+  if ([saved[@"rasmus"] boolValue]) progress.masks.set(rasmusMask);
+  return progress;
 }
 
-void saveMetroProgress(const MetroProgress& progress) {
+void saveProgress(const GameProgress& progress) {
+  auto* chapters = [NSMutableArray<NSDictionary*> array];
+  for (const auto& record : progress.chapters) {
+    [chapters addObject:@{@"highScore": @(record.highScore), @"bestGrade": @(record.bestGrade), @"cleared": @(record.cleared)}];
+  }
   [NSUserDefaults.standardUserDefaults setObject:@{
     @"totalScore": @(progress.totalScore),
-    @"highScore": @(progress.highScore),
-    @"bestGrade": @(progress.bestGrade),
     @"weapons": @(progress.weapons),
-    @"metroCleared": @(progress.metroCleared),
-    @"rasmus": @(progress.rasmus),
+    @"chapters": chapters,
+    @"masks": @(progress.masks.to_ullong()),
     @"mask": @(progress.mask),
     @"letters": @(progress.letters.to_ullong())
-  } forKey:metroProgressKey];
+  } forKey:progressKey];
 }
 
 }
@@ -512,7 +521,7 @@ i32 runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
 
 i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
   @autoreleasepool {
-    auto storedProgress = loadMetroProgress();
+    auto storedProgress = loadProgress();
     auto settings = loadSettings();
     const auto scanlineArt = loadGmxScanlines(roomPath.parent_path());
     const auto rooms = roomPath.parent_path();
@@ -724,7 +733,7 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
         else music.play(run.music(), run.musicVolume() * (pause ? pause->menu.volume() : 1) * musicLevel);
         if (run.progress() != storedProgress) {
           storedProgress = run.progress();
-          saveMetroProgress(storedProgress);
+          saveProgress(storedProgress);
         }
 
         auto title = "OpenHotline — " + room.title;

@@ -156,7 +156,7 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   locked.step(confirm);
   EXPECT_TRUE(locked.player().maskMenu()->choosing());
 
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", {.rasmus = true});
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", {.masks = 0b11});
   run.startWithMaskMenu();
   settle(run);
   run.step(nextMask);
@@ -244,7 +244,7 @@ TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
   trial.retry();
   EXPECT_FALSE(trial.player().state().letterTaken);
 
-  MetroProgress found;
+  GameProgress found;
   found.letters.set(room.token->letter);
   WalkRun again(path, found);
   EXPECT_TRUE(again.player().state().letterTaken);

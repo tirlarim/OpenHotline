@@ -13,8 +13,6 @@ namespace {
 
 using namespace gm;
 
-constexpr std::string_view number = "PRELUDE";
-constexpr std::string_view title = "THE METRO";
 constexpr std::array<std::string_view, 14> tips{
     "TIP: MELEE WEAPONS ARE SILENT", "TIP: GUNS ATTRACT ATTENTION", "TIP: YOU CAN THROW WEAPONS",
     "TIP: DON'T BE AFRAID OF DYING", "TIP: RECKLESSNESS IS REWARDED", "TIP: ENEMIES ARE PREDICTABLE",
@@ -24,7 +22,7 @@ constexpr std::array<std::string_view, 14> tips{
 
 }
 
-ChapterTitle::ChapterTitle(ChapterTitleArt art) : art_(std::move(art)) {
+ChapterTitle::ChapterTitle(ChapterTitleArt art, Chapter chapter) : art_(std::move(art)), chapter_(chapter) {
   tip_ = random_() % tips.size();
 }
 
@@ -38,6 +36,8 @@ void ChapterTitle::step() {
 GmxScene ChapterTitle::scene(f32 amount, f32 visibleWidth) const {
   GmxScene scene{.camera = {0, 0, std::max(480, static_cast<i32>(std::ceil(visibleWidth - 0.01F))), 270}, .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
+  const auto number = chapterInfo(chapter_).number;
+  const auto title = chapterInfo(chapter_).title;
   const auto middle = view.x * 0.5F;
   auto& draws = scene.draws;
   const auto time = static_cast<f32>(steps_) + amount - 1;

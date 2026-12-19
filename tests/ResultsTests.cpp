@@ -82,7 +82,7 @@ TEST_F(MetroTest, ArmedMeleeScoresAlertedEnemiesBeforeReplacingTheVictim) {
 }
 
 TEST(ResultsTest, MetroParAndStrictGradeBoundaries) {
-  EXPECT_EQ(MissionResults::parScore, 13'000);
+  EXPECT_EQ(MissionResults{}.parScore(), 13'000);
   const auto grade = [](i32 score) {
     return MissionResults{.kills = {0, score}, .elapsedSteps = 18'000}.grade();
   };
@@ -201,7 +201,7 @@ TEST(ResultsTest, UnlocksUseGradeAndStrictCareerThresholds) {
   const auto result = [](i32 score) { return MissionResults{.kills = {1, score}, .elapsedSteps = 18'000}; };
   EXPECT_FALSE(ResultsScreen(result(13'066)).newMask());
   EXPECT_TRUE(ResultsScreen(result(13'067)).newMask());
-  EXPECT_FALSE(ResultsScreen(result(40'000), {.rasmus = true}).newMask());
+  EXPECT_FALSE(ResultsScreen(result(40'000), {.masks = 0b11}).newMask());
   EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 36'192}).newWeapons(), 0);
   EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 36'193}).newWeapons(), 1);
   EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 50'000}).newWeapons(), 0);
@@ -212,7 +212,7 @@ TEST(ResultsTest, UnlocksUseGradeAndStrictCareerThresholds) {
 }
 
 TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) {
-  const MetroProgress saved{.totalScore = 2'000, .highScore = 2'000, .bestGrade = 2};
+  const GameProgress saved{.totalScore = 2'000, .chapters = {{{2'000, 2}}}};
   WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", saved);
   startTrial(run, RunTrial::Unlock);
   ASSERT_TRUE(run.results());
@@ -220,7 +220,7 @@ TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) 
   EXPECT_TRUE(results.preview());
   EXPECT_EQ(results.newWeapons(), 1);
   EXPECT_TRUE(results.newMask());
-  EXPECT_EQ(results.progress().highScore, 16'200);
+  EXPECT_EQ(results.progress().record(Chapter::Metro).highScore, 16'200);
   EXPECT_EQ(results.summary.playStyle(), "GENERIC");
   EXPECT_EQ(results.summary.feats.size(), 4u);
 
@@ -252,7 +252,7 @@ TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) 
   settle();
   run.step({.attackPressed = true});
   EXPECT_TRUE(results.rewardRevealed());
-  EXPECT_TRUE(results.progress().rasmus);
+  EXPECT_TRUE(results.progress().masks.test(rasmusMask));
   EXPECT_FALSE(results.canContinue());
   settle();
   advance(ResultsPage::Weapon);
@@ -264,7 +264,7 @@ TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) 
   EXPECT_FALSE(results.canContinue());
   settle();
   advance(ResultsPage::Complete);
-  EXPECT_TRUE(results.progress().metroCleared);
+  EXPECT_TRUE(results.progress().record(Chapter::Metro).cleared);
   EXPECT_EQ(results.progress().totalScore, 58'808);
   EXPECT_EQ(run.progress(), saved);
   run.retry();
@@ -273,7 +273,7 @@ TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) 
 }
 
 TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
-  const MetroProgress before{.totalScore = 49'950};
+  const GameProgress before{.totalScore = 49'950};
   WalkRun run(rooms / "rmAlley.room.gmx", before);
   walkTo(run, {0, 1}, 205);
   walkTo(run, {-1, 0}, 52);
@@ -316,9 +316,9 @@ TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   ASSERT_EQ(run.results()->page(), ResultsPage::Complete);
   const auto complete = run.progress();
   EXPECT_EQ(complete.totalScore, 49'950 + score);
-  EXPECT_EQ(complete.highScore, score);
+  EXPECT_EQ(complete.record(Chapter::Metro).highScore, score);
   EXPECT_EQ(complete.weapons, 1);
-  EXPECT_TRUE(complete.metroCleared);
+  EXPECT_TRUE(complete.record(Chapter::Metro).cleared);
   for (i32 tick = 0; tick < 60; ++tick) run.step({});
   run.retry();
   EXPECT_EQ(run.progress(), complete);
@@ -354,6 +354,20 @@ TEST_F(MetroTest, ResetOutsideTheFirstRoomKeepsResultsAsAPreview) {
   EXPECT_FALSE(first.trial());
   EXPECT_FALSE(first.player().inventory().briefcase);
   EXPECT_EQ(first.player().remainingEnemies(), first.room().enemies.size());
+}
+
+TEST(ResultsTest, EveryChapterHasItsOwnRecordParAndMask) {
+  const GameProgress before{.totalScore = 10'000, .chapters = {{{20'000, 12, true}}}, .masks = 0b11};
+  ResultsScreen results({.kills = {6, 9'000}, .elapsedSteps = 18'000, .chapter = Chapter::NoTalk}, before);
+  EXPECT_EQ(results.summary.parScore(), 8'500);
+  EXPECT_EQ(results.summary.grade(), "C-");
+  EXPECT_TRUE(results.newMask());
+  EXPECT_EQ(results.progress().record(Chapter::NoTalk).highScore, 9'000);
+  EXPECT_EQ(results.progress().record(Chapter::Metro), before.record(Chapter::Metro));
+  EXPECT_EQ(results.progress().totalScore, 19'000);
+  EXPECT_TRUE(before.unlocked(1));
+  EXPECT_FALSE(before.unlocked(2)) << "This port has no third chapter";
+  EXPECT_FALSE(GameProgress{}.unlocked(1));
 }
 
 }

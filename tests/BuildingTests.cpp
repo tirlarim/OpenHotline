@@ -88,7 +88,6 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
   for (i32 tick = 0; tick < 600 && !run.results(); ++tick) run.step({.movement = {0, -1}});
   ASSERT_TRUE(run.results());
   EXPECT_TRUE(run.results()->preview());
-  EXPECT_FALSE(run.results()->newMask());
   for (i32 tick = 0; tick < 6'000 && !run.drive(); ++tick) run.step({.attackPressed = tick % 2 == 0, .executePressed = tick % 2 == 0});
   ASSERT_TRUE(run.drive());
   EXPECT_FALSE(run.results());
@@ -96,7 +95,7 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
 }
 
 TEST_F(MetroTest, BuildingStartsWithTheChoiceOfAMask) {
-  WalkRun run(rooms / entrance, {.rasmus = true});
+  WalkRun run(rooms / entrance, {.masks = 0b11});
   run.startWithMaskMenu();
   EXPECT_TRUE(run.player().choosingMask());
 }

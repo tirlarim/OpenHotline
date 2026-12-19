@@ -5,6 +5,9 @@
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
 
+#include <fmt/format.h>
+
+#include <cctype>
 #include <cmath>
 
 namespace openhotline {
@@ -196,8 +199,8 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
       }
     }
     if (totalTicks_ > 0) {
-      const auto value = std::to_string(summary.total()) + "/" + std::to_string(MissionResults::parScore) + "pts";
-      const glm::vec3 gradeColor = summary.total() < MissionResults::parScore ? red : glm::vec3(0, 1, 0);
+      const auto value = std::to_string(summary.total()) + "/" + std::to_string(summary.parScore()) + "pts";
+      const glm::vec3 gradeColor = summary.total() < summary.parScore() ? red : glm::vec3(0, 1, 0);
       const auto copies = std::max(1, static_cast<i32>(std::lround(11 * cosine(phase * 15))));
       const auto stack = [&](bool outline) {
         for (i32 layer = 0; layer < copies; ++layer) {
@@ -233,9 +236,9 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
     }
     shade(0, 40, 0xffffffff, 0xffffffff);
     shade(scene.camera.height - 40, scene.camera.height, 0xffffffff, 0xffffffff);
-    label("fntChapter", "THE METRO", {center, 8}, 0.54F, 0.5F, white);
+    label("fntChapter", chapterInfo(summary.chapter).title, {center, 8}, 0.54F, 0.5F, white);
     label("fntChapter", "CHAPTER COMPLETE", {center, 85}, 0.67F, 0.5F, yellow);
-    points("HIGH SCORE " + std::to_string(progress_.highScore), {center, 148}, 0.85F, 0.5F, mint);
+    points("HIGH SCORE " + std::to_string(progress_.record(summary.chapter).highScore), {center, 148}, 0.85F, 0.5F, mint);
     points("CAREER SCORE " + std::to_string(progress_.totalScore), {center, 176}, 0.8F, 0.5F, white);
     prompt = withKeys("LMB CONTINUE     {restart} REPLAY", settings);
   } else if (page_ == ResultsPage::Details) {
@@ -271,10 +274,10 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
       const auto intensity = 0.25F + 0.25F * cosine(phase * 4 + static_cast<f32>(line) * 35);
       rectangle(scene, {0, static_cast<f32>(12 + line * 3)}, {width, 1}, tint(maroon * intensity));
     }
-    filmedText("fntDetails", "LEVEL: \"THE METRO\"", {11, 19}, {1, 1}, {0, 0.5F}, 0xff808080);
+    filmedText("fntDetails", fmt::format("LEVEL: \"{}\"", chapterInfo(summary.chapter).title), {11, 19}, {1, 1}, {0, 0.5F}, 0xff808080);
     filmedText("fntDetails", "TIME: " + std::to_string(summary.elapsedSteps / 60) + "s",
                {11, 30}, {1, 1}, {0, 0.5F}, 0xff808080);
-    filmedText("fntDetails", "HIGHSCORE: " + std::to_string(progress_.highScore), {width - 12, 19},
+    filmedText("fntDetails", "HIGHSCORE: " + std::to_string(progress_.record(summary.chapter).highScore), {width - 12, 19},
                {1, 1}, {1, 0.5F}, tint(glm::mix(gold, orange, wave(phase * 10))));
     filmedText("fntDetails", "SCORE: " + std::to_string(summary.total()), {width - 12, 30},
                {1, 1}, {1, 0.5F}, tint(glm::mix(gold, orange, wave(phase * 10))));
@@ -323,7 +326,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
     shade(0, 44, 0xffffffff, 0xffffffff);
     shade(218, 270, 0xffffffff, 0xffffffff);
     label("fntUnlock", mask ? "NEW MASK" : "NEW WEAPON", {center, 7}, 0.87F, 0.5F, pink);
-    auto image = mask ? art_.rasmus : art_.weapons.at(static_cast<usize>(weaponIndex() + 7));
+    auto image = mask ? art_.masks.at(reward()) : art_.weapons.at(static_cast<usize>(weaponIndex() + 7));
     const auto revealSteps = static_cast<f32>(mask ? maskRevealSteps : weaponRevealSteps);
     const auto reveal = std::min(1.0F, static_cast<f32>(rewardTicks_) / revealSteps);
     image.position = {center, mask ? 136.0F : 121.0F};
@@ -332,7 +335,9 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
     image.color = rewardRevealed_ ? 0xffffffff : 0xff171019;
     scene.draws.push_back(std::move(image));
     if (rewardRevealed_) {
-      const auto name = mask ? std::string_view("RASMUS") : names[static_cast<usize>(weaponIndex())];
+      std::string mascot(maskInfo(static_cast<i32>(reward())).name);
+      std::ranges::transform(mascot, mascot.begin(), [](u8 letter) { return static_cast<char>(std::toupper(letter)); });
+      const auto name = mask ? std::string_view(mascot) : names[static_cast<usize>(weaponIndex())];
       label("fntUnlock", name, {center, 218}, 0.72F, 0.5F, mint);
     }
     if (canContinue()) prompt = rewardRevealed_ ? "LMB CONTINUE" : "LMB REVEAL";
