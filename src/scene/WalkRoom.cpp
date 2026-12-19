@@ -29,6 +29,12 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   state.opened = std::move(next);
 }
 
+bool WalkRoom::low(const CollisionBox& obstacle) const {
+  return std::ranges::any_of(lowObstacles, [&](const CollisionBox& box) {
+    return box.left == obstacle.left && box.top == obstacle.top && box.right == obstacle.right && box.bottom == obstacle.bottom;
+  });
+}
+
 glm::vec2 WalkRoom::arrivalFrom(const std::filesystem::path& previous) const {
   if (stairs && stairs->destination.filename() == previous.filename()) return stairs->arrival;
   return spawn;

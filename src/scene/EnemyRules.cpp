@@ -28,7 +28,9 @@ CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::ve
   return collisionShape(room.enemyAssets.art(enemy.sprite()).mask, position, turns ? enemy.direction : 0, {1, enemy.scaleY});
 }
 
-bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape) {
+namespace {
+
+bool clearOf(const EnemyEnvironment& world, const CollisionShape& shape, bool overFurniture) {
   const auto bounds = enclosingBox(shape);
   const auto& room = world.room;
   if (bounds.left < 0 || bounds.top < 0 ||
@@ -37,9 +39,19 @@ bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape) {
   for (const auto& obstacle : world.geometry.obstacles) {
     if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||
         bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top) continue;
-    if (overlaps(shape, obstacle)) return false;
+    if (overlaps(shape, obstacle) && !(overFurniture && room.low(obstacle))) return false;
   }
   return true;
+}
+
+}
+
+bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape) {
+  return clearOf(world, shape, false);
+}
+
+bool clearOfWalls(const EnemyEnvironment& world, const CollisionShape& shape) {
+  return clearOf(world, shape, true);
 }
 
 bool clearSight(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target,
@@ -53,7 +65,7 @@ bool clearSight(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec
   const auto samples = static_cast<i32>(std::round(distance / precision));
   for (i32 index = 1; index <= samples; ++index) {
     const auto shape = enemyShape(room, enemy, enemy.position + step * static_cast<f32>(index));
-    if (!freePosition(world, shape)) return false;
+    if (!clearOfWalls(world, shape)) return false;
     for (usize door = 0; door < doors.size(); ++door) {
       if (overlaps(shape, doors[door].shape(room.doors[door]))) return false;
     }

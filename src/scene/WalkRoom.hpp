@@ -229,6 +229,8 @@ struct WalkRoom {
   bool persistent = false;
   std::vector<CollisionBox> obstacles;
   std::vector<CollisionBox> furniture;
+  // Obstacles that nobody can walk through but that stop no shot, throw, strike or glance.
+  std::vector<CollisionBox> lowObstacles;
   std::vector<CollisionBox> alleyExitBarriers;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
@@ -275,6 +277,7 @@ struct WalkRoom {
   WalkGeometry geometry(const WalkRoomState& state) const;
   // Call this after a door was unlocked or a window was broken.
   void updateGeometry(WalkRoomState& state) const;
+  bool low(const CollisionBox& obstacle) const;
   glm::vec2 arrivalFrom(const std::filesystem::path& previous) const;
 };
 

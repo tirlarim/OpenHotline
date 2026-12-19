@@ -17,7 +17,7 @@ bool touchesWall(const WalkRoom& room, const WalkRoomState& state, const Collisi
   const auto& camera = room.scenery.camera;
   if (bounds.left < 0 || bounds.top < 0 || bounds.right > static_cast<f32>(camera.width) ||
       bounds.bottom > static_cast<f32>(camera.height)) return true;
-  return std::ranges::any_of(room.geometry(state).obstacles, [&](const CollisionBox& box) { return overlaps(shape, box); });
+  return std::ranges::any_of(room.geometry(state).obstacles, [&](const CollisionBox& box) { return overlaps(shape, box) && !room.low(box); });
 }
 
 void addPellets(WalkRoomState& state, const Gun& gun, glm::vec2 muzzle, f32 direction, bool hostile) {

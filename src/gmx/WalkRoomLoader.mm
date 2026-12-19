@@ -306,6 +306,7 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   room_.car = Car{std::move(bottom), std::move(frames), placedMask(resources_.sprite(instance.sprite).mask, draw),
                   std::move(destination), boardingDirection};
   room_.obstacles.push_back(maskBounds(instance));
+  room_.lowObstacles.push_back(maskBounds(instance));
   return true;
 }
 
@@ -314,6 +315,7 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   const bool solid = literal(assigned(instance.values, "solid"), static_cast<i32>(instance.object.solid)) != 0;
   const auto bounds = maskBounds(instance);
   if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(bounds);
+  if (solid && !resources_.inherits(instance.name, "objSolid")) room_.lowObstacles.push_back(bounds);
   if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(bounds);
 
   const bool horizontal = instance.name == "objDoorH";
@@ -342,6 +344,7 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
   const auto depth = instance.draw.depth;
   room_.speaker = Speaker{instance.draw.position, resources_.animation(instance.sprite, depth), resources_.animation("sprArrow", depth).front()};
   room_.obstacles.push_back(maskBounds(instance));
+  room_.lowObstacles.push_back(maskBounds(instance));
   return true;
 }
 
@@ -385,6 +388,7 @@ void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
     home.machineBounds = maskBounds(instance);
     home.call = resources_.animation("sprPTakePhone", resources_.object("objPlayerMouseHouse").depth);
     room_.obstacles.push_back(home.machineBounds);
+    room_.lowObstacles.push_back(home.machineBounds);
     room_.furniture.push_back(home.machineBounds);
     return;
   }

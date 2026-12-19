@@ -354,7 +354,7 @@ bool lineClear(const EnemyEnvironment& world, glm::vec2 from, glm::vec2 to) {
   for (i32 index = 0; index <= steps; ++index) {
     const f32 progress = static_cast<f32>(index) / static_cast<f32>(steps);
     const auto shape = collisionShape(room.enemyAssets.weaponMask, from + delta * progress);
-    if (!freePosition(world, shape)) return false;
+    if (!clearOfWalls(world, shape)) return false;
     for (usize door = 0; door < doors.size(); ++door) {
       if (overlaps(shape, doors[door].shape(room.doors[door]))) return false;
     }
@@ -374,7 +374,7 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
     const auto delta = weapon.speed * directionVector(weapon.direction);
     const auto blocked = [&](glm::vec2 position) {
       const auto shape = collisionShape(room.enemyAssets.weaponMask, position, weapon.angle);
-      if (!freePosition(world, shape)) return true;
+      if (!clearOfWalls(world, shape)) return true;
       for (usize index = 0; index < doors.size(); ++index) {
         if (overlaps(shape, doors[index].shape(room.doors[index]))) return true;
       }
@@ -647,7 +647,7 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         door.push(room.doors[index], bullet.direction, bullet.speed * 0.2F);
         return true;
       }
-      if (freePosition(world, shape)) return false;
+      if (clearOfWalls(world, shape)) return false;
       hitWall(state.effects, bullet.position + along * 14.0F, bullet.direction);
       return true;
     });

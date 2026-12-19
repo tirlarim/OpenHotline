@@ -24,6 +24,8 @@ f32 turnToward(f32 direction, f32 target, f32 amount);
 
 CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::vec2 position);
 bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape);
+// Like freePosition, but over the furniture. GMX looks only for objSolid on the way of shots, throws and glances.
+bool clearOfWalls(const EnemyEnvironment& world, const CollisionShape& shape);
 bool clearSight(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target, f32 precision);
 
 enum class Sight { Clear, Blocked, ThroughFurniture };

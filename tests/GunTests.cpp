@@ -253,5 +253,24 @@ TEST_F(GunmanTest, StrikeKnocksTheGunOutOfHisHands) {
   EXPECT_EQ(player.state().weapons.front().ammo, 20);
 }
 
+TEST_F(GunmanTest, ShotsCrossFurnitureButNotWalls) {
+  constexpr CollisionBox block{200, 210, 216, 250};
+  room.obstacles.push_back(block);
+  auto wall = meet(EnemyKind::Gunman, WeaponKind::Shotgun, 6);
+  for (i32 tick = 0; tick < 60; ++tick) wall.step({});
+  EXPECT_FALSE(wall.dead());
+
+  room.furniture.push_back(block);
+  room.lowObstacles.push_back(block);
+  auto sofa = meet(EnemyKind::Gunman, WeaponKind::Shotgun, 6);
+  bool aimed = false;
+  for (i32 tick = 0; tick < 200 && !sofa.dead(); ++tick) {
+    sofa.step({});
+    aimed |= sofa.state().enemies.front().mode == EnemyMode::Aim;
+  }
+  EXPECT_TRUE(aimed) << "He stops and fires over the sofa";
+  EXPECT_TRUE(sofa.dead());
+}
+
 }
 }
