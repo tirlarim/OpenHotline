@@ -25,7 +25,7 @@ enum class EnemySprite {
   Dog, DogEat, DogShot, DogBlunt, DogCut, Kneel, KneelAim, Count
 };
 // The values are the frames of sprWeapons.
-enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Cue = 13, BrokenCue = 14, BoilingPot = 23, Pot = 24 };
+enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Cue = 13, BrokenCue = 14, Crowbar = 17, Pan = 22, BoilingPot = 23, Pot = 24 };
 constexpr bool isGun(WeaponKind weapon) {
   return weapon == WeaponKind::Rifle || weapon == WeaponKind::Shotgun || weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol;
 }
@@ -38,14 +38,14 @@ constexpr i32 magazine(WeaponKind weapon) {
 constexpr bool isLoud(WeaponKind weapon) { return weapon != WeaponKind::Pistol; }
 // These guns leave a hand free for a human shield.
 constexpr bool oneHanded(WeaponKind weapon) { return weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol; }
-// Enemies know only the first weapons and leave a pot or a billiard cue on the floor.
+// Enemies know only the first weapons and leave tools, dishes and a billiard cue on the floor.
 constexpr bool enemiesUse(WeaponKind weapon) { return weapon <= WeaponKind::Pistol; }
-// Empty hands and twelve weapons without gaps.
+// Empty hands and fourteen weapons without gaps.
 constexpr usize weaponSlot(WeaponKind weapon) {
-  const auto skipped = weapon >= WeaponKind::BoilingPot ? 13 : weapon >= WeaponKind::Cue ? 5 : 0;
+  const auto skipped = weapon >= WeaponKind::Pan ? 11 : weapon >= WeaponKind::Crowbar ? 7 : weapon >= WeaponKind::Cue ? 5 : 0;
   return static_cast<usize>(static_cast<i32>(weapon) + 1 - skipped);
 }
-inline constexpr usize weaponSlots = 13;
+inline constexpr usize weaponSlots = 15;
 
 struct PlayerInventory {
   WeaponKind weapon = WeaponKind::None;

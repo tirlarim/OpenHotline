@@ -594,7 +594,8 @@ bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
     return true;
   }
   const auto kind = static_cast<WeaponKind>(instance.frame);
-  if (kind != WeaponKind::Shotgun && kind != WeaponKind::Bat && kind != WeaponKind::Cue && kind != WeaponKind::BoilingPot && kind != WeaponKind::Pot) throw RuntimeError("Unsupported weapon on the floor: {}", instance.frame);
+  constexpr std::array known{WeaponKind::Shotgun, WeaponKind::Bat, WeaponKind::Cue, WeaponKind::Crowbar, WeaponKind::Pan, WeaponKind::BoilingPot, WeaponKind::Pot};
+  if (!std::ranges::contains(known, kind)) throw RuntimeError("Unsupported weapon on the floor: {}", instance.frame);
   room_.weapons.push_back({kind, instance.draw.position, 0, 0, static_cast<f32>(room_.weapons.size()) * 137, 1, 1,
                            magazine(kind)});
   return true;
@@ -757,7 +758,7 @@ void WalkRoomBuilder::loadPlayerArt() {
   constexpr std::array<WeaponName, weaponSlots - 1> weapons{{
       {WeaponKind::Rifle, "M16"}, {WeaponKind::Shotgun, "Shotgun"}, {WeaponKind::Club, "Club"}, {WeaponKind::Pipe, "Pipe"},
       {WeaponKind::Bat, "Bat"}, {WeaponKind::Knife, "Knife"}, {WeaponKind::DoubleBarrel, "DoubleBarrel"}, {WeaponKind::Pistol, "Silencer"},
-      {WeaponKind::Cue, "Pool"}, {WeaponKind::BrokenCue, "PoolBroke"}, {WeaponKind::BoilingPot, "BoilingPot"}, {WeaponKind::Pot, "Pot"}}};
+      {WeaponKind::Cue, "Pool"}, {WeaponKind::BrokenCue, "PoolBroke"}, {WeaponKind::Crowbar, "Crowbar"}, {WeaponKind::Pan, "Pan"}, {WeaponKind::BoilingPot, "BoilingPot"}, {WeaponKind::Pot, "Pot"}}};
   for (const auto& [kind, name] : weapons) {
     assets.weaponHitMasks[weaponSlot(kind)] = opaqueBounds(AtlasIndex::of(directory_.parent_path()), assets.weapons.at(static_cast<usize>(kind)));
   }
@@ -794,13 +795,13 @@ void WalkRoomBuilder::loadPlayerArt() {
   room_.water = resources_.animation("sprBloodDrop2", resources_.object("objPWater").depth);
   for (const auto& [kind, name] : weapons) {
     const auto slot = weaponSlot(kind);
-    const bool pot = kind == WeaponKind::BoilingPot || kind == WeaponKind::Pot;
+    const bool tool = kind >= WeaponKind::Crowbar;
     const auto* const execution = kind == WeaponKind::Knife ? "objPKnifeKill" : kind == WeaponKind::BoilingPot ? "objPBoilingPotKill" :
                                   kind == WeaponKind::Cue ? "objPPoolKill" : kind == WeaponKind::BrokenCue ? "objPBrokenPoolKill" : "objPBluntKill";
     room_.armedWalks[slot] = resources_.animation(fmt::format("sprPWalk{}", name), depth);
     room_.attacks[slot] = resources_.animation(fmt::format("sprPAttack{}{}", name, name == "DoubleBarrel" ? "1" : ""), depth);
     if (isGun(kind)) continue;
-    room_.executions[slot] = resources_.animation(kind == WeaponKind::BrokenCue ? "sprPBrokenPoolKill" : pot ? fmt::format("sprPKill{}", name) : fmt::format("sprP{}Kill", name), resources_.object(execution).depth);
+    room_.executions[slot] = resources_.animation(kind == WeaponKind::BrokenCue ? "sprPBrokenPoolKill" : tool ? fmt::format("sprPKill{}", name) : fmt::format("sprP{}Kill", name), resources_.object(execution).depth);
   }
 }
 

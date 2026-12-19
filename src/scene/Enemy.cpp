@@ -488,6 +488,8 @@ EnemySprite EnemyState::sprite() const {
     case WeaponKind::Pistol: return mode == EnemyMode::Search ? EnemySprite::SearchPistol : EnemySprite::Pistol;
     case WeaponKind::Cue:
     case WeaponKind::BrokenCue:
+    case WeaponKind::Crowbar:
+    case WeaponKind::Pan:
     case WeaponKind::BoilingPot:
     case WeaponKind::Pot:
     case WeaponKind::None: return EnemySprite::Unarmed;
