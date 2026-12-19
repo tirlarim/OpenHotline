@@ -8,7 +8,8 @@
 
 namespace openhotline {
 
-// Masks are numbered like the frames of the GMX mask sprites. Russell, the last one, needs a secret.
+// Masks are numbered like the frames of the GMX mask sprites. Russell, the last one, is exclusive
+// to the console versions, and GMX has no pictures of him.
 inline constexpr i32 maskCount = 26;
 inline constexpr i32 richardMask = 0;
 inline constexpr i32 rasmusMask = 1;

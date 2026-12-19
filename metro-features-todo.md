@@ -23,7 +23,7 @@ The GMX links below refer to files in this checkout. In an object XML file, read
 | --- | --- |
 | [rmTrainstationEntrance](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmTrainstationEntrance.room.gmx>) | Player at (320, 472), three swinging doors, two idle enemies, stairs at (388, 160), two trains, four subway doors, one directional barrier, and a car |
 | [rmTrainstationDownstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmTrainstationDownstairs.room.gmx>) | Three locked vertical doors, two mobile and four stationary melee enemies, briefcase carrier at (152, 104), and return stairs at (388, 145) |
-| [rmAlley](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmAlley.room.gmx>) | Player carrying a bag at (152, 16), dumpster at (391, 230), three locked doors, three directional barriers, car and secret mask |
+| [rmAlley](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmAlley.room.gmx>) | Player carrying a bag at (152, 16), dumpster at (391, 230), three locked doors, three directional barriers, car and the disabled mask of Russell |
 | [rmScore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmScore.room.gmx>) | Fixed 480 × 270 results view driven by objScoreStats |
 | [rmScoreDetails](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmScoreDetails.room.gmx>), [rmUnlock](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmUnlock.room.gmx>), [rmWeaponUnlock](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmWeaponUnlock.room.gmx>) | Feats and grade, mask reveal, and career weapon rewards |
 
@@ -186,7 +186,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Light standing characters with the flickering 48-pixel circle and flash the background after bold kills and combos.
   - [x] Blend shadows, scanlines, the dark edge and the colored room fades like the GMX `bm_subtract`, which multiplies by one minus the color.
   - [x] Draw the pulsing background gradient. Animate burning trash cans, open trash bags and clotheslines, and apply the random frames and angles of the Create events.
-  - [ ] Weapon glow, crawling and cracked corpses, and the gore of the Russell mask.
+  - [ ] Weapon glow, crawling and cracked corpses, and the gore of the Jones mask.
   - GMX reference — [objBackgroundColor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBackgroundColor.object.gmx>), [objGoreSurface](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGoreSurface.object.gmx>), [objBloodDrop](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBloodDrop.object.gmx>), [objTrainshake](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrainshake.object.gmx>), Draw events in actors and effectors
 
 - [ ] **HUD and feedback**. Show the mission title, aim cursor, weapon state, contextual arrows, stage-clear feedback for briefcase pickup and wave completion, death/restart prompt, and score popups. Match visibility gates and animation timing.
@@ -194,9 +194,9 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [ ] Draw the crosshair additively and lock on to an enemy with the middle mouse button.
   - GMX reference — [objEffector](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffector.object.gmx>) Draw, [objCheckpoint](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCheckpoint.object.gmx>), [objScore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objScore.object.gmx>)
 
-- [ ] **Collectibles and optional masks**. Implement the station's token (letter 13) and the alley's conditional secret mask. Track pickup and unlock state and apply the mask powers available for this mission.
+- [x] **Collectibles and optional masks**. Implement the station's token (letter 13). Track pickup and unlock state and apply the mask powers available for this mission.
   - [x] Take the letter "U" on the station platform with RMB, play its sound, show it, and keep it in the profile.
-  - [ ] Add the conditional secret mask of the alley.
+  - The secret mask in the alley is not missing. It is Russell, who is [exclusive to the console versions](https://hotlinemiami.fandom.com/wiki/Russell_Mask). GMX turns it off with `isRussellAvailable`, and its sprites are empty.
   - GMX reference — [objToken](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objToken.object.gmx>), [objSecretMask](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSecretMask.object.gmx>), [scrPlayerPickUp](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrPlayerPickUp.gml>), [scrGetMaskPowers](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrGetMaskPowers.gml>)
 
 ## P2 · Story and optional controls

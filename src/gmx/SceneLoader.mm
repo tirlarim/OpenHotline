@@ -93,7 +93,7 @@ void appendInstances(std::vector<SpriteDraw>& draws, NSXMLElement* room, Resourc
   for (NSXMLElement* item in [list elementsForName:@"instance"]) {
     const auto name = text(attribute(item, @"objName"));
     // These objects draw interface elements at runtime.
-    // The secret mask exists only after its character is unlocked.
+    // The secret mask of the alley is Russell, who is exclusive to the console versions. A flag removes it in GMX.
     if (name == "objSecretMask" || name == "objMaskMenu" || name == "objEffector" || name == "objEffectorHouse") continue;
     const auto& object = resources.object(name);
     const auto code = text(attribute(item, @"code"));
