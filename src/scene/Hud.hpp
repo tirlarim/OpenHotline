@@ -89,7 +89,7 @@ public:
 
 private:
   struct Banner {
-    std::string_view text;
+    std::string text;
     bool chapter;
     f32 angle = 0;
     f32 wave = 0;

@@ -281,6 +281,83 @@ TEST_F(PotTest, UnarmedEnemyLeavesAPotOnTheFloor) {
   EXPECT_EQ(player.state().enemies.front().weapon, WeaponKind::None);
 }
 
+TEST_F(OverdoseTest, DeadManInTheLivingRoomHasTheMaskOfEarl) {
+  WalkRun run(rooms / upstairs);
+  ASSERT_TRUE(run.room().hiddenMask);
+  EXPECT_EQ(run.room().hiddenMask->mask, earlMask);
+  const auto heads = [](const WalkSession& player) {
+    std::vector<SpriteDraw> draws;
+    player.appendRoomDraws(draws, false);
+    return std::ranges::count_if(draws, [](const SpriteDraw& draw) { return draw.texture == "sprWalrusDead_1"; });
+  };
+  run.setInvulnerable(true);
+  EXPECT_EQ(heads(run.player()), 1);
+  walkAround(run, {364, 408});
+  walkTo(run, {0, -1}, 376);
+  auto rasmus = run.player();
+  rasmus.wearMask(rasmusMask);
+  EXPECT_GT(heads(rasmus), 1) << "It floats over its shadow for an eye for secrets";
+  run.step({.look = glm::vec2(0, -60), .secondaryPressed = true, .secondaryHeld = true});
+  run.step({.look = glm::vec2(0, -60), .secondaryReleased = true});
+  EXPECT_TRUE(std::ranges::contains(run.sounds(), Sound::Letter));
+  EXPECT_TRUE(run.player().state().maskTaken);
+  EXPECT_EQ(heads(run.player()), 0);
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  std::vector<SpriteDraw> hud;
+  run.player().appendHudDraws(hud, {480, 270}, {});
+  EXPECT_GT(std::ranges::count(hud, std::filesystem::path("fntCheckpoint"), &SpriteDraw::texture), 6) << "The name of the mask with quotes";
+  EXPECT_TRUE(run.progress().masks.test(earlMask));
+  run.retry();
+  EXPECT_TRUE(run.player().state().maskTaken);
+}
+
+TEST_F(OverdoseTest, EarlSurvivesTwoBullets) {
+  const auto room = loadWalkRoom(rooms / upstairs);
+  for (u32 seed = 0; seed < 20; ++seed) {
+    const glm::vec2 place{270, 416};
+    // The bullets arrive one after another.
+    const auto survives = [&](i32 bullets) {
+      auto state = alone(room, place).state();
+      state.random.seed(seed);
+      for (i32 index = 1; index <= bullets; ++index) {
+        const auto origin = place + glm::vec2(32 * index, 0);
+        state.bullets.push_back({origin, origin, origin, 180, 16, true});
+      }
+      WalkSession player(room, place, std::move(state));
+      player.wearMask(earlMask);
+      for (i32 tick = 0; tick < 12; ++tick) player.step({});
+      EXPECT_TRUE(player.state().bullets.empty());
+      return !player.dead();
+    };
+    EXPECT_TRUE(survives(2));
+    EXPECT_FALSE(survives(3));
+  }
+}
+
+TEST_F(OverdoseTest, AubreyFindsOnlyGuns) {
+  const auto room = loadWalkRoom(rooms / upstairs);
+  for (u32 visit = 0; visit < 20; ++visit) {
+    auto state = WalkSession(room, room.spawn).state();
+    for (auto& weapon : state.weapons) {
+      if (!weapon.untouched) continue;
+      weapon.kind = static_cast<WeaponKind>(visit % 7);
+      weapon.ammo = magazine(weapon.kind);
+    }
+    state.random.seed(visit);
+    WalkSession player(room, room.spawn, std::move(state));
+    player.wearMask(aubreyMask);
+    i32 guns = 0;
+    for (const auto& weapon : player.state().weapons) {
+      if (!weapon.untouched) continue;
+      ++guns;
+      EXPECT_TRUE(isGun(weapon.kind));
+      EXPECT_EQ(weapon.ammo, magazine(weapon.kind));
+    }
+    EXPECT_EQ(guns, 2);
+    EXPECT_TRUE(std::ranges::contains(player.state().weapons, WeaponKind::BoilingPot, &WeaponDrop::kind)) << "Her power leaves the kitchen alone";
+  }
+}
+
 TEST_F(OverdoseTest, MissionLeadsBackToTheCar) {
   WalkRun run(rooms / entrance);
   EXPECT_EQ(run.music(), Music::Hotline);

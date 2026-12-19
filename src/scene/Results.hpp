@@ -36,6 +36,8 @@ struct MissionResults {
   i32 special = 0;
   std::vector<std::string> feats;
   Chapter chapter = Chapter::Metro;
+  // The masks that the player has found during the mission. He owns them already.
+  std::vector<i32> foundMasks;
 
   i32 timeBonus() const { return std::max(0, 18'000 - elapsedSteps) / 2; }
   i32 total() const { return kills.points + boldness + combos + timeBonus() + flexibility + mobility + special; }
@@ -152,7 +154,7 @@ public:
   const GameProgress& progress() const { return progress_; }
   bool preview() const { return preview_; }
   bool canContinue() const;
-  bool newMask() const { return newMask_; }
+  bool newMask() const { return !newMasks_.empty(); }
   i32 newWeapons() const { return newWeapons_; }
   std::optional<i64> pointsToNextWeapon() const;
   const std::array<i32, 7>& shownScores() const { return shown_; }
@@ -180,8 +182,8 @@ private:
   // How far the new weapon has grown, and how bright it flashes.
   std::pair<f32, f32> weaponReveal(f32 revealed) const;
   void scrollWeapons();
-  // The mask that this chapter gives for a good result.
-  usize reward() const { return static_cast<usize>(chapterInfo(summary.chapter).mask); }
+  // The mask that the page shows: first the one for a good result, and then those that the player has found.
+  usize reward() const { return static_cast<usize>(newMasks_.at(shownMask_)); }
 
   GameProgress progress_;
   bool preview_;
@@ -193,7 +195,10 @@ private:
   i32 rowEntrance_ = 0;
   i32 totalTicks_ = 0;
   i32 pageTicks_ = 0;
-  bool newMask_ = false;
+  std::vector<i32> newMasks_;
+  usize shownMask_ = 0;
+  // Another mask appears in a flash of white.
+  i32 maskFlash_ = 0;
   i32 newWeapons_ = 0;
   i32 firstWeapon_ = 0;
   i32 weaponOffset_ = 0;

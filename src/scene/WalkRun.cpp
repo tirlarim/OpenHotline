@@ -20,6 +20,7 @@ void WalkRun::applyProgress(WalkSession& session) const {
   session.wearMask(room_.id == RoomId::Tutorial ? richardMask : progress_.mask);
   if (peaceful(room_.id)) session.removeMask();
   if (room_.token && progress_.letters.test(room_.token->letter)) session.removeLetter();
+  if (room_.hiddenMask && progress_.masks.test(static_cast<usize>(room_.hiddenMask->mask))) session.removeHiddenMask();
 }
 
 void WalkRun::startWithMaskMenu() {
@@ -206,6 +207,12 @@ bool WalkRun::advance(const WalkInput& input) {
     progress_.letters.set(room_.token->letter);
     retry_.removeLetter();
   }
+  if (!trial_ && room_.hiddenMask && player_.state().maskTaken) {
+    const auto mask = room_.hiddenMask->mask;
+    if (!progress_.masks.test(static_cast<usize>(mask))) foundMasks_.push_back(mask);
+    progress_.masks.set(static_cast<usize>(mask));
+    retry_.removeHiddenMask();
+  }
   // objHobo replaces the alley-entry checkpoint once the encounter begins.
   if (depositing && !player_.depositingBriefcase()) {
     retry_ = player_;
@@ -245,6 +252,7 @@ void WalkRun::enterMission(RoomId room) {
 
 void WalkRun::showResults(const std::filesystem::path& path, MissionResults summary, std::optional<GameProgress> preview) {
   summary.chapter = chapterOf(room_.id);
+  summary.foundMasks = std::exchange(foundMasks_, {});
   results_.emplace(std::move(summary), preview.value_or(progress_), preview.has_value(),
                    loadResultsArt(path.parent_path()));
   resultsLeaving_ = false;

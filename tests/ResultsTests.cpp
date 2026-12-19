@@ -199,6 +199,25 @@ TEST(ResultsTest, CountsRowsBeforeTheTotalAndAllowsHeldFastForward) {
 
 TEST(ResultsTest, UnlocksUseGradeAndStrictCareerThresholds) {
   const auto result = [](i32 score) { return MissionResults{.kills = {1, score}, .elapsedSteps = 18'000}; };
+  auto found = result(13'066);
+  found.foundMasks = {earlMask};
+  ResultsScreen finds(found, {.masks = 1U << earlMask | 1U});
+  EXPECT_TRUE(finds.newMask()) << "A mask from the mission has a page without a good result";
+
+  auto both = result(20'000);
+  both.foundMasks = {earlMask};
+  ResultsScreen screen(both, {.masks = 1U << earlMask | 1U});
+  while (screen.page() != ResultsPage::Mask) {
+    for (i32 tick = 0; tick < 600 && !screen.canContinue(); ++tick) screen.step(true, false);
+    screen.nextPage();
+  }
+  screen.step(false, true);
+  EXPECT_TRUE(screen.progress().masks.test(rasmusMask)) << "The mask of the chapter comes first";
+  for (i32 tick = 0; tick < 60; ++tick) screen.step(false, false);
+  EXPECT_FALSE(screen.step(false, true)) << "The second mask follows on the same page";
+  EXPECT_TRUE(screen.step(false, true));
+  screen.nextPage();
+  EXPECT_EQ(screen.page(), ResultsPage::Complete);
   EXPECT_FALSE(ResultsScreen(result(13'066)).newMask());
   EXPECT_TRUE(ResultsScreen(result(13'067)).newMask());
   EXPECT_FALSE(ResultsScreen(result(40'000), {.masks = 0b11}).newMask());

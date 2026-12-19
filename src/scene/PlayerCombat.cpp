@@ -7,6 +7,8 @@
 #include <glm/geometric.hpp>
 #include <glm/trigonometric.hpp>
 
+#include <fmt/format.h>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -67,7 +69,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
   if (reload_ > 0) --reload_;
   if ((input.attackHeld || input.attackPressed) && tryDepositBriefcase()) return;
   // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
-  if (input.secondaryReleased && secondaryHold_ < dropHoldSteps && takeLetter()) {
+  if (input.secondaryReleased && secondaryHold_ < dropHoldSteps && (takeLetter() || takeMask())) {
     secondaryHold_ = 0;
     return;
   }
@@ -130,6 +132,15 @@ bool WalkSession::takeLetter() {
   state_.letterTaken = true;
   state_.sounds.push_back(Sound::Letter);
   hud_.showFind(letterMessage(token->letter));
+  return true;
+}
+
+bool WalkSession::takeMask() {
+  const auto& find = room_->hiddenMask;
+  if (!find || state_.maskTaken || !overlaps(collisionShape(room_->playerMask, position_ + 8.0F * directionVector(facing_)), find->bounds)) return false;
+  state_.maskTaken = true;
+  state_.sounds.push_back(Sound::Letter);
+  hud_.showFind(fmt::format("\"{}\"", maskInfo(find->mask).name));
   return true;
 }
 
@@ -275,7 +286,7 @@ void WalkSession::stepExecution(bool attackPressed) {
 
   if (!ambush) finishEnemy(state_.enemies[execution.target], inventory_, state_, score_);
   // GMX creates a new player after an execution.
-  wounded_ = false;
+  wounds_ = 0;
   // objPHoboBash and objPHoboBlunt set alarm 2 of the new player.
   if (!ambush && state_.enemies[execution.target].kind == EnemyKind::Hobo) sicknessDelay_ = inventory_.unarmed() ? 180 : 160;
   if (!ambush) reload_ = inventory_.unarmed() || inventory_.weapon == WeaponKind::Knife || inventory_.weapon == WeaponKind::BoilingPot ? 30 : 10;
@@ -331,7 +342,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     append(frames[std::min(static_cast<usize>(*vomitFrame_), frames.size() - 1)], facing_, 1);
     if (*vomitFrame_ < 3 && masked_) {
       // The player pulls the mask off with the frames of putting it on in reverse.
-      const auto& covers = room_->maskSlipCovers[static_cast<usize>(mask_ < wearableMasks ? mask_ : richardMask)];
+      const auto& covers = maskCovers();
       auto cover = covers.at(static_cast<usize>(3 - *vomitFrame_));
       cover.position = position_;
       cover.rotation = facing_;
@@ -372,7 +383,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   if (maskSlip_) {
     const auto frame = static_cast<usize>(*maskSlip_);
     append(room_->maskSlip[std::min(frame, room_->maskSlip.size() - 1)], facing_, scaleY_);
-    const auto& covers = room_->maskSlipCovers[static_cast<usize>(mask_ < wearableMasks ? mask_ : richardMask)];
+    const auto& covers = maskCovers();
     auto cover = covers[std::min(frame, covers.size() - 1)];
     cover.position = position_;
     cover.rotation = facing_;

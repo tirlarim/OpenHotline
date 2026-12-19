@@ -442,16 +442,30 @@ void burstOfBlood(EffectState& effects, glm::vec2 position) {
   }
 }
 
-void appendTreasure(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 phase) {
-  const auto wave = std::cos(glm::radians(phase));
+namespace {
+
+// The pose glows over its shadow.
+void appendGlowing(std::vector<SpriteDraw>& draws, SpriteDraw pose, glm::vec2 lift, f32 wave) {
   auto shadow = pose;
   shadow.color = 0x80000000;
   draws.push_back(std::move(shadow));
-  pose.position += glm::vec2(wave - 1);
+  pose.position += lift;
   draws.push_back(pose);
   pose.white = true;
   pose.color = static_cast<u32>(std::lround((0.1F + 0.1F * wave) * 255)) << 24 | 0x00ffffff;
   draws.push_back(std::move(pose));
+}
+
+}
+
+void appendTreasure(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 phase) {
+  const auto wave = std::cos(glm::radians(phase));
+  appendGlowing(draws, std::move(pose), glm::vec2(wave - 1), wave);
+}
+
+void appendFloating(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 phase) {
+  const auto wave = std::cos(glm::radians(phase));
+  appendGlowing(draws, std::move(pose), {0, -std::abs(1.5F * wave)}, wave);
 }
 
 }

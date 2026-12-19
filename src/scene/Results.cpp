@@ -187,7 +187,9 @@ ResultsScreen::ResultsScreen(MissionResults result, GameProgress progress, bool 
   record.highScore = std::max(record.highScore, summary.total());
   record.bestGrade = std::max(record.bestGrade, summary.gradeRank());
   // objScoreDetails uses its own 5000-point check and requires at least a C-.
-  newMask_ = !progress_.masks.test(reward()) && summary.total() >= 5'000 && summary.gradeRank() >= 7;
+  const auto reward = chapterInfo(summary.chapter).mask;
+  if (!progress_.masks.test(static_cast<usize>(reward)) && summary.total() >= 5'000 && summary.gradeRank() >= 7) newMasks_.push_back(reward);
+  newMasks_.insert(newMasks_.end(), summary.foundMasks.begin(), summary.foundMasks.end());
   for (i32 index = firstWeapon_; index < std::min(weaponLimit, firstWeapon_ + 2); ++index) {
     const auto threshold = (index + 1) * weaponInterval;
     if (progress.totalScore < threshold && progress_.totalScore > threshold) newWeapons_ = index - firstWeapon_ + 1;
@@ -243,11 +245,18 @@ bool ResultsScreen::step(bool held, bool pressed) {
     case ResultsPage::Mask:
     case ResultsPage::Weapon:
       if (rewardRevealed_) ++rewardTicks_;
+      maskFlash_ = std::max(0, maskFlash_ - 1);
       splash_ = page_ == ResultsPage::Weapon && weaponOffset_ == 0 && rewardTicks_ == weaponRevealSteps;
       if (pressed && !rewardRevealed_) {
         rewardRevealed_ = true;
         if (page_ == ResultsPage::Mask) progress_.masks.set(reward());
         else ++progress_.weapons;
+        return false;
+      }
+      if (pressed && ready && page_ == ResultsPage::Mask && shownMask_ + 1 < newMasks_.size()) {
+        ++shownMask_;
+        maskFlash_ = 10;
+        progress_.masks.set(reward());
         return false;
       }
       if (pressed && ready && page_ == ResultsPage::Weapon && weaponOffset_ + 1 < newWeapons_) {
@@ -267,7 +276,7 @@ ResultsPage ResultsScreen::followingPage() const {
   const auto afterMask = newWeapons_ > 0 ? ResultsPage::Weapon : ResultsPage::Complete;
   switch (page_) {
     case ResultsPage::Score: return ResultsPage::Details;
-    case ResultsPage::Details: return newMask_ ? ResultsPage::Mask : afterMask;
+    case ResultsPage::Details: return newMask() ? ResultsPage::Mask : afterMask;
     case ResultsPage::Mask: return afterMask;
     case ResultsPage::Weapon:
     case ResultsPage::Complete: return ResultsPage::Complete;

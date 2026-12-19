@@ -104,6 +104,8 @@ void ResultsScreen::appendMaskPage(GmxScene& scene, f32 steps, f32 revealed) con
                pack(merge(base, white, i / copies)));
   }
   appendOutlined(draws, std::move(words));
+  if (maskFlash_ == 0) return;
+  draws.push_back(filledRectangle({0, 0}, view, static_cast<u32>(maskFlash_ * 255 / 10) << 24 | 0x00ffffff));
 }
 
 void ResultsScreen::appendWeaponPage(GmxScene& scene, f32 steps, f32 revealed, f32 amount) const {

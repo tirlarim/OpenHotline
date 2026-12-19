@@ -102,6 +102,8 @@ private:
   Settings settings_;
   i32 elapsedSteps_ = 0;
   i32 retrySteps_ = 0;
+  // Masks from the mission that the results have not shown yet.
+  std::vector<i32> foundMasks_;
   std::optional<WalkSession> previous_;
   i32 fade_ = 0;
   i32 previousFade_ = 0;

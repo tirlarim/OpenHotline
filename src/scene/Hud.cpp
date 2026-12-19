@@ -111,7 +111,7 @@ void Hud::showChapterClear() {
 }
 
 void Hud::showFind(std::string_view text) {
-  banner_ = Banner{text, false};
+  banner_ = Banner{std::string(text), false};
 }
 
 void Hud::showTitle(std::string_view title) {

@@ -48,7 +48,7 @@ void WalkSession::dropShield(EnemySprite sprite, i32 frame, f32 direction, f32 s
   shield_.reset();
   // The press that let him go does not throw or take a weapon.
   secondaryHold_ = std::numeric_limits<i32>::max();
-  wounded_ = false;
+  wounds_ = 0;
   reload_ = 20;
 }
 
@@ -130,7 +130,7 @@ void WalkSession::takeBulletsWithShield(const BulletHit& hit) {
   dropShield(hit.bullets > 1 ? EnemySprite::BackShotgun : EnemySprite::BackRifle, std::uniform_int_distribution<i32>(0, 3)(state_.random),
              hit.direction + turn, speed);
   // Nothing protects him any more.
-  wounded_ = true;
+  wounds_ = maxWounds;
   takeBullets(hit);
 }
 

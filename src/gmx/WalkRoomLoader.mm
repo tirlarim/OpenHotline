@@ -433,6 +433,13 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
                               placedMask(resources_.sprite(instance.sprite).mask, instance.draw)};
     return true;
   }
+  if (instance.name == "objWalrusDead") {
+    HiddenMask find{earlMask, instance.draw, instance.draw, maskBounds(instance)};
+    resources_.setSprite(find.body, instance.sprite, 0);
+    resources_.setSprite(find.head, instance.sprite, 1);
+    room_.hiddenMask = std::move(find);
+    return true;
+  }
   if (instance.name == "objAquarium") {
     const auto placed = [&](std::string_view sprite, i32 depth, u32 color) {
       auto frames = resources_.animation(sprite, depth);
@@ -520,8 +527,9 @@ void WalkRoomBuilder::loadPlayerArt() {
   room_.legs = resources_.animation("sprLegs", depth);
   room_.masks = resources_.animation("sprMasks", depth);
   room_.maskSlip = resources_.animation("sprPMaskSlip", depth);
-  room_.maskSlipCovers = {resources_.animation("sprRoosterMask", depth), resources_.animation("sprOwlMask", depth),
-                          resources_.animation("sprTigerMask", depth)};
+  constexpr std::array covers{std::pair{richardMask, "sprRoosterMask"}, std::pair{rasmusMask, "sprOwlMask"}, std::pair{tonyMask, "sprTigerMask"},
+                              std::pair{aubreyMask, "sprPigMask"}, std::pair{earlMask, "sprWalrusMask"}};
+  for (const auto& [mask, sprite] : covers) room_.maskSlipCovers[static_cast<usize>(mask)] = resources_.animation(sprite, depth);
   room_.bagWalk = resources_.animation("sprPWalkBag", depth);
   room_.bagAttack = resources_.animation("sprPAttackBag", depth);
   room_.bagExecution = resources_.animation("sprPBagKill", resources_.object("objPBluntKill").depth);

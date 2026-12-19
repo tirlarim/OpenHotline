@@ -134,6 +134,8 @@ struct WeaponDrop {
   f32 spin;
   f32 scaleY;
   i32 ammo;
+  // It lies where the room has placed a random weapon.
+  bool untouched = false;
 };
 
 // One bullet or pellet in flight.

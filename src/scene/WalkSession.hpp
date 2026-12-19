@@ -99,6 +99,8 @@ public:
 
   // Leaves the room without its hidden letter, because the player has it already.
   void removeLetter() { state_.letterTaken = true; }
+  // The same for the mask that the player has found already.
+  void removeHiddenMask() { state_.maskTaken = true; }
 
   void wearMask(i32 mask);
   void removeMask() { masked_ = false; }
@@ -168,6 +170,9 @@ private:
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
   bool takeLetter();
+  bool takeMask();
+  // The frames of the mask that the player pulls on.
+  const std::vector<SpriteDraw>& maskCovers() const;
   // Tony kills with one punch and finishes with one blow.
   bool strongFists() const { return masked_ && mask_ == tonyMask; }
   void stepParkedCar();
@@ -272,7 +277,9 @@ private:
   // Brightens the light around the player after a shot.
   f32 muzzleLight_ = 0;
   bool invulnerable_ = false;
-  bool wounded_ = false;
+  // Single bullets that he has survived since he put on his mask.
+  i32 wounds_ = 0;
+  static constexpr i32 maxWounds = 2;
   PlayerInventory inventory_;
   i32 reload_ = 0;
   bool attacking_ = false;

@@ -128,6 +128,14 @@ struct HiddenToken {
   CollisionBox bounds;
 };
 
+// A dead man with a mask that the player can take.
+struct HiddenMask {
+  i32 mask;
+  SpriteDraw body;
+  SpriteDraw head;
+  CollisionBox bounds;
+};
+
 struct SubwayDoor {
   glm::vec2 position;
   bool opens;
@@ -250,6 +258,7 @@ struct WalkRoomState {
   std::optional<AlleyEncounter> alley;
   // The hidden letter is no longer in the room.
   bool letterTaken = false;
+  bool maskTaken = false;
   // The player has left this room by its stairs before.
   bool stairsUsed = false;
   // Everybody upstairs is dead, so the player may go home.
@@ -293,7 +302,8 @@ struct WalkRoom {
   std::vector<SpriteDraw> masks;
   // The player pulls a mask over his head. The cover has its own frames for each mask.
   std::vector<SpriteDraw> maskSlip;
-  std::array<std::vector<SpriteDraw>, wearableMasks> maskSlipCovers;
+  // By mask number. Masks that the player cannot get yet have none.
+  std::array<std::vector<SpriteDraw>, maskCount> maskSlipCovers;
   std::vector<SpriteDraw> bagWalk;
   std::vector<SpriteDraw> bagAttack;
   std::vector<SpriteDraw> bagExecution;
@@ -319,6 +329,7 @@ struct WalkRoom {
   std::optional<Dumpster> dumpster;
   std::vector<Decoration> decorations;
   std::optional<HiddenToken> token;
+  std::optional<HiddenMask> hiddenMask;
   std::vector<RoomLight> lights;
   std::optional<Speaker> speaker;
   std::optional<Home> home;

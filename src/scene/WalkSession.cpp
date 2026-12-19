@@ -51,7 +51,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     for (const auto place : room.randomWeapons) {
       // objWeapon chooses between the weapons that need no unlocking.
       const auto weapon = static_cast<WeaponKind>(std::uniform_int_distribution<i32>(0, 6)(state_.random));
-      state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon)});
+      state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon), true});
     }
     state_.brokenGlass.resize(room.glass.size());
     if (room.id == RoomId::Tutorial || peaceful(room.id)) {
@@ -325,8 +325,11 @@ void WalkSession::fall(usize sprite, usize frame, f32 direction, f32 speed, f32 
 void WalkSession::takeBullets(const BulletHit& hit) {
   shakeCamera(state_.effects, 10);
   spillBlood(state_.effects, position_, hit.direction, {.sprays = 2 * hit.bullets, .drops = 1 + hit.bullets / 2, .clouds = hit.bullets});
-  if (hit.bullets == 1 && !wounded_ && std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0) {
-    wounded_ = true;
+  // Everybody else survives one single bullet every other time.
+  const bool earl = masked_ && mask_ == earlMask;
+  const bool survives = earl ? wounds_ < maxWounds : wounds_ == 0 && std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0;
+  if (hit.bullets == 1 && survives) {
+    ++wounds_;
     return;
   }
   // The frame, the speed and the side come from objPlayerMouse and objPlayerDead. The gun is gone with the player.
@@ -425,6 +428,12 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     auto pose = frames[noticed ? static_cast<usize>(ticks) % frames.size() : 0];
     if (noticed) pose.position.y += std::abs(1.5F * std::cos(glm::radians(static_cast<f32>(ticks) * 4)));
     draws.push_back(std::move(pose));
+  }
+  if (const auto& find = room_->hiddenMask) {
+    draws.push_back(find->body);
+    const bool noticed = glm::distance(position_, find->body.position) < 24 || (masked_ && mask_ == rasmusMask);
+    if (!state_.maskTaken && noticed) appendFloating(draws, find->head, static_cast<f32>(state_.effects.ticks) * 4);
+    else if (!state_.maskTaken) draws.push_back(find->head);
   }
   for (usize index = 0; index < room_->glass.size(); ++index) {
     const auto& panel = room_->glass[index];
