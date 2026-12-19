@@ -16,7 +16,7 @@ The Git checkout includes the images, sounds and music in [`resources/`](resourc
 
 The build writes `cmake-build-release-arm64-apple/OpenHotline.app` with everything that the game needs in `Contents/Resources/Game`. The app loads these files regardless of its working directory.
 
-Packaging game assets needs Python 3 and the Khronos KTX-Software `ktx` CLI with `create --premultiply-alpha` and `--zlib` support. The packer stores every image as a KTX2 file with lossless premultiplied RGBA8 pixels and zlib compression. Pixel art shows the errors of block compression such as ASTC or BC7, and all the textures of the game are small enough without it. At load time the system library decompresses the pixels for Metal.
+All images go into one atlas, `atlas.ktx2`: a lossless KTX2 array texture with pages of 1024 × 1024 pixels. The packer leaves out the transparent edges and keeps equal pictures once, so 2078 images fit into 4 pages. The images stay RGBA8, because pixel art shows the errors of block compression such as ASTC or BC7.
 
 CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help and the importer, and captures a frame offscreen. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The tests play the packed rooms and skip them if the images and sounds are absent.
 
@@ -204,7 +204,7 @@ The static and capture modes show the station entrance, or another room with `--
 "$app" --profile --room 12
 ```
 
-The app loads each room in the order of the story and plays 300 frames of it without a window. It logs the time to load all textures at the start. For each room it logs the time for the data and for the pictures of its layers, then the average cost of a frame: the simulation step, the encoding, the slowest of both together, and the time on the GPU at the size of the first window on a Retina display. Use a release build, and compare the numbers only on the same Mac.
+The app loads each room in the order of the story and plays 300 frames of it without a window. It logs the time to load the atlas at the start. For each room it logs the time for the data and for the pictures of its layers, then the average cost of a frame: the simulation step, the encoding, the slowest of both together, and the time on the GPU at the size of the first window on a Retina display. Use a release build, and compare the numbers only on the same Mac.
 
 ## Project map
 
@@ -255,7 +255,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
 | [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
-| [`resources/`](resources/README.md) | Game media, JSON data, schemas and the packer |
+| [`resources/`](resources/README.md) | JSON, images, sounds and music of the game, the schemas, and the program that packs the app bundle |
 | [`scripts/import_gmx.py`](scripts/import_gmx.py) | Copies resources of the original game into `resources/` |
 | [`tests/`](tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](tests/TestSupport.hpp) has the shared fixture |
 

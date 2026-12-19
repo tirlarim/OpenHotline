@@ -23,6 +23,7 @@ struct Gradient {
 };
 
 struct SpriteDraw {
+  // The name of an image in the atlas, such as "sprToken_0", or one of the generated images below.
   std::filesystem::path texture;
   PixelRect source;
   glm::vec2 position{0, 0};
@@ -41,7 +42,7 @@ struct SpriteDraw {
   bool subtract = false;
 };
 
-// Textures that the renderer generates instead of loading a file.
+// Images that the renderer generates.
 // White pixels, to fill a rectangle with the draw color.
 inline const std::filesystem::path solidTexture{"builtin:solid"};
 // White pixels that add the draw color to the picture.

@@ -12,7 +12,9 @@ The JSON files here are the sources of the game data. Edit and commit them like 
 
 A field that is missing in JSON has the default value of the schema. The build stops at unknown fields and wrong types.
 
-Git tracks the media files alongside the JSON data. The media files have the name of their resource: `sprites/sprToken_0.png` is the first frame of `sprToken`, and there are `tilesets/`, `fonts/`, `sounds/` and `music/`. [`pack_assets.py`](pack_assets.py) packs the images as lossless KTX2 textures and copies the rest.
+Git tracks the media files alongside the JSON data. The media files have the name of their resource: `sprites/sprToken_0.png` is the first frame of `sprToken`, and there are `tilesets/`, `fonts/`, `sounds/` and `music/`. [`PackGame.cpp`](PackGame.cpp) copies the sounds and puts the images into one atlas during the build.
+
+The atlas is an array texture in `atlas.ktx2`. An array has independent layers of one size, so each layer is a page with many sprites. `atlas.bin` has the place of each image by its name, with the schema [`atlas.fbs`](atlas.fbs). The packer leaves out the transparent edges of an image, and images with the same pixels share one place. `ktx info` and `ktx extract` of the Khronos tools can read the file.
 
 ## Import from the original game
 
