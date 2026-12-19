@@ -224,10 +224,19 @@ TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) 
   EXPECT_EQ(results.summary.playStyle(), "GENERIC");
   EXPECT_EQ(results.summary.feats.size(), 4u);
 
+  // The bars above and below the picture start as white shades, which have to be subtracted to come out black.
+  const auto expectStraightDarkShades = [&] {
+    for (const auto& draw : results.scene(0, 1, 560).draws) {
+      if (!draw.gradient) continue;
+      EXPECT_TRUE(draw.subtract);
+      EXPECT_EQ(draw.slant, 0);
+    }
+  };
   const auto settle = [&] {
     for (i32 tick = 0; tick < 300 && (!results.canContinue() || run.fade() > 0); ++tick) {
       run.step({.attackHeld = true});
     }
+    expectStraightDarkShades();
   };
   const auto advance = [&](ResultsPage destination) {
     run.step({.attackPressed = true});

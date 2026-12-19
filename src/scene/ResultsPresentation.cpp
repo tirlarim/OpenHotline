@@ -103,9 +103,10 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
   const auto width = static_cast<f32>(scene.camera.width);
   const auto height = static_cast<f32>(scene.camera.height);
   const auto center = width * 0.5F;
+  // Darkens what is there already. White leaves black, as in the bars above and below the picture.
   const auto shade = [&](i32 top, i32 bottom, u32 start, u32 end) {
-    scene.draws.push_back({{}, {0, 0, scene.camera.width, bottom - top}, {0, static_cast<f32>(top)},
-                           {}, {1, 1}, 0, start, 0, Gradient{end, false}, true});
+    scene.draws.push_back({.source = {0, 0, scene.camera.width, bottom - top}, .position = {0, static_cast<f32>(top)},
+                           .color = start, .gradient = Gradient{end, false}, .subtract = true});
   };
   const auto label = [&](const char* font, std::string_view value, glm::vec2 position,
                          f32 scale, f32 alignment, u32 color) {
@@ -163,8 +164,8 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
         const auto brightness = 0.5F + 0.4F * cosine(180 - factor * 180) +
                                 0.1F * cosine(phase * 16 + phaseOffset * 90);
         const auto y = height - 82 + phaseOffset * 5;
-        scene.draws.push_back({{}, {0, 0, 1, 1}, {start, y}, {}, {width - start, 3}, 0, 0xff000000, 0,
-                               Gradient{tint(glm::vec3(brightness)), true}, true});
+        scene.draws.push_back({.source = {0, 0, 1, 1}, .position = {start, y}, .scale = {width - start, 3}, .color = 0xff000000,
+                               .gradient = Gradient{tint(glm::vec3(brightness)), true}, .subtract = true});
       }
     }
     shade(231, scene.camera.height, 0xffffffff, 0xffffffff);
@@ -223,7 +224,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
     return scene;
   }
   if (page_ == ResultsPage::Complete) {
-    shade(40, scene.camera.height - 40, 0xff2b4ed5, 0xff000000);
+    band(scene, 40, scene.camera.height - 40, glm::vec3(24, 7, 0) / 255.0F, glm::vec3(237, 85, 43) / 255.0F);
     for (usize index = 0; index < 5; ++index) {
       auto palm = art_.palms[index % art_.palms.size()];
       palm.position = {std::fmod(width / 4 * static_cast<f32>(index) + steps * 8 + 60, width + 120) - 60, height + 65};
@@ -316,8 +317,9 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
     constexpr std::array names{
         "SAMURAI SWORD", "GLASS BOTTLE", "MAGNUM", "MACHETE", "BEER CAN", "SCORPION", "HAMMER", "BRICK",
         "UZI MACHINE GUN", "SLEDGE HAMMER", "NINJA STAR", "DART", "MP5 SUBMACHINE GUN", "FIRE AXE", "SCISSORS", "SILENCED PISTOL"};
-    scene.clearColor = mask ? 0xff5e2579 : 0xff4b188a;
-    shade(44, 218, 0xff541d69, 0xff130546);
+    const auto above = mask ? glm::vec3(16, 8, 10) : glm::vec3(33, 0, 0);
+    const auto below = mask ? glm::vec3(51, 32, 75) : glm::vec3(68, 19, 56);
+    band(scene, 44, 218, above / 255.0F, below / 255.0F);
     shade(0, 44, 0xffffffff, 0xffffffff);
     shade(218, 270, 0xffffffff, 0xffffffff);
     label("fntUnlock", mask ? "NEW MASK" : "NEW WEAPON", {center, 7}, 0.87F, 0.5F, pink);
