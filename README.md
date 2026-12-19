@@ -16,7 +16,7 @@ The Git checkout includes the images, sounds and music in [`resources/`](resourc
 
 The build writes `cmake-build-release-arm64-apple/OpenHotline.app` with everything that the game needs in `Contents/Resources/Game`. The app loads these files regardless of its working directory.
 
-All images go into one atlas, `atlas.ktx2`: a lossless KTX2 array texture with pages of 1024 × 1024 pixels. The packer leaves out the transparent edges and keeps equal pictures once, so 2311 images fit into 5 pages. The images stay RGBA8, because pixel art shows the errors of block compression such as ASTC or BC7.
+All images go into one atlas, `atlas.ktx2`: a lossless KTX2 array texture with pages of 1024 × 1024 pixels. The packer leaves out the transparent edges and keeps equal pictures once, so 2587 images fit into 7 pages. The images stay RGBA8, because pixel art shows the errors of block compression such as ASTC or BC7.
 
 CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help and the importer, and captures a frame offscreen. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The tests play the packed rooms and skip them if the images and sounds are absent.
 

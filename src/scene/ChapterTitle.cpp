@@ -47,7 +47,8 @@ GmxScene ChapterTitle::scene(f32 amount, f32 visibleWidth) const {
   };
   line({1, -35}, 0.5F - 0.5F * sine(light * 2));
   line({0, -36}, 0.5F + 0.5F * cosine(light * 2));
-  auto x = -textWidth(art_.title, title) * 0.5F;
+  const auto& font = art_.title.covering(title);
+  auto x = -textWidth(font, title) * 0.5F;
   const auto letters = splitLetters(title);
   for (usize index = 0; index < letters.size(); ++index) {
     const auto letter = letters[index];
@@ -56,7 +57,7 @@ GmxScene ChapterTitle::scene(f32 amount, f32 visibleWidth) const {
     const auto distance = light + center.x - 240 - place;
     const auto glow = std::round(15 - std::abs(distance) * 0.1F);
     const auto passed = distance > 0;
-    x += textWidth(art_.title, letter);
+    x += textWidth(font, letter);
     if (!passed && glow < 1) continue;
     const auto direction = glm::degrees(std::atan2(64.0F, -distance));
     const auto flicker = flicker_[index];
@@ -65,7 +66,7 @@ GmxScene ChapterTitle::scene(f32 amount, f32 visibleWidth) const {
     const auto cooled = std::clamp((distance - 140) / 3 * 0.025F, 0.0F, 1.0F);
     for (f32 layer = 0; layer < std::max(1.0F, glow); ++layer) {
       const auto color = glow > 1 ? glm::mix(orange, white, layer / 15) : glm::mix(ember, dark, cooled);
-      appendText(words, art_.title, letter, {.anchor = glm::vec2(place, center.y) + layer * glm::vec2(cosine(direction), -sine(direction)),
+      appendText(words, font, letter, {.anchor = glm::vec2(place, center.y) + layer * glm::vec2(cosine(direction), -sine(direction)),
                                              .alignment = {0, 0.5F}}, pack(color));
     }
   }

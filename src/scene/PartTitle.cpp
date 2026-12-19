@@ -94,12 +94,13 @@ GmxScene PartTitle::scene(f32 amount, f32 visibleWidth) const {
 
   const auto first = draws.size();
   const std::string_view text = texts().part_one[line_];
-  auto x = middle.x - textWidth(art_.font, text) * 0.5F;
+  const auto& font = art_.font.covering(text);
+  auto x = middle.x - textWidth(font, text) * 0.5F;
   const auto letters = splitLetters(text);
   for (usize index = 0; index < static_cast<usize>(letters_); ++index) {
     const auto letter = letters[index];
     const auto append = [&](glm::vec2 offset, u32 color) {
-      appendText(draws, art_.font, letter, {.anchor = {x + offset.x, middle.y + offset.y}, .alignment = {0, 0.5F}}, color);
+      appendText(draws, font, letter, {.anchor = {x + offset.x, middle.y + offset.y}, .alignment = {0, 0.5F}}, color);
     };
     for (const auto edge : {glm::vec2{0, -1}, glm::vec2{0, 1}, glm::vec2{1, 0}, glm::vec2{-1, 0}}) append(edge, pack(black));
     const auto color = glm::mix(red, orange, 0.5F + 0.5F * cosine(dir + static_cast<f32>(index) * 5)) * brightness_;
@@ -112,7 +113,7 @@ GmxScene PartTitle::scene(f32 amount, f32 visibleWidth) const {
       append({shake, cosine(level * 211 + dir * 83) * level * 0.5F}, pack(color));
       for (auto draw = glowing; draw < draws.size(); ++draw) draws[draw].additive = true;
     }
-    x += textWidth(art_.font, letter);
+    x += textWidth(font, letter);
   }
   turn(std::span(draws).subspan(first), middle, 2 * cosine(dir));
   appendBars(draws, view, bars);

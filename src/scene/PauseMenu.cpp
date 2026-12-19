@@ -101,7 +101,8 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
   std::vector<SpriteDraw> text;
   const auto& words = *texts().pause;
   const std::string_view title = words.title;
-  auto x = middle.x - textWidth(art.title, title) * 0.5F;
+  const auto& font = art.title.covering(title);
+  auto x = middle.x - textWidth(font, title) * 0.5F;
   const auto letters = splitLetters(title);
   const auto visible = static_cast<usize>(std::lround(static_cast<f32>(letters.size()) * shown));
   for (usize index = 0; index < visible; ++index) {
@@ -110,10 +111,10 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
     const auto height = std::lround(5 + 4 * cosine(static_cast<f32>(index) * 60 - phase * 4));
     for (i32 layer = 0; layer < height; ++layer) {
       const auto level = static_cast<f32>(layer);
-      appendText(text, art.title, letter, {.anchor = {x, middle.y - 40.5F - level * 0.5F}, .alignment = {0, 0.5F},
+      appendText(text, font, letter, {.anchor = {x, middle.y - 40.5F - level * 0.5F}, .alignment = {0, 0.5F},
                                            .scale = glm::vec2(1 + level * 0.01F)}, pack(glm::mix(teal, white, level * 0.1F)));
     }
-    x += textWidth(art.title, letter);
+    x += textWidth(font, letter);
   }
 
   // Neighboring choices come from opposite sides and leave through the other one.

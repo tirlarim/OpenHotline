@@ -50,5 +50,26 @@ TEST(TextTest, DrawsOneGlyphForEachLetter) {
   EXPECT_EQ(textWidth(font, "Ю"), 2) << "The question mark stands for a missing letter";
 }
 
+TEST(TextTest, TextWithAMissingLetterUsesTheOtherFont) {
+  auto font = fontWith(U" ?A=");
+  font.texture = "english";
+  auto other = fontWith(U" AЖ");
+  other.texture = "international";
+  font.fallback = std::make_shared<const Font>(other);
+  const auto textures = [&](std::string_view text) {
+    std::vector<SpriteDraw> draws;
+    appendText(draws, font, text, {}, 0xffffffff);
+    std::string names;
+    for (const auto& draw : draws) names += draw.texture.string().front();
+    return names;
+  };
+  EXPECT_EQ(textures("A A"), "ee");
+  EXPECT_EQ(textures("AЖ A"), "iii") << "One text has one font";
+  EXPECT_EQ(textures("Ж=Ю"), "iee") << "The first font helps out with signs, and a question mark stands for the rest";
+  EXPECT_EQ(textWidth(font, "AЖ "), 2 + 3 + 1);
+  EXPECT_EQ(&font.covering("A"), &font);
+  EXPECT_EQ(&font.covering("Ж"), font.fallback.get());
+}
+
 }
 }

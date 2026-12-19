@@ -37,6 +37,10 @@ TEST_F(MetroTest, FontsHaveEveryLetterOfTheTexts) {
                            "fntMenu", "fntPart", "fntPointShow", "fntScore", "fntScoreUpdate", "fntUnlock"}) {
     const auto font = gmx::loadFont(rooms.parent_path(), name);
     for (const auto letter : letters) EXPECT_TRUE(font.glyphs.contains(letter)) << name << " has no U+" << std::hex << letter;
+    if (name == std::string_view("fntBands")) continue;
+    ASSERT_TRUE(font.fallback) << name;
+    EXPECT_TRUE(font.fallback->glyphs.contains(0x416)) << name << " has no Cyrillic letters";
+    EXPECT_EQ(lineHeight(*font.fallback), lineHeight(font)) << name;
   }
 }
 

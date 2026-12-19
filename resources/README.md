@@ -23,7 +23,7 @@ The atlas is an array texture in `atlas.ktx2`. An array has independent layers o
 
 - A name in braces stands for a value or for the name of a key, such as `{points}` or `{look}`. It can move to another place in the sentence.
 - Each text in `speeches` is one page on the screen, and `\n` begins a new line. The view has room for two lines.
-- The files are UTF-8. A letter that a font in `fonts.json` does not have becomes a question mark. The fonts of the original game have only ASCII.
+- The files are UTF-8. The fonts of the original game have only ASCII. A text with any other letter uses the `fallback` of its font in `fonts.json`, which has Cyrillic letters and those of most European languages. A question mark stands for a letter that is in neither of them.
 
 To add a language, copy the file under the code of the language, such as `text/ru.json`, and translate the values. `App.cpp` names the language that the game loads. The letters of the puzzle, the names of the musicians, the command line and the inspector are not part of these files.
 
@@ -38,3 +38,14 @@ scripts/import_gmx.py rmLevel2 sprPizza sndOven         # new resources with eve
 ```
 
 A room brings its objects and tilesets, and an object brings its ancestors, its sprite and its mask. Sprites, fonts and sounds that only the C++ code names need their own argument. Existing entries stay as they are, so your edits are safe. `--replace` imports them again.
+
+## Import from the Steam version
+
+The Steam version has official translations and fonts with the letters of other alphabets. The GameMaker project does not have them. [`scripts/import_steam.py`](../scripts/import_steam.py) copies them out of the installed game:
+
+```sh
+scripts/import_steam.py ru        # the Russian words that text/ru.json does not have yet
+scripts/import_steam.py --fonts   # the fallback fonts
+```
+
+Run it again after new words in `text/en.json`. It finds a translation by the English words, keeps everything that is in the file already, and lists what stays in English. Read the new words before a commit, because the official translations have mistakes.

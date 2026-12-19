@@ -5,6 +5,7 @@
 #include <types/types.h>
 
 #include <map>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,8 +24,12 @@ struct Font {
   // By Unicode code point.
   std::map<i32, Glyph> glyphs;
 
-  // A question mark stands for a letter that the font does not have.
-  const Glyph& glyph(i32 letter) const;
+  // The fonts of GMX know only English. This one has the letters of other alphabets and is as high.
+  std::shared_ptr<const Font> fallback;
+
+  // The font for the whole text: this one, or the fallback if a letter is missing here. Effects that move single
+  // letters need it, because every letter has to come from the same font.
+  const Font& covering(std::string_view text) const;
 };
 
 // The anchor is the point of the text at the alignment, from (0, 0) for its top-left corner to (1, 1).

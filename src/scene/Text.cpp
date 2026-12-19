@@ -18,11 +18,27 @@ void appendLetter(std::string& text, u32 letter) {
   for (auto index = following; index-- > 0;) text += static_cast<char>(0x80U | (letter >> (6 * index) & 0x3fU));
 }
 
+struct FoundGlyph {
+  const Font& font;
+  const Glyph& glyph;
+};
+
+// Some keys have signs that the fallback does not have. A question mark stands for a letter that is in neither font.
+FoundGlyph find(const Font& covering, const Font& font, i32 letter) {
+  for (const auto* const source : {&covering, &font}) {
+    if (const auto glyph = source->glyphs.find(letter); glyph != source->glyphs.end()) return {*source, glyph->second};
+  }
+  return {font, font.glyphs.at('?')};
 }
 
-const Glyph& Font::glyph(i32 letter) const {
-  const auto found = glyphs.find(letter);
-  return found != glyphs.end() ? found->second : glyphs.at('?');
+}
+
+const Font& Font::covering(std::string_view text) const {
+  if (!fallback) return *this;
+  while (!text.empty()) {
+    if (!glyphs.contains(takeLetter(text))) return *fallback;
+  }
+  return *this;
 }
 
 i32 takeLetter(std::string_view& text) {
@@ -73,8 +89,9 @@ std::string withValue(std::string_view text, std::string_view name, i64 value) {
 }
 
 f32 textWidth(const Font& font, std::string_view value) {
+  const auto& covering = font.covering(value);
   f32 width = 0;
-  while (!value.empty()) width += font.glyph(takeLetter(value)).advance;
+  while (!value.empty()) width += find(covering, font, takeLetter(value)).glyph.advance;
   return width;
 }
 
@@ -84,12 +101,13 @@ f32 lineHeight(const Font& font) {
 
 void appendText(std::vector<SpriteDraw>& draws, const Font& font, std::string_view value, const TextPlace& place, u32 color) {
   const auto top = lineHeight(font) * place.alignment.y;
+  const auto& covering = font.covering(value);
   auto x = -textWidth(font, value) * place.alignment.x;
   while (!value.empty()) {
     const auto letter = takeLetter(value);
-    const auto& glyph = font.glyph(letter);
+    const auto& [source, glyph] = find(covering, font, letter);
     if (letter != ' ') {
-      draws.push_back({font.texture, glyph.source, place.anchor, {-x - glyph.offset, top}, place.scale, place.angle, color});
+      draws.push_back({source.texture, glyph.source, place.anchor, {-x - glyph.offset, top}, place.scale, place.angle, color});
     }
     x += glyph.advance;
   }

@@ -165,7 +165,7 @@ void Hud::appendPopups(std::vector<SpriteDraw>& draws, const HudArt& art, f32 am
 }
 
 void Hud::appendBanner(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const {
-  const auto& font = banner_->chapter ? art.points : art.banner;
+  const auto& font = (banner_->chapter ? art.points : art.banner).covering(banner_->text);
   const auto growth = 0.5F - 0.5F * cosine(banner_->angle);
   const auto outline = pack(glm::vec3(0), banner_->angle > 180 ? growth : 1);
   auto x = view.x * 0.5F - textWidth(font, banner_->text) * 0.5F;

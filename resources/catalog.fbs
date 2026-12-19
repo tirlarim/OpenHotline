@@ -52,6 +52,8 @@ struct Glyph {
 
 table Font {
   name:string (key);
+  // The font for texts with letters that this one does not have.
+  fallback:string;
   glyphs:[Glyph] (required);
 }
 
