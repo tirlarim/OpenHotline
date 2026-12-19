@@ -1,0 +1,98 @@
+#include "WalkSession.hpp"
+
+#include "Angles.hpp"
+
+#include <glm/common.hpp>
+#include <glm/geometric.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+namespace openhotline {
+namespace {
+
+// The fastest regular movement is a thrown weapon at 8 pixels per step. Anything above this limit is a jump,
+// such as the start of an execution or an enemy standing up beside a wall, and must not slide.
+constexpr f32 jumpDistance = 10.0F;
+
+glm::vec2 blendPosition(glm::vec2 from, glm::vec2 to, f32 amount) {
+  return glm::distance(from, to) > jumpDistance ? to : glm::mix(from, to, amount);
+}
+
+f32 blendDirection(f32 from, f32 to, f32 amount) {
+  return to - std::remainder(to - from, 360.0F) * (1 - amount);
+}
+
+void blendEnemies(std::vector<EnemyState>& enemies, const std::vector<EnemyState>& previous, f32 amount) {
+  // Enemies keep their index. New ones are appended and appear in place.
+  const auto count = std::min(enemies.size(), previous.size());
+  for (usize index = 0; index < count; ++index) {
+    auto& enemy = enemies[index];
+    const auto& before = previous[index];
+    enemy.position = blendPosition(before.position, enemy.position, amount);
+    // A different sprite, such as a fall, starts with its own orientation.
+    if (before.sprite() == enemy.sprite()) enemy.direction = blendDirection(before.direction, enemy.direction, amount);
+  }
+}
+
+void blendWeapons(std::vector<WeaponDrop>& weapons, const std::vector<WeaponDrop>& previous, f32 amount) {
+  // Pickups erase weapons and drops append them, but the order stays the same. Skip the erased ones.
+  const auto same = [](const WeaponDrop& before, const WeaponDrop& weapon) {
+    return before.kind == weapon.kind && before.ammo == weapon.ammo && before.spin == weapon.spin &&
+           before.scaleY == weapon.scaleY && glm::distance(before.position, weapon.position) <= jumpDistance;
+  };
+  auto next = previous.begin();
+  for (auto& weapon : weapons) {
+    const auto before = std::find_if(next, previous.end(), [&](const WeaponDrop& candidate) { return same(candidate, weapon); });
+    if (before == previous.end()) continue;
+    weapon.position = glm::mix(before->position, weapon.position, amount);
+    weapon.angle = glm::mix(before->angle, weapon.angle, amount);
+    next = before + 1;
+  }
+}
+
+}
+
+WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const {
+  auto view = *this;
+  if (previous.room_ != room_ || amount >= 1) return view;
+
+  view.position_ = blendPosition(previous.position_, position_, amount);
+  view.facing_ = blendDirection(previous.facing_, facing_, amount);
+  view.strideDirection_ = blendDirection(previous.strideDirection_, strideDirection_, amount);
+  view.arrowPhase_ = blendDirection(previous.arrowPhase_, arrowPhase_, amount);
+  view.camera_.center = glm::mix(previous.camera_.center, camera_.center, amount);
+  view.camera_.angle = glm::mix(previous.camera_.angle, camera_.angle, amount);
+  view.car_.departureSteps = glm::mix(previous.car_.departureSteps, car_.departureSteps, amount);
+
+  blendEnemies(view.state_.enemies, previous.state_.enemies, amount);
+  blendWeapons(view.state_.weapons, previous.state_.weapons, amount);
+  const auto doors = std::min(state_.doors.size(), previous.state_.doors.size());
+  for (usize index = 0; index < doors; ++index) {
+    view.state_.doors[index].angle = glm::mix(previous.state_.doors[index].angle, state_.doors[index].angle, amount);
+  }
+  if (view.state_.briefcase && previous.state_.briefcase) {
+    auto& item = *view.state_.briefcase;
+    const auto& before = *previous.state_.briefcase;
+    item.position = blendPosition(before.position, item.position, amount);
+    item.angle = glm::mix(before.angle, item.angle, amount);
+    item.phase = blendDirection(before.phase, item.phase, amount);
+  }
+  return view;
+}
+
+glm::vec2 WalkSession::cursorOffset(glm::vec2 look) const {
+  const auto radians = glm::radians(camera_.angle);
+  const auto c = std::cos(radians);
+  const auto s = std::sin(radians);
+  return glm::mat2(c, -s, s, c) * look + camera_.center - position_;
+}
+
+void WalkSession::aimAt(glm::vec2 look) {
+  const bool trainLocked = state_.train && state_.train->controlsLocked();
+  if (dead() || executing() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
+  const auto aim = cursorOffset(look);
+  if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);
+}
+
+}

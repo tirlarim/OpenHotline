@@ -30,6 +30,12 @@ public:
               PlayerInventory inventory = {}, f32 facing = 0, MissionScore score = {});
 
   void step(const WalkInput& input);
+
+  // A copy for drawing between two steps. An amount of 0 shows the previous step and 1 shows this one.
+  // Only positions and angles blend; animation frames change on whole steps, as in GMX.
+  WalkSession between(const WalkSession& previous, f32 amount) const;
+  // Turns the player towards the cursor. Drawing uses it to show the aim without waiting for the next step.
+  void aimAt(glm::vec2 look);
   bool carReady() const;
   const CarState& car() const { return car_; }
   usize remainingEnemies() const;
@@ -59,6 +65,8 @@ public:
 
 private:
   void stepWorld(const WalkInput& input);
+  // Converts the cursor from viewport coordinates to a vector from the player to the world cursor.
+  glm::vec2 cursorOffset(glm::vec2 look) const;
   const CollisionBox* blockedStairs() const;
   f32 sweep(f32 distance, bool horizontal) const;
   bool placeFree(glm::vec2 position) const;

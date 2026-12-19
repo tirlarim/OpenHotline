@@ -13,6 +13,7 @@
 #include <cstring>
 #include <limits>
 #include <map>
+#include <optional>
 #include <random>
 #include <simd/simd.h>
 #include <string>
@@ -318,6 +319,8 @@ struct ScanlineRenderer::Resources {
   id<MTLTexture> tile;
   id<MTL4ArgumentTable> arguments;
   simd_float2 guiSize;
+  simd_float2 offset{};
+  std::optional<u64> step;
   std::mt19937 random{std::random_device{}()};
 };
 
@@ -349,12 +352,17 @@ ScanlineRenderer::~ScanlineRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, usize slot) {
+void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, FrameTime time) {
   auto& state = *resources_;
-  const auto offset = slot * Resources::stride;
+  const auto offset = time.slot * Resources::stride;
   // objScanlines samples random(32) independently on each axis in every Draw GUI event.
-  std::uniform_real_distribution<f32> phase(0, 32);
-  const Resources::Uniforms uniforms{state.guiSize, {phase(state.random), phase(state.random)}};
+  // GMX draws once per step.
+  if (state.step != time.step) {
+    std::uniform_real_distribution<f32> phase(0, 32);
+    state.offset = {phase(state.random), phase(state.random)};
+    state.step = time.step;
+  }
+  const Resources::Uniforms uniforms{state.guiSize, state.offset};
   std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
   [state.arguments setAddress:state.uniforms.gpuAddress + offset atIndex:0];
   const f32 light = 1 - std::clamp(fade, 0.0F, 1.0F);
@@ -374,6 +382,9 @@ struct ResultsRenderer::Resources {
   id<MTLTexture> white;
   std::map<std::filesystem::path, TextureBinding> textures;
   std::vector<Vertex> frame;
+  f32 vignetteRadius = 0;
+  f32 vignetteTint = 0;
+  std::optional<u64> step;
   std::mt19937 random{std::random_device{}()};
 };
 
@@ -401,7 +412,7 @@ ResultsRenderer::~ResultsRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, usize slot) {
+void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time) {
   auto& state = *resources_;
   constexpr usize vignetteSegments = 48;
   const auto spriteVertices = (scene.draws.size() + 1) * 6;
@@ -431,10 +442,15 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
   add(backdrop);
   for (const auto& draw : scene.draws) add(draw);
   if (scene.vignette) {
-    std::uniform_real_distribution<f32> amount(0, 1);
-    const auto radius = scene.vignette->radius + amount(state.random) * scene.vignette->radiusVariation;
+    if (state.step != time.step) {
+      std::uniform_real_distribution<f32> amount(0, 1);
+      state.vignetteRadius = amount(state.random);
+      state.vignetteTint = amount(state.random);
+      state.step = time.step;
+    }
+    const auto radius = scene.vignette->radius + state.vignetteRadius * scene.vignette->radiusVariation;
     const auto edgeStart = rgba(scene.vignette->edgeColor);
-    const auto edgeColor = edgeStart + (rgba(scene.vignette->maxEdgeColor) - edgeStart) * amount(state.random);
+    const auto edgeColor = edgeStart + (rgba(scene.vignette->maxEdgeColor) - edgeStart) * state.vignetteTint;
     const auto edge = [&](usize segment) {
       const auto angle = glm::radians(360.0F * static_cast<f32>(segment) / static_cast<f32>(vignetteSegments));
       return Vertex{{std::cos(angle) * radius * 2 / static_cast<f32>(scene.camera.width),
@@ -447,7 +463,7 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
     }
   }
   if (newTextures) [state.residency commit];
-  const auto address = state.vertices.upload(state.frame, slot);
+  const auto address = state.vertices.upload(state.frame, time.slot);
 
   // Metal copies an argument table at each draw, so frames in flight can share the table of a texture.
   const auto bind = [&](const SpriteDraw& draw) {

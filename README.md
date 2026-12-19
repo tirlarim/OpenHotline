@@ -42,6 +42,10 @@ The downstairs carrier drops a briefcase when defeated. Get close enough to touc
 
 On returning with the briefcase, the left train appears at the platform. The camera pans to the train and pauses player input during the arrival. Two doors open, release one fighter each, then close. Defeat both fighters to unlock the car. Walk toward it at the south end of the station. The door opens as you approach and boarding starts on contact. The car lights turn on, it pulls away, and the scene fades to the alley. The player arrives at the alley entrance with the briefcase.
 
+### Frame rate
+
+The simulation advances in fixed steps, 60 per second of real time, because the GMX rules count in steps. Frames follow the refresh rate of the display, such as 120 Hz, and show the motion between the last two steps. Neither rate affects the other.
+
 ### Metro inspector
 
 Press **Tab** or **F1** to open the Dear ImGui inspector. It uses the upstream Metal 4 and SDL3 backends from v1.93.1. Inspect enemy positions, AI states, paths, attack frames, door angles, swing attribution, recovery timers, and dropped weapons. Pause the simulation, advance one step, or reset the current room. Closing the inspector resumes simulation. The **Invulnerable** checkbox permits testing pursuit and dodging without dying.
@@ -108,7 +112,7 @@ Watch the categories count up in order. Hold **LMB** to speed up the count. Once
 
 Select **Recording preview** to compare the native results with the reference recording from 0:45 to 1:05. Let the rows count up at normal speed. The score settles at **23,417 / 13,000** with **76,583** points to the next weapon unlock. Continue to see **78 seconds**, **Combo Trainee**, and grade **B+**.
 
-The GMX scanline tile is visible across the game and results. The original pattern shifts to a new random offset on every rendered frame, so look for the uneven horizontal bands changing position over the sunset in **Recording preview**.
+The GMX scanline tile is visible across the game and results. The original pattern shifts to a new random offset on every simulation step, so look for the uneven horizontal bands changing position over the sunset in **Recording preview**.
 
 Select **Unlock preview** to repeat the same result with 45,000 career points and a previous high score of 16,200. Continue from the details once the **C-** grade appears. Click to reveal **Rasmus**, wait for **LMB Continue**, then click again to see the weapon screen. Reveal **Samurai Sword** and continue to the completion screen. It should show 58,808 career points and a high score of 16,200. Press **R** to return to the inspector checkpoint.
 
@@ -134,6 +138,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/gmx/WalkRoomLoader.mm`](src/gmx/WalkRoomLoader.mm) | Gameplay instances, collision bounds, actor art, and Metro room links |
 | [`src/gmx/`](src/gmx) | GMX XML, creation code, object and sprite cache, and results art |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
+| [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
 | [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, and retry |
 | [`src/scene/Results.cpp`](src/scene/Results.cpp) | Combat awards, combo timing, bonus totals, and grade thresholds |
 | [`src/scene/ResultsPresentation.cpp`](src/scene/ResultsPresentation.cpp) | Animated score, detailed results, and mask and weapon reveal screens |
@@ -151,6 +156,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`shaders/`](shaders) | Metal 4 shaders |
 | [`src/render/`](src/render) | Room layers and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
+| [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
 | [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
 | `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Local asset checkout with `rooms/`, `objects/`, `sprites/`, and `background/` |
 | [`tests/`](tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](tests/TestSupport.hpp) has the shared fixture |

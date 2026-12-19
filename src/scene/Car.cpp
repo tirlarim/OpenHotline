@@ -74,8 +74,7 @@ void WalkSession::appendCarDraws(std::vector<SpriteDraw>& draws) const {
   auto bottom = car.bottom;
   auto top = car.frames[car_.frame()];
   // The GMX headlights precede the fade. Roll the car forward as the screen fades out.
-  const f32 steps = static_cast<f32>(car_.departureSteps);
-  const f32 distance = 0.35F * steps * steps;
+  const f32 distance = 0.35F * car_.departureSteps * car_.departureSteps;
   const auto offset = distance * glm::vec2(car.boardingDirection.y, -car.boardingDirection.x);
   bottom.position += offset;
   top.position += offset;

@@ -17,6 +17,8 @@ public:
 
   const WalkRoom& room() const { return room_; }
   const WalkSession& player() const { return player_; }
+  // The player session to draw between the last two steps. The optional cursor position updates the aim at once.
+  WalkSession view(f32 amount, std::optional<glm::vec2> look = {}) const;
   const std::optional<ResultsScreen>& results() const { return results_; }
   const MetroProgress& progress() const { return progress_; }
 
@@ -25,8 +27,8 @@ public:
   // Results of a trial are a preview. They never reach the saved profile.
   bool trial() const { return trial_; }
   bool leaving() const { return leaving_; }
-  f32 fade() const { return static_cast<f32>(fade_) / fadeLimit; }
-  f32 resultsFade() const { return resultsLeaving_ ? -fade() : fade(); }
+  f32 fade(f32 amount = 1) const;
+  f32 resultsFade(f32 amount = 1) const;
 
   void setInvulnerable(bool value) { player_.setInvulnerable(value); }
   void setTrial(WalkSession session);
@@ -38,7 +40,10 @@ public:
 private:
   friend class WalkTrials;
 
+  bool advance(const WalkInput& input);
   void restartMission();
+  // Drops the previous step after a cut, so nothing blends across it.
+  void cutView();
   void travel(std::filesystem::path nextPath);
   void showResults(const std::filesystem::path& path, MissionResults summary, std::optional<MetroProgress> preview = {});
   void stepResults(const WalkInput& input);
@@ -54,7 +59,10 @@ private:
   MetroProgress progress_;
   i32 elapsedSteps_ = 0;
   i32 retrySteps_ = 0;
+  std::optional<WalkSession> previous_;
   i32 fade_ = 0;
+  i32 previousFade_ = 0;
+  bool previousResultsLeaving_ = false;
   bool leaving_ = false;
   bool resultsLeaving_ = false;
   bool multiRoomTrial_ = false;

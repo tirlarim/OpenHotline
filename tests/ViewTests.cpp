@@ -1,0 +1,128 @@
+#include "TestSupport.hpp"
+
+namespace openhotline::test {
+namespace {
+
+std::vector<SpriteDraw> draws(const WalkSession& session) {
+  std::vector<SpriteDraw> result;
+  session.appendRoomDraws(result, false);
+  session.appendEnemyDraws(result);
+  session.appendPlayerDraws(result);
+  return result;
+}
+
+void expectSameDraws(const WalkSession& first, const WalkSession& second) {
+  const auto a = draws(first);
+  const auto b = draws(second);
+  ASSERT_EQ(a.size(), b.size());
+  for (usize index = 0; index < a.size(); ++index) {
+    EXPECT_EQ(a[index].texture, b[index].texture);
+    EXPECT_EQ(a[index].position, b[index].position);
+    EXPECT_EQ(a[index].rotation, b[index].rotation);
+  }
+}
+
+TEST_F(MetroTest, ViewBlendsMovementBetweenTwoSteps) {
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  for (i32 tick = 0; tick < 8; ++tick) run.step({.movement = {1, 0}});
+  const auto before = run.player();
+  run.step({.movement = {1, 0}});
+  const auto& after = run.player();
+  ASSERT_NE(before.position(), after.position());
+
+  EXPECT_EQ(run.view(0).position(), before.position());
+  EXPECT_EQ(run.view(0.5F).position(), (before.position() + after.position()) * 0.5F);
+  EXPECT_EQ(run.view(0.5F).camera().center, (before.camera().center + after.camera().center) * 0.5F);
+  EXPECT_EQ(run.view(1).position(), after.position());
+  expectSameDraws(run.view(1), after);
+}
+
+TEST_F(MetroTest, DrawingMoreFramesDoesNotChangeTheSimulation) {
+  // The same inputs with one, two and five frames per step must end in the same state.
+  const auto play = [&](i32 framesPerStep) {
+    auto owner = std::make_unique<WalkRun>(rooms / "rmTrainstationDownstairs.room.gmx");
+    auto& run = *owner;
+    run.setInvulnerable(true);
+    for (i32 tick = 0; tick < 600; ++tick) {
+      for (i32 frame = 0; frame < framesPerStep; ++frame) {
+        const auto amount = static_cast<f32>(frame) / static_cast<f32>(framesPerStep);
+        static_cast<void>(draws(run.view(amount, glm::vec2(frame * 20, -40))));
+        static_cast<void>(run.fade(amount));
+      }
+      const auto side = tick / 60 % 2 == 0 ? 1.0F : -1.0F;
+      run.step({.movement = {side, -0.5F}, .look = glm::vec2(60 * side, 20), .attackHeld = tick % 3 == 0});
+    }
+    return owner;
+  };
+  const auto expectedRun = play(1);
+  const auto& expected = expectedRun->player();
+  for (const i32 frames : {2, 5}) {
+    const auto actualRun = play(frames);
+    const auto& actual = actualRun->player();
+    EXPECT_EQ(actual.position(), expected.position());
+    EXPECT_EQ(actual.facing(), expected.facing());
+    EXPECT_EQ(actual.state().random, expected.state().random);
+    expectSameDraws(actual, expected);
+  }
+}
+
+TEST_F(MetroTest, ViewDoesNotSlideAcrossJumpsAndCuts) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto before = makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None);
+  const WalkSession far(room, before.position() + glm::vec2(60, 0), before.state());
+  EXPECT_EQ(far.between(before, 0.25F).position(), far.position()) << "A jump must not be drawn as movement";
+
+  // Fighters that appear in this step have no previous position.
+  WalkRun train(rooms / "rmTrainstationEntrance.room.gmx");
+  startTrial(train, RunTrial::Train);
+  while (!train.player().state().train->enemiesSpawned()) train.step({});
+  EXPECT_EQ(train.view(0).state().enemies.back().position, train.player().state().enemies.back().position);
+
+  // A session from another room never blends.
+  const auto alley = loadWalkRoom(rooms / "rmAlley.room.gmx");
+  const WalkSession other(alley, alley.spawn);
+  EXPECT_EQ(other.between(before, 0).position(), alley.spawn);
+
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  for (i32 tick = 0; tick < 20; ++tick) run.step({.movement = {1, 0}});
+  run.retry();
+  EXPECT_EQ(run.view(0).position(), run.player().position()) << "Retry must cut to the checkpoint";
+}
+
+TEST_F(MetroTest, ViewMatchesWeaponsAfterAPickup) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto position = room.spawn;
+  auto state = movementSession(room, position).state();
+  state.weapons = {{WeaponKind::Bat, {100, 100}, 0, 0, 0, 1, 1, 0}, {WeaponKind::Bat, {300, 300}, 0, 8, 10, 1, 1, 0}};
+  const WalkSession before(room, position, state);
+  state.weapons.erase(state.weapons.begin());
+  state.weapons.front().position = {308, 300};
+  state.weapons.front().angle = 50;
+  state.weapons.push_back({WeaponKind::Knife, {310, 300}, 0, 8, 0, 1, 1, 24});
+  const WalkSession after(room, position, state);
+
+  const auto view = after.between(before, 0.5F);
+  ASSERT_EQ(view.state().weapons.size(), 2u);
+  EXPECT_EQ(view.state().weapons[0].position, glm::vec2(304, 300));
+  EXPECT_EQ(view.state().weapons[0].angle, 30);
+  EXPECT_EQ(view.state().weapons[1].position, glm::vec2(310, 300)) << "A new weapon must appear in place";
+}
+
+TEST_F(MetroTest, ViewTurnsTheShortWayAndFollowsTheCursor) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const WalkSession before(room, room.spawn, std::nullopt, {}, 350);
+  WalkSession after(room, room.spawn, std::nullopt, {}, 10);
+  EXPECT_NEAR(std::remainder(after.between(before, 0.5F).facing(), 360.0F), 0, 0.001F);
+
+  after.aimAt({0, -50});
+  EXPECT_NEAR(after.facing(), 90, 0.001F);
+
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  run.step({.look = glm::vec2(50, 0)});
+  const auto facing = run.player().facing();
+  EXPECT_NEAR(run.view(0.5F, glm::vec2(0, -50)).facing(), 90, 5.0F);
+  EXPECT_EQ(run.player().facing(), facing) << "Drawing must not turn the simulated player";
+}
+
+}
+}

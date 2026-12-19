@@ -167,14 +167,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (travel > 0) strideDirection_ = directionOf(movement);
   stride_ = travel > 0 ? std::fmod(stride_ + travel * 0.12F, static_cast<f32>(room_->legs.size())) : 0;
 
-  auto aim = input.look.value_or(direction);
-  if (input.look) {
-    const auto radians = glm::radians(camera_.angle);
-    const auto c = std::cos(radians);
-    const auto s = std::sin(radians);
-    // Convert the cursor from viewport coordinates to a vector from the player to the world cursor.
-    aim = glm::mat2(c, -s, s, c) * aim + camera_.center - position_;
-  }
+  const auto aim = input.look ? cursorOffset(*input.look) : direction;
   if (!executing() && glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 
   if (!locked) stepCombat(input);

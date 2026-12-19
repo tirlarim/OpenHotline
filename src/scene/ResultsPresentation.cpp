@@ -123,7 +123,7 @@ void text(GmxScene& scene, const ResultsArt::Font& font, std::string_view label,
 
 }
 
-GmxScene ResultsScreen::scene(f32 fade) const {
+GmxScene ResultsScreen::scene(f32 fade, f32 amount) const {
   GmxScene scene{art_.view, 0xff2b55ed};
   const auto width = static_cast<f32>(scene.camera.width);
   const auto height = static_cast<f32>(scene.camera.height);
@@ -139,7 +139,7 @@ GmxScene ResultsScreen::scene(f32 fade) const {
   const auto points = [&](std::string_view value, glm::vec2 position, f32 scale, f32 alignment, u32 color) {
     label("fntPointShow", value, position, scale, alignment, color);
   };
-  const auto steps = static_cast<f32>(pageTicks_);
+  const auto steps = std::max(0.0F, static_cast<f32>(pageTicks_) - (1 - amount));
   const auto phase = steps * 0.25F;
   const auto sky = sunset(phase);
   const glm::vec3 skyTop{15.0F / 255, 0, 0};
@@ -317,7 +317,7 @@ GmxScene ResultsScreen::scene(f32 fade) const {
                    {0.65F + i * 0.005F, 1 + i * 0.025F}, {1, 0.5F}, tint(glm::mix(orange, cream, burst)));
       }
     } else {
-      const auto slide = static_cast<f32>(pageTicks_ - static_cast<i32>(summary.feats.size()) * featRevealSteps);
+      const auto slide = steps - static_cast<f32>(static_cast<i32>(summary.feats.size()) * featRevealSteps);
       const auto gradeX = std::min(width - 120, -10 + slide * 10);
       filmedText("fntGrading", "GRADE:", {gradeX, 216}, {1, 1}, {1, 0.5F}, tint(glm::mix(gold, cream, wave(steps * 12))));
       if (canContinue()) {

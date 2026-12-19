@@ -25,6 +25,13 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
                                   id<MTLRenderPipelineState> shadowPipeline);
 void writeScenePNG(id<MTLTexture> texture, const std::filesystem::path& output);
 
+// Position in time of one rendered frame.
+struct FrameTime {
+  usize slot;
+  // Counts 60 Hz steps. Random flicker changes once per step, so it does not speed up with the display.
+  u64 step;
+};
+
 // The encode functions take a frame slot below maxFramesInFlight. The caller first waits until the GPU
 // has finished the last frame of that slot. Destroying a renderer requires that all frames are finished.
 class ScanlineRenderer {
@@ -33,7 +40,7 @@ public:
                    id<MTLRenderPipelineState> pipeline);
   ~ScanlineRenderer();
 
-  void encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, usize slot);
+  void encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, FrameTime time);
 
 private:
   struct Resources;
@@ -46,7 +53,7 @@ public:
                   id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
   ~ResultsRenderer();
 
-  void encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, usize slot);
+  void encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time);
 
 private:
   struct Resources;

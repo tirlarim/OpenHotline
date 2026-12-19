@@ -1,4 +1,5 @@
 #include "MacApp.hpp"
+#include "DisplayLink.hpp"
 #include "WalkInspector.hpp"
 
 #include "errors/RuntimeError.hpp"
@@ -114,10 +115,23 @@ public:
 
   void setTitle(const std::string& title) const { SDL_SetWindowTitle(window_, title.c_str()); }
   SDL_Window* handle() const { return window_; }
+  NSView* view() const { return (__bridge NSView*)view_; }
 
 private:
   SDL_Window* window_ = nullptr;
   SDL_MetalView view_ = nullptr;
+};
+
+// What to draw in one frame. Without a session or results, the view shows the static scene.
+struct Frame {
+  const WalkSession* walk = nullptr;
+  const WalkRoom* room = nullptr;
+  const ResultsScreen* results = nullptr;
+  f32 fade = 0;
+  // The position between the last two steps, from 0 to 1.
+  f32 amount = 1;
+  bool leaving = false;
+  u64 step = 0;
 };
 
 class MetalView {
@@ -217,8 +231,8 @@ public:
     inspector_.reset();
   }
 
-  bool draw(CGSize size, const WalkSession* walk = nullptr, const WalkRoom* room = nullptr,
-            f32 fade = 0, bool leaving = false, const ResultsScreen* results = nullptr) {
+  bool draw(CGSize size, const Frame& content = {}) {
+    const auto& [walk, room, results, fade, amount, leaving, step] = content;
     if (size.width <= 0 || size.height <= 0) return false;
     if (!CGSizeEqualToSize(layer_.drawableSize, size)) layer_.drawableSize = size;
     id<CAMetalDrawable> drawable = [layer_ nextDrawable];
@@ -250,8 +264,9 @@ public:
     const auto viewport = fittedViewport(CGSizeMake(static_cast<f64>(drawable.texture.width),
                                                    static_cast<f64>(drawable.texture.height)), view_);
     [encoder setViewport:viewport];
+    const FrameTime time{slot, step};
     if (results) {
-      resultsRenderer_->encode(encoder, results->scene(fade), slot);
+      resultsRenderer_->encode(encoder, results->scene(fade, amount), time);
     } else if (walk) {
       walker_->encode(encoder, *walk, leaving, slot);
     } else {
@@ -259,7 +274,7 @@ public:
       [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
       [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
-    if (scanlines_) scanlines_->encode(encoder, results && results->hasColorFade() ? 0.0F : std::abs(fade), slot);
+    if (scanlines_) scanlines_->encode(encoder, results && results->hasColorFade() ? 0.0F : std::abs(fade), time);
     if (inspector_ && room) inspector_->render(pass, commands_, encoder, viewport, *room, walk, slot);
     [encoder endEncoding];
     [commands_ endCommandBuffer];
@@ -412,7 +427,11 @@ i32 runWalkApp(std::filesystem::path roomPath) {
     renderer.showWalkRoom(room);
     auto& inspector = renderer.enableInspector(window.handle());
 
+    // The simulation always advances in 60 Hz steps of real time. Frames follow the display
+    // and show the motion between the last two steps, so neither rate affects the other.
     constexpr u64 step = 16'666'667;
+    DisplayLink display(window.view());
+    u64 steps = 0;
     auto previous = SDL_GetTicksNS();
     u64 elapsed = 0;
     bool needsFrame = true;
@@ -489,12 +508,11 @@ i32 runWalkApp(std::filesystem::path roomPath) {
             elapsed = 0;
             previous = SDL_GetTicksNS();
           }
-          needsFrame = true;
         };
         while (elapsed >= step) {
           elapsed -= step;
+          ++steps;
           if (!inspector.paused() || run.results()) stepPlayer();
-          needsFrame = true;
         }
         if (inspector.paused()) {
           if (request.step) stepPlayer();
@@ -516,10 +534,16 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           windowTitle = std::move(title);
           window.setTitle(windowTitle);
         }
-        if (needsFrame) {
-          const auto* results = run.results() ? &*run.results() : nullptr;
-          renderer.draw(pixels, results ? nullptr : &player, &room,
-                        results ? run.resultsFade() : run.fade(), run.leaving(), results);
+        if (display.takeRefresh() || needsFrame) {
+          const bool paused = inspector.paused() && !run.results();
+          const auto amount = paused ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step);
+          if (run.results()) {
+            renderer.draw(pixels, {.room = &room, .results = &*run.results(), .fade = run.resultsFade(amount),
+                                   .amount = amount, .step = steps});
+          } else {
+            const auto view = run.view(amount, paused ? std::nullopt : input.look);
+            renderer.draw(pixels, {.walk = &view, .room = &room, .fade = run.fade(amount), .leaving = run.leaving(), .step = steps});
+          }
           needsFrame = false;
         }
         SDL_Delay(1);

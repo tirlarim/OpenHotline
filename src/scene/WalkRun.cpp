@@ -1,5 +1,7 @@
 #include "WalkRun.hpp"
 
+#include <glm/common.hpp>
+
 #include <algorithm>
 #include <utility>
 
@@ -10,6 +12,37 @@ WalkRun::WalkRun(std::filesystem::path path, MetroProgress progress)
       player_(room_, room_.spawn, std::nullopt, room_.spawnInventory), retry_(player_), progress_(progress) {}
 
 bool WalkRun::step(const WalkInput& input) {
+  if (!results_) previous_ = player_;
+  previousFade_ = fade_;
+  previousResultsLeaving_ = resultsLeaving_;
+  const bool reload = advance(input);
+  if (reload) cutView();
+  return reload;
+}
+
+WalkSession WalkRun::view(f32 amount, std::optional<glm::vec2> look) const {
+  auto session = previous_ ? player_.between(*previous_, amount) : player_;
+  if (look && !leaving_) session.aimAt(*look);
+  return session;
+}
+
+f32 WalkRun::fade(f32 amount) const {
+  return glm::mix(static_cast<f32>(previousFade_), static_cast<f32>(fade_), amount) / fadeLimit;
+}
+
+f32 WalkRun::resultsFade(f32 amount) const {
+  // The sign changes at the cut between two pages.
+  const auto value = fade(resultsLeaving_ == previousResultsLeaving_ ? amount : 1);
+  return resultsLeaving_ ? -value : value;
+}
+
+void WalkRun::cutView() {
+  previous_.reset();
+  previousFade_ = fade_;
+  previousResultsLeaving_ = resultsLeaving_;
+}
+
+bool WalkRun::advance(const WalkInput& input) {
   if (results_) {
     stepResults(input);
     return false;
@@ -96,6 +129,7 @@ void WalkRun::setTrial(WalkSession session) {
   fade_ = 0;
   leaving_ = false;
   trial_ = true;
+  cutView();
 }
 
 void WalkRun::resetRoom() {
@@ -135,6 +169,7 @@ void WalkRun::retry() {
   results_.reset();
   fade_ = 0;
   leaving_ = false;
+  cutView();
 }
 
 }

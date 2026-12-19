@@ -101,7 +101,8 @@ public:
   // Returns true when a page change should start fading.
   bool step(bool held, bool pressed);
   void nextPage();
-  GmxScene scene(f32 fade = 0) const;
+  // An amount below 1 draws the motion between the previous step and this one.
+  GmxScene scene(f32 fade = 0, f32 amount = 1) const;
   bool hasColorFade() const { return page_ == ResultsPage::Score || page_ == ResultsPage::Details; }
   PixelRect view() const { return art_.view; }
   ResultsPage page() const { return page_; }

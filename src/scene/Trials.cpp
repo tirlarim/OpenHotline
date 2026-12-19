@@ -161,6 +161,7 @@ void WalkTrials::score(WalkRun& run, bool unlocks) {
                                                        .bestGrade = 8, .metroCleared = true} : MetroProgress{};
   run.showResults(roomPath(run.path_.parent_path(), RoomId::Score), score.summary(1'200), preview);
   run.fade_ = 0;
+  run.cutView();
 }
 
 void WalkTrials::recording(WalkRun& run) {
@@ -170,6 +171,7 @@ void WalkTrials::recording(WalkRun& run) {
   const MetroProgress preview{.weapons = 1, .metroCleared = true, .rasmus = true};
   run.showResults(roomPath(run.path_.parent_path(), RoomId::Score), std::move(score), preview);
   run.fade_ = WalkRun::fadeLimit;
+  run.cutView();
 }
 
 WalkSession makeDoorTrial(const WalkRoom& room, usize doorIndex, DoorTrial trial) {

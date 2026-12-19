@@ -48,7 +48,7 @@ enum class CarPhase { Parked, Boarding, Departing };
 struct CarState {
   CarPhase phase = CarPhase::Parked;
   i32 animationSteps = 0;
-  i32 departureSteps = 0;
+  f32 departureSteps = 0;
 
   usize frame() const;
 };
