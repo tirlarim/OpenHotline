@@ -36,6 +36,9 @@ struct Settings {
   bool operator==(const Settings&) const = default;
 };
 
+// The name of a key in the current language.
+std::string_view keyName(const Key& key);
+
 // Replaces {move}, {look}, {execute}, {lock} and {restart} with the names of the keys.
 std::string withKeys(std::string_view text, const Settings& settings);
 

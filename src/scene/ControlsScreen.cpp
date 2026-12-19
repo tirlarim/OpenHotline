@@ -125,7 +125,10 @@ void ControlsScreen::append(std::vector<SpriteDraw>& draws, const ControlsArt& a
     appendText(text, art.menu, value, place, lit(glm::mix(color, white, 0.5F - 0.5F * cosine(dir * 16))));
   };
   std::string control;
-  for (const auto key : page.keys) control += (control.empty() ? "" : ", ") + settings.key(key).name;
+  for (const auto key : page.keys) {
+    if (!control.empty()) control += ", ";
+    control += keyName(settings.key(key));
+  }
   const auto edited = editing();
   line(withValue(shown.input, "keys", control), view.y * 0.67F, edited ? lime : orange);
   if (edited) line(withValue(words.press_key, "control", words.names[static_cast<usize>(*edited)]), view.y * 0.75F, lime);

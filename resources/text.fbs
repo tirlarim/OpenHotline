@@ -55,6 +55,8 @@ table Controls {
   press_key:string (required);
   // In the order up, left, down, right, look, finish, lock, restart.
   names:[string] (required);
+  // The space bar. The other keys keep the names on the keyboard.
+  space:string (required);
 }
 
 // The list of the chapters.
@@ -209,6 +211,8 @@ table Window {
 }
 
 table Texts {
+  // The name of the language in the language itself.
+  language:string (required);
   menu:Menu (required);
   pause:Pause (required);
   controls:Controls (required);

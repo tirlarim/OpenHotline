@@ -1,4 +1,5 @@
 {
+  "language": "ENGLISH",
   "menu": {
     "start_game": "START GAME",
     "continue_game": "CONTINUE",
@@ -99,7 +100,8 @@
       "finish",
       "lock",
       "restart"
-    ]
+    ],
+    "space": "Space"
   },
   "levels": {
     "high_score": "HIGHSCORE:",

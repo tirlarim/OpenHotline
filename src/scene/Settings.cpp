@@ -1,6 +1,7 @@
 #include "Settings.hpp"
 
 #include "Text.hpp"
+#include "Texts.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -21,21 +22,26 @@ bool Settings::bindable(const Key& key) {
          std::ranges::all_of(key.name, [](char letter) { return letter >= ' ' && letter <= '~'; });
 }
 
+std::string_view keyName(const Key& key) {
+  constexpr i32 space = 44;
+  return key.code == space ? std::string_view(texts().controls->space) : key.name;
+}
+
 std::string withKeys(std::string_view text, const Settings& settings) {
   const auto move = [&] {
     std::string names;
     bool letters = true;
-    for (const auto control : {Control::Up, Control::Left, Control::Down, Control::Right}) letters &= settings.key(control).name.size() == 1;
+    for (const auto control : {Control::Up, Control::Left, Control::Down, Control::Right}) letters &= keyName(settings.key(control)).size() == 1;
     for (const auto control : {Control::Up, Control::Left, Control::Down, Control::Right}) {
       if (!letters && !names.empty()) names += '/';
-      names += settings.key(control).name;
+      names += keyName(settings.key(control));
     }
     return names;
   };
   auto result = withValue(text, "move", move());
   for (const auto& [name, control] : {std::pair("look", Control::Look), std::pair("execute", Control::Execute), std::pair("lock", Control::Lock),
                                       std::pair("restart", Control::Restart)}) {
-    result = withValue(result, name, settings.key(control).name);
+    result = withValue(result, name, keyName(settings.key(control)));
   }
   return result;
 }

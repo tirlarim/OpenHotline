@@ -17,30 +17,90 @@ TEST_F(MetroTest, TextsNeedAKnownLanguage) {
   EXPECT_FALSE(texts().menu->start_game.empty()) << "The old language stays";
 }
 
-TEST_F(MetroTest, PlayableChaptersHaveAllTheirWords) {
-  for (usize index = 0; index < playableChapters; ++index) {
-    const auto& words = chapterText(static_cast<Chapter>(index));
-    EXPECT_FALSE(words.opening.empty()) << words.title;
-    EXPECT_FALSE(words.street.empty()) << words.title;
-    EXPECT_FALSE(words.date.empty()) << words.title;
+class LanguageTest : public MetroTest {
+protected:
+  void TearDown() override {
+    if (!IsSkipped()) loadTexts(rooms.parent_path(), "en");
+  }
+
+  // The files of all languages by their code.
+  std::map<std::string, std::filesystem::path> files() const {
+    std::map<std::string, std::filesystem::path> result;
+    for (const auto& file : std::filesystem::directory_iterator(std::filesystem::path(OPENHOTLINE_TEST_RESOURCES) / "text")) {
+      if (file.path().extension() == ".json") result.emplace(file.path().stem().string(), file.path());
+    }
+    return result;
+  }
+};
+
+TEST_F(LanguageTest, PlayableChaptersHaveAllTheirWords) {
+  for (const auto& [language, file] : files()) {
+    loadTexts(rooms.parent_path(), language);
+    for (usize index = 0; index < playableChapters; ++index) {
+      const auto& words = chapterText(static_cast<Chapter>(index));
+      EXPECT_FALSE(words.opening.empty()) << language << " " << words.title;
+      EXPECT_FALSE(words.street.empty()) << language << " " << words.title;
+      EXPECT_FALSE(words.date.empty()) << language << " " << words.title;
+    }
   }
 }
 
-TEST_F(MetroTest, FontsHaveEveryLetterOfTheTexts) {
+TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
+  const auto font = gmx::loadFont(rooms.parent_path(), "fntScore");
+  for (const auto& [language, file] : files()) {
+    loadTexts(rooms.parent_path(), language);
+    const auto& all = *texts().speeches;
+    for (const auto* speech : {&all.tutorial_welcome, &all.tutorial_bat, &all.tutorial_gun, &all.tutorial_farewell, &all.dream_horse_greets,
+                               &all.dream_rooster_knows, &all.dream_owl_rejects, &all.dream_horse_warns, &all.dream_rooster_hints, &all.phone_bakery,
+                               &all.phone_babysitter, &all.phone_clinic, &all.letter_order, &all.newsletter, &all.cutting_six_bodies,
+                               &all.cutting_monster, &all.store_clerk, &all.pizza_clerk, &all.video_clerk, &all.alley_hobo}) {
+      ASSERT_FALSE(speech->empty());
+      for (const auto& page : *speech) {
+        EXPECT_LE(std::ranges::count(page, '\n'), 1) << language << ": " << page;
+        for (const auto line : std::views::split(upperCase(withKeys(page, {})), '\n')) {
+          // The text begins 17 pixels from the left edge, and the view is 480 pixels wide.
+          EXPECT_LE(textWidth(font, std::string_view(line)), 480 - 2 * 17) << language << ": " << page;
+        }
+      }
+    }
+  }
+}
+
+TEST_F(LanguageTest, TranslationsKeepTheValues) {
+  // All names in braces with their number, such as {points}.
+  const auto values = [](const std::string& text) {
+    std::map<std::string, i32> result;
+    for (auto at = text.find('{'); at != text.npos; at = text.find('{', at + 1)) {
+      const auto end = text.find_first_not_of("abcdefghijklmnopqrstuvwxyz", at + 1);
+      if (end != at + 1 && end != text.npos && text[end] == '}') ++result[text.substr(at + 1, end - at - 1)];
+    }
+    return result;
+  };
+  const auto all = files();
+  const auto english = values(readFile(all.at("en")));
+  EXPECT_TRUE(english.contains("points"));
+  for (const auto& [language, file] : all) EXPECT_EQ(values(readFile(file)), english) << language;
+}
+
+TEST_F(LanguageTest, FontsHaveEveryLetterOfTheTexts) {
   std::set<i32> letters;
-  const auto json = readFile(std::filesystem::path(OPENHOTLINE_TEST_RESOURCES) / "text/en.json");
-  for (std::string_view rest = json; !rest.empty();) letters.insert(takeLetter(rest));
-  // Line breaks are no letters, and only the title of the window has dashes.
+  for (const auto& [language, file] : files()) {
+    const auto json = readFile(file);
+    for (std::string_view rest = json; !rest.empty();) letters.insert(takeLetter(rest));
+  }
+  // Line breaks are no letters, and only the title of the window has long dashes.
   letters.erase('\n');
   letters.erase(0x2014);
-  for (const auto* name : {"fntBands", "fntChapter", "fntCheckpoint", "fntDate", "fntDescription", "fntDetails", "fntFeats", "fntGrading",
+  EXPECT_TRUE(letters.contains(0x416)) << "There is a Russian text";
+  // The musicians keep their names in every language, so fntBands is not here.
+  for (const auto* name : {"fntChapter", "fntCheckpoint", "fntCredits", "fntDate", "fntDescription", "fntDetails", "fntFeats", "fntGrading",
                            "fntMenu", "fntPart", "fntPointShow", "fntScore", "fntScoreUpdate", "fntUnlock"}) {
     const auto font = gmx::loadFont(rooms.parent_path(), name);
-    for (const auto letter : letters) EXPECT_TRUE(font.glyphs.contains(letter)) << name << " has no U+" << std::hex << letter;
-    if (name == std::string_view("fntBands")) continue;
     ASSERT_TRUE(font.fallback) << name;
-    EXPECT_TRUE(font.fallback->glyphs.contains(0x416)) << name << " has no Cyrillic letters";
     EXPECT_EQ(lineHeight(*font.fallback), lineHeight(font)) << name;
+    for (const auto letter : letters) {
+      EXPECT_TRUE(font.glyphs.contains(letter) || font.fallback->glyphs.contains(letter)) << name << " has no U+" << std::hex << letter;
+    }
   }
 }
 

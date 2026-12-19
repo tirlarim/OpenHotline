@@ -139,7 +139,7 @@ TEST_F(FrontEndTest, ScenesFillWideWindows) {
   }
 }
 
-TEST(SettingsTest, KeysChangePlacesAndReservedKeysStayFree) {
+TEST_F(MetroTest, KeysChangePlacesAndReservedKeysStayFree) {
   Settings settings;
   settings.bind(Control::Execute, {9, "F"});
   EXPECT_EQ(settings.key(Control::Execute).name, "F");
