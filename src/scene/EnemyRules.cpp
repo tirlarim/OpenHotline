@@ -23,7 +23,9 @@ f32 turnToward(f32 direction, f32 target, f32 amount) {
 }
 
 CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::vec2 position) {
-  return collisionShape(room.enemyAssets.art(enemy.sprite()).mask, position, enemy.direction, {1, enemy.scaleY});
+  // objEnemy turns only its picture. Its square mask keeps still, so it fits through every gap of the path grid.
+  const bool turns = enemy.kind != EnemyKind::Gunman && enemy.kind != EnemyKind::Guard;
+  return collisionShape(room.enemyAssets.art(enemy.sprite()).mask, position, turns ? enemy.direction : 0, {1, enemy.scaleY});
 }
 
 bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape) {
@@ -176,7 +178,8 @@ void resumePost(const EnemyEnvironment& world, EnemyState& enemy) {
     enemy.direction = enemy.startDirection;
   } else {
     enemy.mode = EnemyMode::Patrol;
-    enemy.speed = 1;
+    // A gunman stands still until he turns again.
+    enemy.speed = enemy.kind == EnemyKind::Gunman ? 0.0F : 1.0F;
   }
 }
 

@@ -148,6 +148,9 @@ private:
   bool placeFree(glm::vec2 position) const;
   void moveAxis(bool horizontal, f32 walkSpeed);
   void die(const EnemyHit& hit);
+  // One bullet kills every other time, and the next one always does.
+  void takeBullets(const BulletHit& hit);
+  void fall(usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY);
   void stepDead();
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
@@ -181,6 +184,7 @@ private:
     f32 direction;
     f32 speed;
     f32 scaleY;
+    bool shot = false;
   };
 
   const WalkRoom* room_;
@@ -215,6 +219,7 @@ private:
   // Brightens the light around the player after a shot.
   f32 muzzleLight_ = 0;
   bool invulnerable_ = false;
+  bool wounded_ = false;
   PlayerInventory inventory_;
   i32 reload_ = 0;
   bool attacking_ = false;

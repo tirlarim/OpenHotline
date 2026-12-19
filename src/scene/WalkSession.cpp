@@ -157,7 +157,8 @@ void WalkSession::step(const WalkInput& input) {
 void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (muzzleLight_ > 3) muzzleLight_ -= 3;
   else muzzleLight_ = 0;
-  stepBullets(*room_, state_, score_);
+  const bool exposed = !death_ && !invulnerable_ && car_.phase == CarPhase::Parked;
+  if (const auto hit = stepBullets(*room_, exposed ? std::optional(position_) : std::nullopt, state_, score_)) takeBullets(*hit);
   if (car_.phase != CarPhase::Parked) {
     stepCarRide();
     return;
@@ -253,7 +254,6 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 }
 
 void WalkSession::die(const EnemyHit& hit) {
-  lock_.reset();
   // scrPlayerDieMelee uses a cut frame for knives, or a front/back blunt frame for other melee weapons.
   const bool cut = hit.weapon == WeaponKind::Knife;
   const auto sprite = cut ? usize{2} :
@@ -262,13 +262,9 @@ void WalkSession::die(const EnemyHit& hit) {
                          : std::uniform_int_distribution<i32>(4, 14)(state_.random);
   const auto delta = position_ - hit.attacker;
   const auto direction = directionOf(delta);
-  death_ = Death{sprite, static_cast<usize>(frame) % room_->deathFrames[sprite].size(),
-                 direction, std::uniform_real_distribution<f32>(1.5F, 2.5F)(state_.random),
-                 std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F};
-  if (execution_) {
-    state_.enemies[execution_->target].executing = false;
-    execution_.reset();
-  }
+  const auto speed = std::uniform_real_distribution<f32>(1.5F, 2.5F)(state_.random);
+  const auto side = std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F;
+  fall(sprite, static_cast<usize>(frame), direction, speed, side);
   if (inventory_.weapon != WeaponKind::None) {
     // scrPlayerDieMelee releases the held weapon at the player, in the direction of the hit.
     const auto dropDirection = direction + std::uniform_real_distribution<f32>(-25, 25)(state_.random);
@@ -277,12 +273,38 @@ void WalkSession::die(const EnemyHit& hit) {
                                              inventory_.ammo, state_.random));
     inventory_ = {};
   }
-  attacking_ = false;
-  velocity_ = {0, 0};
   spillBlood(state_.effects, position_, direction);
   if (masked_) dropMask(state_.effects, position_, direction, mask_);
   shakeCamera(state_.effects, 10);
   state_.sounds.push_back(cut ? Sound::Cut : Sound::Hit);
+}
+
+void WalkSession::fall(usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY) {
+  lock_.reset();
+  death_ = Death{sprite, frame % room_->deathFrames[sprite].size(), direction, speed, scaleY};
+  if (execution_) {
+    state_.enemies[execution_->target].executing = false;
+    execution_.reset();
+  }
+  attacking_ = false;
+  velocity_ = {0, 0};
+}
+
+void WalkSession::takeBullets(const BulletHit& hit) {
+  shakeCamera(state_.effects, 10);
+  spillBlood(state_.effects, position_, hit.direction, {.sprays = 2 * hit.bullets, .drops = 1 + hit.bullets / 2, .clouds = hit.bullets});
+  if (hit.bullets == 1 && !wounded_ && std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0) {
+    wounded_ = true;
+    return;
+  }
+  // The frame, the speed and the side come from objPlayerMouse and objPlayerDead. The gun is gone with the player.
+  const auto frame = std::uniform_int_distribution<usize>(1, 4)(state_.random);
+  const auto speed = std::uniform_real_distribution<f32>(1.5F, 2.5F)(state_.random) + static_cast<f32>(hit.bullets) * 0.15F;
+  const auto side = std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F;
+  fall(hit.bullets > 1 ? 3 : 4, frame, hit.direction, speed, side);
+  death_->shot = true;
+  inventory_ = {};
+  if (masked_) dropMask(state_.effects, position_, hit.direction, mask_);
 }
 
 void WalkSession::stepDead() {
@@ -295,6 +317,13 @@ void WalkSession::stepDead() {
     corpse.speed = std::max(0.0F, corpse.speed - 0.1F);
   } else {
     corpse.speed = 0;
+  }
+  if (corpse.speed > 0 || !corpse.shot) return;
+  const auto pools = std::uniform_int_distribution<i32>(2, 3)(state_.random);
+  const auto distance = std::uniform_real_distribution<f32>(0, 24)(state_.random);
+  for (i32 index = 0; index < pools; ++index) {
+    const glm::vec2 offset{std::uniform_real_distribution<f32>(-2, 2)(state_.random), std::uniform_real_distribution<f32>(-2, 2)(state_.random)};
+    addBloodPool(state_.effects, position_ + distance * directionVector(corpse.direction) + offset);
   }
 }
 
@@ -429,7 +458,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     if (!enemy.active || enemy.executing) continue;
     const auto& art = assets.art(enemy.sprite());
     if (!enemy.corpse && !enemy.knockedOut) {
-      appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1);
+      appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1, enemy.light);
     }
     if (art.legs) {
       const auto& legFrames = enemy.kind == EnemyKind::Briefcase ? room_->legs :
@@ -444,6 +473,12 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     }
     auto body = art.frames[static_cast<usize>(enemy.frame) % art.frames.size()];
     body.position = enemy.position;
+    if (enemy.recoil > 0) {
+      auto random = std::minstd_rand(static_cast<u32>(state_.effects.ticks) * 31U + 7);
+      random.discard(2);
+      std::uniform_real_distribution<f32> kick(-enemy.recoil, -enemy.recoil * 0.5F);
+      body.position += glm::vec2(kick(random), kick(random));
+    }
     body.rotation = enemy.direction;
     body.scale.y = enemy.scaleY;
     appendWithShadow(std::move(body));

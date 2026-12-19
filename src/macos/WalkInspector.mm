@@ -23,6 +23,9 @@ const char* enemyName(EnemyKind kind) {
     case EnemyKind::Briefcase: return "Briefcase carrier";
     case EnemyKind::Unarmed: return "Unarmed";
     case EnemyKind::Hobo: return "Hobo";
+    case EnemyKind::Gunman: return "Gunman";
+    case EnemyKind::Guard: return "Guard with a rifle";
+    case EnemyKind::Sitting: return "Sitting";
   }
   return "";
 }
@@ -60,6 +63,8 @@ const char* modeName(EnemyMode mode) {
     case EnemyMode::Search: return "Search";
     case EnemyMode::Return: return "Return";
     case EnemyMode::SeekWeapon: return "Seek weapon";
+    case EnemyMode::Aim: return "Aim";
+    case EnemyMode::Rise: return "Get up";
     case EnemyMode::Flee: return "Flee";
   }
   return "";

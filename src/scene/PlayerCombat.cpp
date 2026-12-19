@@ -239,6 +239,8 @@ void WalkSession::stepExecution(bool attackPressed) {
   if (!finished) return;
 
   finishEnemy(state_.enemies[execution.target], inventory_, state_, score_);
+  // GMX creates a new player after an execution.
+  wounded_ = false;
   // objPHoboBash and objPHoboBlunt set alarm 2 of the new player.
   if (state_.enemies[execution.target].kind == EnemyKind::Hobo) sicknessDelay_ = inventory_.unarmed() ? 180 : 160;
   reload_ = inventory_.unarmed() || inventory_.weapon == WeaponKind::Knife ? 30 : 10;

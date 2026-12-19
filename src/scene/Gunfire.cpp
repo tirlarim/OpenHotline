@@ -20,11 +20,11 @@ bool touchesWall(const WalkRoom& room, const WalkRoomState& state, const Collisi
   return std::ranges::any_of(room.geometry(state).obstacles, [&](const CollisionBox& box) { return overlaps(shape, box); });
 }
 
-void addPellets(WalkRoomState& state, const Gun& gun, glm::vec2 muzzle, f32 direction) {
+void addPellets(WalkRoomState& state, const Gun& gun, glm::vec2 muzzle, f32 direction, bool hostile) {
   for (i32 pellet = 0; pellet < gun.pellets; ++pellet) {
     const auto angle = direction + randomBetween(state.random, -gun.spread, gun.spread);
     const auto speed = randomBetween(state.random, gun.slowest, gun.fastest);
-    state.bullets.push_back({muzzle, muzzle, muzzle, angle, speed});
+    state.bullets.push_back({muzzle, muzzle, muzzle, angle, speed, hostile});
   }
 }
 
@@ -34,6 +34,18 @@ const Gun* playerGun(WeaponKind weapon) {
   static constexpr Gun rifle{1, 3, 16, 16, 2, 12, 3, Sound::Rifle};
   static constexpr Gun shotgun{8, 6, 12, 16, 30, 20, 5, Sound::Shotgun};
   static constexpr Gun doubleBarrel{16, 10, 10, 16, 8, 25, 7, Sound::DoubleBarrel};
+  switch (weapon) {
+    case WeaponKind::Rifle: return &rifle;
+    case WeaponKind::Shotgun: return &shotgun;
+    case WeaponKind::DoubleBarrel: return &doubleBarrel;
+    default: return nullptr;
+  }
+}
+
+const Gun* enemyGun(WeaponKind weapon) {
+  static constexpr Gun rifle{1, 10, 12, 16, 5, 10, 3, Sound::EnemyRifle};
+  static constexpr Gun shotgun{8, 6, 12, 16, 60, 20, 6, Sound::Shotgun};
+  static constexpr Gun doubleBarrel{16, 10, 12, 16, 15, 20, 6, Sound::Shotgun};
   switch (weapon) {
     case WeaponKind::Rifle: return &rifle;
     case WeaponKind::Shotgun: return &shotgun;
@@ -77,7 +89,26 @@ void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 dire
     return;
   }
   const auto offset = weapon == WeaponKind::DoubleBarrel ? 10.0F : 7.0F;
-  addPellets(state, gun, player + 16.0F * directionVector(direction - offset), direction);
+  addPellets(state, gun, player + 16.0F * directionVector(direction - offset), direction, false);
+}
+
+void fireEnemyGun(const WalkRoom& room, EnemyState& enemy, f32 aim, WalkRoomState& state) {
+  const auto& gun = *enemyGun(enemy.weapon);
+  --enemy.ammo;
+  enemy.attackReload = gun.reload;
+  enemy.light = gun.light;
+  enemy.recoil = enemy.weapon == WeaponKind::Rifle ? 1 : 3;
+  shakeCamera(state.effects, gun.shake);
+  state.sounds.push_back(gun.sound);
+  const auto along = directionVector(aim);
+  if (touchesWall(room, state, collisionShape(room.enemyAssets.weaponMask, enemy.position + 8.0F * along))) {
+    hitWall(state.effects, enemy.position + 16.0F * along, aim);
+  } else {
+    addPellets(state, gun, enemy.position + 26.0F * along, aim, true);
+  }
+  if (enemy.weapon == WeaponKind::DoubleBarrel) return;
+  ejectShell(state.effects, enemy.weapon == WeaponKind::Rifle ? EffectSprite::RifleShell : EffectSprite::Shell,
+             enemy.position + 5.0F * directionVector(aim - 5 * enemy.scaleY), aim - 90 * enemy.scaleY);
 }
 
 }

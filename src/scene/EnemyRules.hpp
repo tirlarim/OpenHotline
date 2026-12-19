@@ -43,6 +43,8 @@ void startCharge(EnemyState& enemy);
 void resumePost(const EnemyEnvironment& world, EnemyState& enemy);
 // One step of the way to a player who is out of sight.
 void navigate(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player);
+// One step of an enemy with a gun.
+void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state);
 // Walks along the walls.
 void patrol(const EnemyEnvironment& world, EnemyState& enemy);
 

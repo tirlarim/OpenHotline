@@ -54,6 +54,14 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::SubwayDead, "objDeadBody", "sprESubwayDead", false},
     ActorArt{EnemySprite::BackShotgun, "objDeadBody", "sprEBackShotgun", false},
     ActorArt{EnemySprite::FrontShotgun, "objDeadBody", "sprEFrontShotgun", false},
+    ActorArt{EnemySprite::Rifle, "objEnemy", "sprEWalkM16", true},
+    ActorArt{EnemySprite::Shotgun, "objEnemy", "sprEWalkShotgun", true},
+    ActorArt{EnemySprite::DoubleBarrel, "objEnemy", "sprEWalkDoubleBarrel", true},
+    ActorArt{EnemySprite::SearchRifle, "objEnemy", "sprESearchM16", false},
+    ActorArt{EnemySprite::SearchShotgun, "objEnemy", "sprESearchShotgun", false},
+    ActorArt{EnemySprite::SearchDoubleBarrel, "objEnemy", "sprESearchDoubleBarrel", false},
+    ActorArt{EnemySprite::Sit, "objEnemySit", "sprEnemySit", false},
+    ActorArt{EnemySprite::Rise, "objEnemySit", "sprEnemyRise", false},
     ActorArt{EnemySprite::BackRifle, "objDeadBody", "sprEBackMachinegun", false},
     ActorArt{EnemySprite::FrontRifle, "objDeadBody", "sprEFrontMachinegun", false},
 };
@@ -68,8 +76,10 @@ constexpr std::array hoboArt{
 };
 
 std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprite) {
-  // Other sprites of objEnemy carry guns, which no enemy can use yet.
-  if (name == "objEnemy" && sprite == "sprEWalkUnarmed") return EnemyKind::Unarmed;
+  // Other sprites of objEnemy carry guns.
+  if (name == "objEnemy") return sprite == "sprEWalkUnarmed" ? EnemyKind::Unarmed : EnemyKind::Gunman;
+  if (name == "objEnemyPatrol") return EnemyKind::Guard;
+  if (name == "objEnemySit") return EnemyKind::Sitting;
   if (name == "objEnemyIdlePee") return EnemyKind::Pee;
   if (name == "objEnemyIdleSmoke") return EnemyKind::Smoke;
   if (name == "objEnemyMelee") return EnemyKind::Mobile;
@@ -465,7 +475,8 @@ void WalkRoomBuilder::loadPlayerArt() {
 
   const auto deadDepth = resources_.object("objPlayerDead").depth;
   room_.deathFrames = {resources_.animation("sprPBackBlunt", deadDepth), resources_.animation("sprPFrontBlunt", deadDepth),
-                       resources_.animation("sprPBackCut", deadDepth)};
+                       resources_.animation("sprPBackCut", deadDepth), resources_.animation("sprPBackShotgun", deadDepth),
+                       resources_.animation("sprPBackMachinegun", deadDepth)};
 
   const auto depth = room_.body.front().depth;
   room_.legs = resources_.animation("sprLegs", depth);

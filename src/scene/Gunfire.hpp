@@ -22,9 +22,13 @@ struct Gun {
 
 // The gun of the player. Other weapons have none.
 const Gun* playerGun(WeaponKind weapon);
+// The same gun in the hands of an enemy.
+const Gun* enemyGun(WeaponKind weapon);
 
 // Fires a gun of the player. A wall right in front of the muzzle takes the whole load.
 void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, WalkRoomState& state);
+// Fires a gun of an enemy and uses one of his shots.
+void fireEnemyGun(const WalkRoom& room, EnemyState& enemy, f32 aim, WalkRoomState& state);
 // Bullets go through a window and break it.
 void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, f32 vertical);
 

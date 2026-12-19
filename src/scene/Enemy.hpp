@@ -11,12 +11,14 @@
 
 namespace openhotline {
 
-enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo };
+// A gunman wanders about. A guard with a rifle walks along the walls.
+enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sitting };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
   SearchClub, SearchPipe, SearchBat, SearchKnife,
   BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun, BackRifle, FrontRifle,
+  Rifle, Shotgun, DoubleBarrel, SearchRifle, SearchShotgun, SearchDoubleBarrel, Sit, Rise,
   HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround, Count
 };
 // The values are the frames of sprWeapons.
@@ -42,7 +44,7 @@ struct PlayerInventory {
   bool unarmed() const { return weapon == WeaponKind::None && !briefcase; }
 };
 
-enum class EnemyMode { Idle, Patrol, Standby, Charge, Navigate, Search, Return, SeekWeapon, Flee };
+enum class EnemyMode { Idle, Patrol, Standby, Charge, Navigate, Search, Return, SeekWeapon, Flee, Aim, Rise };
 
 struct EnemySpawn {
   EnemyKind kind;
@@ -84,6 +86,11 @@ struct EnemyState {
   i32 smokeDelay = 0;
   f32 recovery = 0;
   i32 attackReload = 0;
+  // Steps until a gunman changes his direction.
+  i32 turnDelay = 0;
+  // The flash and the recoil of the last shot.
+  f32 light = 0;
+  f32 recoil = 0;
   f32 scaleY = 1;
   EnemyMode mode = EnemyMode::Idle;
   glm::vec2 pathGoal{0, 0};
@@ -99,7 +106,7 @@ struct EnemyState {
   std::optional<EnemySprite> corpse;
 
   EnemySprite sprite() const;
-  bool alerted() const { return mode == EnemyMode::Charge || mode == EnemyMode::Navigate; }
+  bool alerted() const { return mode == EnemyMode::Charge || mode == EnemyMode::Navigate || mode == EnemyMode::Aim; }
 };
 
 struct WeaponDrop {
@@ -113,13 +120,21 @@ struct WeaponDrop {
   i32 ammo;
 };
 
-// One pellet in flight.
+// One bullet or pellet in flight.
 struct Bullet {
   glm::vec2 position;
   glm::vec2 previous;
   glm::vec2 origin;
   f32 direction;
   f32 speed;
+  // An enemy fired it.
+  bool hostile = false;
+};
+
+// The bullets that hit the player in one step.
+struct BulletHit {
+  i32 bullets;
+  f32 direction;
 };
 
 struct WalkRoom;
@@ -145,7 +160,7 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
                  WalkRoomState& state, MissionScore& score);
 // The three closest guards come to look where the player has fired.
 void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state);
-void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score);
+std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score);
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score);
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random);
