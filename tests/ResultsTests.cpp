@@ -264,10 +264,11 @@ TEST(ResultsTest, UnlocksUseGradeAndStrictCareerThresholds) {
   EXPECT_FALSE(ResultsScreen(result(40'000), {.masks = 0b11}).newMask());
   EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 36'192}).newWeapons(), 0);
   EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 36'193}).newWeapons(), 1);
-  EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 50'000}).newWeapons(), 0);
+  EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 50'000}).newWeapons(), 1);
   EXPECT_EQ(ResultsScreen(result(50'001), {.totalScore = 50'000}).newWeapons(), 2);
   EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 95'000, .weapons = 1}).weaponIndex(), 1);
   EXPECT_EQ(ResultsScreen(result(130'000), {.totalScore = 45'000}).newWeapons(), 2);
+  EXPECT_EQ(ResultsScreen(result(13'808), {.totalScore = 175'000, .weapons = 2}).newWeapons(), 1) << "The third one follows after the next mission";
   EXPECT_FALSE(ResultsScreen(result(13'808), {.totalScore = 805'000, .weapons = 16}).pointsToNextWeapon());
 }
 

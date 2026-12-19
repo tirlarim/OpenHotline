@@ -253,7 +253,8 @@ ResultsScreen::ResultsScreen(MissionResults result, GameProgress progress, bool 
   newMasks_.insert(newMasks_.end(), summary.foundMasks.begin(), summary.foundMasks.end());
   for (i32 index = firstWeapon_; index < std::min(weaponLimit, firstWeapon_ + 2); ++index) {
     const auto threshold = (index + 1) * weaponInterval;
-    if (progress.totalScore < threshold && progress_.totalScore > threshold) newWeapons_ = index - firstWeapon_ + 1;
+    // Only two at a time. In the source the others are lost, and no weapon ever follows them.
+    if (progress_.totalScore > threshold) newWeapons_ = index - firstWeapon_ + 1;
   }
 }
 
