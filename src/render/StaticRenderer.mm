@@ -688,6 +688,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (room.shop) layers.try_emplace(room.shop->clerk.front().depth);
   if (room.home) {
     layers.try_emplace(room.home->machineOff.depth);
+    layers.try_emplace(room.home->arrow.front().depth);
     if (!room.home->openBox.empty()) layers.try_emplace(room.home->box.depth);
     for (const auto& paper : room.home->papers) layers.try_emplace(paper.sheet.depth);
   }

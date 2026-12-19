@@ -671,7 +671,8 @@ void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
     }
     return frames;
   };
-  home.arrow = resources_.animation("sprArrow", draw.depth);
+  // objEffectorHouse draws the arrows over everything in the room.
+  home.arrow = resources_.animation("sprArrow", resources_.object("objEffectorHouse").depth);
   if (instance.name == "objAnsweringMachine") {
     home.machine = placed("sprDrawersH24Phone", draw.depth, 0);
     home.machineOff = placed("sprDrawersH24PhoneOff", draw.depth, 0).front();

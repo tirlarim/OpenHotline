@@ -576,6 +576,18 @@ TEST_F(MetroTest, FifthMorningTellsAboutTheProducer) {
   EXPECT_EQ(loadWalkRoom(rooms / "rmSequence5Downstairs.room").car->destination.filename(), "rmHouse5Downstairs.room");
 }
 
+TEST_F(MetroTest, ArrowOverThePhoneIsAboveTheWalls) {
+  for (const auto id : walkRooms) {
+    if (!atHome(id)) continue;
+    SCOPED_TRACE(roomName(id));
+    const auto room = loadWalkRoom(roomPath(rooms, id));
+    const auto arrows = roomDraws(WalkSession(room, room.spawn), "sprArrow_");
+    ASSERT_FALSE(arrows.empty());
+    const auto top = std::ranges::min(room.scenery.draws, {}, &SpriteDraw::depth).depth;
+    EXPECT_LE(arrows.front().depth, top);
+  }
+}
+
 TEST_F(MetroTest, SixthMorningTellsAboutTheBomb) {
   WalkRun run(rooms / "rmSequence6.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
