@@ -444,9 +444,10 @@ void WalkSession::fall(usize sprite, usize frame, f32 direction, f32 speed, f32 
 void WalkSession::takeBullets(const BulletHit& hit) {
   shakeCamera(state_.effects, 10);
   spillBlood(state_.effects, position_, hit.direction, {.sprays = 2 * hit.bullets, .drops = 1 + hit.bullets / 2, .clouds = hit.bullets});
-  // Everybody else survives one single bullet every other time.
+  // Everybody else survives one single bullet every other time. Rufus always does.
   const bool earl = masked_ && mask_ == earlMask;
-  const bool survives = earl ? wounds_ < maxWounds : wounds_ == 0 && std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0;
+  const bool rufus = masked_ && mask_ == rufusMask;
+  const bool survives = earl ? wounds_ < maxWounds : wounds_ == 0 && (rufus || std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0);
   if (hit.bullets == 1 && survives) {
     ++wounds_;
     return;

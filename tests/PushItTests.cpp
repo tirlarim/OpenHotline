@@ -5,6 +5,29 @@
 namespace openhotline::test {
 namespace {
 
+TEST_F(MetroTest, RufusSurvivesOneBullet) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  constexpr glm::vec2 place{160, 230};
+  for (u32 seed = 0; seed < 20; ++seed) {
+    // The bullets arrive one after another.
+    const auto survives = [&](i32 bullets) {
+      auto state = movementSession(room, place).state();
+      state.random.seed(seed);
+      for (i32 index = 1; index <= bullets; ++index) {
+        const auto origin = place + glm::vec2(32 * index, 0);
+        state.bullets.push_back({origin, origin, origin, 180, 16, true});
+      }
+      WalkSession player(room, place, std::move(state));
+      player.wearMask(rufusMask);
+      for (i32 tick = 0; tick < 12; ++tick) player.step({});
+      EXPECT_TRUE(player.state().bullets.empty());
+      return !player.dead();
+    };
+    EXPECT_TRUE(survives(1));
+    EXPECT_FALSE(survives(2));
+  }
+}
+
 class ClubTest : public MetroTest {
 protected:
   void SetUp() override {
