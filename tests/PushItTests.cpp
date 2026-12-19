@@ -28,6 +28,25 @@ TEST_F(MetroTest, RufusSurvivesOneBullet) {
   }
 }
 
+// In the source the same player goes to the next floor. Only a restart heals him.
+TEST_F(MetroTest, WoundGoesAlongToTheNextFloor) {
+  WalkRun run(rooms / "rmHouse3Downstairs.room", {.masks = 1U << rufusMask | 1U, .mask = rufusMask});
+  const auto place = run.room().stairs.front().arrival;
+  auto state = run.player().state();
+  for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
+  const auto origin = place + glm::vec2(8, 0);
+  state.bullets.push_back({origin, origin, origin, 180, 4, true});
+  run.setTrial(WalkSession(run.room(), place, std::move(state)));
+  for (i32 tick = 0; tick < 6; ++tick) run.step({});
+  ASSERT_EQ(run.player().wounds(), 1);
+  const auto direction = run.room().stairs.front().direction;
+  for (i32 tick = 0; tick < 200 && run.room().id == RoomId::ClubEntrance; ++tick) run.step({.movement = direction});
+  ASSERT_NE(run.room().id, RoomId::ClubEntrance);
+  EXPECT_EQ(run.player().wounds(), 1);
+  run.retry();
+  EXPECT_EQ(run.player().wounds(), 0);
+}
+
 TEST_F(MetroTest, DrillKnocksOutAndFinishesOnTheFloor) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   const auto holding = [&](CombatTrial kind) {

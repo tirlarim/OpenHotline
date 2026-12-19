@@ -387,6 +387,7 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
     if (left < 8) {
       enemy.weapon = nearest->kind;
       enemy.ammo = nearest->ammo;
+      enemy.usedWeapon = nearest->used;
       if (hobo) {
         enemy.mode = EnemyMode::Standby;
         enemy.speed = 0;
@@ -482,7 +483,9 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
         const bool armedVictim = armed(enemy);
         const i32 exposure = exposureFactor(state);
         const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
-        dropEnemyWeapon(enemy, drops, random, dropDirection, randomBetween(random, 2, 4));
+        // scrEnemyDieMelee chooses one of four weapons for an idle man, and scrEnemyHit always a knife.
+        const auto idleWeapon = state.deadlyThrows ? static_cast<WeaponKind>(randomInt(random, 2, 5)) : WeaponKind::Knife;
+        dropEnemyWeapon(enemy, drops, random, dropDirection, randomBetween(random, 2, 4), idleWeapon);
         shakeCamera(state.effects, 3);
         if (weapon.kind == WeaponKind::Knife && std::round(randomBetween(random, 0, 5)) < 4) {
           score.record(armedVictim ? CombatAward::KnifeThrowKillArmedEnemy : CombatAward::KnifeThrowKillUnarmedEnemy,
@@ -528,10 +531,11 @@ void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::m
                      f32 direction, f32 speed, WeaponKind idleWeapon) {
   if (isIdle(enemy) && enemy.weapon == WeaponKind::None) {
     enemy.weapon = idleWeapon;
-    enemy.ammo = idleWeapon == WeaponKind::Bat ? 0 : 24;
+    enemy.ammo = isGun(idleWeapon) ? magazine(idleWeapon) : idleWeapon == WeaponKind::Bat ? 0 : 24;
   }
   if (enemy.weapon != WeaponKind::None) {
     weapons.push_back(spawnWeaponDrop(enemy.weapon, enemy.position, direction, speed, enemy.ammo, random));
+    weapons.back().used = enemy.usedWeapon;
   }
   enemy.weapon = WeaponKind::None;
   enemy.ammo = 0;
@@ -964,9 +968,11 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
 PlayerInventory seizeEnemy(EnemyState& enemy, WalkRoomState& state, bool steal) {
   auto& random = state.random;
   PlayerInventory loot;
+  // scrThroatEnemy finds any weapon on an idle man. Only his other deaths leave one of two guns.
+  const bool idle = isIdle(enemy);
+  if (idle) enemy.weapon = WeaponKind::None;
   if (steal) {
-    const bool pockets = isIdle(enemy) && enemy.weapon == WeaponKind::None;
-    loot.weapon = pockets ? static_cast<WeaponKind>(randomInt(random, 0, 6)) : enemy.weapon;
+    loot.weapon = idle ? static_cast<WeaponKind>(randomInt(random, 0, 6)) : enemy.weapon;
     loot.ammo = stolenAmmo(loot.weapon);
     enemy.weapon = WeaponKind::None;
     enemy.ammo = 0;

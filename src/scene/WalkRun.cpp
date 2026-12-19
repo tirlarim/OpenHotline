@@ -415,6 +415,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   const auto inventory = leaving_ ? player_.inventory() : nextRoom.spawnInventory;
   const auto facing = leaving_ ? player_.facing() : 0;
   const bool done = leaving_ && player_.floorDone();
+  const auto wounds = leaving_ ? player_.wounds() : 0;
   // objEffector makes every room persistent when it starts, whatever its file says. Only a car leaves the floors behind.
   if (leaving_) savedRooms_.insert_or_assign(path_, player_.state());
   else savedRooms_.clear();
@@ -436,6 +437,8 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   }
   retry_ = player_;
   retrySteps_ = elapsedSteps_;
+  // Only a restart heals him, as in the source.
+  player_.setWounds(wounds);
 }
 
 void WalkRun::setTrial(WalkSession session) {

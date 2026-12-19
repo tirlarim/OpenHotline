@@ -112,6 +112,8 @@ struct EnemyState {
   f32 frame = 0;
   WeaponKind weapon = WeaponKind::None;
   i32 ammo = 0;
+  // The player has held this weapon before.
+  bool usedWeapon = false;
   i32 checkDelay = 0;
   i32 alertDelay = -1;
   i32 smokeDelay = 0;

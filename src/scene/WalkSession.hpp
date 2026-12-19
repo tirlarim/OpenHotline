@@ -73,6 +73,9 @@ public:
   bool depositingBriefcase() const { return state_.alley && state_.alley->depositing(); }
   bool alleyCleared() const { return state_.alley && remainingEnemies() == 0; }
   bool missionDone() const { return state_.missionDone || alleyCleared(); }
+  // The bullets that the player has survived since he put on his mask. They go with him to another floor.
+  i32 wounds() const { return wounds_; }
+  void setWounds(i32 wounds) { wounds_ = wounds; }
   // The producer rises when the player comes back from the upper floor of his villa.
   void meetProducer();
   // The police wait in the den when the player comes back from its upper floor.
