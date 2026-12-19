@@ -55,6 +55,7 @@ public:
   }
 
   ~Window() {
+    showCursor(true);
     if (view_) SDL_Metal_DestroyView(view_);
     if (window_) SDL_DestroyWindow(window_);
     SDL_Quit();
@@ -122,10 +123,21 @@ public:
     return input;
   }
 
-  static void showCursor(bool visible) {
-    if (visible == SDL_CursorVisible()) return;
-    if (visible) SDL_ShowCursor();
-    else SDL_HideCursor();
+  // SDL only asks AppKit for new cursor rectangles. The request is lost while the window becomes active or fills the
+  // screen, and the arrow stays over the game. NSCursor works at once, but for the whole screen, so the arrow has to
+  // come back over the Dock, the menu bar and the frame of the window.
+  void showCursor(bool visible) {
+    // The place of the cursor costs a question to the window server, so ask only twenty times per second.
+    constexpr u64 interval = 50'000'000;
+    if (const auto now = SDL_GetTicksNS(); !visible && now - cursorChecked_ >= interval) {
+      cursorOverView_ = cursorOverView();
+      cursorChecked_ = now;
+    }
+    const bool hidden = !visible && NSApp.active && cursorOverView_;
+    if (hidden == cursorHidden_) return;
+    cursorHidden_ = hidden;
+    if (hidden) [NSCursor hide];
+    else [NSCursor unhide];
   }
 
   void setTitle(const std::string& title) const { SDL_SetWindowTitle(window_, title.c_str()); }
@@ -133,8 +145,21 @@ public:
   NSView* view() const { return (__bridge NSView*)view_; }
 
 private:
+  bool cursorOverView() const {
+    NSView* content = view();
+    NSWindow* frame = content.window;
+    if (!frame) return false;
+    const auto place = [content convertPoint:frame.mouseLocationOutsideOfEventStream fromView:nil];
+    return NSPointInRect(place, content.bounds) &&
+           [NSWindow windowNumberAtPoint:NSEvent.mouseLocation belowWindowWithWindowNumber:0] == frame.windowNumber;
+  }
+
   SDL_Window* window_ = nullptr;
   SDL_MetalView view_ = nullptr;
+  // NSCursor counts its calls, so each hide needs one unhide.
+  bool cursorHidden_ = false;
+  bool cursorOverView_ = false;
+  u64 cursorChecked_ = 0;
 };
 
 id<MTLLibrary> bundledShaders(id<MTLDevice> device) {
