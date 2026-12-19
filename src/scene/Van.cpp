@@ -221,7 +221,7 @@ void WalkSession::defendVan() {
     van.thrown = true;
     const auto way = position_ - window;
     const auto hand = window + 10.0F * directionVector(directionOf(way));
-    van.bottles.push_back({.position = hand, .previous = hand, .direction = directionOf(way), .angle = random(state_.effects, 0, 360),
+    van.bottles.push_back({.position = hand, .previous = hand, .direction = directionOf(way), .angle = randomBetween(state_.random, 0, 360),
                            .limit = glm::length(way) + (first ? 0.0F : 8.0F)});
   }
   if (van.wait > 0) {
@@ -247,7 +247,8 @@ void WalkSession::stepFires() {
     leaf.previous = leaf.position;
     leaf.speed = std::max(0.0F, leaf.speed - 0.15F);
     leaf.position += leaf.speed * directionVector(leaf.direction);
-    leaf.frame = std::min(leafLies, leaf.frame + random(effects, 0.3F, 0.5F));
+    // What it breaks depends on its frame, so this chance belongs to the rules.
+    if (leaf.frame < leafLies) leaf.frame = std::min(leafLies, leaf.frame + randomBetween(state_.random, 0.3F, 0.5F));
     breakGlass(*room_, state_, collisionShape(art.leafMasks[static_cast<usize>(leaf.frame)], leaf.position, leaf.angle), directionVector(leaf.direction));
   }
 
@@ -259,7 +260,7 @@ void WalkSession::stepFires() {
     bottle.position += step;
     bottle.flown += bottle.speed;
     const auto shape = collisionShape(art.bottleMask, bottle.position, bottle.angle);
-    // It flies over its own van and through broken windows.
+    // It flies over its own van and over the windows, whole or broken.
     const bool hits = std::ranges::any_of(obstacles, [&](const CollisionBox& box) {
       return overlaps(shape, box) && !(box == parked) && !std::ranges::contains(room_->glass, box, &GlassPanel::bounds);
     });
