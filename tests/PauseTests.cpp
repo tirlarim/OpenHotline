@@ -7,7 +7,7 @@ namespace {
 // Steps the menu without input and returns the first choice that it carries out.
 std::optional<PauseChoice> settle(PauseMenu& menu, i32 steps) {
   for (i32 tick = 0; tick < steps; ++tick) {
-    if (const auto choice = menu.step(0, false, false)) return choice;
+    if (const auto choice = menu.step({})) return choice;
   }
   return std::nullopt;
 }
@@ -17,9 +17,9 @@ TEST(PauseMenuTest, ResumesAfterTheMenuHasLeft) {
     PauseMenu menu;
     EXPECT_FALSE(settle(menu, 60));
     EXPECT_FLOAT_EQ(menu.volume(), 0.5F);
-    EXPECT_FALSE(menu.step(0, !key, key));
+    EXPECT_FALSE(menu.step({.confirm = !key, .back = key}));
     i32 closing = 1;
-    while (menu.step(0, false, false) != PauseChoice::Resume && closing < 100) ++closing;
+    while (menu.step({}) != PauseChoice::Resume && closing < 100) ++closing;
     EXPECT_NEAR(closing, 20, 1);
     EXPECT_NEAR(menu.volume(), 1, 0.001F);
     EXPECT_EQ(menu.picture().tint, glm::vec3(1));
@@ -28,31 +28,31 @@ TEST(PauseMenuTest, ResumesAfterTheMenuHasLeft) {
 
 TEST(PauseMenuTest, SelectsOneChoicePerPress) {
   PauseMenu menu;
-  for (i32 tick = 0; tick < 5; ++tick) menu.step(1, false, false);
+  for (i32 tick = 0; tick < 5; ++tick) menu.step({.vertical = 1});
   EXPECT_EQ(menu.selected(), PauseChoice::Resume) << "The player held the key when the game stopped";
-  menu.step(0, false, false);
-  for (i32 tick = 0; tick < 5; ++tick) menu.step(1, false, false);
+  menu.step({});
+  for (i32 tick = 0; tick < 5; ++tick) menu.step({.vertical = 1});
   EXPECT_EQ(menu.selected(), PauseChoice::Restart);
-  menu.step(-1, false, false);
+  menu.step({.vertical = -1});
   EXPECT_EQ(menu.selected(), PauseChoice::Resume);
-  menu.step(0, false, false);
-  menu.step(-1, false, false);
+  menu.step({});
+  menu.step({.vertical = -1});
   EXPECT_EQ(menu.selected(), PauseChoice::Quit);
-  menu.step(1, false, false);
+  menu.step({.vertical = 1});
   EXPECT_EQ(menu.selected(), PauseChoice::Resume);
 }
 
 TEST(PauseMenuTest, RestartsAtOnceAndQuitsAfterTheFade) {
   PauseMenu restart;
-  restart.step(0, false, false);
-  restart.step(1, false, false);
-  EXPECT_EQ(restart.step(0, true, false), PauseChoice::Restart);
+  restart.step({});
+  restart.step({.vertical = 1});
+  EXPECT_EQ(restart.step({.confirm = true}), PauseChoice::Restart);
 
   PauseMenu quit;
-  quit.step(0, false, false);
-  quit.step(-1, false, false);
-  EXPECT_FALSE(quit.step(0, true, false));
-  quit.step(0, false, true);
+  quit.step({});
+  quit.step({.vertical = -1});
+  EXPECT_FALSE(quit.step({.confirm = true}));
+  quit.step({.back = true});
   EXPECT_EQ(settle(quit, 60), PauseChoice::Quit) << "Nothing stops the fade";
   EXPECT_EQ(quit.volume(), 0);
 }
@@ -86,6 +86,77 @@ TEST_F(MetroTest, RestartFromThePauseBeginsTheMissionAgain) {
   EXPECT_TRUE(run.player().choosingMask());
   EXPECT_FALSE(run.trial());
   EXPECT_EQ(run.elapsedSteps(), 0);
+}
+
+FoundLetters found(std::initializer_list<usize> letters) {
+  FoundLetters result;
+  for (const auto letter : letters) result.set(letter);
+  return result;
+}
+
+// Drags one letter with the mouse and lets it go.
+void drag(LetterPuzzle& puzzle, usize letter, glm::vec2 target) {
+  const auto start = puzzle.letters().at(letter).position;
+  puzzle.step({.pointer = start, .pressed = true, .held = true});
+  puzzle.step({.pointer = (start + target) * 0.5F, .held = true});
+  puzzle.step({.pointer = target, .held = true});
+  puzzle.step({.pointer = target});
+}
+
+TEST(LetterPuzzleTest, LettersFitOnlyTheirOwnPlaces) {
+  LetterPuzzle puzzle(found({13}));
+  ASSERT_EQ(puzzle.letters().size(), 1u);
+  drag(puzzle, 0, LetterPuzzle::place(2) + glm::vec2(5, 4));
+  ASSERT_EQ(puzzle.letters().size(), 1u);
+  EXPECT_EQ(puzzle.letters().front().position, LetterPuzzle::place(2)) << "A wrong letter lies in the place but stays loose";
+  EXPECT_TRUE(puzzle.placed().none());
+  drag(puzzle, 0, LetterPuzzle::place(5) + glm::vec2(0, 60));
+  EXPECT_TRUE(puzzle.placed().none());
+  drag(puzzle, 0, LetterPuzzle::place(13) + glm::vec2(-6, 8));
+  EXPECT_TRUE(puzzle.letters().empty());
+  EXPECT_EQ(puzzle.placed(), found({13}));
+}
+
+TEST(LetterPuzzleTest, EqualLettersFitBothPlacesButNotTheSameOne) {
+  LetterPuzzle puzzle(found({2, 15}));
+  drag(puzzle, 1, LetterPuzzle::place(2));
+  EXPECT_EQ(puzzle.placed(), found({2}));
+  drag(puzzle, 0, LetterPuzzle::place(2));
+  EXPECT_EQ(puzzle.letters().size(), 1u);
+  drag(puzzle, 0, LetterPuzzle::place(15));
+  EXPECT_EQ(puzzle.placed(), found({2, 15}));
+}
+
+TEST(LetterPuzzleTest, AllLettersCompleteTheSentence) {
+  LetterPuzzle puzzle(FoundLetters{}.set());
+  for (usize letter = 0; letter < letterCount; ++letter) {
+    // Take the letters from the top, where no other one covers them.
+    const auto top = puzzle.letters().size() - 1;
+    drag(puzzle, top, LetterPuzzle::place(letterCount - 1 - letter));
+  }
+  EXPECT_TRUE(puzzle.placed().all());
+}
+
+TEST(PauseMenuTest, PuzzleNeedsALetterAndReturnsToTheMenu) {
+  PauseMenu empty;
+  empty.step({});
+  empty.step({.vertical = 1});
+  EXPECT_EQ(empty.selected(), PauseChoice::Restart) << "The gray choice is skipped";
+
+  PauseMenu menu(found({13}));
+  EXPECT_FALSE(settle(menu, 30));
+  menu.step({.vertical = 1});
+  ASSERT_EQ(menu.selected(), PauseChoice::Puzzle);
+  EXPECT_FALSE(menu.step({.confirm = true}));
+  EXPECT_FALSE(settle(menu, 30));
+  ASSERT_TRUE(menu.puzzle());
+  EXPECT_EQ(menu.puzzle()->letters().size(), 1u);
+  EXPECT_FALSE(menu.step({.confirm = true, .pointer = glm::vec2(0, 0), .pressed = true, .held = true}));
+  menu.step({.back = true});
+  EXPECT_FALSE(settle(menu, 60));
+  EXPECT_FALSE(menu.puzzle());
+  menu.step({.back = true});
+  EXPECT_EQ(settle(menu, 30), PauseChoice::Resume);
 }
 
 }

@@ -537,7 +537,7 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           pause->back = true;
         } else if (back) {
           const bool frozen = inspector.paused() && !run.results();
-          pause = Pause{.menu = {}, .amount = frozen ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step), .look = look};
+          pause = Pause{.menu = PauseMenu(run.progress().letters), .amount = frozen ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step), .look = look};
           pending = {};
           needsFrame = true;
         }
@@ -595,9 +595,13 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           elapsed -= step;
           ++steps;
           if (pause) {
-            const bool confirm = pending.attackPressed || pending.executePressed;
+            const auto choice = pause->menu.step({.vertical = input.movement.y,
+                                                  .confirm = pending.attackPressed || pending.executePressed,
+                                                  .back = std::exchange(pause->back, false),
+                                                  .pointer = input.look,
+                                                  .pressed = pending.attackPressed,
+                                                  .held = input.attackHeld});
             pending = {};
-            const auto choice = pause->menu.step(input.movement.y, confirm, std::exchange(pause->back, false));
             if (!choice) continue;
             if (choice == PauseChoice::Quit) return 0;
             // The game goes on from the moment between two steps where it stopped.

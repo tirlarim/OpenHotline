@@ -158,7 +158,8 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 - [ ] **Checkpoints, restart, and pause**. Capture room instances, player state, mission flags, timers, inventory, and score. Restore the correct checkpoint on death or R, including after briefcase pickup, the train sequence, and the dumpster encounter. Verify that repeated restarts do not duplicate enemies or objectives.
   - [x] R restores the current room-entry, inspector-trial or post-deposit alley snapshot after death.
   - [x] Esc pauses the game with the GMX menu: resume, restart the mission, or quit. The frozen picture changes its tint and circles behind the menu.
-  - [ ] Add the letter puzzle to the pause menu after letters can be collected.
+  - [x] Add the letter puzzle to the pause menu. It opens with the first letter, and each letter locks only into its own place.
+  - [ ] Show the glow of the finished sentence and save it. That needs the letters of the other chapters.
   - GMX reference — [scrCheckpoint](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCheckpoint.gml>), [objCheckpoint](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCheckpoint.object.gmx>), [objEffector](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffector.object.gmx>), [objEffectorHouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffectorHouse.object.gmx>)
 
 - [x] **Mission results**. Track kills, combos, bonuses, score and completion, and open the results screen after the final car transition. Compare event-by-event score deltas and the final summary.

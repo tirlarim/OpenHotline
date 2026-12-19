@@ -1,5 +1,6 @@
 #pragma once
 
+#include "LetterPuzzle.hpp"
 #include "Text.hpp"
 
 #include <types/types.h>
@@ -14,11 +15,24 @@ namespace openhotline {
 struct PauseArt {
   Font title;
   Font menu;
+  PuzzleArt puzzle;
 };
 
 PauseArt loadPauseArt(const std::filesystem::path& directory);
 
-enum class PauseChoice { Resume, Restart, Quit };
+enum class PauseChoice { Resume, Puzzle, Restart, Quit };
+
+struct PauseInput {
+  f32 vertical = 0;
+  // Any key or button that confirms the choice.
+  bool confirm = false;
+  // Leaves the puzzle or resumes the game.
+  bool back = false;
+  // The mouse, in GMX pixels from the center of the view.
+  std::optional<glm::vec2> pointer;
+  bool pressed = false;
+  bool held = false;
+};
 
 // How to show the frozen picture behind the menu: two copies on top of each other that circle around the center.
 struct PausePicture {
@@ -32,11 +46,15 @@ struct PausePicture {
 // The menu over the frozen game. It slides in, and slides out again before the game goes on.
 class PauseMenu {
 public:
-  // Moves the selection when the vertical direction is pressed again. Going back resumes the game.
-  // Returns the choice in the step that carries it out, after its animation.
-  std::optional<PauseChoice> step(f32 vertical, bool confirm, bool back);
+  // The puzzle needs at least one letter. Its choice stays gray without them.
+  explicit PauseMenu(const FoundLetters& letters = {}) : letters_(letters) {}
+
+  // Moves the selection when the vertical direction is pressed again.
+  // Returns the choice in the step that carries it out, after its animation. The menu shows the puzzle itself.
+  std::optional<PauseChoice> step(const PauseInput& input);
 
   PauseChoice selected() const { return selected_; }
+  const std::optional<LetterPuzzle>& puzzle() const { return puzzle_; }
   PausePicture picture() const;
   // The share of the music volume.
   f32 volume() const;
@@ -44,11 +62,14 @@ public:
   GmxScene scene(const PauseArt& art, glm::vec2 view) const;
 
 private:
-  enum class Phase { Open, Closing, Quitting };
+  enum class Phase { Open, Puzzle, Closing, Quitting };
 
+  bool leaving() const { return phase_ == Phase::Closing || phase_ == Phase::Puzzle; }
   // How far the letters and the choices have moved in.
   f32 progress() const;
 
+  FoundLetters letters_;
+  std::optional<LetterPuzzle> puzzle_;
   Phase phase_ = Phase::Open;
   PauseChoice selected_ = PauseChoice::Resume;
   // Empty until the first step, so a key held since the game does not move the selection.

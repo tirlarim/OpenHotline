@@ -14,7 +14,7 @@
 namespace openhotline {
 namespace {
 
-constexpr std::array<std::string_view, 3> labels{"Resume", "Restart", "Quit"};
+constexpr std::array<std::string_view, 4> labels{"Resume", "Puzzle", "Restart", "Quit"};
 constexpr i32 quitDuration = 36;
 
 constexpr glm::vec3 white{1, 1, 1};
@@ -22,6 +22,7 @@ constexpr glm::vec3 red{1, 0, 0};
 constexpr glm::vec3 aqua{0, 1, 1};
 constexpr glm::vec3 fuchsia{1, 0, 1};
 constexpr glm::vec3 teal{0, 0.5F, 0.5F};
+constexpr glm::vec3 darkGray{0.25F, 0.25F, 0.25F};
 constexpr u32 black = 0xff000000;
 
 f32 sine(f32 degrees) { return std::sin(glm::radians(degrees)); }
@@ -34,9 +35,9 @@ u32 pack(glm::vec3 rgb) {
 
 }
 
-std::optional<PauseChoice> PauseMenu::step(f32 vertical, bool confirm, bool back) {
+std::optional<PauseChoice> PauseMenu::step(const PauseInput& input) {
   ++steps_;
-  const auto direction = vertical > 0 ? 1 : vertical < 0 ? -1 : 0;
+  const auto direction = input.vertical > 0 ? 1 : input.vertical < 0 ? -1 : 0;
   const bool moved = direction != 0 && direction_ && *direction_ != direction;
   direction_ = direction;
 
@@ -48,6 +49,16 @@ std::optional<PauseChoice> PauseMenu::step(f32 vertical, bool confirm, bool back
   }
   blur_ = std::min(1.0F, blur_ + 0.1F);
   bars_ = std::min(1.0F, bars_ + 0.05F);
+  if (phase_ == Phase::Puzzle) {
+    slide_ = std::max(0.0F, slide_ - 0.05F);
+    if (!puzzle_ && slide_ <= 0) puzzle_.emplace(letters_);
+    else if (puzzle_) puzzle_->step({input.pointer, input.pressed, input.held, input.back});
+    if (puzzle_ && puzzle_->finished()) {
+      puzzle_.reset();
+      phase_ = Phase::Open;
+    }
+    return std::nullopt;
+  }
   slide_ = std::min(1.0F, slide_ + 1.0F / 18);
   if (phase_ == Phase::Quitting) {
     return ++quitSteps_ >= quitDuration ? std::optional(PauseChoice::Quit) : std::nullopt;
@@ -55,22 +66,24 @@ std::optional<PauseChoice> PauseMenu::step(f32 vertical, bool confirm, bool back
 
   if (moved) {
     constexpr auto count = static_cast<i32>(labels.size());
-    selected_ = static_cast<PauseChoice>((static_cast<i32>(selected_) + direction + count) % count);
+    const auto next = [&] { return static_cast<PauseChoice>((static_cast<i32>(selected_) + direction + count) % count); };
+    selected_ = next();
+    if (selected_ == PauseChoice::Puzzle && letters_.none()) selected_ = next();
   }
-  if (back || (confirm && selected_ == PauseChoice::Resume)) {
-    phase_ = Phase::Closing;
+  if (input.back || (input.confirm && (selected_ == PauseChoice::Resume || selected_ == PauseChoice::Puzzle))) {
     // The menu leaves at a steady speed from wherever it is.
     slide_ = progress();
-  } else if (confirm && selected_ == PauseChoice::Quit) {
+    phase_ = input.back || selected_ == PauseChoice::Resume ? Phase::Closing : Phase::Puzzle;
+  } else if (input.confirm && selected_ == PauseChoice::Quit) {
     phase_ = Phase::Quitting;
-  } else if (confirm) {
+  } else if (input.confirm) {
     return selected_;
   }
   return std::nullopt;
 }
 
 f32 PauseMenu::progress() const {
-  return phase_ == Phase::Closing ? slide_ : 0.5F - 0.5F * cosine(slide_ * 180);
+  return leaving() ? slide_ : 0.5F - 0.5F * cosine(slide_ * 180);
 }
 
 PausePicture PauseMenu::picture() const {
@@ -112,7 +125,7 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
   }
 
   // Neighboring choices come from opposite sides and leave through the other one.
-  const auto distance = (middle.x + 20) * (1 - shown) * (phase_ == Phase::Closing ? -1.0F : 1.0F);
+  const auto distance = (middle.x + 80) * (1 - shown) * (leaving() ? -1.0F : 1.0F);
   for (usize index = 0; index < labels.size(); ++index) {
     const auto side = index % 2 == 0 ? -1.0F : 1.0F;
     const glm::vec2 anchor{middle.x - 56 + side * distance, middle.y + static_cast<f32>(index) * 20};
@@ -126,8 +139,9 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
         append({level, 0}, glm::mix(fuchsia, white, level * 0.085F));
       }
     } else {
-      append({1, 1}, glm::mix(white, aqua, 0.5F + 0.5F * cosine(phase * 4)));
-      append({0, 0}, glm::mix(white, aqua, 0.5F - 0.5F * cosine(phase * 4)));
+      const auto tone = index == static_cast<usize>(PauseChoice::Puzzle) && letters_.none() ? darkGray : aqua;
+      append({1, 1}, glm::mix(white, tone, 0.5F + 0.5F * cosine(phase * 4)));
+      append({0, 0}, glm::mix(white, tone, 0.5F - 0.5F * cosine(phase * 4)));
     }
   }
 
@@ -140,6 +154,8 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
     }
   }
   std::ranges::move(text, std::back_inserter(scene.draws));
+
+  if (puzzle_) puzzle_->append(scene.draws, art.puzzle, size);
 
   const auto bar = 44 * bars_;
   for (const auto top : {0.0F, size.y - bar}) {
