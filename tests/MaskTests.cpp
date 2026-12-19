@@ -94,5 +94,112 @@ TEST_F(MetroTest, MaskFliesOffOnDeathAndReturnsOnRetry) {
   EXPECT_FALSE(playerDraws(run.player()).empty());
 }
 
+constexpr WalkInput confirm{.executePressed = true};
+constexpr WalkInput nextMask{.movement = {0, 1}};
+
+// Opens the menu, waits for it and returns to a neutral input.
+void settle(WalkRun& run, i32 steps = 60) {
+  for (i32 tick = 0; tick < steps; ++tick) run.step({});
+}
+
+TEST_F(MetroTest, MissionStartsWithTheMaskMenu) {
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  run.startWithMaskMenu();
+  ASSERT_TRUE(run.player().choosingMask());
+  EXPECT_FALSE(run.player().masked());
+  EXPECT_TRUE(run.player().hud().title().empty()) << "The title waits for the menu";
+  const auto start = run.player().position();
+  for (i32 tick = 0; tick < 60; ++tick) run.step({.movement = {1, 0}});
+  EXPECT_EQ(run.player().position(), start) << "The player must not walk behind the menu";
+  EXPECT_EQ(run.player().maskMenu()->name(), "Richard");
+
+  run.step(confirm);
+  EXPECT_FALSE(run.player().maskMenu()->choosing());
+  i32 closing = 0;
+  while (run.player().choosingMask() && closing < 300) {
+    run.step({});
+    ++closing;
+  }
+  EXPECT_LT(closing, 90);
+  EXPECT_TRUE(run.player().masked());
+  EXPECT_EQ(run.player().mask(), richardMask);
+  EXPECT_EQ(run.player().hud().title(), "Brickell Metro Station");
+  for (i32 tick = 0; tick < 10; ++tick) run.step({.movement = {1, 0}});
+  EXPECT_GT(run.player().position().x, start.x);
+  run.retry();
+  EXPECT_FALSE(run.player().choosingMask()) << "A retry keeps the mask";
+  EXPECT_TRUE(run.player().masked());
+}
+
+TEST_F(MetroTest, MenuMovesOneMaskPerPressAndWraps) {
+  WalkRun alley(rooms / "rmAlley.room.gmx");
+  alley.startWithMaskMenu();
+  EXPECT_FALSE(alley.player().choosingMask()) << "Only the station asks for a mask";
+
+  MaskMenu menu({}, richardMask);
+  for (i32 tick = 0; tick < 30; ++tick) EXPECT_FALSE(menu.step(0, false));
+  // Holding a direction moves by one mask. The list wraps around.
+  menu.step(-1, false);
+  menu.step(-1, false);
+  EXPECT_EQ(menu.selected(), maskCount - 1);
+  menu.step(0, false);
+  menu.step(1, false);
+  EXPECT_EQ(menu.selected(), richardMask);
+}
+
+TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
+  WalkRun locked(rooms / "rmTrainstationEntrance.room.gmx");
+  locked.startWithMaskMenu();
+  settle(locked);
+  locked.step(nextMask);
+  EXPECT_EQ(locked.player().maskMenu()->name(), "Unavailable");
+  locked.step(confirm);
+  EXPECT_TRUE(locked.player().maskMenu()->choosing());
+
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", {.rasmus = true});
+  run.startWithMaskMenu();
+  settle(run);
+  run.step(nextMask);
+  EXPECT_EQ(run.player().maskMenu()->name(), "Rasmus");
+  run.step(confirm);
+  settle(run, 120);
+  ASSERT_FALSE(run.player().choosingMask());
+  EXPECT_EQ(run.player().mask(), rasmusMask);
+  EXPECT_EQ(run.progress().mask, rasmusMask) << "The choice is saved for the next start";
+  EXPECT_EQ(playerDraws(run.player()).back().texture.filename(), "sprMasks_1.png");
+
+  // The mask stays on between rooms and is the first choice of the next mission.
+  startTrial(run, RunTrial::Car);
+  bool alley = false;
+  for (i32 tick = 0; tick < 400 && !alley; ++tick) alley = run.step({.movement = {0, 1}});
+  ASSERT_TRUE(alley);
+  EXPECT_EQ(run.player().mask(), rasmusMask);
+  WalkRun again(rooms / "rmTrainstationEntrance.room.gmx", run.progress());
+  again.startWithMaskMenu();
+  EXPECT_EQ(again.player().maskMenu()->selected(), rasmusMask);
+}
+
+TEST_F(MetroTest, RasmusSeesTheHiddenLetter) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  ASSERT_TRUE(room.token);
+  const auto frames = [&](i32 mask) {
+    WalkSession player(room, room.spawn);
+    player.wearMask(mask);
+    std::set<std::string> seen;
+    for (i32 tick = 0; tick < 30; ++tick) {
+      player.step({});
+      std::vector<SpriteDraw> draws;
+      player.appendRoomDraws(draws, false);
+      for (const auto& draw : draws) {
+        const auto name = draw.texture.filename().string();
+        if (name.starts_with("sprToken_")) seen.insert(name);
+      }
+    }
+    return seen.size();
+  };
+  EXPECT_EQ(frames(richardMask), 1u);
+  EXPECT_EQ(frames(rasmusMask), room.token->frames.size());
+}
+
 }
 }

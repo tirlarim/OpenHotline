@@ -79,7 +79,7 @@ void cutThroat(EffectState& effects, glm::vec2 position, f32 direction);
 void addBloodPool(EffectState& effects, glm::vec2 position);
 void addBloodCloud(EffectState& effects, glm::vec2 position, f32 direction, f32 speed, f32 angle, f32 scale);
 // The mask flies off the head of a player who was hit in this direction.
-void dropMask(EffectState& effects, glm::vec2 position, f32 direction);
+void dropMask(EffectState& effects, glm::vec2 position, f32 direction, i32 mask);
 void exhaleSmoke(EffectState& effects, glm::vec2 position, f32 direction);
 
 // A body bleeds once, when it stops sliding.

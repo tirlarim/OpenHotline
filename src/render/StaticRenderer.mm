@@ -143,12 +143,12 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm
     const auto world = draw.position + rotation * ((uv * sourceSize - draw.origin) * draw.scale);
     const auto view = follow ? viewRotation * (world - follow->center) + viewSize * 0.5F
                              : world - viewOrigin;
-    const bool end = draw.shadow && (draw.shadow->horizontal ? uv.x : uv.y) == 1;
+    const bool end = draw.gradient && (draw.gradient->horizontal ? uv.x : uv.y) == 1;
     vertices.push_back({
         {view.x * 2 / viewSize.x - 1, 1 - view.y * 2 / viewSize.y},
         {(static_cast<f32>(source.x) + uv.x * width) / static_cast<f32>(tw),
          (static_cast<f32>(source.y) + uv.y * height) / static_cast<f32>(th)},
-        end ? rgba(draw.shadow->endColor) : tint
+        end ? rgba(draw.gradient->endColor) : tint
     });
   }
 }
@@ -270,7 +270,7 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
   vertices.reserve(scene.draws.size() * 6);
   for (const auto& draw : scene.draws) {
     auto [entry, added] = textures.try_emplace(draw.texture);
-    if (added && !draw.shadow) entry->second.texture = readTexture(device, draw.texture);
+    if (added && !draw.texture.empty()) entry->second.texture = readTexture(device, draw.texture);
     appendQuad(vertices, draw, origin(scene.camera), size(scene.camera), entry->second.texture);
   }
 
@@ -323,7 +323,7 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
     auto end = index + 1;
     while (end < scene.draws.size() && scene.draws[end].texture == draw.texture) ++end;
     const auto& binding = textures.at(draw.texture);
-    [encoder setRenderPipelineState:draw.shadow ? shadowPipeline : spritePipeline];
+    [encoder setRenderPipelineState:draw.subtract ? shadowPipeline : spritePipeline];
     [encoder setArgumentTable:binding.arguments atStages:MTLRenderStageVertex | MTLRenderStageFragment];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:(end - index) * 6];
     index = end;
@@ -484,7 +484,7 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
       [state.residency addAllocation:binding.texture];
       newTextures = true;
     }
-    appendQuad(state.frame, draw, origin(scene.camera), size(scene.camera), draw.shadow ? nil : binding.texture);
+    appendQuad(state.frame, draw, origin(scene.camera), size(scene.camera), draw.texture.empty() ? nil : binding.texture);
   };
   const SpriteDraw backdrop{{}, {0, 0, 1, 1}, {}, {},
                             {static_cast<f32>(scene.camera.width), static_cast<f32>(scene.camera.height)},
@@ -502,7 +502,7 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
     [encoder setArgumentTable:binding.arguments atStages:MTLRenderStageVertex | MTLRenderStageFragment];
   };
   const auto encode = [&](const SpriteDraw& draw, usize index, usize count) {
-    [encoder setRenderPipelineState:draw.shadow ? state.shadows : state.sprites];
+    [encoder setRenderPipelineState:draw.subtract ? state.shadows : state.sprites];
     bind(draw);
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:count * 6];
   };
@@ -511,7 +511,7 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
     const auto& draw = scene.draws[index];
     auto end = index + 1;
     while (end < scene.draws.size() && scene.draws[end].texture == draw.texture &&
-           scene.draws[end].shadow.has_value() == draw.shadow.has_value()) ++end;
+           scene.draws[end].subtract == draw.subtract) ++end;
     encode(draw, index + 1, end - index);
     index = end;
   }
@@ -547,7 +547,12 @@ struct WalkRenderer::Resources {
   absl::flat_hash_map<std::string, Quad> actorTextures;
   std::vector<SpriteDraw> actorDraws;
   std::vector<SpriteVertex> frame;
-  std::vector<id<MTL4ArgumentTable>> bindings;
+  struct Binding {
+    id<MTL4ArgumentTable> table;
+    bool subtract = false;
+    bool operator==(const Binding&) const = default;
+  };
+  std::vector<Binding> bindings;
 };
 
 WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4CommandQueue> queue,
@@ -571,6 +576,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   for (const auto& frames : room.effectArt) {
     if (!frames.empty()) layers.try_emplace(frames.front().depth);
   }
+  if (room.token) layers.try_emplace(room.token->frames.front().depth);
   layers.try_emplace(1); // objWeapon after objWeaponThrow settles.
   for (const auto& frames : room.deathFrames) {
     if (!frames.empty()) layers.try_emplace(frames.front().depth);
@@ -661,6 +667,16 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   for (const auto* font : {&hud.points, &hud.banner, &hud.score, &hud.scoreRising, &hud.title}) bindActor({.texture = font->texture});
   for (const auto& frame : hud.cursor) bindActor(frame);
   for (const auto& frame : hud.actions) bindActor(frame);
+  for (const auto* font : {&hud.menu, &hud.description}) bindActor({.texture = font->texture});
+  for (const auto& frame : hud.masks) bindActor(frame);
+  bindActor(hud.phoneLine);
+  for (const auto& frame : room.maskSlip) bindActor(frame);
+  for (const auto& frames : room.maskSlipCovers) {
+    for (const auto& frame : frames) bindActor(frame);
+  }
+  if (room.token) {
+    for (const auto& frame : room.token->frames) bindActor(frame);
+  }
   if (room.stairs) bindActor(room.stairs->arrow);
   if (room.car) {
     bindActor(room.car->bottom);
@@ -686,7 +702,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   for (const auto& frame : room.bagExecution) bindActor(frame);
   for (const auto& frame : room.body) bindActor(frame);
   for (const auto& frame : room.legs) bindActor(frame);
-  bindActor(room.mask);
+  for (const auto& mask : room.masks) bindActor(mask);
   for (const auto& frames : room.armedWalks) for (const auto& frame : frames) bindActor(frame);
   for (const auto& frames : room.attacks) for (const auto& frame : frames) bindActor(frame);
   for (const auto& frames : room.executions) for (const auto& frame : frames) bindActor(frame);
@@ -716,7 +732,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   resources.actorDraws.clear();
   const auto append = [&](const Resources::Quad& quad, const SpriteDraw& pose) {
     appendQuad(resources.frame, pose, {}, viewSize, quad.binding.texture, &camera);
-    resources.bindings.push_back(quad.binding.arguments);
+    resources.bindings.push_back({quad.binding.arguments});
   };
   player.appendBackgroundDraws(resources.actorDraws, viewSize);
   for (const auto& draw : resources.actorDraws) append(resources.actorTextures.at(draw.texture.native()), draw);
@@ -753,7 +769,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   for (const auto& draw : resources.actorDraws) {
     const auto& binding = resources.actorTextures.at(draw.texture.native()).binding;
     appendQuad(resources.frame, draw, {}, viewSize, binding.texture);
-    resources.bindings.push_back(binding.arguments);
+    resources.bindings.push_back({binding.arguments, draw.subtract});
   }
   const auto spriteVertices = resources.frame.size();
   if (fade != 0) appendQuad(resources.frame, screenFade(fade, viewSize), {}, viewSize, nil);
@@ -762,11 +778,11 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   resources.vignette.append(resources.frame, vignette, resources.gmxView, time.step);
   const auto address = resources.vertices.upload(resources.frame, time.slot);
 
-  [encoder setRenderPipelineState:resources.pipeline];
   for (usize index = 0; index < resources.bindings.size();) {
-    const auto table = resources.bindings[index];
+    const auto [table, subtract] = resources.bindings[index];
     auto end = index + 1;
-    while (end < resources.bindings.size() && resources.bindings[end] == table) ++end;
+    while (end < resources.bindings.size() && resources.bindings[end] == resources.bindings[index]) ++end;
+    [encoder setRenderPipelineState:subtract ? resources.subtract : resources.pipeline];
     // Metal copies the table at each draw, so frames in flight can share it.
     [table setAddress:address atIndex:0];
     [encoder setArgumentTable:table atStages:MTLRenderStageVertex | MTLRenderStageFragment];

@@ -41,6 +41,32 @@ CursorAction WalkSession::cursorAction() const {
   return std::ranges::any_of(state_.weapons, near) ? CursorAction::PickUp : CursorAction::None;
 }
 
+void WalkSession::wearMask(i32 mask) {
+  mask_ = mask;
+  masked_ = true;
+  maskSlip_.reset();
+}
+
+void WalkSession::chooseMask(UnlockedMasks unlocked, i32 selected) {
+  menu_.emplace(unlocked, selected);
+  // Nothing from before the menu stays on the screen, such as the title of the chapter.
+  hud_ = Hud(score_.points());
+  masked_ = false;
+}
+
+void WalkSession::stepMask(const WalkInput& input) {
+  if (maskSlip_) {
+    *maskSlip_ += 0.15F;
+    if (*maskSlip_ >= static_cast<f32>(room_->maskSlip.size())) wearMask(mask_);
+  }
+  if (!menu_) return;
+  if (const auto mask = menu_->step(input.movement.y, input.attackPressed || input.executePressed)) {
+    mask_ = *mask;
+    maskSlip_ = 0.0F;
+  }
+  if (menu_->finished()) menu_.reset();
+}
+
 void WalkSession::stepHud() {
   const bool clear = stageClear();
   if (clear && !wasClear_) {
@@ -57,6 +83,7 @@ void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
 
 void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const {
   hud_.appendOverlay(draws, room_->hudArt, viewSize);
+  if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   if (cursor) hud_.appendCursor(draws, room_->hudArt, viewSize * 0.5F + *cursor, cursorAction());
 }
 

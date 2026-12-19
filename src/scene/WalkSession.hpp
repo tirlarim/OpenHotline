@@ -70,6 +70,14 @@ public:
   // The interface, with the origin in the top-left corner of the view. The cursor is relative to the center.
   void appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const;
   void showTitle(std::string_view title) { hud_.showTitle(title); }
+
+  void wearMask(i32 mask);
+  // Takes the mask off and opens the menu. The player can move again when it has closed.
+  void chooseMask(UnlockedMasks unlocked, i32 selected);
+  bool choosingMask() const { return menu_.has_value(); }
+  const std::optional<MaskMenu>& maskMenu() const { return menu_; }
+  i32 mask() const { return mask_; }
+  bool masked() const { return masked_; }
   // Fills the view behind the room.
   void appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 
@@ -78,6 +86,7 @@ private:
   void appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source) const;
   void stepWorld(const WalkInput& input);
   void stepHud();
+  void stepMask(const WalkInput& input);
   // All enemies of this stage are defeated.
   bool stageClear() const;
   bool objectiveDone() const;
@@ -128,6 +137,11 @@ private:
   MissionScore score_;
   Hud hud_;
   bool wasClear_ = false;
+  std::optional<MaskMenu> menu_;
+  i32 mask_ = richardMask;
+  bool masked_ = true;
+  // The animation frame of pulling the mask on.
+  std::optional<f32> maskSlip_;
   // The share of the last step that this copy shows.
   f32 viewAmount_ = 1;
   glm::vec2 position_;

@@ -27,7 +27,7 @@ SpriteDraw screenFade(f32 fade, glm::vec2 size) {
   auto first = pack(glm::mix(aqua, white, level) * level);
   auto last = std::abs(fade) >= 0.5F ? pack(white) : pack(glm::mix(fuchsia, white, edge) * edge);
   if (fade < 0) std::swap(first, last);
-  return {.source = {0, 0, 1, 1}, .scale = size, .color = first, .shadow = ShadowGradient{last, true}};
+  return {.source = {0, 0, 1, 1}, .scale = size, .color = first, .gradient = Gradient{last, true}, .subtract = true};
 }
 
 }

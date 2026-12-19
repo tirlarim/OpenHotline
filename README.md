@@ -44,6 +44,10 @@ The downstairs carrier drops a briefcase when defeated. Get close enough to touc
 
 On returning with the briefcase, the left train appears at the platform. The camera pans to the train and pauses player input during the arrival. Two doors open, release one fighter each, then close. Defeat both fighters to unlock the car. Walk toward it at the south end of the station. The door opens as you approach and boarding starts on contact. The car lights turn on, it pulls away, and the scene fades to the alley. The player arrives at the alley entrance with the briefcase.
 
+### Masks
+
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+
 ### Interface
 
 The crosshair replaces the system cursor over the game. It gains a sign when **Space** can finish an enemy or **RMB** can take a weapon. Points rise from every scoring hit and add up in the top-right corner. Taking a weapon in front of alerted enemies gives 60 points for each of them. Hints at the bottom show the controls that matter at the moment.
@@ -157,6 +161,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
 | [`src/scene/Hud.cpp`](src/scene/Hud.cpp) | Crosshair, score, banners, hints, and prompts |
 | [`src/scene/Mask.cpp`](src/scene/Mask.cpp) | Mask positions for each animation |
+| [`src/scene/MaskMenu.cpp`](src/scene/MaskMenu.cpp) | Mask selection at the start of the mission |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
 | [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, and retry |
 | [`src/scene/Results.cpp`](src/scene/Results.cpp) | Combat awards, combo timing, bonus totals, and grade thresholds |

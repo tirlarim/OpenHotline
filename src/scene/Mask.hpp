@@ -4,7 +4,22 @@
 
 #include <glm/vec2.hpp>
 
+#include <string_view>
+
 namespace openhotline {
+
+// Masks are numbered like the frames of the GMX mask sprites. Russell, the last one, needs a secret.
+inline constexpr i32 maskCount = 26;
+inline constexpr i32 richardMask = 0;
+inline constexpr i32 rasmusMask = 1;
+// The masks that this chapter can put on the player.
+inline constexpr i32 wearableMasks = 2;
+
+struct MaskInfo {
+  std::string_view name;
+  std::string_view description;
+};
+MaskInfo maskInfo(i32 mask);
 
 // The player animations with their own mask positions in scrUpdateMaskPos.
 enum class MaskPose { Walk, Punch, Swing, Stab, FistExecution, BluntExecution, KnifeExecution };

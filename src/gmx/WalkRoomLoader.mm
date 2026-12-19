@@ -281,6 +281,12 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
+  if (instance.name == "objToken") {
+    auto frames = resources_.animation(instance.sprite, instance.draw.depth);
+    for (auto& frame : frames) frame.position = instance.draw.position;
+    room_.token = HiddenToken{std::move(frames)};
+    return true;
+  }
   if (!instance.visible || instance.frameSpeed == 0) return false;
   const auto& draw = instance.draw;
   auto frames = resources_.animation(instance.sprite, draw.depth);
@@ -325,7 +331,9 @@ void WalkRoomBuilder::loadPlayerArt() {
 
   const auto depth = room_.body.front().depth;
   room_.legs = resources_.animation("sprLegs", depth);
-  room_.mask = resources_.animation("sprMasks", depth).front();
+  room_.masks = resources_.animation("sprMasks", depth);
+  room_.maskSlip = resources_.animation("sprPMaskSlip", depth);
+  room_.maskSlipCovers = {resources_.animation("sprRoosterMask", depth), resources_.animation("sprOwlMask", depth)};
   room_.bagWalk = resources_.animation("sprPWalkBag", depth);
   room_.bagAttack = resources_.animation("sprPAttackBag", depth);
   room_.bagExecution = resources_.animation("sprPBagKill", resources_.object("objPBluntKill").depth);
@@ -361,8 +369,13 @@ void WalkRoomBuilder::loadHudArt() {
   const auto root = directory_.parent_path();
   room_.hudArt = {.points = loadFont(root, "fntPointShow"), .banner = loadFont(root, "fntCheckpoint"),
                   .score = loadFont(root, "fntScore"), .scoreRising = loadFont(root, "fntScoreUpdate"),
-                  .title = loadFont(root, "fntDate"), .cursor = resources_.animation("sprCursor", 0),
-                  .actions = resources_.animation("sprCursorAction", 0)};
+                  .title = loadFont(root, "fntDate"), .menu = loadFont(root, "fntMenu"),
+                  .description = loadFont(root, "fntDescription"), .cursor = resources_.animation("sprCursor", 0),
+                  .actions = resources_.animation("sprCursorAction", 0),
+                  .masks = resources_.animation("sprMasksBig", 0),
+                  .phoneLine = resources_.animation("sprPhoneLine", 0).front()};
+  // The space of this font is one pixel wide, which runs the words together.
+  room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
 
 void WalkRoomBuilder::loadArt() {

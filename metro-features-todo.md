@@ -119,7 +119,9 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 
 - [ ] **Mask selection and start**. Set up the selected mask, player initial state, mask animation, and camera. Match the default Richard mask and prevent movement while selecting it.
   - [x] Draw the mask of Richard on the player in every walk, attack, execution and deposit frame, and throw it off on death.
-  - [ ] Choose a mask before the mission and apply its powers.
+  - [x] Choose a mask in the menu at the start of the mission, pull it on, save the choice and keep it between rooms. Locked masks stay black.
+  - [x] Let Rasmus notice the hidden letter from any distance.
+  - [ ] Apply the powers of the masks that later chapters unlock.
   - GMX reference — [objMaskMenu](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objMaskMenu.object.gmx>), [scrDrawMaskMenu](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrDrawMaskMenu.gml>), [scrDrawMask](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrDrawMask.gml>)
 
 - [x] **Floor clear and stair transitions**. A solid gate spans the stairwell while any counted enemy remains, including idle and knocked-out enemies and the briefcase carrier. A visible train also blocks the entrance stairs. The GMX arrow bobs above an open trigger. Contact starts the automatic transition.

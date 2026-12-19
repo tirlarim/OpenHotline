@@ -352,7 +352,8 @@ MetroProgress loadMetroProgress() {
     std::clamp([saved[@"bestGrade"] intValue], 0, 15),
     std::clamp([saved[@"weapons"] intValue], 0, 16),
     [saved[@"metroCleared"] boolValue] != NO,
-    [saved[@"rasmus"] boolValue] != NO
+    [saved[@"rasmus"] boolValue] != NO,
+    std::clamp([saved[@"mask"] intValue], 0, maskCount - 1)
   };
 }
 
@@ -363,7 +364,8 @@ void saveMetroProgress(const MetroProgress& progress) {
     @"bestGrade": @(progress.bestGrade),
     @"weapons": @(progress.weapons),
     @"metroCleared": @(progress.metroCleared),
-    @"rasmus": @(progress.rasmus)
+    @"rasmus": @(progress.rasmus),
+    @"mask": @(progress.mask)
   } forKey:metroProgressKey];
 }
 
@@ -422,6 +424,7 @@ i32 runWalkApp(std::filesystem::path roomPath) {
     const auto scanlineArt = loadGmxScanlines(roomPath.parent_path());
     const auto rooms = roomPath.parent_path();
     WalkRun run(std::move(roomPath), storedProgress);
+    run.startWithMaskMenu();
     const auto& room = run.room();
     const auto& player = run.player();
     Window window;
@@ -458,7 +461,7 @@ i32 runWalkApp(std::filesystem::path roomPath) {
             }
             if (event.key.scancode == SDL_SCANCODE_R && (run.results() || !inspector.captureKeyboard())) retry = true;
             if (event.key.scancode == SDL_SCANCODE_SPACE && !inspector.captureKeyboard()) pending.executePressed = true;
-            if (run.results() && event.key.scancode == SDL_SCANCODE_RETURN) pending.executePressed = true;
+            if ((run.results() || player.choosingMask()) && event.key.scancode == SDL_SCANCODE_RETURN) pending.executePressed = true;
           }
           if (!inspector.captureMouse()) {
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) pending.attackPressed = true;

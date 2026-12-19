@@ -16,8 +16,13 @@ struct HudArt {
   Font score;
   Font scoreRising;
   Font title;
+  Font menu;
+  Font description;
   std::vector<SpriteDraw> cursor;
   std::vector<SpriteDraw> actions;
+  // Large masks for the menu.
+  std::vector<SpriteDraw> masks;
+  SpriteDraw phoneLine;
 };
 
 // What the rest of the interface needs to know about the game in one step.

@@ -154,8 +154,10 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   }
 
   const bool trainLocked = state_.train && state_.train->controlsLocked();
-  const bool locked = trainLocked || depositLocked;
-  const WalkInput input = locked ? WalkInput{} : requestedInput;
+  stepMask(requestedInput);
+  const bool locked = trainLocked || depositLocked || menu_;
+  // The player looks around while the menu is open but does nothing else.
+  const WalkInput input = menu_ ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
     attacking_ = false;
@@ -186,7 +188,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const auto aim = input.look ? cursorOffset(*input.look) : direction;
   if (!executing() && glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 
-  if (!locked) stepCombat(input);
+  if (!locked && !maskSlip_) stepCombat(input);
   const auto hit = depositLocked || depositingBriefcase() ? std::nullopt :
                    stepEnemies(*room_, position_, state_, score_, !invulnerable_);
   updateTrain();
@@ -203,8 +205,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const auto offset = subject - (trainLocked ? roomCenter - trainFraming : roomCenter);
   // objPlayerMouseHouse pans to the visible train, with an 88-pixel horizontal framing offset.
   const auto target = trainLocked ? subject - offset * 0.2F + trainFraming : position_ + lookAhead;
-  // objDumpster centers the deposit pose with a slight bias towards the room center.
-  if (depositLocked || depositingBriefcase()) camera_.center = position_ - offset * 0.2F;
+  // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
+  if (depositLocked || depositingBriefcase() || menu_) camera_.center = position_ - offset * 0.2F;
   else camera_.center = glm::mix(camera_.center, target, 0.1F);
   camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
   stepParkedCar();
@@ -237,7 +239,7 @@ void WalkSession::die(const EnemyHit& hit) {
   attacking_ = false;
   velocity_ = {0, 0};
   spillBlood(state_.effects, position_, direction);
-  dropMask(state_.effects, position_, direction);
+  if (masked_) dropMask(state_.effects, position_, direction, mask_);
   shakeCamera(state_.effects, 10);
   state_.sounds.push_back(cut ? Sound::Cut : Sound::Hit);
 }
@@ -296,6 +298,14 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
 }
 
 void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
+  if (room_->token) {
+    const auto& frames = room_->token->frames;
+    const bool noticed = glm::distance(position_, frames.front().position) < 32 || (masked_ && mask_ == rasmusMask);
+    const auto ticks = state_.effects.ticks;
+    auto pose = frames[noticed ? static_cast<usize>(ticks) % frames.size() : 0];
+    if (noticed) pose.position.y += std::abs(1.5F * std::cos(glm::radians(static_cast<f32>(ticks) * 4)));
+    draws.push_back(std::move(pose));
+  }
   for (const auto& decoration : room_->decorations) {
     const auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
     const auto& pose = decoration.frames[static_cast<usize>(frame) % decoration.frames.size()];
@@ -325,7 +335,7 @@ void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec
   const auto& effects = state_.effects;
   const auto phase = static_cast<f32>(effects.ticks) * 0.25F;
   const auto sine = [](f32 degrees) { return std::sin(glm::radians(degrees)); };
-  constexpr glm::vec3 pink{1, 0, 1}, aqua{0, 1, 1}, red{1, 0, 0}, maroon{0.5F, 0, 0}, yellow{1, 1, 0}, orange{1, 0.5F, 0};
+  constexpr glm::vec3 pink{1, 0, 1}, aqua{0, 1, 1}, red{1, 0, 0}, maroon{0.5F, 0, 0}, yellow{1, 1, 0}, orange{1, 160.0F / 255, 64.0F / 255};
   const auto hue = glm::mix(glm::mix(pink, aqua, 0.5F + 0.5F * sine(phase * 3.12F + 90)), red, 0.125F - 0.125F * sine(phase * 1.73F));
   const auto pack = [](glm::vec3 rgb) {
     const auto channel = [](f32 value) { return static_cast<u32>(std::lround(std::clamp(value, 0.0F, 1.0F) * 255)); };
@@ -335,7 +345,7 @@ void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec
   const auto size = viewSize * 1.25F;
   const auto fill = [&](const std::filesystem::path& texture, glm::vec3 top, glm::vec3 bottom) {
     draws.push_back({.texture = texture, .source = {0, 0, 1, 1}, .position = camera_.center - size * 0.5F, .scale = size,
-                     .color = pack(top), .shadow = ShadowGradient{pack(bottom), false}});
+                     .color = pack(top), .gradient = Gradient{pack(bottom), false}});
   };
   fill(solidTexture, hue * (0.75F - 0.25F * sine(phase * 1.73F)), glm::vec3(0));
   if (effects.flash == 0) return;

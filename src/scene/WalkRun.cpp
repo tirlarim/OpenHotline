@@ -10,7 +10,25 @@ namespace openhotline {
 WalkRun::WalkRun(std::filesystem::path path, MetroProgress progress)
     : missionPath_(std::move(path)), path_(missionPath_), room_(loadWalkRoom(path_)),
       player_(room_, room_.spawn, std::nullopt, room_.spawnInventory), retry_(player_), progress_(progress) {
+  player_.wearMask(progress_.mask);
+  retry_ = player_;
   showTitle();
+}
+
+void WalkRun::startWithMaskMenu() {
+  maskMenu_ = true;
+  beginMission();
+}
+
+void WalkRun::beginMission() {
+  if (!maskMenu_ || room_.id != RoomId::StationEntrance) {
+    showTitle();
+    return;
+  }
+  UnlockedMasks unlocked;
+  unlocked.set(richardMask);
+  unlocked.set(rasmusMask, progress_.rasmus);
+  player_.chooseMask(unlocked, progress_.mask);
 }
 
 void WalkRun::showTitle() {
@@ -79,6 +97,17 @@ void WalkRun::cutView() {
 bool WalkRun::advance(const WalkInput& input) {
   if (results_) {
     stepResults(input);
+    return false;
+  }
+  if (player_.choosingMask()) {
+    fade_ = std::max(0, fade_ - 5);
+    player_.step(input);
+    if (player_.choosingMask()) return false;
+    // The mission starts here. A retry keeps the mask and skips the menu.
+    progress_.mask = player_.mask();
+    retry_ = player_;
+    retry_.wearMask(progress_.mask);
+    showTitle();
     return false;
   }
   if (!player_.dead()) ++elapsedSteps_;
@@ -150,6 +179,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   auto saved = savedRooms_.extract(path_);
   player_ = WalkSession(room_, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())),
                         inventory, facing, player_.score());
+  player_.wearMask(progress_.mask);
   if (leaving_) player_.startTrain();
   retry_ = player_;
   retrySteps_ = elapsedSteps_;
@@ -157,6 +187,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
 
 void WalkRun::setTrial(WalkSession session) {
   player_ = std::move(session);
+  player_.wearMask(progress_.mask);
   retry_ = player_;
   retrySteps_ = elapsedSteps_;
   results_.reset();
@@ -191,10 +222,11 @@ void WalkRun::restartMission() {
   elapsedSteps_ = 0;
   setTrial(WalkSession(room_, room_.spawn, std::nullopt, room_.spawnInventory));
   trial_ = false;
-  showTitle();
+  beginMission();
 }
 
 void WalkRun::retry() {
+  if (player_.choosingMask()) return;
   if (results_ && results_->page() == ResultsPage::Complete && !results_->preview()) {
     restartMission();
     return;

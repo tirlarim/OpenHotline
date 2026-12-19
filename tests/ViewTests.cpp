@@ -129,7 +129,7 @@ TEST(ScreenFadeTest, GoesFromClearToBlackAndSweepsBothWays) {
   const auto channels = [](u32 color) { return std::array{color & 255U, (color >> 8) & 255U, (color >> 16) & 255U}; };
   const auto ends = [&](f32 fade) {
     const auto draw = screenFade(fade, {480, 270});
-    return std::pair(channels(draw.color), channels(draw.shadow->endColor));
+    return std::pair(channels(draw.color), channels(draw.gradient->endColor));
   };
   // The blend multiplies the picture by one minus the color, so white is black and black is clear.
   constexpr std::array<u32, 3> full{255, 255, 255};

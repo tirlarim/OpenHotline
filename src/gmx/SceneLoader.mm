@@ -60,7 +60,8 @@ void appendInstance(std::vector<SpriteDraw>& draws, RoomInstance& instance, Reso
     // Their Draw events subtract a gradient from the floor.
     draw.source = {0, 0, 16, 16};
     draw.color = shadowColor(assigned(values, "color1"));
-    draw.shadow = ShadowGradient{shadowColor(assigned(values, "color2")), instance.name == "objShadowH"};
+    draw.subtract = true;
+    draw.gradient = Gradient{shadowColor(assigned(values, "color2")), instance.name == "objShadowH"};
   } else {
     if (!defined(instance.sprite)) return;
     if (instance.name == "objEnemyIdlePee") draw.rotation = scalar(values, "direction", draw.rotation);

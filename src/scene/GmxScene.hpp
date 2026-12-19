@@ -17,7 +17,7 @@ struct PixelRect {
   i32 height = 0;
 };
 
-struct ShadowGradient {
+struct Gradient {
   u32 endColor;
   bool horizontal;
 };
@@ -31,7 +31,10 @@ struct SpriteDraw {
   f32 rotation = 0;
   u32 color = 0xffffffff;
   i32 depth = 0;
-  std::optional<ShadowGradient> shadow;
+  // Blends from the color to another one across the rectangle.
+  std::optional<Gradient> gradient;
+  // Uses BlendMode::Subtract and ignores the texture.
+  bool subtract = false;
 };
 
 // Textures that the renderer generates instead of loading a file.

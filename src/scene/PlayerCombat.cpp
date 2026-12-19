@@ -210,7 +210,8 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   // The mask turns with the body around the same point, so its offset moves the origin of the sprite.
   const auto appendMasked = [&](const SpriteDraw& pose, MaskPose maskPose, usize frame, f32 scaleY) {
     append(pose, facing_, scaleY);
-    auto mask = room_->mask;
+    if (!masked_) return;
+    auto mask = room_->masks.at(static_cast<usize>(mask_));
     mask.origin -= maskOffset(maskPose, frame);
     mask.depth = pose.depth;
     append(std::move(mask), facing_, scaleY, 0x40000000);
@@ -240,6 +241,18 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   }
   appendLight(draws, position_, room_->body.front().depth, 0);
   append(room_->legs[static_cast<usize>(stride_)], strideDirection_, 1);
+  if (maskSlip_) {
+    const auto frame = static_cast<usize>(*maskSlip_);
+    append(room_->maskSlip[std::min(frame, room_->maskSlip.size() - 1)], facing_, scaleY_);
+    const auto& covers = room_->maskSlipCovers[static_cast<usize>(mask_ < wearableMasks ? mask_ : richardMask)];
+    auto cover = covers[std::min(frame, covers.size() - 1)];
+    cover.position = position_;
+    cover.rotation = facing_;
+    cover.scale.y = scaleY_;
+    cover.depth = room_->body.front().depth;
+    draws.push_back(std::move(cover));
+    return;
+  }
   const auto& attacks = inventory_.briefcase ? room_->bagAttack : room_->attacks[slot];
   const auto& walks = car_.phase == CarPhase::Boarding ? room_->body :
                       inventory_.briefcase ? room_->bagWalk :

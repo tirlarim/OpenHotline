@@ -40,6 +40,8 @@ public:
 
   void setInvulnerable(bool value) { player_.setInvulnerable(value); }
   void setTrial(WalkSession session);
+  // Lets the player choose a mask now and on every new start of the mission from the station.
+  void startWithMaskMenu();
   void resetRoom();
   // Returns to the last checkpoint. A mission with saved results restarts from its first room instead,
   // so one run cannot add to the career score twice.
@@ -50,6 +52,7 @@ private:
 
   bool advance(const WalkInput& input);
   void restartMission();
+  void beginMission();
   void showTitle();
   // Drops the previous step after a cut, so nothing blends across it.
   void cutView();
@@ -76,6 +79,7 @@ private:
   bool resultsLeaving_ = false;
   bool multiRoomTrial_ = false;
   bool trial_ = false;
+  bool maskMenu_ = false;
 };
 
 }

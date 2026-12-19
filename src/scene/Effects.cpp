@@ -237,13 +237,15 @@ void cutThroat(EffectState& effects, glm::vec2 position, f32 direction) {
   }
 }
 
-void dropMask(EffectState& effects, glm::vec2 position, f32 direction) {
+void dropMask(EffectState& effects, glm::vec2 position, f32 direction, i32 number) {
   const Dice dice{effects.random};
   auto mask = effectAt(dice.below(2) < 1 ? EffectSprite::MaskFront : EffectSprite::MaskBack,
                        position + directionVector(direction) * 24.0F);
   mask.direction = direction + dice.between(-40, 40);
   mask.speed = dice.between(1.5F, 2.5F);
   mask.friction = 0.1F;
+  // The sprite has one frame for each mask.
+  mask.frame = static_cast<f32>(number);
   mask.angle = dice.below(360);
   mask.spin = dice.between(-8, 8);
   effects.stains.push_back(mask);

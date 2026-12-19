@@ -105,7 +105,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
   const auto center = width * 0.5F;
   const auto shade = [&](i32 top, i32 bottom, u32 start, u32 end) {
     scene.draws.push_back({{}, {0, 0, scene.camera.width, bottom - top}, {0, static_cast<f32>(top)},
-                           {}, {1, 1}, 0, start, 0, ShadowGradient{end, false}});
+                           {}, {1, 1}, 0, start, 0, Gradient{end, false}, true});
   };
   const auto label = [&](const char* font, std::string_view value, glm::vec2 position,
                          f32 scale, f32 alignment, u32 color) {
@@ -164,7 +164,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
                                 0.1F * cosine(phase * 16 + phaseOffset * 90);
         const auto y = height - 82 + phaseOffset * 5;
         scene.draws.push_back({{}, {0, 0, 1, 1}, {start, y}, {}, {width - start, 3}, 0, 0xff000000, 0,
-                               ShadowGradient{tint(glm::vec3(brightness)), true}});
+                               Gradient{tint(glm::vec3(brightness)), true}, true});
       }
     }
     shade(231, scene.camera.height, 0xffffffff, 0xffffffff);

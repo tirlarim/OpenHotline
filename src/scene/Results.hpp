@@ -90,6 +90,8 @@ struct MetroProgress {
   i32 weapons = 0;
   bool metroCleared = false;
   bool rasmus = false;
+  // The last mask chosen in the menu.
+  i32 mask = 0;
 
   bool operator==(const MetroProgress&) const = default;
 };

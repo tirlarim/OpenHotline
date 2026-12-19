@@ -5,6 +5,7 @@
 #include "Effects.hpp"
 #include "Enemy.hpp"
 #include "Hud.hpp"
+#include "MaskMenu.hpp"
 #include "NavigationGrid.hpp"
 #include "RoomId.hpp"
 #include "Sound.hpp"
@@ -103,6 +104,11 @@ struct Decoration {
   std::optional<glm::vec2> shadow;
 };
 
+// A letter that moves only for a player who is near or has an eye for secrets.
+struct HiddenToken {
+  std::vector<SpriteDraw> frames;
+};
+
 struct SubwayDoor {
   glm::vec2 position;
   bool opens;
@@ -164,8 +170,11 @@ struct WalkRoom {
   NavigationGrid navigation;
   std::vector<SpriteDraw> body;
   std::vector<SpriteDraw> legs;
-  // The mask of Richard, which the player wears in this chapter.
-  SpriteDraw mask;
+  // Masks on the head, by mask number.
+  std::vector<SpriteDraw> masks;
+  // The player pulls a mask over his head. The cover has its own frames for each mask.
+  std::vector<SpriteDraw> maskSlip;
+  std::array<std::vector<SpriteDraw>, wearableMasks> maskSlipCovers;
   std::vector<SpriteDraw> bagWalk;
   std::vector<SpriteDraw> bagAttack;
   std::vector<SpriteDraw> bagExecution;
@@ -179,6 +188,7 @@ struct WalkRoom {
   std::optional<SubwayTrain> train;
   std::optional<Dumpster> dumpster;
   std::vector<Decoration> decorations;
+  std::optional<HiddenToken> token;
   EffectArt effectArt;
   HudArt hudArt;
   // The room has the pulsing GMX gradient behind its tiles.
