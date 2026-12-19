@@ -242,6 +242,8 @@ void WalkSession::kickDoorIn() {
     state_.doors[index].swinger = DoorState::Swinger::Enemy;
   }
   room_->updateGeometry(state_);
+  // Nobody fights on when the door flies open.
+  surrenderOutlaws(state_);
   state_.sounds.insert(state_.sounds.end(), {Sound::DoorHit, Sound::Punch});
   // The music changes instead of the usual sound.
   finishMission();

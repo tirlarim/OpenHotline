@@ -127,18 +127,29 @@ TEST_F(CrackdownTest, KickOpensTheDoorAndEndsTheMission) {
   EXPECT_FALSE(player.missionDone());
   EXPECT_FALSE(player.state().doors[door].unlocked);
   EXPECT_FALSE(player.stairsOpen());
+  EXPECT_NE(player.state().enemies.front().mode, EnemyMode::Surrender);
   std::vector<Sound> heard;
+  std::vector<EnemyState> captives;
   i32 banners = 0;
   for (i32 tick = 0; tick < 60 && raid(player).phase == RaidPhase::Kick; ++tick) {
     const bool before = player.missionDone();
     player.step({});
-    if (!before && player.missionDone()) heard = player.state().sounds;
+    if (!before && player.missionDone()) {
+      heard = player.state().sounds;
+      captives = player.state().enemies;
+      EXPECT_TRUE(raid(player).officers.empty());
+    }
     if (player.hud().bannerText() == texts().hud->chapter_clear) ++banners;
   }
   EXPECT_TRUE(player.missionDone());
   EXPECT_GT(banners, 0);
   EXPECT_TRUE(player.state().doors[door].unlocked);
   EXPECT_NE(player.state().doors[door].angle, 0);
+  // Everybody gives up at once, before the first officer is inside.
+  ASSERT_EQ(captives.size(), upstairs.enemies.size());
+  for (const auto& enemy : captives) {
+    if (enemy.active) EXPECT_EQ(enemy.mode == EnemyMode::Surrender, enemy.kind != EnemyKind::Dog);
+  }
   EXPECT_TRUE(std::ranges::contains(heard, Sound::DoorHit));
   EXPECT_FALSE(std::ranges::contains(heard, Sound::MissionClear)) << "Only the music changes here";
 
