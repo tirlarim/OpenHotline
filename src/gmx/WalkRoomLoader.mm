@@ -4,6 +4,7 @@
 #include "errors/RuntimeError.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Chapter.hpp"
 #include "scene/Palette.hpp"
 #include "scene/WalkRoom.hpp"
 
@@ -228,6 +229,7 @@ private:
   bool placeGlass(const RoomInstance& instance);
   bool placeDecoration(const RoomInstance& instance);
 
+  void closeHouse();
   void loadActors(std::span<const ActorArt> actors);
   void loadBriefcaseArt();
   void loadPlayerArt();
@@ -991,6 +993,25 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
   return true;
 }
 
+// Nobody gets out of the sauna or to a place where the player cannot follow him. Then the mission could not end.
+void WalkRoomBuilder::closeHouse() {
+  // The player comes in here and cannot go back, so nobody waits outside.
+  for (const auto& barrier : room_.exitBarriers) room_.enemyFences.push_back(barrier.bounds);
+  for (const auto& stairs : room_.stairs) {
+    // objTeleporter is solid for everybody while somebody is alive.
+    room_.enemyFences.push_back(stairs.trigger);
+    // A door behind each of the stairs leads out of the house. The source locks only one of the six.
+    for (auto& door : room_.doors) {
+      const auto way = door.draw.position - stairs.arrow.position;
+      const auto along = way.x * stairs.direction.x + way.y * stairs.direction.y;
+      const auto aside = std::abs(way.x * stairs.direction.y) + std::abs(way.y * stairs.direction.x);
+      if (door.solid || along <= 0 || along > 100 || aside > 80) continue;
+      door.solid = true;
+      room_.obstacles.push_back(door.bounds);
+    }
+  }
+}
+
 void WalkRoomBuilder::loadActors(std::span<const ActorArt> actors) {
   for (const auto& actor : actors) {
     const auto& object = resources_.object(actor.object);
@@ -1135,6 +1156,7 @@ void WalkRoomBuilder::loadHudArt() {
 
 void WalkRoomBuilder::loadArt() {
   for (auto& stairs : room_.stairs) stairs.trigger = stairTrigger(stairs, room_.obstacles);
+  if (chapterOf(room_.id) == Chapter::HotAndHeavy) closeHouse();
   if (room_.body.empty() && (!room_.stairs.empty() || !room_.elevators.empty())) {
     // The second floor has no player instance. The player comes by the stairs or by the elevator.
     const auto& player = resources_.object("objPlayerMouse");

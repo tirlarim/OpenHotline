@@ -358,6 +358,8 @@ struct WalkRoom {
   // Obstacles that only bullets go through.
   std::vector<CollisionBox> thinWalls;
   std::vector<ExitBarrier> exitBarriers;
+  // Stairs and doors that nobody but the player and the dogs may pass, because he could not follow.
+  std::vector<CollisionBox> enemyFences;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
   std::optional<Aquarium> aquarium;

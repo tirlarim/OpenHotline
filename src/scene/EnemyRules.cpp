@@ -45,7 +45,7 @@ bool clearOf(const EnemyEnvironment& world, const CollisionShape& shape, bool ov
         bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top) continue;
     if (overlaps(shape, obstacle) && !(overFurniture && room.low(obstacle))) return false;
   }
-  return true;
+  return overFurniture || !world.fences || std::ranges::none_of(room.enemyFences, [&](const CollisionBox& fence) { return overlaps(shape, fence); });
 }
 
 }

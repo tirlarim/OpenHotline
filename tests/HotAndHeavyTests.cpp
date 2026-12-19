@@ -257,6 +257,45 @@ TEST_F(SaunaTest, NobodyGetsStuckOnHisRound) {
   }
 }
 
+// The player cannot follow anybody over the stairs while somebody is alive, and he cannot go back through the front door.
+TEST_F(SaunaTest, NobodyLeavesTheHouse) {
+  for (const auto* room : {&middle, &left, &right, &upstairs}) {
+    for (const auto& stairs : room->stairs) {
+      const auto locked = std::ranges::count_if(room->doors, [&](const DoorDefinition& door) {
+        const auto way = door.draw.position - stairs.arrow.position;
+        return door.solid && glm::dot(way, stairs.direction) > 0 && glm::length(way) < 100;
+      });
+      EXPECT_EQ(locked, 1) << room->file << " to " << stairs.destination;
+    }
+    std::vector<CollisionBox> ends;
+    for (const auto& stairs : room->stairs) ends.push_back(stairs.trigger);
+    for (const auto& barrier : room->exitBarriers) ends.push_back(barrier.bounds);
+    for (const auto& end : ends) {
+      // Somebody walks straight to the way out, and somebody else falls in this direction.
+      const auto center = glm::vec2(end.left + end.right, end.top + end.bottom) * 0.5F;
+      const bool upright = end.upright();
+      for (const auto side : {-1.0F, 1.0F}) {
+        const auto out = side * (upright ? glm::vec2(1, 0) : glm::vec2(0, 1));
+        for (const bool falls : {false, true}) {
+          auto state = WalkSession(*room, room->spawn).state();
+          for (auto& enemy : state.enemies) enemy.active = false;
+          auto& enemy = state.enemies.front();
+          enemy = spawnEnemy({EnemyKind::Guard, center - 22.0F * out, directionOf(out)}, state.random);
+          enemy.knockedOut = falls;
+          enemy.speed = falls ? 4 : 1;
+          enemy.recovery = 400;
+          WalkSession player(*room, {-500, -500}, std::move(state));
+          for (i32 tick = 0; tick < 300; ++tick) {
+            player.step({});
+            const auto place = player.state().enemies.front().position;
+            ASSERT_LT(glm::dot(place - center, out), 0) << room->file << ' ' << center.x << ' ' << center.y;
+          }
+        }
+      }
+    }
+  }
+}
+
 TEST_F(SaunaTest, SteamFillsTheHotRoomsAndHidesNobodyFromTheEnemies) {
   ASSERT_TRUE(upstairs.steam);
   EXPECT_FALSE(middle.steam || left.steam || right.steam);
