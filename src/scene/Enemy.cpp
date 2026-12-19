@@ -602,7 +602,8 @@ void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state) {
   };
   std::vector<Listener> heard;
   for (auto& enemy : state.enemies) {
-    if (!combatTarget(enemy) || isIdle(enemy) || enemy.weapon == WeaponKind::None || enemy.alerted() ||
+    // A sentry keeps his place whatever he hears.
+    if (!combatTarget(enemy) || isIdle(enemy) || enemy.kind == EnemyKind::Sentry || enemy.weapon == WeaponKind::None || enemy.alerted() ||
         glm::distance(enemy.position, player) > range) continue;
     // scrHearPlayer sends everyone to another place near the player, with no wall between.
     auto goal = player;

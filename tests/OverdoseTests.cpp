@@ -200,8 +200,11 @@ TEST_F(ThinWallTest, ThrownWeaponsBounceOff) {
 }
 
 TEST_F(ThinWallTest, PistolIsQuietAndHoldsAShield) {
-  const auto alerted = [&](WeaponKind weapon) {
-    auto shooter = besideWall({.weapon = weapon, .ammo = magazine(weapon)});
+  const auto alerted = [&](WeaponKind weapon, EnemyKind listener = EnemyKind::Guard) {
+    const auto quiet = besideWall({.weapon = weapon, .ammo = magazine(weapon)});
+    auto state = quiet.state();
+    state.enemies.front().kind = listener;
+    WalkSession shooter(room, quiet.position(), std::move(state), quiet.inventory(), quiet.facing());
     // Away from the wall, so nobody is hit.
     shooter.step({.look = glm::vec2(0, -60), .attackHeld = true, .attackPressed = true});
     EXPECT_EQ(shooter.inventory().ammo, magazine(weapon) - 1);
@@ -209,6 +212,7 @@ TEST_F(ThinWallTest, PistolIsQuietAndHoldsAShield) {
   };
   EXPECT_TRUE(alerted(WeaponKind::Rifle));
   EXPECT_FALSE(alerted(WeaponKind::Pistol));
+  EXPECT_FALSE(alerted(WeaponKind::Rifle, EnemyKind::Sentry)) << "A sentry keeps his place";
 
   auto state = alone(room, player).state();
   auto& body = state.enemies.front();
