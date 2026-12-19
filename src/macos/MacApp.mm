@@ -491,7 +491,7 @@ std::filesystem::path bundledRooms() {
     const std::filesystem::path resources(NSBundle.mainBundle.resourceURL.fileSystemRepresentation);
     auto rooms = resources / "Game/rooms";
     if (!std::filesystem::is_directory(rooms)) {
-      throw RuntimeError("OpenHotline.app is missing its game resources. Build with OPENHOTLINE_GMX_SOURCE.");
+      throw RuntimeError("OpenHotline.app is missing its game resources. Run scripts/import_gmx.py and build again.");
     }
     return rooms;
   }
@@ -757,7 +757,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start) 
         auto title = "OpenHotline — " + room.title;
         if (front) title = "OpenHotline";
         else if (run.results()) title = "OpenHotline — " + words.results;
-        else if (player.dead()) title += " — " + words.retry;
+        else if (player.dead()) title += " — " + withKeys(words.retry, settings);
         else {
           if (player.alleyCleared()) title += " — " + words.alley_cleared;
           if (player.carReady() && player.car().phase == CarPhase::Parked) title += " — " + words.enter_car;

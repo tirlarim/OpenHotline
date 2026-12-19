@@ -558,8 +558,8 @@
       "clinic_upstairs": "Overdose — Upstairs",
       "video_store": "Video store"
     },
-    "results": "The Metro — Results",
-    "retry": "R: Retry",
+    "results": "Results",
+    "retry": "{restart}: Retry",
     "alley_cleared": "Alley cleared",
     "enter_car": "Walk into the car"
   }
