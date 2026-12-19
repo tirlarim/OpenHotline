@@ -389,6 +389,7 @@ std::optional<glm::vec2> WalkSession::speakerPosition() const {
     return producer->phase == ProducerPhase::Dead ? room_->producer->girl.front().position : producer->position - glm::vec2(0, 32);
   }
   if (room_->deadTable && state_.story->corpseMet) return room_->deadTable->frames.front().position;
+  if (state_.van) return state_.van->driver;
   // The clerk talks to a player in the picture.
   if (room_->shop) return position_;
   if (state_.story) {

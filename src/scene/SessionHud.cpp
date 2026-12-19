@@ -112,13 +112,14 @@ void WalkSession::completeMission() {
 
 void WalkSession::stepHud() {
   const bool clear = stageClear();
-  if (clear && !wasClear_) {
+  // The van comes after the mission was clear.
+  if (clear && !wasClear_ && !state_.van) {
     if (onUpperFloor(room_->id)) completeMission();
     else if (room_->dumpster) hud_.showChapterClear();
     else hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value(), .hint = hint(),
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value(), .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, magazine(inventory_.weapon))) : std::nullopt});
 }
 
@@ -130,6 +131,7 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
+  appendNoise(draws, viewSize);
   if (!cursor) return;
   const auto place = lock_ ? state_.enemies[*lock_].position :
                      dead() && crosshair_ ? *crosshair_ : position_ + cursorOffset(*cursor);

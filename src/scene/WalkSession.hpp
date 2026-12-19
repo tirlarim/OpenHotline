@@ -61,6 +61,8 @@ public:
   const Elevator* ride() const { return ride_ ? &room_->elevators[*ride_] : nullptr; }
   // Nobody is left who keeps the player on this floor, and he does not have to come back.
   bool floorDone() const;
+  // The van stands in the entrance, and its driver is alive.
+  bool besieged() const { return state_.van && !state_.van->over; }
   // The biker sits at his computer and has not seen the player.
   bool bikerWaits() const { return state_.biker && state_.biker->phase == BikerPhase::Computer; }
   // The player is outside of the window, where nobody sees him.
@@ -210,6 +212,21 @@ private:
   void strikeBiker();
   void resumeBikerFight();
   bool finishesBiker() const;
+  // The van comes for a player who is on his way to the car.
+  void stepVan();
+  void driveVan();
+  void stepAsideOfVan();
+  void runOverPlayer();
+  void defendVan();
+  void stepFires();
+  void surrenderVan();
+  void finishDriver();
+  void showNoise();
+  bool vanHoldsPlayer() const;
+  bool hiddenByVan() const { return state_.van && state_.van->hidesPlayer(); }
+  void appendVanDraws(std::vector<SpriteDraw>& draws) const;
+  void appendFireDraws(std::vector<SpriteDraw>& draws) const;
+  void appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
   // Closes or opens all doors of the room.
   void barDoors(bool barred);
   bool takeClub();
@@ -330,6 +347,8 @@ private:
     f32 speed;
     f32 scaleY;
     bool shot = false;
+    // Flames cover him.
+    bool burning = false;
   };
 
   const WalkRoom* room_;

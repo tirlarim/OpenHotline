@@ -37,6 +37,10 @@ Clip loadClip(const SoundSource& source) {
   }
   clip.samples.reset(samples);
   clip.size = static_cast<i32>(size);
+  if (source.length > 0) {
+    const auto frames = static_cast<i32>(source.length * static_cast<f32>(clip.format.freq));
+    clip.size = std::min(clip.size, frames * static_cast<i32>(SDL_AUDIO_FRAMESIZE(clip.format)));
+  }
   return clip;
 }
 

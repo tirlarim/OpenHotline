@@ -44,6 +44,8 @@ TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
       for (auto& enemy : state.enemies) enemy.active = false;
       state.missionDone = ready;
       if (ready && state.train) state.train->cleared = true;
+      // The van would come first.
+      if (ready && room.van) state.van = VanState{.phase = VanPhase::Burning, .crushed = std::vector<bool>(room.glass.size()), .over = true};
       PlayerInventory inventory;
       inventory.order = ready;
       WalkSession player(room, place, std::move(state), inventory);

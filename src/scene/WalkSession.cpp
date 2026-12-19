@@ -64,6 +64,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       if (!room.dumpster) throw RuntimeError("Saved alley encounter does not match the room");
       ++enemyCount;
     }
+    if (state_.van) enemyCount += state_.van->landed;
     if (state_.elevators.size() != room.elevators.size() || state_.doors.size() != room.doors.size() || state_.enemies.size() != enemyCount) {
       throw RuntimeError("Saved instances do not match the room");
     }
@@ -238,6 +239,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepElevators();
   openAxeCase();
   stepTelephone();
+  stepVan();
   if (stepHatch()) {
     stepEnemies(*room_, std::nullopt, state_, score_);
     camera_.center = glm::mix(camera_.center, position_, 0.1F);
@@ -261,9 +263,9 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepConversation(requestedInput);
   stepStory(requestedInput);
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || (state_.biker && state_.biker->holdsPlayer()) || (dateSteps_ && *dateSteps_ < dateHold);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = menu_ || ((listening || storyLocked()) && !depositLocked);
+  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
@@ -310,7 +312,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   }
 
   if (shield_) stepShield(input);
-  else if (!locked && !maskSlip_ && !peaceful(room_->id)) {
+  else if (!locked && !maskSlip_ && !peaceful(room_->id) && !(state_.van && state_.van->calm())) {
     if (helpsGirl()) takeGirl(input);
     else if (!answerTelephone(input)) stepCombat(input);
   }
@@ -337,7 +339,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const auto subject = trainLocked ? room_->train->draw.position : framed ? *speaker : position_;
   const auto offset = subject - (framed ? roomCenter - panelFraming : roomCenter);
   // objPlayerMouseHouse pans to the visible train or to the speaker, with an 88-pixel horizontal framing offset.
-  const bool centered = shield_ && !input.lookFurther;
+  const bool centered = (shield_ || (state_.van && state_.van->calm())) && !input.lookFurther;
   const auto target = framed ? subject - offset * 0.2F + panelFraming : centered ? position_ - offset * 0.2F : position_ + lookAhead;
   // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
   if (!framed && (depositLocked || depositingBriefcase() || menu_)) camera_.center = position_ - offset * 0.2F;
@@ -539,6 +541,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendHotelDraws(draws);
   appendTelephoneDraws(draws);
   appendBikerDraws(draws);
+  appendVanDraws(draws);
   appendShopDraws(draws);
   appendDeadTableDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
@@ -575,6 +578,12 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
   }
   for (usize index = 0; index < room_->glass.size(); ++index) {
     const auto& panel = room_->glass[index];
+    if (state_.van && state_.van->crushed[index]) {
+      auto remains = panel.bounds.upright() ? room_->van->crushedUprightGlass : room_->van->crushedGlass;
+      remains.position = panel.intact.position;
+      draws.push_back(std::move(remains));
+      continue;
+    }
     if (!state_.brokenGlass[index]) {
       auto shade = panel.intact;
       shade.position += panel.bounds.upright() ? glm::vec2(3, 0) : glm::vec2(0, 3);
@@ -739,7 +748,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     pose.depth = weapon.depth;
     appendTreasure(draws, std::move(pose), static_cast<f32>(state_.effects.ticks) * 4 + weapon.angle);
   }
-  if (death_) {
+  if (death_ && !death_->burning) {
     auto pose = room_->deathFrames[death_->sprite][death_->frame];
     pose.position = position_;
     pose.rotation = death_->direction;

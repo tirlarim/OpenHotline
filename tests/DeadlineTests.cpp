@@ -21,7 +21,31 @@ protected:
     ASSERT_EQ(run.room().id, next);
   }
 
+  // Fights until the driver is dead or until he does something else. Returns the number of his men.
+  static i32 fightVan(WalkRun& run, VanPhase last = VanPhase::Burning) {
+    MissionBot bot(run);
+    bot.carry({.weapon = WeaponKind::Rifle, .ammo = 1'000'000});
+    for (i32 tick = 0; tick < 20'000 && run.player().besieged(); ++tick) {
+      if (last != VanPhase::Burning && run.player().state().van->phase == last) break;
+      run.setInvulnerable(true);
+      const auto& van = *run.player().state().van;
+      if (van.fights() && run.player().remainingEnemies() > 0) {
+        bot.clearFloor();
+        continue;
+      }
+      WalkInput input;
+      if (run.player().talking()) input.attackPressed = tick % 15 == 0;
+      else if (van.phase == VanPhase::Kneel) input.movement = bot.toward(van.driver - glm::vec2(0, 4));
+      else if (van.fights() && glm::distance(run.player().position(), field) > 5) input.movement = bot.toward(field);
+      run.step(input);
+    }
+    EXPECT_EQ(run.player().state().van->phase, last);
+    return static_cast<i32>(run.player().state().van->landed);
+  }
+
   static constexpr glm::vec2 cabin{464, 488};
+  // Away from the way of the van.
+  static constexpr glm::vec2 field{296, 300};
 };
 
 // Walks straight from one point to the next one.
@@ -129,6 +153,270 @@ TEST_F(OfficeTest, ElevatorPastTheEdgeOfTheRoomTakesThePlayerToItsMiddle) {
   EXPECT_EQ(run.player().remainingEnemies(), 0u);
 }
 
+TEST_F(OfficeTest, LetterLiesInTheDarkRoomWithTheProjector) {
+  const auto room = loadWalkRoom(rooms / "rmOfficeFloor2.room");
+  ASSERT_TRUE(room.token);
+  EXPECT_EQ(room.token->letter, chapterInfo(Chapter::Deadline).letter);
+  const auto place = room.token->frames.front().position;
+  ASSERT_FALSE(room.navigation.path({464, 430}, place + glm::vec2(4, 14)).empty());
+  WalkSession player(room, place + glm::vec2(4, 14), emptied(room));
+  const auto shade = roomDraws(player, "sprProjectorLight_");
+  ASSERT_EQ(shade.size(), 1u);
+  EXPECT_TRUE(shade.front().subtract);
+  EXPECT_LT(shade.front().depth, room.body.front().depth) << "The player is in the dark as well";
+  walk(player, {0, -1}, 8);
+  player.step({.secondaryPressed = true, .secondaryHeld = true});
+  player.step({.secondaryReleased = true});
+  EXPECT_TRUE(player.state().letterTaken);
+}
+
+class VanTest : public OfficeTest {
+protected:
+  void SetUp() override {
+    OfficeTest::SetUp();
+    if (!IsSkipped()) run = std::make_unique<WalkRun>(rooms / "rmOfficeEntrance.room");
+  }
+
+  const WalkSession& player() const { return run->player(); }
+  const VanState& van() const { return *player().state().van; }
+
+  void put(glm::vec2 place, WalkRoomState state, PlayerInventory inventory = {}) {
+    run->setTrial(WalkSession(run->room(), place, std::move(state), inventory, 90, player().score()));
+  }
+
+  // The player comes back from the other floors and walks up until the van appears.
+  void comeBack(glm::vec2 place, PlayerInventory inventory = {}) {
+    auto state = emptied(run->room());
+    state.missionDone = true;
+    put({place.x, 296}, std::move(state), inventory);
+    for (i32 tick = 0; tick < 60 && !player().state().van; ++tick) run->step({.movement = {0, -1}});
+    ASSERT_TRUE(player().state().van);
+  }
+
+  // Waits without dying.
+  void waitFor(VanPhase phase, i32 limit = 2'000) {
+    for (i32 tick = 0; tick < limit && van().phase != phase; ++tick) {
+      run->setInvulnerable(true);
+      run->step({});
+      heard.insert(heard.end(), run->sounds().begin(), run->sounds().end());
+    }
+    ASSERT_EQ(van().phase, phase);
+  }
+
+  // The men leave the van and are gone at once.
+  void loseAllMen() {
+    for (i32 tick = 0; tick < 3'000 && van().fights(); ++tick) {
+      if (player().remainingEnemies() > 0) {
+        auto state = player().state();
+        for (auto& enemy : state.enemies) enemy.active = false;
+        put(player().position(), std::move(state), player().inventory());
+      }
+      run->setInvulnerable(true);
+      run->step({});
+    }
+    ASSERT_EQ(van().phase, VanPhase::Surrender);
+    run->setInvulnerable(false);
+  }
+
+  usize count(Sound sound) const { return static_cast<usize>(std::ranges::count(heard, sound)); }
+
+  std::unique_ptr<WalkRun> run;
+  std::vector<Sound> heard;
+};
+
+TEST_F(VanTest, WaitsUntilThePlayerWalksUpAfterTheMission) {
+  auto state = emptied(run->room());
+  put({352, 60}, state);
+  for (i32 tick = 0; tick < 30; ++tick) run->step({});
+  EXPECT_FALSE(player().state().van) << "The other floors are not clear yet";
+
+  state.missionDone = true;
+  put({464, 420}, state);
+  for (i32 tick = 0; tick < 60; ++tick) run->step({});
+  EXPECT_FALSE(player().state().van);
+  EXPECT_EQ(run->music(), Music::Static);
+
+  comeBack(field);
+  EXPECT_EQ(run->music(), Music::Release);
+  EXPECT_FALSE(player().missionDone());
+  EXPECT_FALSE(player().carReady());
+  EXPECT_TRUE(player().besieged());
+}
+
+TEST_F(VanTest, BreaksTheDoorTheWindowsAndThePillars) {
+  const auto glass = run->room().glass.size();
+  comeBack(field);
+  EXPECT_EQ(roomDraws(player(), "tlCorners1").size(), 3u);
+  waitFor(VanPhase::Open, 100);
+  EXPECT_LT(glm::distance(van().position, glm::vec2(461, 355)), 2);
+  EXPECT_EQ(std::ranges::count(player().doors(), true, &DoorState::destroyed), 2);
+  EXPECT_EQ(std::ranges::count(van().crushed, true), 6);
+  EXPECT_EQ(roomDraws(player(), "sprGlassPanelDestroyed").size(), 6u);
+  EXPECT_LT(roomDraws(player(), "sprGlassPanelV").size() + roomDraws(player(), "sprGlassPanelH").size(), 2 * glass);
+  EXPECT_TRUE(roomDraws(player(), "tlCorners1").empty());
+  EXPECT_EQ(count(Sound::CarSkid), 1u);
+  EXPECT_EQ(count(Sound::BreakDoor), 1u);
+  EXPECT_GE(count(Sound::Glass), 6u);
+  // The van is an obstacle now, and the windows are none any more.
+  const auto& obstacles = run->room().geometry(player().state()).obstacles;
+  EXPECT_EQ(std::ranges::count(obstacles, run->room().van->parkedBounds(van())), 1);
+  for (usize index = 0; index < glass; ++index) EXPECT_EQ(std::ranges::contains(obstacles, run->room().glass[index].bounds), !van().crushed[index]);
+}
+
+TEST_F(VanTest, RunsThePlayerOver) {
+  comeBack({352, 0});
+  for (i32 tick = 0; tick < 70 && !player().dead(); ++tick) run->step({});
+  ASSERT_TRUE(player().dead());
+  std::vector<SpriteDraw> draws;
+  player().appendEnemyDraws(draws);
+  EXPECT_EQ(draws.back().texture, "sprPBackCar_0");
+  for (i32 tick = 0; tick < 300; ++tick) run->step({});
+  EXPECT_EQ(player().remainingEnemies(), 0u) << "Nobody gets out for a dead man";
+
+  // A retry starts when the van comes, not at the elevator.
+  run->retry();
+  EXPECT_FALSE(player().dead());
+  ASSERT_TRUE(player().state().van);
+  EXPECT_EQ(van().phase, VanPhase::Drive);
+  EXPECT_LT(player().position().y, 288);
+  for (i32 tick = 0; tick < 70; ++tick) run->step({.movement = {-1, 0}});
+  EXPECT_FALSE(player().dead());
+}
+
+TEST_F(VanTest, DriverShootsAtWhoeverRunsBackToTheElevator) {
+  comeBack({464, 0});
+  waitFor(VanPhase::FirstMen, 200);
+  for (const auto place : {glm::vec2(464, 410), glm::vec2(434, 438), glm::vec2(502, 438)}) {
+    auto state = player().state();
+    put(place, state);
+    i32 steps = 0;
+    for (; steps < 120 && !player().dead(); ++steps) run->step({});
+    EXPECT_TRUE(player().dead()) << place.x;
+    EXPECT_EQ(player().state().van->landed, 0u);
+  }
+  // The elevator is shut as well.
+  EXPECT_FALSE(player().state().elevators.front().open());
+}
+
+TEST_F(VanTest, SendsFiveMenInTwoWaves) {
+  comeBack(field);
+  waitFor(VanPhase::FirstMen, 200);
+  const auto before = run->room().enemies.size();
+  for (i32 tick = 0; tick < 150; ++tick) {
+    run->setInvulnerable(true);
+    run->step({});
+  }
+  const auto men = [&] {
+    std::vector<EnemyKind> kinds;
+    for (usize index = before; index < player().state().enemies.size(); ++index) kinds.push_back(player().state().enemies[index].kind);
+    return kinds;
+  };
+  EXPECT_EQ(men(), (std::vector{EnemyKind::Guard, EnemyKind::Brute}));
+  EXPECT_EQ(player().state().enemies[before].weapon, WeaponKind::Shotgun);
+  EXPECT_TRUE(player().hud().bannerText().empty());
+  loseAllMen();
+  EXPECT_EQ(men(), (std::vector{EnemyKind::Guard, EnemyKind::Brute, EnemyKind::Brute, EnemyKind::Guard, EnemyKind::Guard}));
+  EXPECT_TRUE(player().hud().bannerText().empty()) << "There is no second banner";
+}
+
+TEST_F(VanTest, BottlesBurnThePlayerAndHisEnemiesButNoBrute) {
+  comeBack(field);
+  waitFor(VanPhase::FirstMen, 200);
+  auto state = player().state();
+  const glm::vec2 place{330, 290};
+  state.van->bottles.push_back({.position = {420, 290}, .previous = {420, 290}, .direction = 180, .angle = 0, .limit = 90});
+  for (const auto kind : {EnemyKind::Guard, EnemyKind::Brute}) {
+    auto enemy = spawnEnemy({kind, place, 90, WeaponKind::Shotgun}, state.random);
+    enemy.checkDelay = 600;
+    enemy.mode = EnemyMode::Idle;
+    enemy.speed = 0;
+    state.enemies.push_back(std::move(enemy));
+    ++state.van->landed;
+  }
+  state.weapons.clear();
+  // Nobody else gets out meanwhile.
+  state.van->wait = 1'000;
+  put(place + glm::vec2(0, 4), std::move(state));
+  for (i32 tick = 0; tick < 40 && !player().dead(); ++tick) {
+    run->step({});
+    heard.insert(heard.end(), run->sounds().begin(), run->sounds().end());
+  }
+  ASSERT_TRUE(player().dead());
+  EXPECT_GE(count(Sound::Molotov), 2u);
+  EXPECT_EQ(van().burning.size(), 2u);
+  EXPECT_EQ(player().remainingEnemies(), 1u);
+  EXPECT_TRUE(std::ranges::contains(player().state().weapons, WeaponKind::Shotgun, &WeaponDrop::kind)) << "His gun flies out of the fire";
+  EXPECT_FALSE(roomDraws(player(), "sprBurningWalk_").empty());
+  for (i32 tick = 0; tick < 300; ++tick) run->step({});
+  EXPECT_TRUE(roomDraws(player(), "sprBurningWalk_").empty());
+  EXPECT_FALSE(roomDraws(player(), "sprBurningDie_").empty());
+}
+
+TEST_F(VanTest, DriverGivesUpAndDies) {
+  comeBack(field, {.weapon = WeaponKind::Rifle, .ammo = 24});
+  loseAllMen();
+  EXPECT_EQ(run->music(), Music::Static);
+  EXPECT_TRUE(player().state().weapons.empty());
+  EXPECT_TRUE(player().inventory().unarmed());
+  EXPECT_TRUE(player().masked());
+  EXPECT_TRUE(player().hud().prompt().empty());
+  const auto place = player().position();
+  for (i32 tick = 0; tick < 400 && !player().talking(); ++tick) run->step({.movement = {1, 0}, .attackPressed = true});
+  ASSERT_TRUE(player().talking());
+  EXPECT_LT(glm::distance(player().position(), place), 1) << "The player waits for the words of the driver";
+  finishConversation(*run);
+  for (i32 tick = 0; tick < 40; ++tick) run->step({.attackPressed = true});
+  EXPECT_FALSE(player().attacking()) << "He only walks now";
+  for (i32 tick = 0; tick < 300 && van().phase == VanPhase::Kneel; ++tick) run->step({.movement = van().driver - player().position()});
+  ASSERT_EQ(van().phase, VanPhase::Beating);
+  std::vector<std::string> pictures;
+  for (i32 tick = 0; tick < 600 && player().besieged(); ++tick) {
+    std::vector<SpriteDraw> draws;
+    player().appendPlayerDraws(draws);
+    EXPECT_TRUE(draws.empty()) << "The pictures of the scene show the player";
+    run->step({.movement = {1, 1}});
+    heard.insert(heard.end(), run->sounds().begin(), run->sounds().end());
+    for (const auto& draw : roomDraws(player(), "sprBoss3")) {
+      const auto name = draw.texture.string().substr(0, draw.texture.string().find('_'));
+      if (!std::ranges::contains(pictures, name)) pictures.push_back(name);
+    }
+  }
+  EXPECT_EQ(pictures, (std::vector<std::string>{"sprBoss3Bash", "sprBoss3BreakArm", "sprBoss3Dead", "sprBoss3Ash", "sprBoss3Burning"}));
+  EXPECT_EQ(count(Sound::Noise), 3u);
+  EXPECT_EQ(count(Sound::Neck), 1u);
+  EXPECT_EQ(count(Sound::Lighter), 2u);
+  EXPECT_GE(count(Sound::WallHit), 2u);
+  EXPECT_FALSE(player().besieged());
+  EXPECT_TRUE(player().missionDone());
+  EXPECT_TRUE(player().carReady());
+  EXPECT_FALSE(player().dead());
+  run->step({});
+  EXPECT_EQ(player().hud().prompt(), texts().hud->go_to_car);
+  EXPECT_TRUE(player().hud().bannerText().empty());
+  EXPECT_EQ(run->music(), Music::Static);
+  run->step({.look = glm::vec2(60, 0), .attackPressed = true});
+  for (i32 tick = 0; tick < 25; ++tick) run->step({.look = glm::vec2(60, 0), .attackHeld = true});
+  EXPECT_TRUE(player().attacking());
+}
+
+TEST_F(VanTest, RetryRepeatsTheFightAlsoInTheLastScene) {
+  for (const auto phase : {VanPhase::OtherMen, VanPhase::Surrender, VanPhase::Beating, VanPhase::Lighter}) {
+    SCOPED_TRACE(static_cast<i32>(phase));
+    comeBack(field, {.weapon = WeaponKind::Rifle, .ammo = 1'000'000});
+    fightVan(*run, phase);
+    run->retry();
+    ASSERT_TRUE(player().state().van);
+    EXPECT_EQ(van().phase, VanPhase::Drive);
+    EXPECT_EQ(van().landed, 0u);
+    EXPECT_EQ(player().remainingEnemies(), 0u);
+    EXPECT_EQ(player().inventory().weapon, WeaponKind::Rifle);
+    EXPECT_EQ(std::ranges::count(player().doors(), true, &DoorState::destroyed), 0);
+    EXPECT_EQ(bodySprite(player()).substr(0, 9), "sprPWalkM");
+    EXPECT_EQ(fightVan(*run), 5);
+    EXPECT_TRUE(player().carReady());
+  }
+}
+
 TEST_F(OfficeTest, DeadlineLeadsOverThreeFloorsBackToTheCar) {
   EXPECT_EQ(loadWalkRoom(rooms / "rmSequence12Downstairs.room").car->destination.filename(), "rmOfficeEntrance.room");
   WalkRun run(rooms / "rmOfficeEntrance.room", {.totalScore = 100'000, .masks = 0b111111111111, .mask = tonyMask});
@@ -154,6 +442,10 @@ TEST_F(OfficeTest, DeadlineLeadsOverThreeFloorsBackToTheCar) {
   EXPECT_TRUE(run.player().missionDone());
   for (i32 tick = 0; tick < 140; ++tick) run.step({.movement = {0, tick > 100 ? -1.0F : 0.0F}});
   EXPECT_EQ(run.room().id, RoomId::OfficeEntrance) << "The elevator only lets him out";
+  bot.go({464, 310});
+  for (i32 tick = 0; tick < 60 && !run.player().state().van; ++tick) run.step({.movement = {0, -1}});
+  ASSERT_TRUE(run.player().state().van);
+  kills += fightVan(run);
   bot.go({352, 60});
   for (i32 tick = 0; tick < 100 && run.player().position().y > -12; ++tick) run.step({.movement = {0, -1}});
   for (i32 tick = 0; tick < 200 && run.player().position().x > 204; ++tick) run.step({.movement = {-1, 0}});

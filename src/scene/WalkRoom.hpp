@@ -19,6 +19,7 @@
 #include "Sound.hpp"
 #include "Story.hpp"
 #include "Telephone.hpp"
+#include "Van.hpp"
 #include "Water.hpp"
 
 #include <types/types.h>
@@ -322,6 +323,8 @@ struct WalkRoomState {
   HotelState hotel;
   TelephoneState telephone;
   std::optional<BikerState> biker;
+  // Empty until the van breaks in.
+  std::optional<VanState> van;
   bool clubTaken = false;
   // Empty until the bomb goes off.
   std::optional<BombState> bomb;
@@ -394,8 +397,8 @@ struct WalkRoom {
   std::vector<SpriteDraw> snap;
   std::vector<SpriteDraw> bullet;
   std::vector<SpriteDraw> water;
-  // Blunt from behind and from the front, cut, shotgun, rifle, eaten by a dog and torn by a bomb.
-  std::array<std::vector<SpriteDraw>, 7> deathFrames;
+  // Blunt from behind and from the front, cut, shotgun, rifle, eaten by a dog, torn by a bomb and run over by a van.
+  std::array<std::vector<SpriteDraw>, 8> deathFrames;
   std::optional<Car> car;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;
@@ -419,6 +422,7 @@ struct WalkRoom {
   std::optional<Telephone> telephone;
   std::optional<BikerArt> biker;
   std::optional<GolfBag> golfBag;
+  std::optional<VanArt> van;
   std::optional<KitchenCorpse> kitchenCorpse;
   std::optional<DeadTable> deadTable;
   std::optional<Shop> shop;

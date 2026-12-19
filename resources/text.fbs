@@ -213,6 +213,8 @@ table Speeches {
   bar_stranger:[string] (required);
   biker_threatens:[string] (required);
   biker_despairs:[string] (required);
+  // The end of Deadline.
+  driver_gives_up:[string] (required);
   // Two men who say nothing.
   janitor:[string] (required);
   // The dead who talk: one in the kitchen of the player, and one at a table of the bar.

@@ -152,6 +152,8 @@ The twelfth chapter starts at home on June 8th, 1989. The girl eats on the couch
 
 The office has three floors. Kill everybody on a floor, step into the elevator at its lower end, and wait until the door closes. The elevator goes from the entrance to the second floor, then to the third one, and back to the entrance. The letter lies on the second floor, in the dark room with the projector.
 
+On the way back to the car a van breaks through the front door and runs over whoever stands in its way, so stay out of the middle of the hall. It stops in front of the elevator, and the driver shoots at a player who runs back there. Two men get out, and after them three more. Two of the five are brutes, and the others bring shotguns. Every few seconds the driver throws a burning bottle at the player. Its fire kills everybody except the brutes, and it burns until the end of the fight. When nobody is left, the driver gets out without a weapon. Walk up to him to end it, and then go to the car. **R** repeats only this fight.
+
 A good result unlocks the mask of Peter. The bar follows. A stranger behind the counter sends the player away, so there is no drink this time, and three men at a table have something to say on the way out. The car drives home. The title screen follows, because the next chapters are not ported yet.
 
 ### Masks
@@ -322,6 +324,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Bomb.cpp`](src/scene/Bomb.cpp) | The room with the bomb: the explosion, its flames and its smoke |
 | [`src/scene/Hatch.cpp`](src/scene/Hatch.cpp) | The manhole behind the house, the climb, and the man in the sewer |
 | [`src/scene/Biker.cpp`](src/scene/Biker.cpp) | The fight with the biker |
+| [`src/scene/Van.cpp`](src/scene/Van.cpp) | The fight with the van at the end of Deadline |
 | [`src/scene/Telephone.cpp`](src/scene/Telephone.cpp) | The call on the last floor of Neighbors |
 | [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel |
 | [`src/scene/Corpses.cpp`](src/scene/Corpses.cpp) | The dead who talk in the kitchen and in the bar |

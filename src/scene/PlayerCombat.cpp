@@ -335,7 +335,7 @@ void WalkSession::stepExecution(bool attackPressed) {
 }
 
 void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
-  if (dead() || car_.phase == CarPhase::Departing) return;
+  if (dead() || car_.phase == CarPhase::Departing || hiddenByVan()) return;
   if (shield_) {
     appendShieldDraws(draws);
     return;

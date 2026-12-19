@@ -758,6 +758,9 @@
       "IT CAN'T END NOW.\nNOT LIKE THIS...",
       "...\n*COUGH*"
     ],
+    "driver_gives_up": [
+      "I give up! You win!\n..."
+    ],
     "janitor": [
       "..."
     ],

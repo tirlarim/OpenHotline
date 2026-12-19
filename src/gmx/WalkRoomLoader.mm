@@ -212,6 +212,7 @@ private:
   bool placeSewer(const RoomInstance& instance);
   bool placeHotel(const RoomInstance& instance);
   bool placeNeighbors(const RoomInstance& instance);
+  bool placeVan(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
@@ -240,7 +241,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeVan(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -581,6 +582,32 @@ bool WalkRoomBuilder::placeNeighbors(const RoomInstance& instance) {
                          .rise = art("sprBoss2GetUp2", "objBoss2GetUp"), .fall = art("sprBoss2CrawlStart", "objBoss2Crawl"), .crawl = art("sprBoss2Crawl", "objBoss2Crawl"),
                          .finish = art("sprPClubBoss2", "objPClubBoss2"), .clubbed = art("sprBoss2Clubbed", "objPClubBoss2"), .cleaver = art("sprCleaver", "objCleaver").front(),
                          .pryMask = resources_.sprite("sprBoss2Pry").mask, .pryRoom = resources_.sprite("sprBoss2PryMask").mask, .arrow = arrow()};
+  return true;
+}
+
+bool WalkRoomBuilder::placeVan(const RoomInstance& instance) {
+  if (instance.name != "objBoss3Spawn") return false;
+  const auto art = [&](std::string_view sprite, std::string_view object) { return resources_.animation(sprite, resources_.object(object).depth); };
+  const auto mask = [&](std::string_view sprite) { return resources_.sprite(sprite).mask; };
+  VanArt van{.body = mask("sprVanTop"), .drive = art("sprVan", "objVan"), .open = art("sprVanOpenDoor", "objVan"), .top = art("sprVanTop", "objVan").front(),
+             .crew = art("sprVanDoorsOpen", "objVan"), .floor = art("sprVanBottom", "objVanBottom").front(), .door = art("sprVanDoor", "objVan").front(),
+             .head = art("sprBoss3Head", "objVan").front(), .bottle = art("sprMolotov", "objMolotov"), .bottleMask = mask("sprMolotov"),
+             .burst = art("sprBottleExplode", "objBottleExplosion"), .spray = art("sprBottleExplodeFlame", "objBottleExplosion"),
+             .flames = art("sprBottleFlames", "objBottleExplosion"), .reach = {}, .burningWalk = art("sprBurningWalk", "objBurningGuy"),
+             .burningLegs = art("sprBurningLegs", "objBurningGuy"), .burnt = art("sprBurningDie", "objDeadBurning"),
+             .leaf = art("sprDestroyedDoor", "objOfficeDoor"), .leafMasks = {}, .crushedGlass = art("sprGlassPanelDestroyedH", "objGlassPanelDestroyedH").front(),
+             .crushedUprightGlass = art("sprGlassPanelDestroyedV", "objGlassPanelDestroyedV").front(), .pillars = {},
+             .walk = art("sprBoss3Walk", "objBoss3"), .legs = art("sprBoss3Legs", "objBoss3"), .kneel = art("sprBoss3GiveUp", "objBoss3Kneel"),
+             .kneelMask = mask("sprBoss3GiveUp"), .beating = art("sprBoss3Bash", "objBoss3Dead"), .breaking = art("sprBoss3BreakArm", "objBoss3Dead"),
+             .corpse = art("sprBoss3Dead", "objBoss3Dead").front(), .burning = art("sprBoss3Burning", "objBoss3Dead"),
+             .ash = art("sprBoss3Ash", "objBoss3Dead").front(), .lighter = art("sprPlayerLighter", "objBoss3Dead"), .noise = resources_.animation("sprNoise", 0)};
+  const auto& atlas = AtlasIndex::of(directory_.parent_path());
+  for (const auto& frame : van.burst) {
+    const auto bounds = opaqueBounds(atlas, frame);
+    van.reach.push_back(std::min(bounds.right - bounds.left, bounds.bottom - bounds.top) * 0.5F);
+  }
+  for (const auto& frame : van.leaf) van.leafMasks.push_back(opaqueBounds(atlas, frame));
+  room_.van = std::move(van);
   return true;
 }
 
@@ -1016,7 +1043,8 @@ void WalkRoomBuilder::loadPlayerArt() {
   room_.deathFrames = {resources_.animation("sprPBackBlunt", deadDepth), resources_.animation("sprPFrontBlunt", deadDepth),
                        resources_.animation("sprPBackCut", deadDepth), resources_.animation("sprPBackShotgun", deadDepth),
                        resources_.animation("sprPBackMachinegun", deadDepth), resources_.animation("sprPBackEaten", deadDepth),
-                       resources_.animation("sprPDeadExploded", resources_.object("objPlayerBombDead").depth)};
+                       resources_.animation("sprPDeadExploded", resources_.object("objPlayerBombDead").depth),
+                       resources_.animation("sprPBackCar", deadDepth)};
 
   const auto depth = room_.body.front().depth;
   room_.legs = resources_.animation("sprLegs", depth);
@@ -1092,6 +1120,11 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::Head, "sprFatmanHead", "objBodyPart");
   load(EffectSprite::Helmet, "sprHelmetBroken", "objMCHelmet");
   load(EffectSprite::BrokenCleaver, "sprCleaverDrop", "objMCHelmet");
+  load(EffectSprite::WallDebris, "sprWallDebris", "objDebris");
+  load(EffectSprite::LargeFlame, "sprFlameBig", "objFlameParticle");
+  load(EffectSprite::SmallFlame, "sprFlameSmall1", "objFlameParticle");
+  load(EffectSprite::TinyFlame, "sprFlameSmall2", "objFlameParticle");
+  load(EffectSprite::Scorch, "sprBombGround", "objBombGround");
   load(EffectSprite::Bottle, "sprBreakingBottle", "objWineBottle");
   load(EffectSprite::Tray, "sprFoodTray", "objFoodTray");
   load(EffectSprite::MaskFront, "sprMaskDropFront", "objMaskDrop");
@@ -1117,7 +1150,7 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprDennisFace", 0), resources_.animation("sprJonatanFace", 0),
                             resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0),
                             resources_.animation("sprFatCorpseFace", 0), resources_.animation("sprAssassinBloodyFace", 0),
-                            resources_.animation("sprDeadGuyFace", 0)}};
+                            resources_.animation("sprDeadGuyFace", 0), resources_.animation("sprBoss3Face", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
@@ -1171,6 +1204,18 @@ void hideTiles(WalkRoom& room) {
   });
 }
 
+// The van knocks down three pillars of the corridor behind the door.
+void loosenPillars(WalkRoom& room) {
+  if (!room.van) return;
+  constexpr i32 pillarDepth = -99;
+  constexpr std::array places{glm::vec2(320, 128), glm::vec2(384, 128), glm::vec2(320, 192)};
+  std::erase_if(room.scenery.draws, [&](SpriteDraw& draw) {
+    if (draw.depth != pillarDepth || !std::ranges::contains(places, draw.position)) return false;
+    room.van->pillars.push_back(std::move(draw));
+    return true;
+  });
+}
+
 // A ladder brings the player to the place where he starts in this room.
 void placeLadder(WalkRoom& room) {
   if (room.hatch && !room.hatch->down) room.hatch->arrival = room.spawn;
@@ -1211,6 +1256,7 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
                              [&](RoomInstance& instance) { return builder.place(instance); });
     builder.loadArt();
     hideTiles(room);
+    loosenPillars(room);
     placeLadder(room);
     buildNavigation(room);
 

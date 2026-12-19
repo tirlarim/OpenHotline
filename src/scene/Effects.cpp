@@ -116,6 +116,10 @@ Effect bodyPart(EffectState& effects, EffectSprite sprite, glm::vec2 position, f
   return piece;
 }
 
+bool flaming(const Effect& effect) {
+  return effect.sprite == EffectSprite::LargeFlame || effect.sprite == EffectSprite::SmallFlame || effect.sprite == EffectSprite::TinyFlame;
+}
+
 bool squirting(const Effect& effect) {
   return effect.sprite == EffectSprite::ShortSquirt || effect.sprite == EffectSprite::LongSquirt;
 }
@@ -217,6 +221,11 @@ void stepEffects(EffectState& effects, const EffectArt& art) {
       continue;
     }
     if (squirting(effect)) drip(effects, effect);
+    // merge_color(c_white, c_yellow, amount)
+    if (flaming(effect)) {
+      const auto amount = dice.below(effect.frame / static_cast<f32>(framesOf(art, effect.sprite).size()) + 0.001F);
+      effect.color = 0xff00ffffU | static_cast<u32>(std::lround(255 * (1 - std::min(1.0F, amount)))) << 16;
+    }
   }
   std::erase_if(effects.particles, [&](const Effect& effect) {
     return droplet(effect) || bodyPiece(effect) || effect.sprite == EffectSprite::GoreDrop ? effect.speed == 0 : effect.frame >= static_cast<f32>(framesOf(art, effect.sprite).size());
@@ -584,6 +593,60 @@ void shatterGlass(EffectState& effects, const CollisionBox& panel, glm::vec2 alo
   }
 }
 
+void crushGlass(EffectState& effects, const CollisionBox& panel, bool whole, glm::vec2 from) {
+  const Dice dice{effects.random};
+  constexpr i32 pieces = 16;
+  const bool upright = panel.upright();
+  const glm::vec2 corner{panel.left, panel.top};
+  const auto center = corner + (upright ? glm::vec2(corner.x < from.x ? 8 : -8, 16) : glm::vec2(16, -8));
+  for (i32 index = 0; index < pieces; ++index) {
+    const auto along = 2 * static_cast<f32>(index);
+    const auto place = corner + (upright ? glm::vec2(3, along) : glm::vec2(along, 4));
+    const auto away = directionOf(place - center);
+    if (whole) addShard(effects, place, away, dice.below(4));
+    if (dice.below(2) < 1) {
+      addDebris(effects, place, away, dice.below(4), 0.1F);
+      continue;
+    }
+    auto crumb = effectAt(EffectSprite::WallDebris, place);
+    crumb.frame = std::floor(dice.below(19));
+    crumb.direction = away;
+    crumb.speed = dice.below(4);
+    crumb.friction = 0.15F;
+    crumb.angle = dice.below(360);
+    crumb.spin = dice.between(-8, 8);
+    effects.stains.push_back(crumb);
+  }
+}
+
+void addFlame(EffectState& effects, glm::vec2 position, f32 direction, f32 speed, f32 friction) {
+  const Dice dice{effects.random};
+  constexpr std::array sizes{EffectSprite::LargeFlame, EffectSprite::SmallFlame, EffectSprite::TinyFlame};
+  auto flame = effectAt(sizes[static_cast<usize>(dice.below(3)) % sizes.size()], position);
+  flame.direction = direction;
+  flame.speed = speed;
+  flame.friction = friction;
+  flame.angle = dice.below(360);
+  flame.scale = dice.between(1, 2);
+  flame.frameSpeed = dice.between(0.3F, 0.5F);
+  effects.particles.push_back(flame);
+}
+
+void addFlames(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  for (i32 index = 0; index < 30; ++index) {
+    const auto direction = dice.below(360);
+    addFlame(effects, position, direction, dice.between(2, 5), 0.15F);
+  }
+}
+
+void addScorch(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  auto scorch = effectAt(EffectSprite::Scorch, position);
+  scorch.angle = dice.below(360);
+  effects.stains.push_back(scorch);
+}
+
 void spillAquarium(EffectState& effects, glm::vec2 position, f32 rotation) {
   const Dice dice{effects.random};
   constexpr i32 shards = 16;
@@ -675,10 +738,10 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
   };
   for (const auto& stain : effects.stains) {
     append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::Helmet ||
-                  stain.sprite == EffectSprite::BrokenCleaver ||
+                  stain.sprite == EffectSprite::BrokenCleaver || stain.sprite == EffectSprite::WallDebris ||
                   bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }
-  for (const auto& effect : effects.particles) append(effect, !squirting(effect) && effect.sprite != EffectSprite::Steam);
+  for (const auto& effect : effects.particles) append(effect, !squirting(effect) && !flaming(effect) && effect.sprite != EffectSprite::Steam);
 }
 
 void sprayWound(EffectState& effects, glm::vec2 position, f32 angle) {

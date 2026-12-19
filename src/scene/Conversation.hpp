@@ -12,7 +12,7 @@
 
 namespace openhotline {
 
-enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Cook, Cutting, VideoClerk, Producer, ProducerHurt, Girl, Barkeeper, Crocodile, Dennis, Jonatan, Biker, BikerHurt, Corpse, Stranger, DeadMan, Count };
+enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Cook, Cutting, VideoClerk, Producer, ProducerHurt, Girl, Barkeeper, Crocodile, Dennis, Jonatan, Biker, BikerHurt, Corpse, Stranger, DeadMan, Driver, Count };
 
 // What somebody says. Each page is on the screen at once and can have several lines. The pages must outlive the conversation.
 struct Speech {
