@@ -308,12 +308,14 @@ TEST_F(MetroTest, GrahamWalksFaster) {
   const auto walked = [&](i32 mask) {
     auto player = movementSession(room, room.spawn);
     player.wearMask(mask);
-    walk(player, {-1, 0}, 20);
-    return room.spawn.x - player.position().x;
+    // The first steps only reach the full speed.
+    walk(player, {-1, 0}, 10);
+    const auto start = player.position().x;
+    walk(player, {-1, 0}, 10);
+    return start - player.position().x;
   };
-  EXPECT_GT(walked(richardMask), 40);
-  // Both need a few steps to reach 3 and 3.5 pixels per step.
-  EXPECT_NEAR(walked(grahamMask) / walked(richardMask), 3.5F / 3, 0.03F);
+  EXPECT_FLOAT_EQ(walked(richardMask), 30);
+  EXPECT_FLOAT_EQ(walked(grahamMask), 35);
 }
 
 }
