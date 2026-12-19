@@ -233,6 +233,30 @@ TEST_F(SaunaTest, EverybodyNoticesThePlayer) {
   }
 }
 
+TEST_F(SaunaTest, NobodyGetsStuckOnHisRound) {
+  for (const auto* room : {&middle, &left, &right, &upstairs}) {
+    auto state = WalkSession(*room, room->spawn).state();
+    // Everybody is alone, and the dogs do not mind the player.
+    state.tameDogs = true;
+    WalkSession player(*room, {-500, -500}, std::move(state));
+    player.setInvulnerable(true);
+    std::vector<glm::vec2> before;
+    for (i32 tick = 0; tick <= 3'000; ++tick) {
+      if (tick % 500 == 0) {
+        const auto& enemies = player.state().enemies;
+        for (usize index = 0; index < before.size(); ++index) {
+          const auto kind = enemies[index].kind;
+          if (kind != EnemyKind::Mobile && kind != EnemyKind::Guard && kind != EnemyKind::Dog && kind != EnemyKind::Brute) continue;
+          EXPECT_GT(glm::distance(enemies[index].position, before[index]), 0.5F) << room->file << " enemy " << index << " at step " << tick;
+        }
+        before.clear();
+        for (const auto& enemy : enemies) before.push_back(enemy.position);
+      }
+      player.step({});
+    }
+  }
+}
+
 TEST_F(SaunaTest, SteamFillsTheHotRoomsAndHidesNobodyFromTheEnemies) {
   ASSERT_TRUE(upstairs.steam);
   EXPECT_FALSE(middle.steam || left.steam || right.steam);
