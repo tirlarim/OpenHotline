@@ -166,7 +166,8 @@ void WalkTrials::score(WalkRun& run, bool unlocks) {
 void WalkTrials::recording(WalkRun& run) {
   // The reference recording settles on 23,417 points and shows 78 seconds on the details page.
   MissionResults score{{12, 3'400}, 4'690, 3'180, 4'300, 1'500, 4'382, 0,
-                       {"Door Slam", "Exposure", "4x combo", "Exposure", "2x combo", "Execution", "Execution"}};
+                       {{Feat::Kind::DoorSlam}, {Feat::Kind::Exposure}, {Feat::Kind::Combo, 4}, {Feat::Kind::Exposure}, {Feat::Kind::Combo, 2},
+                        {Feat::Kind::Execution}, {Feat::Kind::Execution}}};
   const GameProgress preview{.weapons = 1, .chapters = {{{.cleared = true}}}, .masks = 0b11};
   run.showResults(roomPath(run.path_.parent_path(), RoomId::Score), std::move(score), preview);
   run.fade_ = WalkRun::fadeLimit;

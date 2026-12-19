@@ -247,7 +247,7 @@ TEST_F(MetroTest, SpaceKillsAnEnemyOnHisFeet) {
     EXPECT_NEAR(ticks, 41, 1);
     EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::BackThroat);
     EXPECT_EQ(player.score().summary(0).kills.points, 200);
-    EXPECT_TRUE(std::ranges::contains(player.score().summary(0).feats, "Execution"));
+    EXPECT_TRUE(std::ranges::contains(player.score().summary(0).feats, Feat{Feat::Kind::Execution}));
   }
 
   // Too far away, behind a wall, or with the case in his hands.
@@ -301,7 +301,7 @@ TEST_F(MetroTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
   EXPECT_EQ(bodySprite(hunter), "sprPAttackSnap_1");
   for (i32 tick = 0; tick < 100 && hunter.executing(); ++tick) hunter.step({});
   EXPECT_EQ(hunter.state().enemies.front().corpse, EnemySprite::FrontSnap);
-  EXPECT_TRUE(std::ranges::contains(hunter.score().summary(0).feats, "Mercy Kill"));
+  EXPECT_TRUE(std::ranges::contains(hunter.score().summary(0).feats, Feat{Feat::Kind::MercyKill}));
   EXPECT_TRUE(hunter.inventory().unarmed());
 }
 

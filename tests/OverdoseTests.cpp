@@ -178,7 +178,7 @@ TEST_F(ThinWallTest, StopsPeopleAndGlancesButNotBullets) {
   }
   EXPECT_TRUE(dust);
   EXPECT_TRUE(shooter.state().enemies.front().corpse);
-  EXPECT_TRUE(std::ranges::contains(shooter.score().summary(0).feats, "Sneaky Shot"));
+  EXPECT_TRUE(std::ranges::contains(shooter.score().summary(0).feats, Feat{Feat::Kind::SneakyShot}));
 }
 
 TEST_F(ThinWallTest, WitnessesOfAShotThroughTheWallComeForThePlayer) {
@@ -322,7 +322,7 @@ TEST_F(PotTest, ExecutionPoursTheWaterOverTheFace) {
   EXPECT_FALSE(player.executing());
   EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::DeadScalded);
   EXPECT_EQ(player.inventory().weapon, WeaponKind::Pot);
-  EXPECT_TRUE(std::ranges::contains(player.score().summary(0).feats, "Execution"));
+  EXPECT_TRUE(std::ranges::contains(player.score().summary(0).feats, Feat{Feat::Kind::Execution}));
 }
 
 TEST_F(PotTest, UnarmedEnemyLeavesAPotOnTheFloor) {

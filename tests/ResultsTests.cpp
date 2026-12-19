@@ -157,7 +157,7 @@ TEST_F(MetroTest, RecordingPreviewReproducesTheScoreAndDetailsFromTheReference) 
   EXPECT_EQ(results.summary.categories(), (std::array{3400, 3180, 4300, 6655, 1500, 4382, 0}));
   EXPECT_EQ(results.summary.total(), 23'417);
   EXPECT_EQ(results.summary.grade(), "B+");
-  EXPECT_EQ(results.summary.playStyle(), "COMBO TRAINEE");
+  EXPECT_EQ(results.summary.playStyle(), PlayStyle::ComboTrainee);
   EXPECT_EQ(results.pointsToNextWeapon(), 76'583);
   for (i32 tick = 0; tick < 900 && !results.canContinue(); ++tick) run.step({});
   ASSERT_TRUE(results.canContinue());
@@ -172,6 +172,26 @@ TEST_F(MetroTest, RecordingPreviewReproducesTheScoreAndDetailsFromTheReference) 
   for (i32 tick = 0; tick < 36; ++tick) run.step({});
   EXPECT_EQ(results.page(), ResultsPage::Details);
   EXPECT_EQ(run.progress().totalScore, 0);
+}
+
+TEST(ResultsTest, PlayStyleFollowsTheFeats) {
+  using Kind = Feat::Kind;
+  const auto style = [](std::vector<Feat> feats) {
+    feats.push_back({Kind::SevereExposure});
+    return MissionResults{.feats = std::move(feats)}.playStyle();
+  };
+  EXPECT_EQ(MissionResults{}.playStyle(), PlayStyle::InvisibleMan);
+  EXPECT_EQ(style({}), PlayStyle::Generic);
+  EXPECT_EQ(style(std::vector<Feat>(6, {Kind::Exposure})), PlayStyle::Exhibitionist);
+  EXPECT_EQ(style(std::vector<Feat>(6, {Kind::Combo, 2})), PlayStyle::ComboBreaker);
+  EXPECT_EQ(style(std::vector<Feat>(5, {Kind::DoorSlam})), PlayStyle::DoorMan);
+  EXPECT_EQ(style(std::vector<Feat>(5, {Kind::Execution})), PlayStyle::Executioner);
+  EXPECT_EQ(style(std::vector<Feat>(11, {Kind::Execution})), PlayStyle::Sadist);
+  EXPECT_EQ(style({{Kind::Combo, 4}}), PlayStyle::ComboTrainee);
+  EXPECT_EQ(style({{Kind::Combo, 7}, {Kind::Combo, 8}}), PlayStyle::ComboSpecialist);
+  EXPECT_EQ(style({{Kind::Combo, 15}}), PlayStyle::ComboMaster);
+  EXPECT_EQ(style({{Kind::Combo, 16}}), PlayStyle::ComboMaster) << "GMX finds 6x in 16x";
+  EXPECT_EQ(style({{Kind::Combo, 24}}), PlayStyle::ComboMaster);
 }
 
 TEST(ResultsTest, CountsRowsBeforeTheTotalAndAllowsHeldFastForward) {
@@ -240,7 +260,7 @@ TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) 
   EXPECT_EQ(results.newWeapons(), 1);
   EXPECT_TRUE(results.newMask());
   EXPECT_EQ(results.progress().record(Chapter::Metro).highScore, 16'200);
-  EXPECT_EQ(results.summary.playStyle(), "GENERIC");
+  EXPECT_EQ(results.summary.playStyle(), PlayStyle::Generic);
   EXPECT_EQ(results.summary.feats.size(), 4u);
 
   // The bars above and below the picture start as white shades, which have to be subtracted to come out black.

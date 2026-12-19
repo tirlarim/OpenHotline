@@ -28,28 +28,56 @@ std::array<i32, 7> MissionResults::categories() const {
   return {kills.points, boldness, combos, timeBonus(), flexibility, mobility, special};
 }
 
-std::string_view MissionResults::playStyle() const {
-  const auto count = [&](std::string_view text) {
-    return std::ranges::count_if(feats, [&](const std::string& feat) { return feat.contains(text); });
-  };
-  const auto exposure = count("Exposure");
-  if (exposure == 0) return "INVISIBLE MAN";
-  const auto executions = count("Execution");
-  if (executions > 10) return "SADIST";
-  if (executions > 4) return "EXECUTIONER";
-  const auto comboIn = [&](i32 first, i32 last) {
-    for (i32 size = first; size <= last; ++size) {
-      if (count(std::to_string(size) + "x combo") > 0) return true;
-    }
-    return false;
-  };
-  if (comboIn(12, 15)) return "COMBO MASTER";
-  if (comboIn(8, 11)) return "COMBO SPECIALIST";
-  if (comboIn(4, 7)) return "COMBO TRAINEE";
-  if (count("Door Slam") > 4) return "DOOR MAN";
-  if (count("x combo") > 5) return "COMBO BREAKER";
-  if (exposure > 6) return "EXHIBITIONIST";
-  return "GENERIC";
+std::string Feat::name() const {
+  switch (kind) {
+    case Kind::Exposure: return "Exposure";
+    case Kind::DoubleExposure: return "Double Exposure";
+    case Kind::TripleExposure: return "Triple Exposure";
+    case Kind::SevereExposure: return "Severe Exposure";
+    case Kind::Execution: return "Execution";
+    case Kind::DoorSlam: return "Door Slam";
+    case Kind::MercyKill: return "Mercy Kill";
+    case Kind::SharpShooter: return "Sharp Shooter";
+    case Kind::SneakyShot: return "Sneaky Shot";
+    case Kind::DangerousPickup: return "Dangerous Pickup";
+    case Kind::Combo: return std::to_string(size) + "x combo";
+  }
+  return {};
+}
+
+std::string_view styleName(PlayStyle style) {
+  switch (style) {
+    case PlayStyle::Generic: return "GENERIC";
+    case PlayStyle::InvisibleMan: return "INVISIBLE MAN";
+    case PlayStyle::Sadist: return "SADIST";
+    case PlayStyle::Executioner: return "EXECUTIONER";
+    case PlayStyle::ComboMaster: return "COMBO MASTER";
+    case PlayStyle::ComboSpecialist: return "COMBO SPECIALIST";
+    case PlayStyle::ComboTrainee: return "COMBO TRAINEE";
+    case PlayStyle::DoorMan: return "DOOR MAN";
+    case PlayStyle::ComboBreaker: return "COMBO BREAKER";
+    case PlayStyle::Exhibitionist: return "EXHIBITIONIST";
+  }
+  return {};
+}
+
+PlayStyle MissionResults::playStyle() const {
+  const auto count = [&](Feat::Kind kind) { return std::ranges::count(feats, kind, &Feat::kind); };
+  const auto exposure = std::ranges::count_if(feats, &Feat::exposure);
+  if (exposure == 0) return PlayStyle::InvisibleMan;
+  const auto executions = count(Feat::Kind::Execution);
+  if (executions > 10) return PlayStyle::Sadist;
+  if (executions > 4) return PlayStyle::Executioner;
+  i32 longest = 0;
+  for (const auto& feat : feats) longest = std::max(longest, feat.size);
+  // GMX looks for "6x" in the names, so it takes a combo of 16 for one of 6.
+  if (longest >= 12) return PlayStyle::ComboMaster;
+  if (longest >= 8) return PlayStyle::ComboSpecialist;
+  if (longest >= 4) return PlayStyle::ComboTrainee;
+  if (count(Feat::Kind::DoorSlam) > 4) return PlayStyle::DoorMan;
+  if (count(Feat::Kind::Combo) > 5) return PlayStyle::ComboBreaker;
+  if (exposure > 6) return PlayStyle::Exhibitionist;
+  return PlayStyle::Generic;
 }
 
 void MissionScore::addPoints(i32 points, glm::vec2 position) {
@@ -76,8 +104,8 @@ void MissionScore::recordKnockout(i32 boldness, glm::vec2 position) {
 
 void MissionScore::recordExposure(i32 exposure) {
   if (exposure < 2) return;
-  constexpr std::array names{"Exposure", "Double Exposure", "Triple Exposure", "Severe Exposure"};
-  feats_.emplace_back(names[static_cast<usize>(std::min(5, exposure) - 2)]);
+  constexpr std::array kinds{Feat::Kind::Exposure, Feat::Kind::DoubleExposure, Feat::Kind::TripleExposure, Feat::Kind::SevereExposure};
+  feats_.emplace_back(kinds[static_cast<usize>(std::min(5, exposure) - 2)]);
 }
 
 void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
@@ -92,7 +120,7 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
       break;
     case CombatAward::PunchExecution: recordComboKill(200, 400 * exposure, position); break;
     case CombatAward::WeaponExecution:
-      feats_.emplace_back("Execution");
+      feats_.emplace_back(Feat::Kind::Execution);
       recordComboKill(600, 400 * exposure, position);
       break;
     case CombatAward::HoboBatExecution: recordComboKill(600, 400 * exposure, position); break;
@@ -100,9 +128,9 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
     case CombatAward::ThrowKnockout: recordKnockout(300 * exposure, position); break;
     case CombatAward::DoorSlam:
       recordKnockout(180 + 300 * exposure, position);
-      feats_.emplace_back("Door Slam");
+      feats_.emplace_back(Feat::Kind::DoorSlam);
       break;
-    case CombatAward::UnarmedDoorSlam: feats_.emplace_back("Door Slam"); break;
+    case CombatAward::UnarmedDoorSlam: feats_.emplace_back(Feat::Kind::DoorSlam); break;
     case CombatAward::KnifeThrowKillUnarmedEnemy:
       addPoints(300 * exposure, position);
       boldness_ += 300 * exposure;
@@ -119,22 +147,22 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
       break;
     case CombatAward::GunKillUnarmedEnemy: recordComboKill(100, 40 * std::max(1, exposure), position); break;
     case CombatAward::ThroatExecution:
-      feats_.emplace_back("Execution");
+      feats_.emplace_back(Feat::Kind::Execution);
       recordComboKill(200, 400 * exposure, position);
       break;
     case CombatAward::MercyKill:
-      feats_.emplace_back("Mercy Kill");
+      feats_.emplace_back(Feat::Kind::MercyKill);
       recordComboKill(800, 400 * exposure, position);
       break;
-    case CombatAward::LongShot: feats_.emplace_back("Sharp Shooter"); break;
-    case CombatAward::WallShot: feats_.emplace_back("Sneaky Shot"); break;
+    case CombatAward::LongShot: feats_.emplace_back(Feat::Kind::SharpShooter); break;
+    case CombatAward::WallShot: feats_.emplace_back(Feat::Kind::SneakyShot); break;
   }
 }
 
 void MissionScore::pickUp(WeaponKind weapon, glm::vec2 position, i32 exposure) {
   if (exposure > 0) {
     addPoints(60 * exposure, position);
-    feats_.emplace_back("Dangerous Pickup");
+    feats_.emplace_back(Feat::Kind::DangerousPickup);
   }
   const auto index = static_cast<i32>(weapon);
   if (index >= 0 && index < static_cast<i32>(pickups_.size())) pickups_.set(static_cast<usize>(index));
@@ -150,7 +178,7 @@ i32 MissionScore::advanceCombo() {
     if (comboSize_ > 1) {
       comboPoints_ += comboPoints(comboSize_);
       points_ += comboPoints(comboSize_);
-      feats_.push_back(std::to_string(comboSize_) + "x combo");
+      feats_.emplace_back(Feat::Kind::Combo, comboSize_);
     }
     return std::exchange(comboSize_, 0);
   }

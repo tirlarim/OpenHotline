@@ -59,7 +59,7 @@ TEST_F(MetroTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
   EXPECT_EQ(pickUp(false).points(), 0);
   const auto score = pickUp(true);
   EXPECT_EQ(score.points(), 60);
-  EXPECT_EQ(score.summary(0).feats, std::vector<std::string>{"Dangerous Pickup"});
+  EXPECT_EQ(score.summary(0).feats, std::vector{Feat{Feat::Kind::DangerousPickup}});
 }
 
 TEST_F(MetroTest, BannersFollowTheMission) {

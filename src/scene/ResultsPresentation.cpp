@@ -269,14 +269,14 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
     for (usize index = 0; index < std::min<usize>(revealed, 13); ++index) {
       const auto i = static_cast<f32>(index);
       const auto color = glm::mix(glm::mix(cream, aqua, wave(steps * 4 + i * 20)), teal, wave(steps * 4 + i * 30));
-      filmedText("fntFeats", summary.feats[revealed - 1 - index],
+      filmedText("fntFeats", summary.feats[revealed - 1 - index].name(),
                  {width - 48 + 3 * cosine(steps * 4 + i * 40), 190 - i * 12}, {1, 1}, {1, 0.5F}, tint(color));
     }
     if (revealed < summary.feats.size()) {
       const auto burst = std::abs(sine(static_cast<f32>(pageTicks_ % featRevealSteps) * 18));
       for (i32 layer = 0; layer < 1 + static_cast<i32>(burst * 19); ++layer) {
         const auto i = static_cast<f32>(layer);
-        filmedText("fntChapter", summary.feats[revealed], {width - 45, 214 + i * 0.1F},
+        filmedText("fntChapter", summary.feats[revealed].name(), {width - 45, 214 + i * 0.1F},
                    {0.65F + i * 0.005F, 1 + i * 0.025F}, {1, 0.5F}, tint(glm::mix(orange, cream, burst)));
       }
     } else {
@@ -288,7 +288,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
         filmedText("fntGrade", summary.grade(), {width - 105, 215}, {0.95F + hit * 0.05F, 0.9F + hit * 0.1F},
                    {0, 0.5F}, tint(glm::mix(red, cream, hit)));
         filmedText("fntDetails", "PLAY STYLE:", {center, 19}, {1, 1}, {0.5F, 0.5F}, 0xff4ae732);
-        filmedText("fntDetails", "\"" + std::string(summary.playStyle()) + "\"", {center, 30},
+        filmedText("fntDetails", "\"" + std::string(styleName(summary.playStyle())) + "\"", {center, 30},
                    {1, 1}, {0.5F, 0.5F}, 0xff4ae732);
         flash = std::clamp(0.75F - (slide - gradeSlideSteps) * 0.1F, 0.0F, 0.75F);
       }

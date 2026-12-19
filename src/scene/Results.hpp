@@ -21,6 +21,28 @@ namespace openhotline {
 
 enum class WeaponKind : i32;
 
+// What the results list one after the other. The play style depends on them.
+struct Feat {
+  enum class Kind : u8 {
+    Exposure, DoubleExposure, TripleExposure, SevereExposure, Execution, DoorSlam, MercyKill, SharpShooter, SneakyShot, DangerousPickup, Combo
+  };
+
+  Kind kind;
+  // The kills of a combo.
+  i32 size = 0;
+
+  bool exposure() const { return kind <= Kind::SevereExposure; }
+  std::string name() const;
+
+  bool operator==(const Feat&) const = default;
+};
+
+enum class PlayStyle : u8 {
+  Generic, InvisibleMan, Sadist, Executioner, ComboMaster, ComboSpecialist, ComboTrainee, DoorMan, ComboBreaker, Exhibitionist
+};
+
+std::string_view styleName(PlayStyle style);
+
 struct KillTally {
   i32 defeated = 0;
   i32 points = 0;
@@ -34,7 +56,7 @@ struct MissionResults {
   i32 flexibility = 0;
   i32 mobility = 0;
   i32 special = 0;
-  std::vector<std::string> feats;
+  std::vector<Feat> feats;
   Chapter chapter = Chapter::Metro;
   // The masks that the player has found during the mission. He owns them already.
   std::vector<i32> foundMasks;
@@ -47,7 +69,7 @@ struct MissionResults {
   std::string_view grade() const { return gradeName(gradeRank()); }
   // Ranks start at 1.
   static std::string_view gradeName(i32 rank);
-  std::string_view playStyle() const;
+  PlayStyle playStyle() const;
   std::array<i32, 7> categories() const;
 };
 
@@ -92,7 +114,7 @@ private:
   i32 comboSteps_ = 0;
   std::bitset<35> pickups_;
   std::vector<glm::vec2> scoringPositions_;
-  std::vector<std::string> feats_;
+  std::vector<Feat> feats_;
 };
 
 // The best results of one chapter.
