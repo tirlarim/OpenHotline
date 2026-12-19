@@ -272,9 +272,12 @@ struct Shop {
   glm::vec2 front{0, 0};
   // Where the player stands to talk to him.
   CollisionBox counter;
+  // A dead man in front of the shop who speaks to everybody that comes near.
+  std::optional<glm::vec2> deadMan;
   // The men in front of the second store and their victim, who stays there.
   std::vector<CollisionBox> gang;
   CollisionBox victim{};
+  // Empty if he gives nothing away.
   SpriteDraw gift;
   CollisionBox giftBounds;
   // The side of the gift with its arrow.

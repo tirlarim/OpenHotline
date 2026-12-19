@@ -335,3 +335,15 @@ The chapter starts at home, has four floors of a house and then a telephone comp
 - [x] Take the club from the golf bag, and another one when it is lost. See [objGolfBag](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGolfBag.object.gmx>).
 - [x] Add the eighth morning at home, the chapter title, the results and the mask of Ted, whom the dogs trust.
 - [x] Add the second visit to the bar before the drive home.
+
+## Tenth chapter · Crackdown
+
+The chapter starts at home, has two floors that the police storm at the end, and ends in the pizza shop. See [rmSequence10](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence10.room.gmx>), [rmSequence10Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence10Downstairs.room.gmx>), [rmSwatDownstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSwatDownstairs.room.gmx>), [rmSwatUpstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSwatUpstairs.room.gmx>) and [rmPizzaHut3](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmPizzaHut3.room.gmx>).
+
+- [x] Start the siren and then the raid when few enemies are left upstairs, and kick the door in. See [objSwatOpenDoor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSwatOpenDoor.object.gmx>) and [objSwatSpawn](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSwatSpawn.object.gmx>).
+- [x] Let the officers follow the walls, find the player and shoot. A blow stuns them, and a shot or a door makes them stumble. See [objSwat](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSwat.object.gmx>) and [objSwatKnockedOut](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSwatKnockedOut.object.gmx>).
+- [x] Let the last enemies give up. See [objEGiveUp](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEGiveUp.object.gmx>).
+- [x] Aim the beam of a sniper through the windows. See [objLaser](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objLaser.object.gmx>).
+- [x] Open the stairs when the police are inside, and wait for the player on the lower floor. See [objTeleporter](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTeleporter.object.gmx>) and [objSwatVan](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSwatVan.object.gmx>).
+- [x] Add the tenth morning at home, the chapter title, the results and the mask of Rami, who finds more ammunition.
+- [x] Add the third visit to the pizza shop before the drive home. See [objAssassinPizza](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAssassinPizza.object.gmx>) and [objDogPetCorpse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDogPetCorpse.object.gmx>).

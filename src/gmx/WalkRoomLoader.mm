@@ -697,9 +697,15 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
   }
   if (inShop(room_.id) && (instance.name == "objNicklasStore" || instance.name == "objSixpack" || instance.name == "objChipsBag" ||
                            instance.name == "objNicklasPizza" || instance.name == "objPizzaTake" ||
-                           instance.name == "objNicklasVHS" || instance.name == "objVHSTake" || instance.name == "objNicklasBar")) {
+                           instance.name == "objNicklasVHS" || instance.name == "objVHSTake" || instance.name == "objNicklasBar" ||
+                           instance.name == "objAssassinPizza")) {
     placeShop(instance);
     return true;
+  }
+  if (room_.id == RoomId::ThirdPizzaShop && instance.name == "objDogPetCorpse") {
+    if (!room_.shop) room_.shop.emplace();
+    room_.shop->deadMan = instance.draw.position;
+    return false;
   }
   if (inShop(room_.id) && (instance.name == "objVictimWall" || instance.name.starts_with("objETaunt"))) {
     placeThreat(instance);
@@ -722,7 +728,7 @@ void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
   auto& shop = *room_.shop;
   const auto& draw = instance.draw;
   shop.arrow = resources_.animation("sprArrow", draw.depth).front();
-  const bool pizza = room_.id == RoomId::PizzaShop || room_.id == RoomId::SecondPizzaShop;
+  const bool pizza = room_.id == RoomId::PizzaShop || room_.id == RoomId::SecondPizzaShop || room_.id == RoomId::ThirdPizzaShop;
   const bool video = room_.id == RoomId::VideoStore || room_.id == RoomId::SecondVideoStore;
   if (instance.name == "objSixpack" || instance.name == "objChipsBag" || instance.name == "objPizzaTake" || instance.name == "objVHSTake") {
     // Each gift turns by a random angle. A fixed one looks the same on every visit.
@@ -1139,7 +1145,9 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprBlackGuyHurt", 0), resources_.animation("sprGirlfriendFace", 0),
                             resources_.animation("sprNicklasBarFace", 0), resources_.animation("sprCrocodileFace", 0),
                             resources_.animation("sprDennisFace", 0), resources_.animation("sprJonatanFace", 0),
-                            resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0)}};
+                            resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0),
+                            resources_.animation("sprAssassinBloodyFace", 0), resources_.animation("sprDogCorpseFace", 0),
+                            resources_.animation("sprDogFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }

@@ -188,6 +188,7 @@ table Speeches {
   phone_vermin:[string] (required);
   phone_hotel:[string] (required);
   phone_flood:[string] (required);
+  phone_open_house:[string] (required);
   // The call in the house.
   phone_change_of_plans:[string] (required);
   letter_order:[string] (required);
@@ -208,6 +209,10 @@ table Speeches {
   gloomy_cook:[string] (required);
   excited_clerk:[string] (required);
   sad_barkeeper:[string] (required);
+  // The man who has killed the cook, and two dead ones who speak to the player.
+  cook_killer:[string] (required);
+  dog_owner:[string] (required);
+  dead_dog:[string] (required);
   biker_threatens:[string] (required);
   biker_despairs:[string] (required);
   // Two men who say nothing.

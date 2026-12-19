@@ -605,6 +605,14 @@
       "Hope you can get on this\nshit ASAP... Don't go easy",
       "on the mop!\n*CLICK*"
     ],
+    "phone_open_house": [
+      "YOU HAVE ONE NEW MESSAGE!\n*BEEP*",
+      "Hi, this is 'Rick' from\nthe real estate office.",
+      "There's a showing for an\napartment down town today.",
+      "It's at SW 121st Street,\nApt 35. Open house.",
+      "Just swing on by when you\nhave the time.",
+      "...\n*CLICK*"
+    ],
     "phone_change_of_plans": [
       "THERE'S BEEN A SMALL\nCHANGE OF PLANS...",
       "WE HAVE A PRANK CALLER\nAT THE TELEPHONE COMPANY.",
@@ -733,6 +741,17 @@
       "I haven't felt this way\nsince San Francisco...",
       "I don't like it.\nNot one bit.",
       "So, how about a drink?\nIt's on me."
+    ],
+    "cook_killer": [
+      "What do you want?\n...",
+      "Could you hurry up?\nWe're closing soon."
+    ],
+    "dog_owner": [
+      "We don't like strangers\naround here...",
+      "Ain't that right, Parker?\n..."
+    ],
+    "dead_dog": [
+      "GHRRRURRR!"
     ],
     "biker_threatens": [
       "YOU'RE DEAD MEAT\n..."

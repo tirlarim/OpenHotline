@@ -479,5 +479,136 @@ TEST_F(CrackdownTest, StairsWaitForThePolice) {
   EXPECT_TRUE(run.player().stairsOpen());
 }
 
+class CrackdownStoryTest : public MetroTest {
+protected:
+  static void walkTo(WalkRun& run, glm::vec2 target) {
+    for (i32 tick = 0; tick < 400 && glm::distance(run.player().position(), target) >= 4; ++tick) {
+      run.step({.movement = glm::normalize(target - run.player().position())});
+    }
+    ASSERT_LT(glm::distance(run.player().position(), target), 4) << target.x << ' ' << target.y;
+  }
+  static void click(WalkRun& run, glm::vec2 target) {
+    run.step({.look = cursorOver(run.player(), target)});
+    run.step({.look = cursorOver(run.player(), target), .attackPressed = true});
+  }
+};
+
+TEST_F(CrackdownStoryTest, CrackdownFromTheMorningToTheDriveHome) {
+  WalkRun run(rooms / "rmSequence10.room", {.totalScore = 100'000, .masks = 0b1111111111, .mask = tonyMask});
+  EXPECT_EQ(run.music(), Music::DeepCover);
+  EXPECT_TRUE(run.room().home->papers.empty());
+  run.startWithMaskMenu();
+  EXPECT_TRUE(run.player().dateFade());
+  for (i32 tick = 0; tick < 290; ++tick) run.step({});
+  for (const auto point : {glm::vec2{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}, {262, 172}}) walkTo(run, point);
+  click(run, {260, 148});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_EQ(run.player().conversation()->page(), 0u);
+  EXPECT_TRUE(run.player().inventory().order);
+  finishConversation(run);
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  for (const auto point : {glm::vec2{265, 290}, {336, 290}, {336, 242}, {346, 200}, {380, 120}, {560, 120}, {560, 60}}) walkTo(run, point);
+  for (i32 tick = 0; tick < 100 && run.room().id == RoomId::TenthHome; ++tick) run.step({.movement = {-1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::TenthHomeHall);
+  for (const auto point : {glm::vec2{392, 60}, {392, 100}, {520, 100}, {520, 160}, {536, 204}, {600, 204}, {600, 156}}) walkTo(run, point);
+  for (i32 tick = 0; tick < 300 && !run.chapterTitle(); ++tick) run.step({.movement = {1, 0}});
+  ASSERT_TRUE(run.chapterTitle());
+  EXPECT_EQ(run.chapterTitle()->chapter(), Chapter::Crackdown);
+  EXPECT_EQ(run.music(), Music::Crystals);
+  for (i32 tick = 0; tick < 400 && run.chapterTitle(); ++tick) run.step({});
+  ASSERT_EQ(run.room().id, RoomId::DenEntrance);
+  ASSERT_TRUE(run.player().choosingMask());
+  for (i32 tick = 0; tick < 200 && run.player().choosingMask(); ++tick) run.step({.attackPressed = tick % 10 == 9});
+  EXPECT_EQ(run.player().mask(), tonyMask);
+
+  // The lower floor and then the upper one, where the police come.
+  MissionBot bot(run);
+  bot.carry({.weapon = WeaponKind::Rifle, .ammo = 1'000'000});
+  bot.clearFloor();
+  run.step({});
+  EXPECT_FALSE(run.player().missionDone());
+  EXPECT_EQ(run.player().hud().bannerText(), texts().hud->stage_clear);
+  bot.go(run.room().stairs.front().arrival);
+  bot.leave(run.room().stairs.front().direction, RoomId::DenFloor);
+  i32 clears = 0;
+  bool shown = false;
+  for (i32 tick = 0; tick < 20 && run.player().remainingEnemies() > 0; ++tick) bot.clearFloor();
+  for (i32 tick = 0; tick < 1'400; ++tick) {
+    run.setInvulnerable(true);
+    run.step({});
+    const bool shows = run.player().hud().bannerText() == texts().hud->chapter_clear;
+    if (shows && !shown) ++clears;
+    shown = shows;
+  }
+  EXPECT_LE(clears, 1);
+  EXPECT_TRUE(run.player().missionDone());
+  EXPECT_EQ(run.player().state().raid->officers.size(), 9u);
+  bot.go(run.room().stairs.front().arrival);
+  bot.leave(run.room().stairs.front().direction, RoomId::DenEntrance);
+  EXPECT_TRUE(run.player().missionDone());
+  EXPECT_TRUE(run.player().carReady());
+  bot.go({304, 530});
+  for (i32 tick = 0; tick < 900 && !run.results(); ++tick) {
+    run.setInvulnerable(true);
+    run.step({.movement = {0, 1}});
+  }
+  ASSERT_TRUE(run.results());
+  EXPECT_EQ(run.sirenVolume(), 0);
+  EXPECT_EQ(run.results()->summary.chapter, Chapter::Crackdown);
+  // The police can be faster with the last ones.
+  EXPECT_GE(run.results()->summary.kills.defeated, 12 + 10);
+  for (i32 tick = 0; tick < 6'000 && run.results(); ++tick) run.step({.attackPressed = tick % 2 == 0});
+
+  ASSERT_EQ(run.room().id, RoomId::ThirdPizzaShop);
+  EXPECT_EQ(run.music(), Music::Daisuke);
+  for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.drive());
+  for (i32 tick = 0; tick < 400 && run.drive() && !run.finished(); ++tick) run.step({});
+  EXPECT_TRUE(run.finished()) << "The eleventh chapter is not ported yet";
+}
+
+TEST_F(CrackdownStoryTest, SomebodyElseStandsBehindTheCounterOfTheThirdPizzaShop) {
+  WalkRun run(rooms / "rmPizzaHut3.room");
+  EXPECT_EQ(run.music(), Music::Daisuke);
+  const auto face = [&](std::string_view sprite) {
+    std::vector<SpriteDraw> draws;
+    run.player().appendHudDraws(draws, {480, 270}, std::nullopt);
+    return std::ranges::any_of(draws, [&](const SpriteDraw& draw) { return draw.texture.string().starts_with(sprite); });
+  };
+  EXPECT_EQ(roomDraws(run.player(), "sprDogPetCorpse_").size(), 2u);
+  for (const auto point : {glm::vec2{220, 240}, {200, 236}, {200, 140}, {230, 136}}) walkTo(run, point);
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  for (i32 tick = 0; tick < 40; ++tick) run.step({});
+  EXPECT_TRUE(face("sprAssassinBloodyFace_"));
+  finishConversation(run);
+  for (i32 tick = 0; tick < 60; ++tick) run.step({.attackPressed = tick % 10 == 0});
+  EXPECT_FALSE(run.player().talking()) << "He says it once";
+  EXPECT_FALSE(run.player().state().story->giftTaken) << "There is no pizza tonight";
+
+  // The dead man speaks first, and his dog a moment later.
+  for (const auto point : {glm::vec2{200, 140}, {200, 236}, {224, 240}, {224, 296}}) walkTo(run, point);
+  EXPECT_FALSE(run.player().talking());
+  for (i32 tick = 0; tick < 100 && !run.player().talking(); ++tick) run.step({.movement = {-1, 0}});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_LT(glm::distance(run.player().position(), *run.room().shop->deadMan), 40);
+  for (i32 tick = 0; tick < 40; ++tick) run.step({});
+  EXPECT_TRUE(face("sprDogCorpseFace_"));
+  finishConversation(run);
+  i32 silence = 0;
+  for (; silence < 100 && !run.player().talking(); ++silence) run.step({});
+  EXPECT_NEAR(silence, 20, 2);
+  for (i32 tick = 0; tick < 40; ++tick) run.step({});
+  EXPECT_TRUE(face("sprDogFace_"));
+  finishConversation(run);
+  for (i32 tick = 0; tick < 100; ++tick) run.step({});
+  EXPECT_FALSE(run.player().talking());
+  EXPECT_FALSE(run.player().conversation());
+
+  for (const auto point : {glm::vec2{224, 292}}) walkTo(run, point);
+  for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.drive());
+}
+
 }
 }

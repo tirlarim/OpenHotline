@@ -705,8 +705,10 @@ TEST_F(MetroTest, SecondVisitToTheBarEndsTheEighthChapter) {
   run.setTrial(WalkSession(run.room(), {600, 220}, std::move(state)));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {1, 0}});
   ASSERT_TRUE(run.drive());
-  for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
-  EXPECT_TRUE(run.finished()) << "The ninth chapter is not ported yet";
+  for (i32 tick = 0; tick < 400 && run.drive(); ++tick) run.step({});
+  EXPECT_FALSE(run.finished());
+  ASSERT_TRUE(run.partTitle());
+  EXPECT_EQ(run.partTitle()->chapter(), Chapter::PushIt);
 }
 
 }

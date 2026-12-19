@@ -99,6 +99,7 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objCoconuts") return {.frameSpeed = 0.1F, .pause = 600};
   if (object == "objPerturbator" || object == "objJasper") return {.frameSpeed = 0.1F, .pause = 1'100};
   if (object == "objElliott") return {.frameSpeed = 0.125F, .pause = 175};
+  if (object == "objDogPetCorpse") return {.frameSpeed = 0.085F};
   if (object == "objDrugSafe") return {.frameSpeed = 0.2F};
   if (object == "objDrugTable") return {.frameSpeed = 0.5F};
   // The boxes and crates of the drug dealers do not stand quite straight.
@@ -124,7 +125,8 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
 std::optional<glm::vec2> shadowOffset(std::string_view object, bool furniture) {
   if (object == "objPizzaDisplay" || object == "objPlayerLivingRoomTable" || object == "objSunChair") return glm::vec2(1, 2);
   if (object.starts_with("objPellets")) return std::nullopt;
-  if (object == "objJanitorClean" || object == "objJanitorVacuum" || object == "objStroller" || object == "objHatRack") return glm::vec2(1, 1);
+  if (object == "objJanitorClean" || object == "objJanitorVacuum" || object == "objStroller" || object == "objHatRack" ||
+      object == "objDogPetCorpse") return glm::vec2(1, 1);
   if (object == "objPeterCloset") return std::nullopt;
   if (object == "objWindowH" || object == "objWallSoftH") return glm::vec2(0, 3);
   if (object == "objJukebox") return glm::vec2(1, 2);
