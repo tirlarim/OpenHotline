@@ -276,6 +276,8 @@ bool WalkRoomBuilder::placeEnemy(const RoomInstance& instance) {
   // The source turns the men at the suite in its room, but draws them in a random direction.
   const auto direction = *kind == EnemyKind::Doorman ? flatbuffers::Optional<f32>(instance.draw.rotation) : instance.placement.direction();
   room_.enemies.push_back({*kind, instance.draw.position, direction,
+                           // The idle men of the Metro have no guns.
+                           room_.id == RoomId::StationEntrance && (*kind == EnemyKind::Pee || *kind == EnemyKind::Smoke) ? WeaponKind::None :
                            instance.sprite == "sprEWalkSilencer" ? WeaponKind::Pistol :
                            instance.sprite == "sprEWalkShotgun" ? WeaponKind::Shotgun : WeaponKind::Rifle, instance.sprite == "sprWaiterWalkFood"});
   return true;

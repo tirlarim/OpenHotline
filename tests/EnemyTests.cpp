@@ -1,5 +1,9 @@
 #include "TestSupport.hpp"
 
+#include "scene/Angles.hpp"
+
+#include <fmt/format.h>
+
 namespace openhotline::test {
 namespace {
 
@@ -193,6 +197,59 @@ TEST_F(MetroTest, KnockedOutEnemiesStandUpWhereTheyFell) {
     }
     EXPECT_GT(knockouts, 50);
   }
+}
+
+// One man in Full House stood with his mask in the wall. He saw nobody, and nobody saw him.
+TEST_F(MetroTest, EveryIdleEnemyNoticesThePlayer) {
+  i32 found = 0;
+  for (const auto id : walkRooms) {
+    const auto room = loadWalkRoom(roomPath(rooms, id));
+    for (usize index = 0; index < room.enemies.size(); ++index) {
+      const auto& spawn = room.enemies[index];
+      if (spawn.kind != EnemyKind::Pee && spawn.kind != EnemyKind::Smoke && spawn.kind != EnemyKind::Sitting && spawn.kind != EnemyKind::Doorman) continue;
+      SCOPED_TRACE(fmt::format("{} at {}, {}", roomName(id), spawn.position.x, spawn.position.y));
+      i32 visible = 0;
+      i32 noticed = 0;
+      for (f32 angle = 0; angle < 360; angle += 30) {
+        const auto place = spawn.position + 34.0F * directionVector(angle);
+        const auto shape = collisionShape(room.playerMask, place);
+        const auto blocked = [&](const CollisionBox& box) { return overlaps(shape, box); };
+        if (std::ranges::any_of(room.obstacles, blocked)) continue;
+        auto state = WalkSession(room, room.spawn).state();
+        for (auto& enemy : state.enemies) enemy.active = false;
+        state.enemies[index].active = true;
+        if (!combatLineClear(room, state, spawn.position, place)) continue;
+        ++visible;
+        WalkSession player(room, place, std::move(state));
+        player.setInvulnerable(true);
+        for (i32 tick = 0; tick < 40; ++tick) player.step({});
+        const auto& enemy = player.state().enemies[index];
+        if (enemy.kind != spawn.kind || enemy.mode != EnemyMode::Idle) ++noticed;
+        if (enemy.kind == EnemyKind::Stationary || enemy.kind == EnemyKind::Gunman) EXPECT_NE(enemy.weapon, WeaponKind::None);
+      }
+      EXPECT_GT(visible, 0);
+      // A body is wider than a glance, so a corner can hide the player.
+      EXPECT_GE(noticed * 5, visible * 3);
+      ++found;
+    }
+  }
+  EXPECT_GT(found, 10);
+}
+
+TEST_F(MetroTest, IdleEnemiesHaveGunsOutsideOfTheMetro) {
+  const auto weapons = [&](std::string_view file) {
+    const auto room = loadWalkRoom(rooms / file);
+    std::vector<WeaponKind> result;
+    std::mt19937 random;
+    for (const auto& spawn : room.enemies) {
+      if (spawn.kind == EnemyKind::Pee || spawn.kind == EnemyKind::Smoke) result.push_back(spawnEnemy(spawn, random).weapon);
+    }
+    return result;
+  };
+  EXPECT_TRUE(std::ranges::all_of(weapons("rmTrainstationEntrance.room"), [](auto weapon) { return weapon == WeaponKind::None; }));
+  const auto house = weapons("rmHouse2Upstairs.room");
+  EXPECT_EQ(house.size(), 3u);
+  EXPECT_TRUE(std::ranges::all_of(house, isGun));
 }
 
 }

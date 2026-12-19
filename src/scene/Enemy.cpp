@@ -119,6 +119,23 @@ void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
   enemy.spawn = enemy.position;
 }
 
+// An idle enemy has noticed the player. He has a gun or a melee weapon now.
+void takeArms(EnemyState& enemy, std::mt19937& random, bool gunOnly = false) {
+  if (gunOnly || randomInt(random, 0, 1) == 0) {
+    enemy.kind = EnemyKind::Gunman;
+    enemy.weapon = randomGun(random);
+    enemy.ammo = magazine(enemy.weapon);
+    enemy.attackReload = 13;
+  } else {
+    enemy.kind = EnemyKind::Stationary;
+    enemy.weapon = static_cast<WeaponKind>(randomInt(random, 2, 5));
+    enemy.ammo = 0;
+  }
+  enemy.frame = 0;
+  enemy.mode = EnemyMode::Charge;
+  enemy.checkDelay = 15;
+}
+
 // objEnemySit gets up for a player in sight. He has a gun or a melee weapon then.
 void stepSitting(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, std::mt19937& random) {
   if (enemy.mode != EnemyMode::Rise) {
@@ -135,19 +152,7 @@ void stepSitting(const EnemyEnvironment& world, EnemyState& enemy, std::optional
   enemy.frame += 0.5F;
   if (enemy.frame < static_cast<f32>(world.room.enemyAssets.art(EnemySprite::Rise).frames.size())) return;
   // Everybody in the hotel has a gun.
-  if (world.room.id == RoomId::HotelEntrance || randomInt(random, 0, 1) == 0) {
-    enemy.kind = EnemyKind::Gunman;
-    enemy.weapon = randomGun(random);
-    enemy.ammo = magazine(enemy.weapon);
-    enemy.attackReload = 13;
-  } else {
-    enemy.kind = EnemyKind::Stationary;
-    enemy.weapon = static_cast<WeaponKind>(randomInt(random, 2, 5));
-    enemy.ammo = 0;
-  }
-  enemy.frame = 0;
-  enemy.mode = EnemyMode::Charge;
-  enemy.checkDelay = 15;
+  takeArms(enemy, random, world.room.id == RoomId::HotelEntrance);
   enemy.position += 16.0F * directionVector(enemy.direction);
   placeRecoveredEnemy(world, enemy);
   enemy.spawn = enemy.position;
@@ -173,7 +178,11 @@ void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<gl
   }
   enemy.checkDelay = enemy.kind == EnemyKind::Pee ? 20 : 15;
   if (player && glm::distance(enemy.position, *player) < 220 && clearSight(world, enemy, *player, 3)) {
-    // Both entrance idle objects replace themselves with an alerted objEnemyMeleeStationary.
+    if (enemy.weapon != WeaponKind::None) {
+      takeArms(enemy, random);
+      return;
+    }
+    // In the Metro both idle objects replace themselves with an alerted objEnemyMeleeStationary.
     enemy.kind = EnemyKind::Stationary;
     enemy.weapon = WeaponKind::Club;
     enemy.ammo = 24;
@@ -954,6 +963,11 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
   if (spawn.kind == EnemyKind::Pee || spawn.kind == EnemyKind::Mobile ||
       spawn.kind == EnemyKind::Stationary) enemy.frame = randomBetween(random, 0, 1000);
   enemy.checkDelay = randomInt(random, 0, isIdle(enemy) ? 9 : 29);
+  // Outside of the Metro, whoever is killed while he idles leaves one of two guns.
+  if ((spawn.kind == EnemyKind::Pee || spawn.kind == EnemyKind::Smoke) && spawn.weapon != WeaponKind::None) {
+    enemy.weapon = randomInt(random, 0, 1) == 0 ? WeaponKind::Shotgun : WeaponKind::Rifle;
+    enemy.ammo = magazine(enemy.weapon);
+  }
   if (spawn.kind == EnemyKind::Smoke) enemy.smokeDelay = randomInt(random, 10, 109);
   return enemy;
 }
