@@ -173,6 +173,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     if (shield_) takeBulletsWithShield(*hit);
     else takeBullets(*hit);
   }
+  stepWater(*room_, state_);
+  steamPots();
   if (car_.phase != CarPhase::Parked) {
     stepCarRide();
     return;
@@ -452,6 +454,13 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     pose.rotation = bullet.direction;
     draws.push_back(std::move(pose));
   }
+  for (const auto& drop : state_.water) {
+    auto pose = room_->water[drop.frame % room_->water.size()];
+    pose.position = drop.position;
+    pose.rotation = drop.direction;
+    pose.color = 0xffffff00; // Aqua.
+    draws.push_back(std::move(pose));
+  }
   for (const auto& decoration : room_->decorations) {
     const auto length = static_cast<f32>(decoration.frames.size());
     auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
@@ -547,7 +556,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     }
   }
   for (const auto& weapon : state_.weapons) {
-    auto pose = assets.weapons[static_cast<usize>(weapon.kind)];
+    auto pose = assets.weapons.at(static_cast<usize>(weapon.kind));
     pose.position = weapon.position;
     pose.rotation = weapon.angle;
     pose.scale.y = weapon.scaleY;

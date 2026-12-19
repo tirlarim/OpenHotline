@@ -20,10 +20,12 @@ struct AttackTiming {
   i32 reload;
 };
 
-// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol.
+// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, and two pots.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
+// The frame of the execution in which the water comes out of the pot.
+constexpr f32 pourFrame = 4;
 constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
-    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}
+    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {1, 0.5F, 25}, {1, 0.5F, 25}
 }};
 
 }
@@ -97,6 +99,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
     if (attackFrame_ >= static_cast<f32>(frames.size())) {
       attacking_ = false;
       scaleY_ = -scaleY_;
+      if (inventory_.weapon == WeaponKind::BoilingPot) inventory_.weapon = WeaponKind::Pot;
     }
   }
   const auto* const gun = playerGun(inventory_.weapon);
@@ -112,6 +115,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
       fireGun(*room_, inventory_.weapon, position_, facing_, scaleY_, state_);
     } else {
       state_.sounds.push_back(Sound::Swing);
+      if (inventory_.weapon == WeaponKind::BoilingPot) pourWater(*room_, position_, facing_, state_);
     }
   }
   // The source tests the two forward contact probes while the attack sprite is active.
@@ -160,6 +164,18 @@ void WalkSession::changeWeapon(bool drop) {
   }
   inventory_ = next;
   attacking_ = false;
+}
+
+void WalkSession::steamPots() {
+  const auto steam = [&](glm::vec2 position) {
+    if (chance(state_.effects, 5)) addSteam(state_.effects, position);
+  };
+  if (inventory_.weapon == WeaponKind::BoilingPot && !execution_ && !death_) {
+    steam(position_ + 11.0F * directionVector(facing_ - 33 * scaleY_));
+  }
+  for (const auto& weapon : state_.weapons) {
+    if (weapon.kind == WeaponKind::BoilingPot && weapon.speed == 0) steam(weapon.position + 3.0F * directionVector(weapon.angle));
+  }
 }
 
 void WalkSession::startExecution() {
@@ -226,6 +242,19 @@ void WalkSession::stepExecution(bool attackPressed) {
     execution.frame += 0.15F;
     finished = execution.frame >= 7;
     if (finished) addBloodPool(state_.effects, position_ + directionVector(facing_) * 24.0F);
+  } else if (inventory_.weapon == WeaponKind::BoilingPot) {
+    const auto face = position_ + directionVector(facing_) * 20.0F;
+    if (execution.frame < pourFrame && execution.frame + 0.15F >= pourFrame) {
+      state_.sounds.push_back(Sound::Scald);
+      addWaterPool(state_.effects, face);
+      for (i32 index = 0; index < 4; ++index) addSteam(state_.effects, face);
+    }
+    execution.frame += 0.15F;
+    if (execution.frame >= pourFrame) {
+      if (chance(state_.effects, 3)) addSteam(state_.effects, face);
+      execution.hurt = execution.hurt < 13 ? execution.hurt + 0.2F : 6;
+    }
+    finished = execution.frame >= 13;
   } else {
     // objPHoboBlunt needs one swing. objPBluntKill uses three.
     const i32 lastHurt = state_.enemies[execution.target].kind == EnemyKind::Hobo ? 4 : 11;
@@ -249,7 +278,8 @@ void WalkSession::stepExecution(bool attackPressed) {
   wounded_ = false;
   // objPHoboBash and objPHoboBlunt set alarm 2 of the new player.
   if (!ambush && state_.enemies[execution.target].kind == EnemyKind::Hobo) sicknessDelay_ = inventory_.unarmed() ? 180 : 160;
-  if (!ambush) reload_ = inventory_.unarmed() || inventory_.weapon == WeaponKind::Knife ? 30 : 10;
+  if (!ambush) reload_ = inventory_.unarmed() || inventory_.weapon == WeaponKind::Knife || inventory_.weapon == WeaponKind::BoilingPot ? 30 : 10;
+  if (!ambush && inventory_.weapon == WeaponKind::BoilingPot) inventory_.weapon = WeaponKind::Pot;
   // Restore a legal standing position if the execution was next to a wall.
   if (!placeFree(position_)) {
     const auto away = -directionVector(facing_);
@@ -322,7 +352,8 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     const auto& executionFrames = hobo && inventory_.unarmed() ? room_->enemyAssets.hoboBash :
                                   inventory_.briefcase ? room_->bagExecution : room_->executions[slot];
     if (!inventory_.unarmed() && inventory_.weapon != WeaponKind::Knife) {
-      const auto& frames = room_->enemyAssets.art(hobo ? EnemySprite::HoboGround : EnemySprite::BluntKill).frames;
+      const auto& frames = room_->enemyAssets.art(hobo ? EnemySprite::HoboGround :
+                                                        inventory_.weapon == WeaponKind::BoilingPot ? EnemySprite::GroundScalded : EnemySprite::BluntKill).frames;
       auto bottom = frames[std::min(static_cast<usize>(execution_->hurt), frames.size() - 1)];
       bottom.depth = executionFrames.front().depth;
       append(std::move(bottom), facing_, 1);
@@ -331,6 +362,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     // The bag and the bat against the hobo have no positions of their own in the source.
     const auto pose = inventory_.unarmed() ? MaskPose::FistExecution :
                       inventory_.weapon == WeaponKind::Knife ? MaskPose::KnifeExecution :
+                      inventory_.weapon == WeaponKind::BoilingPot ? MaskPose::PotExecution :
                       hobo || inventory_.briefcase ? MaskPose::Walk : MaskPose::BluntExecution;
     appendMasked(executionFrames[frame], pose, frame, 1);
     return;
@@ -363,6 +395,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   const auto frame = attacking_ ? static_cast<usize>(attackFrame_) : static_cast<usize>(stride_ * 0.5F);
   const auto attack = inventory_.briefcase ? MaskPose::Walk : inventory_.weapon == WeaponKind::None ? MaskPose::Punch :
                       inventory_.weapon == WeaponKind::Knife ? MaskPose::Stab :
+                      inventory_.weapon == WeaponKind::BoilingPot || inventory_.weapon == WeaponKind::Pot ? MaskPose::Walk :
                       inventory_.weapon == WeaponKind::Rifle ? MaskPose::Burst :
                       inventory_.weapon == WeaponKind::Pistol ? MaskPose::Aim :
                       isGun(inventory_.weapon) ? MaskPose::Shoot : MaskPose::Swing;

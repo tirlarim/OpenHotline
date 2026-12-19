@@ -54,7 +54,7 @@ bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& 
     return true;
   }
   const bool moves = sprite == EnemySprite::BackThroat || sprite == EnemySprite::BackCracked || sprite == EnemySprite::BackVomit ||
-                     sprite == EnemySprite::BackJerk || sprite == EnemySprite::BackHeadshot;
+                     sprite == EnemySprite::BackJerk || sprite == EnemySprite::BackHeadshot || sprite == EnemySprite::DeadScalded;
   if (!moves) return false;
   if (enemy.life < 0) enemy.life = randomInt(random, 100, 159);
   const bool alive = enemy.life > 0;
@@ -70,6 +70,12 @@ bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& 
       if (alive) enemy.frame = enemy.frame < 3.3F ? enemy.frame + frameSpeed : 0;
       else animate(9, frameSpeed);
       if (alive && rolls(30)) sprayWound(effects, wound(22), enemy.direction + randomBetween(random, -20, 20));
+      break;
+    case EnemySprite::DeadScalded:
+      // He rubs his face, which still steams.
+      if (alive) enemy.frame = enemy.frame < 7.3F ? enemy.frame + frameSpeed : 0;
+      else animate(13, frameSpeed);
+      if (enemy.life > 60 && chance(effects, 3)) addSteam(effects, wound(21));
       break;
     case EnemySprite::BackJerk:
       // He twitches after lying still for half of the usual time.

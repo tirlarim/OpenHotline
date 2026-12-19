@@ -13,7 +13,7 @@ namespace openhotline {
 
 enum class EnemySprite;
 
-enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Shard, Impact, Count };
+enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -89,6 +89,13 @@ void appendTreasure(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 phase);
 void sprayWound(EffectState& effects, glm::vec2 position, f32 angle);
 // Blood flies from this place to all sides.
 void burstOfBlood(EffectState& effects, glm::vec2 position);
+// Steam rises from boiling water, or flies away from it at a speed.
+void addSteam(EffectState& effects, glm::vec2 position, f32 speed = 0);
+void addPuddle(EffectState& effects, glm::vec2 position);
+// The whole pot on the face of somebody on the floor.
+void addWaterPool(EffectState& effects, glm::vec2 position);
+// Happens once in this many steps. The picture has its own luck, so it cannot change the fight.
+bool chance(EffectState& effects, i32 steps);
 // A bullet hits a wall or a door.
 void hitWall(EffectState& effects, glm::vec2 position, f32 direction);
 // The shards fly out on one side of the panel, away from the shot that goes along a direction.

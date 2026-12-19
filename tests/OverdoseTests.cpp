@@ -186,6 +186,101 @@ TEST_F(ThinWallTest, SentryKeepsHisPlaceAndReturnsToIt) {
   EXPECT_LT(glm::distance(away.state().enemies.front().position, glm::vec2(396, 84)), 9);
 }
 
+class PotTest : public OverdoseTest {
+protected:
+  void SetUp() override {
+    OverdoseTest::SetUp();
+    if (!IsSkipped()) room = loadWalkRoom(rooms / upstairs);
+  }
+
+  // One enemy stands or lies to the left of the player with the pot.
+  WalkSession facing(f32 distance, bool knockedOut = false, glm::vec2 cook = PotTest::cook) const {
+    auto state = alone(room, cook).state();
+    auto& target = state.enemies.front();
+    target = spawnEnemy({EnemyKind::Sentry, cook - glm::vec2(distance, 0), 180}, state.random);
+    target.checkDelay = 600;
+    if (knockedOut) {
+      target.knockedOut = true;
+      target.recovery = 600;
+      target.direction = 0;
+    }
+    return {room, cook, std::move(state), {.weapon = WeaponKind::BoilingPot}, 180};
+  }
+
+  static constexpr glm::vec2 cook{270, 416};
+  static constexpr WalkInput pour{.look = glm::vec2(-60, 0), .attackHeld = true, .attackPressed = true};
+  WalkRoom room;
+};
+
+TEST_F(PotTest, StandsInTheKitchen) {
+  const auto pot = std::ranges::find(room.weapons, WeaponKind::BoilingPot, &WeaponDrop::kind);
+  ASSERT_NE(pot, room.weapons.end());
+  auto player = alone(room, pot->position + glm::vec2(0, 24));
+  auto state = player.state();
+  state.weapons = {*pot};
+  WalkSession cook(room, player.position(), std::move(state));
+  bool steam = false;
+  for (i32 tick = 0; tick < 60; ++tick) {
+    cook.step({});
+    steam |= std::ranges::contains(cook.state().effects.particles, EffectSprite::Steam, &Effect::sprite);
+  }
+  EXPECT_TRUE(steam);
+  cook.step({.secondaryPressed = true, .secondaryHeld = true});
+  cook.step({.secondaryReleased = true});
+  EXPECT_EQ(cook.inventory().weapon, WeaponKind::BoilingPot);
+  EXPECT_TRUE(bodySprite(cook).starts_with("sprPWalkBoilingPot_"));
+}
+
+TEST_F(PotTest, WaterScaldsAnEnemyAndLeavesTheEmptyPot) {
+  auto player = facing(60);
+  player.step(pour);
+  EXPECT_GE(player.state().water.size(), 3u);
+  bool heard = false;
+  for (i32 tick = 0; tick < 30; ++tick) {
+    player.step({.look = glm::vec2(-60, 0)});
+    heard |= std::ranges::contains(player.state().sounds, Sound::Scald);
+  }
+  EXPECT_TRUE(heard);
+  EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::DeadScalded);
+  EXPECT_EQ(player.state().weapons.size(), 1u) << "He drops his gun";
+  EXPECT_EQ(player.inventory().weapon, WeaponKind::Pot);
+  EXPECT_TRUE(player.state().water.empty());
+  // There is water only once.
+  player.step(pour);
+  EXPECT_TRUE(player.attacking());
+  EXPECT_TRUE(player.state().water.empty());
+}
+
+TEST_F(PotTest, WaterFallsBeforeItReachesADistantEnemy) {
+  auto player = facing(180, false, {340, 416});
+  player.step(pour);
+  for (i32 tick = 0; tick < 30; ++tick) player.step({.look = glm::vec2(-60, 0)});
+  EXPECT_FALSE(player.state().enemies.front().corpse);
+  EXPECT_TRUE(std::ranges::contains(player.state().effects.stains, EffectSprite::Puddle, &Effect::sprite));
+}
+
+TEST_F(PotTest, ExecutionPoursTheWaterOverTheFace) {
+  auto player = facing(8, true);
+  player.step({.executePressed = true});
+  ASSERT_TRUE(player.executing());
+  EXPECT_TRUE(bodySprite(player).starts_with("sprPKillBoilingPot_"));
+  for (i32 tick = 0; tick < 120 && player.executing(); ++tick) player.step({});
+  EXPECT_FALSE(player.executing());
+  EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::DeadScalded);
+  EXPECT_EQ(player.inventory().weapon, WeaponKind::Pot);
+  EXPECT_TRUE(std::ranges::contains(player.score().summary(0).feats, "Execution"));
+}
+
+TEST_F(PotTest, UnarmedEnemyLeavesAPotOnTheFloor) {
+  auto state = alone(room, {60, 300}).state();
+  state.enemies.front() = spawnEnemy({EnemyKind::Unarmed, cook, 0}, state.random);
+  state.weapons = {{WeaponKind::Pot, cook - glm::vec2(30, 0), 0, 0, 0, 1, 1, 0}};
+  WalkSession player(room, {60, 300}, std::move(state));
+  for (i32 tick = 0; tick < 120; ++tick) player.step({});
+  EXPECT_EQ(player.state().weapons.size(), 1u);
+  EXPECT_EQ(player.state().enemies.front().weapon, WeaponKind::None);
+}
+
 TEST_F(OverdoseTest, MissionLeadsBackToTheCar) {
   WalkRun run(rooms / entrance);
   EXPECT_EQ(run.music(), Music::Hotline);

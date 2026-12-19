@@ -17,13 +17,13 @@ enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
   SearchClub, SearchPipe, SearchBat, SearchKnife,
-  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun, BackRifle, FrontRifle, BackSnapped,
+  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun, BackRifle, FrontRifle, BackSnapped, GroundScalded, DeadScalded,
   Crawl, BackThroat, FrontSnap, BackCracked, BackVomit, BackJerk, BackHeadshot,
   Rifle, Shotgun, DoubleBarrel, Pistol, SearchRifle, SearchShotgun, SearchDoubleBarrel, SearchPistol, Sit, Rise,
   HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround, Count
 };
 // The values are the frames of sprWeapons.
-enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7 };
+enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, BoilingPot = 23, Pot = 24 };
 constexpr bool isGun(WeaponKind weapon) {
   return weapon == WeaponKind::Rifle || weapon == WeaponKind::Shotgun || weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol;
 }
@@ -36,9 +36,14 @@ constexpr i32 magazine(WeaponKind weapon) {
 constexpr bool isLoud(WeaponKind weapon) { return weapon != WeaponKind::Pistol; }
 // These guns leave a hand free for a human shield.
 constexpr bool oneHanded(WeaponKind weapon) { return weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol; }
-// Empty hands and eight weapons.
-constexpr usize weaponSlot(WeaponKind weapon) { return static_cast<usize>(static_cast<i32>(weapon) + 1); }
-inline constexpr usize weaponSlots = 9;
+// Enemies know only the first weapons and leave a pot on the floor.
+constexpr bool enemiesUse(WeaponKind weapon) { return weapon <= WeaponKind::Pistol; }
+// Empty hands and ten weapons without gaps.
+constexpr usize weaponSlot(WeaponKind weapon) {
+  const auto skipped = enemiesUse(weapon) ? 0 : static_cast<i32>(WeaponKind::BoilingPot) - static_cast<i32>(WeaponKind::Pistol) - 1;
+  return static_cast<usize>(static_cast<i32>(weapon) + 1 - skipped);
+}
+inline constexpr usize weaponSlots = 11;
 
 struct PlayerInventory {
   WeaponKind weapon = WeaponKind::None;
@@ -74,6 +79,7 @@ struct EnemyAssets {
   std::vector<SpriteDraw> weapons;
   CollisionBox weaponMask{};
   CollisionBox bulletMask{};
+  CollisionBox waterMask{};
   std::array<CollisionBox, weaponSlots> weaponHitMasks{};
 
   const EnemyArt& art(EnemySprite sprite) const { return actors[static_cast<usize>(sprite)]; }
@@ -175,6 +181,9 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
 // The three closest guards come to look where the player has fired.
 void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state);
 std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score);
+// An enemy who has not picked up a weapon yet leaves the idle weapon.
+void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::mt19937& random,
+                     f32 direction, f32 speed, WeaponKind idleWeapon = WeaponKind::Knife);
 // Leaves a body that slides in the direction of the hit.
 void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed);
 // Takes the weapon from an enemy on his feet, whom the player grabs.

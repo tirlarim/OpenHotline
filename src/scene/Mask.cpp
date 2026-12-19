@@ -18,6 +18,7 @@ constexpr glm::vec2 fistExecution[]{{12, 0}, {11, 0}, {10, 0}, {10, 0}};
 constexpr glm::vec2 bluntExecution[]{{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {1, 0}, {1, 0}, {1, 0}, {1, 0}};
 constexpr glm::vec2 knifeExecution[]{{8, 1}, {8, 1}, {8, 1}, {8, 0}, {7, 0}, {7, 0}, {7, 0}, {7, 0}, {7, 0}};
 
+constexpr glm::vec2 potExecution[]{{12, 0}, {12, -2}};
 constexpr glm::vec2 throat[]{{-6, 0}};
 constexpr glm::vec2 snap[]{{8, 0}, {8, 0}, {8, 1}, {8, 1}, {8, 1}, {8, 1}, {8, -1}};
 
@@ -33,6 +34,7 @@ std::span<const glm::vec2> offsets(MaskPose pose) {
     case MaskPose::FistExecution: return fistExecution;
     case MaskPose::BluntExecution: return bluntExecution;
     case MaskPose::KnifeExecution: return knifeExecution;
+    case MaskPose::PotExecution: return potExecution;
     case MaskPose::Throat: return throat;
     case MaskPose::Snap: return snap;
   }

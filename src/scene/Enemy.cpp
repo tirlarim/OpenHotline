@@ -29,19 +29,6 @@ WeaponKind randomGun(std::mt19937& random) {
   return guns[static_cast<usize>(randomInt(random, 0, 2))];
 }
 
-void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::mt19937& random,
-                     f32 direction, f32 speed, WeaponKind idleWeapon = WeaponKind::Knife) {
-  if (isIdle(enemy) && enemy.weapon == WeaponKind::None) {
-    enemy.weapon = idleWeapon;
-    enemy.ammo = idleWeapon == WeaponKind::Bat ? 0 : 24;
-  }
-  if (enemy.weapon != WeaponKind::None) {
-    weapons.push_back(spawnWeaponDrop(enemy.weapon, enemy.position, direction, speed, enemy.ammo, random));
-  }
-  enemy.weapon = WeaponKind::None;
-  enemy.ammo = 0;
-}
-
 void stopCombat(EnemyState& enemy) {
   enemy.light = 0;
   enemy.recoil = 0;
@@ -294,7 +281,7 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
   auto nearest = weapons.end();
   f32 nearestDistance = hobo ? std::numeric_limits<f32>::infinity() : 220;
   for (auto it = weapons.begin(); it != weapons.end(); ++it) {
-    if (it->speed > 0 || (hobo && it->kind != WeaponKind::Bat)) continue;
+    if (it->speed > 0 || !enemiesUse(it->kind) || (hobo && it->kind != WeaponKind::Bat)) continue;
     const auto distance = glm::distance(enemy.position, it->position);
     if (distance < nearestDistance && clearSight(world, enemy, it->position, 4)) {
       nearest = it;
@@ -431,6 +418,19 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
 
 }
 
+void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::mt19937& random,
+                     f32 direction, f32 speed, WeaponKind idleWeapon) {
+  if (isIdle(enemy) && enemy.weapon == WeaponKind::None) {
+    enemy.weapon = idleWeapon;
+    enemy.ammo = idleWeapon == WeaponKind::Bat ? 0 : 24;
+  }
+  if (enemy.weapon != WeaponKind::None) {
+    weapons.push_back(spawnWeaponDrop(enemy.weapon, enemy.position, direction, speed, enemy.ammo, random));
+  }
+  enemy.weapon = WeaponKind::None;
+  enemy.ammo = 0;
+}
+
 void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed) {
   stopCombat(enemy);
   enemy.knockedOut = false;
@@ -480,6 +480,8 @@ EnemySprite EnemyState::sprite() const {
     case WeaponKind::Shotgun: return mode == EnemyMode::Search ? EnemySprite::SearchShotgun : EnemySprite::Shotgun;
     case WeaponKind::DoubleBarrel: return mode == EnemyMode::Search ? EnemySprite::SearchDoubleBarrel : EnemySprite::DoubleBarrel;
     case WeaponKind::Pistol: return mode == EnemyMode::Search ? EnemySprite::SearchPistol : EnemySprite::Pistol;
+    case WeaponKind::BoilingPot:
+    case WeaponKind::Pot:
     case WeaponKind::None: return EnemySprite::Unarmed;
   }
   return EnemySprite::Unarmed;
@@ -738,8 +740,10 @@ void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& st
   }
   const auto weapon = inventory.weapon;
   const auto sprite = punch ? EnemySprite::BackBashed :
+                      weapon == WeaponKind::BoilingPot ? EnemySprite::DeadScalded :
                       weapon == WeaponKind::Knife ? EnemySprite::FrontSlit : EnemySprite::BluntKill;
   const i32 frame = punch ? randomInt(state.random, 0, 3) :
+                    weapon == WeaponKind::BoilingPot ? 0 :
                     weapon == WeaponKind::Knife ? randomInt(state.random, 0, 1) : 11;
   killEnemy(enemy, sprite, frame, enemy.direction, 0);
 }

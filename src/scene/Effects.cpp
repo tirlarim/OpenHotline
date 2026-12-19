@@ -257,6 +257,41 @@ void addVomit(EffectState& effects, glm::vec2 position, f32 angle) {
   effects.stains.push_back(puddle);
 }
 
+void addSteam(EffectState& effects, glm::vec2 position, f32 speed) {
+  const Dice dice{effects.random};
+  auto steam = effectAt(EffectSprite::Steam, position);
+  steam.angle = dice.below(360);
+  steam.direction = steam.angle;
+  steam.speed = speed;
+  steam.friction = 0.1F;
+  steam.frameSpeed = dice.between(0.15F, 0.2F);
+  steam.color = 0x40ffffff;
+  effects.particles.push_back(steam);
+}
+
+void addPuddle(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  auto puddle = effectAt(EffectSprite::Puddle, position);
+  puddle.frame = std::floor(dice.below(5));
+  puddle.color = 0x80ffffff;
+  effects.stains.push_back(puddle);
+}
+
+void addWaterPool(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  auto pool = effectAt(EffectSprite::BloodPool, position);
+  pool.frame = 19;
+  pool.scale = dice.between(0.8F, 1.2F);
+  pool.angle = dice.below(360);
+  // Half transparent aqua.
+  pool.color = 0x80ffff00;
+  effects.stains.push_back(pool);
+}
+
+bool chance(EffectState& effects, i32 steps) {
+  return Dice{effects.random}.below(static_cast<f32>(steps)) < 1;
+}
+
 void ejectShell(EffectState& effects, EffectSprite sprite, glm::vec2 position, f32 direction) {
   const Dice dice{effects.random};
   auto shell = effectAt(sprite, position);
@@ -391,7 +426,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
     append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell ||
                   stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }
-  for (const auto& effect : effects.particles) append(effect, !squirting(effect));
+  for (const auto& effect : effects.particles) append(effect, !squirting(effect) && effect.sprite != EffectSprite::Steam);
 }
 
 void sprayWound(EffectState& effects, glm::vec2 position, f32 angle) {

@@ -192,6 +192,8 @@ private:
   // Returns true when the victim is dead.
   bool stepAmbush();
   void startExecution();
+  // Steam rises from every pot of boiling water.
+  void steamPots();
   void takeShield(usize enemy);
   const ShieldArt& shieldArt() const;
   void dropShield(EnemySprite sprite, i32 frame, f32 direction, f32 speed);

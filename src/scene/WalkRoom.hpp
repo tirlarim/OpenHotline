@@ -11,6 +11,7 @@
 #include "RoomId.hpp"
 #include "Sound.hpp"
 #include "Story.hpp"
+#include "Water.hpp"
 
 #include <types/types.h>
 
@@ -237,6 +238,7 @@ struct WalkRoomState {
   std::vector<EnemyState> enemies;
   std::vector<WeaponDrop> weapons;
   std::vector<Bullet> bullets;
+  std::vector<WaterDrop> water;
   std::vector<bool> brokenGlass;
   // Steps since the aquarium burst.
   std::optional<i32> aquariumBurst;
@@ -306,6 +308,7 @@ struct WalkRoom {
   std::vector<SpriteDraw> throat;
   std::vector<SpriteDraw> snap;
   std::vector<SpriteDraw> bullet;
+  std::vector<SpriteDraw> water;
   // Blunt from behind and from the front, cut, shotgun and rifle.
   std::array<std::vector<SpriteDraw>, 5> deathFrames;
   std::optional<Car> car;
