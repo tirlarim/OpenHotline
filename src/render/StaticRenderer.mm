@@ -2,6 +2,7 @@
 
 #include "ShaderTypes.h"
 #include "errors/RuntimeError.hpp"
+#include "scene/ScreenFade.hpp"
 #include "scene/WalkSession.hpp"
 
 #import <ImageIO/ImageIO.h>
@@ -236,12 +237,10 @@ id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary
     color.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
     color.sourceAlphaBlendFactor = MTLBlendFactorOne;
     color.destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
-  } else if (blend == BlendMode::Subtract || blend == BlendMode::SubtractAfterFade) {
+  } else if (blend == BlendMode::Subtract) {
     color.blendingState = MTL4BlendStateEnabled;
-    color.rgbBlendOperation = MTLBlendOperationReverseSubtract;
-    color.sourceRGBBlendFactor = MTLBlendFactorOne;
-    color.destinationRGBBlendFactor = blend == BlendMode::SubtractAfterFade ?
-        MTLBlendFactorBlendColor : MTLBlendFactorOne;
+    color.sourceRGBBlendFactor = MTLBlendFactorZero;
+    color.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceColor;
     color.sourceAlphaBlendFactor = MTLBlendFactorZero;
     color.destinationAlphaBlendFactor = MTLBlendFactorOne;
   }
@@ -409,7 +408,7 @@ ScanlineRenderer::~ScanlineRenderer() {
   [resources_->queue removeResidencySet:resources_->residency];
 }
 
-void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, glm::vec2 viewScale, FrameTime time) {
+void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, glm::vec2 viewScale, FrameTime time) {
   auto& state = *resources_;
   const auto offset = time.slot * Resources::stride;
   // objScanlines samples random(32) independently on each axis in every Draw GUI event.
@@ -422,9 +421,7 @@ void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, gl
   const ScanlineUniforms uniforms{state.guiSize * simd_float2{viewScale.x, viewScale.y}, state.offset};
   std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
   [state.arguments setAddress:state.uniforms.gpuAddress + offset atIndex:0];
-  const f32 light = 1 - std::clamp(fade, 0.0F, 1.0F);
   [encoder setRenderPipelineState:state.pipeline];
-  [encoder setBlendColorRed:light green:light blue:light alpha:1];
   [encoder setArgumentTable:state.arguments atStages:MTLRenderStageFragment];
   [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
 }
@@ -710,7 +707,7 @@ WalkRenderer::~WalkRenderer() {
 }
 
 void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, glm::vec2 viewSize,
-                          std::optional<glm::vec2> cursor, FrameTime time) {
+                          std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
   auto& resources = *resources_;
   const auto& camera = player.camera();
   resources.frame.clear();
@@ -757,8 +754,9 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
     appendQuad(resources.frame, draw, {}, viewSize, binding.texture);
     resources.bindings.push_back(binding.arguments);
   }
-  // objEffector draws this circle last. It stretches with the window, like the edges it darkens.
   const auto spriteVertices = resources.frame.size();
+  if (fade != 0) appendQuad(resources.frame, screenFade(fade, viewSize), {}, viewSize, nil);
+  // objEffector draws this circle last. It stretches with the window, like the edges it darkens.
   constexpr SceneVignette vignette{.radius = 288, .radiusVariation = 24, .edgeColor = 0xff9f3f00, .maxEdgeColor = 0xffbf7f00};
   resources.vignette.append(resources.frame, vignette, resources.gmxView, time.step);
   const auto address = resources.vertices.upload(resources.frame, time.slot);
@@ -775,7 +773,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
     index = end;
   }
   [encoder setRenderPipelineState:resources.subtract];
-  [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:spriteVertices vertexCount:VignetteFlicker::vertexCount];
+  [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:spriteVertices vertexCount:resources.frame.size() - spriteVertices];
 }
 
 }

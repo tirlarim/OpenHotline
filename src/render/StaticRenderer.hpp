@@ -17,7 +17,8 @@ struct WalkRoom;
 
 inline constexpr auto scenePixelFormat = MTLPixelFormatBGRA8Unorm;
 
-enum class BlendMode { Replace, PremultipliedAlpha, Subtract, SubtractAfterFade };
+// Subtract is the GameMaker bm_subtract. Despite its name, it multiplies the picture by one minus the color.
+enum class BlendMode { Replace, PremultipliedAlpha, Subtract };
 
 id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary> library,
                                         NSString* vertex, NSString* fragment, BlendMode blend);
@@ -41,7 +42,7 @@ public:
                    id<MTLRenderPipelineState> pipeline);
   ~ScanlineRenderer();
 
-  void encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, glm::vec2 viewScale, FrameTime time);
+  void encode(id<MTL4RenderCommandEncoder> encoder, glm::vec2 viewScale, FrameTime time);
 
 private:
   struct Resources;
@@ -68,8 +69,9 @@ public:
   ~WalkRenderer();
 
   // The cursor is relative to the center of the view. Without one, only the rest of the interface is drawn.
+  // See screenFade for the fade.
   void encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, glm::vec2 viewSize,
-              std::optional<glm::vec2> cursor, FrameTime time);
+              std::optional<glm::vec2> cursor, f32 fade, FrameTime time);
 
 private:
   struct Resources;

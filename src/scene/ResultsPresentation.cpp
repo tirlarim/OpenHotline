@@ -1,4 +1,5 @@
 #include "Results.hpp"
+#include "ScreenFade.hpp"
 
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
@@ -71,21 +72,12 @@ void scoreText(GmxScene& scene, const Font& font, std::string_view value, glm::v
 }
 
 void finishFilmFrame(GmxScene& scene, f32 fade) {
-  const i32 width = scene.camera.width;
-  const i32 height = scene.camera.height;
-  const auto fullWidth = static_cast<f32>(width);
+  const auto fullWidth = static_cast<f32>(scene.camera.width);
   // drawVignette samples the radius and the navy-to-aqua edge tint separately.
   constexpr glm::vec3 navy{0, 0, 0.5F};
   scene.vignette = SceneVignette{fullWidth * 0.6F, 24, tint(glm::mix(navy, aqua, 0.25F)),
                                  tint(glm::mix(navy, aqua, 0.5F))};
-  if (fade == 0) return;
-  const auto amount = 180.0F * (1 - std::abs(fade));
-  const auto level = 0.5F + 0.5F * cosine(amount);
-  const auto left = tint(glm::mix(aqua, cream, level) * level);
-  const auto edge = std::abs(sine(amount));
-  const auto right = amount <= 90 ? 0xffffffff : tint(glm::mix(magenta, cream, edge) * edge);
-  scene.draws.push_back({{}, {0, 0, width, height}, {}, {}, {1, 1}, 0, fade > 0 ? left : right, 0,
-                         ShadowGradient{fade > 0 ? right : left, true}});
+  if (fade != 0) scene.draws.push_back(screenFade(fade, {scene.camera.width, scene.camera.height}));
 }
 
 void text(GmxScene& scene, const Font& font, std::string_view label, glm::vec2 anchor,
@@ -344,6 +336,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
     if (canContinue()) prompt = rewardRevealed_ ? "LMB CONTINUE" : "LMB REVEAL";
   }
   points(prompt, {center, 249}, 0.6F, 0.5F, white);
+  if (fade != 0) scene.draws.push_back(screenFade(fade, {scene.camera.width, scene.camera.height}));
   return scene;
 }
 

@@ -180,7 +180,7 @@ public:
     presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
     if (scanlineArt) {
       const auto pipeline = makePipeline(compiler, library, @"scanlineVertex", @"scanlineFragment",
-                                         BlendMode::SubtractAfterFade);
+                                         BlendMode::Subtract);
       scanlines_ = std::make_unique<ScanlineRenderer>(*scanlineArt, device_, queue_, pipeline);
     }
   }
@@ -270,14 +270,13 @@ public:
     if (results) {
       resultsRenderer_->encode(encoder, results->scene(fade, amount, fit.view.x), time);
     } else if (walk) {
-      walker_->encode(encoder, *walk, leaving, fit.view, cursor, time);
+      walker_->encode(encoder, *walk, leaving, fit.view, cursor, fade, time);
     } else {
       [encoder setRenderPipelineState:presentPipeline_];
       [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
       [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
-    if (scanlines_) scanlines_->encode(encoder, results && results->hasColorFade() ? 0.0F : std::abs(fade),
-                                         fit.view / glm::vec2(view_.width, view_.height), time);
+    if (scanlines_) scanlines_->encode(encoder, fit.view / glm::vec2(view_.width, view_.height), time);
     if (inspector_ && room) inspector_->render(pass, commands_, encoder, viewport, fit.view, *room, walk, slot);
     [encoder endEncoding];
     [commands_ endCommandBuffer];
@@ -555,7 +554,7 @@ i32 runWalkApp(std::filesystem::path roomPath) {
                                    .amount = amount, .step = steps});
           } else {
             const auto view = run.view(amount, paused ? std::nullopt : input.look);
-            renderer.draw(pixels, {.walk = &view, .room = &room, .fade = run.fade(amount), .leaving = run.leaving(), .step = steps,
+            renderer.draw(pixels, {.walk = &view, .room = &room, .fade = run.roomFade(amount), .leaving = run.leaving(), .step = steps,
                                    .cursor = crosshair ? input.look : std::nullopt});
           }
           needsFrame = false;

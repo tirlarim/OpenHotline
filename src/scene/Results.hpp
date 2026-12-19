@@ -119,7 +119,6 @@ public:
   // An amount below 1 draws the motion between the previous step and this one.
   // A width above the GMX view extends the scene to the sides of a wide window.
   GmxScene scene(f32 fade = 0, f32 amount = 1, f32 visibleWidth = 0) const;
-  bool hasColorFade() const { return page_ == ResultsPage::Score || page_ == ResultsPage::Details; }
   PixelRect view() const { return art_.view; }
   ResultsPage page() const { return page_; }
   const MetroProgress& progress() const { return progress_; }

@@ -34,6 +34,8 @@ public:
   f32 musicVolume() const;
   bool leaving() const { return leaving_; }
   f32 fade(f32 amount = 1) const;
+  // The same fades with a negative sign while the room or the page leaves.
+  f32 roomFade(f32 amount = 1) const;
   f32 resultsFade(f32 amount = 1) const;
 
   void setInvulnerable(bool value) { player_.setInvulnerable(value); }

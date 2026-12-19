@@ -37,6 +37,10 @@ f32 WalkRun::fade(f32 amount) const {
   return glm::mix(static_cast<f32>(previousFade_), static_cast<f32>(fade_), amount) / fadeLimit;
 }
 
+f32 WalkRun::roomFade(f32 amount) const {
+  return leaving_ || player_.car().phase == CarPhase::Departing ? -fade(amount) : fade(amount);
+}
+
 f32 WalkRun::resultsFade(f32 amount) const {
   // The sign changes at the cut between two pages.
   const auto value = fade(resultsLeaving_ == previousResultsLeaving_ ? amount : 1);

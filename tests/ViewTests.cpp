@@ -1,4 +1,5 @@
 #include "TestSupport.hpp"
+#include "scene/ScreenFade.hpp"
 
 namespace openhotline::test {
 namespace {
@@ -122,6 +123,38 @@ TEST_F(MetroTest, ViewTurnsTheShortWayAndFollowsTheCursor) {
   const auto facing = run.player().facing();
   EXPECT_NEAR(run.view(0.5F, glm::vec2(0, -50)).facing(), 90, 5.0F);
   EXPECT_EQ(run.player().facing(), facing) << "Drawing must not turn the simulated player";
+}
+
+TEST(ScreenFadeTest, GoesFromClearToBlackAndSweepsBothWays) {
+  const auto channels = [](u32 color) { return std::array{color & 255U, (color >> 8) & 255U, (color >> 16) & 255U}; };
+  const auto ends = [&](f32 fade) {
+    const auto draw = screenFade(fade, {480, 270});
+    return std::pair(channels(draw.color), channels(draw.shadow->endColor));
+  };
+  // The blend multiplies the picture by one minus the color, so white is black and black is clear.
+  constexpr std::array<u32, 3> full{255, 255, 255};
+  EXPECT_EQ(ends(1), std::pair(full, full));
+  EXPECT_EQ(ends(-1), std::pair(full, full));
+  const auto entering = ends(0.5F);
+  const auto leaving = ends(-0.5F);
+  EXPECT_EQ(entering.first, leaving.second);
+  EXPECT_EQ(entering.second, leaving.first);
+  EXPECT_LT(entering.first[0], entering.second[0]) << "The room must appear from the left";
+  const auto nearlyClear = ends(0.01F);
+  for (const auto channel : nearlyClear.first) EXPECT_LT(channel, 5u);
+  for (const auto channel : nearlyClear.second) EXPECT_LT(channel, 12u);
+}
+
+TEST_F(MetroTest, RoomFadeChangesDirectionWithTheRoom) {
+  WalkRun run(rooms / "rmAlley.room.gmx");
+  startTrial(run, RunTrial::AlleyDeparture);
+  f32 deepest = 0;
+  for (i32 tick = 0; tick < 400 && !run.results(); ++tick) {
+    run.step({.movement = {0, -1}});
+    if (!run.results()) deepest = std::min(deepest, run.roomFade());
+  }
+  ASSERT_TRUE(run.results());
+  EXPECT_LT(deepest, -0.9F);
 }
 
 }
