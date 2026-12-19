@@ -1,5 +1,6 @@
 #include "StaticRenderer.hpp"
 
+#include "ShaderTypes.h"
 #include "errors/RuntimeError.hpp"
 #include "scene/WalkSession.hpp"
 
@@ -21,13 +22,6 @@
 
 namespace openhotline {
 namespace {
-
-struct Vertex {
-  simd_float2 position;
-  simd_float2 uv;
-  simd_float4 tint;
-};
-static_assert(sizeof(Vertex) == 32);
 
 constexpr auto imageLayout = kCGBitmapByteOrder32Little | static_cast<CGBitmapInfo>(kCGImageAlphaPremultipliedFirst);
 
@@ -85,7 +79,7 @@ id<MTLTexture> readTexture(id<MTLDevice> device, const std::filesystem::path& pa
   return texture;
 }
 
-void appendQuad(std::vector<Vertex>& vertices, const SpriteDraw& draw, PixelRect camera, id<MTLTexture> texture,
+void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, PixelRect camera, id<MTLTexture> texture,
                 const FollowCamera* follow = nullptr) {
   const auto tw = texture ? static_cast<i32>(texture.width) : draw.source.width;
   const auto th = texture ? static_cast<i32>(texture.height) : draw.source.height;
@@ -138,9 +132,9 @@ public:
 
   // Copies the vertices into the buffer of a finished slot and returns their address.
   // A larger frame replaces only that buffer. The other slots can still be in flight.
-  MTLGPUAddress upload(const std::vector<Vertex>& vertices, usize slot) {
+  MTLGPUAddress upload(const std::vector<SpriteVertex>& vertices, usize slot) {
     auto& buffer = buffers_.at(slot);
-    const auto bytes = vertices.size() * sizeof(Vertex);
+    const auto bytes = vertices.size() * sizeof(SpriteVertex);
     if (bytes > buffer.length) {
       id<MTLBuffer> larger = [device_ newBufferWithLength:std::max(bytes, buffer.length * 2)
                                                   options:MTLResourceStorageModeShared];
@@ -206,7 +200,7 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
   target.label = @"GMX logical frame";
 
   std::map<std::filesystem::path, TextureBinding> textures;
-  std::vector<Vertex> vertices;
+  std::vector<SpriteVertex> vertices;
   vertices.reserve(scene.draws.size() * 6);
   for (const auto& draw : scene.draws) {
     auto [entry, added] = textures.try_emplace(draw.texture);
@@ -221,7 +215,7 @@ id<MTLTexture> renderStaticScene(const GmxScene& scene, id<MTLDevice> device,
 
   id<MTLBuffer> buffer = nil;
   if (!vertices.empty()) {
-    buffer = [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(Vertex)
+    buffer = [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(SpriteVertex)
                                options:MTLResourceStorageModeShared];
     if (!buffer) throw RuntimeError("Could not allocate the GMX vertex buffer");
     [resources addAllocation:buffer];
@@ -304,13 +298,9 @@ void writeScenePNG(id<MTLTexture> texture, const std::filesystem::path& output) 
 }
 
 struct ScanlineRenderer::Resources {
-  struct Uniforms {
-    simd_float2 guiSize;
-    simd_float2 offset;
-  };
   // Metal 4 reads constants through addresses, which need this alignment at most.
   static constexpr usize stride = 256;
-  static_assert(sizeof(Uniforms) <= stride);
+  static_assert(sizeof(ScanlineUniforms) <= stride);
 
   id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> pipeline;
@@ -362,7 +352,7 @@ void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, f32 fade, Fr
     state.offset = {phase(state.random), phase(state.random)};
     state.step = time.step;
   }
-  const Resources::Uniforms uniforms{state.guiSize, state.offset};
+  const ScanlineUniforms uniforms{state.guiSize, state.offset};
   std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
   [state.arguments setAddress:state.uniforms.gpuAddress + offset atIndex:0];
   const f32 light = 1 - std::clamp(fade, 0.0F, 1.0F);
@@ -381,7 +371,7 @@ struct ResultsRenderer::Resources {
   FrameVertices vertices;
   id<MTLTexture> white;
   std::map<std::filesystem::path, TextureBinding> textures;
-  std::vector<Vertex> frame;
+  std::vector<SpriteVertex> frame;
   f32 vignetteRadius = 0;
   f32 vignetteTint = 0;
   std::optional<u64> step;
@@ -453,8 +443,8 @@ void ResultsRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScen
     const auto edgeColor = edgeStart + (rgba(scene.vignette->maxEdgeColor) - edgeStart) * state.vignetteTint;
     const auto edge = [&](usize segment) {
       const auto angle = glm::radians(360.0F * static_cast<f32>(segment) / static_cast<f32>(vignetteSegments));
-      return Vertex{{std::cos(angle) * radius * 2 / static_cast<f32>(scene.camera.width),
-                     std::sin(angle) * radius * 2 / static_cast<f32>(scene.camera.height)}, {}, edgeColor};
+      return SpriteVertex{{std::cos(angle) * radius * 2 / static_cast<f32>(scene.camera.width),
+                           std::sin(angle) * radius * 2 / static_cast<f32>(scene.camera.height)}, {}, edgeColor};
     };
     for (usize segment = 0; segment < vignetteSegments; ++segment) {
       state.frame.push_back({{}, {}, {0, 0, 0, 1}});
@@ -513,7 +503,7 @@ struct WalkRenderer::Resources {
   std::vector<Quad> doors;
   std::map<std::filesystem::path, Quad> actorTextures;
   std::vector<SpriteDraw> actorDraws;
-  std::vector<Vertex> frame;
+  std::vector<SpriteVertex> frame;
   std::vector<id<MTL4ArgumentTable>> bindings;
 };
 

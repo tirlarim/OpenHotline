@@ -177,7 +177,7 @@ public:
     [queue_ addResidencySet:layer_.residencySet];
     presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
     if (scanlineArt) {
-      const auto pipeline = makePipeline(compiler, library, @"presentVertex", @"scanlineFragment",
+      const auto pipeline = makePipeline(compiler, library, @"scanlineVertex", @"scanlineFragment",
                                          BlendMode::SubtractAfterFade);
       scanlines_ = std::make_unique<ScanlineRenderer>(*scanlineArt, device_, queue_, pipeline);
     }

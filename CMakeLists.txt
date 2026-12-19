@@ -61,6 +61,7 @@ include(TargetFlags)
 include(StacktraceHelpers)
 include(ClangTimeTrace)
 include(ClangProjectSetup)
+include(cmake/MetalShaders.cmake)
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
   clang_enforce_homebrew_llvm()
@@ -75,6 +76,7 @@ endif()
 apply_global_cxx_cpu_tuning_flags()
 
 set(SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
+set(SHADER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/shaders")
 set(PCH_HEADER "${SRC_DIR}/pch.h")
 set(MAIN_SOURCE "${SRC_DIR}/main.cpp")
 
@@ -98,7 +100,7 @@ find_package(CLI11 CONFIG REQUIRED)
 add_library(project_core STATIC)
 target_compile_features(project_core PUBLIC cxx_std_26)
 target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES})
-target_include_directories(project_core PUBLIC "${SRC_DIR}")
+target_include_directories(project_core PUBLIC "${SRC_DIR}" PRIVATE "${SHADER_DIR}")
 target_precompile_headers(project_core PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${PCH_HEADER}>")
 target_compile_options(project_core PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
 target_link_libraries(project_core
@@ -139,22 +141,9 @@ target_sources(${PROJECT_NAME} PRIVATE "${sdl3_SOURCE_DIR}/LICENSE.txt")
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_26)
 target_precompile_headers(${PROJECT_NAME} PRIVATE "${PCH_HEADER}")
 target_link_libraries(${PROJECT_NAME} PRIVATE project_core CLI11::CLI11)
-find_program(XCRUN_EXECUTABLE xcrun REQUIRED)
 find_program(CODESIGN_EXECUTABLE codesign REQUIRED)
-set(metal_source "${CMAKE_CURRENT_SOURCE_DIR}/shaders/OpenHotline.metal")
 set(metal_library "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.metallib")
-set(metal_object "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.air")
-add_custom_command(
-  OUTPUT "${metal_library}"
-  BYPRODUCTS "${metal_object}"
-  COMMAND "${XCRUN_EXECUTABLE}" --sdk macosx metal -std=metal4.0
-    "-mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}"
-    -c "${metal_source}" -o "${metal_object}"
-  COMMAND "${XCRUN_EXECUTABLE}" --sdk macosx metallib "${metal_object}" -o "${metal_library}"
-  DEPENDS "${metal_source}"
-  COMMENT "Compile the Metal 4 shaders"
-  VERBATIM
-)
+add_metal_shader_library("${SHADER_DIR}" "${metal_library}")
 set_source_files_properties("${metal_library}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 
 target_sources(${PROJECT_NAME} PRIVATE "${metal_library}")
