@@ -193,6 +193,21 @@ TEST_F(ClubTest, DeadManOnTheDanceFloorHasTheMaskOfCarl) {
   EXPECT_EQ(roomDraws(run.player(), "sprLocustDead_0").size(), 1u);
 }
 
+TEST_F(ClubTest, FrontDoorKnocksOutTheManBehindItAndLeavesABat) {
+  for (u32 seed = 1; seed <= 10; ++seed) {
+    auto state = WalkSession(entrance, entrance.spawn, std::nullopt, {}, 0, {}, seed).state();
+    state.weapons.clear();
+    const auto man = static_cast<usize>(std::ranges::find(state.enemies, EnemyKind::Smoke, &EnemyState::kind) - state.enemies.begin());
+    ASSERT_LT(glm::distance(state.enemies[man].position, entrance.spawn), 60);
+    WalkSession player(entrance, entrance.spawn, std::move(state));
+    player.setInvulnerable(true);
+    for (i32 tick = 0; tick < 40 && !player.state().enemies[man].knockedOut; ++tick) player.step({.movement = {0, 1}});
+    ASSERT_TRUE(player.state().enemies[man].knockedOut) << seed;
+    ASSERT_EQ(player.state().weapons.size(), 1u);
+    EXPECT_EQ(player.state().weapons.front().kind, WeaponKind::Bat);
+  }
+}
+
 TEST_F(ClubTest, TilesOfTheDanceFloorChangeTheirColors) {
   ASSERT_TRUE(entrance.danceFloor && basement.danceFloor);
   EXPECT_FALSE(upstairs.danceFloor);

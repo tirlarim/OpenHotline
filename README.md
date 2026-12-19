@@ -150,7 +150,7 @@ A good result unlocks the mask of Ted. The bar follows. Talk to the barkeeper, t
 
 The ninth chapter opens part three. After its title the three masks of the dreams speak once more, and the player wakes up on May 27th, 1989. The girl sleeps in the other bed, and nothing lies around to read. The message on the phone opens the car. Drive to North East 165th Street.
 
-The club has three floors. Kill everybody on all of them. The entrance comes first: two dogs run around there, and three guards stand on the dance floor. Then the stairs on the left lead up and the stairs on the right lead down to the basement. The order of these two floors does not matter. A red arrow leads to the floors where somebody is left, and a gray one to a floor that is clear. When the last one is clear, go back to the car.
+The club has three floors. Kill everybody on all of them. The entrance comes first: two dogs run around there, and three guards stand on the dance floor. Run through the front door, and it knocks out the man behind it. He drops a bat. Then the stairs on the left lead up and the stairs on the right lead down to the basement. The order of these two floors does not matter. A red arrow leads to the floors where somebody is left, and a gray one to a floor that is clear. When the last one is clear, go back to the car.
 
 The dance floors are half dark, and their lights flash quickly, as in the original. They only change the picture. A man with a bottle sits in a corner of the entrance and of the basement, and another one talks on the phone upstairs. They look harmless, but they draw a weapon as soon as they see the player. The club has two secrets:
 
