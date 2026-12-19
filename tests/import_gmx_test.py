@@ -92,6 +92,11 @@ class ImporterTest(unittest.TestCase):
         self.assertEqual(weapon["frame_choices"], [2, 3, 4, 5])
         self.assertNotIn("frame", weapon)
 
+    def test_reads_the_colors_of_a_shadow(self):
+        shadow = self.place("image_xscale=6\nimage_yscale=6\ncolor1=c_white\ncolor2=c_black", "objShadowV")
+        self.assertEqual((shadow["shadow_start"], shadow["scale"]), (0xFFFFFFFF, {"x": 6.0, "y": 6.0}))
+        self.assertNotIn("shadow_end", shadow)
+
     def test_rejects_settings_that_a_room_would_lose(self):
         for code in ("wobble=3", "image_index=frames", "color1=c_lime", "depth=2\nif global.done instance_destroy()"):
             with self.subTest(code), self.assertRaises(import_gmx.ResourceError):

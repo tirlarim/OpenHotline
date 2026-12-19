@@ -25,7 +25,7 @@ DEFAULT_SOURCE = REPOSITORY / "external/HotlineMiami.gmx/Source/GameMaker Studio
 ROOM_VERSION = 3
 LINE_LENGTH = 200
 
-SHADOW_COLORS = {"c_black": 0xFF000000, "c_dkgray": 0xFF404040, "c_gray": 0xFF808080, "c_ltgray": 0xFFC0C0C0}
+SHADOW_COLORS = {"c_black": 0xFF000000, "c_dkgray": 0xFF404040, "c_gray": 0xFF808080, "c_ltgray": 0xFFC0C0C0, "c_white": 0xFFFFFFFF}
 LIGHT_COLORS = {"c_red": 0xFF0000FF, "c_yellow": 0xFF00FFFF, "c_aqua": 0xFFFFFF00}
 
 NUMBER_SETTINGS = {"image_xscale", "image_yscale", "image_angle", "depth", "visible", "solid", "image_index",
