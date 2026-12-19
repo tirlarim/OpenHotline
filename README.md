@@ -44,6 +44,10 @@ The downstairs carrier drops a briefcase when defeated. Get close enough to touc
 
 On returning with the briefcase, the left train appears at the platform. The camera pans to the train and pauses player input during the arrival. Two doors open, release one fighter each, then close. Defeat both fighters to unlock the car. Walk toward it at the south end of the station. The door opens as you approach and boarding starts on contact. The car lights turn on, it pulls away, and the scene fades to the alley. The player arrives at the alley entrance with the briefcase.
 
+### Sound
+
+Combat, doors, weapons, the train and the car play the original recordings from the GMX checkout on the default output device. There is no music yet. Without an output device the game runs silently and logs a warning.
+
 ### Window size
 
 The game fills a window of any shape with square pixels. It always shows at least the 480 × 270 GMX view, and more of the room in the longer direction.
@@ -142,7 +146,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/App.cpp`](src/App.cpp) | Mode selection |
 | [`src/gmx/SceneLoader.mm`](src/gmx/SceneLoader.mm) | Room scenery: backgrounds, tiles, and placed instances |
 | [`src/gmx/WalkRoomLoader.mm`](src/gmx/WalkRoomLoader.mm) | Gameplay instances, collision bounds, actor art, and Metro room links |
-| [`src/gmx/`](src/gmx) | GMX XML, creation code, object and sprite cache, and results art |
+| [`src/gmx/`](src/gmx) | GMX XML, creation code, object and sprite cache, sound list, and results art |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
 | [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
@@ -162,6 +166,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/RoomId.cpp`](src/scene/RoomId.cpp) | File names and titles of the rooms with their own rules |
 | [`shaders/`](shaders) | Metal 4 shaders, one file per pass. [`ShaderTypes.h`](shaders/ShaderTypes.h) has the layouts shared with C++ |
 | [`src/scene/ViewFit.hpp`](src/scene/ViewFit.hpp) | How a window of any shape shows a scene |
+| [`src/audio/`](src/audio) | Sound mixing through SDL3 |
 | [`src/render/`](src/render) | Room layers and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |

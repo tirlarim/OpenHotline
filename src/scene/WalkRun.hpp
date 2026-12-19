@@ -26,6 +26,8 @@ public:
   bool step(const WalkInput& input);
   // Results of a trial are a preview. They never reach the saved profile.
   bool trial() const { return trial_; }
+  // What the last step made audible.
+  std::span<const Sound> sounds() const;
   bool leaving() const { return leaving_; }
   f32 fade(f32 amount = 1) const;
   f32 resultsFade(f32 amount = 1) const;

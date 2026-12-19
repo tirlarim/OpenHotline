@@ -67,6 +67,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
     attacking_ = true;
     attackFrame_ = static_cast<f32>(timing.firstFrame);
     reload_ = timing.reload;
+    state_.sounds.push_back(Sound::Swing);
   }
   // The source tests the two forward contact probes while the attack sprite is active.
   if (attacking_) {
@@ -83,6 +84,7 @@ void WalkSession::changeWeapon(bool drop) {
   if (pickup != state_.weapons.end()) {
     next = {pickup->kind, pickup->ammo};
     score_.pickUp(pickup->kind);
+    state_.sounds.push_back(Sound::PickUp);
     state_.weapons.erase(pickup);
   }
 
@@ -99,6 +101,8 @@ void WalkSession::changeWeapon(bool drop) {
     const auto direction = angle + std::uniform_real_distribution<f32>(drop ? -20 : -5, drop ? 20 : 5)(state_.random);
     const auto speed = drop ? std::uniform_real_distribution<f32>(1, 3)(state_.random) : 8.0F;
     state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position, direction, speed, inventory_.ammo, state_.random));
+    // Dropping a weapon to the side is silent.
+    if (!drop) state_.sounds.push_back(Sound::Throw);
   }
   inventory_ = next;
   attacking_ = false;
@@ -137,8 +141,10 @@ void WalkSession::stepExecution(bool attackPressed) {
     if (execution.frame < 3) execution.frame = std::min(3.0F, execution.frame + 0.25F);
     else if (attackPressed) {
       shakeCamera(state_.effects, execution.punches == 0 ? 5 : 3);
+      state_.sounds.push_back(Sound::WeaponHit);
       if (execution.punches == 0) {
         finished = true;
+        state_.sounds.insert(state_.sounds.end(), {Sound::Hit, Sound::Punch});
         addBloodPool(state_.effects, position_ + glm::vec2(20, 24) * directionVector(facing_));
       } else {
         --execution.punches;
@@ -146,7 +152,10 @@ void WalkSession::stepExecution(bool attackPressed) {
       }
     }
   } else if (inventory_.weapon == WeaponKind::Knife) {
-    if (execution.frame < 4 && execution.frame + 0.15F >= 4) cutThroat(state_.effects, position_, facing_);
+    if (execution.frame < 4 && execution.frame + 0.15F >= 4) {
+      cutThroat(state_.effects, position_, facing_);
+      state_.sounds.insert(state_.sounds.end(), {Sound::Cut, Sound::Hit});
+    }
     execution.frame += 0.15F;
     finished = execution.frame >= 7;
     if (finished) addBloodPool(state_.effects, position_ + directionVector(facing_) * 24.0F);
@@ -158,6 +167,7 @@ void WalkSession::stepExecution(bool attackPressed) {
       execution.hurt += 1;
       execution.frame = 7;
       bluntExecutionHit(state_.effects, position_, facing_, execution.targetHurt == lastHurt);
+      state_.sounds.insert(state_.sounds.end(), {Sound::Hit, Sound::Punch});
     }
     execution.hurt = std::min(static_cast<f32>(execution.targetHurt), execution.hurt + 0.25F);
     execution.frame = std::max(0.0F, execution.frame - 0.5F);

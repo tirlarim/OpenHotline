@@ -11,6 +11,12 @@ namespace {
 
 constexpr f32 stainFrames = 4;
 
+// objTrainshake waits 40 steps, then shakes the view for five seconds with a ramp at both ends.
+constexpr i32 trainWait = 40;
+constexpr i32 trainDuration = 300;
+constexpr i32 trainRamp = 90;
+constexpr f32 trainStrength = 5;
+
 struct Dice {
   std::mt19937& random;
 
@@ -94,6 +100,13 @@ void stepEffects(EffectState& effects, const EffectArt& art) {
   ++effects.ticks;
   effects.flash = std::max(0, effects.flash - 1);
 
+  if (effects.trainSteps >= 0) {
+    const auto passed = ++effects.trainSteps - trainWait;
+    const auto ramp = std::min(passed, trainDuration - passed);
+    if (passed > 0) effects.shake = std::max(effects.shake, trainStrength * std::min(1.0F, static_cast<f32>(ramp) / trainRamp));
+    if (passed >= trainDuration) effects.trainSteps = -1;
+  }
+
   // The view eases back to the player by a tenth per step while the shake pushes it away.
   const Dice dice{effects.random};
   effects.previousShakeOffset = effects.shakeOffset;
@@ -136,6 +149,14 @@ void shakeCamera(EffectState& effects, f32 strength) {
 void flashBackground(EffectState& effects, i32 steps, bool combo) {
   effects.flash = std::max(effects.flash, steps);
   effects.comboFlash = combo;
+}
+
+void startTrainShake(EffectState& effects) {
+  effects.trainSteps = 0;
+}
+
+bool trainPasses(const EffectState& effects) {
+  return effects.trainSteps == trainWait;
 }
 
 void addBloodPool(EffectState& effects, glm::vec2 position) {

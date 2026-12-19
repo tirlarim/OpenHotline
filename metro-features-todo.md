@@ -168,10 +168,13 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 ## P1 · Presentation and feature parity
 
 - [ ] **Audio**. Port door, swing, hit, train, car, and pickup sounds. Stream mission music and switch tracks at the source's transition points. Compare trigger order, repeated playback, and fades.
+  - [x] Play the GMX recordings with their volumes for swings, hits, cuts, throws, pickups, doors, the subway doors, the passing train, the car and the end of the mission.
+  - [ ] Stream the mission music and switch and fade the tracks at the source's transition points.
+  - [ ] Reward sounds on the unlock screens.
   - GMX reference — [sndDoorOpen](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndDoorOpen.sound.gmx>), [sndSubwayDoor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndSubwayDoor.sound.gmx>), [sndTrain](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndTrain.sound.gmx>), [sxeasy_play](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/sxeasy_play.gml>), [datafiles/](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/datafiles>)
 
 - [ ] **Animated lighting and effects**. Add the changing background gradient, character light circles, sprite shadows, smoke, blood, impact effects, train shake, and the original subtractive fade colors. Compare fixed-time captures at the logical 480 × 270 resolution.
-  - [x] Spill blood on lethal strikes, knife hits, executions and the player's death. Stains and pools stay on the floor and persist between floors. Shake the camera with the GMX strengths.
+  - [x] Spill blood on lethal strikes, knife hits, executions and the player's death. Stains and pools stay on the floor and persist between floors. Shake the camera with the GMX strengths. A passing train shakes it after the briefcase pickup.
   - [x] Light standing characters with the flickering 48-pixel circle and flash the background after bold kills and combos.
   - [x] Draw the pulsing background gradient. Animate burning trash cans, open trash bags and clotheslines, and apply the random frames and angles of the Create events.
   - [ ] Mask drop on death, weapon glow, crawling and cracked corpses, and the gore of the Russell mask.

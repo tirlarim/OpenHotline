@@ -21,6 +21,8 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     : room_(&room), score_(std::move(score)), position_(spawn), camera_{spawn}, facing_(facing), inventory_(inventory) {
   if (saved) {
     state_ = std::move(*saved);
+    // A saved floor must not repeat what was heard when the player left it.
+    state_.sounds.clear();
     auto enemyCount = room.enemies.size();
     if (state_.train && !room.train) throw RuntimeError("Saved train does not match the room");
     if (state_.train && state_.train->enemiesSpawned()) {
@@ -117,7 +119,9 @@ void WalkSession::moveAxis(bool horizontal, f32 walkSpeed) {
 }
 
 void WalkSession::step(const WalkInput& input) {
+  state_.sounds.clear();
   stepEffects(state_.effects, room_->effectArt);
+  if (trainPasses(state_.effects)) state_.sounds.push_back(Sound::Train);
   stepWorld(input);
   if (const auto combo = score_.advanceCombo(); combo > 1) flashBackground(state_.effects, 10 + combo * 5, true);
 }
@@ -161,7 +165,10 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     moveAxis(true, walkSpeed);
     moveAxis(false, walkSpeed);
     for (usize index = 0; index < state_.doors.size(); ++index) {
-      state_.doors[index].contactPlayer(room_->doors[index], position_, room_->playerMask);
+      auto& door = state_.doors[index];
+      const bool quiet = std::abs(door.swingSpeed) < DoorState::quietSpeed;
+      door.contactPlayer(room_->doors[index], position_, room_->playerMask);
+      if (quiet && std::abs(door.swingSpeed) > DoorState::quietSpeed) state_.sounds.push_back(Sound::DoorOpen);
     }
   }
   const auto movement = position_ - previousPosition;
@@ -224,6 +231,7 @@ void WalkSession::die(const EnemyHit& hit) {
   velocity_ = {0, 0};
   spillBlood(state_.effects, position_, direction);
   shakeCamera(state_.effects, 10);
+  state_.sounds.push_back(cut ? Sound::Cut : Sound::Hit);
 }
 
 void WalkSession::stepDead() {

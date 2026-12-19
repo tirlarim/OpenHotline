@@ -36,6 +36,11 @@ f32 WalkRun::resultsFade(f32 amount) const {
   return resultsLeaving_ ? -value : value;
 }
 
+std::span<const Sound> WalkRun::sounds() const {
+  if (results_) return {};
+  return player_.state().sounds;
+}
+
 void WalkRun::cutView() {
   previous_.reset();
   previousFade_ = fade_;

@@ -44,7 +44,9 @@ void WalkSession::startTrain() {
 void WalkSession::stepTrain() {
   if (!state_.train || state_.train->ticks == closedStep) return;
   auto& train = *state_.train;
-  if (++train.ticks != spawnStep) return;
+  ++train.ticks;
+  if (train.ticks == doorAlarm) state_.sounds.push_back(Sound::SubwayDoor);
+  if (train.ticks != spawnStep) return;
   train.solid = false;
   for (const auto& door : room_->train->doors) {
     if (!door.opens) continue;

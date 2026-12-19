@@ -15,6 +15,7 @@ namespace {
 constexpr i32 stepsPerFrame = 5;
 constexpr i32 doorOpen = 2 * stepsPerFrame;
 constexpr i32 lastFrameStep = 12 * stepsPerFrame;
+constexpr i32 engineStep = 7 * stepsPerFrame + 1;
 
 }
 
@@ -31,8 +32,10 @@ void WalkSession::stepParkedCar() {
   if (!carReady() || executing()) return;
   const auto& car = *room_->car;
   const auto position = car.frames.front().position;
-  if (glm::distance(position_, position) < 80.0F) car_.animationSteps = std::min(doorOpen, car_.animationSteps + 1);
-  else car_.animationSteps = std::max(0, car_.animationSteps - 1);
+  const bool near = glm::distance(position_, position) < 80.0F;
+  if (near && car_.animationSteps == 0) state_.sounds.push_back(Sound::CarOpen);
+  if (!near && car_.animationSteps == 1) state_.sounds.push_back(Sound::CarClose);
+  car_.animationSteps = std::clamp(car_.animationSteps + (near ? 1 : -1), 0, doorOpen);
 
   // rmAlley's car is rotated 180 degrees. Its boarding edge lies at the room boundary.
   const auto direction = car.boardingDirection;
@@ -62,6 +65,8 @@ void WalkSession::stepCarRide() {
   }
   if (car_.animationSteps < doorOpen) ++car_.animationSteps;
   if (glm::dot(seat - position_, direction) < 8) {
+    if (car_.animationSteps == doorOpen) state_.sounds.push_back(Sound::CarClose);
+    if (car_.animationSteps == engineStep) state_.sounds.push_back(Sound::CarEngine);
     if (car_.animationSteps == lastFrameStep) car_.phase = CarPhase::Departing;
     else ++car_.animationSteps;
   }

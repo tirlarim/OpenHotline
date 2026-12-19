@@ -2,6 +2,7 @@
 #include "DisplayLink.hpp"
 #include "WalkInspector.hpp"
 
+#include "audio/SoundPlayer.hpp"
 #include "errors/RuntimeError.hpp"
 #include "render/StaticRenderer.hpp"
 #include "scene/GmxScene.hpp"
@@ -412,6 +413,7 @@ i32 runWalkApp(std::filesystem::path roomPath) {
   @autoreleasepool {
     auto storedProgress = loadMetroProgress();
     const auto scanlineArt = loadGmxScanlines(roomPath.parent_path());
+    const auto rooms = roomPath.parent_path();
     WalkRun run(std::move(roomPath), storedProgress);
     const auto& room = run.room();
     const auto& player = run.player();
@@ -425,6 +427,7 @@ i32 runWalkApp(std::filesystem::path roomPath) {
     // and show the motion between the last two steps, so neither rate affects the other.
     constexpr u64 step = 16'666'667;
     DisplayLink display(window.view());
+    SoundPlayer audio(loadGmxSounds(rooms));
     u64 steps = 0;
     auto previous = SDL_GetTicksNS();
     u64 elapsed = 0;
@@ -495,7 +498,9 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           input.secondaryPressed = std::exchange(pending.secondaryPressed, false);
           input.secondaryReleased = std::exchange(pending.secondaryReleased, false);
           input.executePressed = std::exchange(pending.executePressed, false);
-          if (run.step(input)) {
+          const bool reload = run.step(input);
+          audio.play(run.sounds());
+          if (reload) {
             if (run.results()) renderer.showResults(*run.results());
             else renderer.showWalkRoom(room);
             pending = {};

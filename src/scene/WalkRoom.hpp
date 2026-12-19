@@ -6,6 +6,7 @@
 #include "Enemy.hpp"
 #include "NavigationGrid.hpp"
 #include "RoomId.hpp"
+#include "Sound.hpp"
 
 #include <types/types.h>
 
@@ -25,6 +26,8 @@ struct DoorDefinition {
 struct DoorState {
   enum class Swinger { None, Player, Enemy };
   enum class EnemyContact { None, Opened, KnockedOut };
+  // A door that was almost at rest creaks when it starts to swing.
+  static constexpr f32 quietSpeed = 2;
 
   f32 angle = 0;
   f32 swingSpeed = 0;
@@ -138,6 +141,8 @@ struct WalkRoomState {
   std::optional<SubwayTrainState> train;
   std::optional<AlleyEncounter> alley;
   EffectState effects;
+  // What the last step made audible.
+  std::vector<Sound> sounds;
 };
 
 struct WalkRoom {

@@ -46,6 +46,8 @@ struct EffectState {
   // Remaining steps of the background flash after a bold kill or a combo.
   i32 flash = 0;
   bool comboFlash = false;
+  // Steps since the passing train was called, or a negative number.
+  i32 trainSteps = -1;
 };
 
 void stepEffects(EffectState& effects, const EffectArt& art);
@@ -53,6 +55,10 @@ void stepEffects(EffectState& effects, const EffectArt& art);
 // Sets the strength of the camera shake in GMX units. It fades by 0.5 per step.
 void shakeCamera(EffectState& effects, f32 strength);
 void flashBackground(EffectState& effects, i32 steps, bool combo);
+// A train passes below. It is heard and felt after a short wait.
+void startTrainShake(EffectState& effects);
+// True in the one step when the train starts to pass.
+bool trainPasses(const EffectState& effects);
 
 struct BloodAmount {
   i32 sprays = 8;

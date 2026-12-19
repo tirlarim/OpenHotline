@@ -1,0 +1,45 @@
+#include "SoundSources.hpp"
+
+#include "GmxXml.hpp"
+
+#include <array>
+#include <string_view>
+
+namespace openhotline {
+namespace {
+
+struct Recording {
+  Sound sound;
+  std::string_view resource;
+};
+
+constexpr std::array recordings{
+    Recording{Sound::Swing, "sndSwing1"}, Recording{Sound::Swing, "sndSwing2"},
+    Recording{Sound::Hit, "sndHit"}, Recording{Sound::Punch, "sndPunch"},
+    Recording{Sound::Cut, "sndCut1"}, Recording{Sound::Cut, "sndCut2"},
+    Recording{Sound::WeaponHit, "sndWeaponHit"}, Recording{Sound::DoorHit, "sndDoorHit"},
+    Recording{Sound::DoorOpen, "sndDoorOpen"}, Recording{Sound::WallHit, "sndHitWall"},
+    Recording{Sound::Throw, "sndThrow"}, Recording{Sound::PickUp, "sndPickupWeapon"},
+    Recording{Sound::SubwayDoor, "sndSubwayDoor"}, Recording{Sound::Train, "sndTrain"},
+    Recording{Sound::CarOpen, "sndCarOpen"}, Recording{Sound::CarClose, "sndCarClose"},
+    Recording{Sound::CarEngine, "sndCarEngine"}, Recording{Sound::MissionClear, "sndComplete"},
+};
+
+}
+
+std::vector<SoundSource> loadGmxSounds(const std::filesystem::path& rooms) {
+  @autoreleasepool {
+    const auto directory = rooms.parent_path() / "sound";
+    std::vector<SoundSource> sources;
+    sources.reserve(recordings.size());
+    for (const auto& [sound, resource] : recordings) {
+      auto* xml = gmx::readXML(gmx::resourcePath(directory, resource, ".sound.gmx"), @"sound");
+      auto* volume = [[xml elementsForName:@"volume"] firstObject];
+      sources.push_back({sound, directory / "audio" / gmx::localPath(gmx::text(gmx::field(xml, @"data"))),
+                         gmx::number<f32>(gmx::field(volume, @"volume"), 1)});
+    }
+    return sources;
+  }
+}
+
+}
