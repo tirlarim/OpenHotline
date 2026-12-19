@@ -1,53 +1,13 @@
 {
-  "version": 2,
-  "bounds": {
-    "x": 0,
-    "y": 0,
-    "width": 480,
-    "height": 270
-  },
-  "camera": {
-    "x": 0,
-    "y": 0,
-    "width": 480,
-    "height": 270
-  },
+  "version": 3,
+  "bounds": {"x": 0, "y": 0, "width": 480, "height": 270},
+  "camera": {"x": 0, "y": 0, "width": 480, "height": 270},
   "clear_color": 4278190080,
   "backgrounds": [],
   "tile_layers": [],
   "objects": [
-    {
-      "object": "objSteamQuestion",
-      "position": {
-        "x": 160.0,
-        "y": 96.0
-      },
-      "scale": {
-        "x": 1.0,
-        "y": 1.0
-      }
-    },
-    {
-      "object": "objScanlines",
-      "position": {
-        "x": 480.0,
-        "y": 0.0
-      },
-      "scale": {
-        "x": 1.0,
-        "y": 1.0
-      }
-    },
-    {
-      "object": "objGame",
-      "position": {
-        "x": 32.0,
-        "y": 32.0
-      },
-      "scale": {
-        "x": 1.0,
-        "y": 1.0
-      }
-    }
+    {"object": "objSteamQuestion", "position": {"x": 160.0, "y": 96.0}, "scale": {"x": 1.0, "y": 1.0}},
+    {"object": "objScanlines", "position": {"x": 480.0, "y": 0.0}, "scale": {"x": 1.0, "y": 1.0}},
+    {"object": "objGame", "position": {"x": 32.0, "y": 32.0}, "scale": {"x": 1.0, "y": 1.0}}
   ]
 }

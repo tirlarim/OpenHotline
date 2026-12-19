@@ -1,6 +1,6 @@
 #include "SceneLoader.hpp"
+#include "errors/RuntimeError.hpp"
 
-#include "GmxXml.hpp"
 #include "scene/RoomId.hpp"
 
 #include <algorithm>
@@ -56,7 +56,7 @@ void appendInstance(std::vector<SpriteDraw>& draws, RoomInstance& instance, Reso
     draw.subtract = true;
     draw.gradient = Gradient{placement.shadow_end(), instance.name == "objShadowH"};
   } else {
-    if (!defined(instance.sprite)) return;
+    if (instance.sprite.empty()) return;
     if (instance.name == "objEnemyIdlePee") draw.rotation = placement.direction().value_or(draw.rotation);
     const auto count = resources.sprite(instance.sprite).frames.size();
     resources.setSprite(draw, instance.sprite, static_cast<i32>(static_cast<usize>(instance.frame) % std::max<usize>(count, 1)));
@@ -97,7 +97,7 @@ void appendInstances(std::vector<SpriteDraw>& draws, const roomdata::Room& room,
 
     const auto* override = placement->sprite();
     const auto sprite = override ? override->string_view() : look.sprite.empty() ? std::string_view(object.sprite) : look.sprite;
-    const auto mask = defined(object.mask) ? std::string_view(object.mask) : sprite;
+    const auto mask = object.mask.empty() ? sprite : std::string_view(object.mask);
     const auto visible = placement->visible().value_or(object.visible);
     // A room frame override takes precedence over the object's Create event.
     const auto frame = placement->frame().value_or(look.frame);

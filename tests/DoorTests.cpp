@@ -19,7 +19,7 @@ void checkSwing(const DoorDefinition& door, CollisionBox playerMask,
 }
 
 TEST_F(MetroTest, UnlockedDoorsSwingAndPersist) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(room.doors.size(), 3u) << "The entrance should have three doors";
   EXPECT_TRUE(std::ranges::none_of(room.doors, [](const auto& door) { return door.solid; }))
       << "The entrance doors should be non-solid";
@@ -96,7 +96,7 @@ void checkLockedDoor(const WalkRoom& room, glm::vec2 hinge, glm::vec2 spawn, glm
 }
 
 TEST_F(MetroTest, EnemiesOpenDoorsAndPlayerSlamsKnockOut) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(room.enemies.size(), 2u) << "The entrance does not contain the two GMX idle enemies";
   const auto horizontal = doorAt(room, {288, 357});
   const auto bathroom = doorAt(room, {256, 197});
@@ -156,14 +156,14 @@ TEST_F(MetroTest, EnemiesOpenDoorsAndPlayerSlamsKnockOut) {
 }
 
 TEST_F(MetroTest, LowerFloorAndAlleyDoorsStayLocked) {
-  const auto downstairs = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  const auto downstairs = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
   EXPECT_EQ(downstairs.doors.size(), 3u) << "Incorrect number of downstairs doors";
   EXPECT_TRUE(std::ranges::all_of(downstairs.doors, [](const auto& door) { return door.solid; }))
       << "The downstairs door solid overrides were lost";
   checkLockedDoor(downstairs, {485, 128}, {456, 144}, {1, 0}, {475, 144});
   checkLockedDoor(downstairs, {485, 128}, {512, 144}, {-1, 0}, {495, 144});
 
-  const auto alley = loadWalkRoom(rooms / "rmAlley.room.gmx");
+  const auto alley = loadWalkRoom(rooms / "rmAlley.room");
   EXPECT_EQ(alley.doors.size(), 3u) << "Incorrect number of alley doors";
   EXPECT_TRUE(std::ranges::all_of(alley.doors, [](const auto& door) { return door.solid; }))
       << "The alley door solid overrides were lost";

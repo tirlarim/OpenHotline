@@ -1,6 +1,6 @@
-#include "Definitions.hpp"
-#include "GmxXml.hpp"
+#include "Catalog.hpp"
 #include "SceneLoader.hpp"
+#include "errors/RuntimeError.hpp"
 
 #include "render/PixelImage.hpp"
 #include "scene/WalkRoom.hpp"
@@ -184,14 +184,14 @@ bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
   // Stairs of a room without gameplay rules lead nowhere.
   if (!stairs) return true;
   const glm::vec2 direction{stairs->x(), stairs->y()};
-  const auto destination = roomOf(instance.placement.destination());
-  if (std::abs(direction.x) + std::abs(direction.y) != 1 || destination == RoomId::Other || destination == RoomId::Score) {
+  auto destination = destinationPath(directory_, instance.placement);
+  if (std::abs(direction.x) + std::abs(direction.y) != 1 || destination.empty()) {
     throw RuntimeError("Invalid stair direction or destination");
   }
   const auto arrival = instance.draw.position - direction * 22.0F;
   // The frames of the arrow point right, up, left and down.
   resources_.setSprite(instance.draw, "sprGoArrow", direction.x > 0 ? 0 : direction.y < 0 ? 1 : direction.x < 0 ? 2 : 3);
-  room_.stairs = Stairway{roomPath(directory_, destination), arrival, direction, resources_.sprite(instance.mask).mask, instance.draw};
+  room_.stairs = Stairway{std::move(destination), arrival, direction, resources_.sprite(instance.mask).mask, instance.draw};
   return true;
 }
 
@@ -276,9 +276,8 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
     frame.scale = draw.scale;
     frame.color = draw.color;
   }
-  const auto exit = roomOf(instance.placement.destination());
-  if (exit == RoomId::Other && room_.id != RoomId::Other) throw RuntimeError("A car needs a room destination");
-  auto destination = exit == RoomId::Other ? std::filesystem::path{} : roomPath(directory_, exit);
+  auto destination = destinationPath(directory_, instance.placement);
+  if (destination.empty() && room_.id != RoomId::Other) throw RuntimeError("A car needs a destination");
   const auto radians = glm::radians(draw.rotation);
   const glm::vec2 boardingDirection{std::round(std::sin(radians)), std::round(std::cos(radians))};
   room_.car = Car{std::move(bottom), std::move(frames), placedMask(resources_.sprite(instance.sprite).mask, draw),
@@ -289,7 +288,7 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
-  if (!defined(instance.mask)) return false;
+  if (instance.mask.empty()) return false;
   const bool solid = instance.placement.solid().value_or(instance.object.solid);
   const auto bounds = maskBounds(instance);
   if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(bounds);
@@ -297,7 +296,7 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(bounds);
 
   const bool horizontal = instance.name == "objDoorH";
-  if ((!horizontal && instance.name != "objDoorV") || !defined(instance.sprite)) return false;
+  if ((!horizontal && instance.name != "objDoorV") || instance.sprite.empty()) return false;
   const auto frame = instance.placement.frame().value_or(0);
   resources_.setSprite(instance.draw, instance.sprite, std::trunc(frame) == frame ? static_cast<i32>(frame) : 0);
   room_.doors.push_back({instance.draw, bounds, resources_.sprite(instance.mask).mask, horizontal, solid, instance.visible});
@@ -442,7 +441,7 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
 void WalkRoomBuilder::loadActors(std::span<const ActorArt> actors) {
   for (const auto& actor : actors) {
     const auto& object = resources_.object(actor.object);
-    const auto& mask = resources_.sprite(defined(object.mask) ? std::string_view(object.mask) : actor.sprite).mask;
+    const auto& mask = resources_.sprite(object.mask.empty() ? actor.sprite : std::string_view(object.mask)).mask;
     room_.enemyAssets.actors[static_cast<usize>(actor.actor)] = {resources_.animation(actor.sprite, object.depth), mask, actor.legs};
   }
 }

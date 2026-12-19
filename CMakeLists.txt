@@ -98,7 +98,6 @@ find_package(absl CONFIG REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
 find_package(flatbuffers CONFIG REQUIRED)
 find_package(Taskflow CONFIG REQUIRED)
-set(room_schema "${CMAKE_CURRENT_SOURCE_DIR}/resources/room.fbs")
 set(schema_headers_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
 foreach(schema IN ITEMS room catalog)
   set(header "${schema_headers_dir}/${schema}_generated.h")
@@ -169,33 +168,12 @@ set_source_files_properties("${metal_library}" PROPERTIES MACOSX_PACKAGE_LOCATIO
 target_sources(${PROJECT_NAME} PRIVATE "${metal_library}")
 set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${metal_library}")
 
-set(OPENHOTLINE_GMX_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/external/HotlineMiami.gmx/Source/GameMaker Studio 1.4"
-  CACHE PATH "GMX source assets used to build the game resource bundle")
-if(IS_DIRECTORY "${OPENHOTLINE_GMX_SOURCE}/sprites")
-  find_package(Python3 REQUIRED COMPONENTS Interpreter)
-  find_program(OPENHOTLINE_KTX_EXECUTABLE NAMES ktx REQUIRED)
-
-  include(cmake/RoomAssets.cmake)
-
-  add_executable(list_openhotline_assets resources/ListAssets.cpp)
-  target_link_libraries(list_openhotline_assets PRIVATE project_core)
-  set(asset_packer "${CMAKE_CURRENT_SOURCE_DIR}/resources/pack_assets.py")
-  set(game_manifest "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/Assets.txt")
-  set(game_selection "${CMAKE_CURRENT_BINARY_DIR}/GameAssetSelection.txt")
-  set(game_catalog "${CMAKE_CURRENT_BINARY_DIR}/Catalog.bin")
-  set(game_depfile "${CMAKE_CURRENT_BINARY_DIR}/GameAssets.d")
-  add_custom_command(OUTPUT "${game_manifest}"
-    COMMAND list_openhotline_assets "${game_inputs}" "${game_selection}" "${game_catalog}" "${game_manifest}" "${game_depfile}"
-    COMMAND Python3::Interpreter "${asset_packer}" "${game_inputs}" "${game_selection}" "${game_catalog}" "${game_manifest}" "${OPENHOTLINE_KTX_EXECUTABLE}"
-    DEPENDS list_openhotline_assets ${cooked_rooms} "${asset_packer}" "${OPENHOTLINE_KTX_EXECUTABLE}"
-    DEPFILE "${game_depfile}"
-    VERBATIM
-  )
-  add_custom_target(openhotline_game_resources DEPENDS "${game_manifest}")
+if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/resources/sprites")
+  include(cmake/GameResources.cmake)
   add_dependencies(${PROJECT_NAME} openhotline_game_resources)
-  set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${game_manifest}")
+  set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${game_stamp}")
 else()
-  message(STATUS "GMX source is absent. Set OPENHOTLINE_GMX_SOURCE to build a playable app bundle.")
+  message(STATUS "The images and sounds are absent. Run scripts/import_gmx.py to build a playable app bundle.")
 endif()
 
 apply_target_flags_for_stacktrace(${PROJECT_NAME})
@@ -226,10 +204,15 @@ if(BUILD_TESTING)
   add_executable(metro_walk_test ${TEST_SOURCES})
   target_link_libraries(metro_walk_test PRIVATE project_core GTest::gtest_main)
   target_compile_definitions(metro_walk_test PRIVATE
-    OPENHOTLINE_TEST_ROOMS="${OPENHOTLINE_GMX_SOURCE}/rooms")
+    OPENHOTLINE_TEST_ROOMS="${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/rooms"
+    OPENHOTLINE_TEST_RESOURCES="${CMAKE_CURRENT_SOURCE_DIR}/resources")
   if(TARGET openhotline_game_resources)
     add_dependencies(metro_walk_test openhotline_game_resources)
-    target_compile_definitions(metro_walk_test PRIVATE OPENHOTLINE_TEST_PACKED_ROOMS="${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/rooms")
+  endif()
+  find_package(Python3 COMPONENTS Interpreter)
+  if(Python3_FOUND)
+    add_test(NAME gmx-importer COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/import_gmx_test.py")
+    set_tests_properties(gmx-importer PROPERTIES TIMEOUT 30)
   endif()
   include(GoogleTest)
   gtest_discover_tests(metro_walk_test DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 30)

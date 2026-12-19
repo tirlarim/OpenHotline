@@ -3,8 +3,8 @@
 namespace openhotline::test {
 namespace {
 
-constexpr auto entrance = "rmApartment1Entrance.room.gmx";
-constexpr auto upstairs = "rmApartment1Upstairs.room.gmx";
+constexpr auto entrance = "rmApartment1Entrance.room";
+constexpr auto upstairs = "rmApartment1Upstairs.room";
 
 TEST_F(MetroTest, BuildingFloorHasItsGuardsAndWeapon) {
   const auto room = loadWalkRoom(rooms / upstairs);

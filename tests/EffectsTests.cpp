@@ -15,7 +15,7 @@ std::vector<SpriteDraw> roomDraws(const WalkSession& session, std::string_view s
 }
 
 TEST_F(MetroTest, LethalStrikeSpillsBloodAndLeavesAPool) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto player = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   EXPECT_TRUE(player.state().effects.particles.empty());
   player.step({.look = glm::vec2(60, 0), .attackPressed = true});
@@ -41,7 +41,7 @@ TEST_F(MetroTest, LethalStrikeSpillsBloodAndLeavesAPool) {
 }
 
 TEST_F(MetroTest, PunchShakesWithoutBloodUntilTheExecution) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto punch = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
   punch.step({.look = glm::vec2(60, 0), .attackPressed = true});
   ASSERT_TRUE(punch.state().enemies.front().knockedOut);
@@ -62,7 +62,7 @@ TEST_F(MetroTest, PunchShakesWithoutBloodUntilTheExecution) {
 }
 
 TEST_F(MetroTest, BloodStaysWhenReturningToAFloor) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Stairs);
   for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {0, -1}});
   run.step({.movement = {1, 0}, .attackPressed = true});
@@ -82,7 +82,7 @@ TEST_F(MetroTest, BloodStaysWhenReturningToAFloor) {
 }
 
 TEST_F(MetroTest, AlleySceneryMoves) {
-  const auto room = loadWalkRoom(rooms / "rmAlley.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmAlley.room");
   WalkSession player(room, room.spawn);
   EXPECT_EQ(roomDraws(player, "sprBurningTrashcan_").size(), 2u);
   // Each clothesline also draws its shadow.
@@ -100,7 +100,7 @@ TEST_F(MetroTest, AlleySceneryMoves) {
 }
 
 TEST_F(MetroTest, GradientCoversAnyViewAndFlashesAfterACombo) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(room.gradient);
   auto state = WalkSession(room, room.spawn).state();
   for (const glm::vec2 size : {glm::vec2(480, 270), glm::vec2(900, 270)}) {

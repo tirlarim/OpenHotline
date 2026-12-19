@@ -6,24 +6,24 @@ namespace openhotline::gmx {
 
 const Object& Resources::object(std::string_view name) {
   auto found = objects_.find(name);
-  if (found == objects_.end()) found = objects_.emplace(name, readObject(root_, name)).first;
+  if (found == objects_.end()) found = objects_.emplace(name, catalog_.object(name)).first;
   return found->second;
 }
 
 const Sprite& Resources::sprite(std::string_view name) {
   auto found = sprites_.find(name);
-  if (found == sprites_.end()) found = sprites_.emplace(name, readSprite(root_, name)).first;
+  if (found == sprites_.end()) found = sprites_.emplace(name, catalog_.sprite(name)).first;
   return found->second;
 }
 
 const std::filesystem::path& Resources::background(std::string_view name) {
   auto found = backgrounds_.find(name);
-  if (found == backgrounds_.end()) found = backgrounds_.emplace(name, readBackground(root_, name)).first;
+  if (found == backgrounds_.end()) found = backgrounds_.emplace(name, catalog_.tileset(name)).first;
   return found->second;
 }
 
 bool Resources::inherits(std::string_view name, std::string_view ancestor) {
-  while (defined(name)) {
+  while (!name.empty()) {
     if (name == ancestor) return true;
     name = object(name).parent;
   }
@@ -32,7 +32,7 @@ bool Resources::inherits(std::string_view name, std::string_view ancestor) {
 
 void Resources::setSprite(SpriteDraw& draw, std::string_view name, i32 index) {
   const auto& source = sprite(name);
-  if (index < 0 || static_cast<usize>(index) >= source.frames.size()) throw RuntimeError("GMX sprite {} has no frame {}", name, index);
+  if (index < 0 || static_cast<usize>(index) >= source.frames.size()) throw RuntimeError("The sprite {} has no frame {}", name, index);
   const auto& frame = source.frames[static_cast<usize>(index)];
   draw.texture = frame;
   draw.source = source.source;

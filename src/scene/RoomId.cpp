@@ -58,17 +58,14 @@ std::string normalized(std::string_view text) {
 }
 
 RoomId roomIdOf(const std::filesystem::path& room) {
-  const auto file = room.extension() == ".gmx" ? room.stem() : room.filename();
-  if (file.extension() != ".room") return RoomId::Other;
-  const auto name = file.stem().string();
+  if (room.extension() != ".room") return RoomId::Other;
+  const auto name = room.stem().string();
   const auto* const found = std::ranges::find(roomNames, name, &RoomName::file);
   return found == roomNames.end() ? RoomId::Other : found->room;
 }
 
 std::filesystem::path roomPath(const std::filesystem::path& directory, RoomId room) {
-  auto path = directory / (std::string(recordOf(room).file) + ".room");
-  if (!std::filesystem::is_regular_file(path)) path += ".gmx";
-  return path;
+  return directory / fmt::format("{}.room", recordOf(room).file);
 }
 
 std::string_view roomTitle(RoomId room) {

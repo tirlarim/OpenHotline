@@ -3,36 +3,24 @@
 #include "errors/RuntimeError.hpp"
 #include "gmx/RoomFile.hpp"
 
-#include <fstream>
-
 namespace openhotline::test {
 namespace {
 
-#ifdef OPENHOTLINE_TEST_PACKED_ROOMS
-TEST(RoomAssetTest, EveryRoomIsPacked) {
-  const std::filesystem::path packed{OPENHOTLINE_TEST_PACKED_ROOMS};
+TEST_F(MetroTest, EveryRoomIsPacked) {
   for (const auto id : {RoomId::Startup, RoomId::Score, RoomId::ScoreDetails, RoomId::MaskUnlock, RoomId::WeaponUnlock}) {
-    const gmx::RoomFile file(roomPath(packed, id));
+    const gmx::RoomFile file(roomPath(rooms, id));
     EXPECT_GT(file.data().camera()->width(), 0);
     EXPECT_GT(file.data().camera()->height(), 0);
   }
   for (const auto id : walkRooms) {
-    const auto path = roomPath(packed, id);
+    const auto path = roomPath(rooms, id);
     SCOPED_TRACE(path.filename().string());
-    EXPECT_EQ(path.extension(), ".room");
     EXPECT_EQ(roomIdOf(path), id);
     const auto room = loadWalkRoom(path);
-    if (room.stairs) {
-      EXPECT_EQ(room.stairs->destination.extension(), ".room");
-      EXPECT_TRUE(std::filesystem::is_regular_file(room.stairs->destination));
-    }
-    if (room.car) {
-      EXPECT_EQ(room.car->destination.extension(), ".room");
-      EXPECT_TRUE(std::filesystem::is_regular_file(room.car->destination));
-    }
+    if (room.stairs) EXPECT_NE(roomIdOf(room.stairs->destination), RoomId::Other);
+    if (room.car) EXPECT_NE(roomIdOf(room.car->destination), RoomId::Other);
   }
 }
-#endif
 
 TEST(RoomChoiceTest, AcceptsNumbersNamesAndLevels) {
   for (usize index = 0; index < walkRooms.size(); ++index) {
@@ -51,34 +39,8 @@ TEST(RoomChoiceTest, RejectsEverythingElse) {
   for (const auto* choice : {"", "0", "-1", "99", "2x", "rooms/rmAlley.room", "score"}) EXPECT_FALSE(findRoom(choice)) << choice;
 }
 
-// Writes a room with one object and the given creation code.
-std::filesystem::path roomWithCode(std::string_view code) {
-  const auto path = std::filesystem::path(testing::TempDir()) / "rmCreationCode.room.gmx";
-  std::ofstream(path) << "<room><width>640</width><height>480</height><persistent>0</persistent><showcolour>0</showcolour>"
-                         "<enableViews>0</enableViews><backgrounds/><tiles/><instances>"
-                         "<instance objName=\"objChair\" x=\"8\" y=\"16\" scaleX=\"1\" scaleY=\"1\" colour=\"4294967295\" rotation=\"0\" code=\""
-                      << code << "\"/></instances></room>";
-  return path;
-}
-
-TEST(RoomImportTest, KeepsKnownSettings) {
-  const gmx::RoomFile file(roomWithCode("image_angle=170+random(20)&#10;image_index=2&#10;depth=-3"));
-  const auto& chair = *file.data().objects()->Get(0);
-  EXPECT_FLOAT_EQ(chair.rotation(), 180);
-  EXPECT_FALSE(chair.angle_override().has_value());
-  EXPECT_FLOAT_EQ(chair.frame().value(), 2);
-  EXPECT_EQ(chair.depth().value(), -3);
-}
-
-TEST(RoomImportTest, RejectsSettingsThatTheRoomFileWouldLose) {
-  EXPECT_THROW(gmx::importGmxRoom(roomWithCode("wobble=3")), RuntimeError);
-  EXPECT_THROW(gmx::importGmxRoom(roomWithCode("image_index=frames")), RuntimeError);
-  EXPECT_THROW(gmx::importGmxRoom(roomWithCode("color1=c_lime")), RuntimeError);
-  EXPECT_THROW(gmx::importGmxRoom(roomWithCode("depth=2&#10;if global.done instance_destroy()")), RuntimeError);
-}
-
 TEST_F(MetroTest, PlayerWalksAroundWallsToReachStairs) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(room.view.width, 480);
       EXPECT_EQ(room.view.height, 270);
       EXPECT_FALSE(overlaps(room, room.spawn))
@@ -93,24 +55,24 @@ TEST_F(MetroTest, PlayerWalksAroundWallsToReachStairs) {
   EXPECT_GT(player.position().x, before + 55) << "The player did not slide along the wall";
   EXPECT_LT(player.position().y, 198) << "The player could not round the corner to the stairs";
   ASSERT_TRUE(room.stairs);
-  EXPECT_EQ(room.stairs->destination.filename(), "rmTrainstationDownstairs.room.gmx");
+  EXPECT_EQ(room.stairs->destination.filename(), "rmTrainstationDownstairs.room");
   walk(player, {0, -1}, 10);
   EXPECT_TRUE(player.stairsContact());
 }
 
 TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
-  const auto entrancePath = rooms / "rmTrainstationEntrance.room.gmx";
+  const auto entrancePath = rooms / "rmTrainstationEntrance.room";
   const auto entrance = loadWalkRoom(entrancePath);
   ASSERT_TRUE(entrance.car);
   EXPECT_EQ(entrance.car->frames.front().position, glm::vec2(312, 512));
-  EXPECT_EQ(entrance.car->destination.filename(), "rmAlley.room.gmx");
+  EXPECT_EQ(entrance.car->destination.filename(), "rmAlley.room");
   WalkSession player(entrance, entrance.spawn);
   walk(player, {0, 1}, 30);
   EXPECT_FALSE(player.carReady());
   EXPECT_EQ(player.car().phase, CarPhase::Parked);
   EXPECT_EQ(player.car().frame(), 0u);
 
-  const auto downstairs = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  const auto downstairs = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
   const auto landing = downstairs.arrivalFrom(entrancePath);
   EXPECT_FALSE(overlaps(downstairs, landing)) << "The lower-floor landing intersects a solid";
   const WalkSession lowerPlayer(downstairs, landing);
@@ -118,20 +80,20 @@ TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
   EXPECT_EQ(downstairs.stairs->destination.filename(), entrancePath.filename());
   EXPECT_FALSE(lowerPlayer.stairsContact());
 
-  const auto alleyPath = rooms / "rmAlley.room.gmx";
+  const auto alleyPath = rooms / "rmAlley.room";
   const auto alley = loadWalkRoom(alleyPath);
   EXPECT_FALSE(overlaps(alley, alley.arrivalFrom(entrancePath))) << "Alley arrival intersects a solid";
   EXPECT_EQ(alley.spawn, glm::vec2(152, 16));
   EXPECT_TRUE(alley.spawnInventory.briefcase);
   ASSERT_TRUE(alley.car);
-  EXPECT_EQ(alley.car->destination.filename(), "rmScore.room.gmx");
+  EXPECT_EQ(alley.car->destination.filename(), "rmScore.room");
   EXPECT_EQ(alley.car->frames.front().position, glm::vec2(152, -28));
   EXPECT_EQ(alley.car->frames.front().rotation, 180);
   EXPECT_EQ(alley.car->boardingDirection, glm::vec2(0, -1));
 }
 
 TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(room.stairs);
   ASSERT_TRUE(room.train);
   const auto spawn = room.arrivalFrom(room.stairs->destination);
@@ -172,7 +134,7 @@ TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
 }
 
 TEST_F(MetroTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_TRUE(room.stairs);
   const auto spawn = room.arrivalFrom(room.stairs->destination);
   const auto entrance = WalkSession(room, spawn);
@@ -192,7 +154,7 @@ TEST_F(MetroTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
 }
 
 TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Stairs);
   ASSERT_TRUE(run.room().stairs);
   constexpr WalkInput up{.movement = {0, -1}};
@@ -204,7 +166,7 @@ TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
   EXPECT_FALSE(run.leaving());
   EXPECT_FLOAT_EQ(run.player().position().y, run.room().stairs->trigger.bottom - run.room().playerMask.top);
   std::vector<SpriteDraw> draws;
-  const auto stairArrow = [](const SpriteDraw& draw) { return draw.texture.filename() == "sprGoArrow_1.png"; };
+  const auto stairArrow = [](const SpriteDraw& draw) { return draw.texture.filename() == "sprGoArrow_1.ktx2"; };
   run.player().appendRoomDraws(draws, false);
   EXPECT_TRUE(std::ranges::none_of(draws, stairArrow));
 
@@ -255,7 +217,7 @@ TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
 }
 
 TEST_F(MetroTest, CameraFollowsAndShiftExtendsLookAhead) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto player = movementSession(room, room.spawn);
   for (i32 i = 0; i < 100; ++i) player.step({{0, 0}, glm::vec2(80, 0)});
   const auto target = player.position() + glm::vec2(24, 0);

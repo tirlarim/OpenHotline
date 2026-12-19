@@ -18,13 +18,13 @@ glm::vec2 centerOf(const SpriteDraw& draw, glm::vec2 center) {
 }
 
 TEST_F(MetroTest, MaskCoversTheHeadInEveryPose) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   const auto check = [](const WalkSession& player) {
     const auto draws = playerDraws(player);
     ASSERT_GE(draws.size(), 4u);
     const auto& mask = draws.back();
     const auto& shadow = draws[draws.size() - 2];
-    EXPECT_EQ(mask.texture.filename(), "sprMasks_0.png") << "The player wears the mask of Richard";
+    EXPECT_EQ(mask.texture.filename(), "sprMasks_0.ktx2") << "The player wears the mask of Richard";
     EXPECT_EQ(mask.color, 0xffffffff);
     EXPECT_EQ(shadow.color, 0x40000000u);
     EXPECT_EQ(mask.rotation, player.facing());
@@ -50,7 +50,7 @@ TEST_F(MetroTest, MaskCoversTheHeadInEveryPose) {
 }
 
 TEST_F(MetroTest, MaskTurnsAndMirrorsWithTheBody) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   constexpr glm::vec2 center{9, 8};
   auto player = makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None);
   player.step({.executePressed = true});
@@ -68,7 +68,7 @@ TEST_F(MetroTest, MaskTurnsAndMirrorsWithTheBody) {
 }
 
 TEST_F(MetroTest, MaskFliesOffOnDeathAndReturnsOnRetry) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   run.setTrial(makeAiTrial(run.room(), AiTrial::MeleeAttack));
   for (i32 tick = 0; tick < 200 && !run.player().dead(); ++tick) run.step({});
   ASSERT_TRUE(run.player().dead());
@@ -103,7 +103,7 @@ void settle(WalkRun& run, i32 steps = 60) {
 }
 
 TEST_F(MetroTest, MissionStartsWithTheMaskMenu) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   ASSERT_TRUE(run.player().choosingMask());
   EXPECT_FALSE(run.player().masked());
@@ -132,7 +132,7 @@ TEST_F(MetroTest, MissionStartsWithTheMaskMenu) {
 }
 
 TEST_F(MetroTest, MenuMovesOneMaskPerPressAndWraps) {
-  WalkRun alley(rooms / "rmAlley.room.gmx");
+  WalkRun alley(rooms / "rmAlley.room");
   alley.startWithMaskMenu();
   EXPECT_FALSE(alley.player().choosingMask()) << "Only the station asks for a mask";
 
@@ -148,7 +148,7 @@ TEST_F(MetroTest, MenuMovesOneMaskPerPressAndWraps) {
 }
 
 TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
-  WalkRun locked(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun locked(rooms / "rmTrainstationEntrance.room");
   locked.startWithMaskMenu();
   settle(locked);
   locked.step(nextMask);
@@ -156,7 +156,7 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   locked.step(confirm);
   EXPECT_TRUE(locked.player().maskMenu()->choosing());
 
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", {.masks = 0b11});
+  WalkRun run(rooms / "rmTrainstationEntrance.room", {.masks = 0b11});
   run.startWithMaskMenu();
   settle(run);
   run.step(nextMask);
@@ -166,7 +166,7 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   ASSERT_FALSE(run.player().choosingMask());
   EXPECT_EQ(run.player().mask(), rasmusMask);
   EXPECT_EQ(run.progress().mask, rasmusMask) << "The choice is saved for the next start";
-  EXPECT_EQ(playerDraws(run.player()).back().texture.filename(), "sprMasks_1.png");
+  EXPECT_EQ(playerDraws(run.player()).back().texture.filename(), "sprMasks_1.ktx2");
 
   // The mask stays on between rooms and is the first choice of the next mission.
   startTrial(run, RunTrial::Car);
@@ -174,13 +174,13 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   for (i32 tick = 0; tick < 400 && !alley; ++tick) alley = run.step({.movement = {0, 1}});
   ASSERT_TRUE(alley);
   EXPECT_EQ(run.player().mask(), rasmusMask);
-  WalkRun again(rooms / "rmTrainstationEntrance.room.gmx", run.progress());
+  WalkRun again(rooms / "rmTrainstationEntrance.room", run.progress());
   again.startWithMaskMenu();
   EXPECT_EQ(again.player().maskMenu()->selected(), rasmusMask);
 }
 
 TEST_F(MetroTest, RasmusSeesTheHiddenLetter) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(room.token);
   const auto frames = [&](i32 mask) {
     WalkSession player(room, room.spawn);
@@ -202,7 +202,7 @@ TEST_F(MetroTest, RasmusSeesTheHiddenLetter) {
 }
 
 TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
-  const auto path = rooms / "rmTrainstationEntrance.room.gmx";
+  const auto path = rooms / "rmTrainstationEntrance.room";
   constexpr WalkInput press{.secondaryPressed = true, .secondaryHeld = true};
   constexpr WalkInput release{.secondaryReleased = true};
   const auto room = loadWalkRoom(path);
@@ -253,7 +253,7 @@ TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
 }
 
 TEST_F(MetroTest, WalkToTheLetterAndKeepItAfterARetry) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   run.setInvulnerable(true);
   const auto letter = run.room().token->frames.front().position;
   // Up the steps, through the hall to the left and down the platform.
@@ -273,7 +273,7 @@ TEST_F(MetroTest, WalkToTheLetterAndKeepItAfterARetry) {
 }
 
 TEST_F(MetroTest, TonyKillsWithOneBlow) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   const auto punch = [&](i32 mask, bool briefcase = false) {
     const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
     WalkSession player(room, trial.position(), trial.state(), {.briefcase = briefcase}, trial.facing());

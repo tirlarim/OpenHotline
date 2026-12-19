@@ -57,9 +57,9 @@ private:
 };
 
 TEST_F(MetroTest, NewGameLeadsThroughTheTutorialAndTheDreamToTheApartment) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", {.masks = 0b11, .mask = rasmusMask});
+  WalkRun run(rooms / "rmTrainstationEntrance.room", {.masks = 0b11, .mask = rasmusMask});
   run.startWithMaskMenu();
-  run.startMission(rooms / "rmTutorial.room.gmx");
+  run.startMission(rooms / "rmTutorial.room");
   ASSERT_EQ(run.room().id, RoomId::Tutorial);
   EXPECT_EQ(run.player().mask(), richardMask) << "The tutorial has no choice of masks";
   EXPECT_FALSE(run.player().choosingMask());
@@ -135,9 +135,9 @@ TEST_F(MetroTest, NewGameLeadsThroughTheTutorialAndTheDreamToTheApartment) {
 }
 
 TEST_F(MetroTest, ApartmentLeadsToTheMission) {
-  WalkRun run(rooms / "rmDream1.room.gmx", {.masks = 0b11, .mask = rasmusMask});
+  WalkRun run(rooms / "rmDream1.room", {.masks = 0b11, .mask = rasmusMask});
   run.startWithMaskMenu();
-  run.startMission(rooms / "rmSequence1.room.gmx");
+  run.startMission(rooms / "rmSequence1.room");
   ASSERT_EQ(run.room().id, RoomId::Apartment);
   EXPECT_FALSE(run.player().masked());
   EXPECT_EQ(run.music(), Music::DeepCover);
@@ -166,7 +166,7 @@ TEST_F(MetroTest, ApartmentLeadsToTheMission) {
   act({260, 148});
   ASSERT_TRUE(run.player().talking());
   EXPECT_TRUE(run.player().state().story->onPhone);
-  EXPECT_EQ(bodySprite(run.player()), "sprPTakePhone_0.png");
+  EXPECT_EQ(bodySprite(run.player()), "sprPTakePhone_0.ktx2");
   pupil.listen();
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
   EXPECT_FALSE(run.player().state().story->machineOn);
@@ -211,7 +211,7 @@ TEST_F(MetroTest, ApartmentLeadsToTheMission) {
 }
 
 TEST_F(MetroTest, CarStaysShutWithoutTheOrder) {
-  const auto hall = loadWalkRoom(rooms / "rmSequence1Downstairs.room.gmx");
+  const auto hall = loadWalkRoom(rooms / "rmSequence1Downstairs.room");
   EXPECT_FALSE(WalkSession(hall, {600, 156}).carReady());
   WalkSession player(hall, {600, 156}, std::nullopt, {.order = true});
   EXPECT_TRUE(player.carReady());
@@ -220,7 +220,7 @@ TEST_F(MetroTest, CarStaysShutWithoutTheOrder) {
 }
 
 TEST_F(MetroTest, HomeRemembersWhatThePlayerDid) {
-  WalkRun run(rooms / "rmSequence1.room.gmx");
+  WalkRun run(rooms / "rmSequence1.room");
   auto state = run.player().state();
   state.story->machineOn = false;
   state.story->package = PackageState::Empty;
@@ -238,7 +238,7 @@ TEST_F(MetroTest, HomeRemembersWhatThePlayerDid) {
 }
 
 TEST_F(MetroTest, HoldingTheRightButtonSkipsTheDream) {
-  WalkRun run(rooms / "rmDream1.room.gmx");
+  WalkRun run(rooms / "rmDream1.room");
   for (i32 tick = 0; tick < 30; ++tick) run.step({.secondaryHeld = true});
   EXPECT_FALSE(run.player().storyOver());
   run.step({.secondaryHeld = true});
@@ -249,16 +249,16 @@ TEST_F(MetroTest, HoldingTheRightButtonSkipsTheDream) {
 }
 
 TEST_F(MetroTest, DarkRoomsHaveLightsAroundPeople) {
-  const auto room = loadWalkRoom(rooms / "rmTutorial.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTutorial.room");
   WalkSession player(room, room.spawn);
   // The player, the man and three others. The colored lights are off at first.
   EXPECT_EQ(player.viewLights({480, 270}).size(), 5u);
-  const auto station = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto station = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_TRUE(WalkSession(station, station.spawn).viewLights({480, 270}).empty());
 }
 
 TEST_F(MetroTest, RetryInTheTutorialLocksTheDoorsAgain) {
-  WalkRun run(rooms / "rmTutorial.room.gmx");
+  WalkRun run(rooms / "rmTutorial.room");
   Pupil pupil(run);
   pupil.waitForWords(40);
   pupil.listen();
@@ -273,7 +273,7 @@ TEST_F(MetroTest, RetryInTheTutorialLocksTheDoorsAgain) {
 }
 
 TEST_F(MetroTest, ResultsLeadToTheStoreAndTheDriveHome) {
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::AlleyDeparture);
   for (i32 tick = 0; tick < 400 && !run.results(); ++tick) run.step({.movement = {0, -1}});
   ASSERT_TRUE(run.results());
@@ -334,7 +334,7 @@ TEST_F(MetroTest, ResultsLeadToTheStoreAndTheDriveHome) {
 }
 
 TEST_F(MetroTest, ClerkOffersBeerOnlyAfterTheTalk) {
-  const auto room = loadWalkRoom(rooms / "rmStore1.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmStore1.room");
   WalkSession player(room, {206, 212}, std::nullopt, {}, 180);
   player.step({.attackPressed = true});
   EXPECT_FALSE(player.state().story->beerTaken);
@@ -342,9 +342,9 @@ TEST_F(MetroTest, ClerkOffersBeerOnlyAfterTheTalk) {
 }
 
 TEST_F(MetroTest, SecondMorningLeadsToNoTalk) {
-  WalkRun run(rooms / "rmDream1.room.gmx", {.masks = 0b11});
+  WalkRun run(rooms / "rmDream1.room", {.masks = 0b11});
   run.startWithMaskMenu();
-  run.startMission(rooms / "rmSequence2.room.gmx");
+  run.startMission(rooms / "rmSequence2.room");
   ASSERT_EQ(run.room().id, RoomId::SecondHome);
   EXPECT_EQ(run.music(), Music::DeepCover);
   EXPECT_FALSE(run.player().masked());

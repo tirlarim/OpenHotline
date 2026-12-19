@@ -4,7 +4,7 @@ namespace openhotline::test {
 namespace {
 
 TEST_F(MetroTest, BriefcaseDropsOnceAndSlidesFromTheCarrier) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_TRUE(room.briefcaseArt);
   auto state = WalkSession(room, room.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = enemy.kind == EnemyKind::Briefcase;
@@ -38,12 +38,12 @@ TEST_F(MetroTest, BriefcaseDropsOnceAndSlidesFromTheCarrier) {
   std::vector<SpriteDraw> draws;
   player.appendRoomDraws(draws, false);
   EXPECT_TRUE(std::ranges::any_of(draws, [](const SpriteDraw& draw) {
-    return draw.texture.filename() == "sprArrow_0.png";
+    return draw.texture.filename() == "sprArrow_0.ktx2";
   })) << "A cleared floor should point to the dropped briefcase";
 }
 
 TEST_F(MetroTest, CasePickupUsesRightPressEvenBeforeFloorClear) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_TRUE(room.briefcaseArt);
   auto state = WalkSession(room, room.spawn).state();
   const glm::vec2 position{388, 100};
@@ -66,12 +66,12 @@ TEST_F(MetroTest, CasePickupUsesRightPressEvenBeforeFloorClear) {
 }
 
 TEST_F(MetroTest, BriefcaseExecutionUsesBagSpritesAndKeepsTheCase) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto trial = makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None);
   WalkSession carrying(room, trial.position(), trial.state(), {.briefcase = true});
   carrying.step({.executePressed = true});
   ASSERT_TRUE(carrying.executing());
-  EXPECT_EQ(bodySprite(carrying), "sprPBagKill_0.png");
+  EXPECT_EQ(bodySprite(carrying), "sprPBagKill_0.ktx2");
 
   for (i32 tick = 0; tick < 60 && carrying.executing(); ++tick) {
     carrying.step({.attackPressed = tick % 16 == 0});
@@ -82,7 +82,7 @@ TEST_F(MetroTest, BriefcaseExecutionUsesBagSpritesAndKeepsTheCase) {
 }
 
 TEST_F(MetroTest, ReturningUpstairsWithTheBriefcaseStartsTheTrain) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(startTrial(run, RunTrial::Briefcase));
   ASSERT_TRUE(run.room().briefcaseArt);
   EXPECT_EQ(run.player().remainingEnemies(), 1u);

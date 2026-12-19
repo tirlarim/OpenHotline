@@ -1,16 +1,16 @@
-// The descriptions of the original GMX resources that the game uses. The build writes one file with all of them.
+// What the game knows about its sprites, objects, fonts and sounds besides their pixels and samples.
+// Each of sprites.json, objects.json, fonts.json and sounds.json is one Catalog with only its own lists.
+// The images and sounds have no paths here, because their files are named after the resource.
 namespace openhotline.catalogdata;
 
-struct Point {
-  x:float;
-  y:float;
+struct Size {
+  width:int;
+  height:int;
 }
 
-struct Box {
-  left:float;
-  top:float;
-  right:float;
-  bottom:float;
+struct Pixel {
+  x:int;
+  y:int;
 }
 
 struct Rect {
@@ -20,54 +20,53 @@ struct Rect {
   height:int;
 }
 
-table Object {
-  name:string (key);
-  sprite:string (required);
-  mask:string (required);
-  parent:string (required);
-  depth:int;
-  visible:bool;
-  solid:bool;
-}
-
 table Sprite {
   name:string (key);
-  source:Rect (required);
-  origin:Point (required);
-  mask:Box (required);
-  frames:[string] (required);
+  size:Size (required);
+  // The pixel that lies at the position of the object. The sprite turns around it.
+  origin:Pixel (required);
+  // The part of the image that collides.
+  mask:Rect (required);
+  frames:uint;
 }
 
-table Background {
+table Object {
   name:string (key);
-  texture:string (required);
+  sprite:string;
+  // The sprite with the mask for collisions, if it is not the visible sprite.
+  mask:string;
+  parent:string;
+  // Larger depths are drawn first.
+  depth:int;
+  visible:bool = true;
+  solid:bool;
 }
 
 struct Glyph {
   character:int;
   source:Rect;
+  // The distance to the next character.
   advance:float;
   offset:float;
 }
 
 table Font {
   name:string (key);
-  texture:string (required);
   glyphs:[Glyph] (required);
 }
 
 table Sound {
   name:string (key);
-  file:string (required);
-  volume:float;
+  volume:float = 1;
 }
 
 table Catalog {
-  objects:[Object] (required);
-  sprites:[Sprite] (required);
-  backgrounds:[Background] (required);
-  fonts:[Font] (required);
-  sounds:[Sound] (required);
+  sprites:[Sprite];
+  objects:[Object];
+  fonts:[Font];
+  sounds:[Sound];
+  // The names of the music files.
+  music:[string];
 }
 
 root_type Catalog;

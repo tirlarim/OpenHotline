@@ -75,7 +75,7 @@ TEST_F(MetroTest, PauseMenuFillsEveryWindowShape) {
 }
 
 TEST_F(MetroTest, RestartFromThePauseBeginsTheMissionAgain) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   startTrial(run, RunTrial::Car);
   bool alley = false;

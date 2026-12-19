@@ -1,7 +1,8 @@
 #include "SoundSources.hpp"
 
-#include "Definitions.hpp"
+#include "Catalog.hpp"
 
+#include <algorithm>
 #include <array>
 #include <string_view>
 
@@ -34,21 +35,24 @@ constexpr std::array recordings{
 }
 
 std::vector<SoundSource> loadGmxSounds(const std::filesystem::path& rooms) {
+  const auto& catalog = gmx::Catalog::of(rooms.parent_path());
   std::vector<SoundSource> sources;
   sources.reserve(recordings.size());
   for (const auto& [sound, resource] : recordings) {
-    auto [file, volume] = gmx::readSound(rooms.parent_path(), resource);
+    auto [file, volume] = catalog.sound(resource);
     sources.push_back({sound, std::move(file), volume});
   }
   return sources;
 }
 
 MusicFiles findGmxMusic(const std::filesystem::path& rooms) {
-  const auto directory = rooms.parent_path() / "datafiles";
-  return {directory / "Paris2.ogg", directory / "Static.ogg", directory / "Release.ogg",
-          directory / "Miami2.ogg", directory / "Daisuke.ogg", directory / "HorseSteppin.ogg",
-          directory / "SilverLights.ogg", directory / "DeepCover.ogg",
-          directory / "Crystals.ogg"};
+  const auto& catalog = gmx::Catalog::of(rooms.parent_path());
+  MusicFiles files;
+  // In the order of Music.
+  constexpr std::array<std::string_view, files.size()> tracks{"Paris2", "Static", "Release", "Miami2", "Daisuke", "HorseSteppin",
+                                                              "SilverLights", "DeepCover", "Crystals"};
+  std::ranges::transform(tracks, files.begin(), [&](auto track) { return catalog.music(track); });
+  return files;
 }
 
 }

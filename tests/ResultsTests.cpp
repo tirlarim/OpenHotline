@@ -4,7 +4,7 @@ namespace openhotline::test {
 namespace {
 
 TEST_F(MetroTest, ResultsCountStationKillsAndTheActualAlleyExecutionOnce) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Car);
   auto station = run.player().state();
   MissionScore score;
@@ -64,7 +64,7 @@ TEST_F(MetroTest, ResultsCountStationKillsAndTheActualAlleyExecutionOnce) {
 }
 
 TEST_F(MetroTest, ArmedMeleeScoresAlertedEnemiesBeforeReplacingTheVictim) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   auto state = trial.state();
   state.enemies.front().mode = EnemyMode::Charge;
@@ -121,7 +121,7 @@ TEST(ResultsTest, KnockoutExtendsAnExistingChainAndUnarmedKillsReplaceBoldness) 
 }
 
 TEST_F(MetroTest, ScorePreviewShowsKnownGmxBonusesWithoutChangingTheRun) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Score);
   ASSERT_TRUE(run.results());
   const auto& preview = run.results()->summary;
@@ -146,9 +146,9 @@ TEST_F(MetroTest, RecordingPreviewReproducesTheScoreAndDetailsFromTheReference) 
   EXPECT_EQ(scanlines.gui.height, 270);
   EXPECT_EQ(scanlines.tile.source.width, 32);
   EXPECT_EQ(scanlines.tile.source.height, 32);
-  EXPECT_EQ(scanlines.tile.texture.filename(), "sprScanlines_0.png");
+  EXPECT_EQ(scanlines.tile.texture.filename(), "sprScanlines_0.ktx2");
 
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Recording);
   ASSERT_TRUE(run.results());
   const auto& results = *run.results();
@@ -163,7 +163,7 @@ TEST_F(MetroTest, RecordingPreviewReproducesTheScoreAndDetailsFromTheReference) 
   ASSERT_TRUE(results.canContinue());
   const auto scoreScene = results.scene();
   EXPECT_TRUE(scoreScene.vignette);
-  for (const auto name : {"sprHouse_", "sprPalmTrees_", "fntDate.png"}) {
+  for (const auto name : {"sprHouse_", "sprPalmTrees_", "fntDate.ktx2"}) {
     EXPECT_TRUE(std::ranges::any_of(scoreScene.draws, [&](const SpriteDraw& draw) {
       return draw.texture.filename().string().starts_with(name);
     }));
@@ -213,7 +213,7 @@ TEST(ResultsTest, UnlocksUseGradeAndStrictCareerThresholds) {
 
 TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) {
   const GameProgress saved{.totalScore = 2'000, .chapters = {{{2'000, 2}}}};
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", saved);
+  WalkRun run(rooms / "rmTrainstationEntrance.room", saved);
   startTrial(run, RunTrial::Unlock);
   ASSERT_TRUE(run.results());
   const auto& results = *run.results();
@@ -274,7 +274,7 @@ TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) 
 
 TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   const GameProgress before{.totalScore = 49'950};
-  WalkRun run(rooms / "rmAlley.room.gmx", before);
+  WalkRun run(rooms / "rmAlley.room", before);
   walkTo(run, {0, 1}, 205);
   walkTo(run, {-1, 0}, 52);
   walkTo(run, {0, 1}, 391);
@@ -333,13 +333,13 @@ TEST_F(MetroTest, ResetOutsideTheFirstRoomKeepsResultsAsAPreview) {
     startTrial(run, RunTrial::AlleyDeparture);
     for (i32 tick = 0; tick < 400 && !run.results(); ++tick) run.step({.movement = {0, -1}});
   };
-  WalkRun alley(rooms / "rmAlley.room.gmx");
+  WalkRun alley(rooms / "rmAlley.room");
   finish(alley);
   ASSERT_TRUE(alley.results());
   EXPECT_TRUE(alley.results()->preview());
 
   // Skip the station with the car trial, then reset in the alley.
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Car);
   for (i32 tick = 0; tick < 400 && !run.room().dumpster; ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(run.room().dumpster);
@@ -347,7 +347,7 @@ TEST_F(MetroTest, ResetOutsideTheFirstRoomKeepsResultsAsAPreview) {
   run.resetRoom();
   EXPECT_TRUE(run.trial()) << "A partial mission must not reach the saved profile";
 
-  WalkRun first(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun first(rooms / "rmTrainstationEntrance.room");
   startTrial(first, RunTrial::Train);
   EXPECT_TRUE(first.trial());
   first.resetRoom();

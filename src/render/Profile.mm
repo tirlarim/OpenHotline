@@ -109,12 +109,10 @@ void profileRooms(const std::filesystem::path& rooms, std::span<const RoomId> or
 
   tlr::Logger::info("{} frames of {}x{} per room on {}. All times are in milliseconds.", profiledFrames, frameWidth, frameHeight,
                     device.name.UTF8String);
-  if (const auto* const catalog = gmx::Catalog::of(rooms.parent_path())) {
-    const auto paths = catalog->textures();
-    auto start = Clock::now();
-    textures.load(paths);
-    tlr::Logger::info("{} textures at the start: {:.1f}", paths.size(), lap(start));
-  }
+  const auto paths = gmx::Catalog::of(rooms.parent_path()).textures();
+  auto loading = Clock::now();
+  textures.load(paths);
+  tlr::Logger::info("{} textures at the start: {:.1f}", paths.size(), lap(loading));
   tlr::Logger::info("{:<20}{:>8}{:>10}{:>8} |{:>8}{:>8}{:>8}{:>8}", "room", "data", "pictures", "load", "step", "encode", "worst", "GPU");
   for (const auto place : order) {
     @autoreleasepool {

@@ -1,6 +1,6 @@
 # OpenHotline
 
-OpenHotline is a native macOS viewer and walk-through for GMX rooms. The [macOS migration roadmap](ROADMAP.md) tracks the remaining work.
+OpenHotline is a native macOS port of Hotline Miami. The [macOS migration roadmap](ROADMAP.md) tracks the remaining work.
 
 ## Build the macOS target
 
@@ -9,17 +9,20 @@ Use Apple Silicon, macOS 26 or later, Xcode with its Metal Toolchain component, 
 ```sh
 git submodule update --init --recursive
 git clone --depth 1 https://github.com/Pi0h1/HotlineMiami.gmx.git external/HotlineMiami.gmx
+scripts/import_gmx.py
 ./scripts/build.sh release-arm64-apple
 ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
 ```
 
-The build writes `cmake-build-release-arm64-apple/OpenHotline.app`. It collects the files used by the game and copies them into `Contents/Resources/Game`. The app loads these bundled files regardless of its working directory. To use another local checkout at build time, configure `OPENHOTLINE_GMX_SOURCE` with the path to its `Source/GameMaker Studio 1.4` directory.
+The import copies the images, sounds and music of the original game into [`resources/`](resources/README.md). The build reads only that directory, so the checkout is not needed afterwards.
 
-Packaging game assets needs Python 3 and the Khronos KTX-Software `ktx` CLI with `create --premultiply-alpha` and `--zlib` support. The packer stores every image as a KTX2 file with lossless premultiplied RGBA8 pixels and zlib compression. Pixel art shows the errors of block compression such as ASTC or BC7, and all the textures of the game are small enough without it. At load time the system library decompresses the pixels for Metal. A GMX checkout has only the PNG files, so the tests read those.
+The build writes `cmake-build-release-arm64-apple/OpenHotline.app` with everything that the game needs in `Contents/Resources/Game`. The app loads these files regardless of its working directory.
 
-CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help, and captures a frame from the bundled assets offscreen when the checkout is available. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The room tests skip if the local GMX checkout is absent. The navigation grid test runs independently of that checkout.
+Packaging game assets needs Python 3 and the Khronos KTX-Software `ktx` CLI with `create --premultiply-alpha` and `--zlib` support. The packer stores every image as a KTX2 file with lossless premultiplied RGBA8 pixels and zlib compression. Pixel art shows the errors of block compression such as ASTC or BC7, and all the textures of the game are small enough without it. At load time the system library decompresses the pixels for Metal.
 
-## Edit rooms
+CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help and the importer, and captures a frame offscreen. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The tests play the packed rooms and skip them if the images and sounds are absent.
+
+## Edit rooms and sprites
 
 The rooms are JSON files in [`resources/rooms/`](resources/rooms/README.md). Edit one and rebuild:
 
@@ -27,7 +30,7 @@ The rooms are JSON files in [`resources/rooms/`](resources/rooms/README.md). Edi
 ./scripts/build.sh release-arm64-apple
 ```
 
-CMake compiles the JSON against [`resources/room.fbs`](resources/room.fbs) into binary room files in the bundle. At runtime the loader verifies the FlatBuffer and reads the fields directly. The build also collects the objects, sprites, fonts and sounds that the game uses from their GMX files into one catalog with the schema [`resources/catalog.fbs`](resources/catalog.fbs), so the game never parses XML. The build imports a room without a JSON file from the GMX checkout, and the `export_openhotline_rooms` target writes the missing files. `OPENHOTLINE_ROOM_SOURCE` can point to a different authoring directory.
+CMake bakes the JSON into FlatBuffers. At runtime the loader verifies them and reads the fields directly, so the game parses no text. The sprites, objects, fonts and sounds have [JSON files](resources/README.md) too.
 
 ## Walk through The Metro
 
@@ -213,7 +216,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/App.cpp`](src/App.cpp) | Mode selection |
 | [`src/gmx/SceneLoader.mm`](src/gmx/SceneLoader.mm) | Room scenery: backgrounds, tiles, and placed instances |
 | [`src/gmx/WalkRoomLoader.mm`](src/gmx/WalkRoomLoader.mm) | Gameplay instances, collision bounds, actor art, and Metro room links |
-| [`src/gmx/`](src/gmx) | GMX XML, creation code, object and sprite cache, sound list, and results art |
+| [`src/gmx/`](src/gmx) | The baked rooms and the catalog of sprites, objects, fonts and sounds, and the art of the menus |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
 | [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
 | [`src/scene/Hud.cpp`](src/scene/Hud.cpp) | Crosshair, score, banners, hints, and prompts |
@@ -254,8 +257,8 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
 | [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
-| `resources/` | Build-time game resource packer |
-| `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Source checkout for the resource packer and GMX tests |
+| [`resources/`](resources/README.md) | JSON sources of the game data, their schemas, and the packer |
+| [`scripts/import_gmx.py`](scripts/import_gmx.py) | Copies resources of the original game into `resources/` |
 | [`tests/`](tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](tests/TestSupport.hpp) has the shared fixture |
 
 A C++26 application using CMake, precompiled headers and Conan

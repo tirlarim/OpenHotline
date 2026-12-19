@@ -24,7 +24,7 @@ void expectSameDraws(const WalkSession& first, const WalkSession& second) {
 }
 
 TEST_F(MetroTest, ViewBlendsMovementBetweenTwoSteps) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   for (i32 tick = 0; tick < 8; ++tick) run.step({.movement = {1, 0}});
   const auto before = run.player();
   run.step({.movement = {1, 0}});
@@ -41,7 +41,7 @@ TEST_F(MetroTest, ViewBlendsMovementBetweenTwoSteps) {
 TEST_F(MetroTest, DrawingMoreFramesDoesNotChangeTheSimulation) {
   // The same inputs with one, two and five frames per step must end in the same state.
   const auto play = [&](i32 framesPerStep) {
-    auto owner = std::make_unique<WalkRun>(rooms / "rmTrainstationDownstairs.room.gmx");
+    auto owner = std::make_unique<WalkRun>(rooms / "rmTrainstationDownstairs.room");
     auto& run = *owner;
     run.setInvulnerable(true);
     for (i32 tick = 0; tick < 600; ++tick) {
@@ -68,30 +68,30 @@ TEST_F(MetroTest, DrawingMoreFramesDoesNotChangeTheSimulation) {
 }
 
 TEST_F(MetroTest, ViewDoesNotSlideAcrossJumpsAndCuts) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   const auto before = makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None);
   const WalkSession far(room, before.position() + glm::vec2(60, 0), before.state());
   EXPECT_EQ(far.between(before, 0.25F).position(), far.position()) << "A jump must not be drawn as movement";
 
   // Fighters that appear in this step have no previous position.
-  WalkRun train(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun train(rooms / "rmTrainstationEntrance.room");
   startTrial(train, RunTrial::Train);
   while (!train.player().state().train->enemiesSpawned()) train.step({});
   EXPECT_EQ(train.view(0).state().enemies.back().position, train.player().state().enemies.back().position);
 
   // A session from another room never blends.
-  const auto alley = loadWalkRoom(rooms / "rmAlley.room.gmx");
+  const auto alley = loadWalkRoom(rooms / "rmAlley.room");
   const WalkSession other(alley, alley.spawn);
   EXPECT_EQ(other.between(before, 0).position(), alley.spawn);
 
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   for (i32 tick = 0; tick < 20; ++tick) run.step({.movement = {1, 0}});
   run.retry();
   EXPECT_EQ(run.view(0).position(), run.player().position()) << "Retry must cut to the checkpoint";
 }
 
 TEST_F(MetroTest, ViewMatchesWeaponsAfterAPickup) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   const auto position = room.spawn;
   auto state = movementSession(room, position).state();
   state.weapons = {{WeaponKind::Bat, {100, 100}, 0, 0, 0, 1, 1, 0}, {WeaponKind::Bat, {300, 300}, 0, 8, 10, 1, 1, 0}};
@@ -110,7 +110,7 @@ TEST_F(MetroTest, ViewMatchesWeaponsAfterAPickup) {
 }
 
 TEST_F(MetroTest, ViewTurnsTheShortWayAndFollowsTheCursor) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   const WalkSession before(room, room.spawn, std::nullopt, {}, 350);
   WalkSession after(room, room.spawn, std::nullopt, {}, 10);
   EXPECT_NEAR(std::remainder(after.between(before, 0.5F).facing(), 360.0F), 0, 0.001F);
@@ -118,7 +118,7 @@ TEST_F(MetroTest, ViewTurnsTheShortWayAndFollowsTheCursor) {
   after.aimAt({0, -50});
   EXPECT_NEAR(after.facing(), 90, 0.001F);
 
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   run.step({.look = glm::vec2(50, 0)});
   const auto facing = run.player().facing();
   EXPECT_NEAR(run.view(0.5F, glm::vec2(0, -50)).facing(), 90, 5.0F);
@@ -126,7 +126,7 @@ TEST_F(MetroTest, ViewTurnsTheShortWayAndFollowsTheCursor) {
 }
 
 TEST_F(MetroTest, CrosshairRunsAlongWithThePlayer) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto player = movementSession(room, {160, 230});
   constexpr glm::vec2 view{480, 270};
   constexpr glm::vec2 mouse{40, -60};
@@ -173,7 +173,7 @@ TEST(ScreenFadeTest, GoesFromClearToBlackAndSweepsBothWays) {
 }
 
 TEST_F(MetroTest, RoomFadeChangesDirectionWithTheRoom) {
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::AlleyDeparture);
   f32 deepest = 0;
   for (i32 tick = 0; tick < 400 && !run.results(); ++tick) {

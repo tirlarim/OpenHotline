@@ -9,7 +9,7 @@ class GunTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) room = loadWalkRoom(rooms / "rmTutorial.room.gmx");
+    if (!IsSkipped()) room = loadWalkRoom(rooms / "rmTutorial.room");
   }
 
   // A player with a loaded shotgun who looks down from the middle room at the window.
@@ -92,7 +92,7 @@ TEST_F(GunTest, EmptyGunDoesNotFire) {
 }
 
 TEST_F(MetroTest, ExecutionWithAGunDropsItAndUsesTheFists) {
-  const auto station = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto station = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto trial = makeCombatTrial(station, CombatTrial::Execution, WeaponKind::None);
   WalkSession player(station, trial.position(), trial.state(), {.weapon = WeaponKind::Shotgun, .ammo = 4});
   player.step({.executePressed = true});
@@ -126,20 +126,20 @@ TEST_F(GunTest, DoubleBarrelledShotgunFiresTwice) {
   WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::DoubleBarrel, .ammo = 2}, 270);
   player.step(fire);
   EXPECT_EQ(player.state().bullets.size(), 16u);
-  EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel1_0.png");
+  EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel1_0.ktx2");
   i32 shots = 1;
   for (i32 tick = 0; tick < 40; ++tick) {
     player.step(fire);
     if (!std::ranges::contains(player.state().sounds, Sound::DoubleBarrel)) continue;
     ++shots;
-    EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel2_0.png");
+    EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel2_0.ktx2");
   }
   EXPECT_EQ(shots, 2);
   EXPECT_EQ(player.inventory().ammo, 0);
 }
 
 TEST_F(MetroTest, GuardsComeToLookWhereAShotWasFired) {
-  const auto lower = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  const auto lower = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
   const auto alerted = [&](WeaponKind weapon) {
     auto state = WalkSession(lower, lower.spawn).state();
     WalkSession player(lower, lower.spawn, std::move(state), {.weapon = weapon, .ammo = 24}, 90);
@@ -156,7 +156,7 @@ class GunmanTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+    if (!IsSkipped()) room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   }
 
   WalkSession meet(EnemyKind kind, WeaponKind weapon, i32 ammo, f32 distance = 100, u32 seed = 1) const {

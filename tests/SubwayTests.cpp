@@ -4,7 +4,7 @@ namespace openhotline::test {
 namespace {
 
 TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(run.room().train);
   const auto& train = *run.room().train;
   EXPECT_EQ(train.draw.position, glm::vec2(104, 244));
@@ -36,8 +36,8 @@ TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
   EXPECT_FALSE(room.geometry(run.player().state()).navigation.freeCell(7, 11));
   auto draws = trainDraws();
   ASSERT_EQ(draws.size(), 5u);
-  EXPECT_EQ(draws.front().texture.filename(), "sprSubwayTrain_0.png");
-  EXPECT_EQ(draws.back().texture.filename(), "sprSubwayDoor_0.png");
+  EXPECT_EQ(draws.front().texture.filename(), "sprSubwayTrain_0.ktx2");
+  EXPECT_EQ(draws.back().texture.filename(), "sprSubwayDoor_0.ktx2");
 
   for (i32 step = 0; step < 39; ++step) EXPECT_FALSE(run.step({}));
   EXPECT_FALSE(subway.controlsLocked());
@@ -73,10 +73,10 @@ TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
 
   draws = trainDraws();
   ASSERT_EQ(draws.size(), 5u);
-  EXPECT_EQ(draws[1].texture.filename(), "sprSubwayDoor_0.png");
-  EXPECT_EQ(draws[2].texture.filename(), "sprSubwayDoor_12.png");
-  EXPECT_EQ(draws[3].texture.filename(), "sprSubwayDoor_0.png");
-  EXPECT_EQ(draws[4].texture.filename(), "sprSubwayDoor_12.png");
+  EXPECT_EQ(draws[1].texture.filename(), "sprSubwayDoor_0.ktx2");
+  EXPECT_EQ(draws[2].texture.filename(), "sprSubwayDoor_12.ktx2");
+  EXPECT_EQ(draws[3].texture.filename(), "sprSubwayDoor_0.ktx2");
+  EXPECT_EQ(draws[4].texture.filename(), "sprSubwayDoor_12.ktx2");
 
   for (i32 tick = 126; tick < 140; ++tick) EXPECT_FALSE(run.step({}));
   EXPECT_TRUE(subway.controlsLocked());
@@ -108,7 +108,7 @@ TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
 }
 
 TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Train);
   run.setInvulnerable(true);
   for (i32 tick = 0; tick < 125; ++tick) EXPECT_FALSE(run.step({}));
@@ -144,7 +144,7 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
 }
 
 TEST_F(MetroTest, TrainStaysOpenAroundAKnockedOutFighter) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(room.train);
   const auto& bounds = room.train->bounds;
   const auto fightAtDoor = [&](glm::vec2 door) {
@@ -175,7 +175,7 @@ TEST_F(MetroTest, TrainStaysOpenAroundAKnockedOutFighter) {
 }
 
 TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Car);
   ASSERT_TRUE(run.player().carReady());
   const auto& car = run.player().car();
@@ -196,9 +196,9 @@ TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
   };
   const auto parked = carDraws();
   ASSERT_EQ(parked.size(), 2u);
-  EXPECT_EQ(parked[0].texture.filename(), "sprCarThrashedBottom_0.png");
+  EXPECT_EQ(parked[0].texture.filename(), "sprCarThrashedBottom_0.ktx2");
   EXPECT_EQ(parked[0].depth, 3);
-  EXPECT_EQ(parked[1].texture.filename(), "sprPlayerCar_2.png");
+  EXPECT_EQ(parked[1].texture.filename(), "sprPlayerCar_2.ktx2");
   EXPECT_EQ(parked[1].depth, -3);
 
   constexpr WalkInput intoCar{.movement = {0, 1}};
@@ -225,7 +225,7 @@ TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
 
   const auto headlights = carDraws();
   ASSERT_EQ(headlights.size(), 2u);
-  EXPECT_EQ(headlights.back().texture.filename(), "sprPlayerCar_12.png");
+  EXPECT_EQ(headlights.back().texture.filename(), "sprPlayerCar_12.ktx2");
   std::vector<SpriteDraw> playerDraws;
   run.player().appendPlayerDraws(playerDraws);
   EXPECT_TRUE(playerDraws.empty()) << "The seated player should move with the car";

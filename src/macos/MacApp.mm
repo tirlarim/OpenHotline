@@ -551,7 +551,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start) 
     Window window;
     window.open(room.view);
     MetalView renderer(window.layer(), &scanlineArt, &pauseArt);
-    if (const auto* const catalog = gmx::Catalog::of(rooms.parent_path())) renderer.load(catalog->textures());
+    renderer.load(gmx::Catalog::of(rooms.parent_path()).textures());
     auto& inspector = renderer.enableInspector(window.handle());
     std::optional<FrontEnd> front;
     const auto showTitle = [&] {

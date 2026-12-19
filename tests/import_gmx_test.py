@@ -1,0 +1,63 @@
+"""Check how scripts/import_gmx.py reads GMX files, without the original project."""
+
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).resolve().parent.parent / "scripts/import_gmx.py"
+spec = importlib.util.spec_from_file_location("import_gmx", SCRIPT)
+import_gmx = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(import_gmx)
+
+ROOM = """<room><width>640</width><height>480</height><persistent>0</persistent><showcolour>0</showcolour><colour>0</colour>
+<enableViews>0</enableViews><views/><backgrounds/><instances>
+<instance objName="{name}" x="8" y="16" code="{code}" scaleX="1" scaleY="1" colour="4294967295" rotation="90"/>
+</instances><tiles/></room>"""
+
+
+class ImporterTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        (self.root / "rooms").mkdir()
+        (self.root / "HotlineMiami.project.gmx").write_text(
+            "<assets><rooms><room>rooms\\rmFirst</room><room>rooms\\rmTest</room><room>rooms\\rmLast</room></rooms></assets>")
+        self.project = import_gmx.Project(self.root)
+
+    def place(self, code, name="objChair"):
+        (self.root / "rooms/rmTest.room.gmx").write_text(ROOM.format(name=name, code=code.replace("\n", "&#10;")))
+        return self.project.room("rmTest")["objects"][0]
+
+    def test_keeps_known_settings(self):
+        chair = self.place("image_angle=170+random(20)\nimage_index=2 // the red one\ndepth=-3;\nimage_xscale=168/16")
+        self.assertEqual(chair, {"object": "objChair", "position": {"x": 8.0, "y": 16.0}, "scale": {"x": 10.5, "y": 1.0},
+                                 "rotation": 180.0, "depth": -3, "frame": 2.0})
+
+    def test_an_angle_replaces_the_rotation(self):
+        chair = self.place("image_angle=210")
+        self.assertEqual((chair["rotation"], chair["angle_override"]), (90.0, 210.0))
+
+    def test_reads_stairs_on_both_sides_of_their_loop(self):
+        loop = "while place_free(x,y+1) image_yscale+=0.25"
+        for code in (f"{loop}\nnextroom=room_next(room)\naddx=1\naddy=0", f"nextroom=room_next(room)\naddx=1\naddy=0\n{loop}"):
+            stairs = self.place(code, "objTransitioner")
+            self.assertEqual((stairs["destination"], stairs["stair_direction"]), ("rmLast", {"x": 1.0, "y": 0.0}))
+        self.assertEqual(self.place("nextroom=room_previous(room)\naddy=-1", "objTransitioner")["destination"], "rmFirst")
+
+    def test_rejects_settings_that_a_room_would_lose(self):
+        for code in ("wobble=3", "image_index=frames", "color1=c_lime", "depth=2\nif global.done instance_destroy()"):
+            with self.subTest(code), self.assertRaises(import_gmx.ResourceError):
+                self.place(code)
+
+    def test_formatted_json_keeps_its_values(self):
+        room = {"version": 3, "bounds": {"x": 0}, "objects": [{"object": "objA", "position": {"x": 1.5}}, {"object": "objB"}], "tiles": []}
+        text = import_gmx.format_json(room)
+        self.assertEqual(json.loads(text), room)
+        self.assertIn('\n    {"object": "objB"}\n', text)
+
+
+if __name__ == "__main__":
+    unittest.main()

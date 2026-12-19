@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Definitions.hpp"
+#include "Catalog.hpp"
 
 #include <types/types.h>
 
@@ -13,10 +13,11 @@
 
 namespace openhotline::gmx {
 
-// Keeps the definitions that a loader has read. Returned references stay valid.
+// Keeps the descriptions that a loader has read. Returned references stay valid.
 class Resources {
 public:
-  explicit Resources(std::filesystem::path root) : root_(std::move(root)) {}
+  // The root is the directory above the rooms.
+  explicit Resources(const std::filesystem::path& root) : catalog_(Catalog::of(root)) {}
 
   const Object& object(std::string_view name);
   const Sprite& sprite(std::string_view name);
@@ -27,7 +28,7 @@ public:
   std::vector<SpriteDraw> animation(std::string_view sprite, i32 depth);
 
 private:
-  std::filesystem::path root_;
+  const Catalog& catalog_;
   std::map<std::string, Object, std::less<>> objects_;
   std::map<std::string, Sprite, std::less<>> sprites_;
   std::map<std::string, std::filesystem::path, std::less<>> backgrounds_;

@@ -4,7 +4,7 @@ namespace openhotline::test {
 namespace {
 
 TEST_F(MetroTest, IdleEnemiesRequireLineOfSight) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_EQ(room.enemies.size(), 2u);
   WalkSession behindDoor(room, {304, 395});
   walk(behindDoor, {0, 0}, 40);
@@ -21,7 +21,7 @@ TEST_F(MetroTest, IdleEnemiesRequireLineOfSight) {
 }
 
 TEST_F(MetroTest, EntrancePursuitRoutesAroundWallAndReplans) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto chase = makeAiTrial(room, AiTrial::WallChase);
   bool usedPath = false;
   bool reachedHall = false;
@@ -48,7 +48,7 @@ TEST_F(MetroTest, EntrancePursuitRoutesAroundWallAndReplans) {
 }
 
 TEST_F(MetroTest, EnemyMeleeContactAndDeathSprites) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto attack = makeAiTrial(room, AiTrial::MeleeAttack);
   bool attacked = false;
   for (i32 tick = 0; tick < 90 && !attack.dead(); ++tick) {
@@ -90,7 +90,7 @@ TEST_F(MetroTest, EnemyMeleeContactAndDeathSprites) {
 }
 
 TEST_F(MetroTest, EnemyReturnsToPostAfterPlayerDeath) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto returning = makeAiTrial(room, AiTrial::ReturnToPost);
   bool returned = false;
   for (i32 tick = 0; tick < 330; ++tick) {
@@ -103,7 +103,7 @@ TEST_F(MetroTest, EnemyReturnsToPostAfterPlayerDeath) {
 }
 
 TEST_F(MetroTest, LowerFloorPursuitAndLostTarget) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
   auto chase = makeAiTrial(room, AiTrial::WallChase);
   const auto active = [](const WalkSession& session) -> const EnemyState& {
     const auto it = std::ranges::find_if(session.state().enemies, &EnemyState::active);
@@ -136,7 +136,7 @@ TEST_F(MetroTest, LowerFloorPursuitAndLostTarget) {
 }
 
 TEST_F(MetroTest, MobileEnemiesPatrolWhileStationaryEnemiesHoldPost) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
   EXPECT_EQ(room.enemies.size(), 7u) << "The lower floor should have six melee enemies and a carrier";
   WalkSession session(room, {620, 470});
   const auto initial = session.state().enemies;
@@ -155,7 +155,7 @@ TEST_F(MetroTest, MobileEnemiesPatrolWhileStationaryEnemiesHoldPost) {
 }
 
 TEST_F(MetroTest, KnockedOutEnemiesStandUpWhereTheyFell) {
-  for (const auto* name : {"rmTrainstationEntrance.room.gmx", "rmTrainstationDownstairs.room.gmx"}) {
+  for (const auto* name : {"rmTrainstationEntrance.room", "rmTrainstationDownstairs.room"}) {
     const auto room = loadWalkRoom(rooms / name);
     i32 knockouts = 0;
     for (i32 y = 1; y < room.navigation.rows(); y += 2) {

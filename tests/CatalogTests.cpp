@@ -1,86 +1,74 @@
 #include "TestSupport.hpp"
 
 #include "catalog_generated.h"
-#include "errors/RuntimeError.hpp"
 #include "gmx/BinaryFile.hpp"
 #include "gmx/Catalog.hpp"
+#include "gmx/RoomFile.hpp"
+#include "gmx/SoundSources.hpp"
 
 namespace openhotline::test {
 namespace {
 
-#ifdef OPENHOTLINE_TEST_PACKED_ROOMS
-const std::filesystem::path packedRoot = std::filesystem::path(OPENHOTLINE_TEST_PACKED_ROOMS).parent_path();
+class CatalogTest : public MetroTest {
+protected:
+  const std::filesystem::path root = rooms.parent_path();
+};
 
-// The same file in the bundle and in the GMX checkout.
-std::filesystem::path unpacked(const std::filesystem::path& file, const std::filesystem::path& root) {
-  auto original = root / file.lexically_relative(packedRoot);
-  if (original.extension() == ".ktx2") original.replace_extension(".png");
-  return original;
+TEST_F(CatalogTest, KeepsTheFieldsOfTheJsonFiles) {
+  const auto& catalog = gmx::Catalog::of(root);
+  const auto token = catalog.sprite("sprToken");
+  EXPECT_EQ(token.source.width, 5);
+  EXPECT_EQ(token.origin, glm::vec2(2, 2));
+  EXPECT_EQ(token.mask.left, -1);
+  EXPECT_EQ(token.mask.right, 2);
+  ASSERT_GT(token.frames.size(), 1U);
+  EXPECT_EQ(token.frames[1], root / "sprites/sprToken_1.ktx2");
+
+  const auto machine = catalog.object("objAnsweringMachine");
+  EXPECT_EQ(machine.sprite, "sprDrawersH24Phone");
+  EXPECT_EQ(machine.mask, "sprDrawerMask");
+  EXPECT_EQ(machine.parent, "objFurniture");
+  EXPECT_TRUE(machine.visible && machine.solid);
+
+  const auto font = catalog.font("fntMenu");
+  EXPECT_EQ(font.glyphs.size(), 96U);
+  EXPECT_EQ(font.glyphs.at('0').source.x, 42);
+  EXPECT_EQ(font.glyphs.at('0').advance, 16);
+  EXPECT_FLOAT_EQ(catalog.sound("sndPhone").volume, catalogdata::GetCatalog(gmx::readBinaryFile(root / "sounds.bin").data())
+                                                         ->sounds()->LookupByKey("sndPhone")->volume());
 }
 
-// The names come from the catalog, because an edited room can need other objects than the GMX room.
-TEST_F(MetroTest, CatalogHasTheDefinitionsOfTheGmxFiles) {
-  const auto root = rooms.parent_path();
-  const auto* const catalog = gmx::Catalog::of(packedRoot);
-  ASSERT_TRUE(catalog);
-  const auto bytes = gmx::readBinaryFile(packedRoot / gmx::Catalog::fileName);
-  const auto& names = *catalogdata::GetCatalog(bytes.data());
-  EXPECT_GT(names.objects()->size(), 0U);
-
-  for (const auto* entry : *names.objects()) {
-    const auto name = entry->name()->string_view();
-    SCOPED_TRACE(std::string(name));
-    const auto packed = catalog->object(name);
-    const auto object = gmx::readObject(root, name);
-    EXPECT_EQ(packed.sprite, object.sprite);
-    EXPECT_EQ(packed.mask, object.mask);
-    EXPECT_EQ(packed.parent, object.parent);
-    EXPECT_EQ(packed.depth, object.depth);
-    EXPECT_EQ(packed.visible, object.visible);
-    EXPECT_EQ(packed.solid, object.solid);
+// Every name in the JSON files must lead to another entry or to a file.
+TEST_F(CatalogTest, HasEverythingThatItNames) {
+  const auto& catalog = gmx::Catalog::of(root);
+  const auto objects = gmx::readBinaryFile(root / "objects.bin");
+  for (const auto* entry : *catalogdata::GetCatalog(objects.data())->objects()) {
+    SCOPED_TRACE(entry->name()->str());
+    const auto object = catalog.object(entry->name()->string_view());
+    if (!object.parent.empty()) EXPECT_NO_THROW(catalog.object(object.parent));
+    if (!object.sprite.empty()) EXPECT_NO_THROW(catalog.sprite(object.sprite));
+    if (!object.mask.empty()) EXPECT_NO_THROW(catalog.sprite(object.mask));
   }
-  for (const auto* entry : *names.sprites()) {
-    const auto name = entry->name()->string_view();
-    SCOPED_TRACE(std::string(name));
-    const auto packed = catalog->sprite(name);
-    const auto sprite = gmx::readSprite(root, name);
-    EXPECT_EQ(packed.source.width, sprite.source.width);
-    EXPECT_EQ(packed.source.height, sprite.source.height);
-    EXPECT_EQ(packed.origin, sprite.origin);
-    EXPECT_EQ(packed.mask.left, sprite.mask.left);
-    EXPECT_EQ(packed.mask.bottom, sprite.mask.bottom);
-    ASSERT_EQ(packed.frames.size(), sprite.frames.size());
-    for (usize frame = 0; frame < sprite.frames.size(); ++frame) EXPECT_EQ(unpacked(packed.frames[frame], root), sprite.frames[frame]);
-  }
-  for (const auto* entry : *names.backgrounds()) {
-    const auto name = entry->name()->string_view();
-    EXPECT_EQ(unpacked(catalog->background(name), root), gmx::readBackground(root, name));
-  }
-  for (const auto* entry : *names.fonts()) {
-    const auto name = entry->name()->string_view();
-    SCOPED_TRACE(std::string(name));
-    const auto packed = catalog->font(name);
-    const auto font = gmx::loadFont(root, name);
-    EXPECT_EQ(unpacked(packed.texture, root), font.texture);
-    ASSERT_EQ(packed.glyphs.size(), font.glyphs.size());
-    for (const auto& [character, glyph] : font.glyphs) {
-      EXPECT_EQ(packed.glyphs.at(character).source.x, glyph.source.x);
-      EXPECT_EQ(packed.glyphs.at(character).advance, glyph.advance);
+  for (const auto& texture : catalog.textures()) EXPECT_TRUE(std::filesystem::is_regular_file(texture)) << texture;
+  for (const auto& sound : loadGmxSounds(rooms)) EXPECT_TRUE(std::filesystem::is_regular_file(sound.file)) << sound.file;
+  for (const auto& track : findGmxMusic(rooms)) EXPECT_TRUE(std::filesystem::is_regular_file(track)) << track;
+  for (const auto& path : std::filesystem::directory_iterator(rooms)) {
+    SCOPED_TRACE(path.path().filename().string());
+    const gmx::RoomFile room(path.path());
+    for (const auto* placement : *room.data().objects()) {
+      EXPECT_NO_THROW(catalog.object(placement->object()->string_view()));
+      if (placement->sprite()) EXPECT_NO_THROW(catalog.sprite(placement->sprite()->string_view()));
+    }
+    for (const auto* layer : *room.data().tile_layers()) {
+      EXPECT_TRUE(std::filesystem::is_regular_file(catalog.tileset(layer->tileset()->string_view())));
     }
   }
-  for (const auto* entry : *names.sounds()) {
-    const auto name = entry->name()->string_view();
-    const auto sound = gmx::readSound(root, name);
-    EXPECT_EQ(unpacked(catalog->sound(name).file, root), sound.file);
-    EXPECT_EQ(catalog->sound(name).volume, sound.volume);
-  }
-  EXPECT_THROW(catalog->object("objMissing"), RuntimeError);
 }
 
-TEST(CatalogTest, BundleHasNoGmxFiles) {
-  for (const auto& entry : std::filesystem::recursive_directory_iterator(packedRoot)) EXPECT_NE(entry.path().extension(), ".gmx");
+TEST_F(CatalogTest, RejectsUnknownNames) {
+  EXPECT_THROW(gmx::Catalog::of(root).object("objMissing"), RuntimeError);
+  EXPECT_THROW(gmx::Catalog::of(root).sprite("sprMissing"), RuntimeError);
 }
-#endif
 
 }
 }

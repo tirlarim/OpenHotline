@@ -1,4 +1,4 @@
-#include "Definitions.hpp"
+#include "Catalog.hpp"
 #include "GmxResources.hpp"
 
 #include "scene/FrontEnd.hpp"

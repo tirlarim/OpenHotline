@@ -4,7 +4,7 @@ namespace openhotline::test {
 namespace {
 
 TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   ASSERT_TRUE(run.room().dumpster);
   const WalkInput attack{.attackPressed = true};
   run.step(attack);
@@ -26,7 +26,7 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   EXPECT_EQ(run.player().state().enemies.front().position, glm::vec2(52, 304));
   EXPECT_EQ(run.player().state().enemies.front().sprite(), EnemySprite::HoboBat);
 
-  EXPECT_EQ(bodySprite(run.player()), "sprPLeaveBag_1.png");
+  EXPECT_EQ(bodySprite(run.player()), "sprPLeaveBag_1.ktx2");
   for (i32 tick = 1; tick <= 15; ++tick) {
     const auto input = tick <= 10 ? WalkInput{.movement = {-1, 0}, .attackHeld = true} : WalkInput{};
     run.step(input);
@@ -37,9 +37,9 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   std::vector<SpriteDraw> draws;
   run.player().appendRoomDraws(draws, false);
   EXPECT_EQ(std::ranges::count_if(draws, [](const SpriteDraw& draw) {
-    return draw.texture.filename() == "sprDumpster_3.png";
+    return draw.texture.filename() == "sprDumpster_3.ktx2";
   }), 2);
-  EXPECT_EQ(bodySprite(run.player()), "sprPWalkUnarmed_0.png");
+  EXPECT_EQ(bodySprite(run.player()), "sprPWalkUnarmed_0.ktx2");
   EXPECT_EQ(run.player().state().enemies.size(), 1u);
 
   WalkSession walker(run.room(), approach, std::nullopt, {.briefcase = true}, 90);
@@ -48,7 +48,7 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
 }
 
 TEST_F(MetroTest, WalkFromAlleyEntranceToDumpsterAndRetryTheActualAmbush) {
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   walkTo(run, {0, 1}, 205);
   walkTo(run, {-1, 0}, 52);
   walkTo(run, {0, 1}, 391);
@@ -80,7 +80,7 @@ TEST_F(MetroTest, WalkFromAlleyEntranceToDumpsterAndRetryTheActualAmbush) {
 }
 
 TEST_F(MetroTest, HoboDropsOnlyOneBatAndFistsNeedMultipleExecutionClicks) {
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Alley);
   run.step({.attackPressed = true});
   for (i32 tick = 0; tick < 10; ++tick) run.step({});
@@ -120,7 +120,7 @@ TEST_F(MetroTest, HoboDropsOnlyOneBatAndFistsNeedMultipleExecutionClicks) {
 }
 
 TEST_F(MetroTest, HoboRecoversAndCanFinishWithHisOwnBat) {
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Alley);
   run.step({.attackHeld = true});
   for (i32 tick = 0; tick < 10; ++tick) run.step({});
@@ -161,7 +161,7 @@ TEST_F(MetroTest, HoboRecoversAndCanFinishWithHisOwnBat) {
 }
 
 TEST_F(MetroTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   const auto& room = run.room();
   ASSERT_EQ(room.exitBarriers.size(), 3u);
   WalkSession arriving(room, room.spawn, std::nullopt, room.spawnInventory);
@@ -187,7 +187,7 @@ TEST_F(MetroTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
 }
 
 TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::AlleyDeparture);
   ASSERT_TRUE(run.player().carReady());
   const auto& car = run.player().car();
@@ -212,7 +212,7 @@ TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
     std::vector<SpriteDraw> draws;
     run.player().appendRoomDraws(draws, false);
     const auto frame = std::ranges::find_if(draws, [](const SpriteDraw& draw) {
-      return draw.texture.filename() == "sprPlayerCar_12.png";
+      return draw.texture.filename() == "sprPlayerCar_12.ktx2";
     });
     EXPECT_NE(frame, draws.end());
     return frame == draws.end() ? glm::vec2(0) : frame->position;
@@ -236,7 +236,7 @@ TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
   EXPECT_EQ(scene.camera.width, 480);
   EXPECT_EQ(scene.camera.height, 270);
   EXPECT_TRUE(std::ranges::any_of(scene.draws, [](const SpriteDraw& draw) {
-    return draw.texture.filename() == "fntPointShow.png";
+    return draw.texture.filename() == "fntPointShow.ktx2";
   }));
   for (i32 tick = 0; tick < 60; ++tick) EXPECT_FALSE(run.step(ignored));
   EXPECT_EQ(run.fade(), 0);
@@ -272,7 +272,7 @@ WalkSession afterHoboExecution(WalkRun& run, bool bat, std::optional<glm::vec2> 
 TEST_F(MetroTest, PlayerIsSickAfterTheHobo) {
   for (const bool bat : {false, true}) {
     SCOPED_TRACE(bat ? "bat" : "fists");
-    WalkRun run(rooms / "rmAlley.room.gmx");
+    WalkRun run(rooms / "rmAlley.room");
     auto player = afterHoboExecution(run, bat);
     i32 delay = 0;
     while (!player.vomiting() && delay < 400) {
@@ -307,7 +307,7 @@ TEST_F(MetroTest, PlayerIsSickAfterTheHobo) {
 }
 
 TEST_F(MetroTest, PlayerWhoReachesTheCarInTimeIsNotSick) {
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   ASSERT_TRUE(run.room().car);
   const auto& car = *run.room().car;
   auto player = afterHoboExecution(run, false, car.frames.front().position - car.boardingDirection * 96.0F);
@@ -319,7 +319,7 @@ TEST_F(MetroTest, PlayerWhoReachesTheCarInTimeIsNotSick) {
 }
 
 TEST_F(MetroTest, HoboSpeaksBeforeTheFight) {
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Alley);
   run.step({.attackPressed = true});
   ASSERT_TRUE(run.player().talking());
@@ -375,7 +375,7 @@ TEST_F(MetroTest, ConversationTurnsPagesAndCanBeSkipped) {
 
 TEST_F(MetroTest, ConversationTimeIsNotPartOfTheMission) {
   const auto seconds = [&](i32 waiting) {
-    WalkRun run(rooms / "rmAlley.room.gmx");
+    WalkRun run(rooms / "rmAlley.room");
     startTrial(run, RunTrial::Alley);
     run.step({.attackPressed = true});
     for (i32 tick = 0; tick < waiting; ++tick) run.step({});

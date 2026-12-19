@@ -6,7 +6,7 @@ namespace {
 constexpr std::array meleeWeapons{WeaponKind::None, WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife};
 
 TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   constexpr WalkInput attack{.attackPressed = true};
   constexpr std::array reloadSteps{20, 19, 22, 25, 10};
   for (usize index = 0; index < meleeWeapons.size(); ++index) {
@@ -43,7 +43,7 @@ TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
 }
 
 TEST_F(MetroTest, PlayerExecutesKnockedOutEnemies) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   constexpr WalkInput execute{.executePressed = true};
   for (const auto weapon : meleeWeapons) {
     SCOPED_TRACE(static_cast<i32>(weapon));
@@ -73,7 +73,7 @@ TEST_F(MetroTest, PlayerExecutesKnockedOutEnemies) {
 }
 
 TEST_F(MetroTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   WalkInput attack{.attackPressed = true};
   constexpr WalkInput execute{.executePressed = true};
   auto miss = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
@@ -93,7 +93,7 @@ TEST_F(MetroTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
 }
 
 TEST_F(MetroTest, PlayerPicksUpExchangesAndDropsWeapons) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   constexpr WalkInput use{.secondaryReleased = true};
   auto pickup = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Pipe);
   pickup.step(use);
@@ -127,7 +127,7 @@ TEST_F(MetroTest, PlayerPicksUpExchangesAndDropsWeapons) {
 }
 
 TEST_F(MetroTest, ThrownWeaponsHitEnemiesAndBounceOffWalls) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   constexpr WalkInput use{.secondaryReleased = true};
   auto thrown = makeCombatTrial(room, CombatTrial::Throw, WeaponKind::Bat);
   thrown.step(use);
@@ -153,7 +153,7 @@ TEST_F(MetroTest, ThrownWeaponsHitEnemiesAndBounceOffWalls) {
 }
 
 TEST_F(MetroTest, DeathDropsHeldWeaponAndRetryRestoresIt) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto attackOnPlayer = makeAiTrial(room, AiTrial::MeleeAttack);
   auto armedPlayer = WalkSession(room, attackOnPlayer.position(), attackOnPlayer.state(), {WeaponKind::Pipe, 12});
   const auto armedEntry = armedPlayer;
@@ -168,7 +168,7 @@ TEST_F(MetroTest, DeathDropsHeldWeaponAndRetryRestoresIt) {
 }
 
 TEST_F(MetroTest, LockKeepsTheAimOnAnEnemy) {
-  const auto room = loadWalkRoom(rooms / "rmTutorial.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTutorial.room");
   auto state = WalkSession(room, room.spawn).state();
   state.story.reset();
   WalkSession player(room, {273, 190}, std::move(state), {}, 0);
@@ -203,7 +203,7 @@ TEST_F(MetroTest, LockKeepsTheAimOnAnEnemy) {
 }
 
 TEST_F(MetroTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
-  const auto room = loadWalkRoom(rooms / "rmTutorial.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTutorial.room");
   auto state = WalkSession(room, room.spawn).state();
   state.story.reset();
   WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = 6}, 270);
@@ -219,7 +219,7 @@ TEST_F(MetroTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
   EXPECT_FALSE(player.lockedEnemy());
   EXPECT_EQ(released, 1);
 
-  WalkRun alley(rooms / "rmAlley.room.gmx");
+  WalkRun alley(rooms / "rmAlley.room");
   startTrial(alley, RunTrial::Alley);
   alley.step({.attackPressed = true});
   for (i32 tick = 0; tick < 12; ++tick) alley.step({});

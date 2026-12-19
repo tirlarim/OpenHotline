@@ -24,7 +24,7 @@ protected:
   const std::filesystem::path rooms{OPENHOTLINE_TEST_ROOMS};
 
   void SetUp() override {
-    if (!std::filesystem::is_directory(rooms)) GTEST_SKIP() << "Missing GMX room assets at " << rooms;
+    if (!std::filesystem::is_directory(rooms)) GTEST_SKIP() << "Missing game resources at " << rooms;
   }
 };
 

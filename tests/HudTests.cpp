@@ -4,7 +4,7 @@ namespace openhotline::test {
 namespace {
 
 TEST_F(MetroTest, HitsShowTheirPointsAndRaiseTheCounter) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto player = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   const auto target = player.state().enemies.front().position;
   player.step({.look = glm::vec2(60, 0), .attackPressed = true});
@@ -45,7 +45,7 @@ TEST_F(MetroTest, RunningScoreMatchesTheResults) {
 }
 
 TEST_F(MetroTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   const auto pickUp = [&](bool alerted) {
     auto state = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat).state();
     auto& enemy = state.enemies.front();
@@ -63,7 +63,7 @@ TEST_F(MetroTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
 }
 
 TEST_F(MetroTest, BannersFollowTheMission) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(run.player().hud().title(), "Brickell Metro Station");
   EXPECT_TRUE(run.player().hud().bannerText().empty());
   startTrial(run, RunTrial::Stairs);
@@ -74,7 +74,7 @@ TEST_F(MetroTest, BannersFollowTheMission) {
   for (i32 tick = 0; tick < 80; ++tick) run.step({});
   EXPECT_TRUE(run.player().hud().bannerText().empty()) << "The banner appears once";
 
-  WalkRun alley(rooms / "rmAlley.room.gmx");
+  WalkRun alley(rooms / "rmAlley.room");
   startTrial(alley, RunTrial::Alley);
   alley.step({.attackPressed = true});
   for (i32 tick = 0; tick < 12; ++tick) alley.step({});
@@ -91,7 +91,7 @@ TEST_F(MetroTest, BannersFollowTheMission) {
 }
 
 TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   const auto hint = [](WalkSession player) {
     player.step({});
     return std::string(player.hud().hint());
@@ -112,7 +112,7 @@ TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
 }
 
 TEST_F(MetroTest, InterfaceStaysInsideEveryView) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   auto player = makeAiTrial(room, AiTrial::MeleeAttack);
   for (i32 tick = 0; tick < 300; ++tick) player.step({});
   for (const glm::vec2 view : {glm::vec2(480, 270), glm::vec2(700, 270), glm::vec2(480, 600)}) {

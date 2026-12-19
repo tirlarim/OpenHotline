@@ -6,13 +6,13 @@ namespace openhotline::test {
 namespace {
 
 TEST_F(MetroTest, MusicFollowsTheMission) {
-  WalkRun station(rooms / "rmTrainstationEntrance.room.gmx");
+  WalkRun station(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(station.music(), Music::Paris2);
   startTrial(station, RunTrial::Briefcase);
   EXPECT_EQ(station.music(), Music::Paris2) << "Both floors share a track, so the stairs do not restart it";
   EXPECT_EQ(station.musicVolume(), 1);
 
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   EXPECT_EQ(run.music(), Music::Static);
   startTrial(run, RunTrial::Alley);
   EXPECT_EQ(run.music(), Music::Static);
@@ -37,7 +37,7 @@ TEST_F(MetroTest, MusicFollowsTheMission) {
 }
 
 TEST_F(MetroTest, ResultsMusicFadesOnlyBeforeTheLastPage) {
-  WalkRun run(rooms / "rmAlley.room.gmx");
+  WalkRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Unlock);
   for (i32 tick = 0; tick < 4000 && run.results()->page() != ResultsPage::Complete; ++tick) {
     const auto page = run.results()->page();

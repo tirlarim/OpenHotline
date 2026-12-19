@@ -2,7 +2,6 @@
 
 #include "room_generated.h"
 #include "scene/GmxScene.hpp"
-#include "scene/RoomId.hpp"
 
 #include <types/types.h>
 
@@ -11,11 +10,9 @@
 
 namespace openhotline::gmx {
 
-// Raise this when the importer fills a new field.
-// Rooms that were exported before then lack the field, so the build rejects them.
-inline constexpr u32 roomVersion = 2;
-
-std::vector<u8> importGmxRoom(const std::filesystem::path& path);
+// Raise this together with ROOM_VERSION in scripts/import_gmx.py when every room needs a new field.
+// The build then rejects the rooms without it.
+inline constexpr u32 roomVersion = 3;
 
 class RoomFile {
 public:
@@ -27,7 +24,7 @@ private:
 };
 
 PixelRect roomRect(const roomdata::Rect& rect);
-RoomId roomOf(roomdata::Destination destination);
-roomdata::Destination destinationOf(RoomId room);
+// The room that stairs or a car lead to, or an empty path.
+std::filesystem::path destinationPath(const std::filesystem::path& directory, const roomdata::Placement& placement);
 
 }
