@@ -7,7 +7,6 @@
 #include <glm/vec3.hpp>
 
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <string>
 
@@ -133,8 +132,7 @@ void MaskMenu::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::ve
   text(art.menu, name(), title + glm::vec2(1, 1), pack(glm::mix(aqua, white, blend)));
   text(art.menu, name(), title, pack(glm::mix(white, aqua, blend)));
   if (!unlocked(selected_)) return;
-  std::string description(maskInfo(selected_).description);
-  std::ranges::transform(description, description.begin(), [](u8 letter) { return static_cast<char>(std::toupper(letter)); });
+  const auto description = upperCase(maskInfo(selected_).description);
   const glm::vec2 line{x, view.y * 0.5F + 29};
   text(art.description, description, line + glm::vec2(2, 1), blackColor);
   text(art.description, description, line + glm::vec2(1, 0), whiteColor);

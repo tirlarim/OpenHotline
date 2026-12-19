@@ -100,9 +100,10 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
   std::vector<SpriteDraw> text;
   constexpr std::string_view title = "PAUSE";
   auto x = middle.x - textWidth(art.title, title) * 0.5F;
-  const auto letters = static_cast<usize>(std::lround(static_cast<f32>(title.size()) * shown));
-  for (usize index = 0; index < letters; ++index) {
-    const auto letter = title.substr(index, 1);
+  const auto letters = splitLetters(title);
+  const auto visible = static_cast<usize>(std::lround(static_cast<f32>(letters.size()) * shown));
+  for (usize index = 0; index < visible; ++index) {
+    const auto letter = letters[index];
     // Each letter is a stack of copies. Its height runs along the word as a wave.
     const auto height = std::lround(5 + 4 * cosine(static_cast<f32>(index) * 60 - phase * 4));
     for (i32 layer = 0; layer < height; ++layer) {

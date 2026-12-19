@@ -24,6 +24,7 @@ constexpr std::array<std::string_view, 14> tips{
 
 ChapterTitle::ChapterTitle(ChapterTitleArt art, Chapter chapter) : art_(std::move(art)), chapter_(chapter) {
   tip_ = random_() % tips.size();
+  flicker_.resize(splitLetters(chapterInfo(chapter).title).size());
 }
 
 void ChapterTitle::step() {
@@ -57,8 +58,9 @@ GmxScene ChapterTitle::scene(f32 amount, f32 visibleWidth) const {
   line({1, -35}, 0.5F - 0.5F * sine(light * 2));
   line({0, -36}, 0.5F + 0.5F * cosine(light * 2));
   auto x = -textWidth(art_.title, title) * 0.5F;
-  for (usize index = 0; index < title.size(); ++index) {
-    const auto letter = title.substr(index, 1);
+  const auto letters = splitLetters(title);
+  for (usize index = 0; index < letters.size(); ++index) {
+    const auto letter = letters[index];
     const auto place = center.x + x;
     // The light of GMX starts at the edge of its own view.
     const auto distance = light + center.x - 240 - place;

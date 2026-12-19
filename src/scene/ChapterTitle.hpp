@@ -6,8 +6,8 @@
 
 #include <types/types.h>
 
-#include <array>
 #include <random>
+#include <vector>
 
 namespace openhotline {
 
@@ -41,7 +41,7 @@ private:
   f32 previousFade_ = 1;
   usize tip_;
   // Each letter flickers in every step.
-  std::array<f32, 16> flicker_{};
+  std::vector<f32> flicker_;
   std::mt19937 random_{std::random_device{}()};
   CityStreet street_{random_};
 };

@@ -1,10 +1,69 @@
 #include "Text.hpp"
 
+#include <bit>
+#include <cwctype>
+#include <xlocale.h>
+
 namespace openhotline {
+namespace {
+
+void appendLetter(std::string& text, u32 letter) {
+  if (letter < 0x80) {
+    text += static_cast<char>(letter);
+    return;
+  }
+  const u32 following = letter < 0x800 ? 1 : letter < 0x10000 ? 2 : 3;
+  // The first byte begins with one set bit for each byte of the letter.
+  text += static_cast<char>((0xf00U >> (following + 1) & 0xffU) | letter >> (6 * following));
+  for (auto index = following; index-- > 0;) text += static_cast<char>(0x80U | (letter >> (6 * index) & 0x3fU));
+}
+
+}
+
+const Glyph& Font::glyph(i32 letter) const {
+  const auto found = glyphs.find(letter);
+  return found != glyphs.end() ? found->second : glyphs.at('?');
+}
+
+i32 takeLetter(std::string_view& text) {
+  const auto first = static_cast<u8>(text.front());
+  text.remove_prefix(1);
+  if (first < 0x80) return first;
+  const auto length = static_cast<usize>(std::countl_one(first));
+  if (length < 2 || length > 4 || text.size() < length - 1) return '?';
+  auto letter = static_cast<u32>(first) & (0x7fU >> length);
+  for (usize index = 0; index < length - 1; ++index) {
+    const auto byte = static_cast<u8>(text[index]);
+    if (byte >> 6 != 0b10) return '?';
+    letter = letter << 6 | (byte & 0x3fU);
+  }
+  text.remove_prefix(length - 1);
+  return static_cast<i32>(letter);
+}
+
+std::vector<std::string_view> splitLetters(std::string_view text) {
+  std::vector<std::string_view> letters;
+  while (!text.empty()) {
+    auto rest = text;
+    takeLetter(rest);
+    letters.push_back(text.substr(0, text.size() - rest.size()));
+    text = rest;
+  }
+  return letters;
+}
+
+std::string upperCase(std::string_view text) {
+  // The "C" locale of the app knows only the letters of ASCII.
+  static const locale_t unicode = newlocale(LC_CTYPE_MASK, "UTF-8", nullptr);
+  std::string result;
+  result.reserve(text.size());
+  while (!text.empty()) appendLetter(result, static_cast<u32>(towupper_l(takeLetter(text), unicode)));
+  return result;
+}
 
 f32 textWidth(const Font& font, std::string_view value) {
   f32 width = 0;
-  for (const char letter : value) width += font.glyphs.at(letter).advance;
+  while (!value.empty()) width += font.glyph(takeLetter(value)).advance;
   return width;
 }
 
@@ -15,8 +74,9 @@ f32 lineHeight(const Font& font) {
 void appendText(std::vector<SpriteDraw>& draws, const Font& font, std::string_view value, const TextPlace& place, u32 color) {
   const auto top = lineHeight(font) * place.alignment.y;
   auto x = -textWidth(font, value) * place.alignment.x;
-  for (const char letter : value) {
-    const auto& glyph = font.glyphs.at(letter);
+  while (!value.empty()) {
+    const auto letter = takeLetter(value);
+    const auto& glyph = font.glyph(letter);
     if (letter != ' ') {
       draws.push_back({font.texture, glyph.source, place.anchor, {-x - glyph.offset, top}, place.scale, place.angle, color});
     }

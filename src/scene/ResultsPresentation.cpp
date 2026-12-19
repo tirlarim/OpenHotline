@@ -73,8 +73,9 @@ void finishFilmFrame(GmxScene& scene, f32 fade) {
 void text(GmxScene& scene, const Font& font, std::string_view label, glm::vec2 anchor,
           f32 scale, f32 alignment, u32 tint) {
   auto cursor = anchor - glm::vec2(textWidth(font, label) * scale * alignment, 0);
-  for (const char letter : label) {
-    const auto& glyph = font.glyphs.at(letter);
+  while (!label.empty()) {
+    const auto letter = takeLetter(label);
+    const auto& glyph = font.glyph(letter);
     if (letter != ' ') {
       const auto position = cursor + glm::vec2(glyph.offset * scale, 0);
       scene.draws.push_back({font.texture, glyph.source, position + glm::vec2(1, 1), {},

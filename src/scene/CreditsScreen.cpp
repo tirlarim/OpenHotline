@@ -104,8 +104,7 @@ void CreditsScreen::append(std::vector<SpriteDraw>& draws, const CreditsArt& art
     const auto count = tick > 60 ? 80 - tick : std::min(tick, 20.0F);
     const auto start = std::max(0.0F, tick - 20);
     auto x = middle.x - textWidth(art.names, name) * 0.5F;
-    for (usize index = 0; index < name.size(); ++index) {
-      const auto letter = name.substr(index, 1);
+    for (const auto letter : splitLetters(name)) {
       const auto center = x + textWidth(art.names, letter) * 0.5F;
       const auto direction = glm::degrees(std::atan2(view.y * 0.5F, center - middle.x));
       for (f32 layer = 0; layer < count; ++layer) {

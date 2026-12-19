@@ -4,7 +4,6 @@
 
 #include <types/types.h>
 
-#include <array>
 #include <random>
 #include <vector>
 
@@ -41,7 +40,7 @@ private:
   usize line_ = 0;
   f32 letters_ = 0;
   // The glow of each new letter.
-  std::array<f32, 16> glow_{};
+  std::vector<f32> glow_;
   f32 brightness_ = 1;
   bool typed_ = false;
   bool fadingOut_ = false;

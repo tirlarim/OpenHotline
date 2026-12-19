@@ -7,7 +7,6 @@
 #include <glm/vec3.hpp>
 
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <string>
 
@@ -103,9 +102,7 @@ void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm
   const auto sway = 0.5F * cosine(phase * 4);
   const auto layer = [&](glm::vec2 position, u32 color) {
     for (const auto line : speech_.pages[page_]) {
-      auto text = withKeys(line, settings);
-      std::ranges::transform(text, text.begin(), [](u8 letter) { return static_cast<char>(std::toupper(letter)); });
-      appendText(draws, art.score, text, {.anchor = position}, color);
+      appendText(draws, art.score, upperCase(withKeys(line, settings)), {.anchor = position}, color);
       position.y += 18;
     }
   };

@@ -10,7 +10,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cmath>
 
 namespace openhotline {
@@ -170,8 +169,9 @@ void Hud::appendBanner(std::vector<SpriteDraw>& draws, const HudArt& art, glm::v
   const auto growth = 0.5F - 0.5F * cosine(banner_->angle);
   const auto outline = pack(glm::vec3(0), banner_->angle > 180 ? growth : 1);
   auto x = view.x * 0.5F - textWidth(font, banner_->text) * 0.5F;
-  for (usize index = 0; index < banner_->text.size(); ++index) {
-    const auto letter = banner_->text.substr(index, 1);
+  const auto letters = splitLetters(banner_->text);
+  for (usize index = 0; index < letters.size(); ++index) {
+    const auto letter = letters[index];
     TextPlace place{.anchor = {x, view.y * 0.5F}, .alignment = {0, 0.5F}};
     appendOutline(draws, font, letter, place, outline);
     // Each letter is a stack of copies. Its height runs along the word as a wave.
@@ -207,11 +207,7 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
   }
 
   // The font of the hints has no small letters that match the original.
-  const auto named = [&](std::string_view value) {
-    auto text = withKeys(value, settings);
-    std::ranges::transform(text, text.begin(), [](u8 letter) { return static_cast<char>(std::toupper(letter)); });
-    return text;
-  };
+  const auto named = [&](std::string_view value) { return upperCase(withKeys(value, settings)); };
   // The rounds keep the small letters of the score.
   const auto sign = prompt();
   if (const auto text = status_.dead ? named(sign) : sign; !text.empty()) {

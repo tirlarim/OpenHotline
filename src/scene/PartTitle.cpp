@@ -23,6 +23,7 @@ constexpr f32 bars = 64;
 PartTitle::PartTitle(PartTitleArt art) : art_(std::move(art)) {
   const auto below = [&](f32 limit) { return std::uniform_real_distribution<f32>(0, limit)(random_); };
   phase_ = below(10'000);
+  glow_.resize(splitLetters(lines[line_]).size());
   for (i32 index = 0; index < 30; ++index) {
     specks_.push_back({{below(gmxView.x), bars + below(gmxView.y - 2 * bars)}, below(360), below(8) - 4, 1 + below(2), 1 + below(2)});
   }
@@ -44,7 +45,7 @@ void PartTitle::step() {
   }
   if (fadingOut_ || fade_ > 0) return;
 
-  const auto text = lines[line_];
+  const auto text = splitLetters(lines[line_]);
   const auto length = static_cast<f32>(text.size());
   if (letters_ < length) {
     const auto before = static_cast<usize>(letters_);
@@ -52,7 +53,7 @@ void PartTitle::step() {
     const auto index = static_cast<usize>(letters_);
     if (index > before && index <= text.size()) {
       glow_[index - 1] = 10;
-      typed_ = text[index - 1] != ' ';
+      typed_ = text[index - 1] != " ";
     }
   }
   bool glowing = false;
@@ -66,6 +67,7 @@ void PartTitle::step() {
   if (line_ + 1 < lines.size()) {
     ++line_;
     letters_ = 0;
+    glow_.assign(splitLetters(lines[line_]).size(), 0);
     brightness_ = 1;
   } else {
     brightness_ = 0;
@@ -93,8 +95,9 @@ GmxScene PartTitle::scene(f32 amount, f32 visibleWidth) const {
   const auto first = draws.size();
   const auto text = lines[line_];
   auto x = middle.x - textWidth(art_.font, text) * 0.5F;
+  const auto letters = splitLetters(text);
   for (usize index = 0; index < static_cast<usize>(letters_); ++index) {
-    const auto letter = text.substr(index, 1);
+    const auto letter = letters[index];
     const auto append = [&](glm::vec2 offset, u32 color) {
       appendText(draws, art_.font, letter, {.anchor = {x + offset.x, middle.y + offset.y}, .alignment = {0, 0.5F}}, color);
     };
