@@ -1,5 +1,7 @@
 #include "WalkRoom.hpp"
 
+#include <glm/geometric.hpp>
+
 #include <algorithm>
 #include <iterator>
 
@@ -41,9 +43,13 @@ CollisionBox WalkRoom::ground() const {
   return box;
 }
 
-glm::vec2 WalkRoom::arrivalFrom(const std::filesystem::path& previous) const {
-  if (stairs && stairs->destination.filename() == previous.filename()) return stairs->arrival;
-  return spawn;
+glm::vec2 WalkRoom::arrivalFrom(const std::filesystem::path& previous, glm::vec2 left) const {
+  const Stairway* nearest = nullptr;
+  for (const auto& stairway : stairs) {
+    if (stairway.destination.filename() != previous.filename()) continue;
+    if (!nearest || glm::distance(stairway.arrival, left) < glm::distance(nearest->arrival, left)) nearest = &stairway;
+  }
+  return nearest ? nearest->arrival : spawn;
 }
 
 }

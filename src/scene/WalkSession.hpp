@@ -44,10 +44,16 @@ public:
   const CarState& car() const { return car_; }
   usize remainingEnemies() const;
   bool stairsOpen() const;
-  bool stairsContact() const;
+  // The index of the open stairs that the player stands on.
+  std::optional<usize> stairsContact() const;
   void stepStairs();
   // The player begins to leave by the stairs.
-  void takeStairs() { state_.stairsUsed = true; }
+  void takeStairs(usize index) {
+    state_.stairsUsed = true;
+    stairway_ = index;
+  }
+  // The stairs that he takes.
+  const Stairway& stairway() const { return room_->stairs.at(stairway_); }
   void startTrain();
   bool depositingBriefcase() const { return state_.alley && state_.alley->depositing(); }
   bool alleyCleared() const { return state_.alley && remainingEnemies() == 0; }
@@ -149,7 +155,8 @@ private:
   std::string_view hint() const;
   // The vector from the player to the crosshair. The mouse position is relative to the center of the view.
   glm::vec2 cursorOffset(glm::vec2 look) const;
-  const CollisionBox* blockedStairs() const;
+  // These stairs stop the player and the briefcase like walls until everybody is dead.
+  std::span<const Stairway> blockedStairs() const;
   f32 sweep(f32 distance, bool horizontal) const;
   bool placeFree(glm::vec2 position) const;
   void moveAxis(bool horizontal, f32 walkSpeed);
@@ -232,6 +239,7 @@ private:
   bool wasClear_ = false;
   std::optional<MaskMenu> menu_;
   std::optional<Conversation> conversation_;
+  usize stairway_ = 0;
   i32 mask_ = richardMask;
   bool masked_ = true;
   // The animation frame of pulling the mask on.

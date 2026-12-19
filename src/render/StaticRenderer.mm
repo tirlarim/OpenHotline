@@ -695,7 +695,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* frames : {&room.aquarium->intact, &room.aquarium->broken, &room.aquarium->water}) layers.try_emplace(frames->front().depth);
   }
   if (!room.glass.empty()) layers.try_emplace(room.glass.front().intact.depth);
-  if (room.stairs) layers.try_emplace(room.stairs->arrow.depth);
+  if (!room.stairs.empty()) layers.try_emplace(room.stairs.front().arrow.depth);
   if (room.car) {
     layers.try_emplace(room.car->bottom.depth);
     layers.try_emplace(room.car->frames.front().depth);

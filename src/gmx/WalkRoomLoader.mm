@@ -190,9 +190,9 @@ bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
   const auto arrival = instance.draw.position - direction * 22.0F;
   // The frames of the arrow point right, up, left and down.
   resources_.setSprite(instance.draw, "sprGoArrow", direction.x > 0 ? 0 : direction.y < 0 ? 1 : direction.x < 0 ? 2 : 3);
-  room_.stairs = Stairway{std::move(destination), arrival, direction, resources_.sprite(instance.mask).mask, instance.draw,
-                          resources_.animation("sprArrowGray", instance.draw.depth)};
-  for (auto& frame : room_.stairs->usedArrow) {
+  auto& stairway = room_.stairs.emplace_back(std::move(destination), arrival, direction, resources_.sprite(instance.mask).mask,
+                                             instance.draw, resources_.animation("sprArrowGray", instance.draw.depth));
+  for (auto& frame : stairway.usedArrow) {
     frame.position = instance.draw.position;
     frame.rotation = direction.x != 0 ? direction.x * 90 : direction.y > 0 ? 0 : 180;
   }
@@ -569,8 +569,7 @@ void WalkRoomBuilder::loadHudArt() {
 }
 
 void WalkRoomBuilder::loadArt() {
-  if (room_.stairs) {
-    auto& stairs = *room_.stairs;
+  for (auto& stairs : room_.stairs) {
     stairs.trigger = stairTrigger(stairs, room_.obstacles);
     if (room_.body.empty()) {
       // The lower floor has no player instance. The player walks in from the stairs.

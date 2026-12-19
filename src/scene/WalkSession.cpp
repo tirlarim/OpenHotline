@@ -91,7 +91,7 @@ f32 WalkSession::sweep(f32 distance, bool horizontal) const {
     if (distance < 0 && back >= far) distance = std::max(distance, far - back);
   };
   for (const auto& box : room_->geometry(state_).obstacles) block(box);
-  if (const auto* gate = blockedStairs()) block(*gate);
+  for (const auto& stairs : blockedStairs()) block(stairs.trigger);
   // objHorBarrier with ylimit=1 lets the player enter the alley before the objective is complete.
   if (!horizontal && distance < 0 && !missionDone()) {
     for (const auto& barrier : room_->exitBarriers) block(barrier);
@@ -110,12 +110,11 @@ bool WalkSession::placeFree(glm::vec2 position) const {
   const auto intersects = [&](const CollisionBox& box) {
     return left < box.right && right > box.left && top < box.bottom && bottom > box.top;
   };
-  const auto* gate = blockedStairs();
   if (position.y < position_.y && !missionDone() &&
       std::ranges::any_of(room_->exitBarriers, [&](const auto& barrier) {
         return position_.y + mask.top >= barrier.bottom && intersects(barrier);
       })) return false;
-  return (!gate || !intersects(*gate)) && std::ranges::none_of(room_->geometry(state_).obstacles, intersects);
+  return std::ranges::none_of(blockedStairs(), intersects, &Stairway::trigger) && std::ranges::none_of(room_->geometry(state_).obstacles, intersects);
 }
 
 void WalkSession::moveAxis(bool horizontal, f32 walkSpeed) {
@@ -362,22 +361,27 @@ usize WalkSession::remainingEnemies() const {
 }
 
 bool WalkSession::stairsOpen() const {
-  return room_->stairs && !state_.train && remainingEnemies() == 0;
+  return !room_->stairs.empty() && !state_.train && remainingEnemies() == 0;
 }
 
-const CollisionBox* WalkSession::blockedStairs() const {
-  return room_->stairs && !stairsOpen() ? &room_->stairs->trigger : nullptr;
+std::span<const Stairway> WalkSession::blockedStairs() const {
+  return stairsOpen() ? std::span<const Stairway>{} : room_->stairs;
 }
 
-bool WalkSession::stairsContact() const {
-  return !dead() && !executing() && !shield_ && stairsOpen() &&
-         overlaps(collisionShape(room_->playerMask, position_), room_->stairs->trigger);
+std::optional<usize> WalkSession::stairsContact() const {
+  if (dead() || executing() || shield_ || !stairsOpen()) return std::nullopt;
+  const auto shape = collisionShape(room_->playerMask, position_);
+  for (usize index = 0; index < room_->stairs.size(); ++index) {
+    if (overlaps(shape, room_->stairs[index].trigger)) return index;
+  }
+  return std::nullopt;
 }
 
 void WalkSession::stepStairs() {
   // The persistent GMX player walks along addy * 3 while the room fades out.
-  velocity_ = room_->stairs->direction * 3.0F;
-  step({room_->stairs->direction});
+  const auto direction = stairway().direction;
+  velocity_ = direction * 3.0F;
+  step({direction});
 }
 
 void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const {
@@ -390,8 +394,8 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendStoryDraws(draws);
   appendHomeDraws(draws);
   appendShopDraws(draws);
-  if (!dead() && !leaving && stairsOpen() && !peaceful(room_->id)) {
-    const auto& stairs = *room_->stairs;
+  if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
+  for (const auto& stairs : room_->stairs) {
     const bool sideways = stairs.direction.x != 0;
     const auto phase = glm::radians(arrowPhase_);
     if (state_.stairsUsed) {

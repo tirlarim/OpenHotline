@@ -17,7 +17,7 @@ TEST_F(MetroTest, EveryRoomIsPacked) {
     SCOPED_TRACE(path.filename().string());
     EXPECT_EQ(roomIdOf(path), id);
     const auto room = loadWalkRoom(path);
-    if (room.stairs) EXPECT_NE(roomIdOf(room.stairs->destination), RoomId::Other);
+    for (const auto& stairs : room.stairs) EXPECT_NE(roomIdOf(stairs.destination), RoomId::Other);
     if (room.car) EXPECT_NE(roomIdOf(room.car->destination), RoomId::Other);
   }
 }
@@ -54,8 +54,8 @@ TEST_F(MetroTest, PlayerWalksAroundWallsToReachStairs) {
   walk(player, {1, -1}, 41);
   EXPECT_GT(player.position().x, before + 55) << "The player did not slide along the wall";
   EXPECT_LT(player.position().y, 198) << "The player could not round the corner to the stairs";
-  ASSERT_TRUE(room.stairs);
-  EXPECT_EQ(room.stairs->destination.filename(), "rmTrainstationDownstairs.room");
+  ASSERT_FALSE(room.stairs.empty());
+  EXPECT_EQ(room.stairs.front().destination.filename(), "rmTrainstationDownstairs.room");
   walk(player, {0, -1}, 10);
   EXPECT_TRUE(player.stairsContact());
 }
@@ -76,8 +76,8 @@ TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
   const auto landing = downstairs.arrivalFrom(entrancePath);
   EXPECT_FALSE(overlaps(downstairs, landing)) << "The lower-floor landing intersects a solid";
   const WalkSession lowerPlayer(downstairs, landing);
-  ASSERT_TRUE(downstairs.stairs);
-  EXPECT_EQ(downstairs.stairs->destination.filename(), entrancePath.filename());
+  ASSERT_FALSE(downstairs.stairs.empty());
+  EXPECT_EQ(downstairs.stairs.front().destination.filename(), entrancePath.filename());
   EXPECT_FALSE(lowerPlayer.stairsContact());
 
   const auto alleyPath = rooms / "rmAlley.room";
@@ -94,10 +94,10 @@ TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
 
 TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
-  ASSERT_TRUE(room.stairs);
+  ASSERT_FALSE(room.stairs.empty());
   ASSERT_TRUE(room.train);
-  const auto spawn = room.arrivalFrom(room.stairs->destination);
-  const auto gateY = room.stairs->trigger.bottom - room.playerMask.top;
+  const auto spawn = room.arrivalFrom(room.stairs.front().destination);
+  const auto gateY = room.stairs.front().trigger.bottom - room.playerMask.top;
   const auto walkToGate = [&](WalkSession& player) {
     walk(player, {0, -1}, 15);
     EXPECT_FALSE(player.stairsOpen());
@@ -135,8 +135,8 @@ TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
 
 TEST_F(MetroTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
-  ASSERT_TRUE(room.stairs);
-  const auto spawn = room.arrivalFrom(room.stairs->destination);
+  ASSERT_FALSE(room.stairs.empty());
+  const auto spawn = room.arrivalFrom(room.stairs.front().destination);
   const auto entrance = WalkSession(room, spawn);
   auto state = entrance.state();
   for (auto& enemy : state.enemies) {
@@ -156,7 +156,7 @@ TEST_F(MetroTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
 TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
   WalkRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Stairs);
-  ASSERT_TRUE(run.room().stairs);
+  ASSERT_FALSE(run.room().stairs.empty());
   constexpr WalkInput up{.movement = {0, -1}};
   constexpr WalkInput down{.movement = {0, 1}};
   EXPECT_FALSE(run.player().stairsOpen());
@@ -164,7 +164,7 @@ TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
 
   for (i32 tick = 0; tick < 30; ++tick) EXPECT_FALSE(run.step(up));
   EXPECT_FALSE(run.leaving());
-  EXPECT_FLOAT_EQ(run.player().position().y, run.room().stairs->trigger.bottom - run.room().playerMask.top);
+  EXPECT_FLOAT_EQ(run.player().position().y, run.room().stairs.front().trigger.bottom - run.room().playerMask.top);
   std::vector<SpriteDraw> draws;
   const auto stairArrow = [](const SpriteDraw& draw) { return draw.texture.filename() == "sprGoArrow_1"; };
   run.player().appendRoomDraws(draws, false);
@@ -189,8 +189,8 @@ TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
   for (i32 tick = 1; tick < 17; ++tick) EXPECT_FALSE(run.step(up));
   EXPECT_TRUE(run.step(up));
   EXPECT_EQ(run.fade(), 1);
-  ASSERT_TRUE(run.room().stairs);
-  EXPECT_EQ(run.room().stairs->direction.y, 1);
+  ASSERT_FALSE(run.room().stairs.empty());
+  EXPECT_EQ(run.room().stairs.front().direction.y, 1);
   EXPECT_FALSE(run.player().stairsContact());
   EXPECT_EQ(run.player().inventory().weapon, WeaponKind::Bat);
   EXPECT_EQ(run.player().inventory().ammo, 12);
@@ -200,8 +200,8 @@ TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
   bool returned = false;
   for (i32 tick = 0; tick < 45 && !returned; ++tick) returned = run.step(down);
   ASSERT_TRUE(returned);
-  ASSERT_TRUE(run.room().stairs);
-  EXPECT_EQ(run.room().stairs->direction.y, -1);
+  ASSERT_FALSE(run.room().stairs.empty());
+  EXPECT_EQ(run.room().stairs.front().direction.y, -1);
   EXPECT_FALSE(run.player().state().train);
   EXPECT_FALSE(run.player().stairsContact());
   EXPECT_TRUE(run.player().stairsOpen());

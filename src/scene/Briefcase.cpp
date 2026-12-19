@@ -18,10 +18,9 @@ void WalkSession::stepBriefcase() {
   const auto angle = item.angle + item.spin * item.speed * 3.0F;
   const auto shape = collisionShape(room_->briefcaseArt->mask, position, angle);
   const auto bounds = enclosingBox(shape);
-  const auto* gate = blockedStairs();
   if (bounds.left < 0 || bounds.right > static_cast<f32>(room_->scenery.camera.width) ||
       bounds.top < 0 || bounds.bottom > static_cast<f32>(room_->scenery.camera.height) ||
-      (gate && overlaps(shape, *gate)) ||
+      std::ranges::any_of(blockedStairs(), [&](const auto& stairs) { return overlaps(shape, stairs.trigger); }) ||
       std::ranges::any_of(room_->geometry(state_).obstacles, [&](const auto& box) { return overlaps(shape, box); })) {
     item.speed = 0;
     return;

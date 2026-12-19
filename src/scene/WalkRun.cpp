@@ -181,7 +181,7 @@ bool WalkRun::advance(const WalkInput& input) {
     else player_.step({});
     fade_ = std::min(fadeLimit, fade_ + 10);
     if (fade_ < fadeLimit) return false;
-    const auto& destination = leaving_ ? room_.stairs->destination : room_.car->destination;
+    const auto& destination = leaving_ ? player_.stairway().destination : room_.car->destination;
     if (roomIdOf(destination) == RoomId::Score) {
       showResults(destination, player_.score().summary(elapsedSteps_), trial_ ? std::optional(progress_) : std::nullopt);
     } else if (inHomeHall(room_.id) && !leaving_) {
@@ -209,9 +209,10 @@ bool WalkRun::advance(const WalkInput& input) {
     retry_ = player_;
     retrySteps_ = elapsedSteps_;
   }
-  if (fade_ == 0 && player_.stairsContact()) {
+  if (fade_ > 0) return false;
+  if (const auto stairs = player_.stairsContact()) {
     leaving_ = true;
-    player_.takeStairs();
+    player_.takeStairs(*stairs);
   }
   return false;
 }
@@ -271,10 +272,10 @@ bool WalkRun::stepResults(const WalkInput& input) {
 
 void WalkRun::travel(std::filesystem::path nextPath) {
   auto nextRoom = loadWalkRoom(nextPath);
-  auto spawn = nextRoom.arrivalFrom(path_);
+  auto spawn = nextRoom.arrivalFrom(path_, player_.position());
   if (leaving_) {
     // Both rooms share the same stairwell lane. Fall back to the landing center if the lane is obstructed.
-    const bool vertical = nextRoom.stairs && nextRoom.stairs->direction.x == 0;
+    const bool vertical = player_.stairway().direction.x == 0;
     const auto landing = vertical ? glm::vec2(player_.position().x, spawn.y) : glm::vec2(spawn.x, player_.position().y);
     const auto shape = collisionShape(nextRoom.playerMask, landing);
     if (std::ranges::none_of(nextRoom.obstacles, [&](auto box) { return overlaps(shape, box); })) spawn = landing;

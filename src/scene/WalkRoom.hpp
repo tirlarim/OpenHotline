@@ -300,7 +300,8 @@ struct WalkRoom {
   // Blunt from behind and from the front, cut, shotgun and rifle.
   std::array<std::vector<SpriteDraw>, 5> deathFrames;
   std::optional<Car> car;
-  std::optional<Stairway> stairs;
+  // A floor can have two stairways that lead to the same other floor.
+  std::vector<Stairway> stairs;
   std::optional<BriefcaseArt> briefcaseArt;
   std::optional<SubwayTrain> train;
   std::optional<Dumpster> dumpster;
@@ -321,7 +322,8 @@ struct WalkRoom {
   bool low(const CollisionBox& obstacle) const;
   // Where the player can walk. It reaches past the edge of the room to a car that is parked outside.
   CollisionBox ground() const;
-  glm::vec2 arrivalFrom(const std::filesystem::path& previous) const;
+  // The landing of the stairs that lead back to the previous room, next to the place where the player left it.
+  glm::vec2 arrivalFrom(const std::filesystem::path& previous, glm::vec2 left = {0, 0}) const;
 };
 
 WalkRoom loadWalkRoom(const std::filesystem::path& path);

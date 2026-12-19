@@ -46,8 +46,8 @@ bool WalkTrials::start(WalkRun& run, RunTrial trial) {
 }
 
 void WalkTrials::stair(WalkRun& run) {
-  if (!run.room_.stairs || run.room_.stairs->direction.y != -1) return;
-  const auto& stairs = *run.room_.stairs;
+  if (run.room_.stairs.empty() || run.room_.stairs.front().direction.y != -1) return;
+  const auto& stairs = run.room_.stairs.front();
   const auto spawn = stairs.arrow.position + glm::vec2(0, 44);
   WalkSession placement(run.room_, spawn);
   auto state = placement.state();
@@ -70,14 +70,14 @@ void WalkTrials::stair(WalkRun& run) {
 }
 
 bool WalkTrials::briefcase(WalkRun& run) {
-  if (!run.room_.stairs) return false;
-  const bool fromEntrance = run.room_.stairs->direction.y < 0;
+  if (run.room_.stairs.empty()) return false;
+  const bool fromEntrance = run.room_.stairs.front().direction.y < 0;
   if (fromEntrance) {
-    auto lowerPath = run.room_.stairs->destination;
+    auto lowerPath = run.room_.stairs.front().destination;
     run.room_ = loadWalkRoom(lowerPath);
     run.path_ = std::move(lowerPath);
   }
-  const auto& stairs = *run.room_.stairs;
+  const auto& stairs = run.room_.stairs.front();
   const auto spawn = stairs.arrow.position + glm::vec2(0, -60);
   WalkSession initial(run.room_, spawn);
   auto state = initial.state();

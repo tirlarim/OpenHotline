@@ -174,7 +174,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       ImGui::Checkbox("Show paths", &showPaths_);
       if (player.dead()) ImGui::TextColored(ImVec4(1, 0.4F, 0.3F, 1), "Player killed. R to retry.");
 
-      if (room.stairs || room.dumpster) {
+      if (!room.stairs.empty() || room.dumpster) {
         if (ImGui::Button("Score preview")) request_.runTrial = RunTrial::Score;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Count up to 13,808 points and inspect grade C-.");
         ImGui::SameLine();
@@ -184,7 +184,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Match the score and details from 0:45 to 1:05 in the reference recording.");
       }
       const bool entrance = room.id == RoomId::StationEntrance;
-      if (room.stairs) {
+      if (!room.stairs.empty()) {
         ImGui::SeparatorText("Stairs");
         ImGui::Text("%s   Enemies remaining %zu", player.stairsOpen() ? "Open" : "Blocked", player.remainingEnemies());
         if (entrance) {
@@ -198,7 +198,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
           }
         }
       }
-      if (room.stairs) {
+      if (!room.stairs.empty()) {
         if (const auto& item = player.state().briefcase) {
           ImGui::Text("Briefcase on floor (%.0f, %.0f)", static_cast<f64>(item->position.x),
                       static_cast<f64>(item->position.y));
