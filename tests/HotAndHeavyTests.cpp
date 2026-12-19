@@ -355,6 +355,11 @@ TEST_F(SaunaTest, SteamFillsTheHotRoomsAndHidesNobodyFromTheEnemies) {
     EXPECT_GE((steam[0].color & 0xff) + (steam[1].color & 0xff), 0x7eu);
   }
   EXPECT_EQ(clouds.size(), 4u);
+  // A picture of the whole room adds the steam as well, so the rooms below it stay visible.
+  const auto scene = loadGmxScene(rooms / "rmHouse4Upstairs.room", SceneView::Room);
+  const auto cloud = std::ranges::find_if(scene.draws, [](const SpriteDraw& draw) { return draw.texture.filename().string().starts_with("sprSaunaSteam_"); });
+  ASSERT_NE(cloud, scene.draws.end());
+  EXPECT_TRUE(cloud->additive);
 }
 
 TEST_F(SaunaTest, ChairFloatsInItsPool) {

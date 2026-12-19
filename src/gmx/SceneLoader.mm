@@ -58,6 +58,11 @@ void appendInstance(std::vector<SpriteDraw>& draws, RoomInstance& instance, Reso
     if (instance.sprite.empty()) return;
     draw.subtract = instance.name == "objSecretSewerShadow";
     if (instance.name == "objEnemyIdlePee") draw.rotation = placement.direction().value_or(draw.rotation);
+    if (instance.name == "objSaunaSteam") {
+      // Its Draw event adds it to the picture in a light gray, so the room below it stays visible.
+      draw.additive = true;
+      draw.color = 0xffc0c0c0;
+    }
     const auto count = resources.sprite(instance.sprite).frames.size();
     resources.setSprite(draw, instance.sprite, static_cast<i32>(static_cast<usize>(instance.frame) % std::max<usize>(count, 1)));
     if (instance.shadow) {
