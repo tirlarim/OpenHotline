@@ -107,7 +107,7 @@ struct ChapterRecord {
 struct GameProgress {
   i64 totalScore = 0;
   i32 weapons = 0;
-  std::array<ChapterRecord, knownChapters> chapters;
+  std::array<ChapterRecord, playableChapters> chapters;
   UnlockedMasks masks{1U << richardMask};
   // The last mask chosen in the menu.
   i32 mask = 0;

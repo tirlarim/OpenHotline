@@ -29,6 +29,8 @@ struct DoorDefinition {
   bool horizontal;
   bool solid;
   bool visible;
+  // The hinge of a horizontal door is at its right end.
+  bool mirrored = false;
 };
 
 struct DoorState {
@@ -206,7 +208,13 @@ struct Speaker {
   SpriteDraw arrow;
 };
 
-// The answering machine, and the mail of the day: a package with a mask or a letter on the table.
+struct PaperSheet {
+  HomeNote note;
+  SpriteDraw sheet;
+  CollisionBox bounds;
+};
+
+// The answering machine, and the mail of the day: a package with a mask, or papers that lie around.
 struct Home {
   std::vector<SpriteDraw> machine;
   SpriteDraw machineOff;
@@ -215,8 +223,7 @@ struct Home {
   std::vector<SpriteDraw> openBox;
   CollisionBox boxBounds;
   std::vector<SpriteDraw> arrow;
-  std::optional<SpriteDraw> form;
-  CollisionBox formBounds;
+  std::vector<PaperSheet> papers;
   // The player holds the phone.
   std::vector<SpriteDraw> call;
 };
@@ -225,8 +232,8 @@ struct Home {
 struct Shop {
   std::vector<SpriteDraw> clerk;
   f32 clerkSpeed = 0;
-  // The direction from him to his customers: up in the store and down in the pizza shop.
-  f32 front = 0;
+  // The direction from him to his customers.
+  glm::vec2 front{0, 0};
   // Where the player stands to talk to him.
   CollisionBox counter;
   SpriteDraw gift;

@@ -101,6 +101,13 @@ std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprit
   return std::nullopt;
 }
 
+std::optional<HomeNote> paperNote(std::string_view name) {
+  if (name == "objPlayerForm") return HomeNote::Newsletter;
+  if (name == "objKitchenCounterClip3") return HomeNote::SixBodies;
+  if (name == "objLivingRoomClip1") return HomeNote::Monster;
+  return std::nullopt;
+}
+
 // Every transition widens sprMask by 0.25 per iteration across its direction, until its probe one pixel
 // further hits a solid.
 CollisionBox stairTrigger(const Stairway& stairs, std::span<const CollisionBox> obstacles) {
@@ -305,11 +312,12 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   if (instance.name.starts_with("objWallSoft")) room_.thinWalls.push_back(bounds);
   if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(bounds);
 
-  const bool horizontal = instance.name == "objDoorH";
+  const bool mirrored = instance.name == "objDoorH2";
+  const bool horizontal = mirrored || instance.name == "objDoorH";
   if ((!horizontal && instance.name != "objDoorV") || instance.sprite.empty()) return false;
   const auto frame = instance.placement.frame().value_or(0);
   resources_.setSprite(instance.draw, instance.sprite, std::trunc(frame) == frame ? static_cast<i32>(frame) : 0);
-  room_.doors.push_back({instance.draw, bounds, resources_.sprite(instance.mask).mask, horizontal, solid, instance.visible});
+  room_.doors.push_back({instance.draw, bounds, resources_.sprite(instance.mask).mask, horizontal, solid, instance.visible, mirrored});
   return true;
 }
 
@@ -322,11 +330,12 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
     return true;
   }
   if (inShop(room_.id) && (instance.name == "objNicklasStore" || instance.name == "objSixpack" ||
-                           instance.name == "objNicklasPizza" || instance.name == "objPizzaTake")) {
+                           instance.name == "objNicklasPizza" || instance.name == "objPizzaTake" ||
+                           instance.name == "objNicklasVHS" || instance.name == "objVHSTake")) {
     placeShop(instance);
     return true;
   }
-  if (atHome(room_.id) && (instance.name == "objAnsweringMachine" || instance.name == "objBox" || instance.name == "objPlayerForm")) {
+  if (atHome(room_.id) && (instance.name == "objAnsweringMachine" || instance.name == "objBox" || paperNote(instance.name))) {
     placeHome(instance);
     return true;
   }
@@ -344,8 +353,9 @@ void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
   const auto& draw = instance.draw;
   shop.arrow = resources_.animation("sprArrow", draw.depth).front();
   const bool pizza = room_.id == RoomId::PizzaShop;
-  if (instance.name == "objSixpack" || instance.name == "objPizzaTake") {
-    // Both gifts turn by a random angle. A fixed one looks the same on every visit.
+  const bool video = room_.id == RoomId::VideoStore;
+  if (instance.name == "objSixpack" || instance.name == "objPizzaTake" || instance.name == "objVHSTake") {
+    // Each gift turns by a random angle. A fixed one looks the same on every visit.
     shop.gift = draw;
     shop.gift.rotation = 20;
     resources_.setSprite(shop.gift, instance.sprite, 0);
@@ -355,12 +365,12 @@ void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
   }
   shop.clerk = resources_.animation(instance.sprite, draw.depth);
   for (auto& frame : shop.clerk) frame.position = draw.position;
-  shop.clerkSpeed = pizza ? 0.1F : 0.15F;
-  shop.front = pizza ? 1 : -1;
+  shop.clerkSpeed = pizza ? 0.1F : video ? 0.2F : 0.15F;
+  shop.front = pizza ? glm::vec2(0, 1) : video ? glm::vec2(1, 0) : glm::vec2(0, -1);
   // He looks for the player 32 pixels in front of himself, on the other side of the counter.
   shop.counter = maskBounds(instance);
-  shop.counter.top += 32 * shop.front;
-  shop.counter.bottom += 32 * shop.front;
+  const auto reach = 32.0F * shop.front;
+  shop.counter = {shop.counter.left + reach.x, shop.counter.top + reach.y, shop.counter.right + reach.x, shop.counter.bottom + reach.y};
 }
 
 void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
@@ -386,11 +396,12 @@ void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
     room_.furniture.push_back(home.machineBounds);
     return;
   }
-  // objBox and objPlayerForm turn by a random angle. A fixed one looks the same on every visit.
+  // objBox and the papers turn by a random angle. A fixed one looks the same on every visit.
   constexpr f32 angle = 20;
-  if (instance.name == "objPlayerForm") {
-    home.form = placed(instance.sprite, draw.depth, angle).front();
-    home.formBounds = placedMask(resources_.sprite(instance.sprite).mask, *home.form);
+  if (const auto note = paperNote(instance.name)) {
+    auto sheet = placed(instance.sprite, draw.depth, angle).front();
+    const auto bounds = placedMask(resources_.sprite(instance.sprite).mask, sheet);
+    home.papers.push_back({*note, std::move(sheet), bounds});
     return;
   }
   home.box = placed("sprBox", draw.depth, angle).front();
@@ -592,7 +603,8 @@ void WalkRoomBuilder::loadHudArt() {
                   .faces = {resources_.animation("sprHoboFace", 0), resources_.animation("sprDreamPeople", 0),
                             resources_.animation("sprPhone", 0), resources_.animation("sprMaskLetter", 0),
                             resources_.animation("sprNicklasStoreFace", 0), resources_.animation("sprForms", 0),
-                            resources_.animation("sprNicklasPizzaFace", 0)}};
+                            resources_.animation("sprNicklasPizzaFace", 0), resources_.animation("sprClueBig", 0),
+                            resources_.animation("sprNicklasVideoFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }

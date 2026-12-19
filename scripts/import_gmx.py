@@ -366,7 +366,8 @@ class Importer:
                 if placement["object"] == "objPlayerCarEnter":
                     print(f"{path}: add the destination of objPlayerCarEnter. GMX decides it at runtime.")
         for placement in room["objects"]:
-            self.add(placement["object"])
+            # One object of the video store has the prefix of a sprite.
+            self.add_object(placement["object"])
             if "sprite" in placement:
                 self.add(placement["sprite"])
 

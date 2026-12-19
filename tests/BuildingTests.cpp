@@ -185,8 +185,9 @@ TEST_F(MetroTest, NoTalkCountsForTheProfileAndGoesHome) {
   walkTo(run, {1, 0}, 224);
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(run.drive());
-  for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
-  EXPECT_TRUE(run.finished()) << "The next chapter is not ported yet";
+  for (i32 tick = 0; tick < 400 && run.drive(); ++tick) run.step({});
+  EXPECT_FALSE(run.finished());
+  EXPECT_EQ(run.room().id, RoomId::ThirdHome);
 }
 
 TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {

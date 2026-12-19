@@ -19,13 +19,13 @@ constexpr std::array varieties{
     Variety{"objPizzaRegister", 7}, Variety{"objRegister", 7}, Variety{"objShelves", 4}, Variety{"objVinylPlayer", 3},
     Variety{"objFridge", 3}, Variety{"objDoubleFridge", 3}, Variety{"objStoreFridge", 3}, Variety{"objStorePapers", 100},
     Variety{"objKitchenSink", 5}, Variety{"objMicrowave", 2}, Variety{"objTub", 2}, Variety{"objDrawerH24", 100},
-    Variety{"objDrawerV24", 100}};
+    Variety{"objDrawerV24", 100}, Variety{"objVHSRackH", 100}, Variety{"objVHSRackV", 100}, Variety{"objNiklasFridge", 100}};
 
 // Small things that lie on the floor in every direction.
 constexpr std::array litter{
     Variety{"objPizza", 5}, Variety{"objVinylRecord", 7}, Variety{"objShirts", 12}, Variety{"objJackets", 8},
     Variety{"objPlant", 1}, Variety{"objToyBall", 8}, Variety{"objToyLego", 8}, Variety{"objToyBear", 8},
-    Variety{"objToyTurtle", 8}, Variety{"objToyM16", 1}, Variety{"objToyMP5", 1}};
+    Variety{"objToyTurtle", 8}, Variety{"objToyM16", 1}, Variety{"objToyMP5", 1}, Variety{"objVHSTape", 12}};
 
 }
 
@@ -65,6 +65,12 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objOscar") return {.frameSpeed = 0.15F, .pause = 600};
   if (object == "objHomelessBed") return {.rotation = -5 + below(10)};
   if (object == "objComputer") return {.frameSpeed = 1};
+  if (object == "objRasmus") return {.frameSpeed = 0.135F};
+  if (object == "objVHSCounter") return {.frame = pick(7), .frameSpeed = 0.5F};
+  if (object == "sprVHSDoorMat") {
+    const auto frame = pick(12);
+    return {.frame = frame, .rotation = -3 + below(6)};
+  }
   if (const auto* const thing = std::ranges::find(varieties, object, &Variety::object); thing != varieties.end()) {
     return {.frame = pick(thing->frames)};
   }

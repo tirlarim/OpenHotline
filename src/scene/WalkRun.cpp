@@ -103,9 +103,12 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::Apartment:
     case RoomId::ApartmentHall:
     case RoomId::SecondHome:
-    case RoomId::SecondHomeHall: return Music::DeepCover;
+    case RoomId::SecondHomeHall:
+    case RoomId::ThirdHome:
+    case RoomId::ThirdHomeHall: return Music::DeepCover;
     case RoomId::Store:
-    case RoomId::PizzaShop: return Music::Daisuke;
+    case RoomId::PizzaShop:
+    case RoomId::VideoStore: return Music::Daisuke;
     case RoomId::BuildingEntrance:
     case RoomId::BuildingFloor:
     case RoomId::ClinicEntrance:
@@ -142,7 +145,7 @@ bool WalkRun::advance(const WalkInput& input) {
     drive_->step();
     if (!drive_->finished()) return false;
     const auto next = static_cast<usize>(chapterOf(room_.id)) + 1;
-    finished_ = next >= playableChapters;
+    finished_ = next == playableChapters;
     if (finished_) return false;
     enterMission(chapterInfo(static_cast<Chapter>(next)).intro);
     return true;

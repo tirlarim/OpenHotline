@@ -9,11 +9,9 @@
 
 namespace openhotline {
 
-// The chapters of this port, in their order in the game.
+// The chapters that this port can play, in their order in the game.
 enum class Chapter : u8 { Metro, NoTalk, Overdose };
-inline constexpr usize knownChapters = 3;
-// The story goes this far. The rooms of the next chapter only open from the command line.
-inline constexpr usize playableChapters = 2;
+inline constexpr usize playableChapters = 3;
 
 struct ChapterInfo {
   std::string_view number;

@@ -53,7 +53,7 @@ void stunEnemy(EnemyState& enemy, f32 direction, f32 speed, std::mt19937& random
 void knockOut(EnemyState& enemy, const DoorDefinition& door, const DoorState& state,
               std::vector<WeaponDrop>& weapons, std::mt19937& random) {
   // In the Metro, a slammed idle enemy drops a bat (horizontal door) or knife (vertical door).
-  const f32 base = door.horizontal ? (state.swingSpeed > 0 ? 90.0F : 270.0F)
+  const f32 base = door.horizontal ? ((state.swingSpeed > 0) != door.mirrored ? 90.0F : 270.0F)
                                     : (state.swingSpeed > 0 ? 0.0F : 180.0F);
   const auto dropDirection = base + randomBetween(random, -15, 15) + 25;
   const auto dropSpeed = randomBetween(random, 1, 3);

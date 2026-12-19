@@ -688,7 +688,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (room.home) {
     layers.try_emplace(room.home->machineOff.depth);
     if (!room.home->openBox.empty()) layers.try_emplace(room.home->box.depth);
-    if (room.home->form) layers.try_emplace(room.home->form->depth);
+    for (const auto& paper : room.home->papers) layers.try_emplace(paper.sheet.depth);
   }
   if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
   if (room.aquarium) {

@@ -81,11 +81,19 @@ The second chapter starts at home on April 8th, 1989. A newsletter lies on the k
 
 Choose a mask, go up the stairs, kill everybody and return to the car. The enemies here have rifles and shotguns. One bullet kills the player every other time, and two always do. Guards who hear a shot come to look, so a quiet weapon attracts fewer of them. Take any gun from the floor with **RMB** and hold **LMB** to fire. Furniture stops people but not bullets. With a loaded double-barrelled shotgun, **Space** lifts a knocked-out enemy as a shield. He stops bullets from the front, but the player walks and turns slowly, and two hits make the body too heavy to move. **RMB** breaks his neck and lets him go. A letter lies in the kitchen.
 
-The results count for the profile like those of The Metro, with a record of their own. A good one unlocks the mask of Tony. A click on the last page leads to the pizza shop. Talk to the man behind the counter, take the pizza, and drive home. The title screen follows, because the next chapters are not ported yet.
+The results count for the profile like those of The Metro, with a record of their own. A good one unlocks the mask of Tony. A click on the last page leads to the pizza shop. Talk to the man behind the counter, take the pizza, and drive home to the third chapter.
+
+### Overdose
+
+The third chapter starts at home on April 16th, 1989. Two newspaper cuttings lie on the kitchen counter and on the living room table. Again the message on the answering machine opens the car. Drive to North West 184th Street.
+
+The front door closes behind the player until everybody in the building is dead. Two stairways lead to the upper floor. The yellow walls there are thin: they stop people and thrown weapons, but bullets go through them. Whoever sees the victim comes for the player. Broken windows still block the way. The silenced pistol calls nobody, and it holds a human shield like the double-barrelled shotgun. A pot of boiling water steams in the kitchen. **LMB** pours it over whoever is in front of the player, **Space** over the face of somebody on the floor, and the empty pot is a blunt weapon. A dead man in the living room wears a mask. Face him and tap **RMB** to take it. The letter lies in the bathroom.
+
+A good result unlocks the mask of Aubrey. The video store follows. Talk to the clerk, take the film from his desk, and drive home. The title screen follows, because the next chapters are not ported yet.
 
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Earl, the mask of the dead man, survives two single bullets. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 
@@ -195,7 +203,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmApartment2Entrance`, and `rmApartment2Upstairs`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, and `rmVideoStore1`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ### Measure the performance
 
@@ -245,6 +253,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
 | [`src/scene/Gunman.cpp`](src/scene/Gunman.cpp) | Enemies with guns: wandering, attack, aiming over furniture |
 | [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
+| [`src/scene/Water.cpp`](src/scene/Water.cpp) | Boiling water from the pot |
 | [`src/scene/Chapter.cpp`](src/scene/Chapter.cpp) | The names, first rooms, music, par scores and rewards of the chapters |
 | [`src/scene/Ambush.cpp`](src/scene/Ambush.cpp) | Killing an enemy on his feet, and one who crawls |
 | [`src/scene/Dying.cpp`](src/scene/Dying.cpp) | Bodies that still move |

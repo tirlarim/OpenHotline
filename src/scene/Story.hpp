@@ -5,6 +5,7 @@
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
+#include <bitset>
 #include <vector>
 
 namespace openhotline {
@@ -23,6 +24,9 @@ struct LightState {
 
 enum class PackageState : u8 { Closed, Open, Empty };
 
+// What the player can read at home: the newsletter of the second day and two newspaper cuttings of the third.
+enum class HomeNote : u8 { Newsletter, SixBodies, Monster };
+
 // A room where the player follows somebody's words: the tutorial and the dream.
 struct StoryState {
   i32 stage = 0;
@@ -40,7 +44,8 @@ struct StoryState {
   bool onPhone = false;
   i32 phoneSteps = 0;
   PackageState package = PackageState::Closed;
-  bool formRead = false;
+  // By the order of the notes in the room.
+  std::bitset<4> notesRead;
   // The store and the pizza shop: the clerk has spoken, and his gift is gone.
   bool greeted = false;
   bool giftTaken = false;

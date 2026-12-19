@@ -13,7 +13,7 @@ enum class RoomId {
   // The second chapter: the same apartment on another day, and the building of the mission.
   SecondHome, SecondHomeHall, BuildingEntrance, BuildingFloor, PizzaShop,
   // The third chapter.
-  ClinicEntrance, ClinicFloor,
+  ThirdHome, ThirdHomeHall, ClinicEntrance, ClinicFloor, VideoStore,
   // The game reads only the size and the view of these rooms.
   Startup, ScoreDetails, MaskUnlock, WeaponUnlock
 };
@@ -22,19 +22,19 @@ enum class RoomId {
 inline constexpr std::array walkRooms{
     RoomId::Tutorial, RoomId::Dream, RoomId::Apartment, RoomId::ApartmentHall, RoomId::StationEntrance, RoomId::StationDownstairs,
     RoomId::Alley, RoomId::Store, RoomId::SecondHome, RoomId::SecondHomeHall, RoomId::BuildingEntrance, RoomId::BuildingFloor,
-    RoomId::PizzaShop, RoomId::ClinicEntrance, RoomId::ClinicFloor};
+    RoomId::PizzaShop, RoomId::ThirdHome, RoomId::ThirdHomeHall, RoomId::ClinicEntrance, RoomId::ClinicFloor, RoomId::VideoStore};
 
 // The apartment of the player, where a chapter begins, and the floor below it with his car.
 constexpr bool atHome(RoomId room) {
-  return room == RoomId::Apartment || room == RoomId::SecondHome;
+  return room == RoomId::Apartment || room == RoomId::SecondHome || room == RoomId::ThirdHome;
 }
 constexpr bool inHomeHall(RoomId room) {
-  return room == RoomId::ApartmentHall || room == RoomId::SecondHomeHall;
+  return room == RoomId::ApartmentHall || room == RoomId::SecondHomeHall || room == RoomId::ThirdHomeHall;
 }
 
 // The place that the player visits after a mission.
 constexpr bool inShop(RoomId room) {
-  return room == RoomId::Store || room == RoomId::PizzaShop;
+  return room == RoomId::Store || room == RoomId::PizzaShop || room == RoomId::VideoStore;
 }
 
 // The player only walks, looks and listens here. GMX uses objPlayerMouseHouse.

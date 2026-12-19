@@ -35,6 +35,18 @@ TEST_F(MetroTest, UnlockedDoorsSwingAndPersist) {
   checkSwing(vertical, room.playerMask, {301, 112}, 8);
   checkSwing(vertical, room.playerMask, {317, 112}, -8);
 
+  // The right leaf of a double door has its hinge at the other end. Both leaves give way to the player.
+  const auto shop = loadWalkRoom(rooms / "rmVideoStore1.room");
+  const auto& left = shop.doors[doorAt(shop, {192, 325})];
+  const auto& right = shop.doors[doorAt(shop, {256, 325})];
+  EXPECT_TRUE(right.mirrored);
+  checkSwing(left, shop.playerMask, {208, 333}, 7);
+  checkSwing(right, shop.playerMask, {240, 333}, -8);
+  checkSwing(right, shop.playerMask, {240, 317}, 8);
+  DoorState half{-60, 0};
+  half.contactPlayer(right, {250, 304}, shop.playerMask);
+  EXPECT_EQ(half.swingSpeed, -8) << "The player stands below the end of the open leaf";
+
   // A rotated rectangle must leave the empty corner of its enclosing AABB free.
   DoorState rotated{45, 0};
   rotated.contactPlayer(horizontal, {280, 195}, room.playerMask);

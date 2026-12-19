@@ -101,6 +101,36 @@ constexpr SpeechPage newsletter[]{
     {"America is a tune. It", "must be sung together."},
     {"-50 blessings", ""}};
 
+// scrGetMessage in rmSequence3.
+constexpr SpeechPage meeting[]{
+    {"YOU HAVE ONE NEW MESSAGE!", "*BEEP*"},
+    {"This is 'Thomas' from the", "methadone clinic."},
+    {"We've scheduled a short", "meeting for you tonight."},
+    {"We're at NW 184th Street,", "Apt 105. And don't worry..."},
+    {"We know discretion is of", "importance to our clients."},
+    {"...", "*CLICK*"}};
+constexpr SpeechPage sixBodies[]{
+    {"...SIX BODIES FOUND ON", "East 7th St..."},
+    {"...POLICE SUSPECTS TIES TO", "ILLEGAL DRUG TRADE..."}};
+constexpr SpeechPage monster[]{{"...WITNESS CLAIMS SEEING", "MONSTER LEAVING THE SCENE..."}};
+
+std::span<const SpeechPage> phoneMessage(RoomId home) {
+  switch (home) {
+    case RoomId::SecondHome: return babysitter;
+    case RoomId::ThirdHome: return meeting;
+    default: return message;
+  }
+}
+
+Speech noteText(HomeNote note) {
+  switch (note) {
+    case HomeNote::SixBodies: return {sixBodies, Face::Cutting};
+    case HomeNote::Monster: return {monster, Face::Cutting};
+    case HomeNote::Newsletter: break;
+  }
+  return {newsletter, Face::Form};
+}
+
 // scrGetMessage in rmStore1.
 constexpr SpeechPage smallTalk[]{
     {"Hi there, man! ", "Haven't seen you around."},
@@ -120,6 +150,25 @@ constexpr SpeechPage pizzaTalk[]{
     {"Had a feelin you were on", "your way here, heh..."},
     {"Well, let's just leave it at", "that for now, shall we?"},
     {"Don't worry about paying,", "it's on the house!"}};
+
+// scrGetMessage in rmVideoStore1.
+constexpr SpeechPage videoTalk[]{
+    {"Hey dude!", "Good to see you again!"},
+    {"Did you hear about the", "'massacre' the other night?"},
+    {"A bunch of ruskies I heard.", "No loss, if you ask me!"},
+    {"They say some maniac wearing", "a rubber mask did it!"},
+    {"Sounds like a scene straight", "from a slasher flick, heh!"},
+    {"Oh yeah, I have the perfect", "film for you!"},
+    {"The one on the desk...", "Take it! It's on the house."},
+    {"Enjoy yourself, dude!", ""}};
+
+Speech clerkTalk(RoomId shop) {
+  switch (shop) {
+    case RoomId::PizzaShop: return {pizzaTalk, Face::Cook};
+    case RoomId::VideoStore: return {videoTalk, Face::VideoClerk};
+    default: return {smallTalk, Face::Clerk};
+  }
+}
 
 // Space works like the mouse buttons wherever nobody fights.
 bool acts(const WalkInput& input) {
@@ -180,8 +229,7 @@ void WalkSession::stepShop(const WalkInput& input) {
   if (!story.greeted) {
     if (!overlaps(collisionShape(room_->playerMask, position_), shop.counter)) return;
     story.greeted = true;
-    if (room_->id == RoomId::PizzaShop) say({pizzaTalk, Face::Cook});
-    else say({smallTalk, Face::Clerk});
+    say(clerkTalk(room_->id));
   } else if (!story.giftTaken && overlaps(reach(), shop.giftBounds)) {
     story.giftTaken = true;
     state_.sounds.push_back(Sound::PickUp);
@@ -204,8 +252,8 @@ void WalkSession::appendShopDraws(std::vector<SpriteDraw>& draws) const {
   floating(clerk, -1);
   if (!story.greeted) {
     auto arrow = shop.arrow;
-    arrow.position = clerk.position + glm::vec2(0, shop.front * (16 - 3 * gm::cosine(ticks * 8)));
-    arrow.rotation = shop.front > 0 ? 180 : 0;
+    arrow.position = clerk.position + shop.front * (16 - 3 * gm::cosine(ticks * 8));
+    arrow.rotation = directionOf(shop.front) - 90;
     draws.push_back(std::move(arrow));
   }
   if (story.giftTaken) return;
@@ -234,7 +282,7 @@ void WalkSession::stepHome(const WalkInput& input) {
   const auto& home = *room_->home;
   if (story.machineOn && overlaps(reach(), home.machineBounds)) {
     const bool first = room_->id == RoomId::Apartment;
-    say({first ? std::span(message) : std::span<const SpeechPage>(babysitter), Face::Phone});
+    say({phoneMessage(room_->id), Face::Phone});
     // Only the first order comes with the mail. Later the message itself opens the car.
     if (!first) inventory_.order = true;
     story.onPhone = true;
@@ -242,9 +290,10 @@ void WalkSession::stepHome(const WalkInput& input) {
     state_.sounds.push_back(Sound::Phone);
     return;
   }
-  if (home.form && !story.formRead && overlaps(reach(), home.formBounds)) {
-    story.formRead = true;
-    say({newsletter, Face::Form});
+  for (usize index = 0; index < home.papers.size(); ++index) {
+    if (story.notesRead.test(index) || !overlaps(reach(), home.papers[index].bounds)) continue;
+    story.notesRead.set(index);
+    say(noteText(home.papers[index].note));
     return;
   }
   if (home.openBox.empty() || story.package == PackageState::Empty || !overlaps(reach(), home.boxBounds)) return;
@@ -283,15 +332,15 @@ void WalkSession::appendHomeDraws(std::vector<SpriteDraw>& draws) const {
   draws.push_back(machine);
   if (story.machineOn && !story.onPhone) arrow(machine.position, static_cast<f32>(frame * 2));
 
-  if (home.form) {
-    auto form = *home.form;
-    if (!story.formRead && glm::distance(position_, form.position) < 24) {
-      auto below = form;
+  for (usize index = 0; index < home.papers.size(); ++index) {
+    auto sheet = home.papers[index].sheet;
+    if (!story.notesRead.test(index) && glm::distance(position_, sheet.position) < 24) {
+      auto below = sheet;
       below.color = 0x80000000;
       draws.push_back(std::move(below));
-      form.position.y -= std::abs(1.5F * gm::cosine(ticks * 4));
+      sheet.position.y -= std::abs(1.5F * gm::cosine(ticks * 4));
     }
-    draws.push_back(std::move(form));
+    draws.push_back(std::move(sheet));
   }
   if (home.openBox.empty()) return;
 

@@ -460,7 +460,7 @@ GameProgress loadProgress() {
   // The first profiles knew only The Metro and the mask of Rasmus.
   const NSArray<NSDictionary*>* chapters = saved[@"chapters"];
   progress.chapters[0] = read(saved, @"metroCleared");
-  for (usize index = 0; index < std::min<usize>(chapters.count, knownChapters); ++index) {
+  for (usize index = 0; index < std::min<usize>(chapters.count, playableChapters); ++index) {
     progress.chapters[index] = read(chapters[index], @"cleared");
   }
   progress.masks |= UnlockedMasks([saved[@"masks"] unsignedLongLongValue]);

@@ -12,9 +12,10 @@ f32 swingDirection(const DoorDefinition& door, f32 angle, glm::vec2 position) {
   const auto hinge = door.draw.position;
   const auto tipOffset = 32 * std::sin(glm::radians(angle));
   if (door.horizontal) {
-    const bool behindHinge = position.x < hinge.x && position.y != hinge.y;
-    const auto referenceY = behindHinge ? hinge.y : hinge.y - tipOffset;
-    return position.y < referenceY ? -1.0F : 1.0F;
+    const bool behindHinge = (door.mirrored ? position.x > hinge.x : position.x < hinge.x) && position.y != hinge.y;
+    // GMX looks for the end of a mirrored door on the wrong side of its hinge when the player touches it.
+    const auto referenceY = behindHinge ? hinge.y : door.mirrored ? hinge.y + tipOffset : hinge.y - tipOffset;
+    return (position.y < referenceY) == door.mirrored ? 1.0F : -1.0F;
   }
   const bool behindHinge = position.y < hinge.y && position.x != hinge.x;
   const auto referenceX = behindHinge ? hinge.x : hinge.x + tipOffset;
@@ -61,7 +62,7 @@ void DoorState::step(const DoorDefinition& door, std::span<const CollisionBox> f
 void DoorState::push(const DoorDefinition& door, f32 direction, f32 strength) {
   if (locked(door) || std::abs(swingSpeed) >= 8) return;
   const auto radians = glm::radians(direction);
-  swingSpeed = std::clamp(swingSpeed + strength * (door.horizontal ? std::sin(radians) : std::cos(radians)), -8.0F, 8.0F);
+  swingSpeed = std::clamp(swingSpeed + strength * (door.mirrored ? -std::sin(radians) : door.horizontal ? std::sin(radians) : std::cos(radians)), -8.0F, 8.0F);
   if (std::abs(swingSpeed) > 3.5F) swinger = Swinger::Player;
 }
 
@@ -71,7 +72,7 @@ void DoorState::contactPlayer(const DoorDefinition& door, glm::vec2 position, Co
   if (std::abs(swingSpeed) > 3.5F) return;
 
   // Collision with objPlayer selects a swing direction using the hinge and current door tip.
-  swingSpeed = swingDirection(door, angle, position) * (door.horizontal ? 7.0F : 8.0F);
+  swingSpeed = swingDirection(door, angle, position) * (door.horizontal && !door.mirrored ? 7.0F : 8.0F);
 }
 
 DoorState::EnemyContact DoorState::contactEnemy(const DoorDefinition& door, glm::vec2 position,

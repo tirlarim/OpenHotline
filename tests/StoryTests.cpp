@@ -358,7 +358,7 @@ TEST_F(MetroTest, SecondMorningLeadsToNoTalk) {
     run.step({.look = cursorOver(run.player(), target)});
     run.step({.look = cursorOver(run.player(), target), .attackPressed = true});
   };
-  const auto letter = run.room().home->form->position;
+  const auto letter = run.room().home->papers.at(0).sheet.position;
   act(letter);
   ASSERT_TRUE(run.player().talking());
   EXPECT_FALSE(run.player().inventory().order) << "The newsletter is not the order";
@@ -394,6 +394,86 @@ TEST_F(MetroTest, SecondMorningLeadsToNoTalk) {
   ASSERT_EQ(run.room().id, RoomId::BuildingEntrance);
   EXPECT_TRUE(run.player().choosingMask());
   EXPECT_FALSE(run.trial());
+}
+
+TEST_F(MetroTest, ThirdMorningLeadsToOverdose) {
+  WalkRun run(rooms / "rmDream1.room", {.masks = 0b111});
+  run.startWithMaskMenu();
+  run.startMission(rooms / "rmSequence3.room");
+  ASSERT_EQ(run.room().id, RoomId::ThirdHome);
+  EXPECT_EQ(run.music(), Music::DeepCover);
+  EXPECT_TRUE(run.player().dateFade());
+  for (i32 tick = 0; tick < 290; ++tick) run.step({});
+
+  Pupil pupil(run);
+  const auto act = [&](glm::vec2 target) {
+    run.step({.look = cursorOver(run.player(), target)});
+    run.step({.look = cursorOver(run.player(), target), .attackPressed = true});
+  };
+  ASSERT_EQ(run.room().home->papers.size(), 2u);
+  const auto read = [&](HomeNote note) {
+    const auto& papers = run.room().home->papers;
+    const auto place = std::ranges::find(papers, note, &PaperSheet::note)->sheet.position;
+    act(place);
+    ASSERT_TRUE(run.player().talking()) << run.player().position().y;
+    pupil.listen();
+    for (i32 tick = 0; tick < 30; ++tick) run.step({});
+    act(place);
+    EXPECT_FALSE(run.player().talking()) << "Nobody reads a cutting twice";
+    EXPECT_FALSE(run.player().inventory().order);
+  };
+  for (const auto point : {glm::vec2{472, 384}, {472, 312}, {494, 300}, {488, 244}}) ASSERT_TRUE(pupil.walkTo(point));
+  walkTo(run, {0, -1}, 220);
+  read(HomeNote::SixBodies);
+  for (const auto point : {glm::vec2{494, 300}, {336, 296}, {265, 296}, {228, 208}}) ASSERT_TRUE(pupil.walkTo(point));
+  read(HomeNote::Monster);
+  for (const auto point : {glm::vec2{265, 208}, {262, 172}}) ASSERT_TRUE(pupil.walkTo(point));
+  act({260, 148});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_TRUE(run.player().inventory().order);
+  pupil.listen();
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+
+  for (const auto point : {glm::vec2{265, 290}, {336, 290}, {336, 242}, {346, 200}, {380, 120}, {560, 120}, {560, 60}}) {
+    ASSERT_TRUE(pupil.walkTo(point));
+  }
+  bool arrived = false;
+  for (i32 tick = 0; tick < 100 && !arrived; ++tick) arrived = run.step({.movement = {-1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::ThirdHomeHall);
+  for (const auto point : {glm::vec2{392, 60}, {392, 100}, {520, 100}, {520, 160}, {536, 204}, {600, 204}, {600, 156}}) {
+    ASSERT_TRUE(pupil.walkTo(point));
+  }
+  arrived = false;
+  for (i32 tick = 0; tick < 300 && !arrived; ++tick) arrived = run.step({.movement = {1, 0}});
+  ASSERT_TRUE(run.chapterTitle());
+  EXPECT_EQ(run.chapterTitle()->chapter(), Chapter::Overdose);
+  EXPECT_EQ(run.music(), Music::Hotline);
+  for (i32 tick = 0; tick < 400 && run.chapterTitle(); ++tick) run.step({});
+  ASSERT_EQ(run.room().id, RoomId::ClinicEntrance);
+  EXPECT_TRUE(run.player().choosingMask());
+  EXPECT_FALSE(run.trial());
+}
+
+TEST_F(MetroTest, VideoClerkGivesAFilmAway) {
+  WalkRun run(rooms / "rmVideoStore1.room");
+  EXPECT_EQ(run.music(), Music::Daisuke);
+  EXPECT_FALSE(run.player().masked());
+  Pupil pupil(run);
+  for (const auto point : {glm::vec2{224, 300}, {240, 280}, {240, 190}, {112, 186}, {100, 138}}) ASSERT_TRUE(pupil.walkTo(point));
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  pupil.listen();
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  ASSERT_TRUE(pupil.walkTo({100, 112}));
+  const auto film = run.room().shop->gift.position;
+  run.step({.look = cursorOver(run.player(), film)});
+  run.step({.look = cursorOver(run.player(), film), .secondaryPressed = true});
+  EXPECT_TRUE(run.player().state().story->giftTaken);
+  for (const auto point : {glm::vec2{112, 186}, {240, 190}, {240, 280}, {224, 300}, {224, 350}}) ASSERT_TRUE(pupil.walkTo(point));
+  for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.drive());
+  for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
+  EXPECT_TRUE(run.finished()) << "The fourth chapter is not ported yet";
 }
 
 }
