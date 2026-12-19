@@ -654,7 +654,11 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   for (const auto& frames : room.deathFrames) {
     if (!frames.empty()) layers.try_emplace(frames.front().depth);
   }
-  for (const auto& frames : room.executions) layers.try_emplace(frames.front().depth);
+  for (const auto& frames : room.executions) {
+    if (!frames.empty()) layers.try_emplace(frames.front().depth);
+  }
+  layers.try_emplace(room.bullet.front().depth);
+  if (!room.glass.empty()) layers.try_emplace(room.glass.front().intact.depth);
   if (room.stairs) layers.try_emplace(room.stairs->arrow.depth);
   if (room.car) {
     layers.try_emplace(room.car->bottom.depth);
@@ -750,6 +754,11 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   }
   if (room.token) {
     for (const auto& frame : room.token->frames) bindActor(frame);
+  }
+  for (const auto& frame : room.bullet) bindActor(frame);
+  for (const auto& panel : room.glass) {
+    bindActor(panel.intact);
+    bindActor(panel.broken);
   }
   if (room.stairs) bindActor(room.stairs->arrow);
   if (room.car) {

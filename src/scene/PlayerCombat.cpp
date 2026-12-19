@@ -18,10 +18,10 @@ struct AttackTiming {
   i32 reload;
 };
 
-// scrPlayerShoot: punch, club, pipe, bat, knife.
+// scrPlayerShoot: punch, shotgun, club, pipe, bat, knife.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
-constexpr std::array<AttackTiming, 5> attackTimings{{
-    {0, 0.5F, 20}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}
+constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
+    {0, 0.5F, 20}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}
 }};
 
 }
@@ -69,14 +69,21 @@ void WalkSession::stepCombat(const WalkInput& input) {
       scaleY_ = -scaleY_;
     }
   }
-  if ((input.attackHeld || input.attackPressed) && reload_ == 0) {
+  const bool gun = inventory_.weapon == WeaponKind::Shotgun;
+  if ((input.attackHeld || input.attackPressed) && reload_ == 0 && (!gun || inventory_.ammo > 0)) {
     attacking_ = true;
     attackFrame_ = static_cast<f32>(timing.firstFrame);
     reload_ = timing.reload;
-    state_.sounds.push_back(Sound::Swing);
+    if (gun) {
+      --inventory_.ammo;
+      muzzleLight_ = 20;
+      fireShotgun(*room_, position_, facing_, scaleY_, state_);
+    } else {
+      state_.sounds.push_back(Sound::Swing);
+    }
   }
   // The source tests the two forward contact probes while the attack sprite is active.
-  if (attacking_) {
+  if (attacking_ && !gun) {
     playerMelee(*room_, position_, facing_, inventory_, state_, score_);
   }
 }
@@ -124,6 +131,8 @@ void WalkSession::changeWeapon(bool drop) {
 }
 
 void WalkSession::startExecution() {
+  // GMX kicks with a gun in the hands. This port has no such execution.
+  if (inventory_.weapon == WeaponKind::Shotgun) return;
   const auto playerShape = collisionShape(room_->playerMask, position_);
   for (usize index = 0; index < state_.enemies.size(); ++index) {
     auto& enemy = state_.enemies[index];
@@ -269,7 +278,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     appendMasked(executionFrames[frame], pose, frame, 1);
     return;
   }
-  appendLight(draws, position_, room_->body.front().depth, 0);
+  appendLight(draws, position_, room_->body.front().depth, 0, muzzleLight_);
   append(room_->legs[static_cast<usize>(stride_)], strideDirection_, 1);
   if (maskSlip_) {
     const auto frame = static_cast<usize>(*maskSlip_);
@@ -290,7 +299,8 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   const auto& frames = attacking_ ? attacks : walks;
   const auto frame = attacking_ ? static_cast<usize>(attackFrame_) : static_cast<usize>(stride_ * 0.5F);
   const auto attack = inventory_.briefcase ? MaskPose::Walk : inventory_.weapon == WeaponKind::None ? MaskPose::Punch :
-                      inventory_.weapon == WeaponKind::Knife ? MaskPose::Stab : MaskPose::Swing;
+                      inventory_.weapon == WeaponKind::Knife ? MaskPose::Stab :
+                      inventory_.weapon == WeaponKind::Shotgun ? MaskPose::Shoot : MaskPose::Swing;
   appendMasked(frames[frame % frames.size()], attacking_ ? attack : MaskPose::Walk, frame % frames.size(), scaleY_);
 }
 

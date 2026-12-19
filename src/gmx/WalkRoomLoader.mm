@@ -51,6 +51,8 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::BluntKill, "objDeadBody", "sprEBluntKill", false},
     ActorArt{EnemySprite::FrontSlit, "objDeadBody", "sprEFrontSlit", false},
     ActorArt{EnemySprite::SubwayDead, "objDeadBody", "sprESubwayDead", false},
+    ActorArt{EnemySprite::BackShotgun, "objDeadBody", "sprEBackShotgun", false},
+    ActorArt{EnemySprite::FrontShotgun, "objDeadBody", "sprEFrontShotgun", false},
 };
 
 constexpr std::array hoboArt{
@@ -62,7 +64,9 @@ constexpr std::array hoboArt{
     ActorArt{EnemySprite::HoboGround, "objDeadBody", "sprHoboGround", false},
 };
 
-std::optional<EnemyKind> enemyKind(std::string_view name) {
+std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprite) {
+  // Other sprites of objEnemy carry guns, which no enemy can use yet.
+  if (name == "objEnemy" && sprite == "sprEWalkUnarmed") return EnemyKind::Unarmed;
   if (name == "objEnemyIdlePee") return EnemyKind::Pee;
   if (name == "objEnemyIdleSmoke") return EnemyKind::Smoke;
   if (name == "objEnemyMelee") return EnemyKind::Mobile;
@@ -127,6 +131,8 @@ private:
   bool placeAlley(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
+  bool placeWeapon(const RoomInstance& instance);
+  bool placeGlass(const RoomInstance& instance);
   bool placeDecoration(const RoomInstance& instance);
 
   void loadActors(std::span<const ActorArt> actors);
@@ -147,7 +153,8 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeCar(instance) || placeSolid(instance) || placeDecoration(instance);
+         placeAlley(instance) || placeCar(instance) || placeWeapon(instance) ||
+         placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
 bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
@@ -184,7 +191,7 @@ bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placeEnemy(const RoomInstance& instance) {
-  const auto kind = enemyKind(instance.name);
+  const auto kind = enemyKind(instance.name, instance.sprite);
   if (!kind || !instance.visible) return false;
   const auto direction = scalar(instance.values, "direction", std::numeric_limits<f32>::quiet_NaN());
   room_.enemies.push_back({*kind, instance.draw.position,
@@ -278,7 +285,26 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   const bool horizontal = instance.name == "objDoorH";
   if ((!horizontal && instance.name != "objDoorV") || !defined(instance.sprite)) return false;
   resources_.setSprite(instance.draw, instance.sprite, literal(assigned(instance.values, "image_index"), 0));
-  room_.doors.push_back({instance.draw, resources_.sprite(instance.mask).mask, horizontal, solid, instance.visible});
+  room_.doors.push_back({instance.draw, bounds, resources_.sprite(instance.mask).mask, horizontal, solid, instance.visible});
+  return true;
+}
+
+bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
+  if (instance.name != "objSpecificWeapon") return false;
+  const auto kind = static_cast<WeaponKind>(instance.frame);
+  if (kind != WeaponKind::Shotgun && kind != WeaponKind::Bat) throw RuntimeError("Unsupported weapon on the floor: {}", instance.frame);
+  room_.weapons.push_back({kind, instance.draw.position, 0, 0, static_cast<f32>(room_.weapons.size()) * 137, 1, 1,
+                           kind == WeaponKind::Shotgun ? shotgunShells : 0});
+  return true;
+}
+
+bool WalkRoomBuilder::placeGlass(const RoomInstance& instance) {
+  if (instance.name != "objGlassPanelH") return false;
+  GlassPanel panel{.intact = instance.draw, .broken = instance.draw, .bounds = maskBounds(instance)};
+  resources_.setSprite(panel.intact, instance.sprite, 0);
+  resources_.setSprite(panel.broken, "sprGlassPanelBrokenH", 0);
+  room_.obstacles.push_back(panel.bounds);
+  room_.glass.push_back(std::move(panel));
   return true;
 }
 
@@ -326,7 +352,8 @@ void WalkRoomBuilder::loadPlayerArt() {
   assets.weapons = resources_.animation("sprWeapons", resources_.object("objWeaponThrow").depth);
   assets.weaponMask = resources_.sprite("sprWeaponMask").mask;
   // GMX sprWeapons uses a separate collision mask for each frame.
-  for (const auto weapon : {WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife}) {
+  assets.bulletMask = resources_.sprite("sprBullet").mask;
+  for (const auto weapon : {WeaponKind::Shotgun, WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife}) {
     assets.weaponHitMasks[weaponSlot(weapon)] = opaqueBounds(assets.weapons.at(static_cast<usize>(weapon)));
   }
 
@@ -344,13 +371,14 @@ void WalkRoomBuilder::loadPlayerArt() {
   room_.bagExecution = resources_.animation("sprPBagKill", resources_.object("objPBluntKill").depth);
   room_.attacks[0] = resources_.animation("sprPAttackPunch", depth);
   room_.executions[0] = resources_.animation("sprPAttackBash", resources_.object("objEnemyBash").depth);
-  constexpr std::array<std::string_view, 4> weapons{"Club", "Pipe", "Bat", "Knife"};
+  room_.bullet = resources_.animation("sprBullet", resources_.object("objBullet").depth);
+  constexpr std::array<std::string_view, weaponSlots - 1> weapons{"Shotgun", "Club", "Pipe", "Bat", "Knife"};
   for (usize index = 0; index < weapons.size(); ++index) {
     const auto name = weapons[index];
     const auto* const execution = name == "Knife" ? "objPKnifeKill" : "objPBluntKill";
     room_.armedWalks[index + 1] = resources_.animation(fmt::format("sprPWalk{}", name), depth);
     room_.attacks[index + 1] = resources_.animation(fmt::format("sprPAttack{}", name), depth);
-    room_.executions[index + 1] = resources_.animation(fmt::format("sprP{}Kill", name), resources_.object(execution).depth);
+    if (name != "Shotgun") room_.executions[index + 1] = resources_.animation(fmt::format("sprP{}Kill", name), resources_.object(execution).depth);
   }
 }
 
@@ -367,6 +395,9 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::LongSquirt, "sprBloodSquirt2", "objBloodSquirt");
   load(EffectSprite::Smoke, "sprSmokeHit", "objSmokeHit");
   load(EffectSprite::Vomit, "sprVomit", "objVomit");
+  load(EffectSprite::Shell, "sprShotgunShell", "objShell");
+  load(EffectSprite::Shard, "sprShards", "objShard");
+  load(EffectSprite::Impact, "sprHit", "objHit");
   load(EffectSprite::MaskFront, "sprMaskDropFront", "objMaskDrop");
   load(EffectSprite::MaskBack, "sprMaskDropBack", "objMaskDrop");
 }
@@ -395,6 +426,12 @@ void WalkRoomBuilder::loadArt() {
       room_.body = resources_.animation(player.sprite, player.depth);
       room_.playerMask = resources_.sprite(player.mask).mask;
     }
+  }
+  // objEnemy turns to the player in its Create event.
+  for (auto& enemy : room_.enemies) {
+    if (enemy.kind != EnemyKind::Unarmed) continue;
+    const auto delta = room_.spawn - enemy.position;
+    enemy.direction = glm::degrees(std::atan2(-delta.y, delta.x));
   }
   if (std::ranges::contains(room_.enemies, EnemyKind::Briefcase, &EnemySpawn::kind)) loadBriefcaseArt();
   auto& assets = room_.enemyAssets;
@@ -428,6 +465,7 @@ void buildNavigation(WalkRoom& room) {
     train.openNavigation = NavigationGrid(bounds.width, bounds.height, train.openObstacles, clearance);
     room.obstacles.push_back(train.bounds);
   }
+  room.clearance = clearance;
   room.navigation = NavigationGrid(bounds.width, bounds.height, room.obstacles, clearance);
 }
 

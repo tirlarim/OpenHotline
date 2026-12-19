@@ -91,7 +91,7 @@ public:
 
 private:
   void appendDecorationDraws(std::vector<SpriteDraw>& draws) const;
-  void appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source) const;
+  void appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source, f32 flash = 0) const;
   void stepWorld(const WalkInput& input);
   void stepHud();
   void stepMask(const WalkInput& input);
@@ -168,6 +168,8 @@ private:
   f32 stride_ = 0;
   f32 arrowPhase_ = 0;
   std::optional<Death> death_;
+  // Brightens the light around the player after a shot.
+  f32 muzzleLight_ = 0;
   bool invulnerable_ = false;
   PlayerInventory inventory_;
   i32 reload_ = 0;

@@ -201,6 +201,8 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 
 ## P2 · Story and optional controls
 
+- [x] Fire the shotgun of the tutorial. Eight pellets hit enemies, doors and walls, break windows, and use one of six shells.
+  - [ ] Let enemies hear a shot, and kick a knocked-out enemy with a gun in the hands.
 - [x] Open the app with the GMX title screen. Start a game, continue from the list of chapters, or leave through the credits of the musicians. The pause menu and the last page of the results return to the title.
 - [ ] Add the options of the title screen: volume and keys.
 - [ ] Add the pre-mission apartment, phone message, travel to the station, and chapter title. See [rmSequence1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1.room.gmx>), [rmSequence1Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1Downstairs.room.gmx>), [objAnsweringMachine](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAnsweringMachine.object.gmx>), and [scrLoadLevel](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrLoadLevel.gml>).

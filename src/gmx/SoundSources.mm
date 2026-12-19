@@ -24,6 +24,7 @@ constexpr std::array recordings{
     Recording{Sound::CarOpen, "sndCarOpen"}, Recording{Sound::CarClose, "sndCarClose"},
     Recording{Sound::CarEngine, "sndCarEngine"}, Recording{Sound::MissionClear, "sndComplete"},
     Recording{Sound::Vomit, "sndVomit"}, Recording{Sound::Letter, "sndToken"},
+    Recording{Sound::Shotgun, "sndShotgun"}, Recording{Sound::Glass, "sndGlass1"}, Recording{Sound::Glass, "sndGlass2"},
 };
 
 }

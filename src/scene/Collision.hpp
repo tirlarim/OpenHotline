@@ -12,6 +12,8 @@ struct CollisionBox {
   f32 top;
   f32 right;
   f32 bottom;
+
+  bool operator==(const CollisionBox&) const = default;
 };
 
 struct CollisionShape {

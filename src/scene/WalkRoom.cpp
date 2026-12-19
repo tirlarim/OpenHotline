@@ -1,10 +1,32 @@
 #include "WalkRoom.hpp"
 
+#include <algorithm>
+#include <iterator>
+
 namespace openhotline {
 
 WalkGeometry WalkRoom::geometry(const WalkRoomState& state) const {
   if (train && state.train && !state.train->solid) return {train->openObstacles, train->openNavigation};
+  if (state.opened) return {state.opened->obstacles, state.opened->navigation};
   return {obstacles, navigation};
+}
+
+void WalkRoom::updateGeometry(WalkRoomState& state) const {
+  std::vector<CollisionBox> open;
+  for (usize index = 0; index < doors.size(); ++index) {
+    if (doors[index].solid && state.doors[index].unlocked) open.push_back(doors[index].bounds);
+  }
+  for (usize index = 0; index < glass.size(); ++index) {
+    if (state.brokenGlass[index]) open.push_back(glass[index].bounds);
+  }
+  auto next = std::make_shared<OpenedGeometry>();
+  std::ranges::remove_copy_if(obstacles, std::back_inserter(next->obstacles), [&](const CollisionBox& box) {
+    return std::ranges::contains(open, box);
+  });
+  if (!enemies.empty()) {
+    next->navigation = NavigationGrid(scenery.camera.width, scenery.camera.height, next->obstacles, clearance);
+  }
+  state.opened = std::move(next);
 }
 
 glm::vec2 WalkRoom::arrivalFrom(const std::filesystem::path& previous) const {

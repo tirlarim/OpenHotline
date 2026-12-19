@@ -28,7 +28,7 @@ CollisionShape DoorState::shape(const DoorDefinition& door) const {
 }
 
 void DoorState::step(const DoorDefinition& door, std::span<const CollisionBox> furniture) {
-  if (door.solid || swingSpeed == 0) return;
+  if (locked(door) || swingSpeed == 0) return;
 
   // objDoorH and objDoorV have the same Step event.
   angle += swingSpeed;
@@ -58,8 +58,15 @@ void DoorState::step(const DoorDefinition& door, std::span<const CollisionBox> f
   }
 }
 
+void DoorState::push(const DoorDefinition& door, f32 direction, f32 strength) {
+  if (locked(door) || std::abs(swingSpeed) >= 8) return;
+  const auto radians = glm::radians(direction);
+  swingSpeed = std::clamp(swingSpeed + strength * (door.horizontal ? -std::sin(radians) : std::cos(radians)), -8.0F, 8.0F);
+  if (std::abs(swingSpeed) > 3.5F) swinger = Swinger::Player;
+}
+
 void DoorState::contactPlayer(const DoorDefinition& door, glm::vec2 position, CollisionBox playerMask) {
-  if (door.solid || !overlaps(shape(door), collisionShape(playerMask, position))) return;
+  if (locked(door) || !overlaps(shape(door), collisionShape(playerMask, position))) return;
   swinger = Swinger::Player;
   if (std::abs(swingSpeed) > 3.5F) return;
 
@@ -69,7 +76,7 @@ void DoorState::contactPlayer(const DoorDefinition& door, glm::vec2 position, Co
 
 DoorState::EnemyContact DoorState::contactEnemy(const DoorDefinition& door, glm::vec2 position,
                                               const CollisionShape& enemy) {
-  if (door.solid || !overlaps(shape(door), enemy)) return EnemyContact::None;
+  if (locked(door) || !overlaps(shape(door), enemy)) return EnemyContact::None;
   if (std::abs(swingSpeed) > 3.5F) {
     return swinger == Swinger::Enemy ? EnemyContact::None : EnemyContact::KnockedOut;
   }

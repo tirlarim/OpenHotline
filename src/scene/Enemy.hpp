@@ -16,13 +16,17 @@ enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
   SearchClub, SearchPipe, SearchBat, SearchKnife,
-  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead,
+  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun,
   HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround, Count
 };
-enum class WeaponKind : i32 { None = -1, Club = 2, Pipe = 3, Bat = 4, Knife = 5 };
+// The values are the frames of sprWeapons.
+enum class WeaponKind : i32 { None = -1, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5 };
+inline constexpr i32 shotgunShells = 6;
 constexpr usize weaponSlot(WeaponKind weapon) {
-  return weapon == WeaponKind::None ? 0 : static_cast<usize>(weapon) - 1;
+  return weapon == WeaponKind::None ? 0 : static_cast<usize>(weapon);
 }
+// Empty hands and five weapons.
+inline constexpr usize weaponSlots = 6;
 
 struct PlayerInventory {
   WeaponKind weapon = WeaponKind::None;
@@ -53,7 +57,8 @@ struct EnemyAssets {
   std::vector<SpriteDraw> hoboBash;
   std::vector<SpriteDraw> weapons;
   CollisionBox weaponMask{};
-  std::array<CollisionBox, 5> weaponHitMasks{};
+  CollisionBox bulletMask{};
+  std::array<CollisionBox, weaponSlots> weaponHitMasks{};
 
   const EnemyArt& art(EnemySprite sprite) const { return actors[static_cast<usize>(sprite)]; }
 };
@@ -100,6 +105,14 @@ struct WeaponDrop {
   i32 ammo;
 };
 
+// One pellet in flight.
+struct Bullet {
+  glm::vec2 position;
+  glm::vec2 previous;
+  f32 direction;
+  f32 speed;
+};
+
 struct WalkRoom;
 struct WalkRoomState;
 struct DoorState;
@@ -118,6 +131,9 @@ WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, f32 direction, f
 bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2 from, glm::vec2 to);
 void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
                  WalkRoomState& state, MissionScore& score);
+// Fires the shotgun from the player. A wall right in front of the muzzle takes the whole load.
+void fireShotgun(const WalkRoom& room, glm::vec2 player, f32 direction, f32 side, WalkRoomState& state);
+void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score);
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score);
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random);

@@ -13,6 +13,7 @@
 
 #include <types/types.h>
 
+#include <memory>
 #include <span>
 #include <string>
 
@@ -20,6 +21,8 @@ namespace openhotline {
 
 struct DoorDefinition {
   SpriteDraw draw;
+  // The obstacle that a locked door makes.
+  CollisionBox bounds;
   CollisionBox mask;
   bool horizontal;
   bool solid;
@@ -35,10 +38,15 @@ struct DoorState {
   f32 angle = 0;
   f32 swingSpeed = 0;
   Swinger swinger = Swinger::None;
+  // The story opened a door that was locked at first.
+  bool unlocked = false;
 
   void step(const DoorDefinition& door, std::span<const CollisionBox> furniture);
   void contactPlayer(const DoorDefinition& door, glm::vec2 position, CollisionBox playerMask);
   EnemyContact contactEnemy(const DoorDefinition& door, glm::vec2 position, const CollisionShape& shape);
+  // A shot pushes the door along its direction.
+  void push(const DoorDefinition& door, f32 direction, f32 strength);
+  bool locked(const DoorDefinition& door) const { return door.solid && !unlocked; }
   CollisionShape shape(const DoorDefinition& door) const;
 };
 
@@ -140,6 +148,19 @@ struct SubwayTrainState {
   usize doorFrame() const;
 };
 
+// A window that stops people but not bullets.
+struct GlassPanel {
+  SpriteDraw intact;
+  SpriteDraw broken;
+  CollisionBox bounds;
+};
+
+// The walls of a room after a door was unlocked or a window was broken.
+struct OpenedGeometry {
+  std::vector<CollisionBox> obstacles;
+  NavigationGrid navigation;
+};
+
 struct WalkGeometry {
   std::span<const CollisionBox> obstacles;
   const NavigationGrid& navigation;
@@ -149,6 +170,10 @@ struct WalkRoomState {
   std::vector<DoorState> doors;
   std::vector<EnemyState> enemies;
   std::vector<WeaponDrop> weapons;
+  std::vector<Bullet> bullets;
+  std::vector<bool> brokenGlass;
+  // Empty while the room has its first walls.
+  std::shared_ptr<const OpenedGeometry> opened;
   std::mt19937 random{0x4d657472U};
   std::optional<BriefcaseDrop> briefcase;
   std::optional<SubwayTrainState> train;
@@ -173,9 +198,13 @@ struct WalkRoom {
   std::vector<CollisionBox> furniture;
   std::vector<CollisionBox> alleyExitBarriers;
   std::vector<DoorDefinition> doors;
+  std::vector<GlassPanel> glass;
+  std::vector<WeaponDrop> weapons;
   std::vector<EnemySpawn> enemies;
   EnemyAssets enemyAssets;
   NavigationGrid navigation;
+  // The distance that enemies keep from walls.
+  f32 clearance = 0;
   std::vector<SpriteDraw> body;
   std::vector<SpriteDraw> legs;
   // Masks on the head, by mask number.
@@ -186,9 +215,10 @@ struct WalkRoom {
   std::vector<SpriteDraw> bagWalk;
   std::vector<SpriteDraw> bagAttack;
   std::vector<SpriteDraw> bagExecution;
-  std::array<std::vector<SpriteDraw>, 5> armedWalks;
-  std::array<std::vector<SpriteDraw>, 5> attacks;
-  std::array<std::vector<SpriteDraw>, 5> executions;
+  std::array<std::vector<SpriteDraw>, weaponSlots> armedWalks;
+  std::array<std::vector<SpriteDraw>, weaponSlots> attacks;
+  std::array<std::vector<SpriteDraw>, weaponSlots> executions;
+  std::vector<SpriteDraw> bullet;
   std::array<std::vector<SpriteDraw>, 3> deathFrames;
   std::optional<Car> car;
   std::optional<Stairway> stairs;
@@ -203,6 +233,8 @@ struct WalkRoom {
   bool gradient = false;
 
   WalkGeometry geometry(const WalkRoomState& state) const;
+  // Call this after a door was unlocked or a window was broken.
+  void updateGeometry(WalkRoomState& state) const;
   glm::vec2 arrivalFrom(const std::filesystem::path& previous) const;
 };
 

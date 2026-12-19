@@ -200,6 +200,14 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
     appendRectangle(draws, {0, y - 11}, {24 + width, y + 11}, blackColor);
     label(art.score, text, {18 + width * 0.5F, y}, 1, 0);
   }
+  if (status_.ammo && !status_.dead && !status_.done) {
+    // scrStoryDrawAmmo
+    const auto text = fmt::format("{}/{}rnds", status_.ammo->first, status_.ammo->second);
+    const auto phase = static_cast<f32>(steps_) * 32;
+    const auto level = 0.25F + 0.25F * cosine(phase);
+    appendText(draws, art.score, text, {.anchor = {9, view.y - 43}}, pack(glm::mix(gm::black, maroon, level)));
+    appendText(draws, art.score, text, {.anchor = {8, view.y - 44}}, pack(glm::mix(white, red, level)));
+  }
   if (!status_.hint.empty()) {
     constexpr f32 scale = 0.75F;
     const auto half = textWidth(art.score, status_.hint) * scale * 0.5F + 3;

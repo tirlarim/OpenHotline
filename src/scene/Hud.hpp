@@ -6,6 +6,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace openhotline {
@@ -33,6 +34,8 @@ struct HudStatus {
   // The objective is complete and the car is waiting.
   bool done = false;
   std::string_view hint;
+  // Rounds left in the gun and its capacity.
+  std::optional<std::pair<i32, i32>> ammo;
 };
 
 // Points that rise from a hit in the room. The second line is empty for a single award.

@@ -257,6 +257,48 @@ void addVomit(EffectState& effects, glm::vec2 position, f32 angle) {
   effects.stains.push_back(puddle);
 }
 
+void ejectShell(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  auto shell = effectAt(EffectSprite::Shell, position);
+  shell.direction = direction + dice.between(-20, 10);
+  shell.speed = dice.between(1, 4);
+  shell.friction = 0.1F;
+  shell.angle = direction;
+  shell.spin = dice.between(-5, 5);
+  effects.stains.push_back(shell);
+}
+
+void hitWall(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  auto flash = effectAt(EffectSprite::Impact, position);
+  flash.angle = direction;
+  flash.scale = dice.between(1, 1.1F);
+  flash.frameSpeed = dice.between(0.7F, 1);
+  effects.particles.push_back(flash);
+  auto smoke = effectAt(EffectSprite::Smoke, position);
+  smoke.angle = direction;
+  smoke.direction = dice.below(360);
+  smoke.speed = dice.below(0.5F);
+  smoke.frameSpeed = dice.between(0.25F, 0.3F);
+  effects.particles.push_back(smoke);
+}
+
+void shatterGlass(EffectState& effects, const CollisionBox& panel, f32 vertical) {
+  const Dice dice{effects.random};
+  for (f32 x = panel.left; x < panel.right; x += 1.5F) {
+    auto shard = effectAt(EffectSprite::Shard, {x, panel.top});
+    shard.direction = (vertical > 0 ? -90.0F : 90.0F) + dice.between(-8, 8);
+    shard.speed = dice.below(5);
+    shard.friction = 0.1F;
+    shard.angle = dice.below(360);
+    shard.spin = dice.between(-8, 8);
+    shard.frame = std::floor(dice.below(11));
+    // Half transparent aqua.
+    shard.color = 0x80ffff00;
+    effects.stains.push_back(shard);
+  }
+}
+
 void exhaleSmoke(EffectState& effects, glm::vec2 position, f32 direction) {
   const Dice dice{effects.random};
   auto smoke = effectAt(EffectSprite::Smoke, position + directionVector(direction) * 7.0F);
@@ -290,6 +332,11 @@ void bleedCorpse(EffectState& effects, EnemySprite sprite, i32 frame, glm::vec2 
       if (frame == 14) squirts(24, 4 * side, -50, 0);
       break;
     case EnemySprite::FrontBlunt: pools(24); break;
+    case EnemySprite::BackShotgun:
+    case EnemySprite::FrontShotgun:
+      pools(8);
+      squirts(12, 0, 0, 360);
+      break;
     case EnemySprite::BackCut:
       pools(6);
       if (frame == 2) squirts(19, 12 * side, 0, 360);
@@ -316,7 +363,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
     draws.push_back(std::move(pose));
   };
   for (const auto& stain : effects.stains) {
-    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack);
+    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell);
   }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect));
 }

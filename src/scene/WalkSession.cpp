@@ -38,6 +38,8 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
   } else {
     for (const auto& door : room.doors) state_.doors.push_back({door.draw.rotation});
     for (const auto& enemy : room.enemies) state_.enemies.push_back(spawnEnemy(enemy, state_.random));
+    state_.weapons = room.weapons;
+    state_.brokenGlass.resize(room.glass.size());
   }
   hud_ = Hud(score_.points());
   wasClear_ = stageClear();
@@ -134,6 +136,9 @@ void WalkSession::step(const WalkInput& input) {
 }
 
 void WalkSession::stepWorld(const WalkInput& requestedInput) {
+  if (muzzleLight_ > 3) muzzleLight_ -= 3;
+  else muzzleLight_ = 0;
+  stepBullets(*room_, state_, score_);
   if (car_.phase != CarPhase::Parked) {
     stepCarRide();
     return;
@@ -316,6 +321,22 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     if (noticed) pose.position.y += std::abs(1.5F * std::cos(glm::radians(static_cast<f32>(ticks) * 4)));
     draws.push_back(std::move(pose));
   }
+  for (usize index = 0; index < room_->glass.size(); ++index) {
+    const auto& panel = room_->glass[index];
+    if (!state_.brokenGlass[index]) {
+      auto shade = panel.intact;
+      shade.position.y += 3;
+      shade.color = 0x80000000;
+      draws.push_back(std::move(shade));
+    }
+    draws.push_back(state_.brokenGlass[index] ? panel.broken : panel.intact);
+  }
+  for (const auto& bullet : state_.bullets) {
+    auto pose = room_->bullet[static_cast<usize>(state_.effects.ticks / 2) % room_->bullet.size()];
+    pose.position = bullet.position;
+    pose.rotation = bullet.direction;
+    draws.push_back(std::move(pose));
+  }
   for (const auto& decoration : room_->decorations) {
     const auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
     const auto& pose = decoration.frames[static_cast<usize>(frame) % decoration.frames.size()];
@@ -329,14 +350,15 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
   }
 }
 
-void WalkSession::appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source) const {
+void WalkSession::appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source, f32 flash) const {
   // Standing characters draw a faint circle of 48+random(6) pixels around them in every step.
   auto random = std::minstd_rand(static_cast<u32>(state_.effects.ticks) * 31U + static_cast<u32>(source) * 1'009U + 1);
   random.discard(2);
-  const auto radius = std::uniform_real_distribution<f32>(48, 54)(random);
+  const auto radius = std::uniform_real_distribution<f32>(48, 54)(random) + flash;
   constexpr auto size = static_cast<f32>(lightTextureSize);
+  const auto level = static_cast<u32>(30 + 2 * flash);
   draws.push_back({.texture = lightTexture, .position = position, .origin = glm::vec2(size * 0.5F),
-                   .scale = glm::vec2(radius * 2 / size), .color = 0xff1e1e1e, .depth = depth});
+                   .scale = glm::vec2(radius * 2 / size), .color = 0xff000000 | level * 0x010101, .depth = depth});
 }
 
 void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {

@@ -111,6 +111,8 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
       ++kills_.defeated;
       break;
     case CombatAward::CarrierKill: ++kills_.defeated; break;
+    case CombatAward::GunKillArmedEnemy: recordComboKill(100, 80 * exposure, position); break;
+    case CombatAward::GunKillUnarmedEnemy: recordComboKill(100, 40 * std::max(1, exposure), position); break;
   }
 }
 

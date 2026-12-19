@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Collision.hpp"
 #include "GmxScene.hpp"
 
 #include <types/types.h>
@@ -12,7 +13,7 @@ namespace openhotline {
 
 enum class EnemySprite;
 
-enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Count };
+enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, Shard, Impact, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -81,6 +82,11 @@ void addBloodCloud(EffectState& effects, glm::vec2 position, f32 direction, f32 
 // The mask flies off the head of a player who was hit in this direction.
 void dropMask(EffectState& effects, glm::vec2 position, f32 direction, i32 mask);
 void addVomit(EffectState& effects, glm::vec2 position, f32 angle);
+void ejectShell(EffectState& effects, glm::vec2 position, f32 direction);
+// A bullet hits a wall or a door.
+void hitWall(EffectState& effects, glm::vec2 position, f32 direction);
+// The shards fly along the vertical direction of the shot.
+void shatterGlass(EffectState& effects, const CollisionBox& panel, f32 vertical);
 void exhaleSmoke(EffectState& effects, glm::vec2 position, f32 direction);
 
 // A body bleeds once, when it stops sliding.
