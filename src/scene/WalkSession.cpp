@@ -23,6 +23,15 @@ namespace {
 constexpr i32 dateHold = 100;
 constexpr i32 dateFadeSteps = 180;
 
+// objSurveillanceCamera turns by 30 degrees to each side and waits for two seconds there.
+f32 cameraTurn(i32 steps) {
+  constexpr i32 way = 300;
+  constexpr i32 rest = 120;
+  const auto phase = steps % (2 * (way + rest));
+  const auto turn = -30 + 0.2F * static_cast<f32>(std::min(phase % (way + rest), way));
+  return phase < way + rest ? turn : -turn;
+}
+
 }
 
 WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved,
@@ -48,10 +57,12 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     for (const auto& door : room.doors) state_.doors.push_back({door.draw.rotation});
     for (const auto& enemy : room.enemies) state_.enemies.push_back(spawnEnemy(enemy, state_.random));
     state_.weapons = room.weapons;
-    for (const auto place : room.randomWeapons) {
+    for (const auto& [place, kinds] : room.randomWeapons) {
       // objWeapon chooses between the weapons that need no unlocking.
-      const auto weapon = static_cast<WeaponKind>(std::uniform_int_distribution<i32>(0, 6)(state_.random));
-      state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon), true});
+      const auto choices = kinds.empty() ? usize{7} : kinds.size();
+      const auto choice = std::uniform_int_distribution<usize>(0, choices - 1)(state_.random);
+      const auto weapon = kinds.empty() ? static_cast<WeaponKind>(choice) : kinds[choice];
+      state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon), kinds.empty()});
     }
     state_.brokenGlass.resize(room.glass.size());
     if (room.id == RoomId::Tutorial || peaceful(room.id)) {
@@ -93,9 +104,9 @@ f32 WalkSession::sweep(f32 distance, bool horizontal) const {
   for (const auto& box : room_->geometry(state_).obstacles) block(box);
   for (const auto& stairs : blockedStairs()) block(stairs.trigger);
   // objHorBarrier lets the player enter before the objective is complete.
-  if (!horizontal && !missionDone()) {
+  if (!missionDone()) {
     for (const auto& barrier : room_->exitBarriers) {
-      if (distance * static_cast<f32>(barrier.exit) > 0) block(barrier.bounds);
+      if (barrier.sideways == horizontal && distance * static_cast<f32>(barrier.exit) > 0) block(barrier.bounds);
     }
   }
   return distance;
@@ -114,8 +125,11 @@ bool WalkSession::placeFree(glm::vec2 position) const {
   };
   if (!missionDone() && std::ranges::any_of(room_->exitBarriers, [&](const auto& barrier) {
         const auto& box = barrier.bounds;
-        const bool leaves = barrier.exit < 0 ? position.y < position_.y && position_.y + mask.top >= box.bottom
-                                             : position.y > position_.y && position_.y + mask.bottom <= box.top;
+        const bool leaves = barrier.sideways
+            ? (barrier.exit < 0 ? position.x < position_.x && position_.x + mask.left >= box.right
+                                : position.x > position_.x && position_.x + mask.right <= box.left)
+            : (barrier.exit < 0 ? position.y < position_.y && position_.y + mask.top >= box.bottom
+                                : position.y > position_.y && position_.y + mask.bottom <= box.top);
         return leaves && intersects(box);
       })) return false;
   return std::ranges::none_of(blockedStairs(), intersects, &Stairway::trigger) && std::ranges::none_of(room_->geometry(state_).obstacles, intersects);
@@ -190,6 +204,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (death_) {
     stepDead();
     stepEnemies(*room_, std::nullopt, state_, score_);
+    stepProducer();
     updateTrain();
     return;
   }
@@ -202,7 +217,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepConversation(requestedInput);
   stepStory(requestedInput);
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || (dateSteps_ && *dateSteps_ < dateHold);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
   const bool onlyLooks = menu_ || ((listening || storyLocked()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
@@ -216,13 +231,13 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   stepLock(input);
 
-  constexpr f32 walkSpeed = 3.0F;
+  const f32 walkSpeed = carriesGirl() ? 1.5F : 3.0F;
   constexpr f32 acceleration = 0.5F;
   auto direction = input.movement;
   if (glm::length(direction) > 1) direction = glm::normalize(direction);
   const auto previousPosition = position_;
   if (shield_) moveWithShield(input.movement);
-  if (!executing()) {
+  if (!executing() && !finishesProducer()) {
     if (!shield_) velocity_ += glm::clamp(direction * walkSpeed - velocity_, -acceleration, acceleration);
     if (!shield_) {
       moveAxis(true, walkSpeed);
@@ -242,16 +257,20 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   const auto aim = aimOffset(input.look).value_or(direction);
   if (requestedInput.look) crosshair_ = position_ + *aimOffset(requestedInput.look);
-  if (!executing() && glm::length(aim) > 0.5F) {
+  if (!executing() && !finishesProducer() && glm::length(aim) > 0.5F) {
     const auto target = directionOf(aim);
     // The body slows every turn.
     facing_ = shield_ ? facing_ + std::clamp(std::remainder(target - facing_, 360.0F), -6.0F, 6.0F) : target;
   }
 
   if (shield_) stepShield(input);
-  else if (!locked && !maskSlip_ && !peaceful(room_->id)) stepCombat(input);
-  const auto hit = depositLocked || depositingBriefcase() ? std::nullopt :
+  else if (!locked && !maskSlip_ && !peaceful(room_->id)) {
+    if (helpsGirl()) takeGirl(input);
+    else stepCombat(input);
+  }
+  auto hit = depositLocked || depositingBriefcase() ? std::nullopt :
                    stepEnemies(*room_, position_, state_, score_, !invulnerable_);
+  if (const auto blow = stepProducer(); !hit) hit = blow;
   updateTrain();
   if (hit && !invulnerable_) {
     die(*hit);
@@ -370,7 +389,7 @@ usize WalkSession::remainingEnemies() const {
 }
 
 bool WalkSession::stairsOpen() const {
-  return !room_->stairs.empty() && !state_.train && remainingEnemies() == 0;
+  return !room_->stairs.empty() && !state_.train && !state_.producer && remainingEnemies() == 0;
 }
 
 std::span<const Stairway> WalkSession::blockedStairs() const {
@@ -402,6 +421,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendDumpsterDraws(draws);
   appendStoryDraws(draws);
   appendHomeDraws(draws);
+  appendProducerDraws(draws);
   appendShopDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {
@@ -474,7 +494,8 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     const auto length = static_cast<f32>(decoration.frames.size());
     auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
     if (decoration.pause > 0) frame = std::max(0.0F, std::fmod(frame, length + decoration.pause * decoration.frameSpeed) - decoration.pause * decoration.frameSpeed);
-    const auto& pose = decoration.frames[static_cast<usize>(frame) % decoration.frames.size()];
+    auto pose = decoration.frames[static_cast<usize>(frame) % decoration.frames.size()];
+    if (decoration.tour) pose.rotation += cameraTurn(state_.effects.ticks + *decoration.tour);
     if (decoration.shadow) {
       auto shade = pose;
       shade.position += *decoration.shadow;

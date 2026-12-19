@@ -20,6 +20,7 @@ const std::vector<std::string>& phoneMessage(RoomId home) {
   switch (home) {
     case RoomId::SecondHome: return texts().speeches->phone_babysitter;
     case RoomId::ThirdHome: return texts().speeches->phone_clinic;
+    case RoomId::FourthHome: return texts().speeches->phone_date;
     case RoomId::Apartment: return texts().speeches->phone_bakery;
     default: throw RuntimeError("The answering machine in {} has no message", roomName(home));
   }
@@ -29,6 +30,7 @@ Speech noteText(HomeNote note) {
   switch (note) {
     case HomeNote::SixBodies: return {texts().speeches->cutting_six_bodies, Face::Cutting};
     case HomeNote::Monster: return {texts().speeches->cutting_monster, Face::Cutting};
+    case HomeNote::Massacre: return {texts().speeches->cutting_massacre, Face::Cutting};
     case HomeNote::Newsletter: break;
   }
   return {texts().speeches->newsletter, Face::Form};
@@ -36,6 +38,7 @@ Speech noteText(HomeNote note) {
 
 Speech clerkTalk(RoomId shop) {
   switch (shop) {
+    case RoomId::Bar: return {texts().speeches->barkeeper, Face::Barkeeper};
     case RoomId::PizzaShop: return {texts().speeches->pizza_clerk, Face::Cook};
     case RoomId::VideoStore: return {texts().speeches->video_clerk, Face::VideoClerk};
     case RoomId::Store: return {texts().speeches->store_clerk, Face::Clerk};
@@ -64,6 +67,11 @@ constexpr i32 dreamPause = 20;
 constexpr i32 skipDelay = 30;
 
 constexpr i32 tutorialPause = 30;
+
+// The barkeeper puts the glass down in the 21st frame of his animation, and it slides for a quarter of a second.
+constexpr f32 serveSpeed = 0.1F;
+constexpr i32 drinkAppears = 210;
+constexpr i32 drinkStops = drinkAppears + 15;
 
 }
 
@@ -97,15 +105,20 @@ CollisionShape WalkSession::reach() const {
   return collisionShape(room_->playerMask, position_ + 12.0F * directionVector(facing_));
 }
 
+bool WalkSession::giftReady() const {
+  return room_->shop->serve.empty() || state_.story->serveSteps >= drinkStops;
+}
+
 void WalkSession::stepShop(const WalkInput& input) {
   auto& story = *state_.story;
   const auto& shop = *room_->shop;
+  if (story.greeted && !conversation_ && !shop.serve.empty()) ++story.serveSteps;
   if (!acts(input) || conversation_) return;
   if (!story.greeted) {
     if (!overlaps(collisionShape(room_->playerMask, position_), shop.counter)) return;
     story.greeted = true;
     say(clerkTalk(room_->id));
-  } else if (!story.giftTaken && overlaps(reach(), shop.giftBounds)) {
+  } else if (!story.giftTaken && giftReady() && overlaps(reach(), shop.giftBounds)) {
     story.giftTaken = true;
     state_.sounds.push_back(Sound::PickUp);
   }
@@ -123,7 +136,9 @@ void WalkSession::appendShopDraws(std::vector<SpriteDraw>& draws) const {
     pose.position += glm::vec2(lift);
     draws.push_back(std::move(pose));
   };
-  const auto& clerk = shop.clerk[static_cast<usize>(ticks * shop.clerkSpeed) % shop.clerk.size()];
+  const auto serving = static_cast<usize>(static_cast<f32>(story.serveSteps) * serveSpeed);
+  const auto& clerk = story.serveSteps > 0 && serving < shop.serve.size() ? shop.serve[serving]
+                                                                          : shop.clerk[static_cast<usize>(ticks * shop.clerkSpeed) % shop.clerk.size()];
   floating(clerk, -1);
   if (!story.greeted) {
     auto arrow = shop.arrow;
@@ -131,7 +146,14 @@ void WalkSession::appendShopDraws(std::vector<SpriteDraw>& draws) const {
     arrow.rotation = directionOf(shop.front) - 90;
     draws.push_back(std::move(arrow));
   }
-  if (story.giftTaken) return;
+  if (story.giftTaken || (!shop.serve.empty() && story.serveSteps < drinkAppears)) return;
+  if (!giftReady()) {
+    auto drink = shop.gift;
+    const auto left = static_cast<f32>(drinkStops - story.serveSteps);
+    drink.position.y -= 0.05F * left * (left - 1);
+    floating(std::move(drink), -0.3F);
+    return;
+  }
   const bool offered = story.greeted && !conversation_;
   if (!offered) {
     floating(shop.gift, -0.3F);
@@ -330,6 +352,9 @@ void WalkSession::stepDream(const WalkInput& input) {
 }
 
 std::optional<glm::vec2> WalkSession::speakerPosition() const {
+  if (const auto& producer = state_.producer) {
+    return producer->phase == ProducerPhase::Dead ? room_->producer->girl.front().position : producer->position - glm::vec2(0, 32);
+  }
   // The clerk talks to a player in the picture.
   if (room_->shop) return position_;
   if (state_.story) {

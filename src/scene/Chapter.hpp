@@ -11,8 +11,8 @@
 namespace openhotline {
 
 // The chapters that this port can play, in their order in the game.
-enum class Chapter : u8 { Metro, NoTalk, Overdose };
-inline constexpr usize playableChapters = 3;
+enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence };
+inline constexpr usize playableChapters = 4;
 
 struct ChapterInfo {
   // The fixed name for the command line. The title is for the screen.

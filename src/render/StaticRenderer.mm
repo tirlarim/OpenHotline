@@ -691,6 +691,11 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     if (!room.home->openBox.empty()) layers.try_emplace(room.home->box.depth);
     for (const auto& paper : room.home->papers) layers.try_emplace(paper.sheet.depth);
   }
+  if (room.producer) {
+    const auto& art = *room.producer;
+    for (const auto* draw : {&art.idle, &art.chair, &art.jacket, &art.gate, &art.corpse, &art.walk.front(), &art.shot.front(), &art.finish.front(),
+                             &art.girl.front(), &art.carry.front()}) layers.try_emplace(draw->depth);
+  }
   if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
   if (room.aquarium) {
     for (const auto* frames : {&room.aquarium->intact, &room.aquarium->broken, &room.aquarium->water}) layers.try_emplace(frames->front().depth);

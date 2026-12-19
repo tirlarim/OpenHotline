@@ -16,7 +16,7 @@ The Git checkout includes the images, sounds and music in [`resources/`](resourc
 
 The build writes `cmake-build-release-arm64-apple/OpenHotline.app` with everything that the game needs in `Contents/Resources/Game`. The app loads these files regardless of its working directory.
 
-All images go into one atlas, `atlas.ktx2`: a lossless KTX2 array texture with pages of 1024 × 1024 pixels. The packer leaves out the transparent edges and keeps equal pictures once, so 2587 images fit into 7 pages. The images stay RGBA8, because pixel art shows the errors of block compression such as ASTC or BC7.
+All images go into one atlas, `atlas.ktx2`: a lossless KTX2 array texture with pages of 1024 × 1024 pixels. The packer leaves out the transparent edges and keeps equal pictures once, so 3058 images fit into 7 pages. The images stay RGBA8, because pixel art shows the errors of block compression such as ASTC or BC7.
 
 CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help and the importer, and captures a frame offscreen. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The tests play the packed rooms and skip them if the images and sounds are absent.
 
@@ -89,11 +89,21 @@ The third chapter starts at home on April 16th, 1989. Two newspaper cuttings lie
 
 The front door closes behind the player until everybody in the building is dead. Two stairways lead to the upper floor. The yellow walls there are thin: they stop people and thrown weapons, but bullets go through them. Whoever sees the victim comes for the player. Broken windows still block the way. The silenced pistol calls nobody, and it holds a human shield like the double-barrelled shotgun. A pot of boiling water steams in the kitchen. **LMB** pours it over whoever is in front of the player, **Space** over the face of somebody on the floor, and the empty pot is a blunt weapon. A dead man in the living room wears a mask. Face him and tap **RMB** to take it. The letter lies in the bathroom.
 
-A good result unlocks the mask of Aubrey. The video store follows. Talk to the clerk, take the film from his desk, and drive home. The title screen follows, because the next chapters are not ported yet.
+A good result unlocks the mask of Aubrey. The video store follows. Talk to the clerk, take the film from his desk, and drive home to the fourth chapter.
+
+### Decadence
+
+The fourth chapter starts at home on April 25th, 1989. A newspaper cutting lies on the kitchen counter, and the message on the phone opens the car. Drive to South West 53rd Place.
+
+Kill everybody on both floors of the villa. A billiard cue lies on the table upstairs. It breaks on the first enemy, the splinter stays in the next one, and each half has its own execution. The letter lies upstairs as well.
+
+On the way back the front door is locked, and the producer waits downstairs. He takes every weapon out of the hands of a player who swings it, and his fists kill. A single bullet only makes him laugh, but a load of shot knocks him down. Arrows show the shotguns. After the second load the player can walk up to him on the floor and finish him, and after the third one he does not get up any more. **R** repeats only this fight. Then talk to the girl, take her in your arms with **RMB**, and carry her to the car.
+
+A good result unlocks the mask of Don Juan. The bar follows. Talk to the barkeeper, wait for the drink, and drive home. The title screen follows, because the next chapters are not ported yet.
 
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Earl, the mask of the dead man, survives two single bullets. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Earl, the mask of the dead man, survives two single bullets. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 
@@ -203,7 +213,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, and `rmVideoStore1`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, and `rmBar1`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ### Measure the performance
 
@@ -253,6 +263,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
 | [`src/scene/Gunman.cpp`](src/scene/Gunman.cpp) | Enemies with guns: wandering, attack, aiming over furniture |
 | [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
+| [`src/scene/Producer.cpp`](src/scene/Producer.cpp) | The fight with the producer and the rescue of the girl |
 | [`src/scene/Water.cpp`](src/scene/Water.cpp) | Boiling water from the pot |
 | [`src/scene/Chapter.cpp`](src/scene/Chapter.cpp) | The names, first rooms, music, par scores and rewards of the chapters |
 | [`src/scene/Ambush.cpp`](src/scene/Ambush.cpp) | Killing an enemy on his feet, and one who crawls |

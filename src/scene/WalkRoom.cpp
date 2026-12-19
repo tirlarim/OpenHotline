@@ -18,10 +18,15 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   for (usize index = 0; index < doors.size(); ++index) {
     if (doors[index].solid && state.doors[index].unlocked) open.push_back(doors[index].bounds);
   }
+  if (producer && state.producer) open.push_back(producer->gateBounds);
   auto next = std::make_shared<OpenedGeometry>();
   std::ranges::remove_copy_if(obstacles, std::back_inserter(next->obstacles), [&](const CollisionBox& box) {
     return std::ranges::contains(open, box);
   });
+  for (usize index = 0; index < doors.size(); ++index) {
+    if (state.doors[index].barred) next->obstacles.push_back(doors[index].bounds);
+  }
+  if (producer && state.producer) next->obstacles.push_back(producer->chairBounds);
   if (!enemies.empty()) {
     next->navigation = NavigationGrid(scenery.camera.width, scenery.camera.height, next->obstacles, clearance);
   }
@@ -35,11 +40,15 @@ bool WalkRoom::low(const CollisionBox& obstacle) const {
 CollisionBox WalkRoom::ground() const {
   CollisionBox box{0, 0, static_cast<f32>(scenery.camera.width), static_cast<f32>(scenery.camera.height)};
   if (!car) return box;
+  // scrPlayerMoveKeyboard keeps the player within 64 pixels of the room.
+  constexpr f32 margin = 64;
   const auto& parked = car->boardingBounds;
-  if (parked.bottom <= box.top) box.top = parked.top;
-  if (parked.top >= box.bottom) box.bottom = parked.bottom;
-  if (parked.right <= box.left) box.left = parked.left;
-  if (parked.left >= box.right) box.right = parked.right;
+  const auto right = box.right;
+  const auto bottom = box.bottom;
+  if (parked.bottom <= box.top) box.top = std::max(parked.top, -margin);
+  if (parked.top >= bottom) box.bottom = std::min(parked.bottom, bottom + margin);
+  if (parked.right <= box.left) box.left = std::max(parked.left, -margin);
+  if (parked.left >= right) box.right = std::min(parked.right, right + margin);
   return box;
 }
 

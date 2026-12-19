@@ -58,6 +58,9 @@ public:
   bool depositingBriefcase() const { return state_.alley && state_.alley->depositing(); }
   bool alleyCleared() const { return state_.alley && remainingEnemies() == 0; }
   bool missionDone() const { return state_.missionDone || alleyCleared(); }
+  // The producer rises when the player comes back from the upper floor of his villa.
+  void meetProducer();
+  bool carriesGirl() const;
   // Opens the way to the car after everybody upstairs is dead.
   void finishMission() { state_.missionDone = true; }
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
@@ -139,9 +142,18 @@ private:
   void stepDream(const WalkInput& input);
   void stepHome(const WalkInput& input);
   void stepShop(const WalkInput& input);
+  bool giftReady() const;
   void appendShopDraws(std::vector<SpriteDraw>& draws) const;
   // objPlayerMouseHouse reaches twelve pixels ahead with either mouse button.
   CollisionShape reach() const;
+  std::optional<EnemyHit> stepProducer();
+  void stepGirl();
+  void takeGirl(const WalkInput& input);
+  void finishProducer();
+  bool finishesProducer() const;
+  // The fight is over. The player only walks now.
+  bool helpsGirl() const;
+  void appendProducerDraws(std::vector<SpriteDraw>& draws) const;
   void appendHomeDraws(std::vector<SpriteDraw>& draws) const;
   // Sets the brightness that the lights of this color change to.
   void aimLight(glm::vec3 color, f32 target);

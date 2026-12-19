@@ -177,7 +177,7 @@ void WalkTrials::recording(WalkRun& run) {
 WalkSession makeDoorTrial(const WalkRoom& room, usize doorIndex, DoorTrial trial) {
   const auto& door = room.doors.at(doorIndex);
   if (door.solid || room.enemies.empty()) throw RuntimeError("The door trial needs an unlocked door and an enemy");
-  const auto along = door.horizontal ? glm::vec2(door.mirrored ? -1 : 1, 0) : glm::vec2(0, 1);
+  const auto along = door.horizontal ? glm::vec2(door.mirrored ? -1 : 1, 0) : glm::vec2(0, door.mirrored ? -1 : 1);
   const auto playerSide = door.horizontal ? glm::vec2(0, 1) : glm::vec2(-1, 0);
   const auto center = door.draw.position + along * 16.0F;
   const auto enemyPosition = center - playerSide * 18.0F;

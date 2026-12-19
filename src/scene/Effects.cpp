@@ -229,6 +229,17 @@ void bluntExecutionHit(EffectState& effects, glm::vec2 position, f32 direction, 
   shakeCamera(effects, last ? 6 : 4);
 }
 
+void pierceBody(EffectState& effects, glm::vec2 wound, i32 squirts) {
+  const Dice dice{effects.random};
+  const auto count = dice.count(static_cast<f32>(squirts), 3);
+  for (i32 index = 0; index < count; ++index) addSquirt(effects, wound + dice.offset(2), dice.below(360));
+  for (i32 index = 0; index < 4; ++index) {
+    const auto away = dice.below(360);
+    const auto speed = dice.below(3);
+    addBloodCloud(effects, wound + dice.offset(2), away, speed, away, dice.between(0.5F, 0.8F));
+  }
+}
+
 void cutThroat(EffectState& effects, glm::vec2 position, f32 direction) {
   const Dice dice{effects.random};
   const auto squirts = dice.count(2, 2);

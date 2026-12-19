@@ -472,8 +472,63 @@ TEST_F(MetroTest, VideoClerkGivesAFilmAway) {
   for (const auto point : {glm::vec2{112, 186}, {240, 190}, {240, 280}, {224, 300}, {224, 350}}) ASSERT_TRUE(pupil.walkTo(point));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(run.drive());
+  for (i32 tick = 0; tick < 400 && run.drive(); ++tick) run.step({});
+  EXPECT_FALSE(run.finished());
+  EXPECT_EQ(run.room().id, RoomId::FourthHome);
+}
+
+TEST_F(MetroTest, FourthMorningHasACuttingAndACall) {
+  WalkRun run(rooms / "rmSequence4.room");
+  EXPECT_EQ(run.music(), Music::DeepCover);
+  Pupil pupil(run);
+  const auto act = [&](glm::vec2 target) {
+    run.step({.look = cursorOver(run.player(), target)});
+    run.step({.look = cursorOver(run.player(), target), .attackPressed = true});
+  };
+  ASSERT_EQ(run.room().home->papers.size(), 1u);
+  EXPECT_EQ(run.room().home->papers.front().note, HomeNote::Massacre);
+  for (const auto point : {glm::vec2{472, 384}, {472, 312}, {494, 300}, {500, 244}}) ASSERT_TRUE(pupil.walkTo(point));
+  walkTo(run, {0, -1}, 220);
+  act(run.room().home->papers.front().sheet.position);
+  ASSERT_TRUE(run.player().talking());
+  pupil.listen();
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  for (const auto point : {glm::vec2{494, 300}, {336, 296}, {265, 296}, {262, 172}}) ASSERT_TRUE(pupil.walkTo(point));
+  act({260, 148});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_TRUE(run.player().inventory().order);
+  EXPECT_EQ(run.room().car, std::nullopt);
+  EXPECT_EQ(loadWalkRoom(rooms / "rmSequence4Downstairs.room").car->destination.filename(), "rmHouse1Downstairs.room");
+}
+
+TEST_F(MetroTest, BarkeeperMixesADrinkAfterTheTalk) {
+  WalkRun run(rooms / "rmBar1.room");
+  EXPECT_EQ(run.music(), Music::Daisuke);
+  Pupil pupil(run);
+  for (const auto point : {glm::vec2{590, 220}, {560, 172}, {432, 172}, {430, 100}}) ASSERT_TRUE(pupil.walkTo(point));
+  walkTo(run, {0, -1}, 60);
+  const auto glasses = [&] {
+    std::vector<SpriteDraw> draws;
+    run.player().appendRoomDraws(draws, false);
+    return std::ranges::count(draws, std::filesystem::path("sprDrink_0"), &SpriteDraw::texture);
+  };
+  EXPECT_EQ(glasses(), 0);
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  pupil.listen();
+  for (i32 tick = 0; tick < 100; ++tick) run.step({});
+  EXPECT_EQ(glasses(), 0);
+  for (i32 tick = 0; tick < 180; ++tick) run.step({});
+  EXPECT_GT(glasses(), 0);
+  const auto drink = run.room().shop->gift.position;
+  run.step({.look = cursorOver(run.player(), drink)});
+  run.step({.look = cursorOver(run.player(), drink), .secondaryPressed = true});
+  EXPECT_TRUE(run.player().state().story->giftTaken);
+  for (const auto point : {glm::vec2{432, 172}, {560, 172}, {590, 220}}) ASSERT_TRUE(pupil.walkTo(point));
+  for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {1, 0}});
+  ASSERT_TRUE(run.drive());
   for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
-  EXPECT_TRUE(run.finished()) << "The fourth chapter is not ported yet";
+  EXPECT_TRUE(run.finished()) << "The fifth chapter is not ported yet";
 }
 
 }

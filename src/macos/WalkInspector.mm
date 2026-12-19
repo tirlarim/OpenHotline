@@ -49,6 +49,8 @@ const char* weaponName(WeaponKind kind) {
     case WeaponKind::Pistol: return "Silenced pistol";
     case WeaponKind::BoilingPot: return "Pot of boiling water";
     case WeaponKind::Pot: return "Pot";
+    case WeaponKind::Cue: return "Billiard cue";
+    case WeaponKind::BrokenCue: return "Broken cue";
     case WeaponKind::Club: return "Club";
     case WeaponKind::Pipe: return "Pipe";
     case WeaponKind::Bat: return "Bat";

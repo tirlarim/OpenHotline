@@ -10,7 +10,8 @@ const ChapterInfo& chapterInfo(Chapter chapter) {
   static constexpr std::array<ChapterInfo, playableChapters> chapters{{
       {.name = "the-metro", .intro = RoomId::Dream, .mission = RoomId::StationEntrance, .shop = RoomId::Store, .music = Music::Paris2, .maxPoints = 28'000, .mask = rasmusMask, .letter = 13},
       {.name = "no-talk", .intro = RoomId::SecondHome, .mission = RoomId::BuildingEntrance, .shop = RoomId::PizzaShop, .music = Music::Crystals, .maxPoints = 18'000, .mask = tonyMask, .letter = 10},
-      {.name = "overdose", .intro = RoomId::ThirdHome, .mission = RoomId::ClinicEntrance, .shop = RoomId::VideoStore, .music = Music::Hotline, .maxPoints = 38'000, .mask = aubreyMask, .letter = 2}}};
+      {.name = "overdose", .intro = RoomId::ThirdHome, .mission = RoomId::ClinicEntrance, .shop = RoomId::VideoStore, .music = Music::Hotline, .maxPoints = 38'000, .mask = aubreyMask, .letter = 2},
+      {.name = "decadence", .intro = RoomId::FourthHome, .mission = RoomId::VillaEntrance, .shop = RoomId::Bar, .music = Music::Hydrogen, .maxPoints = 47'000, .mask = donJuanMask, .letter = 5}}};
   return chapters.at(static_cast<usize>(chapter));
 }
 
@@ -30,6 +31,11 @@ Chapter chapterOf(RoomId room) {
     case RoomId::ClinicEntrance:
     case RoomId::ClinicFloor:
     case RoomId::VideoStore: return Chapter::Overdose;
+    case RoomId::FourthHome:
+    case RoomId::FourthHomeHall:
+    case RoomId::VillaEntrance:
+    case RoomId::VillaFloor:
+    case RoomId::Bar: return Chapter::Decadence;
     // Without a default, the compiler asks for the chapter of every new room.
     case RoomId::Other:
     case RoomId::Tutorial:

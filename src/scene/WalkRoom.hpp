@@ -8,6 +8,7 @@
 #include "Letters.hpp"
 #include "MaskMenu.hpp"
 #include "NavigationGrid.hpp"
+#include "Producer.hpp"
 #include "RoomId.hpp"
 #include "Sound.hpp"
 #include "Story.hpp"
@@ -29,7 +30,7 @@ struct DoorDefinition {
   bool horizontal;
   bool solid;
   bool visible;
-  // The hinge of a horizontal door is at its right end.
+  // The hinge is at the right or at the lower end.
   bool mirrored = false;
 };
 
@@ -42,15 +43,16 @@ struct DoorState {
   f32 angle = 0;
   f32 swingSpeed = 0;
   Swinger swinger = Swinger::None;
-  // The story opened a door that was locked at first.
+  // The story opened a door that was locked at first, or locked one that was open.
   bool unlocked = false;
+  bool barred = false;
 
   void step(const DoorDefinition& door, std::span<const CollisionBox> furniture);
   void contactPlayer(const DoorDefinition& door, glm::vec2 position, CollisionBox playerMask);
   EnemyContact contactEnemy(const DoorDefinition& door, glm::vec2 position, const CollisionShape& shape);
   // A shot pushes the door along its direction.
   void push(const DoorDefinition& door, f32 direction, f32 strength);
-  bool locked(const DoorDefinition& door) const { return door.solid && !unlocked; }
+  bool locked(const DoorDefinition& door) const { return (door.solid && !unlocked) || barred; }
   CollisionShape shape(const DoorDefinition& door) const;
 };
 
@@ -121,6 +123,8 @@ struct Decoration {
   std::optional<glm::vec2> shadow;
   // Steps on the first frame between two runs of the animation.
   f32 pause = 0;
+  // A surveillance camera turns from side to side and starts at this step of its tour.
+  std::optional<i32> tour = {};
 };
 
 // A letter that moves only for a player who is near or has an eye for secrets.
@@ -167,8 +171,10 @@ struct SubwayTrainState {
 // It lets the player in and keeps him from leaving before the mission is done.
 struct ExitBarrier {
   CollisionBox bounds;
-  // The way out leads up (-1) or down (1).
+  // The way out leads up or to the left (-1), or down or to the right (1).
   i32 exit;
+  // The way leads to a side.
+  bool sideways = false;
 };
 
 struct GlassPanel {
@@ -231,6 +237,8 @@ struct Home {
 // The man behind the counter and what he gives away.
 struct Shop {
   std::vector<SpriteDraw> clerk;
+  // The barkeeper mixes the gift only after the talk.
+  std::vector<SpriteDraw> serve;
   f32 clerkSpeed = 0;
   // The direction from him to his customers.
   glm::vec2 front{0, 0};
@@ -271,9 +279,18 @@ struct WalkRoomState {
   // Everybody upstairs is dead, so the player may go home.
   bool missionDone = false;
   std::optional<StoryState> story;
+  std::optional<ProducerState> producer;
+  // A mask makes every door kill.
+  bool lethalDoors = false;
   EffectState effects;
   // What the last step made audible.
   std::vector<Sound> sounds;
+};
+
+struct RandomWeapon {
+  glm::vec2 position;
+  // Empty for all weapons that need no unlocking.
+  std::vector<WeaponKind> kinds;
 };
 
 struct WalkRoom {
@@ -299,7 +316,7 @@ struct WalkRoom {
   std::optional<Aquarium> aquarium;
   std::vector<WeaponDrop> weapons;
   // Places of weapons that are different in every session.
-  std::vector<glm::vec2> randomWeapons;
+  std::vector<RandomWeapon> randomWeapons;
   std::vector<EnemySpawn> enemies;
   EnemyAssets enemyAssets;
   NavigationGrid navigation;
@@ -342,6 +359,7 @@ struct WalkRoom {
   std::vector<RoomLight> lights;
   std::optional<Speaker> speaker;
   std::optional<Home> home;
+  std::optional<ProducerArt> producer;
   std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;
@@ -349,7 +367,7 @@ struct WalkRoom {
   bool gradient = false;
 
   WalkGeometry geometry(const WalkRoomState& state) const;
-  // Call this after a door was unlocked.
+  // Call this after a door was unlocked or locked, or after a gate was opened.
   void updateGeometry(WalkRoomState& state) const;
   bool low(const CollisionBox& obstacle) const;
   // Where the player can walk. It reaches past the edge of the room to a car that is parked outside.

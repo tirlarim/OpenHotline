@@ -136,7 +136,10 @@
     },
     {
       "number": "CHAPTER THREE",
-      "title": "DECADENCE"
+      "title": "DECADENCE",
+      "opening": "THIRD CHAPTER",
+      "street": "South West 53rd Place",
+      "date": "April 25th, 1989"
     },
     {
       "number": "CHAPTER FOUR",
@@ -494,6 +497,13 @@
       "We know discretion is of\nimportance to our clients.",
       "...\n*CLICK*"
     ],
+    "phone_date": [
+      "Hi, it's 'Kate' from Hotline\nMiami's Dating Service.",
+      "We have set up a date for\nyou this evening.",
+      "SHE'LL BE WAITING FOR YOU\nAT SOUTHWEST 53rd PLACE.",
+      "As usual, make sure you\nwear something fancy.",
+      "...\n*CLICK*"
+    ],
     "letter_order": [
       "The target is a briefcase.\nDiscretion is of essence.",
       "Leave target at point\nF-32, inside the dumpster.",
@@ -511,6 +521,10 @@
     ],
     "cutting_monster": [
       "...WITNESS CLAIMS SEEING\nMONSTER LEAVING THE SCENE..."
+    ],
+    "cutting_massacre": [
+      "...ANOTHER MASSACRE HAS BEEN\nREPORTED ON NW 184th St...",
+      "...STRING OF GANG RELATED\nVIOLENCE THROUGHOUT MIAMI..."
     ],
     "store_clerk": [
       "Hi there, man!\nHaven't seen you around.",
@@ -540,8 +554,32 @@
       "The one on the desk...\nTake it! It's on the house.",
       "Enjoy yourself, dude!"
     ],
+    "barkeeper": [
+      "Hi there, welcome!\n...",
+      "You don't look well, sir.\nAre you alright?",
+      "Are you sure it is ok for\nyou to be drinking?",
+      "Alright... Then I will get\nyou something special.",
+      "Do you like sweet or sour?\nMaybe you want it bitter?",
+      "I think I know what you\nwant... One moment."
+    ],
     "alley_hobo": [
       "Who's there? I can hear\nyou! I know you're there!"
+    ],
+    "producer_greets": [
+      "GOTTA DO EVERYTHING BY\nMYSELF, HUH..."
+    ],
+    "producer_pleads": [
+      "OH GOD... *COUGH*\nPLEASE, DON'T!"
+    ],
+    "girl_gives_up": [
+      "YEAH... JUST GET IT\nOVER WITH...",
+      "I KNEW IT WOULD END\nLIKE THIS *COUGH*"
+    ],
+    "girl_left_behind": [
+      "HEY... ASSHOLE...\nYOU CAN'T JUST...",
+      "*COUGH* LEAVE ME\nHERE...",
+      "I'VE GOT NO WHERE\nTO GO...",
+      "WHY DON'T YOU FINISH\nWHAT YOU'VE STARTED?"
     ]
   },
   "window": {
@@ -559,7 +597,10 @@
       "pizza_shop": "Pizza shop",
       "clinic_entrance": "Overdose — Entrance",
       "clinic_upstairs": "Overdose — Upstairs",
-      "video_store": "Video store"
+      "video_store": "Video store",
+      "villa_entrance": "Decadence — Entrance",
+      "villa_upstairs": "Decadence — Upstairs",
+      "bar": "Bar"
     },
     "results": "Results",
     "retry": "{restart}: Retry",
