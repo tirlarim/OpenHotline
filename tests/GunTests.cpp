@@ -1,5 +1,7 @@
 #include "TestSupport.hpp"
 
+#include "scene/Angles.hpp"
+
 namespace openhotline::test {
 namespace {
 
@@ -90,6 +92,33 @@ TEST_F(GunTest, WallsAndLockedDoorsStopPellets) {
   EXPECT_TRUE(wall.state().bullets.empty());
   EXPECT_TRUE(std::ranges::none_of(wall.state().enemies, [](const EnemyState& enemy) { return enemy.corpse.has_value(); }));
   EXPECT_TRUE(std::ranges::all_of(wall.state().doors, [](const DoorState& door) { return door.angle == 0; }));
+}
+
+TEST_F(MetroTest, ShotPushesADoorAwayFromTheShooter) {
+  const auto station = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  for (const bool horizontal : {true, false}) {
+    SCOPED_TRACE(horizontal);
+    const auto door = static_cast<usize>(std::ranges::find_if(station.doors, [&](const DoorDefinition& candidate) {
+      return candidate.horizontal == horizontal && !candidate.solid;
+    }) - station.doors.begin());
+    ASSERT_LT(door, station.doors.size());
+    const auto hinge = station.doors[door].draw.position;
+    const auto middle = hinge + (horizontal ? glm::vec2(16, 0) : glm::vec2(0, 16));
+    for (const f32 side : {-1.0F, 1.0F}) {
+      auto state = movementSession(station, station.spawn).state();
+      const auto along = horizontal ? glm::vec2(0, side) : glm::vec2(side, 0);
+      const auto from = middle - along * 24.0F;
+      // One bullet is too weak to open it.
+      state.bullets.assign(3, {from, from, from, directionOf(along), 16});
+      state.doors[door].swingSpeed = 0;
+      WalkSession session(station, station.spawn, std::move(state));
+      for (i32 tick = 0; tick < 4; ++tick) session.step({});
+      // The free end of the door follows the bullet.
+      const auto angle = glm::radians(session.doors()[door].angle);
+      const auto tip = horizontal ? -std::sin(angle) : std::sin(angle);
+      EXPECT_GT(tip * side, 0);
+    }
+  }
 }
 
 TEST_F(GunTest, EmptyGunDoesNotFire) {

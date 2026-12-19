@@ -61,7 +61,7 @@ void DoorState::step(const DoorDefinition& door, std::span<const CollisionBox> f
 void DoorState::push(const DoorDefinition& door, f32 direction, f32 strength) {
   if (locked(door) || std::abs(swingSpeed) >= 8) return;
   const auto radians = glm::radians(direction);
-  swingSpeed = std::clamp(swingSpeed + strength * (door.horizontal ? -std::sin(radians) : std::cos(radians)), -8.0F, 8.0F);
+  swingSpeed = std::clamp(swingSpeed + strength * (door.horizontal ? std::sin(radians) : std::cos(radians)), -8.0F, 8.0F);
   if (std::abs(swingSpeed) > 3.5F) swinger = Swinger::Player;
 }
 
