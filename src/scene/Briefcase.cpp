@@ -61,11 +61,11 @@ void WalkSession::appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const {
   shadow.color = 0x80000000;
   draws.push_back(std::move(shadow));
   const auto radians = glm::radians(item.phase);
-  pose.position += glm::vec2(std::cos(radians), -std::sin(radians)) - glm::vec2(1, 1);
+  pose.position += glm::vec2(std::cos(radians) - 1);
   draws.push_back(std::move(pose));
   if (remainingEnemies() == 0) {
     auto arrow = room_->briefcaseArt->arrow;
-    arrow.position = item.position - glm::vec2(0, 12 + 4 * std::sin(radians * 2));
+    arrow.position = item.position - glm::vec2(0, 12 - 4 * std::cos(radians * 2));
     draws.push_back(std::move(arrow));
   }
 }

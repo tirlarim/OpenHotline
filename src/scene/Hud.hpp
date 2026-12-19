@@ -82,7 +82,7 @@ public:
   i32 shownScore() const { return shownScore_; }
   std::string scoreText() const;
   // These name the keys as placeholders for withKeys.
-  std::string_view prompt() const;
+  std::string prompt() const;
   std::string_view bannerText() const { return banner_ ? banner_->text : std::string_view{}; }
   std::string_view title() const { return titleSteps_ > 0 ? title_ : std::string_view{}; }
   std::string_view hint() const { return status_.hint; }
@@ -95,6 +95,7 @@ private:
     f32 wave = 0;
   };
 
+  std::string ammoText() const;
   void appendBanner(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const;
 
   HudStatus status_;
