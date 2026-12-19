@@ -70,5 +70,19 @@ TEST_F(HotelToolTest, AxeCutsThroughStandingAndFallenEnemies) {
   EXPECT_EQ(killer.score().summary(0).kills.points, 600);
 }
 
+TEST_F(MetroTest, GeorgeLooksTwiceAsFar) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  constexpr glm::vec2 mouse{80, -40};
+  const auto view = [&](i32 mask, bool further) {
+    auto player = movementSession(room, {160, 230});
+    player.wearMask(mask);
+    for (i32 tick = 0; tick < 200; ++tick) player.step({.look = mouse, .lookFurther = further});
+    return player.camera().center - player.position();
+  };
+  EXPECT_LT(glm::distance(view(richardMask, true), mouse), 0.5F);
+  EXPECT_LT(glm::distance(view(georgeMask, true), 2.0F * mouse), 0.5F);
+  EXPECT_LT(glm::distance(view(georgeMask, false), view(richardMask, false)), 0.5F);
+}
+
 }
 }

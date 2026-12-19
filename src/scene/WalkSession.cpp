@@ -252,7 +252,9 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     secondaryHold_ = 0;
   }
 
-  cursorReach_ = requestedInput.lookFurther ? 1.8F : 1.0F;
+  // George looks twice as far. The source forgets to move his crosshair with the view.
+  const f32 viewReach = masked_ && mask_ == georgeMask ? 2.0F : 1.0F;
+  cursorReach_ = requestedInput.lookFurther ? viewReach + 0.8F : 1.0F;
 
   stepLock(input);
 
@@ -307,7 +309,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   // Use the GMX camera's look-ahead distance and per-step easing.
   // Looking further moves the view to the mouse, also while the aim is locked.
-  const auto lookAhead = input.lookFurther && input.look ? *input.look : 24.0F * directionVector(facing_);
+  const auto lookAhead = input.lookFurther && input.look ? viewReach * *input.look : 24.0F * directionVector(facing_);
   const auto roomCenter = glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
   const auto panelFraming = glm::vec2(88, 0);
   const auto speaker = listening ? speakerPosition() : std::nullopt;
