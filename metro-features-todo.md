@@ -194,6 +194,8 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - GMX reference — [objEffector](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffector.object.gmx>) Draw, [objCheckpoint](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCheckpoint.object.gmx>), [objScore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objScore.object.gmx>)
 
 - [ ] **Collectibles and optional masks**. Implement the station's token (letter 13) and the alley's conditional secret mask. Track pickup and unlock state and apply the mask powers available for this mission.
+  - [x] Take the letter "U" on the station platform with RMB, play its sound, show it, and keep it in the profile.
+  - [ ] Add the conditional secret mask of the alley.
   - GMX reference — [objToken](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objToken.object.gmx>), [objSecretMask](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSecretMask.object.gmx>), [scrPlayerPickUp](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrPlayerPickUp.gml>), [scrGetMaskPowers](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrGetMaskPowers.gml>)
 
 ## P2 · Story and optional controls

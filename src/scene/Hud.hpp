@@ -59,6 +59,8 @@ public:
   void addCombo(i32 size, i32 points, glm::vec2 position);
   void showStageClear();
   void showChapterClear();
+  // The text must outlive the message.
+  void showFind(std::string_view text);
   void showTitle(std::string_view title);
 
   // The points in the room. An amount below 1 draws them between the previous step and this one.

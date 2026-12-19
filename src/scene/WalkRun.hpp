@@ -57,6 +57,8 @@ private:
   bool advance(const WalkInput& input);
   void beginMission();
   void showTitle();
+  // Gives the player the mask of the profile and removes a letter that was found before.
+  void applyProgress(WalkSession& session) const;
   // Drops the previous step after a cut, so nothing blends across it.
   void cutView();
   void travel(std::filesystem::path nextPath);

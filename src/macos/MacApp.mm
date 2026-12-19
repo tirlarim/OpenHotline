@@ -401,7 +401,8 @@ MetroProgress loadMetroProgress() {
     std::clamp([saved[@"weapons"] intValue], 0, 16),
     [saved[@"metroCleared"] boolValue] != NO,
     [saved[@"rasmus"] boolValue] != NO,
-    std::clamp([saved[@"mask"] intValue], 0, maskCount - 1)
+    std::clamp([saved[@"mask"] intValue], 0, maskCount - 1),
+    FoundLetters([saved[@"letters"] unsignedLongLongValue])
   };
 }
 
@@ -413,7 +414,8 @@ void saveMetroProgress(const MetroProgress& progress) {
     @"weapons": @(progress.weapons),
     @"metroCleared": @(progress.metroCleared),
     @"rasmus": @(progress.rasmus),
-    @"mask": @(progress.mask)
+    @"mask": @(progress.mask),
+    @"letters": @(progress.letters.to_ullong())
   } forKey:metroProgressKey];
 }
 

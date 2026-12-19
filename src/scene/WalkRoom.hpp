@@ -5,6 +5,7 @@
 #include "Effects.hpp"
 #include "Enemy.hpp"
 #include "Hud.hpp"
+#include "Letters.hpp"
 #include "MaskMenu.hpp"
 #include "NavigationGrid.hpp"
 #include "RoomId.hpp"
@@ -109,7 +110,9 @@ struct Decoration {
 
 // A letter that moves only for a player who is near or has an eye for secrets.
 struct HiddenToken {
+  usize letter = 0;
   std::vector<SpriteDraw> frames;
+  CollisionBox bounds;
 };
 
 struct SubwayDoor {
@@ -150,6 +153,8 @@ struct WalkRoomState {
   std::optional<BriefcaseDrop> briefcase;
   std::optional<SubwayTrainState> train;
   std::optional<AlleyEncounter> alley;
+  // The hidden letter is no longer in the room.
+  bool letterTaken = false;
   EffectState effects;
   // What the last step made audible.
   std::vector<Sound> sounds;

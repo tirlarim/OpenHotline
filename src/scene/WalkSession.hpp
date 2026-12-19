@@ -72,6 +72,9 @@ public:
   void appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const;
   void showTitle(std::string_view title) { hud_.showTitle(title); }
 
+  // Leaves the room without its hidden letter, because the player has it already.
+  void removeLetter() { state_.letterTaken = true; }
+
   void wearMask(i32 mask);
   // Takes the mask off and opens the menu. The player can move again when it has closed.
   void chooseMask(UnlockedMasks unlocked, i32 selected);
@@ -108,6 +111,7 @@ private:
   void stepDead();
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
+  bool takeLetter();
   void stepParkedCar();
   void stepCarRide();
   void appendCarDraws(std::vector<SpriteDraw>& draws) const;

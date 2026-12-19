@@ -27,15 +27,20 @@ constexpr std::array<AttackTiming, 5> attackTimings{{
 }
 
 void WalkSession::stepCombat(const WalkInput& input) {
+  constexpr i32 dropHoldSteps = 20;
   if (execution_) {
     stepExecution(input.attackPressed);
     return;
   }
   if (reload_ > 0) --reload_;
   if ((input.attackHeld || input.attackPressed) && tryDepositBriefcase()) return;
+  // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
+  if (input.secondaryReleased && secondaryHold_ < dropHoldSteps && takeLetter()) {
+    secondaryHold_ = 0;
+    return;
+  }
   if (input.secondaryPressed) pickUpBriefcase();
   if (!inventory_.briefcase) {
-    constexpr i32 dropHoldSteps = 20;
     if (input.secondaryReleased) {
       if (secondaryHold_ < dropHoldSteps && reload_ == 0) changeWeapon(false);
       secondaryHold_ = 0;
@@ -74,6 +79,15 @@ void WalkSession::stepCombat(const WalkInput& input) {
   if (attacking_) {
     playerMelee(*room_, position_, facing_, inventory_, state_, score_);
   }
+}
+
+bool WalkSession::takeLetter() {
+  const auto& token = room_->token;
+  if (!token || state_.letterTaken || !overlaps(collisionShape(room_->playerMask, position_), token->bounds)) return false;
+  state_.letterTaken = true;
+  state_.sounds.push_back(Sound::Letter);
+  hud_.showFind(letterMessage(token->letter));
+  return true;
 }
 
 void WalkSession::changeWeapon(bool drop) {

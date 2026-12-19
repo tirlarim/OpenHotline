@@ -48,6 +48,10 @@ On returning with the briefcase, the left train appears at the platform. The cam
 
 The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
+### Hidden letter
+
+A small letter lies on the left platform of the station entrance, past the hall at the top of the steps. It moves when the player is within 32 pixels, or from any distance for a player in the Rasmus mask. Stand on it and tap **RMB** to take it. The game keeps it at once, so it does not return after a death. A trial of the inspector does not change the saved letters.
+
 ### Pause
 
 Press **Esc** to stop the game at any moment, including the results. Choose with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. **Resume**, or **Esc** again, continues from the same moment. **Restart** begins the mission again from its first room. **Quit** closes the app. The music plays at half volume meanwhile.

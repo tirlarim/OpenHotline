@@ -10,9 +10,14 @@ namespace openhotline {
 WalkRun::WalkRun(std::filesystem::path path, MetroProgress progress)
     : missionPath_(std::move(path)), path_(missionPath_), room_(loadWalkRoom(path_)),
       player_(room_, room_.spawn, std::nullopt, room_.spawnInventory), retry_(player_), progress_(progress) {
-  player_.wearMask(progress_.mask);
+  applyProgress(player_);
   retry_ = player_;
   showTitle();
+}
+
+void WalkRun::applyProgress(WalkSession& session) const {
+  session.wearMask(progress_.mask);
+  if (room_.token && progress_.letters.test(room_.token->letter)) session.removeLetter();
 }
 
 void WalkRun::startWithMaskMenu() {
@@ -130,6 +135,11 @@ bool WalkRun::advance(const WalkInput& input) {
   fade_ = std::max(0, fade_ - 5);
   const bool depositing = player_.depositingBriefcase();
   player_.step(input);
+  // The profile keeps a letter at once, so a death does not bring it back. Trials leave the profile alone.
+  if (!trial_ && room_.token && player_.state().letterTaken) {
+    progress_.letters.set(room_.token->letter);
+    retry_.removeLetter();
+  }
   // objHobo replaces the alley-entry checkpoint once the encounter begins.
   if (depositing && !player_.depositingBriefcase()) {
     retry_ = player_;
@@ -179,7 +189,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   auto saved = savedRooms_.extract(path_);
   player_ = WalkSession(room_, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())),
                         inventory, facing, player_.score());
-  player_.wearMask(progress_.mask);
+  applyProgress(player_);
   if (leaving_) player_.startTrain();
   retry_ = player_;
   retrySteps_ = elapsedSteps_;
@@ -187,7 +197,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
 
 void WalkRun::setTrial(WalkSession session) {
   player_ = std::move(session);
-  player_.wearMask(progress_.mask);
+  applyProgress(player_);
   retry_ = player_;
   retrySteps_ = elapsedSteps_;
   results_.reset();

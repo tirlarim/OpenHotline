@@ -201,5 +201,76 @@ TEST_F(MetroTest, RasmusSeesTheHiddenLetter) {
   EXPECT_EQ(frames(rasmusMask), room.token->frames.size());
 }
 
+TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
+  const auto path = rooms / "rmTrainstationEntrance.room.gmx";
+  constexpr WalkInput press{.secondaryPressed = true, .secondaryHeld = true};
+  constexpr WalkInput release{.secondaryReleased = true};
+  const auto room = loadWalkRoom(path);
+  ASSERT_TRUE(room.token);
+  EXPECT_EQ(letterMessage(room.token->letter), "\"U\"");
+  const auto letter = room.token->frames.front().position;
+  EXPECT_FALSE(overlaps(room, letter)) << "The player must be able to reach it";
+  for (const i32 mask : {richardMask, rasmusMask}) {
+    auto far = movementSession(room, letter + glm::vec2(20, 0));
+    far.wearMask(mask);
+    far.step(press);
+    far.step(release);
+    EXPECT_FALSE(far.state().letterTaken) << "Rasmus sees the letter from afar but does not reach it";
+    auto near = movementSession(room, letter + glm::vec2(6, 0));
+    near.wearMask(mask);
+    near.step(press);
+    near.step(release);
+    EXPECT_TRUE(near.state().letterTaken);
+    EXPECT_EQ(std::ranges::count(near.state().sounds, Sound::Letter), 1);
+    EXPECT_EQ(near.hud().bannerText(), "\"U\"");
+    std::vector<SpriteDraw> draws;
+    near.appendRoomDraws(draws, false);
+    EXPECT_TRUE(std::ranges::none_of(draws, [](const SpriteDraw& draw) { return draw.texture.filename().string().starts_with("sprToken_"); }));
+  }
+
+  // A player with a weapon keeps it.
+  WalkSession armed(room, letter, movementSession(room, letter).state(), {.weapon = WeaponKind::Bat});
+  armed.step(press);
+  armed.step(release);
+  EXPECT_TRUE(armed.state().letterTaken);
+  EXPECT_EQ(armed.inventory().weapon, WeaponKind::Bat);
+
+  WalkRun trial(path);
+  trial.setTrial(movementSession(trial.room(), letter));
+  trial.step(press);
+  trial.step(release);
+  EXPECT_TRUE(trial.player().state().letterTaken);
+  EXPECT_TRUE(trial.progress().letters.none()) << "Trials leave the profile alone";
+  trial.retry();
+  EXPECT_FALSE(trial.player().state().letterTaken);
+
+  MetroProgress found;
+  found.letters.set(room.token->letter);
+  WalkRun again(path, found);
+  EXPECT_TRUE(again.player().state().letterTaken);
+  again.restartMission();
+  EXPECT_TRUE(again.player().state().letterTaken);
+}
+
+TEST_F(MetroTest, WalkToTheLetterAndKeepItAfterARetry) {
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx");
+  run.setInvulnerable(true);
+  const auto letter = run.room().token->frames.front().position;
+  // Up the steps, through the hall to the left and down the platform.
+  walkTo(run, {-1, 0}, 296);
+  walkTo(run, {0, -1}, 340);
+  walkTo(run, {-1, 0}, 227);
+  walkTo(run, {0, -1}, 250);
+  walkTo(run, {-1, 0}, 173);
+  walkTo(run, {0, 1}, letter.y);
+  ASSERT_LT(glm::distance(run.player().position(), letter), 8) << run.player().position().x << ' ' << run.player().position().y;
+  run.step({.secondaryPressed = true, .secondaryHeld = true});
+  run.step({.secondaryReleased = true});
+  EXPECT_TRUE(run.progress().letters.test(13));
+  run.retry();
+  EXPECT_TRUE(run.player().state().letterTaken);
+  EXPECT_TRUE(run.progress().letters.test(13));
+}
+
 }
 }

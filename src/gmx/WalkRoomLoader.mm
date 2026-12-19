@@ -286,7 +286,10 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
   if (instance.name == "objToken") {
     auto frames = resources_.animation(instance.sprite, instance.draw.depth);
     for (auto& frame : frames) frame.position = instance.draw.position;
-    room_.token = HiddenToken{std::move(frames)};
+    const auto letter = literal(assigned(instance.values, "letter"), 0);
+    if (letter < 0 || static_cast<usize>(letter) >= letterCount) throw RuntimeError("Unknown hidden letter: {}", letter);
+    room_.token = HiddenToken{static_cast<usize>(letter), std::move(frames),
+                              placedMask(resources_.sprite(instance.sprite).mask, instance.draw)};
     return true;
   }
   if (!instance.visible || instance.frameSpeed == 0) return false;

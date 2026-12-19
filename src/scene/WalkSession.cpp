@@ -308,7 +308,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
 }
 
 void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
-  if (room_->token) {
+  if (room_->token && !state_.letterTaken) {
     const auto& frames = room_->token->frames;
     const bool noticed = glm::distance(position_, frames.front().position) < 32 || (masked_ && mask_ == rasmusMask);
     const auto ticks = state_.effects.ticks;

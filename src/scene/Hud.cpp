@@ -115,6 +115,10 @@ void Hud::showChapterClear() {
   banner_ = Banner{"CHAPTER CLEAR", true};
 }
 
+void Hud::showFind(std::string_view text) {
+  banner_ = Banner{text, false};
+}
+
 void Hud::showTitle(std::string_view title) {
   title_ = title;
   titleSteps_ = titleDuration;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GmxScene.hpp"
+#include "Letters.hpp"
 #include "Text.hpp"
 
 #include <types/types.h>
@@ -92,6 +93,7 @@ struct MetroProgress {
   bool rasmus = false;
   // The last mask chosen in the menu.
   i32 mask = 0;
+  FoundLetters letters;
 
   bool operator==(const MetroProgress&) const = default;
 };
