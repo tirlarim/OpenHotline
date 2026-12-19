@@ -228,7 +228,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
           ImGui::Text("Briefcase on floor (%.0f, %.0f)", static_cast<f64>(item->position.x),
                       static_cast<f64>(item->position.y));
         }
-        if (ImGui::Button("Briefcase pickup")) {
+        if ((room.id == RoomId::StationEntrance || room.id == RoomId::StationDownstairs) && ImGui::Button("Briefcase pickup")) {
           request_.runTrial = RunTrial::Briefcase;
           paused_ = true;
           invulnerable_ = false;
