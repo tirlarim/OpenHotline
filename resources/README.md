@@ -45,7 +45,7 @@ The Steam version has official translations and fonts with the letters of other 
 
 ```sh
 scripts/import_steam.py ru        # the Russian words that text/ru.json does not have yet
-scripts/import_steam.py --fonts   # the fallback fonts
+scripts/import_steam.py --fonts   # the fallback fonts, with Pillow: python3 -m pip install Pillow
 ```
 
 Run it again after new words in `text/en.json`. It finds a translation by the English words, keeps everything that is in the file already, and lists what stays in English. Read the new words before a commit, because the official translations have mistakes.

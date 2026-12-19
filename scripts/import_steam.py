@@ -7,7 +7,7 @@ Nothing else in the repository reads the files of the Steam version. Run this ag
 
 A text that the translation already has stays as it is, so corrections are safe. The script looks up the others by
 their English words. What the Steam version does not have stays in English, and the script lists it.
-The fonts with the letters of other alphabets are copied only with --fonts.
+The fonts with the letters of other alphabets are copied only with --fonts, which needs Pillow.
 """
 
 import argparse
@@ -17,9 +17,8 @@ import re
 import struct
 import sys
 import xml.etree.ElementTree as ElementTree
-import zlib
 
-from import_gmx import REPOSITORY, format_json, point, rect
+from import_gmx import REPOSITORY, format_json, rect
 
 DEFAULT_ARCHIVE = Path.home() / ("Library/Application Support/Steam/steamapps/common/hotline_miami/Hotline Miami.app/Contents/MacOS/"
                                  "HotlineMiamiSteam.app/Contents/Resources/HotlineMiami_GL.wad")
@@ -192,61 +191,64 @@ def translate(english, existing, translator, path=""):
     return speech, [path] if missing else []
 
 
-def write_png(path, width, rows):
-    """Write white pixels with the given transparency."""
-
-    def chunk(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-
-    pixels = b"".join(b"\0" + b"".join(b"\xff\xff\xff" + bytes([alpha]) for alpha in row) for row in rows)
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, len(rows), 8, 6, 0, 0, 0)) +
-                     chunk(b"IDAT", zlib.compress(pixels, 9)) + chunk(b"IEND", b""))
+def pillow():
+    """Load Pillow only for the fonts, so the translations need nothing but Python."""
+    try:
+        from PIL import Image
+    except ImportError as error:
+        raise SteamError("The fonts need Pillow. Install it with: python3 -m pip install Pillow") from error
+    return Image
 
 
 def read_font(archive, name):
-    """Return the characters of a font with the transparency of their pixels."""
+    """Return the characters of a font and the transparency of its picture."""
     xml = ElementTree.fromstring(archive.read(f"Fonts/{name}.fnt"))
-    common = xml.find("common")
-    width, height = int(common.get("scaleW")), int(common.get("scaleH"))
+    size = tuple(int(xml.find("common").get(key)) for key in ("scaleW", "scaleH"))
     data = archive.read(f"GL/Fonts/{name}_0.png.phyre")
     # The pixels are at the end of the file and begin with the lowest row.
-    channels = 4 if len(data) > 4 * width * height else 1
-    start = len(data) - width * height * channels
-    for entry in xml.iter("char"):
-        character = {key: int(value) for key, value in entry.attrib.items()}
-        rows = []
-        for y in range(character["y"], character["y"] + character["height"]):
-            first = start + ((height - 1 - y) * width + character["x"]) * channels + channels - 1
-            rows.append(data[first:first + character["width"] * channels:channels])
-        yield character, rows
+    pixels = size[0] * size[1]
+    mode = "RGBA" if len(data) > 4 * pixels else "L"
+    image = pillow()
+    picture = image.frombytes(mode, size, data[-pixels * len(mode):]).transpose(image.Transpose.FLIP_TOP_BOTTOM)
+    characters = [{key: int(value) for key, value in entry.attrib.items()} for entry in xml.iter("char")]
+    return characters, picture.getchannel(mode[-1])
 
 
 def import_font(archive, name, down, space):
     """Convert a font to the layout of GMX, where every glyph begins at the same height.
 
     Return the glyphs, the picture, and how many of its rows lie above the line."""
-    characters = [entry for entry in read_font(archive, name) if any(entry[0]["id"] in alphabet for alphabet in ALPHABETS)]
-    rise = max(0, *(-down - character["yoffset"] for character, rows in characters if any(map(any, rows))))
-    glyphs, image = [], []
+    characters, picture = read_font(archive, name)
+    letters = []
+    for character in sorted(characters, key=lambda entry: entry["id"]):
+        if any(character["id"] in alphabet for alphabet in ALPHABETS):
+            left, top = character["x"], character["y"]
+            letters.append((character, picture.crop((left, top, left + character["width"], top + character["height"]))))
+    rise = max(0, *(-down - character["yoffset"] for character, letter in letters if letter.getbbox()))
+    glyphs, places = [], []
     x = y = line = 0
-    for character, rows in sorted(characters, key=lambda entry: entry[0]["id"]):
-        width = character["width"]
-        cell = [bytes(width)] * (character["yoffset"] + down + rise) + rows
+    for character, letter in letters:
+        above = max(0, character["yoffset"] + down + rise)
+        height = above + letter.height
         advance = character["xadvance"]
         if character["id"] == ord(" "):
-            cell = [bytes(width)] * space["source"]["height"]
+            height = space["source"]["height"]
             # The smallest fonts have a space of two pixels, which runs the words together.
             advance = max(advance, 4)
-        if x + width > IMAGE_WIDTH:
+        if x + letter.width > IMAGE_WIDTH:
             x, y, line = 0, y + line + GLYPH_GAP, 0
-        line = max(line, len(cell))
-        image += [bytearray(IMAGE_WIDTH) for _ in range(y + line - len(image))]
-        for row, pixels in enumerate(cell):
-            image[y + row][x:x + width] = pixels
-        glyphs.append({"character": character["id"], "source": rect(x, y, width, len(cell)),
+        line = max(line, height)
+        places.append((letter, (x, y + above)))
+        glyphs.append({"character": character["id"], "source": rect(x, y, letter.width, height),
                        "advance": float(advance), "offset": float(character["xoffset"])})
-        x += width + GLYPH_GAP
-    return glyphs, image, rise
+        x += letter.width + GLYPH_GAP
+    image = pillow()
+    transparency = image.new("L", (IMAGE_WIDTH, y + line))
+    for letter, place in places:
+        transparency.paste(letter, place)
+    result = image.new("RGBA", transparency.size, "white")
+    result.putalpha(transparency)
+    return glyphs, result, rise
 
 
 def import_fonts(archive, resources):
@@ -257,7 +259,7 @@ def import_fonts(archive, resources):
         space = next(glyph for glyph in font["glyphs"] if glyph["character"] == ord(" "))
         glyphs, image, rise = import_font(archive, international, down, space)
         fallback = f"{name}International"
-        write_png(resources / "fonts" / f"{fallback}.png", IMAGE_WIDTH, image)
+        image.save(resources / "fonts" / f"{fallback}.png", optimize=True)
         fonts[name] = {"name": name, "fallback": fallback, "glyphs": font["glyphs"]}
         fonts[fallback] = {"name": fallback, **({"rise": rise} if rise else {}), "glyphs": glyphs}
     path.write_text(format_json({"fonts": [fonts[name] for name in sorted(fonts)]}) + "\n", encoding="utf-8")

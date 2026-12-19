@@ -1,10 +1,12 @@
 """Check how scripts/import_steam.py finds translations, without the Steam version."""
 
+import importlib.util
 from pathlib import Path
 import struct
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import import_steam
@@ -30,6 +32,48 @@ def localization(languages):
         header += packed(name) + struct.pack("<I", place)
         place += len(block)
     return header + b"".join(blocks)
+
+
+class FontFiles:
+    """An archive with one font of 8 by 4 pixels. Its picture begins with the lowest row, after a header."""
+
+    FILES = {
+        "Fonts/fntTest_INT.fnt": b"""<font><common scaleW="8" scaleH="4"/><chars>
+            <char id="32" x="7" y="3" width="1" height="1" xoffset="0" yoffset="0" xadvance="2"/>
+            <char id="1046" x="0" y="0" width="2" height="2" xoffset="-1" yoffset="3" xadvance="3"/>
+            <char id="1049" x="2" y="0" width="2" height="3" xoffset="0" yoffset="1" xadvance="3"/>
+            <char id="57344" x="4" y="0" width="4" height="3" xoffset="0" yoffset="0" xadvance="4"/></chars></font>""",
+        "GL/Fonts/fntTest_INT_0.png.phyre": b"header" + bytes([0] * 8 + [0, 0, 5, 6, 9, 9, 9, 9] + [3, 4, 7, 8, 9, 9, 9, 9] + [1, 2, 10, 11, 9, 9, 9, 9]),
+    }
+
+    def read(self, name):
+        return self.FILES[name]
+
+
+class FontTest(unittest.TestCase):
+    SPACE = {"source": {"height": 10}}
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "The fonts need Pillow")
+    def test_moves_the_letters_to_the_line_of_gmx(self):
+        glyphs, picture, rise = import_steam.import_font(FontFiles(), "fntTest_INT", -2, self.SPACE)
+        self.assertEqual(rise, 1, "The accent of the second letter lies above the line")
+        self.assertEqual([glyph["character"] for glyph in glyphs], [32, 1046, 1049], "The pictures of buttons stay out")
+        self.assertEqual(glyphs[0]["source"]["height"], 10)
+        self.assertEqual(glyphs[0]["advance"], 4)
+
+        def letter(glyph):
+            x, y, width, height = (glyph["source"][key] for key in ("x", "y", "width", "height"))
+            return [[picture.getpixel((x + column, y + row)) for column in range(width)] for row in range(height)]
+
+        def white(*rows):
+            return [[(255, 255, 255, alpha) for alpha in row] for row in rows]
+
+        self.assertEqual(letter(glyphs[1]), white((0, 0), (0, 0), (1, 2), (3, 4)))
+        self.assertEqual(letter(glyphs[2]), white((10, 11), (7, 8), (5, 6)))
+
+    def test_names_the_missing_library(self):
+        with mock.patch.dict(sys.modules, {"PIL": None}), self.assertRaisesRegex(import_steam.SteamError, "pip install Pillow"):
+            import_steam.import_font(FontFiles(), "fntTest_INT", -2, self.SPACE)
 
 
 class SteamImporterTest(unittest.TestCase):
