@@ -232,8 +232,8 @@ void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::m
                      f32 direction, f32 speed, WeaponKind idleWeapon = WeaponKind::Knife);
 // Leaves a body that slides in the direction of the hit.
 void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed);
-// Takes the weapon from an enemy on his feet, whom the player grabs.
-void seizeEnemy(EnemyState& enemy, WalkRoomState& state);
+// Grabs an enemy on his feet. He lets go of his weapon, or a thief keeps it and gets it back here.
+PlayerInventory seizeEnemy(EnemyState& enemy, WalkRoomState& state, bool steal = false);
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score);
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random);

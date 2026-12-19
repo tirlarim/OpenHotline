@@ -157,6 +157,17 @@ std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprit
   return std::nullopt;
 }
 
+// These couches go around a corner, and people stand between their two halves. Their square mask would cover that place.
+std::span<const CollisionBox> cornerCouch(std::string_view name) {
+  static constexpr std::array office{CollisionBox{-32, -32, -8, 32}, CollisionBox{-8, 8, 32, 32}};
+  static constexpr std::array black{CollisionBox{-32, -32, 32, -13}, CollisionBox{-32, -32, -13, 32}};
+  static constexpr std::array pink{CollisionBox{-32, -32, 32, -13}, CollisionBox{13, -32, 32, 32}};
+  if (name == "objAndersCouch") return office;
+  if (name == "objKaraokeCouchBlack") return black;
+  if (name == "objKaraokeCouchPink") return pink;
+  return {};
+}
+
 std::optional<HomeNote> paperNote(std::string_view name) {
   if (name == "objPlayerForm") return HomeNote::Newsletter;
   if (name == "objKitchenCounterClip3") return HomeNote::SixBodies;
@@ -225,6 +236,7 @@ private:
   bool placeNeighbors(const RoomInstance& instance);
   bool placeClub(const RoomInstance& instance);
   bool placeRaid(const RoomInstance& instance);
+  bool placeSauna(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
@@ -236,6 +248,7 @@ private:
   bool placeGlass(const RoomInstance& instance);
   bool placeDecoration(const RoomInstance& instance);
 
+  void closeHouse();
   void loadActors(std::span<const ActorArt> actors);
   void loadBriefcaseArt();
   void loadPlayerArt();
@@ -254,7 +267,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -535,10 +548,15 @@ bool WalkRoomBuilder::placeHotel(const RoomInstance& instance) {
     return true;
   }
   if (instance.name == "objPoolChair") {
-    // The pool is 71 pixels wide, and half of the chair has to fit in as well.
+    // The room places the pool first. Half of the chair has to fit in at each side.
+    const auto holds = [&](const CollisionBox& box) {
+      return draw.position.x > box.left && draw.position.x < box.right && draw.position.y > box.top && draw.position.y < box.bottom;
+    };
+    const auto pool = std::ranges::find_if(room_.obstacles, holds);
+    if (pool == room_.obstacles.end()) throw RuntimeError("A chair floats without a pool");
     auto chair = placed(instance.sprite, draw.depth).front();
     chair.rotation = 20;
-    const Decoration::Drift drift{0.05F * directionVector(130), {80, 728, 103, 751}};
+    const Decoration::Drift drift{0.05F * directionVector(130), {pool->left + 24, pool->top + 24, pool->right - 23, pool->bottom - 23}};
     room_.decorations.push_back({.frames = {std::move(chair)}, .firstFrame = 0, .frameSpeed = 0, .drift = drift});
     return true;
   }
@@ -673,6 +691,25 @@ bool WalkRoomBuilder::placeRaid(const RoomInstance& instance) {
   return true;
 }
 
+bool WalkRoomBuilder::placeSauna(const RoomInstance& instance) {
+  const auto& draw = instance.draw;
+  if (instance.name == "objSaunaSteam") {
+    auto clouds = resources_.animation(instance.sprite, draw.depth);
+    for (auto& cloud : clouds) {
+      cloud.position = draw.position;
+      cloud.additive = true;
+    }
+    room_.steam = Steam{std::move(clouds)};
+    return true;
+  }
+  // These two are not solid at first, but scrLook makes all furniture solid as soon as somebody looks for the player.
+  if (instance.name == "objSaunaCurtain" || instance.name == "objEnormousFountain") {
+    room_.obstacles.push_back(maskBounds(instance));
+    room_.lowObstacles.push_back(maskBounds(instance));
+  }
+  return false;
+}
+
 bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   if (instance.name != "objPlayerCarEnter") return false;
   if (room_.car) throw RuntimeError("The Metro walk-through supports one car per room");
@@ -712,9 +749,8 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   const bool solid = instance.placement.solid().value_or(instance.object.solid);
   const auto bounds = maskBounds(instance);
   std::vector<CollisionBox> parts{bounds};
-  // This couch goes around a corner and leaves the floor between its two halves free. In the den a man stands there.
-  if (instance.name == "objAndersCouch") {
-    parts = {placedMask({-32, -32, -8, 32}, instance.draw), placedMask({-8, 8, 32, 32}, instance.draw)};
+  if (const auto halves = cornerCouch(instance.name); !halves.empty()) {
+    parts = {placedMask(halves[0], instance.draw), placedMask(halves[1], instance.draw)};
   }
   for (const auto& part : parts) {
     if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(part);
@@ -743,7 +779,7 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
   if (inShop(room_.id) && (instance.name == "objNicklasStore" || instance.name == "objSixpack" || instance.name == "objChipsBag" ||
                            instance.name == "objNicklasPizza" || instance.name == "objPizzaTake" ||
                            instance.name == "objNicklasVHS" || instance.name == "objVHSTake" || instance.name == "objNicklasBar" ||
-                           instance.name == "objNicklasStoreSpecial" || instance.name == "objAssassinPizza")) {
+                           instance.name == "objNicklasStoreSpecial" || instance.name == "objAssassinPizza" || instance.name == "objAssassinVHS")) {
     placeShop(instance);
     return true;
   }
@@ -778,7 +814,7 @@ void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
   const auto& draw = instance.draw;
   shop.arrow = resources_.animation("sprArrow", draw.depth).front();
   const bool pizza = room_.id == RoomId::PizzaShop || room_.id == RoomId::SecondPizzaShop || room_.id == RoomId::ThirdPizzaShop;
-  const bool video = room_.id == RoomId::VideoStore || room_.id == RoomId::SecondVideoStore;
+  const bool video = room_.id == RoomId::VideoStore || room_.id == RoomId::SecondVideoStore || room_.id == RoomId::ThirdVideoStore;
   if (instance.name == "objSixpack" || instance.name == "objChipsBag" || instance.name == "objPizzaTake" || instance.name == "objVHSTake") {
     // Each gift turns by a random angle. A fixed one looks the same on every visit.
     shop.gift = draw;
@@ -802,7 +838,7 @@ void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
     shop.giftBounds = placedMask(resources_.sprite(drink.sprite).mask, shop.gift);
     shop.giftSide = {0, 1};
   }
-  shop.clerkSpeed = pizza || bar ? 0.1F : video ? 0.2F : 0.15F;
+  shop.clerkSpeed = instance.name == "objAssassinVHS" ? 0.125F : pizza || bar ? 0.1F : video ? 0.2F : 0.15F;
   shop.front = pizza || bar ? glm::vec2(0, 1) : video ? glm::vec2(1, 0) : glm::vec2(0, -1);
   // He looks for the player 32 pixels in front of himself, on the other side of the counter.
   shop.counter = maskBounds(instance);
@@ -937,9 +973,15 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
                               placedMask(resources_.sprite(instance.sprite).mask, instance.draw)};
     return true;
   }
-  const bool locust = instance.name == "objLocustDead";
-  if (locust || instance.name == "objWalrusDead") {
-    HiddenMask find{locust ? carlMask : earlMask, instance.draw, instance.draw, maskBounds(instance), locust ? 0.0F : 8.0F};
+  // The player reaches a little ahead of himself for the mask of Earl. On the other two bodies he has to stand.
+  struct Corpse {
+    std::string_view object;
+    i32 mask;
+    f32 reach;
+  };
+  constexpr std::array corpses{Corpse{"objWalrusDead", earlMask, 8}, Corpse{"objLocustDead", carlMask, 0}, Corpse{"objCobraDead", jakeMask, 0}};
+  if (const auto* const corpse = std::ranges::find(corpses, instance.name, &Corpse::object); corpse != corpses.end()) {
+    HiddenMask find{corpse->mask, instance.draw, instance.draw, maskBounds(instance), corpse->reach};
     resources_.setSprite(*find.body, instance.sprite, 0);
     resources_.setSprite(find.head, instance.sprite, 1);
     room_.hiddenMask = std::move(find);
@@ -1072,6 +1114,25 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
   return true;
 }
 
+// Nobody gets out of the sauna or to a place where the player cannot follow him. Then the mission could not end.
+void WalkRoomBuilder::closeHouse() {
+  // The player comes in here and cannot go back, so nobody waits outside.
+  for (const auto& barrier : room_.exitBarriers) room_.enemyFences.push_back(barrier.bounds);
+  for (const auto& stairs : room_.stairs) {
+    // objTeleporter is solid for everybody while somebody is alive.
+    room_.enemyFences.push_back(stairs.trigger);
+    // A door behind each of the stairs leads out of the house. The source locks only one of the six.
+    for (auto& door : room_.doors) {
+      const auto way = door.draw.position - stairs.arrow.position;
+      const auto along = way.x * stairs.direction.x + way.y * stairs.direction.y;
+      const auto aside = std::abs(way.x * stairs.direction.y) + std::abs(way.y * stairs.direction.x);
+      if (door.solid || along <= 0 || along > 100 || aside > 80) continue;
+      door.solid = true;
+      room_.obstacles.push_back(door.bounds);
+    }
+  }
+}
+
 void WalkRoomBuilder::loadActors(std::span<const ActorArt> actors) {
   for (const auto& actor : actors) {
     const auto& object = resources_.object(actor.object);
@@ -1119,8 +1180,8 @@ void WalkRoomBuilder::loadPlayerArt() {
   constexpr std::array covers{std::pair{richardMask, "sprRoosterMask"}, std::pair{rasmusMask, "sprOwlMask"}, std::pair{tonyMask, "sprTigerMask"},
                               std::pair{aubreyMask, "sprPigMask"}, std::pair{donJuanMask, "sprHorseMask"},
                               std::pair{grahamMask, "sprRabbitMask"}, std::pair{dennisMask, "sprWolfMask"}, std::pair{georgeMask, "sprGiraffeMask"}, std::pair{tedMask, "sprCollieMask"},
-                              std::pair{rufusMask, "sprElephantMask"}, std::pair{ramiMask, "sprCamelMask"}, std::pair{earlMask, "sprWalrusMask"},
-                              std::pair{jonesMask, "sprCrocodileMask"}, std::pair{carlMask, "sprLocustMask"}};
+                              std::pair{rufusMask, "sprElephantMask"}, std::pair{ramiMask, "sprCamelMask"}, std::pair{willemMask, "sprMonkeyMask"}, std::pair{earlMask, "sprWalrusMask"},
+                              std::pair{jonesMask, "sprCrocodileMask"}, std::pair{carlMask, "sprLocustMask"}, std::pair{jakeMask, "sprCobraMask"}};
   for (const auto& [mask, sprite] : covers) room_.maskSlipCovers[static_cast<usize>(mask)] = resources_.animation(sprite, depth);
   room_.bagWalk = resources_.animation("sprPWalkBag", depth);
   room_.bagAttack = resources_.animation("sprPAttackBag", depth);
@@ -1220,6 +1281,7 @@ void WalkRoomBuilder::loadHudArt() {
 
 void WalkRoomBuilder::loadArt() {
   for (auto& stairs : room_.stairs) stairs.trigger = stairTrigger(stairs, room_.obstacles);
+  if (inSauna(room_.id)) closeHouse();
   if (room_.body.empty() && (!room_.stairs.empty() || !room_.elevators.empty())) {
     // The second floor has no player instance. The player comes by the stairs or by the elevator.
     const auto& player = resources_.object("objPlayerMouse");
@@ -1274,6 +1336,16 @@ void hideTiles(WalkRoom& room) {
   });
 }
 
+// The lower walls of two parts of the sauna stand just outside of the room, where the picture of its scenery ends.
+void keepOuterWalls(WalkRoom& room) {
+  if (!inSauna(room.id)) return;
+  std::erase_if(room.scenery.draws, [&](SpriteDraw& draw) {
+    if (draw.position.y < static_cast<f32>(room.scenery.camera.height)) return false;
+    room.decorations.push_back({.frames = {std::move(draw)}, .firstFrame = 0, .frameSpeed = 0});
+    return true;
+  });
+}
+
 // A ladder brings the player to the place where he starts in this room.
 void placeLadder(WalkRoom& room) {
   if (room.hatch && !room.hatch->down) room.hatch->arrival = room.spawn;
@@ -1314,6 +1386,7 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
                              [&](RoomInstance& instance) { return builder.place(instance); });
     builder.loadArt();
     hideTiles(room);
+    keepOuterWalls(room);
     placeLadder(room);
     buildNavigation(room);
 

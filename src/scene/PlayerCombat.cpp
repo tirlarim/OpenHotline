@@ -4,6 +4,7 @@
 #include "Gunfire.hpp"
 #include "Mask.hpp"
 
+#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -350,6 +351,17 @@ void WalkSession::stepExecution(bool attackPressed) {
     }
     if (!placeFree(position_)) position_ = execution.previousPosition;
   }
+  // A victim can lie behind a gap that is too narrow for the player. He goes back, or he could never leave that place again.
+  const auto open = [&](glm::vec2 from, glm::vec2 to) {
+    const auto steps = static_cast<i32>(std::ceil(glm::distance(from, to)));
+    for (i32 step = 0; step < steps; ++step) {
+      if (!placeFree(glm::mix(from, to, static_cast<f32>(step) / static_cast<f32>(steps)))) return false;
+    }
+    return true;
+  };
+  const auto past = [&](glm::vec2 corner) { return open(position_, corner) && open(corner, execution.previousPosition); };
+  const auto& before = execution.previousPosition;
+  if (!open(position_, before) && !past({position_.x, before.y}) && !past({before.x, position_.y})) position_ = before;
   execution_.reset();
 }
 

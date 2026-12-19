@@ -9,7 +9,8 @@
 namespace openhotline {
 
 bool WalkSession::stageClear() const {
-  if (state_.story) return false;
+  // A dead player has not won, even if his last throw still kills somebody. scrCheckMissionComplete waits for objPlayer.
+  if (state_.story || dead()) return false;
   if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
   // On the lower floor of a building this tells the player that the stairs are open. They can be out of sight.
@@ -61,6 +62,7 @@ void WalkSession::wearMask(i32 mask) {
   wounds_ = 0;
   state_.lethalDoors = mask == donJuanMask;
   state_.tameDogs = mask == tedMask;
+  state_.deadlyThrows = mask == jakeMask;
   state_.effects.gore = mask == jonesMask;
   if (mask != aubreyMask) return;
   // Aubrey finds only guns. A room that he has seen before keeps them.

@@ -758,6 +758,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto& window : art.windows) layers.try_emplace(window.whole.depth);
     if (!art.sign.empty()) layers.try_emplace(art.sign.front().depth);
   }
+  if (room.steam) layers.try_emplace(room.steam->clouds.front().depth);
   if (room.axeCase) layers.try_emplace(room.axeCase->frames.front().depth);
   if (room.ledge) {
     const auto& ledge = *room.ledge;

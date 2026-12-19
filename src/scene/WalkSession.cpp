@@ -575,6 +575,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendDanceFloorDraws(draws);
   appendDelusionDraws(draws);
   appendRaidDraws(draws);
+  if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
   appendShopDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {

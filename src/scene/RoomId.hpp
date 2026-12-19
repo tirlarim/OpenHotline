@@ -48,7 +48,8 @@ inline constexpr std::array walkRooms{
     RoomId::EighthHome, RoomId::EighthHomeHall, RoomId::CondoFloor1, RoomId::CondoFloor2, RoomId::CondoFloor3, RoomId::CondoFloor4,
     RoomId::PhoneCompanyEntrance, RoomId::PhoneCompanyOffice, RoomId::SecondBar,
     RoomId::ThirdDream, RoomId::NinthHome, RoomId::NinthHomeHall, RoomId::ClubEntrance, RoomId::ClubBasement, RoomId::ClubUpstairs, RoomId::ThirdStore,
-    RoomId::TenthHome, RoomId::TenthHomeHall, RoomId::DenEntrance, RoomId::DenFloor, RoomId::ThirdPizzaShop};
+    RoomId::TenthHome, RoomId::TenthHomeHall, RoomId::DenEntrance, RoomId::DenFloor, RoomId::ThirdPizzaShop,
+    RoomId::EleventhHome, RoomId::EleventhHomeHall, RoomId::SaunaEntrance, RoomId::SaunaLeft, RoomId::SaunaRight, RoomId::SaunaUpstairs, RoomId::ThirdVideoStore};
 
 // The player walks up to three people with masks, who talk to him.
 constexpr bool inDream(RoomId room) {
@@ -107,6 +108,9 @@ constexpr bool inCondo(RoomId room) {
 constexpr bool onOtherFloor(RoomId room) {
   return room == RoomId::ClubBasement || room == RoomId::ClubUpstairs || room == RoomId::SaunaLeft || room == RoomId::SaunaRight ||
          room == RoomId::SaunaUpstairs || room == RoomId::OfficeFloor2 || room == RoomId::OfficeFloor3;
+}
+constexpr bool inSauna(RoomId room) {
+  return room == RoomId::SaunaEntrance || room == RoomId::SaunaLeft || room == RoomId::SaunaRight || room == RoomId::SaunaUpstairs;
 }
 constexpr bool inBuilding(RoomId room) {
   return inEntrance(room) || onUpperFloor(room) || inCondo(room) || inDen(room) || onOtherFloor(room) || room == RoomId::PhoneCompanyOffice;

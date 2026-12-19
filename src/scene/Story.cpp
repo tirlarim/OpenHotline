@@ -27,6 +27,7 @@ const std::vector<std::string>& phoneMessage(RoomId home) {
     case RoomId::EighthHome: return texts().speeches->phone_flood;
     case RoomId::NinthHome: return texts().speeches->phone_club;
     case RoomId::TenthHome: return texts().speeches->phone_open_house;
+    case RoomId::EleventhHome: return texts().speeches->phone_sauna;
     case RoomId::Apartment: return texts().speeches->phone_bakery;
     default: throw RuntimeError("The answering machine in {} has no message", roomName(home));
   }
@@ -53,6 +54,7 @@ Speech clerkTalk(RoomId shop) {
     case RoomId::PizzaShop: return {texts().speeches->pizza_clerk, Face::Cook};
     case RoomId::SecondPizzaShop: return {texts().speeches->gloomy_cook, Face::Cook};
     case RoomId::ThirdPizzaShop: return {texts().speeches->cook_killer, Face::Assassin};
+    case RoomId::ThirdVideoStore: return {texts().speeches->familiar_stranger, Face::Assassin};
     case RoomId::SecondVideoStore: return {texts().speeches->excited_clerk, Face::VideoClerk};
     case RoomId::VideoStore: return {texts().speeches->video_clerk, Face::VideoClerk};
     case RoomId::Store: return {texts().speeches->store_clerk, Face::Clerk};
@@ -130,8 +132,8 @@ CollisionShape WalkSession::reach() const {
 }
 
 bool WalkSession::giftReady() const {
-  if (room_->shop->gift.texture.empty()) return false;
-  return room_->shop->serve.empty() || state_.story->serveSteps >= drinkStops;
+  const auto& shop = *room_->shop;
+  return !shop.gift.texture.empty() && (shop.serve.empty() || state_.story->serveSteps >= drinkStops);
 }
 
 void WalkSession::stepShop(const WalkInput& input) {
@@ -196,7 +198,7 @@ void WalkSession::appendShopDraws(std::vector<SpriteDraw>& draws) const {
     arrow.rotation = directionOf(shop.front) - 90;
     draws.push_back(std::move(arrow));
   }
-  if (story.giftTaken || shop.gift.texture.empty() || (!shop.serve.empty() && story.serveSteps < drinkAppears)) return;
+  if (shop.gift.texture.empty() || story.giftTaken || (!shop.serve.empty() && story.serveSteps < drinkAppears)) return;
   if (!giftReady()) {
     auto drink = shop.gift;
     const auto left = static_cast<f32>(drinkStops - story.serveSteps);

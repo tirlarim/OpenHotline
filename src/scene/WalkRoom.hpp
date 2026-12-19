@@ -18,6 +18,7 @@
 #include "Producer.hpp"
 #include "Raid.hpp"
 #include "RoomId.hpp"
+#include "Sauna.hpp"
 #include "Sound.hpp"
 #include "Story.hpp"
 #include "Telephone.hpp"
@@ -337,6 +338,8 @@ struct WalkRoomState {
   bool lethalDoors = false;
   // Another one calms the dogs.
   bool tameDogs = false;
+  // With a third one every thrown weapon kills.
+  bool deadlyThrows = false;
   EffectState effects;
   // What the last step made audible.
   std::vector<Sound> sounds;
@@ -366,6 +369,8 @@ struct WalkRoom {
   // Obstacles that only bullets go through.
   std::vector<CollisionBox> thinWalls;
   std::vector<ExitBarrier> exitBarriers;
+  // Stairs and doors that nobody but the player and the dogs may pass, because he could not follow.
+  std::vector<CollisionBox> enemyFences;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
   std::optional<Aquarium> aquarium;
@@ -428,6 +433,7 @@ struct WalkRoom {
   std::optional<DanceFloor> danceFloor;
   std::optional<Delusion> delusion;
   std::optional<RaidArt> raid;
+  std::optional<Steam> steam;
   std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;

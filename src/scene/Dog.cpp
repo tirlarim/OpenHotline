@@ -140,7 +140,8 @@ void alarmDog(const EnemyEnvironment& world, EnemyState& dog, glm::vec2 player) 
   if (dog.mode != EnemyMode::Charge) run(world, dog, player, runSpeed);
 }
 
-bool stepDog(const EnemyEnvironment& world, EnemyState& dog, std::optional<glm::vec2> player, const WalkRoomState& state) {
+bool stepDog(const EnemyEnvironment& house, EnemyState& dog, std::optional<glm::vec2> player, const WalkRoomState& state) {
+  const EnemyEnvironment world{house.room, house.geometry, house.doors, false};
   if (dog.mode == EnemyMode::Eat) {
     eat(world, dog);
     return false;

@@ -47,9 +47,11 @@ bool WalkSession::cutThroatOfEnemy() {
     if (!combatTarget(enemy) || enemy.kind == EnemyKind::Dog || enemy.kind == EnemyKind::Brute) continue;
     const auto body = collisionShape(room_->enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction, {1, enemy.scaleY});
     if (!overlaps(reach, body) || !combatLineClear(*room_, state_, position_, enemy.position)) continue;
-    seizeEnemy(enemy, state_);
+    // The source loses a rifle here, because its number is zero.
+    const auto loot = seizeEnemy(enemy, state_, masked_ && mask_ == willemMask);
     letGoOfWeapon(1);
     beginAmbush(index, ExecutionStyle::Throat, position_ + 7.0F * ahead, facing_);
+    execution_->loot = loot;
     shakeCamera(state_.effects, 4);
     state_.sounds.insert(state_.sounds.end(), {Sound::Throw, Sound::WallHit});
     return true;
@@ -87,6 +89,10 @@ bool WalkSession::stepAmbush() {
   enemy.position = position_;
   killEnemy(enemy, throat ? EnemySprite::BackThroat : EnemySprite::FrontSnap, 0, facing_, 0);
   reload_ = throat ? 10 : 30;
+  if (execution.loot.weapon != WeaponKind::None) {
+    inventory_.weapon = execution.loot.weapon;
+    inventory_.ammo = execution.loot.ammo;
+  }
   return true;
 }
 

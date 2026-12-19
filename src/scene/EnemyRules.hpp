@@ -16,6 +16,8 @@ struct EnemyEnvironment {
   const WalkRoom& room;
   WalkGeometry geometry;
   const std::vector<DoorState>& doors;
+  // Dogs go everywhere, because they always come back.
+  bool fences = true;
 };
 
 f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum);

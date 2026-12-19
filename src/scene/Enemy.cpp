@@ -34,6 +34,11 @@ WeaponKind randomGun(std::mt19937& random) {
   return guns[static_cast<usize>(randomInt(random, 0, 2))];
 }
 
+// scrGetAmmo: a stolen gun is not quite full.
+constexpr i32 stolenAmmo(WeaponKind weapon) {
+  return weapon == WeaponKind::Rifle ? 20 : weapon == WeaponKind::Pistol ? 12 : magazine(weapon);
+}
+
 void stopCombat(EnemyState& enemy) {
   enemy.light = 0;
   enemy.recoil = 0;
@@ -245,8 +250,23 @@ void charge(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player) 
   if (enemy.speed > 0 && !moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction))) enemy.speed = 0;
 }
 
+// A body that turns beside a wall or a pool can reach into it, and then every way is blocked. objEnemyMelee moves itself out.
+void leaveWall(const EnemyEnvironment& world, EnemyState& enemy) {
+  const auto fits = [&](glm::vec2 position) { return freePosition(world, enemyShape(world.room, enemy, position)); };
+  if (fits(enemy.position)) return;
+  for (i32 pixel = 1; pixel <= 6; ++pixel) {
+    for (const f32 turn : {0.0F, 45.0F, -45.0F, 90.0F, -90.0F, 135.0F, -135.0F, 180.0F}) {
+      const auto position = enemy.position + static_cast<f32>(pixel) * directionVector(enemy.direction + turn);
+      if (!fits(position)) continue;
+      enemy.position = position;
+      return;
+    }
+  }
+}
+
 void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player) {
   const auto& room = world.room;
+  if (enemy.mode == EnemyMode::Patrol || enemy.mode == EnemyMode::Charge) leaveWall(world, enemy);
   if (enemy.attackReload > 0) --enemy.attackReload;
   if (enemy.checkDelay > 0) --enemy.checkDelay;
 
@@ -324,17 +344,45 @@ bool bleed(EnemyState& brute, WalkRoomState& state, MissionScore& score) {
   return false;
 }
 
+// scrGoGetWeapon looks past furniture but not through a window, because nobody gets through its frame.
+bool behindWindow(const WalkRoom& room, const EnemyState& enemy, glm::vec2 target) {
+  const auto delta = target - enemy.position;
+  const auto samples = static_cast<i32>(std::ceil(glm::length(delta) / 4));
+  for (i32 index = 1; index <= samples; ++index) {
+    const auto shape = enemyShape(room, enemy, enemy.position + delta * (static_cast<f32>(index) / static_cast<f32>(samples)));
+    if (std::ranges::any_of(room.glass, [&](const GlassPanel& panel) { return overlaps(shape, panel.bounds); })) return true;
+  }
+  return false;
+}
+
+// Something stands between him and the weapon. He turns back from it for a moment, like in the source, and then looks again.
+void bumpInto(const EnemyEnvironment& world, EnemyState& enemy) {
+  constexpr i32 turnedBack = 10;
+  const auto ahead = 3 * enemy.speed * directionVector(enemy.direction);
+  const auto fits = [&](glm::vec2 step) { return freePosition(world, enemyShape(world.room, enemy, enemy.position + step)); };
+  const glm::vec2 back{fits({ahead.x, 0}) ? ahead.x : -ahead.x, fits({0, ahead.y}) ? ahead.y : -ahead.y};
+  enemy.direction = directionOf(back);
+  enemy.checkDelay = turnedBack;
+}
+
 void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player,
                  WalkRoomState& state) {
   auto& weapons = state.weapons;
   const auto& room = world.room;
   const bool hobo = enemy.kind == EnemyKind::Hobo;
+  if (!hobo) leaveWall(world, enemy);
+  if (enemy.mode == EnemyMode::SeekWeapon && enemy.checkDelay > 0) {
+    --enemy.checkDelay;
+    moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction));
+    animate(room, enemy, 0.2F);
+    return;
+  }
   auto nearest = weapons.end();
   f32 nearestDistance = hobo ? std::numeric_limits<f32>::infinity() : 220;
   for (auto it = weapons.begin(); it != weapons.end(); ++it) {
     if (it->speed > 0 || !enemiesUse(it->kind) || (hobo && it->kind != WeaponKind::Bat)) continue;
     const auto distance = glm::distance(enemy.position, it->position);
-    if (distance < nearestDistance && clearSight(world, enemy, it->position, 4)) {
+    if (distance < nearestDistance && clearSight(world, enemy, it->position, 4) && !behindWindow(room, enemy, it->position)) {
       nearest = it;
       nearestDistance = distance;
     }
@@ -343,9 +391,12 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
     enemy.mode = EnemyMode::SeekWeapon;
     enemy.direction = directionOf(nearest->position - enemy.position);
     enemy.speed = 2;
+    enemy.checkDelay = 0;
     moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction));
     animate(room, enemy, 0.2F);
-    if (glm::distance(enemy.position, nearest->position) < 8) {
+    const auto left = glm::distance(enemy.position, nearest->position);
+    if (left >= 8 && left > nearestDistance - 0.1F) bumpInto(world, enemy);
+    if (left < 8) {
       enemy.weapon = nearest->kind;
       enemy.ammo = nearest->ammo;
       if (hobo) {
@@ -456,6 +507,15 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
           weapon.kind = WeaponKind::None;
           weapon.speed = 0;
           state.sounds.push_back(Sound::Cut);
+        } else if (state.deadlyThrows) {
+          // The weapon flies on and can hit others.
+          const auto direction = directionOf(enemy.position - weapon.position);
+          score.record(CombatAward::ThrowKill, enemy.position, exposure);
+          spillBlood(state.effects, enemy.position, direction);
+          shakeCamera(state.effects, 7);
+          state.sounds.insert(state.sounds.end(), {Sound::Hit, Sound::Punch});
+          killEnemy(enemy, EnemySprite::BackBlunt, randomInt(random, 4, 13), direction, randomBetween(random, 1.5F, 2.5F));
+          continue;
         } else {
           if (armedVictim) score.record(CombatAward::ThrowKnockout, enemy.position, exposure);
           stunEnemy(enemy, weapon.direction + randomBetween(random, -10, 10), weapon.speed * 0.25F, random);
@@ -913,13 +973,23 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
   return playerHit;
 }
 
-void seizeEnemy(EnemyState& enemy, WalkRoomState& state) {
+PlayerInventory seizeEnemy(EnemyState& enemy, WalkRoomState& state, bool steal) {
   auto& random = state.random;
-  const auto direction = enemy.direction + randomBetween(random, -115, -65);
-  const auto speed = randomBetween(random, 2, 3);
-  dropEnemyWeapon(enemy, state.weapons, random, direction, speed, static_cast<WeaponKind>(randomInt(random, 0, 6)));
+  PlayerInventory loot;
+  if (steal) {
+    const bool pockets = isIdle(enemy) && enemy.weapon == WeaponKind::None;
+    loot.weapon = pockets ? static_cast<WeaponKind>(randomInt(random, 0, 6)) : enemy.weapon;
+    loot.ammo = stolenAmmo(loot.weapon);
+    enemy.weapon = WeaponKind::None;
+    enemy.ammo = 0;
+  } else {
+    const auto direction = enemy.direction + randomBetween(random, -115, -65);
+    const auto speed = randomBetween(random, 2, 3);
+    dropEnemyWeapon(enemy, state.weapons, random, direction, speed, static_cast<WeaponKind>(randomInt(random, 0, 6)));
+  }
   stopCombat(enemy);
   enemy.knockedOut = true;
+  return loot;
 }
 
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score) {

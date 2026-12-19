@@ -15,6 +15,7 @@ inline constexpr glm::vec3 black{0, 0, 0};
 inline constexpr glm::vec3 white{1, 1, 1};
 inline constexpr glm::vec3 gray{0.5F, 0.5F, 0.5F};
 inline constexpr glm::vec3 darkGray{0.25F, 0.25F, 0.25F};
+inline constexpr glm::vec3 lightGray{0.75F, 0.75F, 0.75F};
 inline constexpr glm::vec3 red{1, 0, 0};
 inline constexpr glm::vec3 orange{1, 160.0F / 255, 64.0F / 255};
 inline constexpr glm::vec3 yellow{1, 1, 0};
