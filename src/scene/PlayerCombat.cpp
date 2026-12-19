@@ -1,6 +1,7 @@
 #include "WalkSession.hpp"
 
 #include "Angles.hpp"
+#include "Gunfire.hpp"
 #include "Mask.hpp"
 
 #include <glm/geometric.hpp>
@@ -19,10 +20,10 @@ struct AttackTiming {
   i32 reload;
 };
 
-// scrPlayerShoot: punch, shotgun, club, pipe, bat, knife.
+// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
 constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
-    {0, 0.5F, 20}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}
+    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}
 }};
 
 }
@@ -98,15 +99,17 @@ void WalkSession::stepCombat(const WalkInput& input) {
       scaleY_ = -scaleY_;
     }
   }
-  const bool gun = inventory_.weapon == WeaponKind::Shotgun;
-  if ((input.attackHeld || input.attackPressed) && reload_ == 0 && (!gun || inventory_.ammo > 0)) {
+  const auto* const gun = playerGun(inventory_.weapon);
+  // A gun fires again only after its animation has ended.
+  if ((input.attackHeld || input.attackPressed) && reload_ == 0 && (!gun || (inventory_.ammo > 0 && !attacking_))) {
     attacking_ = true;
     attackFrame_ = static_cast<f32>(timing.firstFrame);
     reload_ = timing.reload;
     if (gun) {
       --inventory_.ammo;
-      muzzleLight_ = 20;
-      fireShotgun(*room_, position_, facing_, scaleY_, state_);
+      muzzleLight_ = gun->light;
+      hearShot(*room_, position_, state_);
+      fireGun(*room_, inventory_.weapon, position_, facing_, scaleY_, state_);
     } else {
       state_.sounds.push_back(Sound::Swing);
     }
@@ -170,7 +173,7 @@ void WalkSession::startExecution() {
                                       enemy.position, enemy.direction, glm::vec2(hobo ? 2 : 3));
     if (!overlaps(playerShape, shape) || !combatLineClear(*room_, state_, position_, enemy.position)) continue;
     // Nobody can be finished off with a gun. scrKillShield lets go of it and uses the fists.
-    if (inventory_.weapon == WeaponKind::Shotgun) {
+    if (isGun(inventory_.weapon)) {
       const auto direction = facing_ + std::uniform_real_distribution<f32>(70, 110)(state_.random);
       const auto speed = std::uniform_real_distribution<f32>(1, 3)(state_.random);
       state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position_ + 8.0F * directionVector(facing_ + 90), direction, speed,
@@ -332,7 +335,8 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     append(call[std::min(static_cast<usize>(static_cast<f32>(state_.story->phoneSteps) * 0.15F), call.size() - 1)], facing_, scaleY_);
     return;
   }
-  const auto& attacks = inventory_.briefcase ? room_->bagAttack : room_->attacks[slot];
+  const bool secondBarrel = inventory_.weapon == WeaponKind::DoubleBarrel && inventory_.ammo != 1;
+  const auto& attacks = inventory_.briefcase ? room_->bagAttack : secondBarrel ? room_->secondBarrel : room_->attacks[slot];
   const auto& walks = car_.phase == CarPhase::Boarding ? room_->body :
                       inventory_.briefcase ? room_->bagWalk :
                       slot == 0 ? room_->body : room_->armedWalks[slot];
@@ -340,7 +344,8 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   const auto frame = attacking_ ? static_cast<usize>(attackFrame_) : static_cast<usize>(stride_ * 0.5F);
   const auto attack = inventory_.briefcase ? MaskPose::Walk : inventory_.weapon == WeaponKind::None ? MaskPose::Punch :
                       inventory_.weapon == WeaponKind::Knife ? MaskPose::Stab :
-                      inventory_.weapon == WeaponKind::Shotgun ? MaskPose::Shoot : MaskPose::Swing;
+                      inventory_.weapon == WeaponKind::Rifle ? MaskPose::Burst :
+                      isGun(inventory_.weapon) ? MaskPose::Shoot : MaskPose::Swing;
   appendMasked(frames[frame % frames.size()], attacking_ ? attack : MaskPose::Walk, frame % frames.size(), scaleY_);
 }
 

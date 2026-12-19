@@ -39,7 +39,9 @@ const char* swingerName(DoorState::Swinger swinger) {
 const char* weaponName(WeaponKind kind) {
   switch (kind) {
     case WeaponKind::None: return "None";
+    case WeaponKind::Rifle: return "Rifle";
     case WeaponKind::Shotgun: return "Shotgun";
+    case WeaponKind::DoubleBarrel: return "Double-barrelled shotgun";
     case WeaponKind::Club: return "Club";
     case WeaponKind::Pipe: return "Pipe";
     case WeaponKind::Bat: return "Bat";

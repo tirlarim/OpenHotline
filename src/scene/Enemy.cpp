@@ -1,6 +1,7 @@
 #include "Enemy.hpp"
 
 #include "Angles.hpp"
+#include "Gunfire.hpp"
 #include "Results.hpp"
 #include "WalkRoom.hpp"
 
@@ -478,7 +479,7 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
   auto nearest = weapons.end();
   f32 nearestDistance = hobo ? std::numeric_limits<f32>::infinity() : 220;
   for (auto it = weapons.begin(); it != weapons.end(); ++it) {
-    if (it->speed > 0 || it->kind == WeaponKind::Shotgun || (hobo && it->kind != WeaponKind::Bat)) continue;
+    if (it->speed > 0 || isGun(it->kind) || (hobo && it->kind != WeaponKind::Bat)) continue;
     const auto distance = glm::distance(enemy.position, it->position);
     if (distance < nearestDistance && clearSight(world, enemy, it->position, 4)) {
       nearest = it;
@@ -643,7 +644,9 @@ EnemySprite EnemyState::sprite() const {
         mode == EnemyMode::Search ? EnemySprite::SearchBat : EnemySprite::Bat;
     case WeaponKind::Knife: return attacking ? EnemySprite::AttackKnife :
         mode == EnemyMode::Search ? EnemySprite::SearchKnife : EnemySprite::Knife;
-    case WeaponKind::Shotgun: // No enemy of the ported rooms carries a gun.
+    case WeaponKind::Rifle:
+    case WeaponKind::Shotgun:
+    case WeaponKind::DoubleBarrel: // No enemy of the ported rooms carries a gun.
     case WeaponKind::None: return EnemySprite::Unarmed;
   }
   return EnemySprite::Unarmed;
@@ -736,43 +739,42 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
   }
 }
 
-namespace {
-
-// Bullets go through a window and break it.
-void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, f32 vertical) {
-  for (usize index = 0; index < room.glass.size(); ++index) {
-    if (state.brokenGlass[index] || !overlaps(shape, room.glass[index].bounds)) continue;
-    state.brokenGlass[index] = true;
-    room.updateGeometry(state);
-    state.sounds.push_back(Sound::Glass);
-    shatterGlass(state.effects, room.glass[index].bounds, vertical);
+void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state) {
+  constexpr f32 range = 300;
+  constexpr usize listeners = 3;
+  const EnemyEnvironment world{room, room.geometry(state), state.doors};
+  struct Listener {
+    EnemyState* enemy;
+    glm::vec2 goal;
+    f32 length;
+  };
+  std::vector<Listener> heard;
+  for (auto& enemy : state.enemies) {
+    if (!combatTarget(enemy) || isIdle(enemy) || enemy.weapon == WeaponKind::None || enemy.alerted() ||
+        glm::distance(enemy.position, player) > range) continue;
+    // scrHearPlayer sends everyone to another place near the player, with no wall between.
+    auto goal = player;
+    for (i32 attempt = 0; attempt < 20; ++attempt) {
+      const auto place = player + glm::vec2(randomBetween(state.random, -64, 64), randomBetween(state.random, -64, 64));
+      if (!lineClear(world, player, place)) continue;
+      goal = place;
+      break;
+    }
+    const auto path = world.geometry.navigation.path(enemy.position, goal);
+    if (path.empty()) continue;
+    f32 length = 0;
+    auto from = enemy.position;
+    for (const auto point : path) {
+      length += glm::distance(from, point);
+      from = point;
+    }
+    heard.push_back({&enemy, goal, length});
   }
-}
-
-}
-
-void fireShotgun(const WalkRoom& room, glm::vec2 player, f32 direction, f32 side, WalkRoomState& state) {
-  auto& random = state.random;
-  shakeCamera(state.effects, 5);
-  state.sounds.push_back(Sound::Shotgun);
-  ejectShell(state.effects, player + 5.0F * directionVector(direction - 5 * side), direction - 90 * side);
-
-  const auto muzzle = collisionShape(room.enemyAssets.bulletMask, player + 12.0F * directionVector(direction), direction);
-  breakGlass(room, state, muzzle, directionVector(direction).y);
-  auto blocked = !freePosition({room, room.geometry(state), state.doors}, muzzle);
-  for (usize index = 0; index < state.doors.size(); ++index) {
-    auto& door = state.doors[index];
-    if (!overlaps(muzzle, door.shape(room.doors[index]))) continue;
-    blocked = true;
-    door.push(room.doors[index], direction, 16);
-  }
-  if (blocked) {
-    hitWall(state.effects, player + 16.0F * directionVector(direction), direction);
-    return;
-  }
-  const auto position = player + 16.0F * directionVector(direction - 7);
-  for (i32 pellet = 0; pellet < 8; ++pellet) {
-    state.bullets.push_back({position, position, direction + randomBetween(random, -6, 6), randomBetween(random, 12, 16)});
+  std::ranges::stable_sort(heard, {}, &Listener::length);
+  if (heard.size() > listeners) heard.resize(listeners);
+  for (const auto& [enemy, goal, length] : heard) {
+    enemy->alertDelay = -1;
+    startPath(world, *enemy, goal, EnemyMode::Navigate);
   }
 }
 
@@ -785,6 +787,7 @@ void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score
     struct Hits {
       i32 pellets = 0;
       f32 direction = 0;
+      bool farShot = false;
     };
     std::vector<Hits> hits(state.enemies.size());
     std::erase_if(state.bullets, [&](Bullet& bullet) {
@@ -797,7 +800,7 @@ void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score
         if (!combatTarget(enemy)) continue;
         const auto body = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction, glm::vec2(1.5F));
         if (!overlaps(shape, body)) continue;
-        hits[index] = {hits[index].pellets + 1, bullet.direction};
+        hits[index] = {hits[index].pellets + 1, bullet.direction, glm::distance(bullet.position, bullet.origin) > 150};
         addBloodCloud(state.effects, enemy.position, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);
         return true;
       }
@@ -814,10 +817,16 @@ void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score
       return true;
     });
     for (usize index = 0; index < hits.size(); ++index) {
-      const auto [pellets, direction] = hits[index];
+      const auto [pellets, direction, farShot] = hits[index];
       auto& enemy = state.enemies[index];
-      // A single pellet kills every other time.
-      if (pellets == 0 || (pellets == 1 && randomInt(random, 0, 1) == 0)) continue;
+      if (pellets == 0) continue;
+      if (farShot) score.record(CombatAward::LongShot, enemy.position);
+      // One enemy in two has the energy for a single bullet, and even then every other bullet is enough.
+      if (pellets == 1 && !enemy.wounded && randomInt(random, 0, 3) == 0) {
+        enemy.wounded = true;
+        spillBlood(state.effects, enemy.position, direction, {.sprays = 2, .drops = 1, .clouds = 1});
+        continue;
+      }
       const bool armedVictim = armed(enemy);
       const auto dropDirection = direction + randomBetween(random, -70, -30);
       score.record(armedVictim ? CombatAward::GunKillArmedEnemy : CombatAward::GunKillUnarmedEnemy, enemy.position, exposureFactor(state));
@@ -825,7 +834,10 @@ void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score
       spillBlood(state.effects, enemy.position, direction, {.sprays = 2 * pellets, .drops = 1 + pellets / 2, .clouds = pellets});
       flashBackground(state.effects, 12, false);
       state.sounds.push_back(Sound::Hit);
-      killEnemy(enemy, randomInt(random, 0, 2) == 2 ? EnemySprite::FrontShotgun : EnemySprite::BackShotgun, randomInt(random, 0, 3),
+      const bool front = randomInt(random, 0, 2) == 2;
+      const auto sprite = pellets > 1 ? (front ? EnemySprite::FrontShotgun : EnemySprite::BackShotgun)
+                                      : (front ? EnemySprite::FrontRifle : EnemySprite::BackRifle);
+      killEnemy(enemy, sprite, randomInt(random, 0, 3),
                 direction, 1.5F + randomBetween(random, 0, 1) + static_cast<f32>(pellets) * 0.15F);
     }
   }

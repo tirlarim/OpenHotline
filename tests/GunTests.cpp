@@ -13,7 +13,7 @@ protected:
   }
 
   // A player with a loaded shotgun who looks down from the middle room at the window.
-  WalkSession shooter(glm::vec2 position, f32 facing, i32 shells = shotgunShells) const {
+  WalkSession shooter(glm::vec2 position, f32 facing, i32 shells = magazine(WeaponKind::Shotgun)) const {
     auto state = WalkSession(room, position).state();
     // Nobody interrupts the shots with a lesson.
     state.story.reset();
@@ -103,6 +103,52 @@ TEST_F(MetroTest, ExecutionWithAGunDropsItAndUsesTheFists) {
   EXPECT_EQ(player.state().weapons[0].ammo, 4);
   for (i32 tick = 0; tick < 150 && player.executing(); ++tick) player.step({.attackPressed = tick % 16 == 0});
   EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::BackBashed);
+}
+
+TEST_F(GunTest, RifleFiresWhileTheButtonIsHeld) {
+  auto state = shooter({273, 200}, 270).state();
+  WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 270);
+  i32 shots = 0;
+  for (i32 tick = 0; tick < 40; ++tick) {
+    player.step(fire);
+    shots += static_cast<i32>(std::ranges::count(player.state().sounds, Sound::Rifle));
+  }
+  // The attack animation of two frames takes four steps.
+  EXPECT_EQ(shots, 10);
+  EXPECT_EQ(player.inventory().ammo, 14);
+  const auto& corpse = player.state().enemies.back().corpse;
+  ASSERT_TRUE(corpse);
+  EXPECT_TRUE(*corpse == EnemySprite::BackRifle || *corpse == EnemySprite::FrontRifle);
+}
+
+TEST_F(GunTest, DoubleBarrelledShotgunFiresTwice) {
+  auto state = shooter({273, 200}, 270).state();
+  WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::DoubleBarrel, .ammo = 2}, 270);
+  player.step(fire);
+  EXPECT_EQ(player.state().bullets.size(), 16u);
+  EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel1_0.png");
+  i32 shots = 1;
+  for (i32 tick = 0; tick < 40; ++tick) {
+    player.step(fire);
+    if (!std::ranges::contains(player.state().sounds, Sound::DoubleBarrel)) continue;
+    ++shots;
+    EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel2_0.png");
+  }
+  EXPECT_EQ(shots, 2);
+  EXPECT_EQ(player.inventory().ammo, 0);
+}
+
+TEST_F(MetroTest, GuardsComeToLookWhereAShotWasFired) {
+  const auto lower = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  const auto alerted = [&](WeaponKind weapon) {
+    auto state = WalkSession(lower, lower.spawn).state();
+    WalkSession player(lower, lower.spawn, std::move(state), {.weapon = weapon, .ammo = 24}, 90);
+    player.step(fire);
+    return std::ranges::count_if(player.state().enemies, [](const EnemyState& enemy) { return enemy.mode == EnemyMode::Navigate; });
+  };
+  EXPECT_EQ(alerted(WeaponKind::Bat), 0);
+  EXPECT_GT(alerted(WeaponKind::Rifle), 0);
+  EXPECT_LE(alerted(WeaponKind::Rifle), 3);
 }
 
 }

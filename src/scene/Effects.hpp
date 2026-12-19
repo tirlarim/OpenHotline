@@ -13,7 +13,7 @@ namespace openhotline {
 
 enum class EnemySprite;
 
-enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, Shard, Impact, Count };
+enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, Shard, Impact, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -82,7 +82,7 @@ void addBloodCloud(EffectState& effects, glm::vec2 position, f32 direction, f32 
 // The mask flies off the head of a player who was hit in this direction.
 void dropMask(EffectState& effects, glm::vec2 position, f32 direction, i32 mask);
 void addVomit(EffectState& effects, glm::vec2 position, f32 angle);
-void ejectShell(EffectState& effects, glm::vec2 position, f32 direction);
+void ejectShell(EffectState& effects, EffectSprite shell, glm::vec2 position, f32 direction);
 // A bullet hits a wall or a door.
 void hitWall(EffectState& effects, glm::vec2 position, f32 direction);
 // The shards fly along the vertical direction of the shot.

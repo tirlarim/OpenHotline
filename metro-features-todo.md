@@ -203,7 +203,8 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 
 - [x] Fire the shotgun of the tutorial. Eight pellets hit enemies, doors and walls, break windows, and use one of six shells.
   - [x] Let go of a gun to finish off a knocked-out enemy with the fists. GMX kicks only an enemy who leans on a wall, which this port does not have.
-  - [ ] Let enemies hear a shot.
+  - [x] Let the three closest guards within 300 pixels come to look where a shot was fired.
+- [x] Add the assault rifle and the double-barrelled shotgun. No room of the Metro has them; they are for the next chapter. A single bullet leaves one armed enemy in four standing.
 - [x] Open the app with the GMX title screen. Start a game, continue from the list of chapters, or leave through the credits of the musicians. The pause menu and the drive home from the store return to the title.
 - [x] Add the options of the title screen: the volume of music and sounds, and new keys for every action on the keyboard. Hints name the bound keys.
 - [x] Start a new game with the GMX tutorial, the title of part one and the first dream. The rooms are dark except around people and under the spotlights of the story.

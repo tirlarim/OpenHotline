@@ -251,6 +251,8 @@ struct WalkRoom {
   std::array<std::vector<SpriteDraw>, weaponSlots> armedWalks;
   std::array<std::vector<SpriteDraw>, weaponSlots> attacks;
   std::array<std::vector<SpriteDraw>, weaponSlots> executions;
+  // The other barrel of the double-barrelled shotgun.
+  std::vector<SpriteDraw> secondBarrel;
   std::vector<SpriteDraw> bullet;
   std::array<std::vector<SpriteDraw>, 3> deathFrames;
   std::optional<Car> car;

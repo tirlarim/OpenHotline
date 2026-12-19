@@ -1,0 +1,31 @@
+#pragma once
+
+#include "Enemy.hpp"
+#include "Sound.hpp"
+
+#include <types/types.h>
+
+namespace openhotline {
+
+// How one gun fires, from scrPlayerShoot and scrEnemyShoot.
+struct Gun {
+  i32 pellets;
+  // Pellets leave up to this many degrees to each side of the aim.
+  f32 spread;
+  f32 slowest;
+  f32 fastest;
+  i32 reload;
+  f32 light;
+  f32 shake;
+  Sound sound;
+};
+
+// The gun of the player. Other weapons have none.
+const Gun* playerGun(WeaponKind weapon);
+
+// Fires a gun of the player. A wall right in front of the muzzle takes the whole load.
+void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, WalkRoomState& state);
+// Bullets go through a window and break it.
+void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, f32 vertical);
+
+}

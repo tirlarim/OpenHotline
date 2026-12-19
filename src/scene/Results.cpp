@@ -74,14 +74,17 @@ void MissionScore::recordKnockout(i32 boldness, glm::vec2 position) {
   scoringPositions_.push_back(position);
 }
 
+void MissionScore::recordExposure(i32 exposure) {
+  if (exposure < 2) return;
+  constexpr std::array names{"Exposure", "Double Exposure", "Triple Exposure", "Severe Exposure"};
+  feats_.emplace_back(names[static_cast<usize>(std::min(5, exposure) - 2)]);
+}
+
 void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
   switch (award) {
     case CombatAward::MeleeKillArmedEnemy:
       recordComboKill(200, 200 * exposure, position);
-      if (exposure >= 2) {
-        constexpr std::array names{"Exposure", "Double Exposure", "Triple Exposure", "Severe Exposure"};
-        feats_.emplace_back(names[static_cast<usize>(std::min(5, exposure) - 2)]);
-      }
+      recordExposure(exposure);
       break;
     case CombatAward::MeleeKillUnarmedEnemy:
       // The armed strike branch in objPlayerMouse replaces boldscore for an unarmed victim.
@@ -111,8 +114,12 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
       ++kills_.defeated;
       break;
     case CombatAward::CarrierKill: ++kills_.defeated; break;
-    case CombatAward::GunKillArmedEnemy: recordComboKill(100, 80 * exposure, position); break;
+    case CombatAward::GunKillArmedEnemy:
+      recordComboKill(100, 80 * exposure, position);
+      recordExposure(exposure);
+      break;
     case CombatAward::GunKillUnarmedEnemy: recordComboKill(100, 40 * std::max(1, exposure), position); break;
+    case CombatAward::LongShot: feats_.emplace_back("Sharp Shooter"); break;
   }
 }
 

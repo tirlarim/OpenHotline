@@ -49,7 +49,7 @@ struct MissionResults {
 enum class CombatAward {
   MeleeKillArmedEnemy, MeleeKillUnarmedEnemy, PunchExecution, WeaponExecution, HoboBatExecution,
   PunchKnockout, ThrowKnockout, DoorSlam, UnarmedDoorSlam, KnifeThrowKillArmedEnemy, KnifeThrowKillUnarmedEnemy, CarrierKill,
-  GunKillArmedEnemy, GunKillUnarmedEnemy
+  GunKillArmedEnemy, GunKillUnarmedEnemy, LongShot
 };
 
 class MissionScore {
@@ -75,6 +75,7 @@ private:
   void addPoints(i32 points, glm::vec2 position);
   void recordComboKill(i32 base, i32 boldness, glm::vec2 position);
   void recordKnockout(i32 boldness, glm::vec2 position);
+  void recordExposure(i32 exposure);
 
   KillTally kills_;
   i32 points_ = 0;
