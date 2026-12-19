@@ -200,6 +200,12 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 - [ ] Add the post-mission store interlude and progression to the next chapter. See [rmStore1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmStore1.room.gmx>), [objNicklasStore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objNicklasStore.object.gmx>), and [scrCarNextInterlude](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextInterlude.gml>).
 - [ ] Add controller movement, aim, interaction, restart, and input remapping through SDL3. See [scrXboxPlayerMove](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMove.gml>), [scrXboxPlayerLook](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerLook.gml>), and [scrXboxPlayerMouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMouse.gml>).
 
+## Later · Text rendering
+
+- [ ] Keep text in batches as more of it appears, such as a whole window of text. Never issue a draw call for each character: a large window can reach a thousand calls, which made an earlier OpenGL text renderer slow.
+  - Current state. Every letter is a sprite from the atlas of its GMX font. The renderer writes all letters into the shared vertex buffer and merges neighboring sprites with the same texture and blend mode, so text in one font takes one draw call. A change of font, texture or blend mode between the letters starts a new one. Order the draws to avoid such changes.
+  - If a vector font replaces the bitmap fonts, evaluate an algorithm that draws glyph outlines on the GPU, such as Slug, and keep the same batching.
+
 ## Verification scenarios
 
 For each milestone, run the same input sequence in the reference GMX game when a runnable GameMaker build is available. Otherwise inspect the linked GML events and test their state changes against the native simulation. Record the starting room, mask, instance positions, RNG seed where controllable, input per simulation step, expected result, and actual result. The runtime source contains random choices, so compare state invariants when the random sequence differs.
