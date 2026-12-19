@@ -17,7 +17,6 @@ def export_room(args, name):
         subprocess.run([args.importer, args.source / "rooms" / f"{name}.room.gmx", binary], check=True)
         subprocess.run([args.flatc, "--json", "--strict-json", "-o", temporary, args.schema, "--", binary], check=True)
         document = json.loads((temporary / output.name).read_text(encoding="utf-8"))
-        document = {"version": 1, **document}
         staged = temporary / "editable.json"
         staged.write_text(json.dumps(document, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
         try:

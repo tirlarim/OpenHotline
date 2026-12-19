@@ -11,7 +11,7 @@
 
 namespace openhotline::gmx {
 
-// Raise this together with the default in room.fbs when the importer fills a new field.
+// Raise this when the importer fills a new field.
 // Rooms that were exported before then lack the field, so the build rejects them.
 inline constexpr u32 roomVersion = 2;
 

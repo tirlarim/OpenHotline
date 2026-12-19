@@ -67,7 +67,8 @@ table Placement {
 }
 
 table Room {
-  version:uint = 2;
+  // Without a default, every file names its version. See roomVersion in RoomFile.hpp.
+  version:uint;
   bounds:Rect (required);
   camera:Rect (required);
   persistent:bool;
