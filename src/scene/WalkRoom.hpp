@@ -424,6 +424,8 @@ struct WalkRoom {
   // Call this after a door was unlocked or locked, or after a gate was opened.
   void updateGeometry(WalkRoomState& state) const;
   bool low(const CollisionBox& obstacle) const;
+  // The room with the cabins of its elevators, which can lie past its edge.
+  CollisionBox area() const;
   // Where the player can walk. It reaches past the edge of the room to a car that is parked outside.
   CollisionBox ground() const;
   // The landing of the stairs that lead back to the previous room, next to the place where the player left it.

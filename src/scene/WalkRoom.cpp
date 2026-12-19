@@ -45,8 +45,17 @@ bool WalkRoom::low(const CollisionBox& obstacle) const {
   return std::ranges::contains(lowObstacles, obstacle);
 }
 
+CollisionBox WalkRoom::area() const {
+  CollisionBox box{0, 0, static_cast<f32>(scenery.camera.width), static_cast<f32>(scenery.camera.height)};
+  for (const auto& elevator : elevators) {
+    const auto& cabin = elevator.inside;
+    box = {std::min(box.left, cabin.left), std::min(box.top, cabin.top), std::max(box.right, cabin.right), std::max(box.bottom, cabin.bottom)};
+  }
+  return box;
+}
+
 CollisionBox WalkRoom::ground() const {
-  const CollisionBox box{0, 0, static_cast<f32>(scenery.camera.width), static_cast<f32>(scenery.camera.height)};
+  const auto box = area();
   if (!car) return box;
   // scrPlayerMoveKeyboard keeps the player within 64 pixels of the room.
   constexpr f32 margin = 64;
