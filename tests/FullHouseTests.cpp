@@ -93,6 +93,8 @@ TEST_F(ManholeTest, OpensOnlyForACrowbarAfterTheMission) {
   auto player = push(WeaponKind::Crowbar, true);
   ASSERT_TRUE(player.state().hatch.opening);
   EXPECT_TRUE(bodySprite(player).starts_with("sprPOpenSewer_"));
+  player.aimAt({0, -60});
+  EXPECT_FLOAT_EQ(player.facing(), 90) << "The mouse does not turn him between two steps";
   bool heard = false;
   for (i32 tick = 0; tick < 300 && !player.climbs(); ++tick) {
     player.step({.movement = {1, 0}, .attackHeld = true});
@@ -100,6 +102,8 @@ TEST_F(ManholeTest, OpensOnlyForACrowbarAfterTheMission) {
   }
   EXPECT_TRUE(heard);
   ASSERT_TRUE(player.climbs());
+  player.aimAt({-60, 0});
+  EXPECT_FLOAT_EQ(player.facing(), 0);
   EXPECT_TRUE(player.state().hatch.open);
   EXPECT_TRUE(bodySprite(player).starts_with("sprPlayerClimbDown_"));
   EXPECT_TRUE(player.inventory().unarmed());
