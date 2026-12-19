@@ -170,7 +170,7 @@ struct Speaker {
   SpriteDraw arrow;
 };
 
-// The answering machine and the package with the mask.
+// The answering machine, and the mail of the day: a package with a mask or a letter on the table.
 struct Home {
   std::vector<SpriteDraw> machine;
   SpriteDraw machineOff;
@@ -179,6 +179,8 @@ struct Home {
   std::vector<SpriteDraw> openBox;
   CollisionBox boxBounds;
   std::vector<SpriteDraw> arrow;
+  std::optional<SpriteDraw> form;
+  CollisionBox formBounds;
   // The player holds the phone.
   std::vector<SpriteDraw> call;
 };

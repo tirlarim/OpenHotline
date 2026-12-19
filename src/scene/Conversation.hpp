@@ -16,7 +16,7 @@ namespace openhotline {
 // Two lines of text that are on the screen together.
 using SpeechPage = std::array<std::string_view, 2>;
 
-enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Count };
+enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Count };
 
 // What somebody says. The pages must outlive the conversation.
 struct Speech {

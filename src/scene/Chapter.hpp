@@ -20,6 +20,8 @@ struct ChapterInfo {
   std::string_view street;
   // The morning before the mission.
   std::string_view date;
+  // The story before the mission starts here.
+  RoomId intro;
   RoomId mission;
   Music music;
   // The score that counts as perfect, from scrGetMaxpoints.

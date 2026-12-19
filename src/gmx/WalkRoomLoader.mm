@@ -1,6 +1,7 @@
 #include "Fonts.hpp"
 #include "SceneLoader.hpp"
 
+#include "scene/Chapter.hpp"
 #include "scene/Palette.hpp"
 #include "scene/WalkRoom.hpp"
 
@@ -194,6 +195,8 @@ bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
       Passage{RoomId::StationDownstairs, RoomId::StationEntrance, {0, 1}, "room_previous(room)", 3},
       Passage{RoomId::Apartment, RoomId::ApartmentHall, {-1, 0}, "room_next(room)", 2},
       Passage{RoomId::ApartmentHall, RoomId::Apartment, {1, 0}, "room_previous(room)", 0},
+      Passage{RoomId::SecondHome, RoomId::SecondHomeHall, {-1, 0}, "room_next(room)", 2},
+      Passage{RoomId::SecondHomeHall, RoomId::SecondHome, {1, 0}, "room_previous(room)", 0},
       Passage{RoomId::BuildingEntrance, RoomId::BuildingFloor, {1, 0}, "room_next(room)", 0},
       Passage{RoomId::BuildingFloor, RoomId::BuildingEntrance, {-1, 0}, "room_previous(room)", 2}};
   const auto* const passage = std::ranges::find(passages, room_.id, &Passage::room);
@@ -302,7 +305,7 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   else if (room_.id == RoomId::Alley || room_.id == RoomId::BuildingEntrance) destination = roomPath(directory_, RoomId::Score);
   // The store is the last room of the chapter, so its car only drives away.
   else if (room_.id == RoomId::Store) destination = roomPath(directory_, RoomId::Apartment);
-  else if (room_.id == RoomId::ApartmentHall) destination = roomPath(directory_, RoomId::StationEntrance);
+  else if (inHomeHall(room_.id)) destination = roomPath(directory_, chapterInfo(chapterOf(room_.id)).mission);
   const auto radians = glm::radians(draw.rotation);
   const glm::vec2 boardingDirection{std::round(std::sin(radians)), std::round(std::cos(radians))};
   room_.car = Car{std::move(bottom), std::move(frames), placedMask(resources_.sprite(instance.sprite).mask, draw),
@@ -338,7 +341,7 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
     placeShop(instance);
     return true;
   }
-  if (room_.id == RoomId::Apartment && (instance.name == "objAnsweringMachine" || instance.name == "objBox")) {
+  if (atHome(room_.id) && (instance.name == "objAnsweringMachine" || instance.name == "objBox" || instance.name == "objPlayerForm")) {
     placeHome(instance);
     return true;
   }
@@ -394,8 +397,13 @@ void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
     room_.furniture.push_back(home.machineBounds);
     return;
   }
-  // objBox turns by a random angle. A fixed one looks the same on every visit.
+  // objBox and objPlayerForm turn by a random angle. A fixed one looks the same on every visit.
   constexpr f32 angle = 20;
+  if (instance.name == "objPlayerForm") {
+    home.form = placed(instance.sprite, draw.depth, angle).front();
+    home.formBounds = placedMask(resources_.sprite(instance.sprite).mask, *home.form);
+    return;
+  }
   home.box = placed("sprBox", draw.depth, angle).front();
   home.openBox = placed("sprBoxOpen", draw.depth, angle);
   home.boxBounds = placedMask(resources_.sprite("sprBox").mask, home.box);
@@ -542,7 +550,7 @@ void WalkRoomBuilder::loadHudArt() {
                   .phoneLine = resources_.animation("sprPhoneLine", 0).front(),
                   .faces = {resources_.animation("sprHoboFace", 0), resources_.animation("sprDreamPeople", 0),
                             resources_.animation("sprPhone", 0), resources_.animation("sprMaskLetter", 0),
-                            resources_.animation("sprNicklasStoreFace", 0)}};
+                            resources_.animation("sprNicklasStoreFace", 0), resources_.animation("sprForms", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }

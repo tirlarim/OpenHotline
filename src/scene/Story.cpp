@@ -85,6 +85,22 @@ constexpr SpeechPage order[]{
     {"Leave target at point", "F-32, inside the dumpster."},
     {"Failure is not an option.", "We'll be watching you."}};
 
+// scrGetMessage in rmSequence2.
+constexpr SpeechPage babysitter[]{
+    {"YOU HAVE ONE NEW MESSAGE!", "*BEEP*"},
+    {"HELLO, IT'S 'LINDA'...", "I NEED A BABYSITTER"},
+    {"RIGHT AWAY. GOT A FEW", "KIDS THAT NEED TO BE"},
+    {"DISCIPLINED HERE. I'M", "AT EAST 7TH STREET."},
+    {"MAKE SURE YOU HAVE A", "LONG TALK WITH THEM,"},
+    {"I REALLY NEED SOMEONE", "TO GET THROUGH TO"},
+    {"THESE RASCALS. AND LIKE", "LAST TIME..."},
+    {"PLEASE BE discreet!", "*CLICK*"}};
+constexpr SpeechPage newsletter[]{
+    {"Thank you for subscribing", "to our newsletter!"},
+    {"We appreciate your interest", "in our cause."},
+    {"America is a tune. It", "must be sung together."},
+    {"-50 blessings", ""}};
+
 // scrGetMessage in rmStore1.
 constexpr SpeechPage smallTalk[]{
     {"Hi there, man! ", "Haven't seen you around."},
@@ -202,14 +218,23 @@ void WalkSession::stepHome(const WalkInput& input) {
     }
   }
   if (!acts(input) || conversation_ || dateSteps_) return;
-  if (story.machineOn && overlaps(reach(), room_->home->machineBounds)) {
-    say({message, Face::Phone});
+  const auto& home = *room_->home;
+  if (story.machineOn && overlaps(reach(), home.machineBounds)) {
+    const bool first = room_->id == RoomId::Apartment;
+    say({first ? std::span(message) : std::span<const SpeechPage>(babysitter), Face::Phone});
+    // Only the first order comes with the mail. Later the message itself opens the car.
+    if (!first) inventory_.order = true;
     story.onPhone = true;
     story.phoneSteps = 0;
     state_.sounds.push_back(Sound::Phone);
     return;
   }
-  if (story.package == PackageState::Empty || !overlaps(reach(), room_->home->boxBounds)) return;
+  if (home.form && !story.formRead && overlaps(reach(), home.formBounds)) {
+    story.formRead = true;
+    say({newsletter, Face::Form});
+    return;
+  }
+  if (home.openBox.empty() || story.package == PackageState::Empty || !overlaps(reach(), home.boxBounds)) return;
   if (story.package == PackageState::Closed) {
     story.package = PackageState::Open;
     state_.sounds.push_back(Sound::Box);
@@ -244,6 +269,18 @@ void WalkSession::appendHomeDraws(std::vector<SpriteDraw>& draws) const {
   draws.push_back(std::move(shade));
   draws.push_back(machine);
   if (story.machineOn && !story.onPhone) arrow(machine.position, static_cast<f32>(frame * 2));
+
+  if (home.form) {
+    auto form = *home.form;
+    if (!story.formRead && glm::distance(position_, form.position) < 24) {
+      auto below = form;
+      below.color = 0x80000000;
+      draws.push_back(std::move(below));
+      form.position.y -= std::abs(1.5F * gm::cosine(ticks * 4));
+    }
+    draws.push_back(std::move(form));
+  }
+  if (home.openBox.empty()) return;
 
   // The closed box floats over its shadow after the message has been heard.
   const bool closed = story.package == PackageState::Closed;

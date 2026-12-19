@@ -249,9 +249,9 @@ P0 is complete when the station-to-alley mission can be completed and restarted 
 The second chapter starts at home, has two floors of an apartment building, and ends in the pizza shop. See [rmSequence2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence2.room.gmx>), [rmSequence2Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence2Downstairs.room.gmx>), [rmApartment1Entrance](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmApartment1Entrance.room.gmx>), [rmApartment1Upstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmApartment1Upstairs.room.gmx>) and [rmPizzaHut1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmPizzaHut1.room.gmx>).
 
 - [x] Let enemies wander, patrol and sit with guns, shoot at the player, aim over furniture, look for him, and take guns from the floor. Bullets kill the player. See [objEnemy](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemy.object.gmx>), [objEnemyPatrol](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemyPatrol.object.gmx>), [objEnemySit](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemySit.object.gmx>) and [scrEnemyShoot](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrEnemyShoot.gml>).
-- [x] Load both floors of the building, with the stairs, the car, the mask menu, the letter "T" and a random weapon on the floor. Open the entrance with `--room`; the title screen does not lead there yet.
+- [x] Load both floors of the building, with the stairs, the car, the mask menu, the letter "T" and a random weapon on the floor.
   - [ ] Break the aquarium with a shot or a thrown weapon. See [objAquarium](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAquarium.object.gmx>).
-- [ ] Add the second morning at home: the letter on the table, the phone message and the way to the car.
-- [ ] Show the chapter title, count the results of the chapter, and unlock it in the list of chapters. The results are only a preview so far.
-- [ ] Add the visit to the pizza shop and the drive home.
+- [x] Add the second morning at home: the letter on the table, the phone message and the way to the car.
+- [x] Show the chapter title, count the results of the chapter, unlock it in the list of chapters, and give the mask of Tony for a good result.
+- [ ] Add the visit to the pizza shop before the drive home.
 - [ ] Take a knocked-out enemy as a human shield with a loaded double-barrelled shotgun. See [scrKillShield](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrKillShield.gml>).

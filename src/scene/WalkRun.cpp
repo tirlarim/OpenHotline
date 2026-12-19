@@ -28,8 +28,8 @@ void WalkRun::startWithMaskMenu() {
 }
 
 void WalkRun::beginMission() {
-  if (room_.id == RoomId::Apartment) player_.showDate();
-  if (!maskMenu_ || (room_.id != RoomId::StationEntrance && room_.id != RoomId::BuildingEntrance)) {
+  if (atHome(room_.id)) player_.showDate();
+  if (!maskMenu_ || room_.id != chapterInfo(chapterOf(room_.id)).mission) {
     showTitle();
     return;
   }
@@ -98,7 +98,9 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::Tutorial: return Music::Static;
     case RoomId::Dream: return Music::SilverLights;
     case RoomId::Apartment:
-    case RoomId::ApartmentHall: return Music::DeepCover;
+    case RoomId::ApartmentHall:
+    case RoomId::SecondHome:
+    case RoomId::SecondHomeHall: return Music::DeepCover;
     case RoomId::Store: return Music::Daisuke;
     case RoomId::BuildingEntrance:
     case RoomId::BuildingFloor: return player_.missionDone() ? Music::Static : chapterInfo(Chapter::NoTalk).music;
@@ -128,8 +130,12 @@ bool WalkRun::advance(const WalkInput& input) {
   if (results_) return stepResults(input);
   if (drive_) {
     drive_->step();
-    finished_ = drive_->finished();
-    return false;
+    if (!drive_->finished()) return false;
+    const auto next = static_cast<usize>(chapterOf(room_.id)) + 1;
+    finished_ = next == playableChapters;
+    if (finished_) return false;
+    enterMission(chapterInfo(static_cast<Chapter>(next)).intro);
+    return true;
   }
   if (partTitle_) {
     partTitle_->step();
@@ -140,7 +146,7 @@ bool WalkRun::advance(const WalkInput& input) {
   if (chapterTitle_) {
     chapterTitle_->step();
     if (!chapterTitle_->finished()) return false;
-    enterMission(RoomId::StationEntrance);
+    enterMission(chapterInfo(chapterTitle_->chapter()).mission);
     return true;
   }
   if (player_.storyOver()) {
@@ -170,14 +176,9 @@ bool WalkRun::advance(const WalkInput& input) {
     if (fade_ < fadeLimit) return false;
     const auto& destination = leaving_ ? room_.stairs->destination : room_.car->destination;
     if (roomIdOf(destination) == RoomId::Score) {
-      auto preview = trial_ ? std::optional(progress_) : std::nullopt;
-      if (room_.id == RoomId::BuildingEntrance) {
-        // The profile counts only the first chapter so far.
-        preview = progress_;
-      }
-      showResults(destination, player_.score().summary(elapsedSteps_), preview);
-    } else if (room_.id == RoomId::ApartmentHall && !leaving_) {
-      startChapter();
+      showResults(destination, player_.score().summary(elapsedSteps_), trial_ ? std::optional(progress_) : std::nullopt);
+    } else if (inHomeHall(room_.id) && !leaving_) {
+      startChapter(chapterOf(room_.id));
     } else if (room_.id == RoomId::Store) {
       drive_.emplace(loadCityArt(path_.parent_path()));
     } else {
@@ -219,9 +220,9 @@ void WalkRun::closeScenes() {
   finished_ = false;
 }
 
-void WalkRun::startChapter() {
+void WalkRun::startChapter(Chapter chapter) {
   closeScenes();
-  chapterTitle_.emplace(loadChapterTitleArt(path_.parent_path()), chapterOf(room_.id));
+  chapterTitle_.emplace(loadChapterTitleArt(path_.parent_path()), chapter);
 }
 
 void WalkRun::enterMission(RoomId room) {

@@ -315,15 +315,19 @@ TEST_F(MetroTest, ResultsLeadToTheStoreAndTheDriveHome) {
   EXPECT_TRUE(run.showsScene());
   EXPECT_EQ(run.musicVolume(), 1);
   i32 steps = 0;
-  while (!run.finished() && steps < 1'000) {
-    run.step({});
+  f32 volume = 1;
+  while (steps < 1'000) {
     ++steps;
+    if (run.step({})) break;
+    volume = run.musicVolume();
   }
   EXPECT_NEAR(steps, 276, 2);
-  EXPECT_NEAR(run.musicVolume(), 0, 0.01F);
+  EXPECT_NEAR(volume, 0, 0.05F);
+  EXPECT_EQ(run.room().id, RoomId::SecondHome) << "The next chapter begins at home";
+  EXPECT_FALSE(run.finished());
 
   // The title can start another game after that.
-  run.startChapter();
+  run.startChapter(Chapter::Metro);
   EXPECT_FALSE(run.finished());
   EXPECT_FALSE(run.drive());
   EXPECT_TRUE(run.chapterTitle());
@@ -335,6 +339,61 @@ TEST_F(MetroTest, ClerkOffersBeerOnlyAfterTheTalk) {
   player.step({.attackPressed = true});
   EXPECT_FALSE(player.state().story->beerTaken);
   EXPECT_TRUE(player.carReady()) << "Nobody has to buy anything";
+}
+
+TEST_F(MetroTest, SecondMorningLeadsToNoTalk) {
+  WalkRun run(rooms / "rmDream1.room.gmx", {.masks = 0b11});
+  run.startWithMaskMenu();
+  run.startMission(rooms / "rmSequence2.room.gmx");
+  ASSERT_EQ(run.room().id, RoomId::SecondHome);
+  EXPECT_EQ(run.music(), Music::DeepCover);
+  EXPECT_FALSE(run.player().masked());
+  EXPECT_TRUE(run.player().dateFade());
+  for (i32 tick = 0; tick < 290; ++tick) run.step({});
+  EXPECT_FALSE(run.player().dateFade());
+
+  Pupil pupil(run);
+  for (const auto point : {glm::vec2{472, 384}, {472, 312}, {494, 300}, {503, 280}}) ASSERT_TRUE(pupil.walkTo(point));
+  const auto act = [&](glm::vec2 target) {
+    run.step({.look = cursorOver(run.player(), target)});
+    run.step({.look = cursorOver(run.player(), target), .attackPressed = true});
+  };
+  const auto letter = run.room().home->form->position;
+  act(letter);
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_FALSE(run.player().inventory().order) << "The newsletter is not the order";
+  pupil.listen();
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  act(letter);
+  EXPECT_FALSE(run.player().talking()) << "Nobody reads a newsletter twice";
+
+  for (const auto point : {glm::vec2{494, 300}, {472, 308}, {265, 308}, {265, 184}, {262, 172}}) ASSERT_TRUE(pupil.walkTo(point));
+  act({260, 148});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_TRUE(run.player().inventory().order);
+  pupil.listen();
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  EXPECT_FALSE(run.player().state().story->machineOn);
+
+  for (const auto point : {glm::vec2{265, 290}, {336, 290}, {336, 242}, {346, 200}, {380, 120}, {560, 120}, {560, 60}}) {
+    ASSERT_TRUE(pupil.walkTo(point));
+  }
+  bool arrived = false;
+  for (i32 tick = 0; tick < 100 && !arrived; ++tick) arrived = run.step({.movement = {-1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::SecondHomeHall);
+  EXPECT_TRUE(run.player().carReady());
+  for (const auto point : {glm::vec2{392, 60}, {392, 100}, {520, 100}, {520, 160}, {536, 204}, {600, 204}, {600, 156}}) {
+    ASSERT_TRUE(pupil.walkTo(point));
+  }
+  arrived = false;
+  for (i32 tick = 0; tick < 300 && !arrived; ++tick) arrived = run.step({.movement = {1, 0}});
+  ASSERT_TRUE(run.chapterTitle());
+  EXPECT_EQ(run.chapterTitle()->chapter(), Chapter::NoTalk);
+  EXPECT_EQ(run.music(), Music::Crystals);
+  for (i32 tick = 0; tick < 400 && run.chapterTitle(); ++tick) run.step({});
+  ASSERT_EQ(run.room().id, RoomId::BuildingEntrance);
+  EXPECT_TRUE(run.player().choosingMask());
+  EXPECT_FALSE(run.trial());
 }
 
 }

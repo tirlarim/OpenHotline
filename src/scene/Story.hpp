@@ -40,6 +40,7 @@ struct StoryState {
   bool onPhone = false;
   i32 phoneSteps = 0;
   PackageState package = PackageState::Closed;
+  bool formRead = false;
   // The store: the clerk has said everything, and the beer is gone.
   bool greeted = false;
   bool beerTaken = false;

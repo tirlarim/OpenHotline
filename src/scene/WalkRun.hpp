@@ -43,7 +43,7 @@ public:
   std::optional<Music> music() const;
   // Fades to zero before the track changes with a room or the last page of the results.
   f32 musicVolume() const;
-  // The chapter has ended with the drive home.
+  // The last chapter of this port has ended with the drive home.
   bool finished() const { return finished_; }
   bool leaving() const { return leaving_; }
   f32 fade(f32 amount = 1) const;
@@ -59,8 +59,8 @@ public:
   void startWithMaskMenu();
   // Switches to another mission. The path names its first room.
   void startMission(std::filesystem::path path);
-  // Shows the title of the chapter and then starts The Metro.
-  void startChapter();
+  // Shows the title of the chapter and then starts its mission.
+  void startChapter(Chapter chapter);
   // Starts the mission again from its first room and forgets everything since then.
   void restartMission();
   void resetRoom();

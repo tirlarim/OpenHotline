@@ -45,6 +45,8 @@ public:
 
   const TitleScreen* title() const { return std::get_if<TitleScreen>(&screen_); }
   const ChapterScreen* chapters() const { return std::get_if<ChapterScreen>(&screen_); }
+  // The chapter that the player has chosen in the list.
+  Chapter chapter() const { return chapters() ? static_cast<Chapter>(chapters()->chapter()) : Chapter::Metro; }
   const CreditsScreen* credits() const { return std::get_if<CreditsScreen>(&screen_); }
   const ControlsScreen* controls() const { return std::get_if<ControlsScreen>(&screen_); }
 

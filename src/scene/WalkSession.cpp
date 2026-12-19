@@ -531,7 +531,7 @@ void WalkSession::appendDateDraws(std::vector<SpriteDraw>& draws, glm::vec2 view
   if (!dateSteps_) return;
   const auto steps = static_cast<f32>(*dateSteps_);
   const auto alpha = std::min(steps / 60, 0.5F - 0.5F * std::cos(*dateFade() * glm::pi<f32>()));
-  constexpr std::array<std::string_view, 2> lines{"April 3rd, 1989", "Miami - Florida"};
+  const std::array<std::string_view, 2> lines{chapterInfo(chapterOf(room_->id)).date, "Miami - Florida"};
   const auto& font = room_->hudArt.title;
   for (usize index = 0; index < lines.size(); ++index) {
     const auto y = viewSize.y * 0.5F + (static_cast<f32>(index) - 0.5F) * lineHeight(font);

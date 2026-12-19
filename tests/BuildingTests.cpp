@@ -100,5 +100,61 @@ TEST_F(MetroTest, BuildingStartsWithTheChoiceOfAMask) {
   EXPECT_TRUE(run.player().choosingMask());
 }
 
+TEST_F(MetroTest, NoTalkCountsForTheProfileAndGoesHome) {
+  const GameProgress before{.totalScore = 20'000, .chapters = {{{20'000, 10, true}}}, .masks = 0b111, .mask = tonyMask};
+  WalkRun run(rooms / entrance, before);
+  run.setInvulnerable(true);
+  // Finds the way around the walls and turns corners in their middle.
+  const auto approach = [&](glm::vec2 target) {
+    const auto& player = run.player();
+    const auto path = run.room().geometry(player.state()).navigation.path(player.position(), target);
+    const auto next = path.empty() ? target : path.front();
+    return next - player.position();
+  };
+  walkTo(run, {1, 0}, 152);
+  walkTo(run, {0, 1}, 48);
+  walkTo(run, {1, 0}, 216);
+  walkTo(run, {0, 1}, 420);
+  for (i32 tick = 0; tick < 400 && run.room().id == RoomId::BuildingEntrance; ++tick) run.step({.movement = {1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::BuildingFloor);
+  for (i32 tick = 0; tick < 12'000 && !run.player().missionDone(); ++tick) {
+    run.setInvulnerable(true);
+    const auto& player = run.player();
+    const EnemyState* target = nullptr;
+    for (const auto& enemy : player.state().enemies) {
+      if (enemy.corpse) continue;
+      if (!target || glm::distance(enemy.position, player.position()) < glm::distance(target->position, player.position())) target = &enemy;
+    }
+    ASSERT_TRUE(target);
+    run.step({.movement = approach(target->position), .look = cursorOver(player, target->position), .attackHeld = true,
+              .attackPressed = tick % 20 == 0, .executePressed = target->knockedOut && tick % 10 == 0});
+  }
+  ASSERT_TRUE(run.player().missionDone()) << run.player().remainingEnemies();
+
+  for (i32 tick = 0; tick < 2'000 && run.room().id == RoomId::BuildingFloor; ++tick) {
+    const auto position = run.player().position();
+    const bool near = glm::distance(position, glm::vec2(512, 420)) < 12;
+    run.step({.movement = near || (position.y > 396 && position.x > 460 && position.x < 512) ? glm::vec2(-1, 0) : approach({512, 420})});
+  }
+  ASSERT_EQ(run.room().id, RoomId::BuildingEntrance);
+  walkTo(run, {0, -1}, 400);
+  walkTo(run, {-1, 0}, 216);
+  walkTo(run, {0, -1}, 48);
+  walkTo(run, {-1, 0}, 148);
+  for (i32 tick = 0; tick < 600 && !run.results(); ++tick) run.step({.movement = {0, -1}});
+  ASSERT_TRUE(run.results());
+  EXPECT_FALSE(run.results()->preview());
+  const auto score = run.results()->summary.total();
+  EXPECT_EQ(run.results()->summary.kills.defeated, 6);
+  for (i32 tick = 0; tick < 6'000 && !run.drive(); ++tick) run.step({.attackPressed = tick % 2 == 0});
+  ASSERT_TRUE(run.drive());
+  EXPECT_TRUE(run.progress().record(Chapter::NoTalk).cleared);
+  EXPECT_EQ(run.progress().record(Chapter::NoTalk).highScore, score);
+  EXPECT_EQ(run.progress().record(Chapter::Metro), before.record(Chapter::Metro));
+  EXPECT_EQ(run.progress().totalScore, before.totalScore + score);
+  for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
+  EXPECT_TRUE(run.finished()) << "The next chapter is not ported yet";
+}
+
 }
 }

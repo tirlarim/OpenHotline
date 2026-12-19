@@ -682,11 +682,12 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
             }
             if (!choice) continue;
             if (choice == FrontEndChoice::Quit) return 0;
+            const auto chapter = front->chapter();
             front.reset();
             if (choice == FrontEndChoice::Chapter) {
-              run.startChapter();
+              run.startChapter(chapter);
             } else {
-              const auto first = choice == FrontEndChoice::NewGame ? RoomId::Tutorial : RoomId::Dream;
+              const auto first = choice == FrontEndChoice::NewGame ? RoomId::Tutorial : openhotline::chapterInfo(chapter).intro;
               run.startMission(openhotline::roomPath(rooms, first));
               renderer.showWalkRoom(room);
             }

@@ -112,6 +112,22 @@ TEST_F(FrontEndTest, EscapeReturnsToTheTitleAndThenToTheCredits) {
   EXPECT_GT(steps, 9 * 80) << "All musicians appear";
 }
 
+TEST_F(FrontEndTest, SecondChapterOpensAfterTheFirst) {
+  FrontEnd front(art, {.chapters = {{{16'200, 9, true}}}});
+  settle(front);
+  front.step(down);
+  front.step(confirm);
+  EXPECT_FALSE(settle(front));
+  front.step(right);
+  ASSERT_EQ(front.chapters()->chapter(), 1u);
+  EXPECT_FALSE(front.chapters()->locked());
+  front.step(confirm);
+  front.step({});
+  front.step(confirm);
+  EXPECT_EQ(settle(front), FrontEndChoice::Chapter);
+  EXPECT_EQ(front.chapter(), Chapter::NoTalk);
+}
+
 TEST_F(FrontEndTest, ScenesFillWideWindows) {
   for (const f32 width : {480.0F, 900.5F}) {
     FrontEnd front(art, {.masks = 0b11});
