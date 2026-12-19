@@ -323,7 +323,6 @@ struct WalkRoom {
   glm::vec2 spawn{0, 0};
   PlayerInventory spawnInventory;
   CollisionBox playerMask{-8, -8, 8, 8};
-  bool persistent = false;
   std::vector<CollisionBox> obstacles;
   std::vector<CollisionBox> furniture;
   // Obstacles that nobody can walk through but that stop no shot, throw, strike or glance.

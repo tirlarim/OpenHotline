@@ -230,5 +230,32 @@ TEST_F(MetroTest, RunWithASeedHasItsOwnLuck) {
   EXPECT_EQ(fixed[0], fixed[2]) << "A run without a seed always plays out the same way";
 }
 
+TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
+  for (const auto room : walkRooms) {
+    if (!inEntrance(room)) continue;
+    SCOPED_TRACE(roomName(room));
+    WalkRun run(roomPath(rooms, room));
+    const auto clear = [&] {
+      auto state = run.player().state();
+      for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
+      const auto& stairs = run.room().stairs.front();
+      run.setTrial(WalkSession(run.room(), stairs.arrival, std::move(state)));
+      return stairs.direction;
+    };
+    const auto climb = [&](glm::vec2 direction) {
+      const auto floor = run.room().id;
+      for (i32 tick = 0; tick < 300 && run.room().id == floor; ++tick) run.step({.movement = direction});
+      ASSERT_NE(run.room().id, floor);
+    };
+    climb(clear());
+    ASSERT_TRUE(onUpperFloor(run.room().id));
+    EXPECT_GT(run.player().remainingEnemies(), 0u);
+    climb(clear());
+    ASSERT_EQ(run.room().id, room);
+    EXPECT_EQ(run.player().remainingEnemies(), 0u);
+    EXPECT_TRUE(std::ranges::all_of(run.player().state().enemies, [](const auto& enemy) { return enemy.corpse.has_value(); }));
+  }
+}
+
 }
 }

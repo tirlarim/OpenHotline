@@ -193,8 +193,6 @@ class Project:
             if visible:
                 camera = rect(*(visible[0].get(key) for key in ("xview", "yview", "wview", "hview")))
         room = {"version": ROOM_VERSION, "bounds": bounds, "camera": camera}
-        if int(xml.findtext("persistent")):
-            room["persistent"] = True
         if int(xml.findtext("showcolour")):
             room["clear_color"] = int(xml.findtext("colour")) & 0xFFFFFF | 0xFF000000
         room["backgrounds"] = [self.background(item) for item in xml.iter("background")

@@ -175,6 +175,7 @@ TEST_F(MetroTest, TensionLeadsThroughTheBombToTheSecondStore) {
   for (i32 tick = 0; tick < 300 && run.room().id == RoomId::BombHouseFloor; ++tick) run.step({.movement = {0, 1}});
   ASSERT_EQ(run.room().id, RoomId::BombHouseEntrance);
   EXPECT_NEAR(run.player().position().x, 708, 16);
+  EXPECT_EQ(run.player().remainingEnemies(), 0u) << "Nobody comes back to life while the player is upstairs";
   EXPECT_EQ(run.music(), Music::Static);
   go({208, 430}, 3'000);
   for (i32 tick = 0; tick < 900 && !run.results(); ++tick) run.step({.movement = {0, 1}});

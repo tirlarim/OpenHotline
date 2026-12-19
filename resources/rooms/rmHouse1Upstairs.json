@@ -2,7 +2,6 @@
   "version": 3,
   "bounds": {"x": 0, "y": 0, "width": 640, "height": 576},
   "camera": {"x": 0, "y": 0, "width": 480, "height": 270},
-  "persistent": true,
   "clear_color": 4286611520,
   "backgrounds": [],
   "tile_layers": [

@@ -325,8 +325,9 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   }
   const auto inventory = leaving_ ? player_.inventory() : nextRoom.spawnInventory;
   const auto facing = leaving_ ? player_.facing() : 0;
-  if (leaving_ && room_.persistent) savedRooms_.insert_or_assign(path_, player_.state());
-  if (!leaving_) savedRooms_.clear(); // objPlayerCarEnter leaves a non-persistent floor behind.
+  // objEffector makes every room persistent when it starts, whatever its file says. Only a car leaves the floors behind.
+  if (leaving_) savedRooms_.insert_or_assign(path_, player_.state());
+  else savedRooms_.clear();
   path_ = std::move(nextPath);
   room_ = std::move(nextRoom);
   auto saved = savedRooms_.extract(path_);

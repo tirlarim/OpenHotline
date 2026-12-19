@@ -88,7 +88,6 @@ TEST_F(MetroTest, UnlockedDoorsSwingAndPersist) {
   EXPECT_TRUE(throughStall.position().x > 315 && throughStall.doors()[stall].angle > 0)
       << "The vertical door did not open when the player walked through it";
 
-  EXPECT_TRUE(room.persistent) << "The entrance GMX room should be persistent";
   WalkSession restored(room, room.spawn, fromOutside.state());
   EXPECT_TRUE(restored.doors()[first].angle == fromOutside.doors()[first].angle &&
       restored.doors()[first].swingSpeed == fromOutside.doors()[first].swingSpeed)

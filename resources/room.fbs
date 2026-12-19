@@ -71,7 +71,6 @@ table Room {
   version:uint;
   bounds:Rect (required);
   camera:Rect (required);
-  persistent:bool;
   clear_color:uint;
   backgrounds:[Background] (required);
   tile_layers:[TileLayer] (required);

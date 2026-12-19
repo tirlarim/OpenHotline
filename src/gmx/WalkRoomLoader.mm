@@ -927,7 +927,6 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
     const RoomFile file(path);
     const auto& data = file.data();
     room.view = roomRect(*data.camera());
-    room.persistent = data.persistent();
     Resources resources(path.parent_path().parent_path());
     WalkRoomBuilder builder(room, path, roomRect(*data.bounds()), resources);
     room.scenery = loadScene(data, path, SceneView::Room, resources,
