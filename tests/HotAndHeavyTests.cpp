@@ -431,8 +431,7 @@ TEST_F(MetroTest, EleventhMorningLeadsOverTheHallToTheSauna) {
   EXPECT_TRUE(run.player().inventory().order);
   EXPECT_EQ(run.room().car->destination.filename(), "rmHouse4Middle.room");
   EXPECT_TRUE(run.player().carReady());
-  run.setTrial(WalkSession(run.room(), {610, 208}, run.player().state(), run.player().inventory()));
-  ASSERT_TRUE(stroll(run, {{612, 160}}));
+  ASSERT_TRUE(stroll(run, {{380, 62}, {370, 120}, {370, 208}, {520, 208}, {612, 208}, {612, 160}}));
   for (i32 tick = 0; tick < 400 && !run.chapterTitle(); ++tick) run.step({.movement = {1, 0}});
   ASSERT_TRUE(run.chapterTitle());
   EXPECT_EQ(run.chapterTitle()->chapter(), Chapter::HotAndHeavy);
