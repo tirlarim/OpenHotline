@@ -150,7 +150,10 @@
     },
     {
       "number": "CHAPTER FIVE",
-      "title": "FULL HOUSE"
+      "title": "FULL HOUSE",
+      "opening": "FIFTH CHAPTER",
+      "street": "South West 104th St",
+      "date": "May 11th, 1989"
     },
     {
       "number": "CHAPTER SIX",
@@ -556,6 +559,14 @@
       "Head over there right away!\nThey're expecting you.",
       "Keep it quick and clean!\n*CLICK*"
     ],
+    "phone_vermin": [
+      "IT'S 'DAVE' FROM MIAMI PEST\nCONTROL. WE NEED YOU.",
+      "A CLIENT AT SW 104th STREET\nIS HAVING VERMIN PROBLEMS.",
+      "TRY TO HANDLE IT AS QUICK\nAND SWIFT AS YOU CAN.",
+      "SOMEONE ELSE WILL CLEAN UP\nFOR YOU AFTER YOU LEAVE.",
+      "Make sure not to bother any\nof the neighbors.",
+      "...\n*CLICK*"
+    ],
     "letter_order": [
       "The target is a briefcase.\nDiscretion is of essence.",
       "Leave target at point\nF-32, inside the dumpster.",
@@ -582,6 +593,11 @@
       "...MOVIE PRODUCER FOUND\nDEAD IN VILLA LAST NIGHT...",
       "...SURVEILLANCE TAPE REVEALS\nMASKED ASSAILANT...",
       "...UNIDENTIFIED FEMALE\nABDUCTED FROM THE SCENE..."
+    ],
+    "cutting_bomb": [
+      "...BOMB BLAST HEARD ALL THE\nWAY DOWN TOWN...",
+      "...CASUALTIES STILL UNKNOWN.\nCHARRED REMAINS...",
+      "...SEVERAL MASKED SUSPECTS\nWITNESSED AT THE..."
     ],
     "store_clerk": [
       "Hi there, man!\nHaven't seen you around.",
@@ -627,6 +643,24 @@
       "Don't worry about paying.\nYou're my friend...",
       "Your money's no good here.\nNow have a nice night!"
     ],
+    "gloomy_cook": [
+      "Good evening!\nHow are you doing?",
+      "You look a bit distracted,\nsomething got you worried?",
+      "These are harsh times we're\nliving in, I know.",
+      "Haven't seen many customers\nlately...",
+      "Maybe they've lost their\ntaste for pizza...",
+      "Maybe it's time to close\nshop once and for all.",
+      "Anyway, got your order\nright here.",
+      "Take care now!"
+    ],
+    "crocodile": [
+      "HEY... *COUGH*\nI THINK I GET IT NOW...",
+      "THIS... THIS WHOLE THING.\nALL THAT HAS HAPPENED.",
+      "IT'S JUST A DREAM.\n...RIGHT?",
+      "IT'S ALL JUST A BAD\nDREAM, ISN'T IT?",
+      "...\n*COUGH*",
+      "I KNEW IT...\n*COUGH*"
+    ],
     "alley_hobo": [
       "Who's there? I can hear\nyou! I know you're there!"
     ],
@@ -667,7 +701,10 @@
       "villa_upstairs": "Decadence — Upstairs",
       "bar": "Bar",
       "bomb_house_entrance": "Tension — Entrance",
-      "bomb_house_upstairs": "Tension — Upstairs"
+      "bomb_house_upstairs": "Tension — Upstairs",
+      "house_entrance": "Full House — Entrance",
+      "house_upstairs": "Full House — Upstairs",
+      "sewer": "Full House — Sewer"
     },
     "results": "Results",
     "retry": "{restart}: Retry",

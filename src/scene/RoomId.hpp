@@ -18,6 +18,8 @@ enum class RoomId {
   FourthHome, FourthHomeHall, VillaEntrance, VillaFloor, Bar,
   // The fifth chapter: another dream, and a house with a bomb.
   SecondDream, FifthHome, FifthHomeHall, BombHouseEntrance, BombHouseFloor, SecondStore,
+  // The sixth chapter, with a secret sewer below the house.
+  SixthHome, SixthHomeHall, HouseEntrance, HouseFloor, Sewer, SecondPizzaShop,
   // The game reads only the size and the view of these rooms.
   Startup, ScoreDetails, MaskUnlock, WeaponUnlock
 };
@@ -28,7 +30,8 @@ inline constexpr std::array walkRooms{
     RoomId::Alley, RoomId::Store, RoomId::SecondHome, RoomId::SecondHomeHall, RoomId::BuildingEntrance, RoomId::BuildingFloor,
     RoomId::PizzaShop, RoomId::ThirdHome, RoomId::ThirdHomeHall, RoomId::ClinicEntrance, RoomId::ClinicFloor, RoomId::VideoStore,
     RoomId::FourthHome, RoomId::FourthHomeHall, RoomId::VillaEntrance, RoomId::VillaFloor, RoomId::Bar,
-    RoomId::SecondDream, RoomId::FifthHome, RoomId::FifthHomeHall, RoomId::BombHouseEntrance, RoomId::BombHouseFloor, RoomId::SecondStore};
+    RoomId::SecondDream, RoomId::FifthHome, RoomId::FifthHomeHall, RoomId::BombHouseEntrance, RoomId::BombHouseFloor, RoomId::SecondStore,
+    RoomId::SixthHome, RoomId::SixthHomeHall, RoomId::HouseEntrance, RoomId::HouseFloor, RoomId::Sewer, RoomId::SecondPizzaShop};
 
 // The player walks up to three people with masks, who talk to him.
 constexpr bool inDream(RoomId room) {
@@ -38,32 +41,32 @@ constexpr bool inDream(RoomId room) {
 // The apartment of the player, where a chapter begins, and the floor below it with his car.
 constexpr bool atHome(RoomId room) {
   return room == RoomId::Apartment || room == RoomId::SecondHome || room == RoomId::ThirdHome || room == RoomId::FourthHome ||
-         room == RoomId::FifthHome;
+         room == RoomId::FifthHome || room == RoomId::SixthHome;
 }
 constexpr bool inHomeHall(RoomId room) {
   return room == RoomId::ApartmentHall || room == RoomId::SecondHomeHall || room == RoomId::ThirdHomeHall ||
-         room == RoomId::FourthHomeHall || room == RoomId::FifthHomeHall;
+         room == RoomId::FourthHomeHall || room == RoomId::FifthHomeHall || room == RoomId::SixthHomeHall;
 }
 
 // The place that the player visits after a mission.
 constexpr bool inShop(RoomId room) {
   return room == RoomId::Store || room == RoomId::PizzaShop || room == RoomId::VideoStore || room == RoomId::Bar ||
-         room == RoomId::SecondStore;
+         room == RoomId::SecondStore || room == RoomId::SecondPizzaShop;
 }
 
 // The player only walks, looks and listens here. GMX uses objPlayerMouseHouse.
 constexpr bool peaceful(RoomId room) {
-  return inDream(room) || inShop(room) || atHome(room) || inHomeHall(room);
+  return inDream(room) || room == RoomId::Sewer || inShop(room) || atHome(room) || inHomeHall(room);
 }
 
 // A mission in a building has two floors. The car waits at the entrance, and the mission ends upstairs.
 constexpr bool inEntrance(RoomId room) {
   return room == RoomId::BuildingEntrance || room == RoomId::ClinicEntrance || room == RoomId::VillaEntrance ||
-         room == RoomId::BombHouseEntrance;
+         room == RoomId::BombHouseEntrance || room == RoomId::HouseEntrance;
 }
 constexpr bool onUpperFloor(RoomId room) {
   return room == RoomId::BuildingFloor || room == RoomId::ClinicFloor || room == RoomId::VillaFloor ||
-         room == RoomId::BombHouseFloor;
+         room == RoomId::BombHouseFloor || room == RoomId::HouseFloor;
 }
 constexpr bool inBuilding(RoomId room) {
   return inEntrance(room) || onUpperFloor(room);

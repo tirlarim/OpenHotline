@@ -12,7 +12,8 @@ const ChapterInfo& chapterInfo(Chapter chapter) {
       {.name = "no-talk", .intro = RoomId::SecondHome, .mission = RoomId::BuildingEntrance, .shop = RoomId::PizzaShop, .music = Music::Crystals, .maxPoints = 18'000, .mask = tonyMask, .letter = 10},
       {.name = "overdose", .intro = RoomId::ThirdHome, .mission = RoomId::ClinicEntrance, .shop = RoomId::VideoStore, .music = Music::Hotline, .maxPoints = 38'000, .mask = aubreyMask, .letter = 2},
       {.name = "decadence", .intro = RoomId::FourthHome, .mission = RoomId::VillaEntrance, .shop = RoomId::Bar, .music = Music::Hydrogen, .maxPoints = 47'000, .mask = donJuanMask, .letter = 5},
-      {.name = "tension", .intro = RoomId::SecondDream, .mission = RoomId::BombHouseEntrance, .shop = RoomId::SecondStore, .music = Music::Paris2, .maxPoints = 50'000, .mask = grahamMask, .letter = 15, .part = &textdata::TextsT::part_two}}};
+      {.name = "tension", .intro = RoomId::SecondDream, .mission = RoomId::BombHouseEntrance, .shop = RoomId::SecondStore, .music = Music::Paris2, .maxPoints = 50'000, .mask = grahamMask, .letter = 15, .part = &textdata::TextsT::part_two},
+      {.name = "full-house", .intro = RoomId::SixthHome, .mission = RoomId::HouseEntrance, .shop = RoomId::SecondPizzaShop, .music = Music::Crystals, .maxPoints = 60'000, .mask = dennisMask, .letter = 12}}};
   return chapters.at(static_cast<usize>(chapter));
 }
 
@@ -43,6 +44,12 @@ Chapter chapterOf(RoomId room) {
     case RoomId::BombHouseEntrance:
     case RoomId::BombHouseFloor:
     case RoomId::SecondStore: return Chapter::Tension;
+    case RoomId::SixthHome:
+    case RoomId::SixthHomeHall:
+    case RoomId::HouseEntrance:
+    case RoomId::HouseFloor:
+    case RoomId::Sewer:
+    case RoomId::SecondPizzaShop: return Chapter::FullHouse;
     // Without a default, the compiler asks for the chapter of every new room.
     case RoomId::Other:
     case RoomId::Tutorial:

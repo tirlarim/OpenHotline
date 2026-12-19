@@ -220,6 +220,11 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     state_.doors[index].step(room_->doors[index], room_->furniture);
   }
   stepBomb();
+  if (stepHatch()) {
+    stepEnemies(*room_, std::nullopt, state_, score_);
+    camera_.center = glm::mix(camera_.center, position_, 0.1F);
+    return;
+  }
   if (death_) {
     stepDead();
     feedDogs();
@@ -472,6 +477,10 @@ std::optional<usize> WalkSession::stairsContact() const {
 
 void WalkSession::stepStairs() {
   // The persistent GMX player walks along addy * 3 while the room fades out.
+  if (climb_) {
+    step({});
+    return;
+  }
   const auto direction = stairway().direction;
   velocity_ = direction * 3.0F;
   step({direction});
@@ -488,6 +497,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendHomeDraws(draws);
   appendProducerDraws(draws);
   appendBombDraws(draws);
+  appendHatchDraws(draws);
   appendShopDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {
@@ -516,8 +526,8 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(pose));
   }
   if (const auto& find = room_->hiddenMask) {
-    draws.push_back(find->body);
-    const bool noticed = glm::distance(position_, find->body.position) < 24 || (masked_ && mask_ == rasmusMask);
+    if (find->body) draws.push_back(*find->body);
+    const bool noticed = glm::distance(position_, find->head.position) < 24 || (masked_ && mask_ == rasmusMask);
     if (!state_.maskTaken && noticed) appendFloating(draws, find->head, static_cast<f32>(state_.effects.ticks) * 4);
     else if (!state_.maskTaken) draws.push_back(find->head);
   }

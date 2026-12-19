@@ -25,7 +25,7 @@ struct LightState {
 enum class PackageState : u8 { Closed, Open, Empty };
 
 // What the player can read at home: the newsletter of the second day and newspaper cuttings of the later ones.
-enum class HomeNote : u8 { Newsletter, SixBodies, Monster, Massacre, Producer };
+enum class HomeNote : u8 { Newsletter, SixBodies, Monster, Massacre, Producer, Bomb };
 
 // A room where the player follows somebody's words: the tutorial and the dream.
 struct StoryState {
@@ -52,6 +52,8 @@ struct StoryState {
   // Now and then three men threaten a fourth one in front of the second store. He is dead when the player comes out.
   enum class Threat : u8 { None, Present, Over };
   Threat threat = Threat::None;
+  // The frame of the man in the sewer.
+  f32 pose = 0;
   // Steps since the barkeeper began to mix the drink.
   i32 serveSteps = 0;
 };

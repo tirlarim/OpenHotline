@@ -73,6 +73,8 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objETauntPipe") return {.frameSpeed = 0.15F};
   if (object == "objETauntBat" || object == "objETauntSmoke") return {.frameSpeed = 0.15F, .pause = 175};
   if (object == "objVictimWall") return {.frameSpeed = 0.15F, .pause = 350};
+  if (object == "objGirlfriendBathroom") return {.frameSpeed = 0.1F};
+  if (object == "objSewerWaterMedium") return {.frameSpeed = 0.25F};
   if (object == "objFountain") return {.frameSpeed = 0.25F};
   if (object == "objJukebox") return {.frameSpeed = 0.2F};
   if (object == "objNigelScream") return {.frameSpeed = 0.15F};

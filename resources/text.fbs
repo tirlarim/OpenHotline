@@ -185,18 +185,23 @@ table Speeches {
   phone_clinic:[string] (required);
   phone_date:[string] (required);
   phone_outage:[string] (required);
+  phone_vermin:[string] (required);
   letter_order:[string] (required);
   newsletter:[string] (required);
   cutting_six_bodies:[string] (required);
   cutting_monster:[string] (required);
   cutting_massacre:[string] (required);
   cutting_producer:[string] (required);
+  cutting_bomb:[string] (required);
   // The clerks of the shops.
   store_clerk:[string] (required);
   pizza_clerk:[string] (required);
   video_clerk:[string] (required);
   barkeeper:[string] (required);
   worried_clerk:[string] (required);
+  gloomy_cook:[string] (required);
+  // The man in the secret sewer.
+  crocodile:[string] (required);
   alley_hobo:[string] (required);
   // The end of Decadence. The girl speaks when the producer is dead, and asks for more if the player walks away.
   producer_greets:[string] (required);
@@ -226,6 +231,9 @@ table Rooms {
   bar:string (required);
   bomb_house_entrance:string (required);
   bomb_house_upstairs:string (required);
+  house_entrance:string (required);
+  house_upstairs:string (required);
+  sewer:string (required);
 }
 
 table Window {

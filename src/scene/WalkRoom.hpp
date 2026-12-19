@@ -2,6 +2,7 @@
 
 #include "Bomb.hpp"
 #include "GmxScene.hpp"
+#include "Hatch.hpp"
 #include "Collision.hpp"
 #include "Effects.hpp"
 #include "Enemy.hpp"
@@ -150,7 +151,8 @@ struct HiddenToken {
 // A dead man with a mask that the player can take.
 struct HiddenMask {
   i32 mask;
-  SpriteDraw body;
+  // A mask can also lie on the floor.
+  std::optional<SpriteDraw> body;
   SpriteDraw head;
   CollisionBox bounds;
 };
@@ -298,6 +300,7 @@ struct WalkRoomState {
   bool missionDone = false;
   std::optional<StoryState> story;
   std::optional<ProducerState> producer;
+  HatchState hatch;
   // Empty until the bomb goes off.
   std::optional<BombState> bomb;
   // A mask makes every door kill.
@@ -380,6 +383,8 @@ struct WalkRoom {
   std::optional<Home> home;
   std::optional<ProducerArt> producer;
   std::optional<BombArt> bomb;
+  std::optional<Hatch> hatch;
+  std::optional<Crocodile> crocodile;
   std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;

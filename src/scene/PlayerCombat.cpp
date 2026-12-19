@@ -141,7 +141,9 @@ bool WalkSession::takeLetter() {
 
 bool WalkSession::takeMask() {
   const auto& find = room_->hiddenMask;
-  if (!find || state_.maskTaken || !overlaps(collisionShape(room_->playerMask, position_ + 8.0F * directionVector(facing_)), find->bounds)) return false;
+  if (!find || state_.maskTaken) return false;
+  const auto reaches = [&](f32 distance) { return overlaps(collisionShape(room_->playerMask, position_ + distance * directionVector(facing_)), find->bounds); };
+  if (find->body ? !reaches(8) : !reaches(10) && !reaches(0)) return false;
   state_.maskTaken = true;
   state_.sounds.push_back(Sound::Letter);
   hud_.showFind(fmt::format("\"{}\"", maskInfo(find->mask).name));
@@ -357,6 +359,12 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     mask.depth = pose.depth;
     append(std::move(mask), facing_, scaleY, 0x40000000);
   };
+  if (climb_ || state_.hatch.opening) {
+    const auto& frames = climb_ ? room_->hatch->climb : room_->hatch->open;
+    const auto frame = std::min(static_cast<usize>(climb_ ? climb_->frame : *state_.hatch.opening), frames.size() - 1);
+    appendMasked(frames[frame], !climb_ ? MaskPose::Still : room_->hatch->down ? MaskPose::ClimbDown : MaskPose::ClimbUp, frame, 1);
+    return;
+  }
   if (finishesProducer()) {
     const auto& frames = room_->producer->finish;
     const auto frame = std::min(static_cast<usize>(state_.producer->frame), frames.size() - 1);

@@ -11,7 +11,7 @@
 
 namespace openhotline {
 
-// A gunman wanders about. A guard with a rifle walks along the walls. A sentry keeps his place. An ambusher kneels
+// A gunman wanders about. A guard walks along the walls. A sentry keeps his place. An ambusher kneels
 // behind a barricade and rises to shoot.
 enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher };
 enum class EnemySprite {
@@ -63,7 +63,7 @@ struct EnemySpawn {
   EnemyKind kind;
   glm::vec2 position;
   std::optional<f32> direction;
-  // The gun of a sentry.
+  // The gun of a guard or a sentry.
   WeaponKind weapon = WeaponKind::Rifle;
 };
 

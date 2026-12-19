@@ -1,4 +1,4 @@
-#include "TestSupport.hpp"
+#include "MissionBot.hpp"
 
 namespace openhotline::test {
 namespace {
@@ -112,55 +112,23 @@ TEST_F(MetroTest, TensionLeadsThroughTheBombToTheSecondStore) {
                             .masks = 0b11111, .mask = tonyMask};
   WalkRun run(rooms / entrance, before);
   EXPECT_EQ(run.music(), Music::Paris2);
-  const auto toward = [&](glm::vec2 target) {
-    const auto& player = run.player();
-    const auto path = run.room().geometry(player.state()).navigation.path(player.position(), target);
-    return (path.empty() ? target : path.front()) - player.position();
-  };
-  const auto go = [&](glm::vec2 target, i32 steps) {
-    for (i32 tick = 0; tick < steps && glm::distance(run.player().position(), target) > 6; ++tick) {
-      run.setInvulnerable(true);
-      run.step({.movement = toward(target)});
-    }
-    EXPECT_LE(glm::distance(run.player().position(), target), 6);
-  };
-  const auto clearFloor = [&] {
-    for (i32 tick = 0; tick < 30'000; ++tick) {
-      run.setInvulnerable(true);
-      const auto& player = run.player();
-      const EnemyState* target = nullptr;
-      f32 nearest = 0;
-      for (const auto& enemy : player.state().enemies) {
-        if (!enemy.active || enemy.kind == EnemyKind::Ambusher || (enemy.corpse && *enemy.corpse != EnemySprite::Crawl)) continue;
-        const auto path = run.room().geometry(player.state()).navigation.path(player.position(), enemy.position);
-        const auto distance = static_cast<f32>(path.size()) * 1'000 + glm::distance(enemy.position, player.position());
-        if (target && distance >= nearest) continue;
-        target = &enemy;
-        nearest = distance;
-      }
-      if (!target) return;
-      run.step({.movement = toward(target->position), .look = cursorOver(player, target->position), .attackHeld = true,
-                .attackPressed = tick % 20 == 0, .executePressed = target->knockedOut && tick % 10 == 0});
-    }
-    FAIL() << run.player().remainingEnemies() << " enemies are left";
-  };
+  MissionBot bot(run);
   walkTo(run, {0, -1}, 420);
-  clearFloor();
-  go({708, 310}, 3'000);
-  for (i32 tick = 0; tick < 300 && run.room().id == RoomId::BombHouseEntrance; ++tick) run.step({.movement = {0, -1}});
-  ASSERT_EQ(run.room().id, RoomId::BombHouseFloor);
+  bot.clearFloor();
+  bot.go({708, 310});
+  bot.leave({0, -1}, RoomId::BombHouseFloor);
   EXPECT_NEAR(run.player().position().x, 676, 16) << "The stairs lie 32 pixels further to the left up here";
 
-  clearFloor();
+  bot.clearFloor();
   EXPECT_EQ(run.player().remainingEnemies(), 2u) << "The barricades protect the ambushers";
   EXPECT_FALSE(run.player().missionDone());
-  go({144, 360}, 4'000);
+  bot.go({144, 360}, 4'000);
   EXPECT_TRUE(run.player().state().bomb);
   auto state = run.player().state();
   WalkSession armed(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 0, run.player().score());
   run.setTrial(std::move(armed));
   for (const auto place : {glm::vec2{170, 450}, {170, 510}}) {
-    go(place, 600);
+    bot.go(place, 600);
     for (i32 tick = 0; tick < 200 && run.player().remainingEnemies() > 0; ++tick) {
       run.setInvulnerable(true);
       const auto& enemies = run.player().state().enemies;
@@ -169,21 +137,14 @@ TEST_F(MetroTest, TensionLeadsThroughTheBombToTheSecondStore) {
     }
   }
   ASSERT_EQ(run.player().remainingEnemies(), 0u);
-  for (i32 tick = 0; tick < 300 && !run.player().missionDone(); ++tick) run.step({});
-  ASSERT_TRUE(run.player().missionDone());
-  go({676, 360}, 4'000);
-  for (i32 tick = 0; tick < 300 && run.room().id == RoomId::BombHouseFloor; ++tick) run.step({.movement = {0, 1}});
-  ASSERT_EQ(run.room().id, RoomId::BombHouseEntrance);
+  bot.waitForTheEnd();
+  bot.go({676, 360}, 4'000);
+  bot.leave({0, 1}, RoomId::BombHouseEntrance);
   EXPECT_NEAR(run.player().position().x, 708, 16);
   EXPECT_EQ(run.player().remainingEnemies(), 0u) << "Nobody comes back to life while the player is upstairs";
   EXPECT_EQ(run.music(), Music::Static);
-  go({208, 430}, 3'000);
-  for (i32 tick = 0; tick < 900 && !run.results(); ++tick) run.step({.movement = {0, 1}});
-  ASSERT_TRUE(run.results());
-  EXPECT_EQ(run.results()->summary.chapter, Chapter::Tension);
-  EXPECT_EQ(run.results()->summary.kills.defeated, 25);
-  for (i32 tick = 0; tick < 6'000 && run.results(); ++tick) run.step({.attackPressed = tick % 2 == 0});
-  EXPECT_EQ(run.room().id, RoomId::SecondStore);
+  bot.go({208, 430}, 3'000);
+  bot.finish({0, 1}, Chapter::Tension, 25, RoomId::SecondStore);
 }
 
 TEST_F(MetroTest, MenInFrontOfTheSecondStoreKillDuringTheTalk) {

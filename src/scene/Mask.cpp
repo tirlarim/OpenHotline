@@ -27,6 +27,10 @@ constexpr glm::vec2 producerFinish[]{{12, 0}, {13, 0}, {15, 0}, {15, 0}, {15, 0}
 constexpr glm::vec2 throat[]{{-6, 0}};
 constexpr glm::vec2 snap[]{{8, 0}, {8, 0}, {8, 1}, {8, 1}, {8, 1}, {8, 1}, {8, -1}};
 
+constexpr glm::vec2 still[]{{0, 0}};
+constexpr glm::vec2 climbDown[]{{0, 0}, {-3, -1}, {-1, -1}, {0, -1}, {2, -1}, {3, -1}, {1, -1}, {-3, -1}};
+constexpr glm::vec2 climbUp[]{{0, 0}, {-1, 0}, {0, 0}, {1, 0}, {-2, 0}};
+
 std::span<const glm::vec2> offsets(MaskPose pose) {
   switch (pose) {
     case MaskPose::Walk: return walk;
@@ -44,6 +48,9 @@ std::span<const glm::vec2> offsets(MaskPose pose) {
     case MaskPose::ProducerFinish: return producerFinish;
     case MaskPose::Throat: return throat;
     case MaskPose::Snap: return snap;
+    case MaskPose::Still: return still;
+    case MaskPose::ClimbDown: return climbDown;
+    case MaskPose::ClimbUp: return climbUp;
   }
   return walk;
 }

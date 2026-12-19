@@ -1,0 +1,75 @@
+#pragma once
+
+#include "TestSupport.hpp"
+
+namespace openhotline::test {
+
+// Plays a mission in a building without dying.
+class MissionBot {
+public:
+  explicit MissionBot(WalkRun& run) : run_(run) {}
+
+  // Finds the way around the walls and goes straight ahead where there is none.
+  glm::vec2 toward(glm::vec2 target) const {
+    const auto& player = run_.player();
+    const auto path = run_.room().geometry(player.state()).navigation.path(player.position(), target);
+    return (path.empty() ? target : path.front()) - player.position();
+  }
+
+  void go(glm::vec2 target, i32 steps = 4'000) {
+    for (i32 tick = 0; tick < steps && glm::distance(run_.player().position(), target) > 6; ++tick) {
+      run_.setInvulnerable(true);
+      run_.step({.movement = toward(target)});
+    }
+    EXPECT_LE(glm::distance(run_.player().position(), target), 6) << target.x << ' ' << target.y;
+  }
+
+  // Kills everybody on the floor. Only bullets reach the ambushers, so they stay.
+  void clearFloor() {
+    for (i32 tick = 0; tick < 30'000; ++tick) {
+      run_.setInvulnerable(true);
+      const auto& player = run_.player();
+      const EnemyState* target = nullptr;
+      f32 nearest = 0;
+      for (const auto& enemy : player.state().enemies) {
+        if (!enemy.active || enemy.kind == EnemyKind::Ambusher || (enemy.corpse && *enemy.corpse != EnemySprite::Crawl)) continue;
+        const auto path = run_.room().geometry(player.state()).navigation.path(player.position(), enemy.position);
+        const auto distance = static_cast<f32>(path.size()) * 1'000 + glm::distance(enemy.position, player.position());
+        if (target && distance >= nearest) continue;
+        target = &enemy;
+        nearest = distance;
+      }
+      if (!target) return;
+      run_.step({.movement = toward(target->position), .look = cursorOver(player, target->position), .attackHeld = true,
+                 .attackPressed = tick % 20 == 0, .executePressed = target->knockedOut && tick % 10 == 0});
+    }
+    FAIL() << run_.player().remainingEnemies() << " enemies are left";
+  }
+
+  // Walks in one direction until the next room opens.
+  void leave(glm::vec2 direction, RoomId next) {
+    const auto room = run_.room().id;
+    for (i32 tick = 0; tick < 300 && run_.room().id == room; ++tick) run_.step({.movement = direction});
+    ASSERT_EQ(run_.room().id, next);
+  }
+
+  void waitForTheEnd() {
+    for (i32 tick = 0; tick < 300 && !run_.player().missionDone(); ++tick) run_.step({});
+    ASSERT_TRUE(run_.player().missionDone());
+  }
+
+  // Walks into the car and clicks through the results.
+  void finish(glm::vec2 direction, Chapter chapter, i32 kills, RoomId shop) {
+    for (i32 tick = 0; tick < 900 && !run_.results(); ++tick) run_.step({.movement = direction});
+    ASSERT_TRUE(run_.results());
+    EXPECT_EQ(run_.results()->summary.chapter, chapter);
+    EXPECT_EQ(run_.results()->summary.kills.defeated, kills);
+    for (i32 tick = 0; tick < 6'000 && run_.results(); ++tick) run_.step({.attackPressed = tick % 2 == 0});
+    EXPECT_EQ(run_.room().id, shop);
+  }
+
+private:
+  WalkRun& run_;
+};
+
+}

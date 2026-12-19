@@ -576,5 +576,41 @@ TEST_F(MetroTest, FifthMorningTellsAboutTheProducer) {
   EXPECT_EQ(loadWalkRoom(rooms / "rmSequence5Downstairs.room").car->destination.filename(), "rmHouse5Downstairs.room");
 }
 
+TEST_F(MetroTest, SixthMorningTellsAboutTheBomb) {
+  WalkRun run(rooms / "rmSequence6.room");
+  EXPECT_EQ(run.music(), Music::DeepCover);
+  ASSERT_EQ(run.room().home->papers.size(), 1u);
+  EXPECT_EQ(run.room().home->papers.front().note, HomeNote::Bomb);
+  EXPECT_GT(roomDraws(run.player(), "sprGirlfriendBathroom_").size(), 0u);
+  Pupil pupil(run);
+  for (const auto point : {glm::vec2{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}, {262, 172}}) ASSERT_TRUE(pupil.walkTo(point));
+  run.step({.look = glm::vec2(0, -24)});
+  run.step({.look = glm::vec2(0, -24), .attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_TRUE(run.player().inventory().order);
+  EXPECT_EQ(loadWalkRoom(rooms / "rmSequence6Downstairs.room").car->destination.filename(), "rmHouse2Downstairs.room");
+}
+
+TEST_F(MetroTest, SecondVisitToThePizzaShopEndsTheSixthChapter) {
+  WalkRun run(rooms / "rmPizzaHut2.room");
+  EXPECT_EQ(run.music(), Music::Daisuke);
+  Pupil pupil(run);
+  for (const auto point : {glm::vec2{220, 240}, {200, 236}, {200, 140}, {236, 136}}) ASSERT_TRUE(pupil.walkTo(point));
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  pupil.listen();
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  const auto pizza = run.room().shop->gift.position;
+  walkTo(run, {-1, 0}, pizza.x);
+  run.step({.look = cursorOver(run.player(), pizza)});
+  run.step({.look = cursorOver(run.player(), pizza), .secondaryPressed = true});
+  EXPECT_TRUE(run.player().state().story->giftTaken);
+  for (const auto point : {glm::vec2{200, 140}, {200, 236}, {224, 240}, run.room().spawn}) ASSERT_TRUE(pupil.walkTo(point));
+  for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.drive());
+  for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
+  EXPECT_TRUE(run.finished()) << "The seventh chapter is not ported yet";
+}
+
 }
 }

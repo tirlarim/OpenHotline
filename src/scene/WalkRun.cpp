@@ -22,7 +22,7 @@ u32 WalkRun::nextSeed() {
 void WalkRun::applyProgress(WalkSession& session) const {
   // The tutorial has no choice of masks, and nobody wears one in his own dream.
   session.wearMask(room_.id == RoomId::Tutorial ? richardMask : progress_.mask);
-  if (peaceful(room_.id)) session.removeMask();
+  if (peaceful(room_.id) && room_.id != RoomId::Sewer) session.removeMask();
   if (room_.token && progress_.letters.test(room_.token->letter)) session.removeLetter();
   if (room_.hiddenMask && progress_.masks.test(static_cast<usize>(room_.hiddenMask->mask))) session.removeHiddenMask();
 }
@@ -114,19 +114,25 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::FourthHome:
     case RoomId::FourthHomeHall:
     case RoomId::FifthHome:
-    case RoomId::FifthHomeHall: return Music::DeepCover;
+    case RoomId::FifthHomeHall:
+    case RoomId::SixthHome:
+    case RoomId::SixthHomeHall: return Music::DeepCover;
     case RoomId::Store:
     case RoomId::PizzaShop:
     case RoomId::VideoStore:
     case RoomId::Bar:
-    case RoomId::SecondStore: return Music::Daisuke;
+    case RoomId::SecondStore:
+    case RoomId::SecondPizzaShop: return Music::Daisuke;
+    case RoomId::Sewer: return Music::Static;
     case RoomId::BuildingEntrance:
     case RoomId::BuildingFloor:
     case RoomId::ClinicEntrance:
     case RoomId::ClinicFloor:
     case RoomId::VillaFloor:
     case RoomId::BombHouseEntrance:
-    case RoomId::BombHouseFloor: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::BombHouseFloor:
+    case RoomId::HouseEntrance:
+    case RoomId::HouseFloor: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
     case RoomId::VillaEntrance: {
       if (!player_.missionDone()) return chapterInfo(Chapter::Decadence).music;
       const auto& producer = player_.state().producer;
@@ -208,7 +214,7 @@ bool WalkRun::advance(const WalkInput& input) {
     else player_.step({});
     fade_ = std::min(fadeLimit, fade_ + 10);
     if (fade_ < fadeLimit) return false;
-    const auto& destination = leaving_ ? player_.stairway().destination : room_.car->destination;
+    const auto& destination = !leaving_ ? room_.car->destination : player_.climbs() ? room_.hatch->destination : player_.stairway().destination;
     if (roomIdOf(destination) == RoomId::Score) {
       showResults(destination, player_.score().summary(elapsedSteps_), trial_ ? std::optional(progress_) : std::nullopt);
     } else if (inHomeHall(room_.id) && !leaving_) {
@@ -243,7 +249,9 @@ bool WalkRun::advance(const WalkInput& input) {
     retrySteps_ = elapsedSteps_;
   }
   if (fade_ > 0) return false;
-  if (const auto stairs = player_.stairsContact()) {
+  if (player_.climbs()) {
+    leaving_ = true;
+  } else if (const auto stairs = player_.stairsContact()) {
     leaving_ = true;
     player_.takeStairs(*stairs);
   }
@@ -315,9 +323,11 @@ bool WalkRun::stepResults(const WalkInput& input) {
 
 void WalkRun::travel(std::filesystem::path nextPath) {
   auto nextRoom = loadWalkRoom(nextPath);
-  const auto left = player_.position() + (leaving_ ? player_.stairway().shift : glm::vec2(0));
-  auto spawn = nextRoom.arrivalFrom(path_, left);
-  if (leaving_) {
+  const bool climbs = leaving_ && player_.climbs();
+  const bool walks = leaving_ && !climbs;
+  const auto left = player_.position() + (walks ? player_.stairway().shift : glm::vec2(0));
+  auto spawn = climbs ? nextRoom.hatch->arrival : nextRoom.arrivalFrom(path_, left);
+  if (walks) {
     // Both rooms share the same stairwell lane. Fall back to the landing center if the lane is obstructed.
     const bool vertical = player_.stairway().direction.x == 0;
     const auto landing = vertical ? glm::vec2(left.x, spawn.y) : glm::vec2(spawn.x, left.y);

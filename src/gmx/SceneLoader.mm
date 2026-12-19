@@ -56,6 +56,7 @@ void appendInstance(std::vector<SpriteDraw>& draws, RoomInstance& instance, Reso
     draw.gradient = Gradient{placement.shadow_end(), instance.name == "objShadowH"};
   } else {
     if (instance.sprite.empty()) return;
+    draw.subtract = instance.name == "objSecretSewerShadow";
     if (instance.name == "objEnemyIdlePee") draw.rotation = placement.direction().value_or(draw.rotation);
     const auto count = resources.sprite(instance.sprite).frames.size();
     resources.setSprite(draw, instance.sprite, static_cast<i32>(static_cast<usize>(instance.frame) % std::max<usize>(count, 1)));
@@ -84,7 +85,7 @@ void appendInstances(std::vector<SpriteDraw>& draws, const roomdata::Room& room,
     const auto name = placement->object()->string_view();
     // These objects draw interface elements at runtime.
     // The secret mask of the alley is Russell, who is exclusive to the console versions. A flag removes it in GMX.
-    if (name == "objSecretMask" || name == "objMaskMenu" || name == "objEffector" || name == "objEffectorHouse") continue;
+    if ((name == "objSecretMask" && !placement->frame()) || name == "objMaskMenu" || name == "objEffector" || name == "objEffectorHouse") continue;
     const auto& object = resources.object(name);
     SpriteDraw draw;
     draw.position = point(*placement->position()) + spriteOffset(name);

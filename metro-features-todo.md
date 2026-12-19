@@ -296,3 +296,14 @@ The chapter starts with the second dream, has two floors of a house with a bomb,
 - [x] Add the fifth morning at home, the chapter title, the results and the mask of Graham.
 - [x] Add the visit to the store before the drive home, with the men in front of it. See [objVictimWall](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objVictimWall.object.gmx>) and [objChipsBag](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objChipsBag.object.gmx>).
 
+## Sixth chapter · Full House
+
+The chapter starts at home, has two floors of a house with a sewer below it, and ends in the pizza shop. See [rmSequence6](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence6.room.gmx>), [rmSequence6Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence6Downstairs.room.gmx>), [rmHouse2Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHouse2Downstairs.room.gmx>), [rmHouse2Upstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHouse2Upstairs.room.gmx>), [rmSecretSewer](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSecretSewer.room.gmx>) and [rmPizzaHut2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmPizzaHut2.room.gmx>).
+
+- [x] Load both floors of the house with their dogs, and let a guard carry a shotgun.
+- [x] Add the crowbar and the pan. See [objPBluntKill](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPBluntKill.object.gmx>).
+- [x] Open the manhole with the crowbar after the mission, and climb down and back. See [objSecretSewer](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSecretSewer.object.gmx>), [objPlayerOpenGrate](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerOpenGrate.object.gmx>) and [objPlayerClimbDown](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerClimbDown.object.gmx>).
+- [x] Let the man in the sewer speak and die, and hide the mask of Jones behind him. See [objCrocodileMan](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCrocodileMan.object.gmx>) and [objSecretMask](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSecretMask.object.gmx>).
+- [x] Spill more blood with the mask of Jones.
+- [x] Add the sixth morning at home, the chapter title, the results and the mask of Dennis, who starts with a knife.
+- [x] Add the second visit to the pizza shop before the drive home.

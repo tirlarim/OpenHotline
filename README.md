@@ -109,11 +109,21 @@ A dog walks along the walls of the lower floor. It is faster than the player, he
 
 Upstairs two doors lead to a room with a bomb, and the first move of either one sets it off. Shoot at a door from a distance: the blast comes out of the doorways and kills whoever stands in front of them. The letter lies in this room. Behind it two men with rifles kneel behind barricades. They rise as soon as they see the player, and only a bullet kills them.
 
-A good result unlocks the mask of Graham. The store follows. Most of the time three men threaten a fourth one in front of it. Talk to the clerk, take the bag from the shelf on the right, and drive home. The title screen follows, because the next chapters are not ported yet.
+A good result unlocks the mask of Graham. The store follows. Most of the time three men threaten a fourth one in front of it. Talk to the clerk, take the bag from the shelf on the right, and drive home to the sixth chapter.
+
+### Full House
+
+The sixth chapter starts at home on May 11th, 1989. The girl is sick in the bathroom. A newspaper cutting lies on the kitchen counter, and the message on the phone opens the car. Drive to South West 104th Street.
+
+Two dogs and many guards wait in the house. A crowbar lies on the red carpet, and a pan in the kitchen upstairs. Both are blunt weapons. The letter lies in the kitchen on the lower floor.
+
+The crowbar also opens a secret. When everybody is dead, leave through the front door with it and walk around the house. Behind the kitchen is a manhole: push against it from the right. A man dies in the sewer below, and a mask lies behind him. The ladder leads back after he has spoken. This works only once in a mission.
+
+A good result unlocks the mask of Dennis. The pizza shop follows. Talk to the cook, take the pizza, and drive home. The title screen follows, because the next chapters are not ported yet.
 
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Earl, the mask of the dead man, survives two single bullets. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 
@@ -225,7 +235,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, `rmBar1`, `rmDream2`, `rmSequence5`, `rmSequence5Downstairs`, `rmHouse5Downstairs`, `rmHouse5Upstairs`, and `rmStore2`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, `rmBar1`, `rmDream2`, `rmSequence5`, `rmSequence5Downstairs`, `rmHouse5Downstairs`, `rmHouse5Upstairs`, `rmStore2`, `rmSequence6`, `rmSequence6Downstairs`, `rmHouse2Downstairs`, `rmHouse2Upstairs`, `rmSecretSewer`, and `rmPizzaHut2`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ### Measure the performance
 
@@ -277,6 +287,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Dog.cpp`](src/scene/Dog.cpp) | Dogs: walking along the walls, attack and bite |
 | [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
 | [`src/scene/Bomb.cpp`](src/scene/Bomb.cpp) | The room with the bomb: the explosion, its flames and its smoke |
+| [`src/scene/Hatch.cpp`](src/scene/Hatch.cpp) | The manhole behind the house, the climb, and the man in the sewer |
 | [`src/scene/Producer.cpp`](src/scene/Producer.cpp) | The fight with the producer and the rescue of the girl |
 | [`src/scene/Water.cpp`](src/scene/Water.cpp) | Boiling water from the pot |
 | [`src/scene/Chapter.cpp`](src/scene/Chapter.cpp) | The names, first rooms, music, par scores and rewards of the chapters |

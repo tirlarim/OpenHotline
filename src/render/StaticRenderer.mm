@@ -702,6 +702,15 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
                              &art.tinkerBody, &art.guard, &art.guardBody, &art.cables, &art.brokenCables.front(), &art.window,
                              &art.brokenWindow.front(), &art.leaf.front()}) layers.try_emplace(draw->depth);
   }
+  if (room.hatch) {
+    layers.try_emplace(room.hatch->climb.front().depth);
+    if (room.hatch->down) {
+      layers.try_emplace(room.hatch->grate.depth);
+      layers.try_emplace(room.hatch->open.front().depth);
+    }
+  }
+  if (room.crocodile) layers.try_emplace(room.crocodile->talk.front().depth);
+  if (room.hiddenMask) layers.try_emplace(room.hiddenMask->head.depth);
   if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
   if (room.aquarium) {
     for (const auto* frames : {&room.aquarium->intact, &room.aquarium->broken, &room.aquarium->water}) layers.try_emplace(frames->front().depth);

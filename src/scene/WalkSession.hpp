@@ -52,6 +52,8 @@ public:
     state_.stairsUsed = true;
     stairway_ = index;
   }
+  // The player is on his way through the hatch.
+  bool climbs() const;
   // The stairs that he takes.
   const Stairway& stairway() const { return room_->stairs.at(stairway_); }
   void startTrain();
@@ -153,6 +155,12 @@ private:
   std::optional<EnemyHit> stepProducer();
   void stepGirl();
   void stepBomb();
+  // Returns true while the player opens the manhole or climbs.
+  bool stepHatch();
+  bool hatchReady() const;
+  void startClimb();
+  void stepSewer(const WalkInput& input);
+  void appendHatchDraws(std::vector<SpriteDraw>& draws) const;
   void explode();
   void dieOfBlast();
   void appendBombDraws(std::vector<SpriteDraw>& draws) const;
@@ -254,6 +262,13 @@ private:
     i32 lastBullets = 0;
   };
 
+  struct Climb {
+    // He turns to the ladder, waits for a moment and climbs.
+    f32 angle;
+    i32 wait = 5;
+    f32 frame = 0;
+  };
+
   struct Death {
     usize sprite;
     usize frame;
@@ -311,6 +326,7 @@ private:
   i32 secondaryHold_ = 0;
   std::optional<Execution> execution_;
   std::optional<Shield> shield_;
+  std::optional<Climb> climb_;
 };
 
 }

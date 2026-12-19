@@ -22,6 +22,7 @@ const std::vector<std::string>& phoneMessage(RoomId home) {
     case RoomId::ThirdHome: return texts().speeches->phone_clinic;
     case RoomId::FourthHome: return texts().speeches->phone_date;
     case RoomId::FifthHome: return texts().speeches->phone_outage;
+    case RoomId::SixthHome: return texts().speeches->phone_vermin;
     case RoomId::Apartment: return texts().speeches->phone_bakery;
     default: throw RuntimeError("The answering machine in {} has no message", roomName(home));
   }
@@ -33,6 +34,7 @@ Speech noteText(HomeNote note) {
     case HomeNote::Monster: return {texts().speeches->cutting_monster, Face::Cutting};
     case HomeNote::Massacre: return {texts().speeches->cutting_massacre, Face::Cutting};
     case HomeNote::Producer: return {texts().speeches->cutting_producer, Face::Cutting};
+    case HomeNote::Bomb: return {texts().speeches->cutting_bomb, Face::Cutting};
     case HomeNote::Newsletter: break;
   }
   return {texts().speeches->newsletter, Face::Form};
@@ -42,6 +44,7 @@ Speech clerkTalk(RoomId shop) {
   switch (shop) {
     case RoomId::Bar: return {texts().speeches->barkeeper, Face::Barkeeper};
     case RoomId::PizzaShop: return {texts().speeches->pizza_clerk, Face::Cook};
+    case RoomId::SecondPizzaShop: return {texts().speeches->gloomy_cook, Face::Cook};
     case RoomId::VideoStore: return {texts().speeches->video_clerk, Face::VideoClerk};
     case RoomId::Store: return {texts().speeches->store_clerk, Face::Clerk};
     case RoomId::SecondStore: return {texts().speeches->worried_clerk, Face::Clerk};
@@ -105,6 +108,7 @@ void WalkSession::stepStory(const WalkInput& input) {
   else if (inDream(room_->id)) stepDream(input);
   else if (room_->home) stepHome(input);
   else if (room_->shop) stepShop(input);
+  else if (room_->crocodile) stepSewer(input);
 }
 
 CollisionShape WalkSession::reach() const {

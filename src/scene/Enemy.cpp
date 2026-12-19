@@ -850,7 +850,7 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     enemy.attackReload = 13;
     enemy.mode = EnemyMode::Patrol;
   } else if (spawn.kind == EnemyKind::Guard) {
-    enemy.weapon = WeaponKind::Rifle;
+    enemy.weapon = spawn.weapon;
     enemy.ammo = magazine(enemy.weapon);
     enemy.speed = 1;
     enemy.attackReload = 13;
