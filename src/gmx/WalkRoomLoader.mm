@@ -76,25 +76,30 @@ std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprit
   return std::nullopt;
 }
 
-// Both Metro transitions widen sprMask by 0.25 per iteration until its probe at x+1 hits a solid.
-CollisionBox stairTrigger(glm::vec2 position, CollisionBox mask, std::span<const CollisionBox> obstacles) {
-  const auto probe = position + glm::vec2(1, 0);
-  f32 scaleX = 1;
-  auto bounds = enclosingBox(collisionShape(mask, probe));
+// Every transition widens sprMask by 0.25 per iteration across its direction, until its probe one pixel
+// further hits a solid.
+CollisionBox stairTrigger(const Stairway& stairs, std::span<const CollisionBox> obstacles) {
+  const bool wide = stairs.direction.x == 0;
+  const auto position = stairs.arrow.position;
+  const auto probe = position + (wide ? glm::vec2(1, 0) : glm::vec2(0, 1));
+  f32 stretch = 1;
+  const auto widened = [&](glm::vec2 place) {
+    return enclosingBox(collisionShape(stairs.trigger, place, 0, wide ? glm::vec2(stretch, 1) : glm::vec2(1, stretch)));
+  };
+  auto bounds = widened(probe);
   const auto overlapsProbe = [&](const CollisionBox& box) {
     return bounds.left < box.right && bounds.right > box.left &&
            bounds.top < box.bottom && bounds.bottom > box.top;
   };
   const bool hasWall = std::ranges::any_of(obstacles, [&](auto box) {
-    return box.left >= probe.x && box.top < bounds.bottom && box.bottom > bounds.top;
+    return wide ? box.left >= probe.x && box.top < bounds.bottom && box.bottom > bounds.top :
+                  box.top >= probe.y && box.left < bounds.right && box.right > bounds.left;
   });
-  if (hasWall) {
-    while (std::ranges::none_of(obstacles, overlapsProbe)) {
-      scaleX += 0.25F;
-      bounds = enclosingBox(collisionShape(mask, probe, 0, {scaleX, 1}));
-    }
+  while (hasWall && std::ranges::none_of(obstacles, overlapsProbe)) {
+    stretch += 0.25F;
+    bounds = widened(probe);
   }
-  return enclosingBox(collisionShape(mask, position, 0, {scaleX, 1}));
+  return widened(position);
 }
 
 // The bounds of the opaque pixels in a sprite frame.
@@ -133,6 +138,7 @@ private:
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
+  void placeHome(const RoomInstance& instance);
   bool placeWeapon(const RoomInstance& instance);
   bool placeGlass(const RoomInstance& instance);
   bool placeDecoration(const RoomInstance& instance);
@@ -162,23 +168,34 @@ bool WalkRoomBuilder::place(RoomInstance& instance) {
 bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
   if (instance.name == "objBackgroundColor") room_.gradient = true;
   if (instance.name != "objTransitioner") return false;
-  const bool entrance = room_.id == RoomId::StationEntrance;
-  if (!entrance && room_.id != RoomId::StationDownstairs) return true;
+  // The stairs between two floors, by the room that has them.
+  struct Passage {
+    RoomId room;
+    RoomId destination;
+    glm::vec2 direction;
+    std::string_view next;
+    i32 arrow;
+  };
+  static constexpr std::array passages{
+      Passage{RoomId::StationEntrance, RoomId::StationDownstairs, {0, -1}, "room_next(room)", 1},
+      Passage{RoomId::StationDownstairs, RoomId::StationEntrance, {0, 1}, "room_previous(room)", 3},
+      Passage{RoomId::Apartment, RoomId::ApartmentHall, {-1, 0}, "room_next(room)", 2},
+      Passage{RoomId::ApartmentHall, RoomId::Apartment, {1, 0}, "room_previous(room)", 0}};
+  const auto* const passage = std::ranges::find(passages, room_.id, &Passage::room);
+  if (passage == passages.end()) return true;
 
   // Parse the literal assignments after the mask widening loop.
   const auto nextRoom = instance.code.find("nextroom=");
-  if (nextRoom == std::string_view::npos) throw RuntimeError("Metro stairs have no GMX destination");
+  if (nextRoom == std::string_view::npos) throw RuntimeError("These stairs have no GMX destination");
   const auto settings = creationAssignments(instance.code.substr(nextRoom));
-  const auto vertical = scalar(settings, "addy", 0);
-  if (vertical != (entrance ? -1 : 1) ||
-      assigned(settings, "nextroom") != (entrance ? "room_next(room)" : "room_previous(room)")) {
-    throw RuntimeError("Unexpected GMX Metro stair direction or destination");
+  if (scalar(settings, "addx", 0) != passage->direction.x || scalar(settings, "addy", 0) != passage->direction.y ||
+      assigned(settings, "nextroom") != passage->next) {
+    throw RuntimeError("Unexpected GMX stair direction or destination");
   }
-  const glm::vec2 direction{0, vertical};
-  const auto arrival = instance.draw.position - direction * 22.0F;
-  resources_.setSprite(instance.draw, "sprGoArrow", entrance ? 1 : 3);
-  room_.stairs = Stairway{roomPath(directory_, entrance ? RoomId::StationDownstairs : RoomId::StationEntrance),
-                          arrival, direction, resources_.sprite(instance.mask).mask, instance.draw};
+  const auto arrival = instance.draw.position - passage->direction * 22.0F;
+  resources_.setSprite(instance.draw, "sprGoArrow", passage->arrow);
+  room_.stairs = Stairway{roomPath(directory_, passage->destination), arrival, passage->direction,
+                          resources_.sprite(instance.mask).mask, instance.draw};
   return true;
 }
 
@@ -268,6 +285,7 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   std::filesystem::path destination;
   if (room_.id == RoomId::StationEntrance) destination = roomPath(directory_, RoomId::Alley);
   else if (room_.id == RoomId::Alley) destination = roomPath(directory_, RoomId::Score);
+  else if (room_.id == RoomId::ApartmentHall) destination = roomPath(directory_, RoomId::StationEntrance);
   const auto radians = glm::radians(draw.rotation);
   const glm::vec2 boardingDirection{std::round(std::sin(radians)), std::round(std::cos(radians))};
   room_.car = Car{std::move(bottom), std::move(frames), placedMask(resources_.sprite(instance.sprite).mask, draw),
@@ -297,11 +315,44 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
     room_.lights.push_back({instance.draw.position, color, scalar(instance.values, "radius", 96)});
     return true;
   }
+  if (room_.id == RoomId::Apartment && (instance.name == "objAnsweringMachine" || instance.name == "objBox")) {
+    placeHome(instance);
+    return true;
+  }
   if (instance.name != "objTutorialHobo") return false;
   const auto depth = instance.draw.depth;
   room_.speaker = Speaker{instance.draw.position, resources_.animation(instance.sprite, depth), resources_.animation("sprArrow", depth).front()};
   room_.obstacles.push_back(maskBounds(instance));
   return true;
+}
+
+void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
+  if (!room_.home) room_.home.emplace();
+  auto& home = *room_.home;
+  const auto& draw = instance.draw;
+  const auto placed = [&](std::string_view sprite, i32 depth, f32 angle) {
+    auto frames = resources_.animation(sprite, depth);
+    for (auto& frame : frames) {
+      frame.position = draw.position;
+      frame.rotation = angle;
+    }
+    return frames;
+  };
+  home.arrow = resources_.animation("sprArrow", draw.depth);
+  if (instance.name == "objAnsweringMachine") {
+    home.machine = placed("sprDrawersH24Phone", draw.depth, 0);
+    home.machineOff = placed("sprDrawersH24PhoneOff", draw.depth, 0).front();
+    home.machineBounds = maskBounds(instance);
+    home.call = resources_.animation("sprPTakePhone", resources_.object("objPlayerMouseHouse").depth);
+    room_.obstacles.push_back(home.machineBounds);
+    room_.furniture.push_back(home.machineBounds);
+    return;
+  }
+  // objBox turns by a random angle. A fixed one looks the same on every visit.
+  constexpr f32 angle = 20;
+  home.box = placed("sprBox", draw.depth, angle).front();
+  home.openBox = placed("sprBoxOpen", draw.depth, angle);
+  home.boxBounds = placedMask(resources_.sprite("sprBox").mask, home.box);
 }
 
 bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
@@ -426,7 +477,8 @@ void WalkRoomBuilder::loadHudArt() {
                   .actions = resources_.animation("sprCursorAction", 0),
                   .masks = resources_.animation("sprMasksBig", 0),
                   .phoneLine = resources_.animation("sprPhoneLine", 0).front(),
-                  .faces = {resources_.animation("sprHoboFace", 0), resources_.animation("sprDreamPeople", 0)}};
+                  .faces = {resources_.animation("sprHoboFace", 0), resources_.animation("sprDreamPeople", 0),
+                            resources_.animation("sprPhone", 0), resources_.animation("sprMaskLetter", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
@@ -434,7 +486,7 @@ void WalkRoomBuilder::loadHudArt() {
 void WalkRoomBuilder::loadArt() {
   if (room_.stairs) {
     auto& stairs = *room_.stairs;
-    stairs.trigger = stairTrigger(stairs.arrow.position, stairs.trigger, room_.obstacles);
+    stairs.trigger = stairTrigger(stairs, room_.obstacles);
     if (room_.body.empty()) {
       // The lower floor has no player instance. The player walks in from the stairs.
       const auto& player = resources_.object("objPlayerMouse");

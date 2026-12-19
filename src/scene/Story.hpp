@@ -21,6 +21,8 @@ struct LightState {
   f32 target = 0;
 };
 
+enum class PackageState : u8 { Closed, Open, Empty };
+
 // A room where the player follows somebody's words: the tutorial and the dream.
 struct StoryState {
   i32 stage = 0;
@@ -33,6 +35,11 @@ struct StoryState {
   // The man in the tutorial turns to the player.
   f32 speakerAngle = 270;
   bool over = false;
+  // The apartment: the new message, the call that is heard now, and the package.
+  bool machineOn = true;
+  bool onPhone = false;
+  i32 phoneSteps = 0;
+  PackageState package = PackageState::Closed;
 };
 
 // Light at a point of the view. Everything else in a dark room stays almost black.

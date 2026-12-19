@@ -754,6 +754,10 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     if (!frames.empty()) layers.try_emplace(frames.front().depth);
   }
   layers.try_emplace(room.bullet.front().depth);
+  if (room.home) {
+    layers.try_emplace(room.home->machineOff.depth);
+    layers.try_emplace(room.home->box.depth);
+  }
   if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
   if (!room.glass.empty()) layers.try_emplace(room.glass.front().intact.depth);
   if (room.stairs) layers.try_emplace(room.stairs->arrow.depth);
@@ -847,6 +851,14 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   bindActor(hud.phoneLine);
   for (const auto& frames : hud.faces) {
     for (const auto& frame : frames) bindActor(frame);
+  }
+  if (room.home) {
+    const auto& home = *room.home;
+    for (const auto* frames : {&home.machine, &home.openBox, &home.arrow, &home.call}) {
+      for (const auto& frame : *frames) bindActor(frame);
+    }
+    bindActor(home.machineOff);
+    bindActor(home.box);
   }
   if (room.speaker) {
     for (const auto& frame : room.speaker->frames) bindActor(frame);
@@ -961,8 +973,19 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
     appendQuad(resources.frame, draw, {}, viewSize, binding.texture);
     resources.bindings.push_back({binding.arguments, draw.subtract});
   }
+  const auto& solid = resources.actorTextures.at(solidTexture.native()).binding;
+  if (fade != 0) {
+    appendQuad(resources.frame, screenFade(fade, viewSize), {}, viewSize, nil);
+    resources.bindings.push_back({solid.arguments, true});
+  }
+  resources.actorDraws.clear();
+  player.appendDateDraws(resources.actorDraws, viewSize);
+  for (const auto& draw : resources.actorDraws) {
+    const auto& binding = resources.actorTextures.at(draw.texture.native()).binding;
+    appendQuad(resources.frame, draw, {}, viewSize, binding.texture);
+    resources.bindings.push_back({binding.arguments});
+  }
   const auto spriteVertices = resources.frame.size();
-  if (fade != 0) appendQuad(resources.frame, screenFade(fade, viewSize), {}, viewSize, nil);
   // objEffector draws this circle last. It stretches with the window, like the edges it darkens.
   resources.vignette.append(resources.frame, viewVignette, time.step);
   const auto address = resources.vertices.upload(resources.frame, time.slot);

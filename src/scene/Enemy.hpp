@@ -32,6 +32,8 @@ struct PlayerInventory {
   WeaponKind weapon = WeaponKind::None;
   i32 ammo = 0;
   bool briefcase = false;
+  // The player has read the letter with the order for the mission.
+  bool order = false;
 
   bool unarmed() const { return weapon == WeaponKind::None && !briefcase; }
 };

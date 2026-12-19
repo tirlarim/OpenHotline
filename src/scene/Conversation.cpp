@@ -85,7 +85,8 @@ void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm
   if (panel_ > 0 && !face.empty()) {
     auto head = face[speech_.frame.value_or(static_cast<usize>(phase * 0.15F)) % face.size()];
     const glm::vec2 center{left + 128, view.y * 0.5F};
-    head.scale = glm::vec2(1.5F);
+    const bool person = speech_.face == Face::Hobo || speech_.face == Face::Dream;
+    head.scale = glm::vec2(person ? 1.5F : 1.0F);
     head.rotation = 4 * cosine(phase * 1.67F);
     head.position = center + glm::vec2(2, 3);
     head.color = 0x80000000;

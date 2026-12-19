@@ -479,7 +479,6 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
     const auto rooms = roomPath.parent_path();
     const auto pauseArt = loadPauseArt(rooms);
     const auto frontArt = loadFrontEndArt(rooms);
-    const auto firstRoom = roomPath;
     WalkRun run(std::move(roomPath), storedProgress);
     run.startWithMaskMenu();
     const auto& room = run.room();
@@ -618,9 +617,13 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
             if (!choice) continue;
             if (choice == FrontEndChoice::Quit) return 0;
             front.reset();
-            run.startMission(choice == FrontEndChoice::NewGame ? openhotline::roomPath(rooms, RoomId::Tutorial) :
-                             choice == FrontEndChoice::ChapterWithIntro ? openhotline::roomPath(rooms, RoomId::Dream) : firstRoom);
-            renderer.showWalkRoom(room);
+            if (choice == FrontEndChoice::Chapter) {
+              run.startChapter();
+            } else {
+              const auto first = choice == FrontEndChoice::NewGame ? RoomId::Tutorial : RoomId::Dream;
+              run.startMission(openhotline::roomPath(rooms, first));
+              renderer.showWalkRoom(room);
+            }
             elapsed = 0;
             break;
           }

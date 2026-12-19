@@ -10,6 +10,7 @@ namespace {
 u32 shadowColor(std::string_view value) {
   if (value == "c_gray") return 0xff808080;
   if (value == "c_ltgray") return 0xffc0c0c0;
+  if (value == "c_dkgray") return 0xff404040;
   return 0xff000000;
 }
 
@@ -88,6 +89,7 @@ void appendInstances(std::vector<SpriteDraw>& draws, NSXMLElement* room, Resourc
   auto* list = [[room elementsForName:@"instances"] firstObject];
   // A fixed seed gives a room the same litter on every visit and in every capture.
   std::mt19937 random{0x726f6f6dU};
+  const glm::vec2 size{number<f32>(field(room, @"width")), number<f32>(field(room, @"height"))};
   for (NSXMLElement* item in [list elementsForName:@"instance"]) {
     const auto name = text(attribute(item, @"objName"));
     // These objects draw interface elements at runtime.
@@ -101,8 +103,8 @@ void appendInstances(std::vector<SpriteDraw>& draws, NSXMLElement* room, Resourc
     draw.position = position(item) + spriteOffset(name);
     draw.scale = scale(item);
     draw.scale = {scalar(values, "image_xscale", draw.scale.x), scalar(values, "image_yscale", draw.scale.y)};
-    const auto look = createLook(name, random);
-    draw.rotation = scalar(values, "image_angle", look.rotation.value_or(number<f32>(attribute(item, @"rotation"))));
+    const auto look = createLook(name, draw.position / size, random);
+    draw.rotation = scalar(values, "image_angle", look.rotation.value_or(middleOfRandom(values, "image_angle").value_or(number<f32>(attribute(item, @"rotation")))));
     draw.color = color(attribute(item, @"colour"));
     draw.depth = literal(assigned(values, "depth"), object.depth);
 

@@ -6,6 +6,7 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string_view>
 #include <system_error>
 #include <type_traits>
@@ -36,5 +37,8 @@ T literal(std::string_view value, T fallback) {
 
 // Reads a number or a quotient of two numbers, such as "168/16".
 f32 scalar(const Assignments& values, std::string_view key, f32 fallback);
+
+// Reads the middle of a random range, such as "170+random(20)". Scenery then looks the same on every visit.
+std::optional<f32> middleOfRandom(const Assignments& values, std::string_view key);
 
 }

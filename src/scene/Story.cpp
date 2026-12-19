@@ -70,6 +70,19 @@ constexpr SpeechPage roosterHints[]{
     {"You look like you might be", "remembering something..."},
     {"...", ""}};
 
+// scrGetMessage in rmSequence1.
+constexpr SpeechPage message[]{
+    {"YOU HAVE ONE NEW MESSAGE!", "*BEEP*"},
+    {"HI THIS IS 'TIM' AT THE", "BAKERY. THE COOKIES THAT"},
+    {"YOU ORDERED SHOULD BE", "DELIVERED BY NOW..."},
+    {"A LIST OF INGREDIENTS ARE", "INCLUDED... MAKE SURE"},
+    {"THAT YOU READ THEM", "CAREFULY!"},
+    {"...", "*CLICK*"}};
+constexpr SpeechPage order[]{
+    {"The target is a briefcase.", "Discretion is of essence."},
+    {"Leave target at point", "F-32, inside the dumpster."},
+    {"Failure is not an option.", "We'll be watching you."}};
+
 struct DreamSpeech {
   std::span<const SpeechPage> pages;
   usize face;
@@ -108,7 +121,78 @@ void WalkSession::stepStory(const WalkInput& input) {
   for (auto& light : story.lights) light.strength += std::clamp(light.target - light.strength, -0.05F, 0.05F);
   if (story.over) return;
   if (room_->id == RoomId::Tutorial) stepTutorial();
-  else stepDream(input);
+  else if (room_->id == RoomId::Dream) stepDream(input);
+  else if (room_->home) stepHome(input);
+}
+
+void WalkSession::stepHome(const WalkInput& input) {
+  auto& story = *state_.story;
+  if (story.onPhone) {
+    ++story.phoneSteps;
+    if (!talking()) {
+      story.onPhone = false;
+      story.machineOn = false;
+    }
+  }
+  // objPlayerMouseHouse reaches twelve pixels ahead with either mouse button. Space works here as well.
+  const bool acts = input.attackPressed || input.secondaryPressed || input.executePressed;
+  if (!acts || conversation_ || dateSteps_) return;
+  const auto reach = collisionShape(room_->playerMask, position_ + 12.0F * directionVector(facing_));
+  if (story.machineOn && overlaps(reach, room_->home->machineBounds)) {
+    say({message, Face::Phone});
+    story.onPhone = true;
+    story.phoneSteps = 0;
+    state_.sounds.push_back(Sound::Phone);
+    return;
+  }
+  if (story.package == PackageState::Empty || !overlaps(reach, room_->home->boxBounds)) return;
+  if (story.package == PackageState::Closed) {
+    story.package = PackageState::Open;
+    state_.sounds.push_back(Sound::Box);
+  } else {
+    story.package = PackageState::Empty;
+    inventory_.order = true;
+    say({order, Face::Letter});
+    state_.sounds.push_back(Sound::PickUp);
+  }
+}
+
+void WalkSession::appendHomeDraws(std::vector<SpriteDraw>& draws) const {
+  if (!state_.story || !room_->home) return;
+  const auto& home = *room_->home;
+  const auto& story = *state_.story;
+  const auto ticks = static_cast<f32>(state_.effects.ticks);
+  const auto arrow = [&](glm::vec2 position, f32 frame) {
+    auto sign = home.arrow[static_cast<usize>(frame) % home.arrow.size()];
+    sign.position = position + glm::vec2(0, 3 * gm::cosine(ticks * 6) - 16);
+    draws.push_back(std::move(sign));
+  };
+  const auto frame = story.machineOn ? static_cast<usize>(ticks * 0.5F) % home.machine.size() : 0;
+  const auto& machine = story.onPhone ? home.machineOff : home.machine[frame];
+  if (story.machineOn) {
+    constexpr auto size = static_cast<f32>(lightTextureSize);
+    draws.push_back({.texture = lightTexture, .position = machine.position, .origin = glm::vec2(size * 0.5F),
+                     .scale = glm::vec2(45 / size), .color = gm::pack(gm::darkGray), .depth = machine.depth});
+  }
+  auto shade = machine;
+  shade.position += glm::vec2(1, 1);
+  shade.color = 0x80000000;
+  draws.push_back(std::move(shade));
+  draws.push_back(machine);
+  if (story.machineOn && !story.onPhone) arrow(machine.position, static_cast<f32>(frame * 2));
+
+  // The closed box floats over its shadow after the message has been heard.
+  const bool closed = story.package == PackageState::Closed;
+  const auto& box = closed ? home.box : home.openBox.at(story.package == PackageState::Open ? 1 : 0);
+  const auto lift = closed && !story.machineOn ? gm::cosine(ticks * 4) - 1 : -1.0F;
+  auto shadow = box;
+  if (story.package == PackageState::Empty) shadow.position += glm::vec2(1, 1);
+  shadow.color = 0x80000000;
+  draws.push_back(std::move(shadow));
+  auto pose = box;
+  if (story.package != PackageState::Empty) pose.position += glm::vec2(lift);
+  draws.push_back(std::move(pose));
+  if (!story.machineOn && story.package != PackageState::Empty) arrow(box.position, ticks);
 }
 
 void WalkSession::stepTutorial() {
@@ -225,7 +309,7 @@ std::optional<glm::vec3> WalkSession::panelColor() const {
 
 std::vector<ViewLight> WalkSession::viewLights(glm::vec2 viewSize) const {
   std::vector<ViewLight> result;
-  if (!state_.story) return result;
+  if (!state_.story || room_->lights.empty()) return result;
   const auto c = gm::cosine(camera_.angle);
   const auto s = gm::sine(camera_.angle);
   const auto add = [&](glm::vec2 position, f32 radius, glm::vec3 color, bool person) {

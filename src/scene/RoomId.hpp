@@ -6,7 +6,12 @@
 namespace openhotline {
 
 // The GMX rooms with their own gameplay rules. Every other room is a plain walk-through.
-enum class RoomId { Other, StationEntrance, StationDownstairs, Alley, Score, Tutorial, Dream };
+enum class RoomId { Other, StationEntrance, StationDownstairs, Alley, Score, Tutorial, Dream, Apartment, ApartmentHall };
+
+// The player only walks, looks and listens here. GMX uses objPlayerMouseHouse.
+constexpr bool peaceful(RoomId room) {
+  return room == RoomId::Dream || room == RoomId::Apartment || room == RoomId::ApartmentHall;
+}
 
 RoomId roomIdOf(const std::filesystem::path& room);
 std::filesystem::path roomPath(const std::filesystem::path& directory, RoomId room);

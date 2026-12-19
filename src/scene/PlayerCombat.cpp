@@ -292,6 +292,11 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(cover));
     return;
   }
+  if (state_.story && state_.story->onPhone) {
+    const auto& call = room_->home->call;
+    append(call[std::min(static_cast<usize>(static_cast<f32>(state_.story->phoneSteps) * 0.15F), call.size() - 1)], facing_, scaleY_);
+    return;
+  }
   const auto& attacks = inventory_.briefcase ? room_->bagAttack : room_->attacks[slot];
   const auto& walks = car_.phase == CarPhase::Boarding ? room_->body :
                       inventory_.briefcase ? room_->bagWalk :

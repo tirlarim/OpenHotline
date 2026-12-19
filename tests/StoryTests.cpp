@@ -65,7 +65,7 @@ private:
   WalkRun& run_;
 };
 
-TEST_F(MetroTest, NewGameLeadsThroughTheTutorialAndTheDreamToTheMission) {
+TEST_F(MetroTest, NewGameLeadsThroughTheTutorialAndTheDreamToTheApartment) {
   WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", {.rasmus = true, .mask = rasmusMask});
   run.startWithMaskMenu();
   run.startMission(rooms / "rmTutorial.room.gmx");
@@ -139,11 +139,111 @@ TEST_F(MetroTest, NewGameLeadsThroughTheTutorialAndTheDreamToTheMission) {
   EXPECT_GE(speeches, 4);
   steps = 0;
   while (!run.step({}) && steps < 200) ++steps;
-  EXPECT_EQ(run.room().id, RoomId::StationEntrance);
+  ASSERT_EQ(run.room().id, RoomId::Apartment);
+  EXPECT_EQ(run.player().score().points(), 0) << "The tutorial does not count";
+}
+
+TEST_F(MetroTest, ApartmentLeadsToTheMission) {
+  WalkRun run(rooms / "rmDream1.room.gmx", {.rasmus = true, .mask = rasmusMask});
+  run.startWithMaskMenu();
+  run.startMission(rooms / "rmSequence1.room.gmx");
+  ASSERT_EQ(run.room().id, RoomId::Apartment);
+  EXPECT_FALSE(run.player().masked());
+  EXPECT_EQ(run.music(), Music::DeepCover);
+
+  // The date stands on a black screen before the player can move.
+  const auto bed = run.player().position();
+  run.step({.movement = {-1, 0}});
+  EXPECT_EQ(run.fade(), 1);
+  std::vector<SpriteDraw> date;
+  run.player().appendDateDraws(date, {480, 270});
+  EXPECT_FALSE(date.empty());
+  for (i32 tick = 0; tick < 98; ++tick) run.step({.movement = {-1, 0}});
+  EXPECT_EQ(run.player().position(), bed);
+  for (i32 tick = 0; tick < 190; ++tick) run.step({});
+  EXPECT_EQ(run.fade(), 0);
+  run.step({.attackPressed = true});
+  EXPECT_FALSE(run.player().attacking()) << "Nobody fights at home";
+
+  Pupil pupil(run);
+  for (const auto point : {glm::vec2{464, 384}, {456, 366}, {456, 312}, {265, 312}, {265, 184}}) ASSERT_TRUE(pupil.walkTo(point));
+  const auto act = [&](glm::vec2 target) {
+    run.step({.look = cursorOver(run.player(), target)});
+    run.step({.look = cursorOver(run.player(), target), .secondaryPressed = true});
+  };
+  ASSERT_TRUE(pupil.walkTo({262, 172}));
+  act({260, 148});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_TRUE(run.player().state().story->onPhone);
+  EXPECT_EQ(bodySprite(run.player()), "sprPTakePhone_0.png");
+  pupil.listen();
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  EXPECT_FALSE(run.player().state().story->machineOn);
+  act({260, 148});
+  EXPECT_FALSE(run.player().talking()) << "The message plays once";
+
+  for (const auto point : {glm::vec2{265, 290}, {336, 290}, {336, 242}, {346, 242}}) ASSERT_TRUE(pupil.walkTo(point));
+  act({368, 244});
+  EXPECT_EQ(run.player().state().story->package, PackageState::Open);
+  EXPECT_FALSE(run.player().inventory().order);
+  act({368, 244});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_TRUE(run.player().inventory().order);
+  pupil.listen();
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+
+  for (const auto point : {glm::vec2{346, 200}, {380, 120}, {560, 120}, {560, 60}}) ASSERT_TRUE(pupil.walkTo(point));
+  bool arrived = false;
+  for (i32 tick = 0; tick < 100 && !arrived; ++tick) arrived = run.step({.movement = {-1, 0}});
+  ASSERT_TRUE(arrived);
+  ASSERT_EQ(run.room().id, RoomId::ApartmentHall);
+  EXPECT_TRUE(run.player().inventory().order);
+  EXPECT_FALSE(run.player().masked());
+  EXPECT_EQ(run.music(), Music::DeepCover);
+
+  for (const auto point : {glm::vec2{392, 60}, {392, 100}, {520, 100}, {520, 160}, {536, 204}, {600, 204}, {600, 156}}) {
+    ASSERT_TRUE(pupil.walkTo(point));
+  }
+  arrived = false;
+  for (i32 tick = 0; tick < 300 && !arrived; ++tick) arrived = run.step({.movement = {1, 0}});
+  ASSERT_TRUE(run.chapterTitle());
+  EXPECT_TRUE(run.showsScene());
+  EXPECT_EQ(run.music(), Music::Paris2);
+  i32 steps = 0;
+  while (!run.step({}) && steps < 1'000) ++steps;
+  EXPECT_NEAR(steps, 336, 3);
+  ASSERT_EQ(run.room().id, RoomId::StationEntrance);
+  EXPECT_FALSE(run.showsScene());
   EXPECT_TRUE(run.player().choosingMask());
   EXPECT_EQ(run.player().maskMenu()->selected(), rasmusMask);
   EXPECT_FALSE(run.trial());
-  EXPECT_EQ(run.player().score().points(), 0) << "The tutorial does not count";
+}
+
+TEST_F(MetroTest, CarStaysShutWithoutTheOrder) {
+  const auto hall = loadWalkRoom(rooms / "rmSequence1Downstairs.room.gmx");
+  EXPECT_FALSE(WalkSession(hall, {600, 156}).carReady());
+  WalkSession player(hall, {600, 156}, std::nullopt, {.order = true});
+  EXPECT_TRUE(player.carReady());
+  for (i32 tick = 0; tick < 40; ++tick) player.step({.movement = {1, 0}});
+  EXPECT_EQ(player.car().phase, CarPhase::Boarding);
+}
+
+TEST_F(MetroTest, HomeRemembersWhatThePlayerDid) {
+  WalkRun run(rooms / "rmSequence1.room.gmx");
+  auto state = run.player().state();
+  state.story->machineOn = false;
+  state.story->package = PackageState::Empty;
+  run.setTrial(WalkSession(run.room(), {550, 60}, std::move(state), {.order = true}, 180));
+  bool arrived = false;
+  for (i32 tick = 0; tick < 100 && !arrived; ++tick) arrived = run.step({.movement = {-1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::ApartmentHall);
+  for (i32 tick = 0; tick < 40; ++tick) run.step({});
+  arrived = false;
+  for (i32 tick = 0; tick < 100 && !arrived; ++tick) arrived = run.step({.movement = {1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::Apartment);
+  EXPECT_EQ(run.player().state().story->package, PackageState::Empty);
+  EXPECT_TRUE(run.player().inventory().order);
+  EXPECT_FALSE(run.player().dateFade()) << "The date appears once";
 }
 
 TEST_F(MetroTest, HoldingTheRightButtonSkipsTheDream) {
@@ -154,7 +254,7 @@ TEST_F(MetroTest, HoldingTheRightButtonSkipsTheDream) {
   EXPECT_TRUE(run.player().storyOver());
   i32 steps = 0;
   while (!run.step({}) && steps < 100) ++steps;
-  EXPECT_EQ(run.room().id, RoomId::StationEntrance);
+  EXPECT_EQ(run.room().id, RoomId::Apartment);
 }
 
 TEST_F(MetroTest, DarkRoomsHaveLightsAroundPeople) {

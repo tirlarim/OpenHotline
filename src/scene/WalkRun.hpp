@@ -1,6 +1,7 @@
 #pragma once
 
 #include "WalkSession.hpp"
+#include "ChapterTitle.hpp"
 #include "PartTitle.hpp"
 #include "Results.hpp"
 
@@ -22,8 +23,9 @@ public:
   WalkSession view(f32 amount, std::optional<glm::vec2> look = {}) const;
   const std::optional<ResultsScreen>& results() const { return results_; }
   const std::optional<PartTitle>& partTitle() const { return partTitle_; }
-  // The results and the title of a part fill the view instead of the room.
-  bool showsScene() const { return results_ || partTitle_; }
+  const std::optional<ChapterTitle>& chapterTitle() const { return chapterTitle_; }
+  // The results and the titles fill the view instead of the room.
+  bool showsScene() const { return results_ || partTitle_ || chapterTitle_; }
   GmxScene scene(f32 amount, f32 visibleWidth) const;
   const MetroProgress& progress() const { return progress_; }
   // The mission time. Menus and conversations do not count.
@@ -53,6 +55,8 @@ public:
   void startWithMaskMenu();
   // Switches to another mission. The path names its first room.
   void startMission(std::filesystem::path path);
+  // Shows the title of the chapter and then starts The Metro.
+  void startChapter();
   // Starts the mission again from its first room and forgets everything since then.
   void restartMission();
   void resetRoom();
@@ -73,7 +77,7 @@ private:
   void travel(std::filesystem::path nextPath);
   void showResults(const std::filesystem::path& path, MissionResults summary, std::optional<MetroProgress> preview = {});
   void stepResults(const WalkInput& input);
-  // Goes on from the tutorial to the dream, and from the dream to the mission.
+  // Goes on from the tutorial to the dream, and from the dream to the apartment.
   void endStory();
   void enterMission(RoomId room);
 
@@ -86,6 +90,7 @@ private:
   std::map<std::filesystem::path, WalkRoomState> savedRooms_;
   std::optional<ResultsScreen> results_;
   std::optional<PartTitle> partTitle_;
+  std::optional<ChapterTitle> chapterTitle_;
   MetroProgress progress_;
   i32 elapsedSteps_ = 0;
   i32 retrySteps_ = 0;

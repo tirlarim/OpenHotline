@@ -168,6 +168,19 @@ struct Speaker {
   SpriteDraw arrow;
 };
 
+// The answering machine and the package with the mask.
+struct Home {
+  std::vector<SpriteDraw> machine;
+  SpriteDraw machineOff;
+  CollisionBox machineBounds;
+  SpriteDraw box;
+  std::vector<SpriteDraw> openBox;
+  CollisionBox boxBounds;
+  std::vector<SpriteDraw> arrow;
+  // The player holds the phone.
+  std::vector<SpriteDraw> call;
+};
+
 struct WalkGeometry {
   std::span<const CollisionBox> obstacles;
   const NavigationGrid& navigation;
@@ -237,6 +250,7 @@ struct WalkRoom {
   std::optional<HiddenToken> token;
   std::vector<RoomLight> lights;
   std::optional<Speaker> speaker;
+  std::optional<Home> home;
   EffectArt effectArt;
   HudArt hudArt;
   // The room has the pulsing GMX gradient behind its tiles.

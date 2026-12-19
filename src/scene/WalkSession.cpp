@@ -9,12 +9,21 @@
 #include <glm/mat2x2.hpp>
 #include <glm/vec3.hpp>
 #include <glm/trigonometric.hpp>
+#include <glm/ext/scalar_constants.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <utility>
 
 namespace openhotline {
+namespace {
+
+// scrShowDate shows the date on black, and the room fades in over the next three seconds.
+constexpr i32 dateHold = 100;
+constexpr i32 dateFadeSteps = 180;
+
+}
 
 WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved,
                          PlayerInventory inventory, f32 facing, MissionScore score)
@@ -40,7 +49,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     for (const auto& enemy : room.enemies) state_.enemies.push_back(spawnEnemy(enemy, state_.random));
     state_.weapons = room.weapons;
     state_.brokenGlass.resize(room.glass.size());
-    if (!room.lights.empty()) {
+    if (room.id == RoomId::Tutorial || peaceful(room.id)) {
       state_.story.emplace();
       if (room.id == RoomId::Tutorial) state_.story->wait = 30;
       state_.story->lights.resize(room.lights.size());
@@ -170,7 +179,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const bool listening = talking();
   stepConversation(requestedInput);
   stepStory(requestedInput);
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked();
+  if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
   const bool onlyLooks = menu_ || ((listening || storyLocked()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
@@ -204,7 +214,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const auto aim = input.look ? cursorOffset(*input.look) : direction;
   if (!executing() && glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 
-  if (!locked && !maskSlip_) stepCombat(input);
+  if (!locked && !maskSlip_ && !peaceful(room_->id)) stepCombat(input);
   const auto hit = depositLocked || depositingBriefcase() ? std::nullopt :
                    stepEnemies(*room_, position_, state_, score_, !invulnerable_);
   updateTrain();
@@ -312,7 +322,8 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendCarDraws(draws);
   appendDumpsterDraws(draws);
   appendStoryDraws(draws);
-  if (!dead() && !leaving && stairsOpen()) {
+  appendHomeDraws(draws);
+  if (!dead() && !leaving && stairsOpen() && !peaceful(room_->id)) {
     auto arrow = room_->stairs->arrow;
     arrow.position.y -= 3.0F * std::sin(glm::radians(arrowPhase_));
     draws.push_back(std::move(arrow));
@@ -453,6 +464,28 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     pose.rotation = death_->direction;
     pose.scale.y = death_->scaleY;
     appendWithShadow(std::move(pose));
+  }
+}
+
+std::optional<f32> WalkSession::dateFade() const {
+  if (!dateSteps_) return std::nullopt;
+  return 1 - std::clamp(static_cast<f32>(*dateSteps_ - dateHold) / dateFadeSteps, 0.0F, 1.0F);
+}
+
+void WalkSession::appendDateDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
+  if (!dateSteps_) return;
+  const auto steps = static_cast<f32>(*dateSteps_);
+  const auto alpha = std::min(steps / 60, 0.5F - 0.5F * std::cos(*dateFade() * glm::pi<f32>()));
+  constexpr std::array<std::string_view, 2> lines{"April 3rd, 1989", "Miami - Florida"};
+  const auto& font = room_->hudArt.title;
+  for (usize index = 0; index < lines.size(); ++index) {
+    const auto y = viewSize.y * 0.5F + (static_cast<f32>(index) - 0.5F) * lineHeight(font);
+    const auto line = [&](f32 offset, u32 level) {
+      const auto color = (static_cast<u32>(std::lround(alpha * 255)) << 24) | level * 0x010101;
+      appendText(draws, font, lines[index], {.anchor = {viewSize.x * 0.5F + offset, y + offset}, .alignment = {0.5F, 0.5F}}, color);
+    };
+    line(1, 0x80);
+    line(0, 0xff);
   }
 }
 

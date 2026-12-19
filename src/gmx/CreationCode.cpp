@@ -52,4 +52,14 @@ f32 scalar(const Assignments& values, std::string_view key, f32 fallback) {
   return std::isfinite(quotient) ? quotient : fallback;
 }
 
+std::optional<f32> middleOfRandom(const Assignments& values, std::string_view key) {
+  const auto value = assigned(values, key);
+  constexpr std::string_view random = "random(";
+  const auto call = value.find(random);
+  if (call == value.npos || !value.ends_with(')')) return std::nullopt;
+  const auto range = literal(trim(value.substr(call + random.size(), value.size() - call - random.size() - 1)), 0.0F);
+  const auto plus = value.find('+');
+  return (plus < call ? literal(trim(value.substr(0, plus)), 0.0F) : 0.0F) + range * 0.5F;
+}
+
 }

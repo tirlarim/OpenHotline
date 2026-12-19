@@ -25,7 +25,7 @@ usize CarState::frame() const {
 
 bool WalkSession::carReady() const {
   return room_->car && !room_->car->destination.empty() &&
-         ((state_.train && state_.train->cleared) || alleyCleared());
+         ((state_.train && state_.train->cleared) || alleyCleared() || (room_->id == RoomId::ApartmentHall && inventory_.order));
 }
 
 void WalkSession::stepParkedCar() {

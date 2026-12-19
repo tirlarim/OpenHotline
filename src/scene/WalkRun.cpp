@@ -18,7 +18,7 @@ WalkRun::WalkRun(std::filesystem::path path, MetroProgress progress)
 void WalkRun::applyProgress(WalkSession& session) const {
   // The tutorial has no choice of masks, and nobody wears one in his own dream.
   session.wearMask(room_.id == RoomId::Tutorial ? richardMask : progress_.mask);
-  if (room_.id == RoomId::Dream) session.removeMask();
+  if (peaceful(room_.id)) session.removeMask();
   if (room_.token && progress_.letters.test(room_.token->letter)) session.removeLetter();
 }
 
@@ -28,6 +28,7 @@ void WalkRun::startWithMaskMenu() {
 }
 
 void WalkRun::beginMission() {
+  if (room_.id == RoomId::Apartment) player_.showDate();
   if (!maskMenu_ || room_.id != RoomId::StationEntrance) {
     showTitle();
     return;
@@ -74,18 +75,20 @@ f32 WalkRun::resultsFade(f32 amount) const {
 
 GmxScene WalkRun::scene(f32 amount, f32 visibleWidth) const {
   if (partTitle_) return partTitle_->scene(amount, visibleWidth);
+  if (chapterTitle_) return chapterTitle_->scene(amount, visibleWidth);
   return results_->scene(resultsFade(amount), amount, visibleWidth);
 }
 
 std::span<const Sound> WalkRun::sounds() const {
   static constexpr Sound typewriter[]{Sound::Typewriter};
   if (partTitle_) return partTitle_->typed() ? std::span(typewriter) : std::span<const Sound>{};
-  if (results_) return {};
+  if (results_ || chapterTitle_) return {};
   return player_.state().sounds;
 }
 
 std::optional<Music> WalkRun::music() const {
   if (partTitle_) return std::nullopt;
+  if (chapterTitle_) return Music::Paris2;
   if (results_) return results_->page() == ResultsPage::Complete ? Music::Daisuke : Music::Miami2;
   switch (room_.id) {
     case RoomId::StationEntrance:
@@ -93,6 +96,8 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::Alley: return player_.state().alley && !player_.alleyCleared() ? Music::Release : Music::Static;
     case RoomId::Tutorial: return Music::Static;
     case RoomId::Dream: return Music::SilverLights;
+    case RoomId::Apartment:
+    case RoomId::ApartmentHall: return Music::DeepCover;
     case RoomId::Score:
     case RoomId::Other: return std::nullopt;
   }
@@ -100,6 +105,7 @@ std::optional<Music> WalkRun::music() const {
 }
 
 f32 WalkRun::musicVolume() const {
+  if (partTitle_ || chapterTitle_) return 1;
   const bool changes = results_ ? resultsLeaving_ && results_->followingPage() == ResultsPage::Complete
                                 : player_.car().phase == CarPhase::Departing || player_.storyOver();
   return changes ? 1 - fade() : 1;
@@ -120,6 +126,12 @@ bool WalkRun::advance(const WalkInput& input) {
     partTitle_->step();
     if (!partTitle_->finished()) return false;
     enterMission(RoomId::Dream);
+    return true;
+  }
+  if (chapterTitle_) {
+    chapterTitle_->step();
+    if (!chapterTitle_->finished()) return false;
+    enterMission(RoomId::StationEntrance);
     return true;
   }
   if (player_.storyOver()) {
@@ -150,6 +162,8 @@ bool WalkRun::advance(const WalkInput& input) {
     const auto& destination = leaving_ ? room_.stairs->destination : room_.car->destination;
     if (roomIdOf(destination) == RoomId::Score) {
       showResults(destination, player_.score().summary(elapsedSteps_), trial_ ? std::optional(progress_) : std::nullopt);
+    } else if (room_.id == RoomId::ApartmentHall && !leaving_) {
+      startChapter();
     } else {
       travel(destination);
     }
@@ -160,6 +174,7 @@ bool WalkRun::advance(const WalkInput& input) {
   fade_ = std::max(0, fade_ - 5);
   const bool depositing = player_.depositingBriefcase();
   player_.step(input);
+  if (const auto date = player_.dateFade()) fade_ = static_cast<i32>(*date * fadeLimit);
   // The profile keeps a letter at once, so a death does not bring it back. Trials leave the profile alone.
   if (!trial_ && room_.token && player_.state().letterTaken) {
     progress_.letters.set(room_.token->letter);
@@ -176,7 +191,13 @@ bool WalkRun::advance(const WalkInput& input) {
 
 void WalkRun::endStory() {
   if (room_.id == RoomId::Tutorial) partTitle_.emplace(loadPartTitleArt(path_.parent_path()));
-  else enterMission(RoomId::StationEntrance);
+  else enterMission(RoomId::Apartment);
+}
+
+void WalkRun::startChapter() {
+  results_.reset();
+  finished_ = false;
+  chapterTitle_.emplace(loadChapterTitleArt(path_.parent_path()));
 }
 
 void WalkRun::enterMission(RoomId room) {
@@ -212,7 +233,8 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   auto spawn = nextRoom.arrivalFrom(path_);
   if (leaving_) {
     // Both rooms share the same stairwell lane. Fall back to the landing center if the lane is obstructed.
-    const auto landing = glm::vec2(player_.position().x, spawn.y);
+    const bool vertical = nextRoom.stairs && nextRoom.stairs->direction.x == 0;
+    const auto landing = vertical ? glm::vec2(player_.position().x, spawn.y) : glm::vec2(spawn.x, player_.position().y);
     const auto shape = collisionShape(nextRoom.playerMask, landing);
     if (std::ranges::none_of(nextRoom.obstacles, [&](auto box) { return overlaps(shape, box); })) spawn = landing;
   }
@@ -238,6 +260,7 @@ void WalkRun::setTrial(WalkSession session) {
   retrySteps_ = elapsedSteps_;
   results_.reset();
   partTitle_.reset();
+  chapterTitle_.reset();
   finished_ = false;
   fade_ = 0;
   leaving_ = false;
@@ -279,7 +302,7 @@ void WalkRun::restartMission() {
 }
 
 void WalkRun::retry() {
-  if (player_.choosingMask() || partTitle_) return;
+  if (player_.choosingMask() || partTitle_ || chapterTitle_) return;
   if (results_ && results_->page() == ResultsPage::Complete && !results_->preview()) {
     restartMission();
     return;

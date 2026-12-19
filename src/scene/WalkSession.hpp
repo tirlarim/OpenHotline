@@ -71,6 +71,12 @@ public:
   // The interface, with the origin in the top-left corner of the view. The cursor is relative to the center.
   void appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const;
   void showTitle(std::string_view title) { hud_.showTitle(title); }
+  // Shows the date on a black screen. The room appears behind it later.
+  void showDate() { dateSteps_ = 0; }
+  // The fade that belongs to the date, from 0 to 1.
+  std::optional<f32> dateFade() const;
+  // Text over everything, even over the fade.
+  void appendDateDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 
   // Leaves the room without its hidden letter, because the player has it already.
   void removeLetter() { state_.letterTaken = true; }
@@ -105,6 +111,8 @@ private:
   void stepStory(const WalkInput& input);
   void stepTutorial();
   void stepDream(const WalkInput& input);
+  void stepHome(const WalkInput& input);
+  void appendHomeDraws(std::vector<SpriteDraw>& draws) const;
   // Sets the brightness that the lights of this color change to.
   void aimLight(glm::vec3 color, f32 target);
   // The player can look around but not act.
@@ -183,6 +191,7 @@ private:
   f32 strideDirection_ = 0;
   f32 stride_ = 0;
   f32 arrowPhase_ = 0;
+  std::optional<i32> dateSteps_;
   std::optional<Death> death_;
   // Brightens the light around the player after a shot.
   f32 muzzleLight_ = 0;
