@@ -18,6 +18,9 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   for (usize index = 0; index < doors.size(); ++index) {
     if (doors[index].solid && state.doors[index].unlocked) open.push_back(doors[index].bounds);
   }
+  for (usize index = 0; index < elevators.size(); ++index) {
+    if (state.elevators[index].open()) open.push_back(elevators[index].gate);
+  }
   if (producer && state.producer) open.push_back(producer->gateBounds);
   if (shop && state.story && state.story->threat != StoryState::Threat::Present) {
     std::ranges::copy_if(shop->gang, std::back_inserter(open), [&](const CollisionBox& box) {

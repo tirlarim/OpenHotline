@@ -238,9 +238,10 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
     const auto clear = [&] {
       auto state = run.player().state();
       for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
-      const auto& stairs = run.room().stairs.front();
-      run.setTrial(WalkSession(run.room(), stairs.arrival, std::move(state)));
-      return stairs.direction;
+      const auto& stairs = run.room().stairs;
+      const auto place = stairs.empty() ? run.room().elevators.front().floor.position : stairs.front().arrival;
+      run.setTrial(WalkSession(run.room(), place, std::move(state)));
+      return stairs.empty() ? glm::vec2(0) : stairs.front().direction;
     };
     const auto climb = [&](glm::vec2 direction) {
       const auto floor = run.room().id;

@@ -17,7 +17,12 @@ namespace openhotline {
 namespace {
 
 bool isIdle(const EnemyState& enemy) {
-  return enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Smoke || enemy.kind == EnemyKind::Sitting;
+  return enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Smoke || enemy.kind == EnemyKind::Sitting ||
+         enemy.kind == EnemyKind::Doorman;
+}
+
+bool isWaiter(const EnemyState& enemy) {
+  return enemy.kind == EnemyKind::Waiter;
 }
 
 bool armed(const EnemyState& enemy) {
@@ -129,7 +134,8 @@ void stepSitting(const EnemyEnvironment& world, EnemyState& enemy, std::optional
   }
   enemy.frame += 0.5F;
   if (enemy.frame < static_cast<f32>(world.room.enemyAssets.art(EnemySprite::Rise).frames.size())) return;
-  if (randomInt(random, 0, 1) == 0) {
+  // Everybody in the hotel has a gun.
+  if (world.room.id == RoomId::HotelEntrance || randomInt(random, 0, 1) == 0) {
     enemy.kind = EnemyKind::Gunman;
     enemy.weapon = randomGun(random);
     enemy.ammo = magazine(enemy.weapon);
@@ -445,11 +451,12 @@ void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, 
 
 bool combatTarget(const EnemyState& enemy) {
   return enemy.active && !enemy.corpse && !enemy.knockedOut &&
-         enemy.kind != EnemyKind::Briefcase && enemy.kind != EnemyKind::Hobo && enemy.kind != EnemyKind::Ambusher;
+         enemy.kind != EnemyKind::Briefcase && enemy.kind != EnemyKind::Hobo && enemy.kind != EnemyKind::Ambusher &&
+         !isWaiter(enemy) && !isGuest(enemy.kind);
 }
 
 bool lockTarget(const EnemyState& enemy) {
-  return combatTarget(enemy) || (enemy.kind == EnemyKind::Ambusher && enemy.active && !enemy.corpse);
+  return combatTarget(enemy) || ((enemy.kind == EnemyKind::Ambusher || isWaiter(enemy)) && enemy.active && !enemy.corpse);
 }
 
 i32 exposureFactor(const WalkRoomState& state) {
@@ -472,6 +479,12 @@ EnemySprite EnemyState::sprite() const {
   if (kind == EnemyKind::Pee) return EnemySprite::Pee;
   if (kind == EnemyKind::Smoke) return EnemySprite::Smoke;
   if (kind == EnemyKind::Briefcase) return EnemySprite::Briefcase;
+  if (kind == EnemyKind::Doorman) return EnemySprite::Doorman;
+  if (kind == EnemyKind::Waiter) return mode == EnemyMode::Aim ? EnemySprite::WaiterGun : tray ? EnemySprite::WaiterTray : EnemySprite::WaiterBottle;
+  const bool surrenders = mode == EnemyMode::Surrender;
+  if (kind == EnemyKind::EatingGuest) return surrenders ? EnemySprite::EatingSurrender : EnemySprite::EatingGuest;
+  if (kind == EnemyKind::CallingGuest) return surrenders ? EnemySprite::CallingSurrender : EnemySprite::CallingGuest;
+  if (kind == EnemyKind::ToiletGuest) return surrenders ? EnemySprite::ToiletSurrender : EnemySprite::ToiletGuest;
   if (kind == EnemyKind::Sitting) return mode == EnemyMode::Rise ? EnemySprite::Rise : EnemySprite::Sit;
   switch (weapon) {
     case WeaponKind::Club: return attacking ? EnemySprite::AttackClub :
@@ -555,6 +568,17 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
       killEnemy(enemy, EnemySprite::SubwayDead, frame, directionOf(enemy.position - player), 2);
       continue;
     }
+    if (enemy.kind == EnemyKind::ToiletGuest && weapon == WeaponKind::Axe && enemy.active && !enemy.corpse) {
+      const auto strike = collisionShape(room.playerMask, player + offset);
+      const auto body = enemyShape(room, enemy, enemy.position);
+      if ((!overlaps(strike, body) && !overlaps(probe, body)) || !lineClear(world, enemy.position, player)) continue;
+      // The source forgets to count him.
+      score.record(CombatAward::MeleeKillUnarmedEnemy, enemy.position, exposureFactor(state));
+      behead(state.effects, enemy.position);
+      state.sounds.insert(state.sounds.end(), {Sound::Hit, Sound::Cut});
+      killEnemy(enemy, EnemySprite::ToiletBeheaded, 0, 0, 0);
+      continue;
+    }
     if (!combatTarget(enemy)) continue;
     if (!overlaps(probe, enemyShape(room, enemy, enemy.position)) &&
         !overlaps(probe, enemyShape(room, enemy, enemy.position + offset))) continue;
@@ -626,6 +650,14 @@ void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state) {
   constexpr f32 range = 300;
   constexpr usize listeners = 3;
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
+  // A shot in the hotel calls everybody who waits there.
+  for (auto& enemy : state.enemies) {
+    if (!inHotel(room.id) || !combatTarget(enemy)) continue;
+    if (enemy.kind == EnemyKind::Doorman) drawGun(enemy);
+    if (enemy.kind != EnemyKind::Sitting || enemy.mode == EnemyMode::Rise) continue;
+    enemy.mode = EnemyMode::Rise;
+    enemy.frame = 1;
+  }
   struct Listener {
     EnemyState* enemy;
     glm::vec2 goal;
@@ -721,7 +753,8 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         const auto& enemy = state.enemies[index];
         // Bullets fly over an ambusher who kneels.
         const bool rises = enemy.kind == EnemyKind::Ambusher && lockTarget(enemy) && enemy.frame <= 4;
-        if (bullet.hostile || !(combatTarget(enemy) || rises)) continue;
+        const bool hotel = (isWaiter(enemy) || isGuest(enemy.kind)) && enemy.active && !enemy.corpse;
+        if (bullet.hostile || !(combatTarget(enemy) || rises || hotel)) continue;
         const auto body = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction, glm::vec2(1.5F));
         if (!overlaps(shape, body)) continue;
         hits[index] = {hits[index].pellets + 1, bullet.direction, glm::distance(bullet.position, bullet.origin) > 150, bullet.entry.has_value()};
@@ -770,15 +803,29 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
                   randomBetween(random, 1.5F, 2.5F) + static_cast<f32>(pellets) * 0.15F);
         continue;
       }
+      if (isGuest(enemy.kind)) {
+        score.record(CombatAward::GuestShot, enemy.position, exposureFactor(state), pellets);
+        const bool sits = enemy.kind != EnemyKind::ToiletGuest;
+        spillBlood(state.effects, enemy.position, direction, {.sprays = (sits ? 6 : 2) * pellets, .drops = (sits ? 6 : 1) + pellets / 2, .clouds = pellets + (sits ? 4 : 0)});
+        state.sounds.push_back(Sound::Hit);
+        const auto body = enemy.kind == EnemyKind::EatingGuest ? EnemySprite::EatingDead : sits ? EnemySprite::CallingDead : EnemySprite::ToiletDead;
+        killEnemy(enemy, body, 0, 0, 0);
+        continue;
+      }
       const bool armedVictim = armed(enemy);
       const auto dropDirection = direction + randomBetween(random, -70, -30);
-      const auto award = enemy.kind == EnemyKind::Ambusher ? CombatAward::AmbusherShot :
+      const auto award = enemy.kind == EnemyKind::Ambusher || isWaiter(enemy) ? CombatAward::AmbusherShot :
                          armedVictim ? CombatAward::GunKillArmedEnemy : CombatAward::GunKillUnarmedEnemy;
       score.record(award, enemy.position, exposureFactor(state), pellets);
       dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));
       spillBlood(state.effects, enemy.position, direction, {.sprays = 2 * pellets, .drops = 1 + pellets / 2, .clouds = pellets});
       flashBackground(state.effects, 12, false);
       state.sounds.push_back(Sound::Hit);
+      if (isWaiter(enemy)) {
+        killEnemy(enemy, pellets > 1 ? EnemySprite::WaiterShotgun : EnemySprite::WaiterRifle, randomInt(random, 0, 2), direction,
+                  randomBetween(random, 1.5F, 2.5F) + static_cast<f32>(pellets) * 0.15F);
+        continue;
+      }
       const bool front = randomInt(random, 0, 2) == 2;
       const auto sprite = pellets > 1 ? (front ? EnemySprite::FrontShotgun : EnemySprite::BackShotgun)
                                       : (front ? EnemySprite::FrontRifle : EnemySprite::BackRifle);
@@ -873,11 +920,21 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     if (!spawn.direction) enemy.direction = randomBetween(random, 0, 360);
     enemy.attackReload = 13;
     enemy.mode = EnemyMode::Patrol;
-  } else if (spawn.kind == EnemyKind::Sitting) {
+  } else if (spawn.kind == EnemyKind::Sitting || spawn.kind == EnemyKind::Doorman) {
     // Whoever is killed in his seat leaves one of two guns.
     enemy.weapon = randomInt(random, 0, 1) == 0 ? WeaponKind::Shotgun : WeaponKind::Rifle;
     enemy.ammo = magazine(enemy.weapon);
-    enemy.frame = static_cast<f32>(randomInt(random, 0, 2));
+    enemy.frame = spawn.kind == EnemyKind::Sitting ? static_cast<f32>(randomInt(random, 0, 2)) : 0;
+  } else if (spawn.kind == EnemyKind::Waiter) {
+    enemy.weapon = WeaponKind::Uzi;
+    enemy.ammo = magazine(enemy.weapon);
+    enemy.tray = spawn.tray;
+    enemy.direction = randomBetween(random, 0, 360);
+    enemy.speed = static_cast<f32>(randomInt(random, 0, 1));
+    enemy.turnDelay = randomInt(random, 100, 399);
+    enemy.wounded = true;
+  } else if (isGuest(spawn.kind)) {
+    enemy.wounded = true;
   }
   else if (spawn.kind == EnemyKind::Ambusher) {
     enemy.weapon = WeaponKind::Rifle;
@@ -932,6 +989,14 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
       stepAmbusher(world, enemy, player, state);
       continue;
     }
+    if (isWaiter(enemy)) {
+      stepWaiter(world, enemy, player, state);
+      continue;
+    }
+    if (isGuest(enemy.kind)) {
+      stepGuest(world, enemy, player);
+      continue;
+    }
     const bool hobo = enemy.kind == EnemyKind::Hobo;
     const bool attacked = enemy.attacking;
     const bool dog = enemy.kind == EnemyKind::Dog;
@@ -941,6 +1006,7 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
         if (lethal) player.reset();
       }
     } else if (enemy.kind == EnemyKind::Sitting) stepSitting(world, enemy, player, state.random);
+    else if (enemy.kind == EnemyKind::Doorman) stepDoorman(world, enemy, player);
     else if (isIdle(enemy)) {
       const auto frame = enemy.frame;
       stepIdle(world, enemy, player, state.random);

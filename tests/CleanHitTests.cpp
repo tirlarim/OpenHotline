@@ -84,5 +84,183 @@ TEST_F(MetroTest, GeorgeLooksTwiceAsFar) {
   EXPECT_LT(glm::distance(view(georgeMask, false), view(richardMask, false)), 0.5F);
 }
 
+class HotelTest : public MetroTest {
+protected:
+  void SetUp() override {
+    MetroTest::SetUp();
+    if (IsSkipped()) return;
+    lower = loadWalkRoom(rooms / "rmHotelEntrance.room");
+    upper = loadWalkRoom(rooms / "rmHotelSuite.room");
+  }
+
+  static usize count(const WalkRoom& room, EnemyKind kind) {
+    return static_cast<usize>(std::ranges::count(room.enemies, kind, &EnemySpawn::kind));
+  }
+
+  // The player in a room where only one enemy is left, at this offset from him.
+  static WalkSession meet(const WalkRoom& room, EnemyKind kind, glm::vec2 offset, PlayerInventory inventory) {
+    auto state = WalkSession(room, room.spawn).state();
+    glm::vec2 place{};
+    for (auto& enemy : state.enemies) {
+      enemy.active = enemy.kind == kind && place == glm::vec2(0);
+      if (enemy.active) place = enemy.position;
+    }
+    return {room, place + offset, std::move(state), inventory};
+  }
+
+  static const EnemyState& only(const WalkSession& player) {
+    return *std::ranges::find(player.state().enemies, true, &EnemyState::active);
+  }
+
+  WalkRoom lower;
+  WalkRoom upper;
+};
+
+TEST_F(HotelTest, HasStaffGuestsAndGuards) {
+  ASSERT_EQ(lower.id, RoomId::HotelEntrance);
+  EXPECT_EQ(lower.enemies.size(), 9u);
+  EXPECT_EQ(count(lower, EnemyKind::Waiter), 4u);
+  EXPECT_EQ(std::ranges::count(lower.enemies, true, &EnemySpawn::tray), 2);
+  EXPECT_EQ(count(lower, EnemyKind::EatingGuest), 1u);
+  EXPECT_EQ(count(lower, EnemyKind::CallingGuest), 1u);
+  EXPECT_EQ(lower.elevators.size(), 2u);
+  EXPECT_TRUE(std::ranges::contains(lower.weapons, WeaponKind::Uzi, &WeaponDrop::kind));
+
+  ASSERT_EQ(upper.id, RoomId::HotelSuite);
+  EXPECT_EQ(upper.enemies.size(), 8u);
+  EXPECT_EQ(count(upper, EnemyKind::Doorman), 2u);
+  EXPECT_EQ(count(upper, EnemyKind::ToiletGuest), 1u);
+  EXPECT_TRUE(std::ranges::contains(upper.weapons, WeaponKind::SubmachineGun, &WeaponDrop::kind));
+  ASSERT_TRUE(upper.token);
+  EXPECT_EQ(upper.token->letter, chapterInfo(Chapter::CleanHit).letter);
+  EXPECT_TRUE(upper.ledge && upper.axeCase && upper.janitor);
+  for (const auto& enemy : upper.enemies) {
+    if (enemy.kind == EnemyKind::Doorman) EXPECT_EQ(enemy.direction, 90);
+  }
+}
+
+TEST_F(HotelTest, WaiterDropsHisTrayAndDrawsAnUzi) {
+  auto player = meet(lower, EnemyKind::Waiter, {0, 60}, {});
+  player.setInvulnerable(true);
+  EXPECT_EQ(only(player).sprite(), EnemySprite::WaiterBottle);
+  bool heard = false;
+  for (i32 tick = 0; tick < 60 && !heard; ++tick) {
+    player.step({});
+    heard = std::ranges::contains(player.state().sounds, Sound::Uzi);
+  }
+  EXPECT_TRUE(heard);
+  EXPECT_EQ(only(player).sprite(), EnemySprite::WaiterGun);
+  EXPECT_EQ(std::ranges::count(player.state().effects.stains, EffectSprite::Bottle, &Effect::sprite), 1);
+  // A bat does not stop him, but one bullet does.
+  const auto aim = [&] { return cursorOver(player, only(player).position); };
+  auto fighter = meet(lower, EnemyKind::Waiter, {0, 20}, {.weapon = WeaponKind::Bat});
+  fighter.setInvulnerable(true);
+  for (i32 tick = 0; tick < 40; ++tick) fighter.step({.look = cursorOver(fighter, only(fighter).position), .attackPressed = tick % 10 == 0});
+  EXPECT_FALSE(only(fighter).corpse);
+  player = WalkSession(lower, player.position(), player.state(), {.weapon = WeaponKind::Pistol, .ammo = 13});
+  player.setInvulnerable(true);
+  for (i32 tick = 0; tick < 60 && !only(player).corpse; ++tick) player.step({.look = aim(), .attackPressed = tick % 12 == 0});
+  EXPECT_EQ(only(player).corpse, EnemySprite::WaiterRifle);
+  EXPECT_EQ(player.inventory().ammo, 12);
+  EXPECT_EQ(std::ranges::count(player.state().weapons, WeaponKind::Uzi, &WeaponDrop::kind), 2);
+}
+
+TEST_F(HotelTest, GuestsGiveUpAndDieOfBullets) {
+  for (const auto& [kind, offset, dead] : {std::tuple{EnemyKind::EatingGuest, glm::vec2(0, -50), EnemySprite::EatingDead},
+                                           std::tuple{EnemyKind::CallingGuest, glm::vec2(60, 50), EnemySprite::CallingDead}}) {
+    auto player = meet(lower, kind, offset, {.weapon = WeaponKind::Pistol, .ammo = 13});
+    for (i32 tick = 0; tick < 40; ++tick) player.step({});
+    EXPECT_EQ(only(player).mode, EnemyMode::Surrender);
+    for (i32 tick = 0; tick < 60 && !only(player).corpse; ++tick) player.step({.look = cursorOver(player, only(player).position), .attackPressed = tick % 12 == 0});
+    EXPECT_EQ(only(player).corpse, dead);
+    EXPECT_EQ(player.score().summary(0).kills.defeated, 1);
+  }
+}
+
+TEST_F(HotelTest, AxeFromTheCaseKillsTheGuestOnTheToilet) {
+  auto state = WalkSession(upper, upper.spawn).state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  WalkSession finder(upper, {320, 334}, std::move(state));
+  for (i32 tick = 0; tick < 30 && !finder.state().hotel.axeTaken; ++tick) finder.step({.movement = {1, 0}});
+  ASSERT_TRUE(finder.state().hotel.axeTaken);
+  finder.step({.secondaryPressed = true, .secondaryHeld = true});
+  finder.step({.secondaryReleased = true});
+  EXPECT_EQ(finder.inventory().weapon, WeaponKind::Axe);
+
+  auto player = meet(upper, EnemyKind::ToiletGuest, {26, 0}, {.weapon = WeaponKind::Axe});
+  for (i32 tick = 0; tick < 60 && !only(player).corpse; ++tick) player.step({.look = cursorOver(player, only(player).position), .attackPressed = tick % 35 == 0});
+  EXPECT_EQ(only(player).corpse, EnemySprite::ToiletBeheaded);
+  EXPECT_EQ(std::ranges::count(player.state().effects.stains, EffectSprite::Head, &Effect::sprite), 1);
+  EXPECT_EQ(player.score().summary(0).kills.defeated, 1);
+}
+
+TEST_F(HotelTest, WindowLeadsOverTheLedgeToTheBalcony) {
+  auto state = WalkSession(upper, upper.spawn).state();
+  for (auto& enemy : state.enemies) enemy.active = enemy.kind == EnemyKind::ToiletGuest;
+  WalkSession player(upper, {464, 272}, std::move(state), {.weapon = WeaponKind::Bat});
+  player.step({.attackPressed = true});
+  ASSERT_TRUE(player.onLedge());
+  EXPECT_TRUE(player.inventory().unarmed());
+  EXPECT_TRUE(bodySprite(player).starts_with("sprPClimbWindow_"));
+  for (i32 tick = 0; tick < 100; ++tick) player.step({.movement = {0, 1}});
+  EXPECT_TRUE(bodySprite(player).starts_with("sprPWalkLedge_"));
+  bool met = false;
+  for (i32 tick = 0; tick < 600 && player.onLedge(); ++tick) {
+    player.step({.movement = {0, 1}, .attackPressed = player.talking() && tick % 20 == 0});
+    met |= player.talking();
+  }
+  EXPECT_TRUE(met) << "The janitor behind the other window sees him";
+  ASSERT_FALSE(player.onLedge());
+  EXPECT_EQ(player.position(), glm::vec2(504, 498));
+  player.step({.movement = {0, 1}});
+  EXPECT_GT(player.position().y, 498);
+  EXPECT_FALSE(player.dead());
+}
+
+TEST_F(HotelTest, ElevatorStaysShutUntilEverybodyIsDead) {
+  auto state = WalkSession(lower, lower.spawn).state();
+  for (auto& enemy : state.enemies) enemy.active = enemy.kind == EnemyKind::CallingGuest;
+  WalkSession player(lower, {432, 120}, std::move(state));
+  for (i32 tick = 0; tick < 60; ++tick) player.step({.movement = {0, -1}});
+  EXPECT_GT(player.position().y, 100);
+  EXPECT_FALSE(player.ride());
+  state = player.state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  player = WalkSession(lower, player.position(), std::move(state));
+  for (i32 tick = 0; tick < 200 && !player.ride(); ++tick) player.step({.movement = {0, tick < 40 ? -1.0F : 0.0F}});
+  ASSERT_TRUE(player.ride());
+  EXPECT_EQ(player.ride()->destination.filename(), "rmHotelSuite.room");
+}
+
+TEST_F(HotelTest, CleanHitLeadsThroughBothFloorsToTheVideoStore) {
+  const GameProgress before{.totalScore = 100'000, .masks = 0b1111111, .mask = tonyMask};
+  WalkRun run(rooms / "rmHotelEntrance.room", before);
+  EXPECT_EQ(run.music(), Music::Hotline);
+  MissionBot bot(run);
+  walkTo(run, {0, -1}, 330);
+  auto state = run.player().state();
+  run.setTrial(WalkSession(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 1'000'000}));
+  bot.clearFloor();
+  const auto ride = [&](glm::vec2 front, RoomId next) {
+    bot.go(front);
+    for (i32 tick = 0; tick < 300 && run.room().id != next; ++tick) run.step({.movement = {0, tick < 30 ? -1.0F : 0.0F}});
+    ASSERT_EQ(run.room().id, next);
+  };
+  ride({432, 124}, RoomId::HotelSuite);
+  EXPECT_LT(glm::distance(run.player().position(), glm::vec2(208, 32)), 3);
+  // The door opens after a while.
+  for (i32 tick = 0; tick < 140; ++tick) run.step({.movement = {0, tick > 100 ? 1.0F : 0.0F}});
+  EXPECT_GT(run.player().position().y, 60);
+  bot.clearFloor();
+  bot.waitForTheEnd();
+  ride({304, 92}, RoomId::HotelEntrance);
+  EXPECT_EQ(run.player().remainingEnemies(), 0u);
+  EXPECT_LT(glm::distance(run.player().position(), glm::vec2(528, 64)), 3);
+  for (i32 tick = 0; tick < 140; ++tick) run.step({.movement = {0, tick > 100 ? 1.0F : 0.0F}});
+  EXPECT_EQ(run.room().id, RoomId::HotelEntrance) << "The elevator does not go up again";
+  bot.go({480, 330});
+  bot.finish({0, 1}, Chapter::CleanHit, 17, RoomId::SecondVideoStore);
+}
+
 }
 }

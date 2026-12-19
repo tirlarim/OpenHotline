@@ -116,13 +116,16 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::FifthHome:
     case RoomId::FifthHomeHall:
     case RoomId::SixthHome:
-    case RoomId::SixthHomeHall: return Music::DeepCover;
+    case RoomId::SixthHomeHall:
+    case RoomId::SeventhHome:
+    case RoomId::SeventhHomeHall: return Music::DeepCover;
     case RoomId::Store:
     case RoomId::PizzaShop:
     case RoomId::VideoStore:
     case RoomId::Bar:
     case RoomId::SecondStore:
-    case RoomId::SecondPizzaShop: return Music::Daisuke;
+    case RoomId::SecondPizzaShop:
+    case RoomId::SecondVideoStore: return Music::Daisuke;
     case RoomId::Sewer: return Music::Static;
     case RoomId::BuildingEntrance:
     case RoomId::BuildingFloor:
@@ -132,7 +135,9 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::BombHouseEntrance:
     case RoomId::BombHouseFloor:
     case RoomId::HouseEntrance:
-    case RoomId::HouseFloor: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::HouseFloor:
+    case RoomId::HotelEntrance:
+    case RoomId::HotelSuite: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
     case RoomId::VillaEntrance: {
       if (!player_.missionDone()) return chapterInfo(Chapter::Decadence).music;
       const auto& producer = player_.state().producer;
@@ -214,7 +219,8 @@ bool WalkRun::advance(const WalkInput& input) {
     else player_.step({});
     fade_ = std::min(fadeLimit, fade_ + 10);
     if (fade_ < fadeLimit) return false;
-    const auto& destination = !leaving_ ? room_.car->destination : player_.climbs() ? room_.hatch->destination : player_.stairway().destination;
+    const auto& destination = !leaving_ ? room_.car->destination : player_.climbs() ? room_.hatch->destination :
+                              player_.ride() ? player_.ride()->destination : player_.stairway().destination;
     if (roomIdOf(destination) == RoomId::Score) {
       showResults(destination, player_.score().summary(elapsedSteps_), trial_ ? std::optional(progress_) : std::nullopt);
     } else if (inHomeHall(room_.id) && !leaving_) {
@@ -249,7 +255,7 @@ bool WalkRun::advance(const WalkInput& input) {
     retrySteps_ = elapsedSteps_;
   }
   if (fade_ > 0) return false;
-  if (player_.climbs()) {
+  if (player_.climbs() || player_.ride()) {
     leaving_ = true;
   } else if (const auto stairs = player_.stairsContact()) {
     leaving_ = true;
@@ -324,9 +330,10 @@ bool WalkRun::stepResults(const WalkInput& input) {
 void WalkRun::travel(std::filesystem::path nextPath) {
   auto nextRoom = loadWalkRoom(nextPath);
   const bool climbs = leaving_ && player_.climbs();
-  const bool walks = leaving_ && !climbs;
+  const auto* const ride = leaving_ ? player_.ride() : nullptr;
+  const bool walks = leaving_ && !climbs && !ride;
   const auto left = player_.position() + (walks ? player_.stairway().shift : glm::vec2(0));
-  auto spawn = climbs ? nextRoom.hatch->arrival : nextRoom.arrivalFrom(path_, left);
+  auto spawn = climbs ? nextRoom.hatch->arrival : ride ? left + ride->shift : nextRoom.arrivalFrom(path_, left);
   if (walks) {
     // Both rooms share the same stairwell lane. Fall back to the landing center if the lane is obstructed.
     const bool vertical = player_.stairway().direction.x == 0;

@@ -169,7 +169,11 @@ void stepEffects(EffectState& effects, const EffectArt& art) {
     stain.speed = std::max(0.0F, stain.speed - stain.friction);
     stain.position += directionVector(stain.direction) * stain.speed;
     stain.angle += stain.spin * stain.speed;
-    if (stain.sprite == EffectSprite::Limb && stain.speed == 0) bleeding.push_back(stain.position);
+    if (stain.limit > 0 && stain.speed <= stain.limit) {
+      stain.speed = 0;
+      stain.frameSpeed = 0.25F;
+    }
+    if ((stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head) && stain.speed == 0) bleeding.push_back(stain.position);
   }
   for (const auto place : bleeding) {
     addBloodPool(effects, place);
@@ -423,6 +427,34 @@ void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction) 
   effects.stains.push_back(limb);
 }
 
+void behead(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  const auto neck = position - glm::vec2(4, 0);
+  auto head = effectAt(EffectSprite::Head, neck);
+  head.speed = 2;
+  head.friction = 0.1F;
+  head.spin = dice.below(2) < 1 ? -1 : 1;
+  effects.stains.push_back(head);
+  for (i32 index = 0; index < 10; ++index) addSquirt(effects, neck, dice.below(360));
+  splashBlood(effects, neck, 10);
+  for (i32 index = 0; index < 5; ++index) {
+    const auto away = dice.below(360);
+    addBloodCloud(effects, neck + 3.0F * directionVector(away), away, dice.between(2, 3), away, dice.between(1, 1.2F));
+  }
+}
+
+void dropCrockery(EffectState& effects, bool tray, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  auto thing = effectAt(tray ? EffectSprite::Tray : EffectSprite::Bottle, position);
+  thing.direction = thing.angle = direction;
+  thing.speed = 2;
+  thing.friction = 0.1F;
+  thing.spin = dice.below(2) < 1 ? -10 : 10;
+  // It breaks below this speed.
+  thing.limit = 0.5F;
+  effects.stains.push_back(thing);
+}
+
 void dropMask(EffectState& effects, glm::vec2 position, f32 direction, i32 number) {
   const Dice dice{effects.random};
   auto mask = effectAt(dice.below(2) < 1 ? EffectSprite::MaskFront : EffectSprite::MaskBack,
@@ -593,6 +625,8 @@ void bleedCorpse(EffectState& effects, EnemySprite sprite, i32 frame, glm::vec2 
       if (frame == 1) squirts(6, dice.between(-26, 26), -30, 30);
       if (frame == 2) squirts(16, dice.between(-16, 16), -30, 30);
       break;
+    case EnemySprite::WaiterShotgun:
+    case EnemySprite::WaiterRifle: pools(8); break;
     case EnemySprite::DogShot:
       pools(2);
       if (frame == 3) squirts(8, 0, -30, 30);
@@ -621,7 +655,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
     draws.push_back(std::move(pose));
   };
   for (const auto& stain : effects.stains) {
-    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb ||
+    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head ||
                   bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect) && effect.sprite != EffectSprite::Steam);

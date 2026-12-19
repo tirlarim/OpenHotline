@@ -29,6 +29,11 @@ const char* enemyName(EnemyKind kind) {
     case EnemyKind::Sitting: return "Sitting";
     case EnemyKind::Dog: return "Dog";
     case EnemyKind::Ambusher: return "Ambusher";
+    case EnemyKind::Doorman: return "Doorman";
+    case EnemyKind::Waiter: return "Waiter";
+    case EnemyKind::EatingGuest: return "Eating guest";
+    case EnemyKind::CallingGuest: return "Calling guest";
+    case EnemyKind::ToiletGuest: return "Guest on the toilet";
   }
   return "";
 }
@@ -80,6 +85,7 @@ const char* modeName(EnemyMode mode) {
     case EnemyMode::Rise: return "Get up";
     case EnemyMode::Eat: return "Eat";
     case EnemyMode::Flee: return "Flee";
+    case EnemyMode::Surrender: return "Surrender";
   }
   return "";
 }

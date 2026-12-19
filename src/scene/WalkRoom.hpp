@@ -5,8 +5,10 @@
 #include "Hatch.hpp"
 #include "Collision.hpp"
 #include "Effects.hpp"
+#include "Elevator.hpp"
 #include "Enemy.hpp"
 #include "Hud.hpp"
+#include "Ledge.hpp"
 #include "Letters.hpp"
 #include "MaskMenu.hpp"
 #include "NavigationGrid.hpp"
@@ -139,6 +141,12 @@ struct Decoration {
   Scene scene = Scene::Always;
   // He breathes out smoke at the end of the animation.
   bool smokes = false;
+  // It floats in the pool and turns back at its edge.
+  struct Drift {
+    glm::vec2 velocity;
+    CollisionBox area;
+  };
+  std::optional<Drift> drift = {};
 };
 
 // A letter that moves only for a player who is near or has an eye for secrets.
@@ -301,6 +309,8 @@ struct WalkRoomState {
   std::optional<StoryState> story;
   std::optional<ProducerState> producer;
   HatchState hatch;
+  std::vector<ElevatorState> elevators;
+  HotelState hotel;
   // Empty until the bomb goes off.
   std::optional<BombState> bomb;
   // A mask makes every door kill.
@@ -385,6 +395,10 @@ struct WalkRoom {
   std::optional<BombArt> bomb;
   std::optional<Hatch> hatch;
   std::optional<Crocodile> crocodile;
+  std::vector<Elevator> elevators;
+  std::optional<Ledge> ledge;
+  std::optional<Janitor> janitor;
+  std::optional<AxeCase> axeCase;
   std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;

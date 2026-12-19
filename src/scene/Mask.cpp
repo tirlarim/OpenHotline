@@ -30,6 +30,9 @@ constexpr glm::vec2 snap[]{{8, 0}, {8, 0}, {8, 1}, {8, 1}, {8, 1}, {8, 1}, {8, -
 constexpr glm::vec2 still[]{{0, 0}};
 constexpr glm::vec2 climbDown[]{{0, 0}, {-3, -1}, {-1, -1}, {0, -1}, {2, -1}, {3, -1}, {1, -1}, {-3, -1}};
 constexpr glm::vec2 climbUp[]{{0, 0}, {-1, 0}, {0, 0}, {1, 0}, {-2, 0}};
+constexpr glm::vec2 climbOut[]{{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {2, 0}, {4, 0}, {7, 0}, {7, 0}, {9, 0}, {9, 0}, {11, 0}, {12, 0}, {20, 0}, {20, 0}, {19, 0}};
+constexpr glm::vec2 ledge[]{{19, 0}, {19, -1}, {19, -1}, {19, -2}, {19, -3}, {19, -3}};
+constexpr glm::vec2 climbOver[]{{19, 0}, {19, 0}, {23, 3}, {26, 9}, {26, 9}, {26, 10}, {26, 14}, {26, 14}, {26, 26}, {26, 26}, {26, 29}, {26, 34}};
 
 std::span<const glm::vec2> offsets(MaskPose pose) {
   switch (pose) {
@@ -51,6 +54,9 @@ std::span<const glm::vec2> offsets(MaskPose pose) {
     case MaskPose::Still: return still;
     case MaskPose::ClimbDown: return climbDown;
     case MaskPose::ClimbUp: return climbUp;
+    case MaskPose::ClimbOut: return climbOut;
+    case MaskPose::Ledge: return ledge;
+    case MaskPose::ClimbOver: return climbOver;
   }
   return walk;
 }

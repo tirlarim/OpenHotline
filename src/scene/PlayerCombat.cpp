@@ -67,6 +67,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
     return;
   }
   if (reload_ > 0) --reload_;
+  if (input.attackPressed && openWindow()) return;
   if ((input.attackHeld || input.attackPressed) && tryDepositBriefcase()) return;
   // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
   if (input.secondaryReleased && secondaryHold_ < dropHoldSteps && (takeLetter() || takeMask())) {
@@ -337,6 +338,10 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   if (dead() || car_.phase == CarPhase::Departing) return;
   if (shield_) {
     appendShieldDraws(draws);
+    return;
+  }
+  if (ledgeWalk_) {
+    appendLedgePlayer(draws);
     return;
   }
   const auto slot = weaponSlot(inventory_.weapon);

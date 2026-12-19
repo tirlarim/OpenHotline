@@ -186,6 +186,7 @@ table Speeches {
   phone_date:[string] (required);
   phone_outage:[string] (required);
   phone_vermin:[string] (required);
+  phone_hotel:[string] (required);
   letter_order:[string] (required);
   newsletter:[string] (required);
   cutting_six_bodies:[string] (required);
@@ -193,6 +194,7 @@ table Speeches {
   cutting_massacre:[string] (required);
   cutting_producer:[string] (required);
   cutting_bomb:[string] (required);
+  cutting_mask_murders:[string] (required);
   // The clerks of the shops.
   store_clerk:[string] (required);
   pizza_clerk:[string] (required);
@@ -200,6 +202,9 @@ table Speeches {
   barkeeper:[string] (required);
   worried_clerk:[string] (required);
   gloomy_cook:[string] (required);
+  excited_clerk:[string] (required);
+  // Two men who say nothing.
+  janitor:[string] (required);
   // The man in the secret sewer.
   crocodile:[string] (required);
   alley_hobo:[string] (required);
@@ -234,6 +239,8 @@ table Rooms {
   house_entrance:string (required);
   house_upstairs:string (required);
   sewer:string (required);
+  hotel_entrance:string (required);
+  hotel_suite:string (required);
 }
 
 table Window {

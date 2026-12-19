@@ -12,8 +12,8 @@
 namespace openhotline {
 
 // A gunman wanders about. A guard walks along the walls. A sentry keeps his place. An ambusher kneels
-// behind a barricade and rises to shoot.
-enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher };
+// behind a barricade and rises to shoot. A doorman stands at a door. The guests of the hotel only give up.
+enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher, Doorman, Waiter, EatingGuest, CallingGuest, ToiletGuest };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
@@ -22,7 +22,9 @@ enum class EnemySprite {
   Crawl, BackThroat, FrontSnap, BackCracked, BackVomit, BackJerk, BackHeadshot,
   Rifle, Shotgun, DoubleBarrel, Pistol, SearchRifle, SearchShotgun, SearchDoubleBarrel, SearchPistol, Sit, Rise,
   HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround,
-  Dog, DogEat, DogShot, DogBlunt, DogCut, Kneel, KneelAim, Count
+  Dog, DogEat, DogShot, DogBlunt, DogCut, Kneel, KneelAim,
+  Doorman, WaiterBottle, WaiterTray, WaiterGun, WaiterShotgun, WaiterRifle, EatingGuest, EatingSurrender, EatingDead,
+  CallingGuest, CallingSurrender, CallingDead, ToiletGuest, ToiletSurrender, ToiletDead, ToiletBeheaded, Count
 };
 // The values are the frames of sprWeapons.
 enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Uzi = 9, SubmachineGun = 12, Cue = 13, BrokenCue = 14, Axe = 15, Crowbar = 17, Pan = 22, BoilingPot = 23, Pot = 24 };
@@ -60,7 +62,7 @@ struct PlayerInventory {
   bool unarmed() const { return weapon == WeaponKind::None && !briefcase; }
 };
 
-enum class EnemyMode { Idle, Patrol, Standby, Charge, Navigate, Search, Return, SeekWeapon, Flee, Aim, Rise, Eat };
+enum class EnemyMode { Idle, Patrol, Standby, Charge, Navigate, Search, Return, SeekWeapon, Flee, Aim, Rise, Eat, Surrender };
 
 struct EnemySpawn {
   EnemyKind kind;
@@ -68,6 +70,8 @@ struct EnemySpawn {
   std::optional<f32> direction;
   // The gun of a guard or a sentry.
   WeaponKind weapon = WeaponKind::Rifle;
+  // A waiter carries a tray instead of a bottle.
+  bool tray = false;
 };
 
 struct EnemyArt {
@@ -80,6 +84,7 @@ struct EnemyAssets {
   std::array<EnemyArt, static_cast<usize>(EnemySprite::Count)> actors;
   std::vector<SpriteDraw> legs;
   std::vector<SpriteDraw> hoboLegs;
+  std::vector<SpriteDraw> waiterLegs;
   std::vector<SpriteDraw> kneelingLegs;
   std::vector<SpriteDraw> hoboBash;
   std::vector<SpriteDraw> weapons;
@@ -121,6 +126,7 @@ struct EnemyState {
   bool active = true;
   bool executing = false;
   bool bled = false;
+  bool tray = false;
   // A bullet has hit him already. The next one kills.
   bool wounded = false;
   // The speed on a path. Only dogs run faster than others.
@@ -175,11 +181,15 @@ struct WalkRoomState;
 struct DoorState;
 class MissionScore;
 
-// An enemy on his feet. The briefcase carrier, the hobo and the ambusher do not inherit objEnemy and have their own rules.
+// An enemy on his feet. The briefcase carrier, the hobo, the ambusher and the staff and the guests of the hotel do not
+// inherit objEnemy and have their own rules.
 bool combatTarget(const EnemyState& enemy);
 
 // The player can aim at him, also at an ambusher behind his barricade.
 bool lockTarget(const EnemyState& enemy);
+
+// Only bullets kill the waiters and the guests of the hotel.
+bool isGuest(EnemyKind kind);
 
 // The number of armed enemies that are after the player.
 i32 exposureFactor(const WalkRoomState& state);

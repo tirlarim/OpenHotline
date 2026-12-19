@@ -608,8 +608,64 @@ TEST_F(MetroTest, SecondVisitToThePizzaShopEndsTheSixthChapter) {
   for (const auto point : {glm::vec2{200, 140}, {200, 236}, {224, 240}, run.room().spawn}) ASSERT_TRUE(pupil.walkTo(point));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(run.drive());
+  for (i32 tick = 0; tick < 400 && run.drive(); ++tick) run.step({});
+  EXPECT_FALSE(run.finished());
+  EXPECT_EQ(run.room().id, RoomId::SeventhHome);
+}
+
+TEST_F(MetroTest, SeventhMorningTellsAboutTheMaskMurders) {
+  WalkRun run(rooms / "rmSequence7.room");
+  EXPECT_EQ(run.music(), Music::DeepCover);
+  ASSERT_EQ(run.room().home->papers.size(), 1u);
+  EXPECT_EQ(run.room().home->papers.front().note, HomeNote::MaskMurders);
+  Pupil pupil(run);
+  for (const auto point : {glm::vec2{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}, {262, 172}}) ASSERT_TRUE(pupil.walkTo(point));
+  run.step({.look = glm::vec2(0, -24)});
+  run.step({.look = glm::vec2(0, -24), .attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_TRUE(run.player().inventory().order);
+}
+
+TEST_F(MetroTest, JanitorLooksAtThePlayerOnce) {
+  WalkRun run(rooms / "rmSequence7Downstairs.room");
+  ASSERT_TRUE(run.room().janitor);
+  EXPECT_EQ(run.room().car->destination.filename(), "rmHotelEntrance.room");
+  auto state = run.player().state();
+  run.setTrial(WalkSession(run.room(), {440, 200}, std::move(state)));
+  run.step({});
+  ASSERT_TRUE(run.player().talking());
+  for (i32 tick = 0; tick < 90; ++tick) run.step({});
+  EXPECT_NEAR(run.player().musicVolume(), 0.35F, 0.01F);
+  finishConversation(run);
+  for (i32 tick = 0; tick < 60; ++tick) run.step({});
+  EXPECT_FALSE(run.player().talking());
+  EXPECT_FLOAT_EQ(run.player().musicVolume(), 1);
+}
+
+TEST_F(MetroTest, SecondVisitToTheVideoStoreEndsTheSeventhChapter) {
+  WalkRun run(rooms / "rmVideoStore2.room");
+  EXPECT_EQ(run.music(), Music::Daisuke);
+  EXPECT_EQ(chapterOf(run.room().id), Chapter::CleanHit);
+  ASSERT_TRUE(run.room().shop);
+  const auto& shop = *run.room().shop;
+  EXPECT_FLOAT_EQ(shop.front.x, 1);
+  Pupil pupil(run);
+  for (const auto point : {glm::vec2{224, 300}, {240, 280}, {240, 190}, {112, 186}, {100, 138}}) ASSERT_TRUE(pupil.walkTo(point));
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  pupil.listen();
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  // The film lies on the shelf at the door this time.
+  for (const auto point : {glm::vec2{112, 186}, {240, 190}, {240, 284}, {172, 290}}) ASSERT_TRUE(pupil.walkTo(point));
+  const auto film = shop.gift.position;
+  run.step({.look = cursorOver(run.player(), film)});
+  run.step({.look = cursorOver(run.player(), film), .secondaryPressed = true});
+  EXPECT_TRUE(run.player().state().story->giftTaken);
+  for (const auto point : {glm::vec2{224, 300}, {224, 350}}) ASSERT_TRUE(pupil.walkTo(point));
+  for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.drive());
   for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
-  EXPECT_TRUE(run.finished()) << "The seventh chapter is not ported yet";
+  EXPECT_TRUE(run.finished()) << "The eighth chapter is not ported yet";
 }
 
 }

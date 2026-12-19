@@ -33,14 +33,15 @@ public:
       f32 nearest = 0;
       for (const auto& enemy : player.state().enemies) {
         if (!enemy.active || enemy.kind == EnemyKind::Ambusher || (enemy.corpse && *enemy.corpse != EnemySprite::Crawl)) continue;
-        const auto path = run_.room().geometry(player.state()).navigation.path(player.position(), enemy.position);
-        const auto distance = static_cast<f32>(path.size()) * 1'000 + glm::distance(enemy.position, player.position());
+        const auto path = run_.room().geometry(player.state()).navigation.path(player.position(), approach(enemy.position));
+        const auto unreachable = path.empty() && glm::distance(enemy.position, player.position()) > 40 ? 1'000'000.0F : 0.0F;
+        const auto distance = unreachable + static_cast<f32>(path.size()) * 1'000 + glm::distance(enemy.position, player.position());
         if (target && distance >= nearest) continue;
         target = &enemy;
         nearest = distance;
       }
       if (!target) return;
-      run_.step({.movement = toward(target->position), .look = cursorOver(player, target->position), .attackHeld = true,
+      run_.step({.movement = toward(approach(target->position)), .look = cursorOver(player, target->position), .attackHeld = true,
                  .attackPressed = tick % 20 == 0, .executePressed = target->knockedOut && tick % 10 == 0});
     }
     FAIL() << run_.player().remainingEnemies() << " enemies are left";
@@ -69,6 +70,20 @@ public:
   }
 
 private:
+  // A place to stand next to somebody who sits among the furniture.
+  glm::vec2 approach(glm::vec2 target) const {
+    const auto& player = run_.player();
+    const auto& navigation = run_.room().geometry(player.state()).navigation;
+    if (!navigation.path(player.position(), target).empty()) return target;
+    for (const auto distance : {24.0F, 40.0F, 56.0F}) {
+      for (const auto side : {glm::vec2(1, 0), glm::vec2(0, 1), glm::vec2(-1, 0), glm::vec2(0, -1)}) {
+        const auto place = target + distance * side;
+        if (!navigation.path(player.position(), place).empty()) return place;
+      }
+    }
+    return target;
+  }
+
   WalkRun& run_;
 };
 

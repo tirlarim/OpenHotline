@@ -25,7 +25,7 @@ f32 turnToward(f32 direction, f32 target, f32 amount) {
 CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::vec2 position) {
   // objEnemy turns only its picture. Its square mask keeps still, so it fits through every gap of the path grid.
   const bool turns = enemy.kind != EnemyKind::Gunman && enemy.kind != EnemyKind::Guard && enemy.kind != EnemyKind::Sentry &&
-                     enemy.kind != EnemyKind::Dog;
+                     enemy.kind != EnemyKind::Dog && enemy.kind != EnemyKind::Waiter;
   return collisionShape(room.enemyAssets.art(enemy.sprite()).mask, position, turns ? enemy.direction : 0, {1, enemy.scaleY});
 }
 

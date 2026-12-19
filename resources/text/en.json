@@ -157,7 +157,10 @@
     },
     {
       "number": "CHAPTER SIX",
-      "title": "CLEAN HIT"
+      "title": "CLEAN HIT",
+      "opening": "SIXTH CHAPTER",
+      "street": "North West 151st Place",
+      "date": "May 13th, 1989"
     },
     {
       "number": "CHAPTER SEVEN",
@@ -567,6 +570,14 @@
       "Make sure not to bother any\nof the neighbors.",
       "...\n*CLICK*"
     ],
+    "phone_hotel": [
+      "Hi it's 'Don' from Hotel\nBlue, we need you tonight!",
+      "Our receptionist went home\ndue to stomach problems...",
+      "And we have some VIPs who'll\nbe staying with us today!",
+      "Make sure you give them a\ngreat stay...",
+      "That will be your top\npriority this evening!",
+      "Now get going!\n*CLICK*"
+    ],
     "letter_order": [
       "The target is a briefcase.\nDiscretion is of essence.",
       "Leave target at point\nF-32, inside the dumpster.",
@@ -598,6 +609,11 @@
       "...BOMB BLAST HEARD ALL THE\nWAY DOWN TOWN...",
       "...CASUALTIES STILL UNKNOWN.\nCHARRED REMAINS...",
       "...SEVERAL MASKED SUSPECTS\nWITNESSED AT THE..."
+    ],
+    "cutting_mask_murders": [
+      "...MASK MURDERS CONTINUES.\nLAST NIGHT A DOZEN BODIES...",
+      "...AGAIN CONNECTIONS TO THE\nLOCAL RUSSIAN MAFIA...",
+      "...POLICE DENIES RUMORS OF\nA VIGILANTE MOVEMENT...."
     ],
     "store_clerk": [
       "Hi there, man!\nHaven't seen you around.",
@@ -653,6 +669,22 @@
       "Anyway, got your order\nright here.",
       "Take care now!"
     ],
+    "excited_clerk": [
+      "Hey, my man!\nBoy, am I glad to see you!",
+      "Have you been following the\nnews? About the killings?",
+      "Now this is top secret!\nYou can't tell anyone...",
+      "But I have a friend who's\nin the police force.",
+      "He told me there's rumours\ngoing around...",
+      "There could be more than one\nperp! Maybe a whole bunch!",
+      "A group of people wearing\nmasks killing russians!",
+      "It's like it's from a movie\nor something, right?",
+      "Well, I think it's\nfascinating!",
+      "Right... So just grab any\nmovie you want!",
+      "It's on the house! That's\nwhat friends are for!"
+    ],
+    "janitor": [
+      "..."
+    ],
     "crocodile": [
       "HEY... *COUGH*\nI THINK I GET IT NOW...",
       "THIS... THIS WHOLE THING.\nALL THAT HAS HAPPENED.",
@@ -704,7 +736,9 @@
       "bomb_house_upstairs": "Tension — Upstairs",
       "house_entrance": "Full House — Entrance",
       "house_upstairs": "Full House — Upstairs",
-      "sewer": "Full House — Sewer"
+      "sewer": "Full House — Sewer",
+      "hotel_entrance": "Clean Hit — Entrance",
+      "hotel_suite": "Clean Hit — Suite"
     },
     "results": "Results",
     "retry": "{restart}: Retry",

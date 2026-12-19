@@ -62,6 +62,13 @@ class ImporterTest(unittest.TestCase):
         stairs = self.place("while place_free(x+1,y) image_xscale+=0.5\nnextroom=room_next(room)\naddy=-1\nmovex=-32\nmovey=128", "objTeleporter")
         self.assertEqual((stairs["destination"], stairs["stair_shift"]), ("rmLast", {"x": -32.0, "y": 128.0}))
 
+    def test_elevators_name_their_room(self):
+        elevator = self.place("image_angle=180\nmovex=-224\nmovey=-32\nnextroom=rmLast", "objElevator")
+        self.assertEqual((elevator["destination"], elevator["stair_shift"]), ("rmLast", {"x": -224.0, "y": -32.0}))
+
+    def test_reads_a_misspelled_angle(self):
+        self.assertEqual(self.place("image_angel=-35")["angle_override"], -35.0)
+
     def test_looks_at_another_object(self):
         for setting in ("image_angle", "direction"):
             self.assertEqual(self.place(f"{setting}=point_direction(x,y,objChair.x,objChair.y)")["object"], "objChair")

@@ -709,6 +709,12 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
       layers.try_emplace(room.hatch->open.front().depth);
     }
   }
+  for (const auto& elevator : room.elevators) layers.try_emplace(elevator.floor.depth);
+  if (room.axeCase) layers.try_emplace(room.axeCase->frames.front().depth);
+  if (room.ledge) {
+    const auto& ledge = *room.ledge;
+    for (const auto* draw : {&ledge.window, &ledge.casement.front(), &ledge.walk.front()}) layers.try_emplace(draw->depth);
+  }
   if (room.crocodile) layers.try_emplace(room.crocodile->talk.front().depth);
   if (room.hiddenMask) layers.try_emplace(room.hiddenMask->head.depth);
   if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);

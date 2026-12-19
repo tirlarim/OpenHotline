@@ -35,6 +35,8 @@ NAME_SETTINGS = {"sprite_index", "color", "color1", "color2", "nextroom", "addx"
 STAIRS = ("objTransitioner", "objTeleporter")
 # The port has a list of everything that moves, so a room does not have to stop the boss in his chair.
 UNUSED_SETTINGS = {"add", "talks", "targetstrength", "image_speed"}
+# The footstand of the hotel has this name in the original room, so it stands straight there.
+MISSPELLED_SETTINGS = {"image_angel": "image_angle"}
 
 
 class ResourceError(Exception):
@@ -63,7 +65,7 @@ def parse_code(code):
         key, equal, value = (part.strip() for part in statement.partition("="))
         if not equal or not re.fullmatch(r"[A-Za-z_]\w*", key) or re.search(r"[;{}]", statement):
             return values, "\n".join(lines[index:])
-        values[key] = value
+        values[MISSPELLED_SETTINGS.get(key, key)] = value
     return values, ""
 
 
@@ -278,6 +280,9 @@ class Project:
                 placement[field] = shadow
         if name in STAIRS:
             placement.update(self.stairs(room, code))
+        if name == "objElevator":
+            placement["destination"] = values["nextroom"]
+            placement["stair_shift"] = point(setting("movex"), setting("movey"))
         if name == "objLight":
             placement["light"] = {"color": named_color(LIGHT_COLORS, values.get("color"), "light"),
                                   "radius": setting("radius") or 96.0}

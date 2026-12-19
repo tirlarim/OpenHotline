@@ -54,6 +54,10 @@ public:
   }
   // The player is on his way through the hatch.
   bool climbs() const;
+  // The elevator that takes him to the other floor.
+  const Elevator* ride() const { return ride_ ? &room_->elevators[*ride_] : nullptr; }
+  // The player is outside of the window, where nobody sees him.
+  bool onLedge() const { return ledgeWalk_.has_value(); }
   // The stairs that he takes.
   const Stairway& stairway() const { return room_->stairs.at(stairway_); }
   void startTrain();
@@ -63,7 +67,7 @@ public:
   // The producer rises when the player comes back from the upper floor of his villa.
   void meetProducer();
   bool carriesGirl() const;
-  // An explosion drowns the music for a while.
+  // An explosion drowns the music for a while, and the janitors make it quiet.
   f32 musicVolume() const;
   // Opens the way to the car after everybody upstairs is dead.
   void finishMission() { state_.missionDone = true; }
@@ -160,6 +164,20 @@ private:
   bool hatchReady() const;
   void startClimb();
   void stepSewer(const WalkInput& input);
+  bool elevatorsRun() const;
+  void stepElevators();
+  void appendElevatorDraws(std::vector<SpriteDraw>& draws) const;
+  bool openWindow();
+  // Returns true while the player is outside of the window.
+  bool stepLedge(const WalkInput& input);
+  SpriteDraw ledgePose() const;
+  void appendLedgePlayer(std::vector<SpriteDraw>& draws) const;
+  void meetJanitor();
+  void quietJanitor();
+  void openAxeCase();
+  void appendHotelDraws(std::vector<SpriteDraw>& draws) const;
+  // The view of somebody who does not aim.
+  void centerCamera();
   void appendHatchDraws(std::vector<SpriteDraw>& draws) const;
   void explode();
   void dieOfBlast();
@@ -269,6 +287,12 @@ private:
     f32 frame = 0;
   };
 
+  struct LedgeWalk {
+    enum class Phase : u8 { Out, Along, Over };
+    Phase phase = Phase::Out;
+    f32 frame = 0;
+  };
+
   struct Death {
     usize sprite;
     usize frame;
@@ -327,6 +351,9 @@ private:
   std::optional<Execution> execution_;
   std::optional<Shield> shield_;
   std::optional<Climb> climb_;
+  std::optional<LedgeWalk> ledgeWalk_;
+  std::optional<usize> ride_;
+  f32 janitorVolume_ = 1;
 };
 
 }

@@ -49,6 +49,11 @@ bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& 
   const auto wound = [&](f32 distance, f32 turn = 0) { return enemy.position + distance * directionVector(enemy.direction + turn); };
   const auto animate = [&](f32 last, f32 speed) { enemy.frame = std::min(last, enemy.frame + speed); };
   const auto sprite = *enemy.corpse;
+  if (isGuest(enemy.kind)) {
+    // The source stops one of these animations in the middle.
+    animate(static_cast<f32>(world.room.enemyAssets.art(sprite).frames.size() - 1), 0.2F);
+    return true;
+  }
   if (sprite == EnemySprite::Crawl) {
     crawl(world, enemy);
     return true;

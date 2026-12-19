@@ -307,3 +307,18 @@ The chapter starts at home, has two floors of a house with a sewer below it, and
 - [x] Spill more blood with the mask of Jones.
 - [x] Add the sixth morning at home, the chapter title, the results and the mask of Dennis, who starts with a knife.
 - [x] Add the second visit to the pizza shop before the drive home.
+
+## Seventh chapter · Clean Hit
+
+The chapter starts at home, has two floors of a hotel with elevators between them, and ends in the video store. See [rmSequence7](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence7.room.gmx>), [rmSequence7Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence7Downstairs.room.gmx>), [rmHotelEntrance](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHotelEntrance.room.gmx>), [rmHotelSuite](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHotelSuite.room.gmx>) and [rmVideoStore2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmVideoStore2.room.gmx>).
+
+- [x] Add the uzi, the MP5 and the axe, also with a human shield and an execution. See [objPAxeKill](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPAxeKill.object.gmx>).
+- [x] Ride the elevators between the floors. See [objElevator](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objElevator.object.gmx>).
+- [x] Let the waiters drop their trays and fire. See [objWaiter](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objWaiter.object.gmx>).
+- [x] Let the three guests give up and die. See [objFatmanEating](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objFatmanEating.object.gmx>), [objFatmanTelephone](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objFatmanTelephone.object.gmx>) and [objFatmanShit](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objFatmanShit.object.gmx>).
+- [x] Wake the guards of the hotel with every loud shot. See [objEnemyIdleGuard](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemyIdleGuard.object.gmx>).
+- [x] Climb out of the window and over the ledge to the balcony. See [objPWalkWindow](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPWalkWindow.object.gmx>).
+- [x] Take the fire axe out of its case. See [objFireAxe](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objFireAxe.object.gmx>).
+- [x] Let the two janitors look at the player. See [objJanitorClean](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objJanitorClean.object.gmx>) and [objJanitorVacuum](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objJanitorVacuum.object.gmx>).
+- [x] Add the seventh morning at home, the chapter title, the results and the mask of George, who looks further.
+- [x] Add the second visit to the video store before the drive home.

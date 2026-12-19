@@ -119,11 +119,24 @@ Two dogs and many guards wait in the house. A crowbar lies on the red carpet, an
 
 The crowbar also opens a secret. When everybody is dead, leave through the front door with it and walk around the house. Behind the kitchen is a manhole: push against it from the right. A man dies in the sewer below, and a mask lies behind him. The ladder leads back after he has spoken. This works only once in a mission.
 
-A good result unlocks the mask of Dennis. The pizza shop follows. Talk to the cook, take the pizza, and drive home. The title screen follows, because the next chapters are not ported yet.
+A good result unlocks the mask of Dennis. The pizza shop follows. Talk to the cook, take the pizza, and drive home to the seventh chapter.
+
+### Clean Hit
+
+The seventh chapter starts at home on May 13th, 1989. A newspaper cutting lies on the kitchen shelf, and the message on the phone opens the car. A janitor cleans the hall. He only looks at the player. Drive to the hotel at North West 151st Place.
+
+Four guns lie on the table in the office on the right. The waiters in the restaurant carry wine and food, but each of them hides an uzi. Two guests sit at the tables and give up when they see the player. Only bullets kill the waiters and the guests. When everybody is dead, step into an elevator and wait until its door closes.
+
+More guards wait in front of the suite and inside, and the last guest sits on the toilet. The letter lies in the suite behind the plants on the right. The suite has two secrets:
+
+- An arrow points to a window in the room on the right. Click next to it: the player drops his weapon, climbs out, and walks along the ledge to the balcony with an MP5. Press down to go there.
+- A fire axe hangs in a red case in the corridor. Touch the case and take the axe. It also kills the guest on the toilet.
+
+A good result unlocks the mask of George. The video store follows. Talk to the clerk, take the film from the shelf at the door, and drive home. The title screen follows, because the next chapters are not ported yet.
 
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 
@@ -235,7 +248,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, `rmBar1`, `rmDream2`, `rmSequence5`, `rmSequence5Downstairs`, `rmHouse5Downstairs`, `rmHouse5Upstairs`, `rmStore2`, `rmSequence6`, `rmSequence6Downstairs`, `rmHouse2Downstairs`, `rmHouse2Upstairs`, `rmSecretSewer`, and `rmPizzaHut2`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, `rmPizzaHut1`, `rmSequence3`, `rmSequence3Downstairs`, `rmApartment2Entrance`, `rmApartment2Upstairs`, `rmVideoStore1`, `rmSequence4`, `rmSequence4Downstairs`, `rmHouse1Downstairs`, `rmHouse1Upstairs`, `rmBar1`, `rmDream2`, `rmSequence5`, `rmSequence5Downstairs`, `rmHouse5Downstairs`, `rmHouse5Upstairs`, `rmStore2`, `rmSequence6`, `rmSequence6Downstairs`, `rmHouse2Downstairs`, `rmHouse2Upstairs`, `rmSecretSewer`, `rmPizzaHut2`, `rmSequence7`, `rmSequence7Downstairs`, `rmHotelEntrance`, `rmHotelSuite`, and `rmVideoStore2`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ### Measure the performance
 
@@ -288,6 +301,9 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
 | [`src/scene/Bomb.cpp`](src/scene/Bomb.cpp) | The room with the bomb: the explosion, its flames and its smoke |
 | [`src/scene/Hatch.cpp`](src/scene/Hatch.cpp) | The manhole behind the house, the climb, and the man in the sewer |
+| [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel |
+| [`src/scene/HotelStaff.cpp`](src/scene/HotelStaff.cpp) | The waiters, the guests and the guards of the hotel |
+| [`src/scene/Ledge.cpp`](src/scene/Ledge.cpp) | The way over the ledge, the janitors and the fire axe |
 | [`src/scene/Producer.cpp`](src/scene/Producer.cpp) | The fight with the producer and the rescue of the girl |
 | [`src/scene/Water.cpp`](src/scene/Water.cpp) | Boiling water from the pot |
 | [`src/scene/Chapter.cpp`](src/scene/Chapter.cpp) | The names, first rooms, music, par scores and rewards of the chapters |

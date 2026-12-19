@@ -89,6 +89,22 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::DogEat, "objDogBite", "sprDogEat", false},
     ActorArt{EnemySprite::Kneel, "objEHideM16", "sprEM16Crouching", false},
     ActorArt{EnemySprite::KneelAim, "objEHideM16", "sprEWalkM16", false},
+    ActorArt{EnemySprite::Doorman, "objEnemyIdleGuard", "sprEStandGuard", false},
+    ActorArt{EnemySprite::WaiterBottle, "objWaiter", "sprWaiterWalkWine", true},
+    ActorArt{EnemySprite::WaiterTray, "objWaiter", "sprWaiterWalkFood", true},
+    ActorArt{EnemySprite::WaiterGun, "objWaiter", "sprWaiterWalkUzi", true},
+    ActorArt{EnemySprite::WaiterShotgun, "objDeadBody", "sprWaiterDeadShotgun", false},
+    ActorArt{EnemySprite::WaiterRifle, "objDeadBody", "sprWaiterDeadMachinegun", false},
+    ActorArt{EnemySprite::EatingGuest, "objFatmanEating", "sprFatmanEating", false},
+    ActorArt{EnemySprite::EatingSurrender, "objFatmanEating", "sprFatmanEatingGiveUp", false},
+    ActorArt{EnemySprite::EatingDead, "objFatmanEating", "sprFatmanEatingDie", false},
+    ActorArt{EnemySprite::CallingGuest, "objFatmanTelephone", "sprFatmanTelephone", false},
+    ActorArt{EnemySprite::CallingSurrender, "objFatmanTelephone", "sprFatmanTelephoneGiveUp", false},
+    ActorArt{EnemySprite::CallingDead, "objFatmanTelephone", "sprFatmanTelephoneDie", false},
+    ActorArt{EnemySprite::ToiletGuest, "objFatmanShit", "sprFatmanShit", false},
+    ActorArt{EnemySprite::ToiletSurrender, "objFatmanShit", "sprFatmanShitGiveUp", false},
+    ActorArt{EnemySprite::ToiletDead, "objFatmanShit", "sprFatmanShitDie", false},
+    ActorArt{EnemySprite::ToiletBeheaded, "objFatmanShit", "sprFatmanShitDecapitated", false},
     ActorArt{EnemySprite::DogShot, "objDeadBody", "sprDogDeadShot", false},
     ActorArt{EnemySprite::DogBlunt, "objDeadBody", "sprDogDeadBlunt", false},
     ActorArt{EnemySprite::DogCut, "objDeadBody", "sprDogDeadCut", false},
@@ -109,6 +125,11 @@ std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprit
   if (name == "objEnemyPatrol") return EnemyKind::Guard;
   if (name == "objEnemyStationary") return EnemyKind::Sentry;
   if (name == "objEnemySit") return EnemyKind::Sitting;
+  if (name == "objEnemyIdleGuard") return EnemyKind::Doorman;
+  if (name == "objWaiter") return EnemyKind::Waiter;
+  if (name == "objFatmanEating") return EnemyKind::EatingGuest;
+  if (name == "objFatmanTelephone") return EnemyKind::CallingGuest;
+  if (name == "objFatmanShit") return EnemyKind::ToiletGuest;
   if (name == "objEnemyIdlePee") return EnemyKind::Pee;
   if (name == "objEnemyIdleSmoke") return EnemyKind::Smoke;
   if (name == "objEnemyMelee") return EnemyKind::Mobile;
@@ -126,6 +147,7 @@ std::optional<HomeNote> paperNote(std::string_view name) {
   if (name == "objKitchenCounterClip1") return HomeNote::Massacre;
   if (name == "objLivingRoomClip2") return HomeNote::Producer;
   if (name == "objKitchenCounterClip2") return HomeNote::Bomb;
+  if (name == "objKitchenShelfClip") return HomeNote::MaskMurders;
   return std::nullopt;
 }
 
@@ -181,6 +203,7 @@ private:
   bool placeVilla(const RoomInstance& instance);
   bool placeBomb(const RoomInstance& instance);
   bool placeSewer(const RoomInstance& instance);
+  bool placeHotel(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
@@ -209,7 +232,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -250,9 +273,11 @@ bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
 bool WalkRoomBuilder::placeEnemy(const RoomInstance& instance) {
   const auto kind = enemyKind(instance.name, instance.sprite);
   if (!kind || !instance.visible) return false;
-  room_.enemies.push_back({*kind, instance.draw.position, instance.placement.direction(),
+  // The source turns the men at the suite in its room, but draws them in a random direction.
+  const auto direction = *kind == EnemyKind::Doorman ? flatbuffers::Optional<f32>(instance.draw.rotation) : instance.placement.direction();
+  room_.enemies.push_back({*kind, instance.draw.position, direction,
                            instance.sprite == "sprEWalkSilencer" ? WeaponKind::Pistol :
-                           instance.sprite == "sprEWalkShotgun" ? WeaponKind::Shotgun : WeaponKind::Rifle});
+                           instance.sprite == "sprEWalkShotgun" ? WeaponKind::Shotgun : WeaponKind::Rifle, instance.sprite == "sprWaiterWalkFood"});
   return true;
 }
 
@@ -448,6 +473,70 @@ bool WalkRoomBuilder::placeSewer(const RoomInstance& instance) {
   return true;
 }
 
+bool WalkRoomBuilder::placeHotel(const RoomInstance& instance) {
+  const auto& draw = instance.draw;
+  const auto placed = [&](std::string_view sprite, i32 depth) {
+    auto frames = resources_.animation(sprite, depth);
+    for (auto& frame : frames) {
+      frame.position = draw.position;
+      frame.rotation = draw.rotation;
+    }
+    return frames;
+  };
+  if (instance.name == "objElevator") {
+    const auto* shift = instance.placement.stair_shift();
+    if (!shift) throw RuntimeError("An elevator needs a shift");
+    const auto part = [&](CollisionBox box) { return placedMask(box, draw); };
+    Elevator elevator{.floor = placed("sprElevatorFloor", draw.depth).front(), .cabin = placed(instance.sprite, draw.depth),
+                      .inside = part(resources_.sprite("sprElevatorFloor").mask), .gate = part({-32, -32, 40, -26}),
+                      .destination = destinationPath(directory_, instance.placement), .shift = {shift->x(), shift->y()},
+                      .arrow = resources_.animation("sprArrow", draw.depth).front()};
+    elevator.arrow.position = draw.position;
+    elevator.arrow.rotation = draw.rotation;
+    // sprElevator has a thin wall around the floor, with the door in the middle of its upper side.
+    for (const auto& wall : {part({-40, -32, -32, 40}), part({40, -32, 48, 40}), part({-40, 33, 48, 40}), elevator.gate}) room_.obstacles.push_back(wall);
+    room_.elevators.push_back(std::move(elevator));
+    return true;
+  }
+  if (instance.name == "objJanitorClean" || instance.name == "objJanitorVacuum") {
+    room_.janitor = Janitor{draw.position, instance.name == "objJanitorClean" ? Face::Dennis : Face::Jonatan};
+    return false;
+  }
+  if (instance.name == "objFireAxe") {
+    auto touch = maskBounds(instance);
+    touch.left += 4;
+    touch.right += 4;
+    room_.axeCase = AxeCase{placed(instance.sprite, draw.depth), touch, draw.position - glm::vec2(4, 0)};
+    return true;
+  }
+  if (instance.name == "objPoolChair") {
+    // The pool is 71 pixels wide, and half of the chair has to fit in as well.
+    auto chair = placed(instance.sprite, draw.depth).front();
+    chair.rotation = 20;
+    const Decoration::Drift drift{0.05F * directionVector(130), {80, 728, 103, 751}};
+    room_.decorations.push_back({.frames = {std::move(chair)}, .firstFrame = 0, .frameSpeed = 0, .drift = drift});
+    return true;
+  }
+  if (room_.id != RoomId::HotelSuite || instance.name != "objWindowV" || draw.position != glm::vec2(480, 256)) return false;
+  const auto playerDepth = resources_.object("objPWalkWindow").depth;
+  auto touch = maskBounds(instance);
+  room_.obstacles.push_back(touch);
+  touch.left -= 16;
+  touch.right -= 16;
+  Ledge ledge{.touch = touch, .window = placed(instance.sprite, draw.depth).front(), .shadow = instance.shadow, .sill = placed("sprWindowSill", draw.depth).at(1),
+              .casement = placed("sprWindowOpen", resources_.object("objWindowOpen").depth), .arrow = resources_.animation("sprArrow", draw.depth).front(),
+              .start = draw.position + glm::vec2(-6, 16), .climbOut = resources_.animation("sprPClimbWindow", playerDepth),
+              .walk = resources_.animation("sprPWalkLedge", playerDepth), .climbOver = resources_.animation("sprPClimbLedge", playerDepth)};
+  for (auto& frame : ledge.casement) {
+    frame.position.x += 6;
+    frame.scale.x = -1;
+  }
+  ledge.arrow.position = draw.position + glm::vec2(-12, 16);
+  ledge.arrow.rotation = 90;
+  room_.ledge = std::move(ledge);
+  return true;
+}
+
 bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   if (instance.name != "objPlayerCarEnter") return false;
   if (room_.car) throw RuntimeError("The Metro walk-through supports one car per room");
@@ -529,7 +618,7 @@ void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
   const auto& draw = instance.draw;
   shop.arrow = resources_.animation("sprArrow", draw.depth).front();
   const bool pizza = room_.id == RoomId::PizzaShop || room_.id == RoomId::SecondPizzaShop;
-  const bool video = room_.id == RoomId::VideoStore;
+  const bool video = room_.id == RoomId::VideoStore || room_.id == RoomId::SecondVideoStore;
   if (instance.name == "objSixpack" || instance.name == "objChipsBag" || instance.name == "objPizzaTake" || instance.name == "objVHSTake") {
     // Each gift turns by a random angle. A fixed one looks the same on every visit.
     shop.gift = draw;
@@ -899,6 +988,9 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::GoreCut, "sprCut", "objBloodCut");
   load(EffectSprite::BulletWound, "sprBulletHit", "objBulletHit");
   load(EffectSprite::Limb, "sprEBackSlashedPiece", "objBodyPart");
+  load(EffectSprite::Head, "sprFatmanHead", "objBodyPart");
+  load(EffectSprite::Bottle, "sprBreakingBottle", "objWineBottle");
+  load(EffectSprite::Tray, "sprFoodTray", "objFoodTray");
   load(EffectSprite::MaskFront, "sprMaskDropFront", "objMaskDrop");
   load(EffectSprite::MaskBack, "sprMaskDropBack", "objMaskDrop");
 }
@@ -918,21 +1010,20 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprNicklasPizzaFace", 0), resources_.animation("sprClueBig", 0),
                             resources_.animation("sprNicklasVideoFace", 0), resources_.animation("sprBlackGuy", 0),
                             resources_.animation("sprBlackGuyHurt", 0), resources_.animation("sprGirlfriendFace", 0),
-                            resources_.animation("sprNicklasBarFace", 0), resources_.animation("sprCrocodileFace", 0)}};
+                            resources_.animation("sprNicklasBarFace", 0), resources_.animation("sprCrocodileFace", 0),
+                            resources_.animation("sprDennisFace", 0), resources_.animation("sprJonatanFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
 
 void WalkRoomBuilder::loadArt() {
-  for (auto& stairs : room_.stairs) {
-    stairs.trigger = stairTrigger(stairs, room_.obstacles);
-    if (room_.body.empty()) {
-      // The lower floor has no player instance. The player walks in from the stairs.
-      const auto& player = resources_.object("objPlayerMouse");
-      room_.spawn = stairs.arrival;
-      room_.body = resources_.animation(player.sprite, player.depth);
-      room_.playerMask = resources_.sprite(player.mask).mask;
-    }
+  for (auto& stairs : room_.stairs) stairs.trigger = stairTrigger(stairs, room_.obstacles);
+  if (room_.body.empty() && (!room_.stairs.empty() || !room_.elevators.empty())) {
+    // The second floor has no player instance. The player comes by the stairs or by the elevator.
+    const auto& player = resources_.object("objPlayerMouse");
+    room_.spawn = room_.stairs.empty() ? room_.elevators.front().floor.position : room_.stairs.front().arrival;
+    room_.body = resources_.animation(player.sprite, player.depth);
+    room_.playerMask = resources_.sprite(player.mask).mask;
   }
   // objEnemy turns to the player in its Create event.
   for (auto& enemy : room_.enemies) {
@@ -945,6 +1036,7 @@ void WalkRoomBuilder::loadArt() {
   if (!room_.enemies.empty()) {
     loadActors(enemyArt);
     assets.legs = resources_.animation("sprELegs", resources_.object("objEnemyMelee").depth);
+    assets.waiterLegs = resources_.animation("sprWaiterLegs", resources_.object("objWaiter").depth);
     assets.kneelingLegs = resources_.animation("sprEM16CourchingLegs", resources_.object("objEHideM16").depth);
   }
   if (room_.dumpster) {

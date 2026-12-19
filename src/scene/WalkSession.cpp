@@ -53,6 +53,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_ = std::move(*saved);
     // A saved floor must not repeat what was heard when the player left it.
     state_.sounds.clear();
+    for (auto& elevator : state_.elevators) elevator.wait = ElevatorState::arrivalWait;
     auto enemyCount = room.enemies.size();
     if (state_.train && !room.train) throw RuntimeError("Saved train does not match the room");
     if (state_.train && state_.train->enemiesSpawned()) {
@@ -62,7 +63,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       if (!room.dumpster) throw RuntimeError("Saved alley encounter does not match the room");
       ++enemyCount;
     }
-    if (state_.doors.size() != room.doors.size() || state_.enemies.size() != enemyCount) {
+    if (state_.elevators.size() != room.elevators.size() || state_.doors.size() != room.doors.size() || state_.enemies.size() != enemyCount) {
       throw RuntimeError("Saved instances do not match the room");
     }
   } else {
@@ -78,6 +79,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon), kinds.empty()});
     }
     state_.brokenGlass.resize(room.glass.size());
+    state_.elevators.resize(room.elevators.size());
     if (room.id == RoomId::Tutorial || peaceful(room.id)) {
       state_.story.emplace();
       if (room.id == RoomId::Tutorial) state_.story->wait = 30;
@@ -200,7 +202,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   else muzzleLight_ = 0;
   // Bullets pass a player who holds somebody by the throat.
   const bool ambush = execution_ && execution_->style != ExecutionStyle::Finish;
-  const bool exposed = !death_ && !invulnerable_ && !ambush && car_.phase == CarPhase::Parked;
+  const bool exposed = !death_ && !invulnerable_ && !ambush && !ledgeWalk_ && car_.phase == CarPhase::Parked;
   if (const auto hit = stepBullets(*room_, exposed ? std::optional(position_) : std::nullopt, state_, score_)) {
     if (shield_) takeBulletsWithShield(*hit);
     else takeBullets(*hit);
@@ -220,6 +222,14 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     state_.doors[index].step(room_->doors[index], room_->furniture);
   }
   stepBomb();
+  quietJanitor();
+  if (stepLedge(requestedInput)) {
+    stepEnemies(*room_, std::nullopt, state_, score_);
+    centerCamera();
+    return;
+  }
+  stepElevators();
+  openAxeCase();
   if (stepHatch()) {
     stepEnemies(*room_, std::nullopt, state_, score_);
     camera_.center = glm::mix(camera_.center, position_, 0.1F);
@@ -324,6 +334,12 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   else camera_.center = glm::mix(camera_.center, target, 0.1F);
   camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
   stepParkedCar();
+}
+
+void WalkSession::centerCamera() {
+  const auto offset = position_ - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
+  camera_.center = glm::mix(camera_.center, position_ - offset * 0.2F, 0.1F);
+  camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
 }
 
 void WalkSession::dieOfBite(const EnemyHit& hit) {
@@ -479,7 +495,7 @@ std::optional<usize> WalkSession::stairsContact() const {
 
 void WalkSession::stepStairs() {
   // The persistent GMX player walks along addy * 3 while the room fades out.
-  if (climb_) {
+  if (climb_ || ride_) {
     step({});
     return;
   }
@@ -500,6 +516,8 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendProducerDraws(draws);
   appendBombDraws(draws);
   appendHatchDraws(draws);
+  appendElevatorDraws(draws);
+  appendHotelDraws(draws);
   appendShopDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {
@@ -574,6 +592,18 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
     if (decoration.pause > 0) frame = std::max(0.0F, std::fmod(frame, length + decoration.pause * decoration.frameSpeed) - decoration.pause * decoration.frameSpeed);
     auto pose = decoration.frames[static_cast<usize>(frame) % decoration.frames.size()];
+    if (const auto& drift = decoration.drift) {
+      // The way there and back along each side of the area.
+      const auto glide = [&](f32 start, f32 velocity, f32 low, f32 high) {
+        const auto length = high - low;
+        const auto way = std::fmod(start - low + velocity * static_cast<f32>(state_.effects.ticks), 2 * length);
+        const auto passed = way < 0 ? way + 2 * length : way;
+        return low + (passed < length ? passed : 2 * length - passed);
+      };
+      pose.position = {glide(pose.position.x, drift->velocity.x, drift->area.left, drift->area.right),
+                       glide(pose.position.y, drift->velocity.y, drift->area.top, drift->area.bottom)};
+      pose.rotation -= std::abs(drift->velocity.x) * static_cast<f32>(state_.effects.ticks);
+    }
     if (decoration.tour) pose.rotation += cameraTurn(state_.effects.ticks + *decoration.tour);
     if (decoration.shadow) {
       auto shade = pose;
@@ -632,12 +662,14 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
   for (const auto& enemy : state_.enemies) {
     if (!enemy.active || enemy.executing) continue;
     const auto& art = assets.art(enemy.sprite());
-    if (!enemy.corpse && !enemy.knockedOut && enemy.mode != EnemyMode::Eat) {
+    const bool guest = isGuest(enemy.kind);
+    if (!enemy.corpse && !enemy.knockedOut && enemy.mode != EnemyMode::Eat && enemy.kind != EnemyKind::Waiter && !guest) {
       appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1, enemy.light);
     }
     if (art.legs) {
       const auto& legFrames = enemy.kind == EnemyKind::Briefcase ? room_->legs :
-                              enemy.kind == EnemyKind::Hobo ? assets.hoboLegs : assets.legs;
+                              enemy.kind == EnemyKind::Hobo ? assets.hoboLegs :
+                              enemy.kind == EnemyKind::Waiter ? assets.waiterLegs : assets.legs;
       const auto index = static_cast<usize>(enemy.frame * 2) % legFrames.size();
       auto legs = legFrames[index];
       legs.position = enemy.position;
@@ -662,7 +694,8 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     }
     body.rotation = enemy.direction;
     body.scale.y = enemy.scaleY;
-    appendWithShadow(std::move(body));
+    if (guest) draws.push_back(std::move(body));
+    else appendWithShadow(std::move(body));
     if (enemy.kind == EnemyKind::Hobo && enemy.knockedOut) {
       auto arrow = room_->dumpster->arrow;
       arrow.position = enemy.position - glm::vec2(0, 8 - 3 * std::cos(glm::radians(arrowPhase_)));

@@ -20,6 +20,8 @@ struct CreateLook {
   std::optional<f32> rotation;
   // Steps on the first frame between two runs of the animation.
   f32 pause = 0;
+  // Water on the floor is half transparent.
+  u32 color = 0xffffffff;
 };
 
 // The position is a share of the room, from 0 to 1.

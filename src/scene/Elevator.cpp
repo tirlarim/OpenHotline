@@ -1,0 +1,66 @@
+#include "Elevator.hpp"
+
+#include "Palette.hpp"
+#include "WalkSession.hpp"
+
+#include <glm/common.hpp>
+
+#include <algorithm>
+
+namespace openhotline {
+
+bool WalkSession::elevatorsRun() const {
+  // The player goes to his car after the mission, so the elevators on that floor only let him out.
+  return remainingEnemies() == 0 && !(room_->car && missionDone());
+}
+
+void WalkSession::stepElevators() {
+  constexpr i32 boardingWait = 30;
+  constexpr f32 pull = 2;
+  const auto shape = collisionShape(room_->playerMask, position_);
+  for (usize index = 0; index < room_->elevators.size(); ++index) {
+    const auto& elevator = room_->elevators[index];
+    auto& state = state_.elevators[index];
+    const bool wasOpen = state.open();
+    const auto open = [&](f32 speed) { state.frame = std::min(ElevatorState::openFrame, state.frame + speed); };
+    if (dead() || !overlaps(shape, elevator.inside)) {
+      state.wait = std::max(state.wait, boardingWait);
+      if (elevatorsRun()) open(0.2F);
+    } else if (elevatorsRun()) {
+      // The cabin takes the player to its middle before the door closes.
+      const auto target = position_ + glm::clamp(elevator.floor.position - position_, -pull, pull);
+      if (placeFree(target)) position_ = target;
+      if (state.wait > 0) {
+        --state.wait;
+      } else {
+        state.frame = std::max(0.0F, state.frame - 0.5F);
+        ride_ = index;
+      }
+    } else if (state.wait > 0) {
+      --state.wait;
+    } else {
+      open(0.5F);
+    }
+    if (state.open() != wasOpen) room_->updateGeometry(state_);
+  }
+}
+
+void WalkSession::appendElevatorDraws(std::vector<SpriteDraw>& draws) const {
+  const bool runs = elevatorsRun() && !dead() && !ride_;
+  for (usize index = 0; index < room_->elevators.size(); ++index) {
+    const auto& elevator = room_->elevators[index];
+    draws.push_back(elevator.floor);
+    const auto& cabin = elevator.cabin[static_cast<usize>(state_.elevators[index].frame)];
+    auto shade = cabin;
+    shade.position += glm::vec2(1, 1);
+    shade.color = 0x80000000;
+    draws.push_back(std::move(shade));
+    draws.push_back(cabin);
+    if (!runs) continue;
+    auto arrow = elevator.arrow;
+    arrow.position.y -= 3 * gm::cosine(static_cast<f32>(state_.effects.ticks) * 8);
+    draws.push_back(std::move(arrow));
+  }
+}
+
+}

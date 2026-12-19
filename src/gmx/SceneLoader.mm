@@ -92,7 +92,7 @@ void appendInstances(std::vector<SpriteDraw>& draws, const roomdata::Room& room,
     draw.scale = point(*placement->scale());
     const auto look = createLook(name, draw.position / size, random);
     draw.rotation = placement->angle_override().value_or(look.rotation.value_or(placement->rotation()));
-    draw.color = placement->color();
+    draw.color = look.color == 0xffffffff ? placement->color() : look.color;
     draw.depth = placement->depth().value_or(object.depth);
 
     const auto* override = placement->sprite();
