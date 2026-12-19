@@ -88,6 +88,18 @@ TEST_F(MetroTest, RestartFromThePauseBeginsTheMissionAgain) {
   EXPECT_EQ(run.elapsedSteps(), 0);
 }
 
+// The title belongs to the new chapter. The mission before it is over.
+TEST_F(MetroTest, RestartDuringTheTitleShowsItAgain) {
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  run.startWithMaskMenu();
+  run.startChapter(Chapter::Deadline);
+  for (i32 tick = 0; tick < 100; ++tick) run.step({});
+  run.restartMission();
+  ASSERT_TRUE(run.chapterTitle());
+  for (i32 tick = 0; tick < 2'000 && run.chapterTitle(); ++tick) run.step({.attackPressed = tick % 2 == 0});
+  EXPECT_EQ(run.room().id, RoomId::OfficeEntrance);
+}
+
 FoundLetters found(std::initializer_list<usize> letters) {
   FoundLetters result;
   for (const auto letter : letters) result.set(letter);

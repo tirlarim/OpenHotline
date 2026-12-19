@@ -360,6 +360,7 @@ void WalkRun::closeScenes() {
 
 void WalkRun::startChapter(Chapter chapter) {
   closeScenes();
+  foundMasks_.clear();
   chapterTitle_.emplace(loadChapterTitleArt(path_.parent_path()), chapter);
 }
 
@@ -470,10 +471,20 @@ void WalkRun::resetRoom() {
 
 void WalkRun::startMission(std::filesystem::path path) {
   missionPath_ = std::move(path);
+  closeScenes();
   restartMission();
 }
 
 void WalkRun::restartMission() {
+  // A title belongs to a chapter that has not started yet.
+  if (chapterTitle_) {
+    startChapter(chapterTitle_->chapter());
+    return;
+  }
+  if (partTitle_) {
+    openChapter(partTitle_->chapter());
+    return;
+  }
   if (path_ != missionPath_) {
     room_ = loadWalkRoom(missionPath_);
     path_ = missionPath_;
@@ -494,6 +505,8 @@ void WalkRun::retry() {
   }
   player_ = retry_;
   elapsedSteps_ = retrySteps_;
+  // The results that follow show a new mask again.
+  if (results_ && !results_->preview()) foundMasks_ = results_->summary.foundMasks;
   results_.reset();
   fade_ = 0;
   leaving_ = false;
