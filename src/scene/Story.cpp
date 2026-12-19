@@ -14,7 +14,7 @@ namespace {
 // The stages of objTutorialHobo.
 enum TutorialStage { Arrive, Welcome, PunchSomebody, ExplainBat, UseBat, ExplainGun, UseGun, Farewell, Leave };
 
-// scrGetMessage in rmTutorial. GMX also explains the lock on enemies, which this port does not have.
+// scrGetMessage in rmTutorial.
 constexpr SpeechPage welcome[]{
     {"I'm here to tell you how", "to kill people."},
     {"This game is controlled with", "your WASD-keys and MOUSE."},
@@ -38,8 +38,10 @@ constexpr SpeechPage explainGun[]{
     {"Just press the right mouse", "button, can you handle that?"},
     {"Use the shift button to look ", "for enemies out of view!"},
     {"It is very useful for not", "getting yourself killed!"},
+    {"You can press the scroll", "wheel to lock on to enemies."},
+    {"Just make sure to place your", "crosshair over them first!"},
     {"Right mouse button to grab!", "Shift to look!"},
-    {"Left mouse button to shoot!", ""},
+    {"Left mouse button to shoot!", "Scroll wheel to lock on!"},
     {"Now go ahead and kill the", "guy in the yellow room!"}};
 constexpr SpeechPage farewell[]{
     {"Alright, that about sums", "up the basics. However..."},
@@ -310,11 +312,8 @@ std::optional<glm::vec3> WalkSession::panelColor() const {
 std::vector<ViewLight> WalkSession::viewLights(glm::vec2 viewSize) const {
   std::vector<ViewLight> result;
   if (!state_.story || room_->lights.empty()) return result;
-  const auto c = gm::cosine(camera_.angle);
-  const auto s = gm::sine(camera_.angle);
   const auto add = [&](glm::vec2 position, f32 radius, glm::vec3 color, bool person) {
-    const auto offset = position - camera_.center;
-    result.push_back({glm::vec2(offset.x * c - offset.y * s, offset.x * s + offset.y * c) + viewSize * 0.5F, radius, color, person});
+    result.push_back({viewPosition(position, viewSize), radius, color, person});
   };
   for (usize index = 0; index < room_->lights.size(); ++index) {
     const auto& light = room_->lights[index];

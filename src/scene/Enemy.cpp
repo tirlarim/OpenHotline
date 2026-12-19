@@ -128,11 +128,6 @@ bool isIdle(const EnemyState& enemy) {
   return enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Smoke;
 }
 
-bool combatTarget(const EnemyState& enemy) {
-  return enemy.active && !enemy.corpse && !enemy.knockedOut &&
-         enemy.kind != EnemyKind::Briefcase && enemy.kind != EnemyKind::Hobo;
-}
-
 bool armed(const EnemyState& enemy) {
   return isIdle(enemy) || enemy.weapon != WeaponKind::None;
 }
@@ -614,6 +609,11 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
   weapons.insert(weapons.end(), drops.begin(), drops.end());
 }
 
+}
+
+bool combatTarget(const EnemyState& enemy) {
+  return enemy.active && !enemy.corpse && !enemy.knockedOut &&
+         enemy.kind != EnemyKind::Briefcase && enemy.kind != EnemyKind::Hobo;
 }
 
 i32 exposureFactor(const WalkRoomState& state) {

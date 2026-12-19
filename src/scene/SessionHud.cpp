@@ -88,7 +88,9 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   hud_.appendOverlay(draws, room_->hudArt, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, panelColor());
-  if (cursor) hud_.appendCursor(draws, room_->hudArt, viewSize * 0.5F + *cursor, cursorAction());
+  if (!cursor) return;
+  const auto position = lock_ ? viewPosition(state_.enemies[*lock_].position, viewSize) : viewSize * 0.5F + *cursor;
+  hud_.appendCursor(draws, room_->hudArt, position, cursorAction(), lock_.has_value());
 }
 
 }

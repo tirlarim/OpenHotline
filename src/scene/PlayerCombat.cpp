@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace openhotline {
 namespace {
@@ -24,6 +25,34 @@ constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
     {0, 0.5F, 20}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}
 }};
 
+}
+
+void WalkSession::stepLock(const WalkInput& input) {
+  if (lock_ && !combatTarget(state_.enemies[*lock_])) {
+    lock_.reset();
+    state_.sounds.push_back(Sound::Release);
+  }
+  if (!input.lockPressed) return;
+  if (lock_) {
+    lock_.reset();
+    state_.sounds.push_back(Sound::Release);
+    return;
+  }
+  if (!input.look) return;
+  // The player's mask at twice its size makes it easy to catch somebody. The closest enemy in it counts.
+  const auto cursor = position_ + cursorOffset(*input.look);
+  const auto reach = collisionShape(room_->playerMask, cursor, 0, glm::vec2(2));
+  f32 nearest = std::numeric_limits<f32>::infinity();
+  for (usize index = 0; index < state_.enemies.size(); ++index) {
+    const auto& enemy = state_.enemies[index];
+    if (!combatTarget(enemy)) continue;
+    const auto distance = glm::distance(enemy.position, cursor);
+    const auto& mask = room_->enemyAssets.art(enemy.sprite()).mask;
+    if (distance >= nearest || !overlaps(reach, collisionShape(mask, enemy.position, enemy.direction, {1, enemy.scaleY}))) continue;
+    lock_ = index;
+    nearest = distance;
+  }
+  if (lock_) state_.sounds.push_back(Sound::Lock);
 }
 
 void WalkSession::stepCombat(const WalkInput& input) {

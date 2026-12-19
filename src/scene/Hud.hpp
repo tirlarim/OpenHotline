@@ -75,7 +75,7 @@ public:
   void appendPopups(std::vector<SpriteDraw>& draws, const HudArt& art, f32 amount) const;
   // Everything fixed to the view, with the origin in its top-left corner.
   void appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const;
-  void appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 position, CursorAction action) const;
+  void appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 position, CursorAction action, bool locked) const;
 
   const std::vector<ScorePopup>& popups() const { return popups_; }
   i32 shownScore() const { return shownScore_; }

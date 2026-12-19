@@ -120,6 +120,9 @@ struct WalkRoomState;
 struct DoorState;
 class MissionScore;
 
+// An enemy on his feet. The briefcase carrier and the hobo do not inherit objEnemy and have their own rules.
+bool combatTarget(const EnemyState& enemy);
+
 // The number of armed enemies that are after the player.
 i32 exposureFactor(const WalkRoomState& state);
 

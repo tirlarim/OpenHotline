@@ -227,7 +227,7 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
   if (banner_) appendBanner(draws, art, view);
 }
 
-void Hud::appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 position, CursorAction action) const {
+void Hud::appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 position, CursorAction action, bool locked) const {
   const auto append = [&](SpriteDraw pose, u32 color) {
     pose.position = position + glm::vec2(1, 1);
     pose.color = 0x80000000;
@@ -241,7 +241,7 @@ void Hud::appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::v
     const auto hue = glm::mix(aqua, fuchsia, 0.5F + 0.5F * cosine(time * 3.27F));
     append(art.actions.at(action == CursorAction::Execute ? 0 : 1), pack(glm::mix(hue, white, 0.5F - 0.5F * sine(time * 1.97F))));
   }
-  append(art.cursor[static_cast<usize>(time * 0.4F) % art.cursor.size()], 0xffffffff);
+  append(art.cursor[static_cast<usize>(time * 0.4F) % art.cursor.size()], pack(locked ? red : white));
 }
 
 }

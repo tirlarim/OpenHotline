@@ -18,6 +18,8 @@ struct WalkInput {
   bool secondaryHeld = false;
   bool secondaryReleased = false;
   bool executePressed = false;
+  // Locks the aim on the enemy under the cursor, or releases it.
+  bool lockPressed = false;
 };
 
 struct FollowCamera {
@@ -52,6 +54,8 @@ public:
   f32 facing() const { return facing_; }
   const FollowCamera& camera() const { return camera_; }
   const Hud& hud() const { return hud_; }
+  // The index of the enemy that the player aims at without the mouse.
+  std::optional<usize> lockedEnemy() const { return lock_; }
   // What a click or Space would do here.
   CursorAction cursorAction() const;
   const WalkRoomState& state() const { return state_; }
@@ -106,6 +110,11 @@ private:
   void stepWorld(const WalkInput& input);
   void stepHud();
   void stepMask(const WalkInput& input);
+  void stepLock(const WalkInput& input);
+  // The vector from the player to whatever he aims at, if there is a target or a cursor.
+  std::optional<glm::vec2> aimOffset(std::optional<glm::vec2> look) const;
+  // Converts a position in the room to the view, with the origin in its top-left corner.
+  glm::vec2 viewPosition(glm::vec2 position, glm::vec2 viewSize) const;
   void stepConversation(const WalkInput& input);
   void say(const Speech& speech);
   void stepStory(const WalkInput& input);
@@ -192,6 +201,7 @@ private:
   f32 stride_ = 0;
   f32 arrowPhase_ = 0;
   std::optional<i32> dateSteps_;
+  std::optional<usize> lock_;
   std::optional<Death> death_;
   // Brightens the light around the player after a shot.
   f32 muzzleLight_ = 0;

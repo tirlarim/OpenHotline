@@ -535,6 +535,8 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
             }
             if (event.key.scancode == SDL_SCANCODE_R && !front && !pause && (run.results() || !inspector.captureKeyboard())) retry = true;
             if (event.key.scancode == SDL_SCANCODE_SPACE && !inspector.captureKeyboard()) pending.executePressed = true;
+            // A trackpad has no wheel to press.
+            if (event.key.scancode == SDL_SCANCODE_E && !inspector.captureKeyboard()) pending.lockPressed = true;
             if ((front || pause || run.results() || player.choosingMask() || player.talking()) && event.key.scancode == SDL_SCANCODE_RETURN) pending.executePressed = true;
           }
           if (!inspector.captureMouse()) {
@@ -542,6 +544,7 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_RIGHT) {
               pending.secondaryPressed = true;
             }
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_MIDDLE) pending.lockPressed = true;
             if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT) pending.secondaryReleased = true;
           }
         }
@@ -589,13 +592,14 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
           input.look.reset();
           input.attackHeld = input.secondaryHeld = false;
         }
-        if (!input.look) pending.attackPressed = pending.secondaryPressed = pending.secondaryReleased = false;
+        if (!input.look) pending.attackPressed = pending.secondaryPressed = pending.secondaryReleased = pending.lockPressed = false;
         if (inspector.captureKeyboard() || SDL_GetKeyboardFocus() != window.handle()) pending.executePressed = false;
         const auto stepPlayer = [&] {
           input.attackPressed = std::exchange(pending.attackPressed, false);
           input.secondaryPressed = std::exchange(pending.secondaryPressed, false);
           input.secondaryReleased = std::exchange(pending.secondaryReleased, false);
           input.executePressed = std::exchange(pending.executePressed, false);
+          input.lockPressed = std::exchange(pending.lockPressed, false);
           const bool reload = run.step(input);
           sounds.play(run.sounds());
           if (reload) {

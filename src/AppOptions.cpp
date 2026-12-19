@@ -26,6 +26,7 @@ void configureCommandLine(CLI::App& cli, AppOptions& options) {
   cli.footer(
       "Walk with WASD or arrow keys. Aim with the mouse, hold Shift to look further, and walk into open stairs. "
       "Walk into the car after clearing the station wave or the alley encounter.\n"
+      "Press the scroll wheel or E over an enemy to lock on to him.\n"
       "Press Tab or F1 to open the Metro inspector.\n"
       "Press R to retry the room or current inspector trial.");
 }

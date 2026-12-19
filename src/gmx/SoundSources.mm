@@ -27,6 +27,7 @@ constexpr std::array recordings{
     Recording{Sound::Shotgun, "sndShotgun"}, Recording{Sound::Glass, "sndGlass1"}, Recording{Sound::Glass, "sndGlass2"},
     Recording{Sound::Typewriter, "sndLetter"},
     Recording{Sound::Phone, "sndPhone"}, Recording{Sound::Box, "sndBox"},
+    Recording{Sound::Lock, "sndLock"}, Recording{Sound::Release, "sndRelease"},
 };
 
 }

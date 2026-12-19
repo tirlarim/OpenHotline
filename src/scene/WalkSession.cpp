@@ -190,6 +190,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     secondaryHold_ = 0;
   }
 
+  stepLock(input);
+
   constexpr f32 walkSpeed = 3.0F;
   constexpr f32 acceleration = 0.5F;
   auto direction = input.movement;
@@ -211,7 +213,9 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (travel > 0) strideDirection_ = directionOf(movement);
   stride_ = travel > 0 ? std::fmod(stride_ + travel * 0.12F, static_cast<f32>(room_->legs.size())) : 0;
 
-  const auto aim = input.look ? cursorOffset(*input.look) : direction;
+  const auto aim = aimOffset(input.look).value_or(direction);
+  // A locked aim does not move the view. Looking further still follows the mouse.
+  const auto cursor = input.look ? cursorOffset(*input.look) : direction;
   if (!executing() && glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 
   if (!locked && !maskSlip_ && !peaceful(room_->id)) stepCombat(input);
@@ -227,7 +231,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (vomitFrame_) return;
 
   // Use the GMX camera's look-ahead distance and per-step easing.
-  const auto lookAhead = input.lookFurther && input.look ? aim : 24.0F * directionVector(facing_);
+  const auto lookAhead = input.lookFurther && input.look ? cursor : 24.0F * directionVector(facing_);
   const auto roomCenter = glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
   const auto panelFraming = glm::vec2(88, 0);
   const auto speaker = listening ? speakerPosition() : std::nullopt;
@@ -244,6 +248,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 }
 
 void WalkSession::die(const EnemyHit& hit) {
+  lock_.reset();
   // scrPlayerDieMelee uses a cut frame for knives, or a front/back blunt frame for other melee weapons.
   const bool cut = hit.weapon == WeaponKind::Knife;
   const auto sprite = cut ? usize{2} :
