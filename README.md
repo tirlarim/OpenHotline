@@ -82,7 +82,7 @@ Choose a mask, go up the stairs, kill everybody and return to the car. The enemi
 
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 

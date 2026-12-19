@@ -492,7 +492,8 @@ void WalkRoomBuilder::loadPlayerArt() {
   room_.legs = resources_.animation("sprLegs", depth);
   room_.masks = resources_.animation("sprMasks", depth);
   room_.maskSlip = resources_.animation("sprPMaskSlip", depth);
-  room_.maskSlipCovers = {resources_.animation("sprRoosterMask", depth), resources_.animation("sprOwlMask", depth)};
+  room_.maskSlipCovers = {resources_.animation("sprRoosterMask", depth), resources_.animation("sprOwlMask", depth),
+                          resources_.animation("sprTigerMask", depth)};
   room_.bagWalk = resources_.animation("sprPWalkBag", depth);
   room_.bagAttack = resources_.animation("sprPAttackBag", depth);
   room_.bagExecution = resources_.animation("sprPBagKill", resources_.object("objPBluntKill").depth);

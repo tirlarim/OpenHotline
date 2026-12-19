@@ -158,6 +158,8 @@ private:
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
   bool takeLetter();
+  // Tony kills with one punch and finishes with one blow.
+  bool strongFists() const { return masked_ && mask_ == tonyMask; }
   void stepParkedCar();
   void stepCarRide();
   void appendCarDraws(std::vector<SpriteDraw>& draws) const;

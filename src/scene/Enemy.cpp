@@ -492,7 +492,7 @@ bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2
 }
 
 void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
-                 WalkRoomState& state, MissionScore& score) {
+                 WalkRoomState& state, MissionScore& score, bool lethalFists) {
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   auto& random = state.random;
   const auto weapon = inventory.weapon;
@@ -546,7 +546,7 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
     const auto impactDirection = directionOf(enemy.position - player);
     const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
     dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));
-    if (weapon == WeaponKind::None) {
+    if (weapon == WeaponKind::None && !(lethalFists && inventory.unarmed())) {
       if (armedVictim) score.record(CombatAward::PunchKnockout, enemy.position, exposure);
       stunEnemy(enemy, impactDirection + randomBetween(random, -10, 10), 3, random);
       shakeCamera(state.effects, 3);

@@ -156,8 +156,9 @@ struct EnemyHit {
 WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, f32 direction, f32 speed,
                            i32 ammo, std::mt19937& random);
 bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2 from, glm::vec2 to);
+// Lethal fists kill like a blunt weapon.
 void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
-                 WalkRoomState& state, MissionScore& score);
+                 WalkRoomState& state, MissionScore& score, bool lethalFists = false);
 // The three closest guards come to look where the player has fired.
 void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state);
 std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score);

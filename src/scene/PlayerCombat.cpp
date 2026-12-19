@@ -116,7 +116,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
   }
   // The source tests the two forward contact probes while the attack sprite is active.
   if (attacking_ && !gun) {
-    playerMelee(*room_, position_, facing_, inventory_, state_, score_);
+    playerMelee(*room_, position_, facing_, inventory_, state_, score_, strongFists());
   }
 }
 
@@ -190,7 +190,7 @@ void WalkSession::startExecution() {
     enemy.executing = true;
     const bool punch = inventory_.unarmed();
     execution_ = Execution{index, punch ? 3.0F : 0.0F, 0, 0,
-                           punch ? std::uniform_int_distribution<i32>(1, 4)(state_.random) : 0, previous};
+                           punch && !strongFists() ? std::uniform_int_distribution<i32>(1, 4)(state_.random) : 0, previous};
     return;
   }
 }
@@ -225,8 +225,9 @@ void WalkSession::stepExecution(bool attackPressed) {
     // objPHoboBlunt needs one swing. objPBluntKill uses three.
     const i32 lastHurt = state_.enemies[execution.target].kind == EnemyKind::Hobo ? 4 : 11;
     if (execution.frame == 0 && execution.hurt == static_cast<f32>(execution.targetHurt) && attackPressed) {
-      execution.targetHurt = std::min(lastHurt, execution.targetHurt + 4);
-      execution.hurt += 1;
+      const bool once = strongFists() && lastHurt == 11;
+      execution.targetHurt = once ? lastHurt : std::min(lastHurt, execution.targetHurt + 4);
+      execution.hurt = once ? 8 : execution.hurt + 1;
       execution.frame = 7;
       bluntExecutionHit(state_.effects, position_, facing_, execution.targetHurt == lastHurt);
       state_.sounds.insert(state_.sounds.end(), {Sound::Hit, Sound::Punch});
