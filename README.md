@@ -115,10 +115,10 @@ Select **Car → Car departure** at the station entrance to start after the wave
 
 In the alley, select **Alley → Dumpster ambush** to start beside the dumpster with the briefcase.
 
-1. Close the inspector with **Tab**, aim up at the dumpster, and click **LMB**. Check that the lid moves, the arrow disappears, and the player puts away the case.
+1. Close the inspector with **Tab**, aim up at the dumpster, and click **LMB**. Check that the lid moves, the arrow disappears, and the player puts away the case. The camera moves to the hobo, who speaks. Click **LMB**, or press **Space** or **Enter**, to answer, or hold **RMB** to skip.
 2. Walk south to the cross street, then west around the building. The hobo approaches with a bat. Aim at him and punch with **LMB** when he is close. He falls and drops one bat.
 3. Step up to him, press **Space**, and click **LMB** each time the fist animation returns to its ready pose. To check the bat variant, wait for the bat to settle, pick it up with **RMB**, then use **Space** and one **LMB** click. Both executions end with **Alley cleared**. About three seconds later the player takes his mask off and is sick, unless he has already reached the car. He cannot move for four seconds, and the weapon in his hands is gone.
-4. Press **R** after the deposit to restart beside the dumpster with the case already deposited and one armed hobo. Select **Dumpster ambush** again to replay the deposit.
+4. Press **R** after the deposit to restart beside the dumpster with the case already deposited, at the words of the hobo. Select **Dumpster ambush** again to replay the deposit.
 
 After the execution, return to the car at the north end of the alley. The barriers open and the car door opens as you approach. To test only this section, select **Car → Alley departure** in the alley inspector. Close the inspector with **Tab** and hold **W** to board. The car rolls left during the fade and the results screen opens. Press **R** on the results screen to replay from the current checkpoint. After the completion screen has saved the score, **R** restarts the mission from its first room.
 
@@ -161,6 +161,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
 | [`src/scene/Hud.cpp`](src/scene/Hud.cpp) | Crosshair, score, banners, hints, and prompts |
 | [`src/scene/Mask.cpp`](src/scene/Mask.cpp) | Mask positions for each animation |
+| [`src/scene/Conversation.cpp`](src/scene/Conversation.cpp) | Talking head, its text, and turning the pages |
 | [`src/scene/MaskMenu.cpp`](src/scene/MaskMenu.cpp) | Mask selection at the start of the mission |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
 | [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, and retry |

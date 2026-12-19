@@ -461,7 +461,7 @@ i32 runWalkApp(std::filesystem::path roomPath) {
             }
             if (event.key.scancode == SDL_SCANCODE_R && (run.results() || !inspector.captureKeyboard())) retry = true;
             if (event.key.scancode == SDL_SCANCODE_SPACE && !inspector.captureKeyboard()) pending.executePressed = true;
-            if ((run.results() || player.choosingMask()) && event.key.scancode == SDL_SCANCODE_RETURN) pending.executePressed = true;
+            if ((run.results() || player.choosingMask() || player.talking()) && event.key.scancode == SDL_SCANCODE_RETURN) pending.executePressed = true;
           }
           if (!inspector.captureMouse()) {
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) pending.attackPressed = true;

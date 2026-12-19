@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Conversation.hpp"
 #include "WalkRoom.hpp"
 #include "Results.hpp"
 
@@ -78,6 +79,9 @@ public:
   const std::optional<MaskMenu>& maskMenu() const { return menu_; }
   i32 mask() const { return mask_; }
   bool masked() const { return masked_; }
+  // Somebody speaks to the player, who can only look around.
+  bool talking() const { return conversation_ && conversation_->talking(); }
+  const std::optional<Conversation>& conversation() const { return conversation_; }
   bool vomiting() const { return vomitFrame_.has_value(); }
   // Fills the view behind the room.
   void appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
@@ -88,6 +92,7 @@ private:
   void stepWorld(const WalkInput& input);
   void stepHud();
   void stepMask(const WalkInput& input);
+  void stepConversation(const WalkInput& input);
   void stepSickness();
   // All enemies of this stage are defeated.
   bool stageClear() const;
@@ -140,6 +145,7 @@ private:
   Hud hud_;
   bool wasClear_ = false;
   std::optional<MaskMenu> menu_;
+  std::optional<Conversation> conversation_;
   i32 mask_ = richardMask;
   bool masked_ = true;
   // The animation frame of pulling the mask on.

@@ -274,6 +274,7 @@ TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   run.step({.attackPressed = true});
   ASSERT_TRUE(run.player().depositingBriefcase());
   for (i32 tick = 0; tick < 15; ++tick) run.step({});
+  finishConversation(run);
   walkTo(run, {0, 1}, 388);
   run.setInvulnerable(true);
   walkTo(run, {-1, 0}, 54);

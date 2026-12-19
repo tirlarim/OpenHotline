@@ -156,9 +156,13 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const bool trainLocked = state_.train && state_.train->controlsLocked();
   stepMask(requestedInput);
   stepSickness();
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_;
-  // The player looks around while the menu is open but does nothing else.
-  const WalkInput input = menu_ ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
+  // The click that ends the conversation belongs to it, so the player stays locked for that step.
+  const bool listening = talking();
+  stepConversation(requestedInput);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening;
+  // The player looks around during the menu and the conversation but does nothing else.
+  const bool onlyLooks = menu_ || (listening && !depositLocked);
+  const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
     attacking_ = false;
@@ -204,13 +208,15 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   // Use the GMX camera's look-ahead distance and per-step easing.
   const auto lookAhead = input.lookFurther && input.look ? aim : 24.0F * directionVector(facing_);
   const auto roomCenter = glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
-  const auto trainFraming = glm::vec2(88, 0);
-  const auto subject = trainLocked ? room_->train->draw.position : position_;
-  const auto offset = subject - (trainLocked ? roomCenter - trainFraming : roomCenter);
-  // objPlayerMouseHouse pans to the visible train, with an 88-pixel horizontal framing offset.
-  const auto target = trainLocked ? subject - offset * 0.2F + trainFraming : position_ + lookAhead;
+  const auto panelFraming = glm::vec2(88, 0);
+  const auto speaker = listening ? std::ranges::find(state_.enemies, EnemyKind::Hobo, &EnemyState::kind) : state_.enemies.end();
+  const bool framed = trainLocked || speaker != state_.enemies.end();
+  const auto subject = trainLocked ? room_->train->draw.position : framed ? speaker->position : position_;
+  const auto offset = subject - (framed ? roomCenter - panelFraming : roomCenter);
+  // objPlayerMouseHouse pans to the visible train or the speaking hobo, with an 88-pixel horizontal framing offset.
+  const auto target = framed ? subject - offset * 0.2F + panelFraming : position_ + lookAhead;
   // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
-  if (depositLocked || depositingBriefcase() || menu_) camera_.center = position_ - offset * 0.2F;
+  if (!framed && (depositLocked || depositingBriefcase() || menu_)) camera_.center = position_ - offset * 0.2F;
   else camera_.center = glm::mix(camera_.center, target, 0.1F);
   camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
   stepParkedCar();

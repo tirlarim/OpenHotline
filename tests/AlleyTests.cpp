@@ -59,6 +59,7 @@ TEST_F(MetroTest, WalkFromAlleyEntranceToDumpsterAndRetryTheActualAmbush) {
   ASSERT_TRUE(run.player().depositingBriefcase()) << run.player().position().x << ' ' << run.player().position().y;
   const auto checkpoint = run.player().position();
   for (i32 tick = 0; tick < 10; ++tick) run.step({});
+  finishConversation(run);
   walkTo(run, {0, 1}, 388);
   walkTo(run, {-1, 0}, 54);
   for (i32 tick = 0; tick < 150 && !run.player().dead(); ++tick) run.step({});
@@ -74,6 +75,7 @@ TEST_F(MetroTest, WalkFromAlleyEntranceToDumpsterAndRetryTheActualAmbush) {
     EXPECT_EQ(run.player().state().enemies.front().position, glm::vec2(52, 304));
     EXPECT_EQ(run.player().state().enemies.front().weapon, WeaponKind::Bat);
     EXPECT_TRUE(run.player().state().weapons.empty());
+    EXPECT_TRUE(run.player().talking()) << "The checkpoint of GMX lies inside the conversation";
   }
 }
 
@@ -314,6 +316,73 @@ TEST_F(MetroTest, PlayerWhoReachesTheCarInTimeIsNotSick) {
     ASSERT_FALSE(player.vomiting()) << "step " << tick;
   }
   EXPECT_EQ(player.car().phase, CarPhase::Departing);
+}
+
+TEST_F(MetroTest, HoboSpeaksBeforeTheFight) {
+  WalkRun run(rooms / "rmAlley.room.gmx");
+  startTrial(run, RunTrial::Alley);
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  const auto start = run.player().position();
+  const auto& hobo = run.player().state().enemies.front();
+  const auto distance = glm::distance(run.player().camera().center, hobo.position);
+  for (i32 tick = 0; tick < 120; ++tick) run.step({.movement = {0, 1}, .look = glm::vec2(60, 0)});
+  EXPECT_TRUE(run.player().talking()) << "The game waits for the player";
+  EXPECT_EQ(run.player().position(), start);
+  EXPECT_EQ(hobo.position, glm::vec2(52, 304));
+  EXPECT_LT(glm::distance(run.player().camera().center, hobo.position), distance * 0.6F) << "The camera shows the speaker";
+
+  const auto letters = [&] {
+    std::vector<SpriteDraw> draws;
+    run.player().appendHudDraws(draws, {480, 270}, std::nullopt);
+    const auto& font = run.room().hudArt.score.texture;
+    return std::ranges::count_if(draws, [&](const SpriteDraw& draw) { return draw.texture == font && draw.position.y > 200; });
+  };
+  EXPECT_GE(letters(), 2 * 38) << "Both lines in two layers";
+
+  run.step({.attackHeld = true, .attackPressed = true});
+  EXPECT_FALSE(run.player().talking());
+  run.step({.attackHeld = true});
+  EXPECT_FALSE(run.player().attacking()) << "The click that ends the conversation is not a punch";
+  EXPECT_TRUE(run.player().conversation()) << "The picture slides out";
+  for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {0, 1}});
+  EXPECT_FALSE(run.player().conversation());
+  EXPECT_GT(run.player().position().y, start.y);
+}
+
+TEST_F(MetroTest, ConversationTurnsPagesAndCanBeSkipped) {
+  static constexpr SpeechPage pages[]{{"one", "two"}, {"three", "four"}};
+  Conversation reader(pages);
+  reader.step(true, false);
+  EXPECT_EQ(reader.page(), 0u) << "The click that opened the conversation does not turn the page";
+  for (i32 tick = 0; tick < 10; ++tick) reader.step(false, false);
+  reader.step(true, false);
+  EXPECT_EQ(reader.page(), 1u);
+  for (i32 tick = 0; tick < 10; ++tick) reader.step(false, false);
+  EXPECT_TRUE(reader.talking());
+  reader.step(true, false);
+  EXPECT_FALSE(reader.talking());
+
+  Conversation skipped(pages);
+  for (i32 tick = 0; tick < 30; ++tick) skipped.step(false, true);
+  EXPECT_TRUE(skipped.talking());
+  skipped.step(false, false);
+  for (i32 tick = 0; tick < 31; ++tick) skipped.step(false, true);
+  EXPECT_FALSE(skipped.talking());
+  for (i32 tick = 0; tick < 18; ++tick) skipped.step(false, false);
+  EXPECT_TRUE(skipped.finished());
+}
+
+TEST_F(MetroTest, ConversationTimeIsNotPartOfTheMission) {
+  const auto seconds = [&](i32 waiting) {
+    WalkRun run(rooms / "rmAlley.room.gmx");
+    startTrial(run, RunTrial::Alley);
+    run.step({.attackPressed = true});
+    for (i32 tick = 0; tick < waiting; ++tick) run.step({});
+    finishConversation(run);
+    return run.elapsedSteps();
+  };
+  EXPECT_EQ(seconds(20), seconds(600));
 }
 
 }

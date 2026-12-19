@@ -87,6 +87,8 @@ struct Dumpster {
   SpriteDraw arrow;
   std::vector<SpriteDraw> depositFrames;
   std::vector<SpriteDraw> vomitFrames;
+  // The talking head of the conversation.
+  std::vector<SpriteDraw> hoboFace;
 };
 
 struct AlleyEncounter {

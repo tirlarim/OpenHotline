@@ -140,7 +140,8 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm
   constexpr std::array corners{glm::vec2{0, 0}, glm::vec2{1, 0}, glm::vec2{0, 1},
                                glm::vec2{0, 1}, glm::vec2{1, 0}, glm::vec2{1, 1}};
   for (const auto uv : corners) {
-    const auto world = draw.position + rotation * ((uv * sourceSize - draw.origin) * draw.scale);
+    const glm::vec2 lean{uv.x == 0 ? uv.y * draw.slant : 0, 0};
+    const auto world = draw.position + rotation * ((uv * sourceSize - draw.origin) * draw.scale + lean);
     const auto view = follow ? viewRotation * (world - follow->center) + viewSize * 0.5F
                              : world - viewOrigin;
     const bool end = draw.gradient && (draw.gradient->horizontal ? uv.x : uv.y) == 1;
@@ -696,6 +697,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     for (const auto& frame : room.dumpster->frames) bindActor(frame);
     for (const auto& frame : room.dumpster->depositFrames) bindActor(frame);
     for (const auto& frame : room.dumpster->vomitFrames) bindActor(frame);
+    for (const auto& frame : room.dumpster->hoboFace) bindActor(frame);
     for (const auto& frame : room.enemyAssets.hoboLegs) bindActor(frame);
     for (const auto& frame : room.enemyAssets.hoboBash) bindActor(frame);
   }

@@ -42,6 +42,12 @@ inline void walkTo(WalkRun& run, glm::vec2 direction, f32 coordinate) {
   for (i32 tick = 0; tick < 6; ++tick) run.step({});
 }
 
+// Clicks through everything that somebody says to the player.
+inline void finishConversation(WalkRun& run) {
+  for (i32 tick = 0; tick < 200 && run.player().talking(); ++tick) run.step({.attackPressed = true});
+  EXPECT_FALSE(run.player().talking());
+}
+
 inline WalkSession movementSession(const WalkRoom& room, glm::vec2 position) {
   WalkSession initial(room, position);
   auto state = initial.state();

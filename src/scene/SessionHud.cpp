@@ -84,6 +84,7 @@ void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
 void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const {
   hud_.appendOverlay(draws, room_->hudArt, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
+  if (conversation_) conversation_->append(draws, room_->hudArt, room_->dumpster->hoboFace, viewSize);
   if (cursor) hud_.appendCursor(draws, room_->hudArt, viewSize * 0.5F + *cursor, cursorAction());
 }
 

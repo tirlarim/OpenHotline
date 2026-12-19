@@ -110,7 +110,7 @@ bool WalkRun::advance(const WalkInput& input) {
     showTitle();
     return false;
   }
-  if (!player_.dead()) ++elapsedSteps_;
+  if (!player_.dead() && !player_.talking()) ++elapsedSteps_;
   // objEffector decreases amount by 10 on exit and restores it by 5 on entry.
   if (leaving_ || player_.car().phase == CarPhase::Departing) {
     if (leaving_) player_.stepStairs();

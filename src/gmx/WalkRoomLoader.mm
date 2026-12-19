@@ -235,7 +235,8 @@ bool WalkRoomBuilder::placeAlley(const RoomInstance& instance) {
   auto deposit = resources_.animation("sprPLeaveBag", resources_.object("objPlayerMouse").depth);
   if (frames.size() != 4 || deposit.size() != 6) throw RuntimeError("Missing GMX dumpster or deposit frames");
   room_.dumpster = Dumpster{std::move(frames), bounds, std::move(arrow), std::move(deposit),
-                            resources_.animation("sprPVomit", resources_.object("objPVomit").depth)};
+                            resources_.animation("sprPVomit", resources_.object("objPVomit").depth),
+                            resources_.animation("sprHoboFace", 0)};
   room_.obstacles.push_back(bounds);
   return true;
 }

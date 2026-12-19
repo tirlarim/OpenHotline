@@ -21,6 +21,8 @@ public:
   WalkSession view(f32 amount, std::optional<glm::vec2> look = {}) const;
   const std::optional<ResultsScreen>& results() const { return results_; }
   const MetroProgress& progress() const { return progress_; }
+  // The mission time. Menus and conversations do not count.
+  i32 elapsedSteps() const { return elapsedSteps_; }
 
   // Returns true when the renderer needs to load a different room or the results screen.
   bool step(const WalkInput& input);

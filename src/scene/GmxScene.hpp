@@ -33,6 +33,8 @@ struct SpriteDraw {
   i32 depth = 0;
   // Blends from the color to another one across the rectangle.
   std::optional<Gradient> gradient;
+  // Moves the bottom-left corner to the right, which leans the left edge.
+  f32 slant = 0;
   // Uses BlendMode::Subtract and ignores the texture.
   bool subtract = false;
 };

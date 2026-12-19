@@ -8,6 +8,13 @@
 
 namespace openhotline {
 
+namespace {
+
+// scrGetMessage(0) in rmAlley.
+constexpr SpeechPage hoboSpeech[]{{"Who's there? I can hear", "you! I know you're there!"}};
+
+}
+
 bool WalkSession::tryDepositBriefcase() {
   if (!room_->dumpster || state_.alley || !inventory_.briefcase) return false;
   const auto& dumpster = *room_->dumpster;
@@ -24,7 +31,17 @@ bool WalkSession::tryDepositBriefcase() {
   facing_ = directionOf(bin + glm::vec2(20, 12) - position_);
   state_.alley.emplace();
   state_.enemies.push_back(spawnEnemy({EnemyKind::Hobo, {52, 304}, std::nullopt}, state_.random));
+  conversation_.emplace(hoboSpeech);
   return true;
+}
+
+void WalkSession::stepConversation(const WalkInput& input) {
+  if (!conversation_) return;
+  const bool talked = conversation_->talking();
+  conversation_->step(input.attackPressed || input.executePressed, input.secondaryHeld);
+  // objHobo creates a new player, who cannot attack at once. The last click is not a punch.
+  if (talked && !conversation_->talking()) reload_ = 20;
+  if (conversation_->finished()) conversation_.reset();
 }
 
 void WalkSession::stepSickness() {

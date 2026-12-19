@@ -146,13 +146,13 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Alley to results. Release the directional barriers after the hobo execution. Board from the south, roll the 180-degree car left, and fade into rmScore. Add the **Alley departure** inspector trial.
   - GMX reference — [objPlayerCarEnter](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerCarEnter.object.gmx>), [objCarBottom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCarBottom.object.gmx>), [objHorBarrier](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHorBarrier.object.gmx>), [sprPlayerCar](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sprites/sprPlayerCar.sprite.gmx>), [scrCarNextRoom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextRoom.gml>)
 
-- [ ] **Alley objective and encounter**
+- [x] **Alley objective and encounter**
   - [x] Deposit the case with LMB and the 12-pixel forward contact probe. Play the deposit and lid animations, remove the marker, and spawn one hobo at (52, 304).
   - [x] Run the hobo's pursuit and bat attack. Allow fists or the bat to knock him out, release his bat, and let him recover and rearm. Set the alley clear flag after either execution.
   - [x] Restore the post-deposit checkpoint on R. Cover the approach from the alley entrance, both executions, and the retry snapshot with GoogleTest. Add the **Dumpster ambush** trial for manual checks.
   - [x] Apply the clear flag to the car and directional exit barriers.
   - [x] Make the player sick 180 steps after the execution with fists, or 160 with the bat, unless he has reached the car. He takes the mask off, loses the weapon, and leaves a puddle.
-  - [ ] Add the GMX pre-fight conversation, music and combat effects.
+  - [x] Add the GMX pre-fight conversation, music and combat effects. The camera moves to the hobo, the player can only look around, and the mission clock stops. A click turns the page, and RMB held for half a second skips the conversation.
   - GMX reference — [objDumpster](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDumpster.object.gmx>), [objHobo](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHobo.object.gmx>), [scrHoboStep](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrHoboStep.gml>), [scrHoboGetWeapon](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrHoboGetWeapon.gml>), [objHoboKnockedOut](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHoboKnockedOut.object.gmx>), [objPHoboBash](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPHoboBash.object.gmx>), [objPHoboBlunt](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPHoboBlunt.object.gmx>)
 
 - [ ] **Checkpoints, restart, and pause**. Capture room instances, player state, mission flags, timers, inventory, and score. Restore the correct checkpoint on death or R, including after briefcase pickup, the train sequence, and the dumpster encounter. Verify that repeated restarts do not duplicate enemies or objectives.
