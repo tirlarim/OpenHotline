@@ -1,0 +1,220 @@
+#include "EnemyRules.hpp"
+
+#include "Angles.hpp"
+
+#include <glm/geometric.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+namespace openhotline {
+
+f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum) {
+  return std::uniform_real_distribution<f32>(minimum, maximum)(random);
+}
+
+i32 randomInt(std::mt19937& random, i32 minimum, i32 maximum) {
+  return std::uniform_int_distribution<i32>(minimum, maximum)(random);
+}
+
+f32 turnToward(f32 direction, f32 target, f32 amount) {
+  const auto delta = std::remainder(target - direction, 360.0F);
+  return direction + std::clamp(delta, -amount, amount);
+}
+
+CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::vec2 position) {
+  return collisionShape(room.enemyAssets.art(enemy.sprite()).mask, position, enemy.direction, {1, enemy.scaleY});
+}
+
+bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape) {
+  const auto bounds = enclosingBox(shape);
+  const auto& room = world.room;
+  if (bounds.left < 0 || bounds.top < 0 ||
+      bounds.right > static_cast<f32>(room.scenery.camera.width) ||
+      bounds.bottom > static_cast<f32>(room.scenery.camera.height)) return false;
+  for (const auto& obstacle : world.geometry.obstacles) {
+    if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||
+        bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top) continue;
+    if (overlaps(shape, obstacle)) return false;
+  }
+  return true;
+}
+
+bool clearSight(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target,
+                f32 precision) {
+  const auto& room = world.room;
+  const auto& doors = world.doors;
+  const auto delta = target - enemy.position;
+  const auto distance = glm::length(delta);
+  if (distance <= precision) return true;
+  const auto step = delta / distance * precision;
+  const auto samples = static_cast<i32>(std::round(distance / precision));
+  for (i32 index = 1; index <= samples; ++index) {
+    const auto shape = enemyShape(room, enemy, enemy.position + step * static_cast<f32>(index));
+    if (!freePosition(world, shape)) return false;
+    for (usize door = 0; door < doors.size(); ++door) {
+      if (overlaps(shape, doors[door].shape(room.doors[door]))) return false;
+    }
+  }
+  return true;
+}
+
+Sight look(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target) {
+  const auto& room = world.room;
+  const auto& doors = world.doors;
+  const auto delta = target - enemy.position;
+  const auto distance = glm::length(delta);
+  if (distance <= 8) return Sight::Clear;
+  const auto step = delta / distance * 4.0F;
+  const auto samples = static_cast<i32>(std::round((distance - 8) / 4));
+  auto result = Sight::Clear;
+  for (i32 index = 0; index < samples; ++index) {
+    const auto shape = enemyShape(room, enemy, enemy.position + step * static_cast<f32>(index));
+    const auto bounds = enclosingBox(shape);
+    for (const auto& obstacle : world.geometry.obstacles) {
+      if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||
+          bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top || !overlaps(shape, obstacle)) continue;
+      // scrLook turns objFurniture non-solid and reports it as a see-through obstruction.
+      const auto furniture = std::ranges::any_of(room.furniture, [&](const auto& box) {
+        return box.left == obstacle.left && box.top == obstacle.top &&
+               box.right == obstacle.right && box.bottom == obstacle.bottom;
+      });
+      if (!furniture) return Sight::Blocked;
+      result = Sight::ThroughFurniture;
+    }
+    for (usize door = 0; door < doors.size(); ++door) {
+      if (overlaps(shape, doors[door].shape(room.doors[door]))) return Sight::Blocked;
+    }
+  }
+  return result;
+}
+
+bool moveEnemy(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 delta) {
+  const auto& room = world.room;
+  const auto before = enemy.position;
+  const auto target = before + delta;
+  if (freePosition(world, enemyShape(room, enemy, target))) {
+    enemy.position = target;
+    return enemy.position != before;
+  }
+  const auto tryMove = [&](glm::vec2 move) {
+    const auto position = enemy.position + move;
+    if (freePosition(world, enemyShape(room, enemy, position))) enemy.position = position;
+  };
+  tryMove({delta.x, 0});
+  tryMove({0, delta.y});
+  return enemy.position != before;
+}
+
+void animate(const WalkRoom& room, EnemyState& enemy, f32 increment) {
+  const auto frames = static_cast<f32>(room.enemyAssets.art(enemy.sprite()).frames.size());
+  enemy.frame = std::fmod(enemy.frame + increment, frames);
+}
+
+void stopPath(EnemyState& enemy) {
+  enemy.path.clear();
+  enemy.waypoint = 0;
+}
+
+bool startPath(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 target, EnemyMode mode) {
+  enemy.path = world.geometry.navigation.path(enemy.position, target);
+  enemy.pathGoal = target;
+  enemy.waypoint = 0;
+  enemy.mode = mode;
+  enemy.checkDelay = 20;
+  enemy.speed = 2;
+  return !enemy.path.empty();
+}
+
+PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy) {
+  while (enemy.waypoint < enemy.path.size() && glm::distance(enemy.position, enemy.path[enemy.waypoint]) < 0.05F) {
+    ++enemy.waypoint;
+  }
+  if (enemy.waypoint == enemy.path.size()) {
+    stopPath(enemy);
+    enemy.speed = 0;
+    return PathProgress::Arrived;
+  }
+  const auto delta = enemy.path[enemy.waypoint] - enemy.position;
+  const auto distance = glm::length(delta);
+  const auto previousDirection = enemy.direction;
+  enemy.direction = directionOf(delta);
+  enemy.speed = 2;
+  const auto movement = delta / distance * std::min(2.0F, distance);
+  if (moveEnemy(world, enemy, movement)) return PathProgress::Moving;
+  // A diagonal body rotation can be wider than the grid margin at a door jamb.
+  // Try a cardinal correction with its matching body orientation before replanning.
+  for (const auto axis : {glm::vec2(movement.x, 0), glm::vec2(0, movement.y)}) {
+    if (glm::length(axis) < 0.001F) continue;
+    enemy.direction = directionOf(axis);
+    if (moveEnemy(world, enemy, axis)) return PathProgress::Moving;
+  }
+  enemy.direction = previousDirection;
+  return PathProgress::Blocked;
+}
+
+void startSearch(EnemyState& enemy) {
+  stopPath(enemy);
+  enemy.mode = EnemyMode::Search;
+  enemy.speed = 0;
+  enemy.frame = 0;
+  enemy.attacking = false;
+  enemy.alertDelay = -1;
+  enemy.checkDelay = 20;
+}
+
+void resumePost(const EnemyEnvironment& world, EnemyState& enemy) {
+  stopPath(enemy);
+  enemy.alertDelay = -1;
+  enemy.attacking = false;
+  enemy.frame = 0;
+  if (enemy.kind == EnemyKind::Stationary || enemy.kind == EnemyKind::Hobo) {
+    if (glm::distance(enemy.position, enemy.spawn) > 4 &&
+        startPath(world, enemy, enemy.spawn, EnemyMode::Return)) return;
+    enemy.mode = EnemyMode::Standby;
+    enemy.speed = 0;
+    enemy.direction = enemy.startDirection;
+  } else {
+    enemy.mode = EnemyMode::Patrol;
+    enemy.speed = 1;
+  }
+}
+
+void startCharge(EnemyState& enemy) {
+  stopPath(enemy);
+  if (enemy.mode == EnemyMode::Search) enemy.frame = 0;
+  enemy.mode = EnemyMode::Charge;
+  enemy.alertDelay = -1;
+}
+
+void navigate(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player) {
+  if (enemy.checkDelay == 0) {
+    enemy.checkDelay = 20;
+    if (look(world, enemy, player) == Sight::Clear) {
+      startCharge(enemy);
+      enemy.speed = 2;
+      enemy.direction = directionOf(player - enemy.position);
+    } else if (glm::distance(enemy.pathGoal, player) > NavigationGrid::cellSize) {
+      if (!startPath(world, enemy, player, EnemyMode::Navigate)) startSearch(enemy);
+    }
+  }
+  if (enemy.mode == EnemyMode::Navigate) {
+    const auto progress = followPath(world, enemy);
+    if (progress == PathProgress::Arrived) {
+      if (look(world, enemy, player) == Sight::Clear) startCharge(enemy);
+      else startSearch(enemy);
+    }
+    if (progress == PathProgress::Blocked && !startPath(world, enemy, player, EnemyMode::Navigate)) startSearch(enemy);
+  }
+}
+
+void patrol(const EnemyEnvironment& world, EnemyState& enemy) {
+  enemy.speed = 1;
+  enemy.direction = std::round(enemy.direction * 0.1F) * 10;
+  const auto ahead = enemy.position + 8.0F * directionVector(enemy.direction);
+  if (!freePosition(world, enemyShape(world.room, enemy, ahead)) ||
+      std::abs(std::remainder(enemy.direction, 90.0F)) > 0.01F) enemy.direction += 10;
+  moveEnemy(world, enemy, directionVector(enemy.direction));
+}
+
+}
