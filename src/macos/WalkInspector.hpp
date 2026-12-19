@@ -29,6 +29,7 @@ public:
 
   void processEvent(const SDL_Event& event);
   void toggle();
+  void hide() { if (visible_) toggle(); }
   void render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
               id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport, glm::vec2 viewSize, const WalkRoom& room,
               const WalkSession* walk, usize slot);

@@ -169,6 +169,7 @@ void WalkRun::stepResults(const WalkInput& input) {
   fade_ = std::max(0, fade_ - 10);
   const bool pressed = input.attackPressed || input.executePressed;
   resultsLeaving_ = results_->step(input.attackHeld, pressed && fade_ == 0);
+  finished_ = results_->page() == ResultsPage::Complete && pressed && fade_ == 0;
 }
 
 void WalkRun::travel(std::filesystem::path nextPath) {
@@ -201,6 +202,7 @@ void WalkRun::setTrial(WalkSession session) {
   retry_ = player_;
   retrySteps_ = elapsedSteps_;
   results_.reset();
+  finished_ = false;
   fade_ = 0;
   leaving_ = false;
   trial_ = true;
@@ -220,6 +222,11 @@ void WalkRun::resetRoom() {
   elapsedSteps_ = 0;
   // The clock and the score restart in the middle of the mission, so the results stay a preview.
   setTrial(WalkSession(room_, room_.spawn, std::nullopt, inventory));
+}
+
+void WalkRun::startMission(std::filesystem::path path) {
+  missionPath_ = std::move(path);
+  restartMission();
 }
 
 void WalkRun::restartMission() {

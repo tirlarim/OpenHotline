@@ -26,7 +26,15 @@ git clone --depth 1 https://github.com/Pi0h1/HotlineMiami.gmx.git external/Hotli
 open cmake-build-release-arm64-apple/OpenHotline.app
 ```
 
-The app starts at the station entrance. Walk with **WASD** or the **arrow keys**, aim with the **mouse**, and hold **Shift** to look further. Defeat the enemies on the current floor to reveal the stair arrow. Idle and knocked-out enemies count until defeated. Walk into the open stairway to change floors.
+The app opens the title screen. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
+
+- **Start game** begins The Metro.
+- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. The other chapters are locked because they are not ported yet.
+- **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
+
+With `--room PATH` the app skips the title and starts in that room.
+
+The Metro starts at the station entrance. Walk with **WASD** or the **arrow keys**, aim with the **mouse**, and hold **Shift** to look further. Defeat the enemies on the current floor to reveal the stair arrow. Idle and knocked-out enemies count until defeated. Walk into the open stairway to change floors.
 
 Walk into an ordinary door to push it open. Locked doors on the lower floor and in the alley block movement. Door angles and swing speeds persist when leaving and returning to a room.
 
@@ -54,7 +62,7 @@ A small letter lies on the left platform of the station entrance, past the hall 
 
 ### Pause
 
-Press **Esc** to stop the game at any moment, including the results. Choose with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. **Resume**, or **Esc** again, continues from the same moment. **Restart** begins the mission again from its first room. **Quit** closes the app. The music plays at half volume meanwhile.
+Press **Esc** to stop the game at any moment, including the results. Choose with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. **Resume**, or **Esc** again, continues from the same moment. **Restart** begins the mission again from its first room. **Quit** returns to the title screen. The music plays at half volume meanwhile.
 
 **Puzzle** opens after the first hidden letter. Drag the letters with **LMB** into the secret sentence. A letter in its right place starts to shine, and any other one can be moved again. **Esc** returns to the menu. The letters start loose each time. This chapter has one of the sixteen letters.
 
@@ -173,6 +181,8 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/Mask.cpp`](src/scene/Mask.cpp) | Mask positions for each animation |
 | [`src/scene/Conversation.cpp`](src/scene/Conversation.cpp) | Talking head, its text, and turning the pages |
 | [`src/scene/LetterPuzzle.cpp`](src/scene/LetterPuzzle.cpp) | The puzzle of the hidden letters in the pause menu |
+| [`src/scene/FrontEnd.cpp`](src/scene/FrontEnd.cpp) | The way through the title, the chapter list and the exit credits |
+| [`src/scene/TitleScreen.cpp`](src/scene/TitleScreen.cpp), [`ChapterScreen.cpp`](src/scene/ChapterScreen.cpp), [`CreditsScreen.cpp`](src/scene/CreditsScreen.cpp) | The three pages of the front end |
 | [`src/scene/PauseMenu.cpp`](src/scene/PauseMenu.cpp) | Pause menu over the frozen game |
 | [`src/scene/MaskMenu.cpp`](src/scene/MaskMenu.cpp) | Mask selection at the start of the mission |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |

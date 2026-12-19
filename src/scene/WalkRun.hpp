@@ -34,6 +34,8 @@ public:
   std::optional<Music> music() const;
   // Fades to zero before the track changes with a room or the last page of the results.
   f32 musicVolume() const;
+  // The player has left the last page of the results.
+  bool finished() const { return finished_; }
   bool leaving() const { return leaving_; }
   f32 fade(f32 amount = 1) const;
   // The same fades with a negative sign while the room or the page leaves.
@@ -44,6 +46,8 @@ public:
   void setTrial(WalkSession session);
   // Lets the player choose a mask now and on every new start of the mission from the station.
   void startWithMaskMenu();
+  // Switches to another mission. The path names its first room.
+  void startMission(std::filesystem::path path);
   // Starts the mission again from its first room and forgets everything since then.
   void restartMission();
   void resetRoom();
@@ -84,6 +88,7 @@ private:
   bool resultsLeaving_ = false;
   bool multiRoomTrial_ = false;
   bool trial_ = false;
+  bool finished_ = false;
   bool maskMenu_ = false;
 };
 

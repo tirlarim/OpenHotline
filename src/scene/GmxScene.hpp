@@ -35,6 +35,8 @@ struct SpriteDraw {
   std::optional<Gradient> gradient;
   // Moves the bottom-left corner to the right, which leans the left edge.
   f32 slant = 0;
+  // Adds the sprite to the picture instead of covering it.
+  bool additive = false;
   // Uses BlendMode::Subtract and ignores the texture.
   bool subtract = false;
 };

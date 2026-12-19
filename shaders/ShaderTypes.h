@@ -12,6 +12,8 @@ struct SpriteVertex {
   simd_float2 uv;
   // Straight alpha. The sprite shader multiplies it into the premultiplied texture.
   simd_float4 tint;
+  // How much the sprite hides what is behind it: 1 for a normal sprite and 0 for one that only adds light.
+  float coverage;
 };
 
 struct ScanlineUniforms {

@@ -18,10 +18,10 @@ i32 MissionResults::gradeRank() const {
   return scaled < maxPoints ? 1 : 2;
 }
 
-std::string_view MissionResults::grade() const {
+std::string_view MissionResults::gradeName(i32 rank) {
   constexpr std::array<std::string_view, 15> grades{
       "F-", "F", "F+", "D-", "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+"};
-  return grades[static_cast<usize>(gradeRank() - 1)];
+  return grades[static_cast<usize>(std::clamp(rank, 1, 15) - 1)];
 }
 
 std::array<i32, 7> MissionResults::categories() const {

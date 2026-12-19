@@ -1,0 +1,44 @@
+#include "Film.hpp"
+
+#include "Palette.hpp"
+
+#include <glm/mat2x2.hpp>
+
+#include <iterator>
+
+namespace openhotline {
+
+SpriteDraw filledRectangle(glm::vec2 first, glm::vec2 last, u32 color, std::optional<Gradient> gradient) {
+  return {.texture = solidTexture, .source = {0, 0, 1, 1}, .position = first, .scale = last - first, .color = color,
+          .gradient = gradient};
+}
+
+void appendOutlined(std::vector<SpriteDraw>& draws, std::vector<SpriteDraw> sprites) {
+  draws.reserve(draws.size() + sprites.size() * 5);
+  for (const auto offset : {glm::vec2{-1, 0}, glm::vec2{1, 0}, glm::vec2{0, 1}, glm::vec2{0, -1}}) {
+    for (auto sprite : sprites) {
+      sprite.position += offset;
+      sprite.color = gm::pack(gm::black);
+      draws.push_back(std::move(sprite));
+    }
+  }
+  std::ranges::move(sprites, std::back_inserter(draws));
+}
+
+void turn(std::span<SpriteDraw> draws, glm::vec2 center, f32 degrees) {
+  const auto c = gm::cosine(degrees);
+  const auto s = gm::sine(degrees);
+  const glm::mat2 rotation(c, -s, s, c);
+  for (auto& draw : draws) {
+    draw.position = center + rotation * (draw.position - center);
+    draw.rotation += degrees;
+  }
+}
+
+void appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view, f32 height) {
+  for (const auto top : {0.0F, view.y - height}) {
+    draws.push_back(filledRectangle({0, top}, {view.x, top + height}, gm::pack(gm::black)));
+  }
+}
+
+}

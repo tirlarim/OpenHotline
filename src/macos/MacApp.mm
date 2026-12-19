@@ -6,6 +6,7 @@
 #include "audio/SoundPlayer.hpp"
 #include "errors/RuntimeError.hpp"
 #include "render/StaticRenderer.hpp"
+#include "scene/FrontEnd.hpp"
 #include "scene/GmxScene.hpp"
 #include "scene/PauseMenu.hpp"
 #include "scene/ViewFit.hpp"
@@ -24,6 +25,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <string>
@@ -124,14 +126,13 @@ private:
   SDL_MetalView view_ = nullptr;
 };
 
-// What to draw in one frame. Without a session or results, the view shows the static scene.
+// What to draw in one frame. Without a session or a scene, the view shows the static scene.
 struct Frame {
   const WalkSession* walk = nullptr;
   const WalkRoom* room = nullptr;
-  const ResultsScreen* results = nullptr;
+  // Builds a full-screen scene, such as the title or the results, for the visible width.
+  std::function<GmxScene(f32)> scene;
   f32 fade = 0;
-  // The position between the last two steps, from 0 to 1.
-  f32 amount = 1;
   bool leaving = false;
   u64 step = 0;
   std::optional<glm::vec2> cursor;
@@ -223,11 +224,12 @@ public:
     view_ = room.view;
   }
 
-  void showResults(const ResultsScreen& results) {
+  // For the frames with a full-screen scene.
+  void showScenes() {
     waitForFrame(submitted_);
     walker_.reset();
     sceneRenderer_ = std::make_unique<SceneRenderer>(device_, queue_, spritePipeline_, shadowPipeline_);
-    view_ = results.view();
+    view_ = {0, 0, 480, 270};
   }
 
   WalkInspector& enableInspector(SDL_Window* window) {
@@ -241,7 +243,7 @@ public:
   }
 
   bool draw(CGSize size, const Frame& content = {}) {
-    const auto& [walk, room, results, fade, amount, leaving, step, cursor, pause] = content;
+    const auto& [walk, room, scene, fade, leaving, step, cursor, pause] = content;
     if (size.width <= 0 || size.height <= 0) return false;
     if (!CGSizeEqualToSize(layer_.drawableSize, size)) layer_.drawableSize = size;
     id<CAMetalDrawable> drawable = [layer_ nextDrawable];
@@ -263,7 +265,7 @@ public:
     [commands_ beginCommandBufferWithAllocator:allocator];
     const glm::uvec2 pixels(drawable.texture.width, drawable.texture.height);
     const auto fit = fitView(glm::dvec2(pixels), view_,
-                             results ? ViewMode::ExtendWidth : walk ? ViewMode::Fill : ViewMode::Contain);
+                             scene ? ViewMode::ExtendWidth : walk ? ViewMode::Fill : ViewMode::Contain);
     const MTLViewport viewport{fit.origin.x, fit.origin.y, fit.size.x, fit.size.y, 0, 1};
     const FrameTime time{slot, step};
 
@@ -331,8 +333,8 @@ private:
   }
 
   void encodeContent(id<MTL4RenderCommandEncoder> encoder, const Frame& content, const ViewFit& fit, FrameTime time) {
-    if (content.results) {
-      sceneRenderer_->encode(encoder, content.results->scene(content.fade, content.amount, fit.view.x), time);
+    if (content.scene) {
+      sceneRenderer_->encode(encoder, content.scene(fit.view.x), time);
     } else if (content.walk) {
       walker_->encode(encoder, *content.walk, content.leaving, fit.view, content.cursor, content.fade, time);
     } else {
@@ -468,12 +470,14 @@ i32 runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
   }
 }
 
-i32 runWalkApp(std::filesystem::path roomPath) {
+i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
   @autoreleasepool {
     auto storedProgress = loadMetroProgress();
     const auto scanlineArt = loadGmxScanlines(roomPath.parent_path());
     const auto rooms = roomPath.parent_path();
     const auto pauseArt = loadPauseArt(rooms);
+    const auto frontArt = loadFrontEndArt(rooms);
+    const auto firstRoom = roomPath;
     WalkRun run(std::move(roomPath), storedProgress);
     run.startWithMaskMenu();
     const auto& room = run.room();
@@ -481,8 +485,15 @@ i32 runWalkApp(std::filesystem::path roomPath) {
     Window window;
     window.open(room.view);
     MetalView renderer(window.layer(), &scanlineArt, &pauseArt);
-    renderer.showWalkRoom(room);
     auto& inspector = renderer.enableInspector(window.handle());
+    std::optional<FrontEnd> front;
+    const auto showTitle = [&] {
+      inspector.hide();
+      front.emplace(frontArt, run.progress());
+      renderer.showScenes();
+    };
+    if (titleScreen) showTitle();
+    else renderer.showWalkRoom(room);
 
     // The simulation always advances in 60 Hz steps of real time. Frames follow the display
     // and show the motion between the last two steps, so neither rate affects the other.
@@ -506,6 +517,7 @@ i32 runWalkApp(std::filesystem::path roomPath) {
     };
     std::optional<Pause> pause;
     std::optional<glm::vec2> look;
+    bool frontBack = false;
     for (;;) {
       @autoreleasepool {
         bool retry = false;
@@ -516,13 +528,13 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           if (!windowEvent(event, needsFrame)) return 0;
           if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
             if (event.key.scancode == SDL_SCANCODE_ESCAPE) back = true;
-            if (event.key.scancode == SDL_SCANCODE_F1 || event.key.scancode == SDL_SCANCODE_TAB) {
+            if (!front && (event.key.scancode == SDL_SCANCODE_F1 || event.key.scancode == SDL_SCANCODE_TAB)) {
               inspector.toggle();
               needsFrame = true;
             }
-            if (event.key.scancode == SDL_SCANCODE_R && !pause && (run.results() || !inspector.captureKeyboard())) retry = true;
+            if (event.key.scancode == SDL_SCANCODE_R && !front && !pause && (run.results() || !inspector.captureKeyboard())) retry = true;
             if (event.key.scancode == SDL_SCANCODE_SPACE && !inspector.captureKeyboard()) pending.executePressed = true;
-            if ((pause || run.results() || player.choosingMask() || player.talking()) && event.key.scancode == SDL_SCANCODE_RETURN) pending.executePressed = true;
+            if ((front || pause || run.results() || player.choosingMask() || player.talking()) && event.key.scancode == SDL_SCANCODE_RETURN) pending.executePressed = true;
           }
           if (!inspector.captureMouse()) {
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) pending.attackPressed = true;
@@ -533,7 +545,9 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           }
         }
 
-        if (back && pause) {
+        if (back && front) {
+          frontBack = true;
+        } else if (back && pause) {
           pause->back = true;
         } else if (back) {
           const bool frozen = inspector.paused() && !run.results();
@@ -553,7 +567,7 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           else if (request.doorTrial) run.setTrial(makeDoorTrial(room, request.doorTrial->first, request.doorTrial->second));
           else if (request.reset) run.resetRoom();
           else run.retry();
-          if (run.results() && reload) renderer.showResults(*run.results());
+          if (run.results() && reload) renderer.showScenes();
           else if (reload || (wasShowingResults && !run.results())) renderer.showWalkRoom(room);
           pending = {};
           elapsed = 0;
@@ -584,7 +598,7 @@ i32 runWalkApp(std::filesystem::path roomPath) {
           const bool reload = run.step(input);
           sounds.play(run.sounds());
           if (reload) {
-            if (run.results()) renderer.showResults(*run.results());
+            if (run.results()) renderer.showScenes();
             else renderer.showWalkRoom(room);
             pending = {};
             elapsed = 0;
@@ -594,6 +608,19 @@ i32 runWalkApp(std::filesystem::path roomPath) {
         while (elapsed >= step) {
           elapsed -= step;
           ++steps;
+          if (front) {
+            const auto choice = front->step({.direction = input.movement,
+                                             .confirm = pending.attackPressed || pending.executePressed,
+                                             .back = std::exchange(frontBack, false)});
+            pending = {};
+            if (!choice) continue;
+            if (choice == FrontEndChoice::Quit) return 0;
+            front.reset();
+            run.startMission(firstRoom);
+            renderer.showWalkRoom(room);
+            elapsed = 0;
+            break;
+          }
           if (pause) {
             const auto choice = pause->menu.step({.vertical = input.movement.y,
                                                   .confirm = pending.attackPressed || pending.executePressed,
@@ -603,7 +630,11 @@ i32 runWalkApp(std::filesystem::path roomPath) {
                                                   .held = input.attackHeld});
             pending = {};
             if (!choice) continue;
-            if (choice == PauseChoice::Quit) return 0;
+            if (choice == PauseChoice::Quit) {
+              pause.reset();
+              showTitle();
+              break;
+            }
             // The game goes on from the moment between two steps where it stopped.
             elapsed = static_cast<u64>(pause->amount * static_cast<f32>(step));
             pause.reset();
@@ -616,19 +647,25 @@ i32 runWalkApp(std::filesystem::path roomPath) {
             break;
           }
           if (!inspector.paused() || run.results()) stepPlayer();
+          if (run.finished()) {
+            showTitle();
+            break;
+          }
         }
-        if (inspector.paused() && !pause) {
+        if (inspector.paused() && !pause && !front) {
           if (request.step) stepPlayer();
           pending = {};
         }
-        music.play(run.music(), run.musicVolume() * (pause ? pause->menu.volume() : 1));
+        if (front) music.play(Music::HorseSteppin, front->volume());
+        else music.play(run.music(), run.musicVolume() * (pause ? pause->menu.volume() : 1));
         if (run.progress() != storedProgress) {
           storedProgress = run.progress();
           saveMetroProgress(storedProgress);
         }
 
         auto title = "OpenHotline — " + room.title;
-        if (run.results()) title = fmt::format("OpenHotline — {}", roomTitle(RoomId::Score));
+        if (front) title = "OpenHotline";
+        else if (run.results()) title = fmt::format("OpenHotline — {}", roomTitle(RoomId::Score));
         else if (player.dead()) title += " — R: Retry";
         else {
           if (player.alleyCleared()) title += " — Alley cleared";
@@ -641,15 +678,19 @@ i32 runWalkApp(std::filesystem::path roomPath) {
         // The game draws its own crosshair. The system cursor returns for menus and outside the view.
         // The pause menu needs no pointer either, because a click anywhere confirms the choice.
         look = pause ? pause->look : input.look;
-        const bool crosshair = look && !run.results() && !inspector.paused();
-        window.showCursor(!crosshair && (!pause || inspector.captureMouse()));
+        const bool crosshair = !front && look && !run.results() && !inspector.paused();
+        window.showCursor(!crosshair && !front && (!pause || inspector.captureMouse()));
         if (display.takeRefresh() || needsFrame) {
           const bool paused = inspector.paused() && !run.results();
           const auto amount = pause ? pause->amount : paused ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step);
           const auto* menu = pause ? &pause->menu : nullptr;
-          if (run.results()) {
-            renderer.draw(pixels, {.room = &room, .results = &*run.results(), .fade = run.resultsFade(amount),
-                                   .amount = amount, .step = steps, .pause = menu});
+          if (front) {
+            const auto motion = static_cast<f32>(elapsed) / static_cast<f32>(step);
+            renderer.draw(pixels, {.scene = [&](f32 width) { return front->scene(motion, width); }, .step = steps});
+          } else if (run.results()) {
+            renderer.draw(pixels, {.room = &room,
+                                   .scene = [&](f32 width) { return run.results()->scene(run.resultsFade(amount), amount, width); },
+                                   .step = steps, .pause = menu});
           } else {
             const auto view = run.view(amount, paused ? std::nullopt : look);
             renderer.draw(pixels, {.walk = &view, .room = &room, .fade = run.roomFade(amount), .leaving = run.leaving(), .step = steps,

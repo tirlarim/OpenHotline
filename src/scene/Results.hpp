@@ -38,7 +38,9 @@ struct MissionResults {
   static constexpr i32 maxPoints = 28'000;
   static constexpr i32 parScore = ((maxPoints * 7 + 15 * 250) / (15 * 500)) * 500;
   i32 gradeRank() const;
-  std::string_view grade() const;
+  std::string_view grade() const { return gradeName(gradeRank()); }
+  // Ranks start at 1.
+  static std::string_view gradeName(i32 rank);
   std::string_view playStyle() const;
   std::array<i32, 7> categories() const;
 };

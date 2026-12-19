@@ -10,6 +10,7 @@ struct GmxScene;
 
 std::filesystem::path defaultGmxRoom();
 i32 runMacApp(const GmxScene& scene, const std::filesystem::path& capture = {});
-i32 runWalkApp(std::filesystem::path roomPath);
+// Starts with the title screen, or in the room without one.
+i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen);
 
 }

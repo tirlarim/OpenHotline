@@ -150,7 +150,8 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm
         {view.x * 2 / viewSize.x - 1, 1 - view.y * 2 / viewSize.y},
         {(static_cast<f32>(source.x) + uv.x * width) / static_cast<f32>(tw),
          (static_cast<f32>(source.y) + uv.y * height) / static_cast<f32>(th)},
-        end ? rgba(draw.gradient->endColor) : tint
+        end ? rgba(draw.gradient->endColor) : tint,
+        draw.additive ? 0.0F : 1.0F
     });
   }
 }
@@ -178,10 +179,10 @@ public:
     const auto color = start + (rgba(vignette.maxEdgeColor) - start) * tint_;
     const auto edge = [&](usize segment) {
       const auto angle = glm::radians(360.0F * static_cast<f32>(segment) / static_cast<f32>(segments));
-      return SpriteVertex{{std::cos(angle) * radius.x, std::sin(angle) * radius.y}, {}, color};
+      return SpriteVertex{{std::cos(angle) * radius.x, std::sin(angle) * radius.y}, {}, color, 1};
     };
     for (usize segment = 0; segment < segments; ++segment) {
-      vertices.push_back({{}, {}, {0, 0, 0, 1}});
+      vertices.push_back({{}, {}, {0, 0, 0, 1}, 1});
       vertices.push_back(edge(segment));
       vertices.push_back(edge(segment + 1));
     }
