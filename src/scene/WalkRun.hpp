@@ -28,6 +28,10 @@ public:
   bool trial() const { return trial_; }
   // What the last step made audible.
   std::span<const Sound> sounds() const;
+  // The track for this point of the mission. It follows from the state, so a retry needs no extra care.
+  std::optional<Music> music() const;
+  // Fades to zero before the track changes with a room or the last page of the results.
+  f32 musicVolume() const;
   bool leaving() const { return leaving_; }
   f32 fade(f32 amount = 1) const;
   f32 resultsFade(f32 amount = 1) const;

@@ -10,4 +10,7 @@ enum class Sound : u8 {
   SubwayDoor, Train, CarOpen, CarClose, CarEngine, MissionClear, Count
 };
 
+// The tracks of the Metro, by the names of their GMX files.
+enum class Music : u8 { Paris2, Static, Release, Miami2, Daisuke, Count };
+
 }

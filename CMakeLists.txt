@@ -120,6 +120,7 @@ target_link_libraries(project_core
     SDL3::SDL3-static
     openhotline_imgui
     "-framework AppKit"
+    "-framework AudioToolbox"
     "-framework ImageIO"
     "-framework Metal"
     "-framework QuartzCore"

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AudioDevice.hpp"
 #include "gmx/SoundSources.hpp"
 #include "scene/Sound.hpp"
 
@@ -11,11 +12,11 @@
 
 namespace openhotline {
 
-// Mixes short recordings on the default output device. Sounds overlap, as in GMX.
+// Mixes short recordings. Sounds overlap, as in GMX.
 class SoundPlayer {
 public:
-  // Without an output device the player stays silent, so the game still runs.
-  explicit SoundPlayer(const std::vector<SoundSource>& sources);
+  // The device must outlive the player. A silent device makes a silent player.
+  SoundPlayer(const AudioDevice& device, const std::vector<SoundSource>& sources);
   ~SoundPlayer();
   SoundPlayer(const SoundPlayer&) = delete;
   SoundPlayer& operator=(const SoundPlayer&) = delete;
@@ -23,8 +24,8 @@ public:
   void play(std::span<const Sound> sounds);
 
 private:
-  struct Device;
-  std::unique_ptr<Device> device_;
+  struct Mixer;
+  std::unique_ptr<Mixer> mixer_;
 };
 
 }

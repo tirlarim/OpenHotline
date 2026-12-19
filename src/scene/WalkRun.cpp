@@ -41,6 +41,24 @@ std::span<const Sound> WalkRun::sounds() const {
   return player_.state().sounds;
 }
 
+std::optional<Music> WalkRun::music() const {
+  if (results_) return results_->page() == ResultsPage::Complete ? Music::Daisuke : Music::Miami2;
+  switch (room_.id) {
+    case RoomId::StationEntrance:
+    case RoomId::StationDownstairs: return Music::Paris2;
+    case RoomId::Alley: return player_.state().alley && !player_.alleyCleared() ? Music::Release : Music::Static;
+    case RoomId::Score:
+    case RoomId::Other: return std::nullopt;
+  }
+  return std::nullopt;
+}
+
+f32 WalkRun::musicVolume() const {
+  const bool changes = results_ ? resultsLeaving_ && results_->followingPage() == ResultsPage::Complete
+                                : player_.car().phase == CarPhase::Departing;
+  return changes ? 1 - fade() : 1;
+}
+
 void WalkRun::cutView() {
   previous_.reset();
   previousFade_ = fade_;

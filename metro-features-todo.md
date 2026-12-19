@@ -169,7 +169,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 
 - [ ] **Audio**. Port door, swing, hit, train, car, and pickup sounds. Stream mission music and switch tracks at the source's transition points. Compare trigger order, repeated playback, and fades.
   - [x] Play the GMX recordings with their volumes for swings, hits, cuts, throws, pickups, doors, the subway doors, the passing train, the car and the end of the mission.
-  - [ ] Stream the mission music and switch and fade the tracks at the source's transition points.
+  - [x] Stream the mission music. Change the track in the alley, at the hobo encounter, after the fight, on the results and at the end of the chapter, with a fade before room changes.
   - [ ] Reward sounds on the unlock screens.
   - GMX reference — [sndDoorOpen](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndDoorOpen.sound.gmx>), [sndSubwayDoor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndSubwayDoor.sound.gmx>), [sndTrain](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndTrain.sound.gmx>), [sxeasy_play](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/sxeasy_play.gml>), [datafiles/](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/datafiles>)
 

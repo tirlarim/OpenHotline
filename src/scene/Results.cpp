@@ -225,17 +225,22 @@ bool ResultsScreen::step(bool held, bool pressed) {
   return pressed && ready;
 }
 
-void ResultsScreen::nextPage() {
+ResultsPage ResultsScreen::followingPage() const {
+  const auto afterMask = newWeapons_ > 0 ? ResultsPage::Weapon : ResultsPage::Complete;
   switch (page_) {
-    case ResultsPage::Score: page_ = ResultsPage::Details; break;
-    case ResultsPage::Details:
-      page_ = newMask_ ? ResultsPage::Mask : newWeapons_ > 0 ? ResultsPage::Weapon : ResultsPage::Complete;
-      progress_.metroCleared = true;
-      break;
-    case ResultsPage::Mask: page_ = newWeapons_ > 0 ? ResultsPage::Weapon : ResultsPage::Complete; break;
-    case ResultsPage::Weapon: page_ = ResultsPage::Complete; break;
-    case ResultsPage::Complete: return;
+    case ResultsPage::Score: return ResultsPage::Details;
+    case ResultsPage::Details: return newMask_ ? ResultsPage::Mask : afterMask;
+    case ResultsPage::Mask: return afterMask;
+    case ResultsPage::Weapon:
+    case ResultsPage::Complete: return ResultsPage::Complete;
   }
+  return ResultsPage::Complete;
+}
+
+void ResultsScreen::nextPage() {
+  if (page_ == ResultsPage::Complete) return;
+  if (page_ == ResultsPage::Details) progress_.metroCleared = true;
+  page_ = followingPage();
   pageTicks_ = 0;
   rewardRevealed_ = false;
   rewardTicks_ = 0;

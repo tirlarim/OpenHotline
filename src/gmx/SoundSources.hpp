@@ -4,6 +4,7 @@
 
 #include <types/types.h>
 
+#include <array>
 #include <filesystem>
 #include <vector>
 
@@ -18,5 +19,9 @@ struct SoundSource {
 
 // Reads the recordings of every Sound. A sound with several recordings has one entry for each.
 std::vector<SoundSource> loadGmxSounds(const std::filesystem::path& rooms);
+
+// One file for each Music.
+using MusicFiles = std::array<std::filesystem::path, static_cast<usize>(Music::Count)>;
+MusicFiles findGmxMusic(const std::filesystem::path& rooms);
 
 }

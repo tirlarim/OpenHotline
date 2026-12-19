@@ -102,6 +102,7 @@ public:
   // Returns true when a page change should start fading.
   bool step(bool held, bool pressed);
   void nextPage();
+  ResultsPage followingPage() const;
   // An amount below 1 draws the motion between the previous step and this one.
   // A width above the GMX view extends the scene to the sides of a wide window.
   GmxScene scene(f32 fade = 0, f32 amount = 1, f32 visibleWidth = 0) const;

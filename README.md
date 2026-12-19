@@ -46,7 +46,9 @@ On returning with the briefcase, the left train appears at the platform. The cam
 
 ### Sound
 
-Combat, doors, weapons, the train and the car play the original recordings from the GMX checkout on the default output device. There is no music yet. Without an output device the game runs silently and logs a warning.
+Combat, doors, weapons, the train and the car play the original recordings from the GMX checkout on the default output device. Without an output device the game runs silently and logs a warning.
+
+The music follows the mission: **Paris2** in the station, **Static** in the alley, **Release** during the fight with the hobo, **Static** after it, **Miami2** on the results and **Daisuke** after the last results page. A track fades out with the picture before it changes with the room. Core Audio decodes the `.ogg` files of the GMX checkout as they play.
 
 ### Window size
 
@@ -166,7 +168,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/scene/RoomId.cpp`](src/scene/RoomId.cpp) | File names and titles of the rooms with their own rules |
 | [`shaders/`](shaders) | Metal 4 shaders, one file per pass. [`ShaderTypes.h`](shaders/ShaderTypes.h) has the layouts shared with C++ |
 | [`src/scene/ViewFit.hpp`](src/scene/ViewFit.hpp) | How a window of any shape shows a scene |
-| [`src/audio/`](src/audio) | Sound mixing through SDL3 |
+| [`src/audio/`](src/audio) | Sound mixing through SDL3 and streamed music |
 | [`src/render/`](src/render) | Room layers and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
