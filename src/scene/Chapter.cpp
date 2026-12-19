@@ -29,8 +29,23 @@ Chapter chapterOf(RoomId room) {
     case RoomId::ClinicEntrance:
     case RoomId::ClinicFloor:
     case RoomId::VideoStore: return Chapter::Overdose;
-    default: return Chapter::Metro;
+    // Without a default, the compiler asks for the chapter of every new room.
+    case RoomId::Other:
+    case RoomId::Tutorial:
+    case RoomId::Dream:
+    case RoomId::Apartment:
+    case RoomId::ApartmentHall:
+    case RoomId::StationEntrance:
+    case RoomId::StationDownstairs:
+    case RoomId::Alley:
+    case RoomId::Store:
+    case RoomId::Score:
+    case RoomId::Startup:
+    case RoomId::ScoreDetails:
+    case RoomId::MaskUnlock:
+    case RoomId::WeaponUnlock: return Chapter::Metro;
   }
+  return Chapter::Metro;
 }
 
 }

@@ -2,6 +2,7 @@
 
 #include "Angles.hpp"
 #include "Palette.hpp"
+#include "errors/RuntimeError.hpp"
 
 #include <glm/geometric.hpp>
 
@@ -118,7 +119,8 @@ std::span<const SpeechPage> phoneMessage(RoomId home) {
   switch (home) {
     case RoomId::SecondHome: return babysitter;
     case RoomId::ThirdHome: return meeting;
-    default: return message;
+    case RoomId::Apartment: return message;
+    default: throw RuntimeError("The answering machine in {} has no message", roomName(home));
   }
 }
 
@@ -166,7 +168,8 @@ Speech clerkTalk(RoomId shop) {
   switch (shop) {
     case RoomId::PizzaShop: return {pizzaTalk, Face::Cook};
     case RoomId::VideoStore: return {videoTalk, Face::VideoClerk};
-    default: return {smallTalk, Face::Clerk};
+    case RoomId::Store: return {smallTalk, Face::Clerk};
+    default: throw RuntimeError("The clerk in {} has nothing to say", roomName(shop));
   }
 }
 
