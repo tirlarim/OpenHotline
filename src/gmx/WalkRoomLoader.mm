@@ -130,6 +130,7 @@ private:
   void loadActors(std::span<const ActorArt> actors);
   void loadBriefcaseArt();
   void loadPlayerArt();
+  void loadEffectArt();
 
   CollisionBox maskBounds(const RoomInstance& instance) {
     return placedMask(resources_.sprite(instance.mask).mask, instance.draw);
@@ -320,6 +321,20 @@ void WalkRoomBuilder::loadPlayerArt() {
   }
 }
 
+void WalkRoomBuilder::loadEffectArt() {
+  const auto load = [&](EffectSprite effect, std::string_view sprite, std::string_view object) {
+    room_.effectArt[static_cast<usize>(effect)] = resources_.animation(sprite, resources_.object(object).depth);
+  };
+  load(EffectSprite::BloodDrop, "sprBloodDrop", "objBloodDrop");
+  load(EffectSprite::BloodSpray, "sprBloodSplatSmall", "objBloodDrop");
+  load(EffectSprite::BloodSmoke, "sprBloodSmoke", "objBloodSmoke");
+  load(EffectSprite::BloodStain, "sprBloodSplat", "objBloodSplat");
+  load(EffectSprite::BloodPool, "sprBloodPool", "objBloodPool");
+  load(EffectSprite::ShortSquirt, "sprBloodSquirt1", "objBloodSquirt");
+  load(EffectSprite::LongSquirt, "sprBloodSquirt2", "objBloodSquirt");
+  load(EffectSprite::Smoke, "sprSmokeHit", "objSmokeHit");
+}
+
 void WalkRoomBuilder::loadArt() {
   if (room_.stairs) {
     auto& stairs = *room_.stairs;
@@ -343,7 +358,10 @@ void WalkRoomBuilder::loadArt() {
     assets.hoboLegs = resources_.animation("sprHoboLegs", resources_.object("objHobo").depth);
     assets.hoboBash = resources_.animation("sprPBashHobo", resources_.object("objPHoboBash").depth);
   }
-  if (!room_.body.empty()) loadPlayerArt();
+  if (!room_.body.empty()) {
+    loadPlayerArt();
+    loadEffectArt();
+  }
 }
 
 void buildNavigation(WalkRoom& room) {

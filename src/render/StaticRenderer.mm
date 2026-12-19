@@ -6,6 +6,9 @@
 
 #import <ImageIO/ImageIO.h>
 
+#include <absl/container/flat_hash_map.h>
+
+#include <glm/geometric.hpp>
 #include <glm/mat2x2.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -40,7 +43,35 @@ MTL4LibraryFunctionDescriptor* function(id<MTLLibrary> library, NSString* name) 
   return descriptor;
 }
 
+id<MTLTexture> generateTexture(id<MTLDevice> device, NSUInteger size, const std::vector<u32>& pixels) {
+  auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat width:size height:size mipmapped:NO];
+  descriptor.usage = MTLTextureUsageShaderRead;
+  descriptor.storageMode = MTLStorageModeShared;
+  id<MTLTexture> texture = [device newTextureWithDescriptor:descriptor];
+  if (!texture) throw RuntimeError("Could not allocate a generated texture");
+  [texture replaceRegion:MTLRegionMake2D(0, 0, size, size) mipmapLevel:0 withBytes:pixels.data() bytesPerRow:size * 4];
+  return texture;
+}
+
+// With premultiplied blending, a pixel with color but no alpha adds to the picture.
+std::vector<u32> lightPixels() {
+  constexpr auto size = lightTextureSize;
+  std::vector<u32> pixels;
+  pixels.reserve(static_cast<usize>(size * size));
+  for (i32 y = 0; y < size; ++y) {
+    for (i32 x = 0; x < size; ++x) {
+      const auto offset = glm::vec2(x, y) + 0.5F - static_cast<f32>(size) * 0.5F;
+      const auto level = std::max(0.0F, 1 - glm::length(offset) * 2 / static_cast<f32>(size));
+      pixels.push_back(static_cast<u32>(std::lround(level * 255)) * 0x010101U);
+    }
+  }
+  return pixels;
+}
+
 id<MTLTexture> readTexture(id<MTLDevice> device, const std::filesystem::path& path) {
+  if (path == solidTexture) return generateTexture(device, 1, {0xffffffff});
+  if (path == additiveTexture) return generateTexture(device, 1, {0x00ffffff});
+  if (path == lightTexture) return generateTexture(device, lightTextureSize, lightPixels());
   auto* url = [NSURL fileURLWithPath:@(path.c_str())];
   CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, nullptr);
   if (!source) throw RuntimeError("Could not open GMX texture: {}", path.string());
@@ -502,7 +533,8 @@ struct WalkRenderer::Resources {
   id<MTLResidencySet> residency;
   std::vector<Layer> layers;
   std::vector<Quad> doors;
-  std::map<std::filesystem::path, Quad> actorTextures;
+  // Keyed by the path string. Comparing path objects splits them into components and is too slow per sprite.
+  absl::flat_hash_map<std::string, Quad> actorTextures;
   std::vector<SpriteDraw> actorDraws;
   std::vector<SpriteVertex> frame;
   std::vector<id<MTL4ArgumentTable>> bindings;
@@ -523,6 +555,10 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     if (!art.frames.empty()) layers.try_emplace(art.frames.front().depth);
   }
   layers.try_emplace(room.enemyAssets.weapons.front().depth);
+  for (const auto& decoration : room.decorations) layers.try_emplace(decoration.frames.front().depth);
+  for (const auto& frames : room.effectArt) {
+    if (!frames.empty()) layers.try_emplace(frames.front().depth);
+  }
   layers.try_emplace(1); // objWeapon after objWeaponThrow settles.
   for (const auto& frames : room.deathFrames) {
     if (!frames.empty()) layers.try_emplace(frames.front().depth);
@@ -571,7 +607,8 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
 
   // Cache the static scenery between dynamic depth layers.
   auto draw = room.scenery.draws.begin();
-  auto clearColor = room.scenery.clearColor;
+  // The gradient shows through the gaps between the tiles.
+  auto clearColor = room.gradient ? 0U : room.scenery.clearColor;
   for (auto& [depth, layer] : layers) {
     GmxScene scenery{room.scenery.camera, clearColor, {}};
     while (draw != room.scenery.draws.end() && draw->depth >= depth) {
@@ -598,9 +635,16 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     resources.doors[index] = bind(door.draw, texture->second);
   }
   const auto bindActor = [&](const SpriteDraw& frame) {
-    auto [texture, added] = resources.actorTextures.try_emplace(frame.texture);
+    auto [texture, added] = resources.actorTextures.try_emplace(frame.texture.native());
     if (added) texture->second = bind(frame, readTexture(device, frame.texture));
   };
+  for (const auto& generated : {solidTexture, additiveTexture, lightTexture}) bindActor({.texture = generated});
+  for (const auto& decoration : room.decorations) {
+    for (const auto& frame : decoration.frames) bindActor(frame);
+  }
+  for (const auto& frames : room.effectArt) {
+    for (const auto& frame : frames) bindActor(frame);
+  }
   if (room.stairs) bindActor(room.stairs->arrow);
   if (room.car) {
     bindActor(room.car->bottom);
@@ -653,15 +697,18 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   resources.frame.clear();
   resources.bindings.clear();
   resources.actorDraws.clear();
+  const auto append = [&](const Resources::Quad& quad, const SpriteDraw& pose) {
+    appendQuad(resources.frame, pose, {}, viewSize, quad.binding.texture, &camera);
+    resources.bindings.push_back(quad.binding.arguments);
+  };
+  player.appendBackgroundDraws(resources.actorDraws, viewSize);
+  for (const auto& draw : resources.actorDraws) append(resources.actorTextures.at(draw.texture.native()), draw);
+  resources.actorDraws.clear();
   player.appendRoomDraws(resources.actorDraws, leaving);
   player.appendEnemyDraws(resources.actorDraws);
   player.appendPlayerDraws(resources.actorDraws);
   std::ranges::stable_sort(resources.actorDraws, std::ranges::greater{}, &SpriteDraw::depth);
   auto actor = resources.actorDraws.begin();
-  const auto append = [&](const Resources::Quad& quad, const SpriteDraw& pose) {
-    appendQuad(resources.frame, pose, {}, viewSize, quad.binding.texture, &camera);
-    resources.bindings.push_back(quad.binding.arguments);
-  };
   for (const auto& layer : resources.layers) {
     append(layer.scenery, layer.scenery.draw);
     for (const auto index : layer.doors) {
@@ -675,7 +722,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
       append(door, pose);
     }
     while (actor != resources.actorDraws.end() && actor->depth == layer.depth) {
-      append(resources.actorTextures.at(actor->texture), *actor);
+      append(resources.actorTextures.at(actor->texture.native()), *actor);
       ++actor;
     }
   }
@@ -684,11 +731,15 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   const auto address = resources.vertices.upload(resources.frame, slot);
 
   [encoder setRenderPipelineState:resources.pipeline];
-  for (usize index = 0; index < resources.bindings.size(); ++index) {
+  for (usize index = 0; index < resources.bindings.size();) {
+    const auto table = resources.bindings[index];
+    auto end = index + 1;
+    while (end < resources.bindings.size() && resources.bindings[end] == table) ++end;
     // Metal copies the table at each draw, so frames in flight can share it.
-    [resources.bindings[index] setAddress:address atIndex:0];
-    [encoder setArgumentTable:resources.bindings[index] atStages:MTLRenderStageVertex | MTLRenderStageFragment];
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:6];
+    [table setAddress:address atIndex:0];
+    [encoder setArgumentTable:table atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:(end - index) * 6];
+    index = end;
   }
 }
 

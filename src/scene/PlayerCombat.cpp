@@ -136,15 +136,20 @@ void WalkSession::stepExecution(bool attackPressed) {
     // objEnemyBash waits at frame 3 for each new left mouse press.
     if (execution.frame < 3) execution.frame = std::min(3.0F, execution.frame + 0.25F);
     else if (attackPressed) {
-      if (execution.punches == 0) finished = true;
-      else {
+      shakeCamera(state_.effects, execution.punches == 0 ? 5 : 3);
+      if (execution.punches == 0) {
+        finished = true;
+        addBloodPool(state_.effects, position_ + glm::vec2(20, 24) * directionVector(facing_));
+      } else {
         --execution.punches;
         execution.frame = 0;
       }
     }
   } else if (inventory_.weapon == WeaponKind::Knife) {
+    if (execution.frame < 4 && execution.frame + 0.15F >= 4) cutThroat(state_.effects, position_, facing_);
     execution.frame += 0.15F;
     finished = execution.frame >= 7;
+    if (finished) addBloodPool(state_.effects, position_ + directionVector(facing_) * 24.0F);
   } else {
     // objPHoboBlunt needs one swing. objPBluntKill uses three.
     const i32 lastHurt = state_.enemies[execution.target].kind == EnemyKind::Hobo ? 4 : 11;
@@ -152,10 +157,12 @@ void WalkSession::stepExecution(bool attackPressed) {
       execution.targetHurt = std::min(lastHurt, execution.targetHurt + 4);
       execution.hurt += 1;
       execution.frame = 7;
+      bluntExecutionHit(state_.effects, position_, facing_, execution.targetHurt == lastHurt);
     }
     execution.hurt = std::min(static_cast<f32>(execution.targetHurt), execution.hurt + 0.25F);
     execution.frame = std::max(0.0F, execution.frame - 0.5F);
     finished = execution.hurt == static_cast<f32>(lastHurt) && execution.frame == 0;
+    if (finished) addBloodPool(state_.effects, position_ + directionVector(facing_) * 11.0F);
   }
   if (!finished) return;
 
@@ -207,6 +214,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     append(executionFrames[static_cast<usize>(execution_->frame)], facing_, 1);
     return;
   }
+  appendLight(draws, position_, room_->body.front().depth, 0);
   append(room_->legs[static_cast<usize>(stride_)], strideDirection_, 1);
   const auto& attacks = inventory_.briefcase ? room_->bagAttack : room_->attacks[slot];
   const auto& walks = car_.phase == CarPhase::Boarding ? room_->body :

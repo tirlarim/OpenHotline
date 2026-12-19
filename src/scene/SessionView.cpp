@@ -55,13 +55,17 @@ void blendWeapons(std::vector<WeaponDrop>& weapons, const std::vector<WeaponDrop
 
 WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const {
   auto view = *this;
-  if (previous.room_ != room_ || amount >= 1) return view;
+  if (previous.room_ != room_) return view;
+  const auto& effects = state_.effects;
+  view.camera_.center += glm::mix(effects.previousShakeOffset, effects.shakeOffset, amount);
+  if (amount >= 1) return view;
 
   view.position_ = blendPosition(previous.position_, position_, amount);
   view.facing_ = blendDirection(previous.facing_, facing_, amount);
   view.strideDirection_ = blendDirection(previous.strideDirection_, strideDirection_, amount);
   view.arrowPhase_ = blendDirection(previous.arrowPhase_, arrowPhase_, amount);
-  view.camera_.center = glm::mix(previous.camera_.center, camera_.center, amount);
+  view.camera_.center += glm::mix(previous.camera_.center - camera_.center, glm::vec2(0), amount);
+  for (auto& effect : view.state_.effects.particles) effect.position = glm::mix(effect.previous, effect.position, amount);
   view.camera_.angle = glm::mix(previous.camera_.angle, camera_.angle, amount);
   view.car_.departureSteps = glm::mix(previous.car_.departureSteps, car_.departureSteps, amount);
 

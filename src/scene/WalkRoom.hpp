@@ -2,6 +2,7 @@
 
 #include "GmxScene.hpp"
 #include "Collision.hpp"
+#include "Effects.hpp"
 #include "Enemy.hpp"
 #include "NavigationGrid.hpp"
 #include "RoomId.hpp"
@@ -90,6 +91,14 @@ struct AlleyEncounter {
   usize lidFrame() const { return static_cast<usize>(ticks / 5); }
 };
 
+// Scenery that moves in place, such as fire and laundry.
+struct Decoration {
+  std::vector<SpriteDraw> frames;
+  f32 firstFrame;
+  f32 frameSpeed;
+  std::optional<glm::vec2> shadow;
+};
+
 struct SubwayDoor {
   glm::vec2 position;
   bool opens;
@@ -128,6 +137,7 @@ struct WalkRoomState {
   std::optional<BriefcaseDrop> briefcase;
   std::optional<SubwayTrainState> train;
   std::optional<AlleyEncounter> alley;
+  EffectState effects;
 };
 
 struct WalkRoom {
@@ -160,6 +170,10 @@ struct WalkRoom {
   std::optional<BriefcaseArt> briefcaseArt;
   std::optional<SubwayTrain> train;
   std::optional<Dumpster> dumpster;
+  std::vector<Decoration> decorations;
+  EffectArt effectArt;
+  // The room has the pulsing GMX gradient behind its tiles.
+  bool gradient = false;
 
   WalkGeometry geometry(const WalkRoomState& state) const;
   glm::vec2 arrivalFrom(const std::filesystem::path& previous) const;

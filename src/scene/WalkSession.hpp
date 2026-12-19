@@ -62,8 +62,12 @@ public:
   bool executing() const { return execution_.has_value(); }
   void appendPlayerDraws(std::vector<SpriteDraw>& draws) const;
   void appendEnemyDraws(std::vector<SpriteDraw>& draws) const;
+  // Fills the view behind the room.
+  void appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 
 private:
+  void appendDecorationDraws(std::vector<SpriteDraw>& draws) const;
+  void appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source) const;
   void stepWorld(const WalkInput& input);
   // Converts the cursor from viewport coordinates to a vector from the player to the world cursor.
   glm::vec2 cursorOffset(glm::vec2 look) const;

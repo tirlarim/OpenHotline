@@ -588,11 +588,14 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
         const i32 exposure = exposureFactor(state);
         const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
         dropEnemyWeapon(enemy, drops, random, dropDirection, randomBetween(random, 2, 4));
+        shakeCamera(state.effects, 3);
         if (weapon.kind == WeaponKind::Knife && std::round(randomBetween(random, 0, 5)) < 4) {
           score.record(armedVictim ? CombatAward::KnifeThrowKillArmedEnemy : CombatAward::KnifeThrowKillUnarmedEnemy,
                        enemy.position, exposure);
           killEnemy(enemy, EnemySprite::BackCut, randomInt(random, 5, 6), weapon.direction,
                     randomBetween(random, 1.5F, 2.5F));
+          spillBlood(state.effects, enemy.position, weapon.direction, {.sprays = 2, .drops = 1, .clouds = 1});
+          addBloodCloud(state.effects, weapon.position, weapon.direction - 170, 1, weapon.direction - 170, 0.9F);
           // scrKnifeThrowHits destroys the embedded knife.
           weapon.kind = WeaponKind::None;
           weapon.speed = 0;
@@ -665,6 +668,7 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
       if (!overlaps(strike, enemyShape(room, enemy, enemy.position)) ||
           !lineClear(world, enemy.position, player)) continue;
       dropEnemyWeapon(enemy, state.weapons, random, randomBetween(random, 0, 360), randomBetween(random, 0, 2));
+      if (weapon == WeaponKind::Bat) spillBlood(state.effects, enemy.position, directionOf(enemy.position - player));
       stunEnemy(enemy, directionOf(enemy.position - player), 2, random);
       continue;
     }
@@ -684,6 +688,7 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
       }
       const auto frame = randomInt(random, 0, 1) + (weapon == WeaponKind::Knife ? 2 : 0);
       score.record(CombatAward::CarrierKill, enemy.position);
+      spillBlood(state.effects, enemy.position, directionOf(enemy.position - player));
       killEnemy(enemy, EnemySprite::SubwayDead, frame, directionOf(enemy.position - player), 2);
       continue;
     }
@@ -700,9 +705,13 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
     if (weapon == WeaponKind::None) {
       if (armedVictim) score.record(CombatAward::PunchKnockout, enemy.position, exposure);
       stunEnemy(enemy, impactDirection + randomBetween(random, -10, 10), 3, random);
+      shakeCamera(state.effects, 3);
     } else {
       score.record(armedVictim ? CombatAward::MeleeKillArmedEnemy : CombatAward::MeleeKillUnarmedEnemy,
                    enemy.position, exposure);
+      if (armedVictim && exposure > 1) flashBackground(state.effects, 12 + exposure * 4, false);
+      spillBlood(state.effects, enemy.position, impactDirection);
+      shakeCamera(state.effects, 7);
       const bool knife = weapon == WeaponKind::Knife;
       const auto sprite = knife ? EnemySprite::BackCut :
           (randomInt(random, 0, 2) == 2 ? EnemySprite::FrontBlunt : EnemySprite::BackBlunt);
@@ -776,6 +785,10 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
           enemy.speed = 0;
         }
       }
+      if (enemy.speed == 0 && !enemy.bled) {
+        enemy.bled = true;
+        bleedCorpse(state.effects, *enemy.corpse, static_cast<i32>(enemy.frame), enemy.position, enemy.direction, enemy.scaleY);
+      }
       continue;
     }
     if (enemy.knockedOut) {
@@ -785,7 +798,11 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
     // objESubwayStatic has its own encounter and does not inherit objEnemy.
     if (enemy.kind == EnemyKind::Briefcase) continue;
     const bool hobo = enemy.kind == EnemyKind::Hobo;
-    if (isIdle(enemy)) stepIdle(world, enemy, player, state.random);
+    if (isIdle(enemy)) {
+      const auto frame = enemy.frame;
+      stepIdle(world, enemy, player, state.random);
+      if (enemy.kind == EnemyKind::Smoke && enemy.frame < frame) exhaleSmoke(state.effects, enemy.position, enemy.direction);
+    }
     else if (enemy.kind == EnemyKind::Unarmed || (hobo && enemy.weapon == WeaponKind::None)) {
       stepUnarmed(world, enemy, player, state.weapons);
     } else stepMelee(world, enemy, player);
@@ -808,6 +825,7 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
         score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam,
                      room.doors[index].draw.position, exposureFactor(state));
         knockOut(enemy, room.doors[index], state.doors[index], state.weapons, state.random);
+        shakeCamera(state.effects, 6);
         break;
       }
     }

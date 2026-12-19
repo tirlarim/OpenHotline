@@ -82,6 +82,7 @@ struct EnemyState {
   bool knockedOut = false;
   bool active = true;
   bool executing = false;
+  bool bled = false;
   std::optional<EnemySprite> corpse;
 
   EnemySprite sprite() const;

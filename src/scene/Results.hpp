@@ -49,7 +49,8 @@ class MissionScore {
 public:
   void record(CombatAward award, glm::vec2 position, i32 exposure = 0);
   void pickUp(WeaponKind weapon);
-  void advanceCombo();
+  // Returns the size of a chain that settles in this step, or zero.
+  i32 advanceCombo();
   MissionResults summary(i32 elapsedSteps) const;
 
 private:

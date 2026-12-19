@@ -34,6 +34,8 @@ Enemies patrol or stay at their posts, detect and pursue the player, navigate ar
 
 A fast player-driven door swing can knock an enemy out and dislodge its weapon. The enemy recovers after its timer and can retrieve a settled weapon. Punch with **left mouse button** to knock out an enemy. With a club, pipe, bat or knife equipped, the same input swings the weapon and can kill. Hold the button to attack again after the cooldown. Attacks require a forward hit and a clear path to the target.
 
+Lethal hits spill blood and shake the camera. Stains and pools stay on the floor when you return to it. Effects only change the picture and never the outcome of a fight.
+
 Press **Space** near a knocked-out enemy to begin an execution. With fists or a blunt weapon, click the left mouse button again between strikes until the execution finishes. With a knife, the execution completes automatically.
 
 Tap **right mouse button** to pick up a settled weapon within 32 world pixels. If you are holding a weapon, a tap throws it toward the cursor and picks up another nearby weapon if available. Hold the right button for 20 simulation steps (about one third of a second) to drop the held weapon to the side. Fast blunt throws knock out enemies. A knife throw can kill or knock out. Held weapons, enemy corpses, and dropped weapons persist through stair travel. The scripted mission encounters and mission progression are covered by the [remaining P0 tasks](metro-features-todo.md).
@@ -142,6 +144,7 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/gmx/WalkRoomLoader.mm`](src/gmx/WalkRoomLoader.mm) | Gameplay instances, collision bounds, actor art, and Metro room links |
 | [`src/gmx/`](src/gmx) | GMX XML, creation code, object and sprite cache, and results art |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
+| [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
 | [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, and retry |
 | [`src/scene/Results.cpp`](src/scene/Results.cpp) | Combat awards, combo timing, bonus totals, and grade thresholds |

@@ -7,6 +7,7 @@
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/mat2x2.hpp>
+#include <glm/vec3.hpp>
 #include <glm/trigonometric.hpp>
 
 #include <algorithm>
@@ -116,8 +117,9 @@ void WalkSession::moveAxis(bool horizontal, f32 walkSpeed) {
 }
 
 void WalkSession::step(const WalkInput& input) {
+  stepEffects(state_.effects, room_->effectArt);
   stepWorld(input);
-  score_.advanceCombo();
+  if (const auto combo = score_.advanceCombo(); combo > 1) flashBackground(state_.effects, 10 + combo * 5, true);
 }
 
 void WalkSession::stepWorld(const WalkInput& requestedInput) {
@@ -220,6 +222,8 @@ void WalkSession::die(const EnemyHit& hit) {
   }
   attacking_ = false;
   velocity_ = {0, 0};
+  spillBlood(state_.effects, position_, direction);
+  shakeCamera(state_.effects, 10);
 }
 
 void WalkSession::stepDead() {
@@ -262,6 +266,8 @@ void WalkSession::stepStairs() {
 }
 
 void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const {
+  appendEffectDraws(state_.effects, room_->effectArt, draws);
+  appendDecorationDraws(draws);
   appendBriefcaseDraws(draws);
   appendTrainDraws(draws);
   appendCarDraws(draws);
@@ -271,6 +277,54 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
     arrow.position.y -= 3.0F * std::sin(glm::radians(arrowPhase_));
     draws.push_back(std::move(arrow));
   }
+}
+
+void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
+  for (const auto& decoration : room_->decorations) {
+    const auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
+    const auto& pose = decoration.frames[static_cast<usize>(frame) % decoration.frames.size()];
+    if (decoration.shadow) {
+      auto shade = pose;
+      shade.position += *decoration.shadow;
+      shade.color = 0x80000000;
+      draws.push_back(std::move(shade));
+    }
+    draws.push_back(pose);
+  }
+}
+
+void WalkSession::appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source) const {
+  // Standing characters draw a faint circle of 48+random(6) pixels around them in every step.
+  auto random = std::minstd_rand(static_cast<u32>(state_.effects.ticks) * 31U + static_cast<u32>(source) * 1'009U + 1);
+  random.discard(2);
+  const auto radius = std::uniform_real_distribution<f32>(48, 54)(random);
+  constexpr auto size = static_cast<f32>(lightTextureSize);
+  draws.push_back({.texture = lightTexture, .position = position, .origin = glm::vec2(size * 0.5F),
+                   .scale = glm::vec2(radius * 2 / size), .color = 0xff1e1e1e, .depth = depth});
+}
+
+void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
+  if (!room_->gradient) return;
+  // objBackgroundColor fades from a pulsing pink, blue and red at the top of the view to black at the bottom.
+  const auto& effects = state_.effects;
+  const auto phase = static_cast<f32>(effects.ticks) * 0.25F;
+  const auto sine = [](f32 degrees) { return std::sin(glm::radians(degrees)); };
+  constexpr glm::vec3 pink{1, 0, 1}, aqua{0, 1, 1}, red{1, 0, 0}, maroon{0.5F, 0, 0}, yellow{1, 1, 0}, orange{1, 0.5F, 0};
+  const auto hue = glm::mix(glm::mix(pink, aqua, 0.5F + 0.5F * sine(phase * 3.12F + 90)), red, 0.125F - 0.125F * sine(phase * 1.73F));
+  const auto pack = [](glm::vec3 rgb) {
+    const auto channel = [](f32 value) { return static_cast<u32>(std::lround(std::clamp(value, 0.0F, 1.0F) * 255)); };
+    return 0xff000000U | channel(rgb.r) | (channel(rgb.g) << 8) | (channel(rgb.b) << 16);
+  };
+  // The rectangle extends past the view because the camera tilts.
+  const auto size = viewSize * 1.25F;
+  const auto fill = [&](const std::filesystem::path& texture, glm::vec3 top, glm::vec3 bottom) {
+    draws.push_back({.texture = texture, .source = {0, 0, 1, 1}, .position = camera_.center - size * 0.5F, .scale = size,
+                     .color = pack(top), .shadow = ShadowGradient{pack(bottom), false}});
+  };
+  fill(solidTexture, hue * (0.75F - 0.25F * sine(phase * 1.73F)), glm::vec3(0));
+  if (effects.flash == 0) return;
+  const auto fade = std::fmod(static_cast<f32>(effects.flash) * 0.25F, 1.0F);
+  fill(additiveTexture, (effects.comboFlash ? yellow : red) * (1 - fade), (effects.comboFlash ? orange : maroon) * (1 - fade));
 }
 
 void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
@@ -285,6 +339,9 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
   for (const auto& enemy : state_.enemies) {
     if (!enemy.active || enemy.executing) continue;
     const auto& art = assets.art(enemy.sprite());
+    if (!enemy.corpse && !enemy.knockedOut) {
+      appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1);
+    }
     if (art.legs) {
       const auto& legFrames = enemy.kind == EnemyKind::Briefcase ? room_->legs :
                               enemy.kind == EnemyKind::Hobo ? assets.hoboLegs : assets.legs;
@@ -313,8 +370,17 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     pose.position = weapon.position;
     pose.rotation = weapon.angle;
     pose.scale.y = weapon.scaleY;
-    if (weapon.speed == 0) pose.depth = 1;
-    appendWithShadow(std::move(pose));
+    if (weapon.speed > 0) {
+      appendWithShadow(std::move(pose));
+      continue;
+    }
+    // objWeapon floats over its shadow. Each one starts at its own point of the wave.
+    pose.depth = 1;
+    auto shadow = pose;
+    shadow.color = 0x80000000;
+    draws.push_back(std::move(shadow));
+    pose.position += glm::vec2(std::cos(glm::radians(static_cast<f32>(state_.effects.ticks) * 4 + weapon.angle)) - 1);
+    draws.push_back(std::move(pose));
   }
   if (death_) {
     auto pose = room_->deathFrames[death_->sprite][death_->frame];

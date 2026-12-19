@@ -108,7 +108,7 @@ void MissionScore::pickUp(WeaponKind weapon) {
   if (index >= 0 && index < static_cast<i32>(pickups_.size())) pickups_.set(static_cast<usize>(index));
 }
 
-void MissionScore::advanceCombo() {
+i32 MissionScore::advanceCombo() {
   // scrScoreDrawStory clamps the timer before ticking and settles the chain after it expires.
   if (comboSize_ == 0) {
     comboSteps_ = 0;
@@ -119,8 +119,9 @@ void MissionScore::advanceCombo() {
       comboPoints_ += (300 + comboSize_ * 125) * comboSize_;
       feats_.push_back(std::to_string(comboSize_) + "x combo");
     }
-    comboSize_ = 0;
+    return std::exchange(comboSize_, 0);
   }
+  return 0;
 }
 
 MissionResults MissionScore::summary(i32 elapsedSteps) const {

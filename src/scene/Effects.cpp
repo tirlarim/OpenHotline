@@ -1,0 +1,276 @@
+#include "Effects.hpp"
+
+#include "Angles.hpp"
+#include "Enemy.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace openhotline {
+namespace {
+
+constexpr f32 stainFrames = 4;
+
+struct Dice {
+  std::mt19937& random;
+
+  // GML random(n) returns a real number below n.
+  f32 below(f32 limit) const { return std::uniform_real_distribution<f32>(0, limit)(random); }
+  f32 between(f32 minimum, f32 maximum) const { return minimum + below(maximum - minimum); }
+  // repeat (minimum+random(extra)) drops the fraction.
+  i32 count(f32 minimum, f32 extra) const { return static_cast<i32>(minimum + below(extra)); }
+  glm::vec2 offset(f32 size) const {
+    const auto x = below(size);
+    return glm::vec2(x, below(size)) - size * 0.5F;
+  }
+};
+
+// merge_color(c_red, c_maroon, amount)
+u32 bloodColor(f32 amount) {
+  return 0xff000000U | static_cast<u32>(std::lround(255 - 127 * amount));
+}
+
+const std::vector<SpriteDraw>& framesOf(const EffectArt& art, EffectSprite sprite) {
+  return art[static_cast<usize>(sprite)];
+}
+
+Effect effectAt(EffectSprite sprite, glm::vec2 position) {
+  return {.sprite = sprite, .position = position, .previous = position};
+}
+
+void addStain(EffectState& effects, glm::vec2 position, f32 scale) {
+  const Dice dice{effects.random};
+  auto stain = effectAt(EffectSprite::BloodStain, position);
+  stain.angle = dice.below(360);
+  stain.scale = scale;
+  stain.frameSpeed = dice.between(0.2F, 0.25F);
+  stain.color = bloodColor(dice.below(0.1F));
+  effects.stains.push_back(stain);
+}
+
+void addSquirt(EffectState& effects, glm::vec2 position, f32 angle) {
+  const Dice dice{effects.random};
+  auto squirt = effectAt(dice.below(2) < 1 ? EffectSprite::ShortSquirt : EffectSprite::LongSquirt, position);
+  squirt.angle = angle;
+  squirt.frameSpeed = dice.between(0.2F, 0.3F);
+  squirt.color = bloodColor(dice.below(1));
+  effects.particles.push_back(squirt);
+}
+
+void addDrop(EffectState& effects, EffectSprite sprite, glm::vec2 position, f32 direction, f32 speed) {
+  const Dice dice{effects.random};
+  const auto center = position + directionVector(direction) * 8.0F;
+  auto drop = effectAt(sprite, center + dice.offset(6));
+  drop.direction = directionOf(drop.position - center);
+  drop.angle = drop.direction;
+  drop.speed = speed;
+  drop.friction = 0.2F;
+  drop.scale = dice.between(0.8F, 1);
+  drop.frame = speed * 2;
+  effects.particles.push_back(drop);
+}
+
+bool droplet(const Effect& effect) {
+  return effect.sprite == EffectSprite::BloodDrop || effect.sprite == EffectSprite::BloodSpray;
+}
+
+bool squirting(const Effect& effect) {
+  return effect.sprite == EffectSprite::ShortSquirt || effect.sprite == EffectSprite::LongSquirt;
+}
+
+// The end of a jet drips on the floor as the jet shrinks.
+void drip(EffectState& effects, const Effect& squirt) {
+  const Dice dice{effects.random};
+  if (squirt.frame < stainFrames || std::round(dice.below(3)) != 2) return;
+  const bool shortJet = squirt.sprite == EffectSprite::ShortSquirt;
+  const auto reach = (shortJet ? 38.0F : 64.0F) - (squirt.frame - stainFrames) * (shortJet ? 8.0F : 13.0F);
+  const auto position = squirt.position + directionVector(squirt.angle) * reach + dice.offset(4);
+  addStain(effects, position, dice.between(0.25F, 1));
+}
+
+}
+
+void stepEffects(EffectState& effects, const EffectArt& art) {
+  ++effects.ticks;
+  effects.flash = std::max(0, effects.flash - 1);
+
+  // The view eases back to the player by a tenth per step while the shake pushes it away.
+  const Dice dice{effects.random};
+  effects.previousShakeOffset = effects.shakeOffset;
+  effects.shakeOffset *= 0.9F;
+  if (effects.shake > 0) {
+    effects.shake = std::max(0.0F, effects.shake - 0.5F);
+    effects.shakeOffset += dice.offset(effects.shake * 0.66F + 0.0001F);
+  } else if (std::abs(effects.shakeOffset.x) + std::abs(effects.shakeOffset.y) < 0.01F) {
+    effects.shakeOffset = {0, 0};
+  }
+
+  for (auto& stain : effects.stains) {
+    const auto last = stain.sprite == EffectSprite::BloodStain ? stainFrames :
+                      static_cast<f32>(framesOf(art, stain.sprite).size() - 1);
+    stain.frame = std::min(last, stain.frame + stain.frameSpeed);
+  }
+
+  // Drips and stains append to the stains only, so the particles can be walked in place.
+  for (auto& effect : effects.particles) {
+    effect.previous = effect.position;
+    effect.speed = std::max(0.0F, effect.speed - effect.friction);
+    effect.position += directionVector(effect.direction) * effect.speed;
+    if (droplet(effect)) {
+      effect.frame = effect.speed * 2;
+      if (effect.speed == 0) addStain(effects, effect.position, effect.scale);
+      continue;
+    }
+    effect.frame += effect.frameSpeed;
+    if (squirting(effect)) drip(effects, effect);
+  }
+  std::erase_if(effects.particles, [&](const Effect& effect) {
+    return droplet(effect) ? effect.speed == 0 : effect.frame >= static_cast<f32>(framesOf(art, effect.sprite).size());
+  });
+}
+
+void shakeCamera(EffectState& effects, f32 strength) {
+  effects.shake = strength;
+}
+
+void flashBackground(EffectState& effects, i32 steps, bool combo) {
+  effects.flash = std::max(effects.flash, steps);
+  effects.comboFlash = combo;
+}
+
+void addBloodPool(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  auto pool = effectAt(EffectSprite::BloodPool, position);
+  pool.frame = 1;
+  pool.scale = dice.between(0.8F, 1.2F);
+  pool.angle = dice.below(360);
+  pool.frameSpeed = dice.between(0.1F, 0.4F);
+  pool.color = bloodColor(0.5F);
+  effects.stains.push_back(pool);
+}
+
+void addBloodCloud(EffectState& effects, glm::vec2 position, f32 direction, f32 speed, f32 angle, f32 scale) {
+  const Dice dice{effects.random};
+  auto cloud = effectAt(EffectSprite::BloodSmoke, position);
+  cloud.direction = direction;
+  cloud.speed = speed;
+  cloud.friction = 0.15F;
+  cloud.angle = angle;
+  cloud.scale = scale;
+  cloud.frameSpeed = dice.between(0.25F, 0.35F);
+  effects.particles.push_back(cloud);
+}
+
+void spillBlood(EffectState& effects, glm::vec2 position, f32 direction, BloodAmount amount) {
+  const Dice dice{effects.random};
+  for (i32 index = 0; index < amount.sprays; ++index) {
+    addDrop(effects, EffectSprite::BloodSpray, position, direction, dice.between(2, 6));
+  }
+  for (i32 index = 0; index < amount.drops; ++index) {
+    addDrop(effects, EffectSprite::BloodDrop, position, direction, dice.between(1, 6));
+  }
+  for (i32 index = 0; index < amount.clouds; ++index) {
+    const auto center = position + directionVector(direction) * 16.0F + dice.offset(6);
+    const auto away = direction + dice.between(-20, 20);
+    const auto speed = dice.between(2, 3);
+    addBloodCloud(effects, center, away, speed, away, dice.between(1, 1.2F));
+  }
+}
+
+void spillBlood(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  spillBlood(effects, position, direction, {.drops = dice.count(2, 3)});
+}
+
+void bluntExecutionHit(EffectState& effects, glm::vec2 position, f32 direction, bool last) {
+  const Dice dice{effects.random};
+  const auto squirts = dice.count(1, 3);
+  for (i32 index = 0; index < squirts; ++index) {
+    const auto head = position + directionVector(direction + dice.between(-1, 1)) * 18.0F;
+    addSquirt(effects, head, dice.below(360));
+  }
+  for (i32 index = 0; index < 4; ++index) {
+    const auto away = dice.below(360);
+    const auto speed = dice.below(2);
+    addBloodCloud(effects, position + directionVector(direction) * 18.0F, away, speed, away, dice.between(0.5F, 0.8F));
+  }
+  for (i32 index = 0; last && index < 4; ++index) {
+    const auto center = position + directionVector(direction) * 22.0F + dice.offset(4);
+    const auto speed = dice.below(1);
+    const auto angle = dice.below(360);
+    addBloodCloud(effects, center, directionOf(center - position), speed, angle, dice.between(0.5F, 0.8F));
+  }
+  shakeCamera(effects, last ? 6 : 4);
+}
+
+void cutThroat(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  const auto squirts = dice.count(2, 2);
+  for (i32 index = 0; index < squirts; ++index) {
+    addSquirt(effects, position + directionVector(direction) * 18.0F + dice.offset(2), direction + dice.between(-110, -90));
+  }
+}
+
+void exhaleSmoke(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  auto smoke = effectAt(EffectSprite::Smoke, position + directionVector(direction) * 7.0F);
+  smoke.angle = direction + dice.between(-4, 4);
+  smoke.frameSpeed = 0.1F;
+  smoke.color = 0xb3ffffff;
+  effects.particles.push_back(smoke);
+}
+
+void bleedCorpse(EffectState& effects, EnemySprite sprite, i32 frame, glm::vec2 position, f32 direction, f32 side) {
+  const Dice dice{effects.random};
+  const auto pools = [&](f32 distance) {
+    const auto count = dice.count(1, 2);
+    for (i32 index = 0; index < count; ++index) {
+      addBloodPool(effects, position + directionVector(direction) * distance + dice.offset(4));
+    }
+  };
+  // Each jet starts near the wound and turns by a random angle from the body's direction.
+  const auto squirts = [&](f32 distance, f32 wound, f32 minimum, f32 maximum) {
+    const auto count = dice.count(2, 3);
+    for (i32 index = 0; index < count; ++index) {
+      const auto angle = direction + wound + dice.between(-2, 2);
+      addSquirt(effects, position + directionVector(angle) * distance, angle + dice.between(minimum, maximum));
+    }
+  };
+  switch (sprite) {
+    case EnemySprite::BackBlunt:
+      pools(24);
+      if (frame == 6) squirts(24, 0, -35, 35);
+      if (frame == 12) squirts(24, 0, -70, 70);
+      if (frame == 14) squirts(24, 4 * side, -50, 0);
+      break;
+    case EnemySprite::FrontBlunt: pools(24); break;
+    case EnemySprite::BackCut:
+      pools(6);
+      if (frame == 2) squirts(19, 12 * side, 0, 360);
+      break;
+    case EnemySprite::BackBashed: squirts(24, 0, -100, 100); break;
+    default: break;
+  }
+}
+
+void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::vector<SpriteDraw>& draws) {
+  const auto append = [&](const Effect& effect, bool shadow) {
+    const auto& frames = framesOf(art, effect.sprite);
+    auto pose = frames[static_cast<usize>(effect.frame) % frames.size()];
+    pose.position = effect.position;
+    pose.rotation = effect.angle;
+    pose.scale = {effect.scale, effect.scale};
+    if (shadow) {
+      auto shade = pose;
+      shade.position += glm::vec2(1, 1);
+      shade.color = 0x80000000;
+      draws.push_back(std::move(shade));
+    }
+    pose.color = effect.color;
+    draws.push_back(std::move(pose));
+  };
+  for (const auto& stain : effects.stains) append(stain, false);
+  for (const auto& effect : effects.particles) append(effect, !squirting(effect));
+}
+
+}

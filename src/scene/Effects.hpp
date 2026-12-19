@@ -1,0 +1,81 @@
+#pragma once
+
+#include "GmxScene.hpp"
+
+#include <types/types.h>
+
+#include <array>
+#include <random>
+#include <vector>
+
+namespace openhotline {
+
+enum class EnemySprite;
+
+enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, Count };
+
+// One frame list per EffectSprite.
+using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
+
+struct Effect {
+  EffectSprite sprite;
+  glm::vec2 position;
+  // The position one step ago, for drawing between two steps.
+  glm::vec2 previous;
+  f32 direction = 0;
+  f32 speed = 0;
+  f32 friction = 0;
+  f32 angle = 0;
+  f32 scale = 1;
+  f32 frame = 0;
+  f32 frameSpeed = 0;
+  u32 color = 0xffffffff;
+};
+
+// Blood, impacts, camera shake and flicker. Effects only change the picture: they have their own random
+// numbers, so the same fight plays out the same way with or without them.
+struct EffectState {
+  std::vector<Effect> particles;
+  // Stains and pools stay on the floor for the rest of the mission.
+  std::vector<Effect> stains;
+  std::mt19937 random{0x626c6f6fU};
+  i32 ticks = 0;
+  f32 shake = 0;
+  glm::vec2 shakeOffset{0, 0};
+  glm::vec2 previousShakeOffset{0, 0};
+  // Remaining steps of the background flash after a bold kill or a combo.
+  i32 flash = 0;
+  bool comboFlash = false;
+};
+
+void stepEffects(EffectState& effects, const EffectArt& art);
+
+// Sets the strength of the camera shake in GMX units. It fades by 0.5 per step.
+void shakeCamera(EffectState& effects, f32 strength);
+void flashBackground(EffectState& effects, i32 steps, bool combo);
+
+struct BloodAmount {
+  i32 sprays = 8;
+  i32 drops = 3;
+  i32 clouds = 4;
+};
+
+// A hit that draws blood. The direction points away from the attacker.
+void spillBlood(EffectState& effects, glm::vec2 position, f32 direction, BloodAmount amount);
+void spillBlood(EffectState& effects, glm::vec2 position, f32 direction);
+
+// Strikes on an enemy on the ground. The direction points from the body's origin to its head.
+void bluntExecutionHit(EffectState& effects, glm::vec2 position, f32 direction, bool last);
+void cutThroat(EffectState& effects, glm::vec2 position, f32 direction);
+
+void addBloodPool(EffectState& effects, glm::vec2 position);
+void addBloodCloud(EffectState& effects, glm::vec2 position, f32 direction, f32 speed, f32 angle, f32 scale);
+void exhaleSmoke(EffectState& effects, glm::vec2 position, f32 direction);
+
+// A body bleeds once, when it stops sliding.
+void bleedCorpse(EffectState& effects, EnemySprite sprite, i32 frame, glm::vec2 position, f32 direction, f32 side);
+
+// Floor stains first, then everything in the air.
+void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::vector<SpriteDraw>& draws);
+
+}

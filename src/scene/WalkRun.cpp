@@ -21,7 +21,7 @@ bool WalkRun::step(const WalkInput& input) {
 }
 
 WalkSession WalkRun::view(f32 amount, std::optional<glm::vec2> look) const {
-  auto session = previous_ ? player_.between(*previous_, amount) : player_;
+  auto session = player_.between(previous_ ? *previous_ : player_, amount);
   if (look && !leaving_) session.aimAt(*look);
   return session;
 }

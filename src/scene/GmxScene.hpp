@@ -34,6 +34,15 @@ struct SpriteDraw {
   std::optional<ShadowGradient> shadow;
 };
 
+// Textures that the renderer generates instead of loading a file.
+// White pixels, to fill a rectangle with the draw color.
+inline const std::filesystem::path solidTexture{"builtin:solid"};
+// White pixels that add the draw color to the picture.
+inline const std::filesystem::path additiveTexture{"builtin:additive"};
+// A 128-pixel circle that adds the draw color and fades to its edge.
+inline const std::filesystem::path lightTexture{"builtin:light"};
+inline constexpr i32 lightTextureSize = 128;
+
 struct SceneVignette {
   f32 radius;
   f32 radiusVariation;
