@@ -1,22 +1,12 @@
 #include "Text.hpp"
 
-#include <bit>
-#include <cwctype>
-#include <xlocale.h>
+#include <unicode/uchar.h>
+#include <unicode/utf8.h>
+
+#include <array>
 
 namespace openhotline {
 namespace {
-
-void appendLetter(std::string& text, u32 letter) {
-  if (letter < 0x80) {
-    text += static_cast<char>(letter);
-    return;
-  }
-  const u32 following = letter < 0x800 ? 1 : letter < 0x10000 ? 2 : 3;
-  // The first byte begins with one set bit for each byte of the letter.
-  text += static_cast<char>((0xf00U >> (following + 1) & 0xffU) | letter >> (6 * following));
-  for (auto index = following; index-- > 0;) text += static_cast<char>(0x80U | (letter >> (6 * index) & 0x3fU));
-}
 
 struct FoundGlyph {
   const Font& font;
@@ -42,19 +32,11 @@ const Font& Font::covering(std::string_view text) const {
 }
 
 i32 takeLetter(std::string_view& text) {
-  const auto first = static_cast<u8>(text.front());
-  text.remove_prefix(1);
-  if (first < 0x80) return first;
-  const auto length = static_cast<usize>(std::countl_one(first));
-  if (length < 2 || length > 4 || text.size() < length - 1) return '?';
-  auto letter = static_cast<u32>(first) & (0x7fU >> length);
-  for (usize index = 0; index < length - 1; ++index) {
-    const auto byte = static_cast<u8>(text[index]);
-    if (byte >> 6 != 0b10) return '?';
-    letter = letter << 6 | (byte & 0x3fU);
-  }
-  text.remove_prefix(length - 1);
-  return static_cast<i32>(letter);
+  i32 length = 0;
+  UChar32 letter = 0;
+  U8_NEXT(text.data(), length, static_cast<i32>(text.size()), letter);
+  text.remove_prefix(static_cast<usize>(length));
+  return letter < 0 ? '?' : letter;
 }
 
 std::vector<std::string_view> splitLetters(std::string_view text) {
@@ -69,11 +51,14 @@ std::vector<std::string_view> splitLetters(std::string_view text) {
 }
 
 std::string upperCase(std::string_view text) {
-  // The "C" locale of the app knows only the letters of ASCII.
-  static const locale_t unicode = newlocale(LC_CTYPE_MASK, "UTF-8", nullptr);
   std::string result;
   result.reserve(text.size());
-  while (!text.empty()) appendLetter(result, static_cast<u32>(towupper_l(takeLetter(text), unicode)));
+  while (!text.empty()) {
+    std::array<char, U8_MAX_LENGTH> bytes{};
+    i32 length = 0;
+    U8_APPEND_UNSAFE(bytes.data(), length, u_toupper(takeLetter(text)));
+    result.append(bytes.data(), static_cast<usize>(length));
+  }
   return result;
 }
 

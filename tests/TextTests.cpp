@@ -25,11 +25,13 @@ TEST(TextTest, SplitsLettersOfEveryLength) {
 }
 
 TEST(TextTest, DamagedBytesBecomeQuestionMarks) {
-  // A lost first byte, a cut letter, and a letter that ends too early.
-  for (const std::string_view text : {"\xb6", "\xd0", "\xe2\x80"}) {
-    auto rest = text;
-    EXPECT_EQ(takeLetter(rest), '?');
-    EXPECT_EQ(rest.size(), text.size() - 1);
+  // A lost first byte, two cut letters, a letter with too many bytes, and half of a pair from UTF-16.
+  for (const std::string_view text : {"\xb6", "\xd0", "\xe2\x80", "\xc0\x80", "\xed\xa0\x80"}) {
+    for (auto rest = text; !rest.empty();) {
+      const auto before = rest.size();
+      EXPECT_EQ(takeLetter(rest), '?');
+      EXPECT_LT(rest.size(), before);
+    }
   }
   std::string_view text = "\xd0" "A";
   EXPECT_EQ(takeLetter(text), '?');

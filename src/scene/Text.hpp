@@ -43,7 +43,7 @@ struct TextPlace {
 };
 
 // All texts are UTF-8, so a letter can have several bytes. Takes the first code point off the text.
-// A damaged byte becomes a question mark.
+// Damaged bytes become question marks.
 i32 takeLetter(std::string_view& text);
 // The letters one by one, for effects that move each of them.
 std::vector<std::string_view> splitLetters(std::string_view text);

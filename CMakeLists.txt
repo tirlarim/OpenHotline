@@ -137,6 +137,7 @@ target_link_libraries(project_core
     openhotline_imgui
     Taskflow::Taskflow
     compression
+    icucore
     "-framework AppKit"
     "-framework AudioToolbox"
     "-framework ImageIO"
