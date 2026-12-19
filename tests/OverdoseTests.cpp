@@ -83,6 +83,60 @@ TEST_F(OverdoseTest, TheFrontDoorClosesBehindThePlayer) {
   EXPECT_GT(player.position().y, 470);
 }
 
+TEST_F(OverdoseTest, WholeMissionCountsForTheProfile) {
+  const GameProgress before{.totalScore = 40'000, .chapters = {{{20'000, 10, true}, {20'000, 10, true}}}, .masks = 0b111, .mask = tonyMask};
+  WalkRun run(rooms / entrance, before);
+  // Goes to the closest enemy with the fists of Tony until nobody is left.
+  const auto clearFloor = [&] {
+    for (i32 tick = 0; tick < 30'000 && run.player().remainingEnemies() > 0; ++tick) {
+      run.setInvulnerable(true);
+      const auto& player = run.player();
+      const EnemyState* target = nullptr;
+      f32 nearest = 0;
+      std::vector<glm::vec2> way;
+      for (const auto& enemy : player.state().enemies) {
+        if (!enemy.active || (enemy.corpse && *enemy.corpse != EnemySprite::Crawl)) continue;
+        auto path = run.room().geometry(player.state()).navigation.path(player.position(), enemy.position);
+        const auto distance = static_cast<f32>(path.size()) * 1'000 + glm::distance(enemy.position, player.position());
+        if (target && distance >= nearest) continue;
+        target = &enemy;
+        nearest = distance;
+        way = std::move(path);
+      }
+      if (!target) break;
+      run.step({.movement = (way.empty() ? target->position : way.front()) - player.position(), .look = cursorOver(player, target->position),
+                .attackHeld = true, .attackPressed = tick % 20 == 0, .executePressed = target->knockedOut && tick % 10 == 0});
+    }
+    EXPECT_EQ(run.player().remainingEnemies(), 0u);
+  };
+  walkTo(run, {-1, 0}, 240);
+  walkTo(run, {0, -1}, 424);
+  clearFloor();
+  walkAround(run, {490, 68}, 2'000);
+  for (i32 tick = 0; tick < 200 && run.room().id == RoomId::ClinicEntrance; ++tick) run.step({.movement = {1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::ClinicFloor);
+  clearFloor();
+  for (i32 tick = 0; tick < 300 && !run.player().missionDone(); ++tick) run.step({});
+  ASSERT_TRUE(run.player().missionDone());
+  walkAround(run, {160, 68}, 2'000);
+  for (i32 tick = 0; tick < 200 && run.room().id == RoomId::ClinicFloor; ++tick) run.step({.movement = {-1, 0}});
+  ASSERT_EQ(run.room().id, RoomId::ClinicEntrance);
+  walkAround(run, {240, 430}, 2'000);
+  walkTo(run, {0, 1}, 480);
+  walkTo(run, {1, 0}, 352);
+  for (i32 tick = 0; tick < 600 && !run.results(); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.results());
+  EXPECT_FALSE(run.results()->preview());
+  EXPECT_EQ(run.results()->summary.kills.defeated, 15);
+  const auto score = run.results()->summary.total();
+  for (i32 tick = 0; tick < 6'000 && run.results(); ++tick) run.step({.attackPressed = tick % 2 == 0});
+  EXPECT_EQ(run.room().id, RoomId::VideoStore);
+  EXPECT_TRUE(run.progress().record(Chapter::Overdose).cleared);
+  EXPECT_EQ(run.progress().record(Chapter::Overdose).highScore, score);
+  EXPECT_EQ(run.progress().totalScore, before.totalScore + score);
+  EXPECT_FALSE(run.finished());
+}
+
 class ThinWallTest : public OverdoseTest {
 protected:
   void SetUp() override {
