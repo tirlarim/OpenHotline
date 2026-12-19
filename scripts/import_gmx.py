@@ -28,7 +28,7 @@ SHADOW_COLORS = {"c_black": 0xFF000000, "c_dkgray": 0xFF404040, "c_gray": 0xFF80
 LIGHT_COLORS = {"c_red": 0xFF0000FF, "c_yellow": 0xFF00FFFF, "c_aqua": 0xFFFFFF00}
 
 NUMBER_SETTINGS = {"image_xscale", "image_yscale", "image_angle", "depth", "visible", "solid", "image_index",
-                   "direction", "on", "xlimit", "ylimit", "letter", "maskindex", "radius", "offset_x", "offset_y"}
+                   "direction", "on", "xlimit", "ylimit", "letter", "maskindex", "radius", "offset_x", "offset_y", "turn"}
 NAME_SETTINGS = {"sprite_index", "color", "color1", "color2", "nextroom", "addx", "addy"}
 # GMX assigns the first two and never reads them. The lights of the port grow with the story.
 # The port has a list of everything that moves, so a room does not have to stop the boss in his chair.
@@ -42,7 +42,8 @@ class ResourceError(Exception):
 def parse_code(code):
     """Read the leading assignments of creation code. Return them with the code that needs a GML runtime.
 
-    "y+=2" moves the placement and becomes offset_y."""
+    "y+=2" moves the placement and becomes offset_y. "image_angle=+random(20)" turns it and becomes turn: the angles
+    of these placements only make sense with "+=", such as 170 beside neighbors at "170+random(20)"."""
     values = {}
     lines = code.split("\n")
     for index, line in enumerate(lines):
@@ -52,6 +53,10 @@ def parse_code(code):
         offset = re.fullmatch(r"([xy])\s*([+-])=\s*(\d+(?:\.\d+)?)", statement)
         if offset:
             values[f"offset_{offset[1]}"] = offset[2].removeprefix("+") + offset[3]
+            continue
+        turn = re.fullmatch(r"image_angle\s*=\s*\+(.+)", statement)
+        if turn:
+            values["turn"] = turn[1]
             continue
         key, equal, value = (part.strip() for part in statement.partition("="))
         if not equal or not re.fullmatch(r"[A-Za-z_]\w*", key) or re.search(r"[;{}]", statement):
@@ -226,7 +231,7 @@ class Project:
         if color != 0xFFFFFFFF:
             placement["color"] = color
         rotation = middle_of_random(values.get("image_angle"))
-        rotation = float(item.get("rotation")) if rotation is None else rotation
+        rotation = float(item.get("rotation")) + (middle_of_random(values.get("turn")) or 0) if rotation is None else rotation
         if rotation:
             placement["rotation"] = rotation
         if setting("image_angle") is not None:

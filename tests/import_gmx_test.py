@@ -44,6 +44,9 @@ class ImporterTest(unittest.TestCase):
         self.assertEqual(self.place("image_angle=random(20)")["rotation"], 10.0)
         self.assertEqual(self.place("image_angle=265-5+random(10)")["rotation"], 265.0)
 
+    def test_repairs_a_random_turn_without_its_operator(self):
+        self.assertEqual(self.place("image_angle=+random(20)")["rotation"], 100.0)
+
     def test_an_angle_replaces_the_rotation(self):
         chair = self.place("image_angle=210")
         self.assertEqual((chair["rotation"], chair["angle_override"]), (90.0, 210.0))
