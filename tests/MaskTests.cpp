@@ -156,7 +156,7 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   locked.step(confirm);
   EXPECT_TRUE(locked.player().maskMenu()->choosing());
 
-  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", {.rasmus = true});
+  WalkRun run(rooms / "rmTrainstationEntrance.room.gmx", {.masks = 0b11});
   run.startWithMaskMenu();
   settle(run);
   run.step(nextMask);
@@ -244,7 +244,7 @@ TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
   trial.retry();
   EXPECT_FALSE(trial.player().state().letterTaken);
 
-  MetroProgress found;
+  GameProgress found;
   found.letters.set(room.token->letter);
   WalkRun again(path, found);
   EXPECT_TRUE(again.player().state().letterTaken);
@@ -270,6 +270,37 @@ TEST_F(MetroTest, WalkToTheLetterAndKeepItAfterARetry) {
   run.retry();
   EXPECT_TRUE(run.player().state().letterTaken);
   EXPECT_TRUE(run.progress().letters.test(13));
+}
+
+TEST_F(MetroTest, TonyKillsWithOneBlow) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  const auto punch = [&](i32 mask, bool briefcase = false) {
+    const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
+    WalkSession player(room, trial.position(), trial.state(), {.briefcase = briefcase}, trial.facing());
+    player.wearMask(mask);
+    for (i32 tick = 0; tick < 10; ++tick) player.step({.attackPressed = tick == 0});
+    return player.state().enemies.front();
+  };
+  EXPECT_TRUE(punch(richardMask).knockedOut);
+  EXPECT_TRUE(punch(tonyMask, true).knockedOut) << "The briefcase is not a fist";
+  const auto killed = punch(tonyMask);
+  EXPECT_TRUE(killed.corpse == EnemySprite::BackBlunt || killed.corpse == EnemySprite::FrontBlunt);
+
+  for (const auto weapon : {WeaponKind::None, WeaponKind::Bat}) {
+    SCOPED_TRACE(static_cast<i32>(weapon));
+    auto finish = makeCombatTrial(room, CombatTrial::Execution, weapon);
+    finish.wearMask(tonyMask);
+    finish.step({.executePressed = true});
+    i32 clicks = 0;
+    for (i32 tick = 0; tick < 200 && finish.executing(); ++tick) {
+      // One click only, after the pose is ready.
+      finish.step({.attackPressed = tick == 20});
+      clicks += tick == 20;
+    }
+    EXPECT_FALSE(finish.executing());
+    EXPECT_EQ(clicks, 1);
+    EXPECT_TRUE(finish.state().enemies.front().corpse);
+  }
 }
 
 }

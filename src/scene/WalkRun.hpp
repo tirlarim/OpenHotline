@@ -1,6 +1,9 @@
 #pragma once
 
 #include "WalkSession.hpp"
+#include "ChapterTitle.hpp"
+#include "CityDrive.hpp"
+#include "PartTitle.hpp"
 #include "Results.hpp"
 
 #include <types/types.h>
@@ -11,7 +14,7 @@ namespace openhotline {
 
 class WalkRun {
 public:
-  explicit WalkRun(std::filesystem::path path, MetroProgress progress = {});
+  explicit WalkRun(std::filesystem::path path, GameProgress progress = {});
   WalkRun(const WalkRun&) = delete;
   WalkRun& operator=(const WalkRun&) = delete;
 
@@ -20,7 +23,13 @@ public:
   // The player session to draw between the last two steps. The optional cursor position updates the aim at once.
   WalkSession view(f32 amount, std::optional<glm::vec2> look = {}) const;
   const std::optional<ResultsScreen>& results() const { return results_; }
-  const MetroProgress& progress() const { return progress_; }
+  const std::optional<PartTitle>& partTitle() const { return partTitle_; }
+  const std::optional<ChapterTitle>& chapterTitle() const { return chapterTitle_; }
+  const std::optional<CityDrive>& drive() const { return drive_; }
+  // The results, the titles and the drive home fill the view instead of the room.
+  bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_; }
+  GmxScene scene(f32 amount, f32 visibleWidth) const;
+  const GameProgress& progress() const { return progress_; }
   // The mission time. Menus and conversations do not count.
   i32 elapsedSteps() const { return elapsedSteps_; }
 
@@ -34,7 +43,7 @@ public:
   std::optional<Music> music() const;
   // Fades to zero before the track changes with a room or the last page of the results.
   f32 musicVolume() const;
-  // The player has left the last page of the results.
+  // The last chapter of this port has ended with the drive home.
   bool finished() const { return finished_; }
   bool leaving() const { return leaving_; }
   f32 fade(f32 amount = 1) const;
@@ -42,12 +51,16 @@ public:
   f32 roomFade(f32 amount = 1) const;
   f32 resultsFade(f32 amount = 1) const;
 
+  // The names of the keys in the hints follow the settings.
+  void setSettings(const Settings& settings) { settings_ = settings; }
   void setInvulnerable(bool value) { player_.setInvulnerable(value); }
   void setTrial(WalkSession session);
   // Lets the player choose a mask now and on every new start of the mission from the station.
   void startWithMaskMenu();
   // Switches to another mission. The path names its first room.
   void startMission(std::filesystem::path path);
+  // Shows the title of the chapter and then starts its mission.
+  void startChapter(Chapter chapter);
   // Starts the mission again from its first room and forgets everything since then.
   void restartMission();
   void resetRoom();
@@ -66,8 +79,13 @@ private:
   // Drops the previous step after a cut, so nothing blends across it.
   void cutView();
   void travel(std::filesystem::path nextPath);
-  void showResults(const std::filesystem::path& path, MissionResults summary, std::optional<MetroProgress> preview = {});
-  void stepResults(const WalkInput& input);
+  void showResults(const std::filesystem::path& path, MissionResults summary, std::optional<GameProgress> preview = {});
+  // Returns true when the results end and the store opens.
+  bool stepResults(const WalkInput& input);
+  void closeScenes();
+  // Goes on from the tutorial to the dream, and from the dream to the apartment.
+  void endStory();
+  void enterMission(RoomId room);
 
   static constexpr i32 fadeLimit = 180;
   std::filesystem::path missionPath_;
@@ -77,7 +95,11 @@ private:
   WalkSession retry_;
   std::map<std::filesystem::path, WalkRoomState> savedRooms_;
   std::optional<ResultsScreen> results_;
-  MetroProgress progress_;
+  std::optional<PartTitle> partTitle_;
+  std::optional<ChapterTitle> chapterTitle_;
+  std::optional<CityDrive> drive_;
+  GameProgress progress_;
+  Settings settings_;
   i32 elapsedSteps_ = 0;
   i32 retrySteps_ = 0;
   std::optional<WalkSession> previous_;

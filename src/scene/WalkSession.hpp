@@ -3,6 +3,7 @@
 #include "Conversation.hpp"
 #include "WalkRoom.hpp"
 #include "Results.hpp"
+#include "Settings.hpp"
 
 #include <types/types.h>
 
@@ -18,6 +19,8 @@ struct WalkInput {
   bool secondaryHeld = false;
   bool secondaryReleased = false;
   bool executePressed = false;
+  // Locks the aim on the enemy under the cursor, or releases it.
+  bool lockPressed = false;
 };
 
 struct FollowCamera {
@@ -46,12 +49,17 @@ public:
   void startTrain();
   bool depositingBriefcase() const { return state_.alley && state_.alley->depositing(); }
   bool alleyCleared() const { return state_.alley && remainingEnemies() == 0; }
+  bool missionDone() const { return state_.missionDone || alleyCleared(); }
+  // Opens the way to the car after everybody upstairs is dead.
+  void finishMission() { state_.missionDone = true; }
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
 
   glm::vec2 position() const { return position_; }
   f32 facing() const { return facing_; }
   const FollowCamera& camera() const { return camera_; }
   const Hud& hud() const { return hud_; }
+  // The index of the enemy that the player aims at without the mouse.
+  std::optional<usize> lockedEnemy() const { return lock_; }
   // What a click or Space would do here.
   CursorAction cursorAction() const;
   const WalkRoomState& state() const { return state_; }
@@ -71,17 +79,30 @@ public:
   // The interface, with the origin in the top-left corner of the view. The cursor is relative to the center.
   void appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const;
   void showTitle(std::string_view title) { hud_.showTitle(title); }
+  // Shows the date on a black screen. The room appears behind it later.
+  void showDate() { dateSteps_ = 0; }
+  // The fade that belongs to the date, from 0 to 1.
+  std::optional<f32> dateFade() const;
+  // The hints and the tutorial name the keys of these settings, which must outlive the session.
+  void showKeys(const Settings& settings) { settings_ = &settings; }
+  // Text over everything, even over the fade.
+  void appendDateDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 
   // Leaves the room without its hidden letter, because the player has it already.
   void removeLetter() { state_.letterTaken = true; }
 
   void wearMask(i32 mask);
+  void removeMask() { masked_ = false; }
   // Takes the mask off and opens the menu. The player can move again when it has closed.
   void chooseMask(UnlockedMasks unlocked, i32 selected);
   bool choosingMask() const { return menu_.has_value(); }
   const std::optional<MaskMenu>& maskMenu() const { return menu_; }
   i32 mask() const { return mask_; }
   bool masked() const { return masked_; }
+  // The story of this room has ended, and the next one begins.
+  bool storyOver() const { return state_.story && state_.story->over; }
+  // The lights of a dark room, from the top-left corner of the view. A bright room has none.
+  std::vector<ViewLight> viewLights(glm::vec2 viewSize) const;
   // Somebody speaks to the player, who can only look around.
   bool talking() const { return conversation_ && conversation_->talking(); }
   const std::optional<Conversation>& conversation() const { return conversation_; }
@@ -95,23 +116,50 @@ private:
   void stepWorld(const WalkInput& input);
   void stepHud();
   void stepMask(const WalkInput& input);
+  void stepLock(const WalkInput& input);
+  // The vector from the player to whatever he aims at, if there is a target or a cursor.
+  std::optional<glm::vec2> aimOffset(std::optional<glm::vec2> look) const;
+  // Converts a position in the room to the view, with the origin in its top-left corner.
+  glm::vec2 viewPosition(glm::vec2 position, glm::vec2 viewSize) const;
   void stepConversation(const WalkInput& input);
+  void say(const Speech& speech);
+  void stepStory(const WalkInput& input);
+  void stepTutorial();
+  void stepDream(const WalkInput& input);
+  void stepHome(const WalkInput& input);
+  void stepShop(const WalkInput& input);
+  void appendShopDraws(std::vector<SpriteDraw>& draws) const;
+  // objPlayerMouseHouse reaches twelve pixels ahead with either mouse button.
+  CollisionShape reach() const;
+  void appendHomeDraws(std::vector<SpriteDraw>& draws) const;
+  // Sets the brightness that the lights of this color change to.
+  void aimLight(glm::vec3 color, f32 target);
+  // The player can look around but not act.
+  bool storyLocked() const;
+  std::optional<glm::vec2> speakerPosition() const;
+  std::optional<glm::vec3> panelColor() const;
+  void appendStoryDraws(std::vector<SpriteDraw>& draws) const;
   void stepSickness();
   // All enemies of this stage are defeated.
   bool stageClear() const;
   bool objectiveDone() const;
   std::string_view hint() const;
-  // Converts the cursor from viewport coordinates to a vector from the player to the world cursor.
+  // The vector from the player to the crosshair. The mouse position is relative to the center of the view.
   glm::vec2 cursorOffset(glm::vec2 look) const;
   const CollisionBox* blockedStairs() const;
   f32 sweep(f32 distance, bool horizontal) const;
   bool placeFree(glm::vec2 position) const;
   void moveAxis(bool horizontal, f32 walkSpeed);
   void die(const EnemyHit& hit);
+  // One bullet kills every other time, and the next one always does.
+  void takeBullets(const BulletHit& hit);
+  void fall(usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY);
   void stepDead();
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
   bool takeLetter();
+  // Tony kills with one punch and finishes with one blow.
+  bool strongFists() const { return masked_ && mask_ == tonyMask; }
   void stepParkedCar();
   void stepCarRide();
   void appendCarDraws(std::vector<SpriteDraw>& draws) const;
@@ -141,6 +189,7 @@ private:
     f32 direction;
     f32 speed;
     f32 scaleY;
+    bool shot = false;
   };
 
   const WalkRoom* room_;
@@ -167,10 +216,19 @@ private:
   f32 strideDirection_ = 0;
   f32 stride_ = 0;
   f32 arrowPhase_ = 0;
+  std::optional<i32> dateSteps_;
+  std::optional<usize> lock_;
+  // Holding Shift moves the crosshair further away.
+  f32 cursorReach_ = 1;
+  // Its place in the room after the last step. It stays there when the player dies.
+  std::optional<glm::vec2> crosshair_;
+  static const Settings& defaultSettings();
+  const Settings* settings_ = &defaultSettings();
   std::optional<Death> death_;
   // Brightens the light around the player after a shot.
   f32 muzzleLight_ = 0;
   bool invulnerable_ = false;
+  bool wounded_ = false;
   PlayerInventory inventory_;
   i32 reload_ = 0;
   bool attacking_ = false;

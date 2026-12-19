@@ -1,0 +1,53 @@
+#pragma once
+
+// What all enemies share: sight, movement and the search for the player. Only the enemy rules include this.
+
+#include "Enemy.hpp"
+#include "WalkRoom.hpp"
+
+#include <types/types.h>
+
+#include <random>
+#include <vector>
+
+namespace openhotline {
+
+struct EnemyEnvironment {
+  const WalkRoom& room;
+  WalkGeometry geometry;
+  const std::vector<DoorState>& doors;
+};
+
+f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum);
+i32 randomInt(std::mt19937& random, i32 minimum, i32 maximum);
+f32 turnToward(f32 direction, f32 target, f32 amount);
+
+CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::vec2 position);
+bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape);
+// Like freePosition, but over the furniture. GMX looks only for objSolid on the way of shots, throws and glances.
+bool clearOfWalls(const EnemyEnvironment& world, const CollisionShape& shape);
+bool clearSight(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target, f32 precision);
+
+enum class Sight { Clear, Blocked, ThroughFurniture };
+Sight look(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target);
+
+bool moveEnemy(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 delta);
+void animate(const WalkRoom& room, EnemyState& enemy, f32 increment);
+
+void stopPath(EnemyState& enemy);
+bool startPath(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 target, EnemyMode mode);
+enum class PathProgress { Moving, Arrived, Blocked };
+PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy);
+
+void startSearch(EnemyState& enemy);
+void startCharge(EnemyState& enemy);
+// Goes back to whatever the enemy did before he noticed the player.
+void resumePost(const EnemyEnvironment& world, EnemyState& enemy);
+// One step of the way to a player who is out of sight.
+void navigate(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player);
+// One step of an enemy with a gun.
+void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state);
+// Walks along the walls.
+void patrol(const EnemyEnvironment& world, EnemyState& enemy);
+
+}

@@ -31,7 +31,7 @@ f32 startLayers(usize chapter) { return chapter == 0 || chapter == 8 ? 16 : 8; }
 
 }
 
-ChapterScreen::ChapterScreen(MetroProgress progress) : progress_(progress) {}
+ChapterScreen::ChapterScreen(GameProgress progress) : progress_(progress) {}
 
 std::optional<ChapterScreen::Choice> ChapterScreen::step(const MenuInput& input) {
   ++steps_;
@@ -43,6 +43,7 @@ std::optional<ChapterScreen::Choice> ChapterScreen::step(const MenuInput& input)
   const auto vertical = vertical_.step(input.direction.y);
   if (vertical != 0) shownLayers_ = std::clamp(shownLayers_ - static_cast<f32>(vertical) * 8, 8.0F, 16.0F);
   const auto sideways = sideways_.step(input.direction.x);
+  if (sideways != 0 && details_) intro_ = !intro_;
   if (sideways != 0 && !details_) {
     chapter_ = (chapter_ + chapterCount + static_cast<usize>(sideways)) % chapterCount;
     mapAngle_ = 180;
@@ -95,11 +96,16 @@ void ChapterScreen::append(std::vector<SpriteDraw>& draws, const ChapterArt& art
     const auto line = [&](const Font& font, std::string_view text, glm::vec2 offset, glm::vec3 color) {
       appendText(sprites, font, text, {.anchor = column + offset}, lit(color));
     };
-    const bool played = !locked() && progress_.highScore > 0;
+    const auto record = chapter_ < playableChapters ? progress_.chapters[chapter_] : ChapterRecord{};
+    const bool played = !locked() && record.highScore > 0;
     line(art.date, "HIGHSCORE:", {0, 0}, yellow);
-    line(art.date, played ? fmt::format("{}", progress_.highScore) : "-", {textWidth(art.date, "HIGHSCORE: "), 0}, white);
+    line(art.date, played ? fmt::format("{}", record.highScore) : "-", {textWidth(art.date, "HIGHSCORE: "), 0}, white);
     line(art.date, "GRADE:", {0, 15}, lime);
-    line(art.grade, played ? MissionResults::gradeName(progress_.bestGrade) : "-", {46, 3}, red);
+    line(art.date, "START WITH INTRO:", {0, 44}, yellow);
+    line(art.date, "YES", {0, 54}, intro_ ? white : gray);
+    line(art.date, "/", {textWidth(art.date, "YES"), 54}, gray);
+    line(art.date, "NO", {textWidth(art.date, "YES/"), 54}, intro_ ? gray : white);
+    line(art.grade, played ? MissionResults::gradeName(record.bestGrade) : "-", {46, 3}, red);
   }
 
   const auto stack = [&](std::string_view text, f32 y, f32 direction, f32 pulse, glm::vec3 color) {
@@ -123,8 +129,8 @@ void ChapterScreen::append(std::vector<SpriteDraw>& draws, const ChapterArt& art
       pose.color = pack(found ? white : black);
       draws.push_back(std::move(pose));
     };
-    find(art.masks.at(chapter_ + 1), {6.5F, 32}, -90, !locked() && progress_.rasmus);
-    find(art.letter, {17.5F, 32}, 0, !locked() && progress_.letters.test(13));
+    find(art.masks.at(chapter_ + 1), {6.5F, 32}, -90, !locked() && progress_.masks.test(chapter_ + 1));
+    find(art.letter, {17.5F, 32}, 0, !locked() && progress_.letters.test(chapterInfo(static_cast<Chapter>(chapter_)).letter));
   }
   appendBars(draws, view, 44);
 }

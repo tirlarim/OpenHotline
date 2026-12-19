@@ -12,6 +12,7 @@ constexpr glm::vec2 punch[]{{0, 0}, {0, 0}, {0, -1}, {0, -1}, {0, -1}, {0, 0}, {
 constexpr glm::vec2 swing[]{{0, 2}, {0, 0}, {0, -1}, {0, -1}, {0, 0}, {0, 1}, {0, 2}, {0, 2}, {0, 2}};
 constexpr glm::vec2 stab[]{{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, -1}, {0, -1}, {0, -1}, {0, -1}, {0, -1}};
 constexpr glm::vec2 shoot[]{{0, -1}, {0, -1}, {0, -1}, {0, 0}};
+constexpr glm::vec2 burst[]{{0, -1}, {0, 0}};
 constexpr glm::vec2 fistExecution[]{{12, 0}, {11, 0}, {10, 0}, {10, 0}};
 constexpr glm::vec2 bluntExecution[]{{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {1, 0}, {1, 0}, {1, 0}, {1, 0}};
 constexpr glm::vec2 knifeExecution[]{{8, 1}, {8, 1}, {8, 1}, {8, 0}, {7, 0}, {7, 0}, {7, 0}, {7, 0}, {7, 0}};
@@ -23,6 +24,7 @@ std::span<const glm::vec2> offsets(MaskPose pose) {
     case MaskPose::Swing: return swing;
     case MaskPose::Stab: return stab;
     case MaskPose::Shoot: return shoot;
+    case MaskPose::Burst: return burst;
     case MaskPose::FistExecution: return fistExecution;
     case MaskPose::BluntExecution: return bluntExecution;
     case MaskPose::KnifeExecution: return knifeExecution;

@@ -23,27 +23,30 @@ struct ChapterArt {
   SpriteDraw letter;
 };
 
-// objLevelSelect: one page for each chapter. This port can play the first one.
+// objLevelSelect: one page for each chapter. This port can play the first two.
 class ChapterScreen {
 public:
   enum class Choice { Play, Back };
 
-  explicit ChapterScreen(MetroProgress progress);
+  explicit ChapterScreen(GameProgress progress);
 
   std::optional<Choice> step(const MenuInput& input);
   usize chapter() const { return chapter_; }
-  bool locked() const { return chapter_ != 0; }
+  bool locked() const { return !progress_.unlocked(chapter_); }
   // The score and the finds of the chapter are open.
   bool details() const { return details_; }
+  // Start with the story before the mission.
+  bool intro() const { return intro_; }
   void append(std::vector<SpriteDraw>& draws, const ChapterArt& art, glm::vec2 view, f32 amount) const;
 
 private:
-  MetroProgress progress_;
+  GameProgress progress_;
   DirectionPress sideways_;
   DirectionPress vertical_;
   PalmRoad palms_{5};
   usize chapter_ = 0;
   bool details_ = false;
+  bool intro_ = false;
   // The building moves to the left for the details.
   f32 slide_ = 0;
   // The building grows layer by layer. W and S show more or fewer of them.

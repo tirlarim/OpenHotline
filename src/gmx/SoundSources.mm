@@ -24,7 +24,11 @@ constexpr std::array recordings{
     Recording{Sound::CarOpen, "sndCarOpen"}, Recording{Sound::CarClose, "sndCarClose"},
     Recording{Sound::CarEngine, "sndCarEngine"}, Recording{Sound::MissionClear, "sndComplete"},
     Recording{Sound::Vomit, "sndVomit"}, Recording{Sound::Letter, "sndToken"},
+    Recording{Sound::Rifle, "sndM16"}, Recording{Sound::EnemyRifle, "sndEM16"}, Recording{Sound::DoubleBarrel, "sndDoubleBarrel"},
     Recording{Sound::Shotgun, "sndShotgun"}, Recording{Sound::Glass, "sndGlass1"}, Recording{Sound::Glass, "sndGlass2"},
+    Recording{Sound::Typewriter, "sndLetter"},
+    Recording{Sound::Phone, "sndPhone"}, Recording{Sound::Box, "sndBox"},
+    Recording{Sound::Lock, "sndLock"}, Recording{Sound::Release, "sndRelease"},
 };
 
 }
@@ -47,7 +51,9 @@ std::vector<SoundSource> loadGmxSounds(const std::filesystem::path& rooms) {
 MusicFiles findGmxMusic(const std::filesystem::path& rooms) {
   const auto directory = rooms.parent_path() / "datafiles";
   return {directory / "Paris2.ogg", directory / "Static.ogg", directory / "Release.ogg",
-          directory / "Miami2.ogg", directory / "Daisuke.ogg", directory / "HorseSteppin.ogg"};
+          directory / "Miami2.ogg", directory / "Daisuke.ogg", directory / "HorseSteppin.ogg",
+          directory / "SilverLights.ogg", directory / "DeepCover.ogg",
+          directory / "Crystals.ogg"};
 }
 
 }

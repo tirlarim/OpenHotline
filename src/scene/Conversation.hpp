@@ -4,7 +4,10 @@
 
 #include <types/types.h>
 
+#include <glm/vec3.hpp>
+
 #include <array>
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -13,11 +16,23 @@ namespace openhotline {
 // Two lines of text that are on the screen together.
 using SpeechPage = std::array<std::string_view, 2>;
 
+enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Count };
+
+// What somebody says. The pages must outlive the conversation.
+struct Speech {
+  std::span<const SpeechPage> pages;
+  Face face = Face::Hobo;
+  // Without a frame the face moves.
+  std::optional<usize> frame;
+};
+
 // A talking head that slides in from the right, with its words below. The game waits until the player has read them.
 class Conversation {
 public:
-  // The pages must outlive the conversation.
-  explicit Conversation(std::span<const SpeechPage> pages) : pages_(pages) {}
+  explicit Conversation(const Speech& speech) : speech_(speech) {}
+
+  // Goes on with other words. The picture stays where it is.
+  void say(const Speech& speech);
 
   // A press turns the page. Holding the skip button for half a second ends the conversation.
   void step(bool advance, bool skip);
@@ -26,10 +41,12 @@ public:
   bool finished() const { return !talking_ && panel_ <= 0; }
   usize page() const { return page_; }
 
-  void append(std::vector<SpriteDraw>& draws, const HudArt& art, std::span<const SpriteDraw> face, glm::vec2 view) const;
+  // A spotlight can replace the colors of the panel.
+  void append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings,
+              std::optional<glm::vec3> light = {}) const;
 
 private:
-  std::span<const SpeechPage> pages_;
+  Speech speech_;
   usize page_ = 0;
   bool talking_ = true;
   // Steps until the next press counts. The text fades in meanwhile.

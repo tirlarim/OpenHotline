@@ -167,5 +167,67 @@ TEST_F(MetroTest, DeathDropsHeldWeaponAndRetryRestoresIt) {
       << "Retry lost or duplicated the weapon";
 }
 
+TEST_F(MetroTest, LockKeepsTheAimOnAnEnemy) {
+  const auto room = loadWalkRoom(rooms / "rmTutorial.room.gmx");
+  auto state = WalkSession(room, room.spawn).state();
+  state.story.reset();
+  WalkSession player(room, {273, 190}, std::move(state), {}, 0);
+  const auto& enemies = player.state().enemies;
+  player.step({.look = cursorOver(player, {200, 200}), .lockPressed = true});
+  EXPECT_FALSE(player.lockedEnemy()) << "Nobody stands under the cursor";
+  player.step({.look = cursorOver(player, enemies[1].position + glm::vec2(12, 0)), .lockPressed = true});
+  ASSERT_EQ(player.lockedEnemy(), 1u);
+  EXPECT_EQ(std::ranges::count(player.state().sounds, Sound::Lock), 1);
+
+  // The mouse points down, but the player walks sideways and keeps facing the enemy.
+  for (i32 tick = 0; tick < 12; ++tick) player.step({.movement = {-1, 0}, .look = glm::vec2(0, 90)});
+  const auto delta = enemies[1].position - player.position();
+  const auto expected = glm::degrees(std::atan2(-delta.y, delta.x));
+  EXPECT_NEAR(std::remainder(player.facing() - expected, 360.0F), 0, 0.01F);
+  const auto facing = player.facing();
+  player.aimAt({0, 90});
+  EXPECT_FLOAT_EQ(player.facing(), facing) << "Drawing follows the lock as well";
+
+  // The red crosshair lies on the enemy.
+  std::vector<SpriteDraw> draws;
+  player.appendHudDraws(draws, {480, 270}, glm::vec2(0, 90));
+  const auto expectedCursor = viewOffset(player, enemies[1].position) + glm::vec2(240, 135);
+  EXPECT_LT(glm::distance(draws.back().position, expectedCursor), 0.01F);
+  EXPECT_EQ(draws.back().color, 0xff0000ffU);
+
+  player.step({.look = glm::vec2(0, 90), .lockPressed = true});
+  EXPECT_FALSE(player.lockedEnemy());
+  EXPECT_EQ(std::ranges::count(player.state().sounds, Sound::Release), 1);
+  player.step({.look = glm::vec2(0, 90)});
+  EXPECT_LT(std::abs(std::remainder(player.facing() - 270, 360.0F)), 40) << "The mouse aims again";
+}
+
+TEST_F(MetroTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
+  const auto room = loadWalkRoom(rooms / "rmTutorial.room.gmx");
+  auto state = WalkSession(room, room.spawn).state();
+  state.story.reset();
+  WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = 6}, 270);
+  const auto target = player.state().enemies[2].position;
+  player.step({.look = cursorOver(player, target), .lockPressed = true});
+  ASSERT_EQ(player.lockedEnemy(), 2u);
+  i32 released = 0;
+  for (i32 tick = 0; tick < 200 && player.lockedEnemy(); ++tick) {
+    player.step({.look = glm::vec2(0, -90), .attackHeld = true});
+    released += static_cast<i32>(std::ranges::count(player.state().sounds, Sound::Release));
+  }
+  EXPECT_TRUE(player.state().enemies[2].corpse) << "The locked shots hit although the mouse points away";
+  EXPECT_FALSE(player.lockedEnemy());
+  EXPECT_EQ(released, 1);
+
+  WalkRun alley(rooms / "rmAlley.room.gmx");
+  startTrial(alley, RunTrial::Alley);
+  alley.step({.attackPressed = true});
+  for (i32 tick = 0; tick < 12; ++tick) alley.step({});
+  finishConversation(alley);
+  const auto hobo = alley.player().state().enemies.front().position;
+  alley.step({.look = cursorOver(alley.player(), hobo), .lockPressed = true});
+  EXPECT_FALSE(alley.player().lockedEnemy());
+}
+
 }
 }

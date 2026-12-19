@@ -9,12 +9,21 @@
 #include <glm/mat2x2.hpp>
 #include <glm/vec3.hpp>
 #include <glm/trigonometric.hpp>
+#include <glm/ext/scalar_constants.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <utility>
 
 namespace openhotline {
+namespace {
+
+// scrShowDate shows the date on black, and the room fades in over the next three seconds.
+constexpr i32 dateHold = 100;
+constexpr i32 dateFadeSteps = 180;
+
+}
 
 WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved,
                          PlayerInventory inventory, f32 facing, MissionScore score)
@@ -39,10 +48,25 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     for (const auto& door : room.doors) state_.doors.push_back({door.draw.rotation});
     for (const auto& enemy : room.enemies) state_.enemies.push_back(spawnEnemy(enemy, state_.random));
     state_.weapons = room.weapons;
+    for (const auto place : room.randomWeapons) {
+      // objWeapon chooses between the weapons that need no unlocking.
+      const auto weapon = static_cast<WeaponKind>(std::uniform_int_distribution<i32>(0, 6)(state_.random));
+      state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon)});
+    }
     state_.brokenGlass.resize(room.glass.size());
+    if (room.id == RoomId::Tutorial || peaceful(room.id)) {
+      state_.story.emplace();
+      if (room.id == RoomId::Tutorial) state_.story->wait = 30;
+      state_.story->lights.resize(room.lights.size());
+    }
   }
   hud_ = Hud(score_.points());
   wasClear_ = stageClear();
+}
+
+const Settings& WalkSession::defaultSettings() {
+  static const Settings settings;
+  return settings;
 }
 
 f32 WalkSession::sweep(f32 distance, bool horizontal) const {
@@ -54,8 +78,8 @@ f32 WalkSession::sweep(f32 distance, bool horizontal) const {
   const f32 back = center + (horizontal ? mask.left : mask.top);
   const f32 crossMin = crossCenter + (horizontal ? mask.top : mask.left);
   const f32 crossMax = crossCenter + (horizontal ? mask.bottom : mask.right);
-  const f32 limit = static_cast<f32>(horizontal ? room_->scenery.camera.width : room_->scenery.camera.height);
-  distance = std::clamp(distance, -back, limit - front);
+  const auto ground = room_->ground();
+  distance = std::clamp(distance, (horizontal ? ground.left : ground.top) - back, (horizontal ? ground.right : ground.bottom) - front);
 
   const auto block = [&](const CollisionBox& box) {
     const f32 obstacleCrossMin = horizontal ? box.top : box.left;
@@ -69,8 +93,8 @@ f32 WalkSession::sweep(f32 distance, bool horizontal) const {
   for (const auto& box : room_->geometry(state_).obstacles) block(box);
   if (const auto* gate = blockedStairs()) block(*gate);
   // objHorBarrier with ylimit=1 lets the player enter the alley before the objective is complete.
-  if (!horizontal && distance < 0 && !alleyCleared()) {
-    for (const auto& barrier : room_->alleyExitBarriers) block(barrier);
+  if (!horizontal && distance < 0 && !missionDone()) {
+    for (const auto& barrier : room_->exitBarriers) block(barrier);
   }
   return distance;
 }
@@ -81,14 +105,14 @@ bool WalkSession::placeFree(glm::vec2 position) const {
   const auto top = position.y + mask.top;
   const auto right = position.x + mask.right;
   const auto bottom = position.y + mask.bottom;
-  if (left < 0 || top < 0 || right > static_cast<f32>(room_->scenery.camera.width) ||
-      bottom > static_cast<f32>(room_->scenery.camera.height)) return false;
+  const auto ground = room_->ground();
+  if (left < ground.left || top < ground.top || right > ground.right || bottom > ground.bottom) return false;
   const auto intersects = [&](const CollisionBox& box) {
     return left < box.right && right > box.left && top < box.bottom && bottom > box.top;
   };
   const auto* gate = blockedStairs();
-  if (position.y < position_.y && !alleyCleared() &&
-      std::ranges::any_of(room_->alleyExitBarriers, [&](const auto& barrier) {
+  if (position.y < position_.y && !missionDone() &&
+      std::ranges::any_of(room_->exitBarriers, [&](const auto& barrier) {
         return position_.y + mask.top >= barrier.bottom && intersects(barrier);
       })) return false;
   return (!gate || !intersects(*gate)) && std::ranges::none_of(room_->geometry(state_).obstacles, intersects);
@@ -138,7 +162,8 @@ void WalkSession::step(const WalkInput& input) {
 void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (muzzleLight_ > 3) muzzleLight_ -= 3;
   else muzzleLight_ = 0;
-  stepBullets(*room_, state_, score_);
+  const bool exposed = !death_ && !invulnerable_ && car_.phase == CarPhase::Parked;
+  if (const auto hit = stepBullets(*room_, exposed ? std::optional(position_) : std::nullopt, state_, score_)) takeBullets(*hit);
   if (car_.phase != CarPhase::Parked) {
     stepCarRide();
     return;
@@ -164,15 +189,21 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   // The click that ends the conversation belongs to it, so the player stays locked for that step.
   const bool listening = talking();
   stepConversation(requestedInput);
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening;
+  stepStory(requestedInput);
+  if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = menu_ || (listening && !depositLocked);
+  const bool onlyLooks = menu_ || ((listening || storyLocked()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
     attacking_ = false;
     secondaryHold_ = 0;
   }
+
+  cursorReach_ = requestedInput.lookFurther ? 1.8F : 1.0F;
+
+  stepLock(input);
 
   constexpr f32 walkSpeed = 3.0F;
   constexpr f32 acceleration = 0.5F;
@@ -195,10 +226,11 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (travel > 0) strideDirection_ = directionOf(movement);
   stride_ = travel > 0 ? std::fmod(stride_ + travel * 0.12F, static_cast<f32>(room_->legs.size())) : 0;
 
-  const auto aim = input.look ? cursorOffset(*input.look) : direction;
+  const auto aim = aimOffset(input.look).value_or(direction);
+  if (requestedInput.look) crosshair_ = position_ + *aimOffset(requestedInput.look);
   if (!executing() && glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 
-  if (!locked && !maskSlip_) stepCombat(input);
+  if (!locked && !maskSlip_ && !peaceful(room_->id)) stepCombat(input);
   const auto hit = depositLocked || depositingBriefcase() ? std::nullopt :
                    stepEnemies(*room_, position_, state_, score_, !invulnerable_);
   updateTrain();
@@ -211,14 +243,15 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (vomitFrame_) return;
 
   // Use the GMX camera's look-ahead distance and per-step easing.
-  const auto lookAhead = input.lookFurther && input.look ? aim : 24.0F * directionVector(facing_);
+  // Looking further moves the view to the mouse, also while the aim is locked.
+  const auto lookAhead = input.lookFurther && input.look ? *input.look : 24.0F * directionVector(facing_);
   const auto roomCenter = glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
   const auto panelFraming = glm::vec2(88, 0);
-  const auto speaker = listening ? std::ranges::find(state_.enemies, EnemyKind::Hobo, &EnemyState::kind) : state_.enemies.end();
-  const bool framed = trainLocked || speaker != state_.enemies.end();
-  const auto subject = trainLocked ? room_->train->draw.position : framed ? speaker->position : position_;
+  const auto speaker = listening ? speakerPosition() : std::nullopt;
+  const bool framed = trainLocked || speaker;
+  const auto subject = trainLocked ? room_->train->draw.position : framed ? *speaker : position_;
   const auto offset = subject - (framed ? roomCenter - panelFraming : roomCenter);
-  // objPlayerMouseHouse pans to the visible train or the speaking hobo, with an 88-pixel horizontal framing offset.
+  // objPlayerMouseHouse pans to the visible train or to the speaker, with an 88-pixel horizontal framing offset.
   const auto target = framed ? subject - offset * 0.2F + panelFraming : position_ + lookAhead;
   // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
   if (!framed && (depositLocked || depositingBriefcase() || menu_)) camera_.center = position_ - offset * 0.2F;
@@ -236,13 +269,9 @@ void WalkSession::die(const EnemyHit& hit) {
                          : std::uniform_int_distribution<i32>(4, 14)(state_.random);
   const auto delta = position_ - hit.attacker;
   const auto direction = directionOf(delta);
-  death_ = Death{sprite, static_cast<usize>(frame) % room_->deathFrames[sprite].size(),
-                 direction, std::uniform_real_distribution<f32>(1.5F, 2.5F)(state_.random),
-                 std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F};
-  if (execution_) {
-    state_.enemies[execution_->target].executing = false;
-    execution_.reset();
-  }
+  const auto speed = std::uniform_real_distribution<f32>(1.5F, 2.5F)(state_.random);
+  const auto side = std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F;
+  fall(sprite, static_cast<usize>(frame), direction, speed, side);
   if (inventory_.weapon != WeaponKind::None) {
     // scrPlayerDieMelee releases the held weapon at the player, in the direction of the hit.
     const auto dropDirection = direction + std::uniform_real_distribution<f32>(-25, 25)(state_.random);
@@ -251,12 +280,38 @@ void WalkSession::die(const EnemyHit& hit) {
                                              inventory_.ammo, state_.random));
     inventory_ = {};
   }
-  attacking_ = false;
-  velocity_ = {0, 0};
   spillBlood(state_.effects, position_, direction);
   if (masked_) dropMask(state_.effects, position_, direction, mask_);
   shakeCamera(state_.effects, 10);
   state_.sounds.push_back(cut ? Sound::Cut : Sound::Hit);
+}
+
+void WalkSession::fall(usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY) {
+  lock_.reset();
+  death_ = Death{sprite, frame % room_->deathFrames[sprite].size(), direction, speed, scaleY};
+  if (execution_) {
+    state_.enemies[execution_->target].executing = false;
+    execution_.reset();
+  }
+  attacking_ = false;
+  velocity_ = {0, 0};
+}
+
+void WalkSession::takeBullets(const BulletHit& hit) {
+  shakeCamera(state_.effects, 10);
+  spillBlood(state_.effects, position_, hit.direction, {.sprays = 2 * hit.bullets, .drops = 1 + hit.bullets / 2, .clouds = hit.bullets});
+  if (hit.bullets == 1 && !wounded_ && std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0) {
+    wounded_ = true;
+    return;
+  }
+  // The frame, the speed and the side come from objPlayerMouse and objPlayerDead. The gun is gone with the player.
+  const auto frame = std::uniform_int_distribution<usize>(1, 4)(state_.random);
+  const auto speed = std::uniform_real_distribution<f32>(1.5F, 2.5F)(state_.random) + static_cast<f32>(hit.bullets) * 0.15F;
+  const auto side = std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F;
+  fall(hit.bullets > 1 ? 3 : 4, frame, hit.direction, speed, side);
+  death_->shot = true;
+  inventory_ = {};
+  if (masked_) dropMask(state_.effects, position_, hit.direction, mask_);
 }
 
 void WalkSession::stepDead() {
@@ -269,6 +324,13 @@ void WalkSession::stepDead() {
     corpse.speed = std::max(0.0F, corpse.speed - 0.1F);
   } else {
     corpse.speed = 0;
+  }
+  if (corpse.speed > 0 || !corpse.shot) return;
+  const auto pools = std::uniform_int_distribution<i32>(2, 3)(state_.random);
+  const auto distance = std::uniform_real_distribution<f32>(0, 24)(state_.random);
+  for (i32 index = 0; index < pools; ++index) {
+    const glm::vec2 offset{std::uniform_real_distribution<f32>(-2, 2)(state_.random), std::uniform_real_distribution<f32>(-2, 2)(state_.random)};
+    addBloodPool(state_.effects, position_ + distance * directionVector(corpse.direction) + offset);
   }
 }
 
@@ -305,7 +367,10 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendTrainDraws(draws);
   appendCarDraws(draws);
   appendDumpsterDraws(draws);
-  if (!dead() && !leaving && stairsOpen()) {
+  appendStoryDraws(draws);
+  appendHomeDraws(draws);
+  appendShopDraws(draws);
+  if (!dead() && !leaving && stairsOpen() && !peaceful(room_->id)) {
     auto arrow = room_->stairs->arrow;
     arrow.position.y -= 3.0F * std::sin(glm::radians(arrowPhase_));
     draws.push_back(std::move(arrow));
@@ -338,7 +403,9 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(pose));
   }
   for (const auto& decoration : room_->decorations) {
-    const auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
+    const auto length = static_cast<f32>(decoration.frames.size());
+    auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
+    if (decoration.pause > 0) frame = std::max(0.0F, std::fmod(frame, length + decoration.pause * decoration.frameSpeed) - decoration.pause * decoration.frameSpeed);
     const auto& pose = decoration.frames[static_cast<usize>(frame) % decoration.frames.size()];
     if (decoration.shadow) {
       auto shade = pose;
@@ -398,7 +465,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     if (!enemy.active || enemy.executing) continue;
     const auto& art = assets.art(enemy.sprite());
     if (!enemy.corpse && !enemy.knockedOut) {
-      appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1);
+      appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1, enemy.light);
     }
     if (art.legs) {
       const auto& legFrames = enemy.kind == EnemyKind::Briefcase ? room_->legs :
@@ -413,6 +480,12 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     }
     auto body = art.frames[static_cast<usize>(enemy.frame) % art.frames.size()];
     body.position = enemy.position;
+    if (enemy.recoil > 0) {
+      auto random = std::minstd_rand(static_cast<u32>(state_.effects.ticks) * 31U + 7);
+      random.discard(2);
+      std::uniform_real_distribution<f32> kick(-enemy.recoil, -enemy.recoil * 0.5F);
+      body.position += glm::vec2(kick(random), kick(random));
+    }
     body.rotation = enemy.direction;
     body.scale.y = enemy.scaleY;
     appendWithShadow(std::move(body));
@@ -446,6 +519,28 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     pose.rotation = death_->direction;
     pose.scale.y = death_->scaleY;
     appendWithShadow(std::move(pose));
+  }
+}
+
+std::optional<f32> WalkSession::dateFade() const {
+  if (!dateSteps_) return std::nullopt;
+  return 1 - std::clamp(static_cast<f32>(*dateSteps_ - dateHold) / dateFadeSteps, 0.0F, 1.0F);
+}
+
+void WalkSession::appendDateDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
+  if (!dateSteps_) return;
+  const auto steps = static_cast<f32>(*dateSteps_);
+  const auto alpha = std::min(steps / 60, 0.5F - 0.5F * std::cos(*dateFade() * glm::pi<f32>()));
+  const std::array<std::string_view, 2> lines{chapterInfo(chapterOf(room_->id)).date, "Miami - Florida"};
+  const auto& font = room_->hudArt.title;
+  for (usize index = 0; index < lines.size(); ++index) {
+    const auto y = viewSize.y * 0.5F + (static_cast<f32>(index) - 0.5F) * lineHeight(font);
+    const auto line = [&](f32 offset, u32 level) {
+      const auto color = (static_cast<u32>(std::lround(alpha * 255)) << 24) | level * 0x010101;
+      appendText(draws, font, lines[index], {.anchor = {viewSize.x * 0.5F + offset, y + offset}, .alignment = {0.5F, 0.5F}}, color);
+    };
+    line(1, 0x80);
+    line(0, 0xff);
   }
 }
 

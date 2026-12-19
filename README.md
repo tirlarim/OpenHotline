@@ -34,8 +34,9 @@ Edit the exported files in [`resources/rooms/`](resources/rooms/README.md). The 
 
 The app opens the title screen. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
 
-- **Start game** begins The Metro.
-- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. The other chapters are locked because they are not ported yet.
+- **Start game** begins with the tutorial. The title of the first part, the dream, the apartment and The Metro follow.
+- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, or the morning before No Talk. No Talk opens after The Metro is cleared. The other chapters are locked because they are not ported yet.
+- **Options** has the volume and the controls. Hold **A** or **D** to change the volume of the music or the sounds. The controls have a page for each action. Press **Enter** on the pages for walking, finishing, looking, locking and restarting, then press the new keys. A key that is already in use changes places with the old one, and **Esc** cancels. The arrow keys, **Esc**, **Enter** and the mouse buttons stay as they are. Hints in the game name the new keys, and the app remembers everything.
 - **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
 
 The Metro starts at the station entrance. Walk with **WASD** or the **arrow keys**, aim with the **mouse**, and hold **Shift** to look further. Defeat the enemies on the current floor to reveal the stair arrow. Idle and knocked-out enemies count until defeated. Walk into the open stairway to change floors.
@@ -48,6 +49,8 @@ A fast player-driven door swing can knock an enemy out and dislodge its weapon. 
 
 Lethal hits spill blood and shake the camera. Stains and pools stay on the floor when you return to it. The player wears the rooster mask of Richard and loses it on death. Effects only change the picture and never the outcome of a fight.
 
+Press the **scroll wheel** or **E** with the crosshair over an enemy to lock on to him. The crosshair turns red and stays on him, and the player keeps aiming there while he moves. Press again to release. The lock ends when the enemy falls. The briefcase carrier and the hobo cannot be locked.
+
 Press **Space** near a knocked-out enemy to begin an execution. With fists or a blunt weapon, click the left mouse button again between strikes until the execution finishes. With a knife, the execution completes automatically.
 
 Tap **right mouse button** to pick up a settled weapon within 32 world pixels. If you are holding a weapon, a tap throws it toward the cursor and picks up another nearby weapon if available. Hold the right button for 20 simulation steps (about one third of a second) to drop the held weapon to the side. Fast blunt throws knock out enemies. A knife throw can kill or knock out. Held weapons, enemy corpses, and dropped weapons persist through stair travel. The scripted mission encounters and mission progression are covered by the [remaining P0 tasks](metro-features-todo.md).
@@ -56,9 +59,31 @@ The downstairs carrier drops a briefcase when defeated. Get close enough to touc
 
 On returning with the briefcase, the left train appears at the platform. The camera pans to the train and pauses player input during the arrival. Two doors open, release one fighter each, then close. Defeat both fighters to unlock the car. Walk toward it at the south end of the station. The door opens as you approach and boarding starts on contact. The car lights turn on, it pulls away, and the scene fades to the alley. The player arrives at the alley entrance with the briefcase.
 
+### Tutorial and dream
+
+In the tutorial a man explains the game. Read his words with **LMB**, **Space** or **Enter**, or hold **RMB** to skip them. Kill one person with your fists, the second with the bat from the red room, and the third with the shotgun from the blue one. A colored light and an arrow show the next goal. The shotgun breaks the window to the yellow room, and the bottom of the view shows its rounds.
+
+In the dream, walk up through the door and listen to the three masks. Hold **RMB** to wake up at once. Both rooms are dark except around people and under the spotlights. **R** starts the room again.
+
+### Apartment
+
+The player wakes up at home on April 3rd, 1989. Walk to the answering machine in the living room on the left, face it, and press **LMB**, **RMB** or **Space** to hear the message. Then leave through the front door. A package lies in the corridor. The first press opens it, and the second one takes the mask and the letter with the order. Go down the stairs, leave the house and walk into the car. It stays shut until the player has read the letter. The title of the chapter follows, and The Metro starts.
+
+### Store
+
+A click on the last page of the results opens the store. Walk up to the counter and press **LMB**, **RMB** or **Space** to talk to the clerk. After that he gives the beer on the left shelf away, and the same buttons take it. The car outside is open at any time. It drives home through the city, and the second chapter begins.
+
+### No Talk
+
+The second chapter starts at home on April 8th, 1989. A newsletter lies on the kitchen table. The message on the answering machine is the order, and the car stays shut until the player has heard it. Drive to the building on East 7th Street.
+
+Choose a mask, go up the stairs, kill everybody and return to the car. The enemies here have rifles and shotguns. One bullet kills the player every other time, and two always do. Guards who hear a shot come to look, so a quiet weapon attracts fewer of them. Take any gun from the floor with **RMB** and hold **LMB** to fire. Furniture stops people but not bullets. A letter lies in the kitchen.
+
+The results count for the profile like those of The Metro, with a record of their own. A good one unlocks the mask of Tony. The drive home and the title screen follow, because the pizza shop and the next chapters are not ported yet.
+
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 
@@ -72,7 +97,7 @@ Press **Esc** to stop the game at any moment, including the results. Choose with
 
 ### Interface
 
-The crosshair replaces the system cursor over the game. It gains a sign when **Space** can finish an enemy or **RMB** can take a weapon. Points rise from every scoring hit and add up in the top-right corner. Taking a weapon in front of alerted enemies gives 60 points for each of them. Hints at the bottom show the controls that matter at the moment.
+The crosshair replaces the system cursor over the game. As in the original, it belongs to the player and not to the screen: while he runs, it moves along with him, even if the mouse rests, so a moving aim needs both hands. **Shift** pushes it 1.8 times further out. It gains a sign when **Space** can finish an enemy or **RMB** can take a weapon. Points rise from every scoring hit and add up in the top-right corner. Taking a weapon in front of alerted enemies gives 60 points for each of them. Hints at the bottom show the controls that matter at the moment.
 
 ### Sound
 
@@ -168,7 +193,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-The static and capture modes use the bundled station entrance. The walk-through supports `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+The static and capture modes use the bundled station entrance. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, and `rmApartment1Upstairs`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ## Project map
 
@@ -183,10 +208,15 @@ The static and capture modes use the bundled station entrance. The walk-through 
 | [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
 | [`src/scene/Hud.cpp`](src/scene/Hud.cpp) | Crosshair, score, banners, hints, and prompts |
 | [`src/scene/Mask.cpp`](src/scene/Mask.cpp) | Mask positions for each animation |
+| [`src/scene/Story.cpp`](src/scene/Story.cpp) | The tutorial, the dream, the apartment and the store: their words, lights and doors |
+| [`src/scene/PartTitle.cpp`](src/scene/PartTitle.cpp) | The typed title of a part |
+| [`src/scene/ChapterTitle.cpp`](src/scene/ChapterTitle.cpp) | The title of the chapter before the mission |
+| [`src/scene/CityDrive.cpp`](src/scene/CityDrive.cpp) | The city that passes the car, and the drive home |
 | [`src/scene/Conversation.cpp`](src/scene/Conversation.cpp) | Talking head, its text, and turning the pages |
 | [`src/scene/LetterPuzzle.cpp`](src/scene/LetterPuzzle.cpp) | The puzzle of the hidden letters in the pause menu |
 | [`src/scene/FrontEnd.cpp`](src/scene/FrontEnd.cpp) | The way through the title, the chapter list and the exit credits |
 | [`src/scene/TitleScreen.cpp`](src/scene/TitleScreen.cpp), [`ChapterScreen.cpp`](src/scene/ChapterScreen.cpp), [`CreditsScreen.cpp`](src/scene/CreditsScreen.cpp) | The three pages of the front end |
+| [`src/scene/Settings.cpp`](src/scene/Settings.cpp), [`ControlsScreen.cpp`](src/scene/ControlsScreen.cpp) | Volume and keys, and the page that changes the keys |
 | [`src/scene/PauseMenu.cpp`](src/scene/PauseMenu.cpp) | Pause menu over the frozen game |
 | [`src/scene/MaskMenu.cpp`](src/scene/MaskMenu.cpp) | Mask selection at the start of the mission |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
@@ -202,6 +232,9 @@ The static and capture modes use the bundled station entrance. The walk-through 
 | [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | Enemy states, navigation, melee attacks, sight, door slams, recovery, and dropped weapons |
 | [`src/scene/Collision.cpp`](src/scene/Collision.cpp) | Shared rotated collision shapes |
 | [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
+| [`src/scene/Gunman.cpp`](src/scene/Gunman.cpp) | Enemies with guns: wandering, attack, aiming over furniture |
+| [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
+| [`src/scene/Chapter.cpp`](src/scene/Chapter.cpp) | The names, first rooms, music, par scores and rewards of the chapters |
 | [`src/scene/Trials.cpp`](src/scene/Trials.cpp) | Repeatable setups for the inspector and the tests |
 | [`src/scene/RoomId.cpp`](src/scene/RoomId.cpp) | File names and titles of the rooms with their own rules |
 | [`shaders/`](shaders) | Metal 4 shaders, one file per pass. [`ShaderTypes.h`](shaders/ShaderTypes.h) has the layouts shared with C++ |

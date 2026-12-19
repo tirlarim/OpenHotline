@@ -71,21 +71,27 @@ void appendInstance(std::vector<SpriteDraw>& draws, RoomInstance& instance, Reso
   draws.push_back(std::move(draw));
 }
 
+// Guests of the dream sit in the chairs and wear the masks of three animals.
+void appendDreamMask(std::vector<SpriteDraw>& draws, i32 mask, SpriteDraw pose, Resources& resources) {
+  resources.setSprite(pose, "sprMasks", mask);
+  draws.push_back(std::move(pose));
+}
+
 void appendInstances(std::vector<SpriteDraw>& draws, const roomdata::Room& room, Resources& resources,
                      const InstancePlacer& place) {
   // A fixed seed gives a room the same litter on every visit and in every capture.
   std::mt19937 random{0x726f6f6dU};
+  const glm::vec2 size{room.bounds()->width(), room.bounds()->height()};
   for (const auto* placement : *room.objects()) {
     const auto name = placement->object()->string_view();
     // These objects draw interface elements at runtime.
-    // The secret mask exists only after its character is unlocked.
+    // The secret mask of the alley is Russell, who is exclusive to the console versions. A flag removes it in GMX.
     if (name == "objSecretMask" || name == "objMaskMenu" || name == "objEffector" || name == "objEffectorHouse") continue;
     const auto& object = resources.object(name);
-    const auto look = createLook(name, random);
-
     SpriteDraw draw;
     draw.position = point(*placement->position()) + spriteOffset(name);
     draw.scale = point(*placement->scale());
+    const auto look = createLook(name, draw.position / size, random);
     draw.rotation = placement->angle_override().value_or(look.rotation.value_or(placement->rotation()));
     draw.color = placement->color();
     draw.depth = placement->depth().value_or(object.depth);
@@ -102,9 +108,11 @@ void appendInstances(std::vector<SpriteDraw>& draws, const roomdata::Room& room,
       throw RuntimeError("Invalid room placement for {}", name);
     }
     RoomInstance instance{name, object, *placement, std::move(draw), sprite, mask, visible,
-                          frame, look.frameSpeed, shadowOffset(name)};
+                          frame, look.frameSpeed, shadowOffset(name), look.pause};
     if (place && place(instance)) continue;
+    const auto seat = instance.draw;
     appendInstance(draws, instance, resources);
+    if (name == "objDreamPeople") appendDreamMask(draws, placement->mask(), seat, resources);
   }
 }
 

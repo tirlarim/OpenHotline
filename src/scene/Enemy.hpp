@@ -11,32 +11,40 @@
 
 namespace openhotline {
 
-enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo };
+// A gunman wanders about. A guard with a rifle walks along the walls.
+enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sitting };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
   SearchClub, SearchPipe, SearchBat, SearchKnife,
-  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun,
+  BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun, BackRifle, FrontRifle,
+  Rifle, Shotgun, DoubleBarrel, SearchRifle, SearchShotgun, SearchDoubleBarrel, Sit, Rise,
   HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround, Count
 };
 // The values are the frames of sprWeapons.
-enum class WeaponKind : i32 { None = -1, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5 };
-inline constexpr i32 shotgunShells = 6;
-constexpr usize weaponSlot(WeaponKind weapon) {
-  return weapon == WeaponKind::None ? 0 : static_cast<usize>(weapon);
+enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6 };
+constexpr bool isGun(WeaponKind weapon) {
+  return weapon == WeaponKind::Rifle || weapon == WeaponKind::Shotgun || weapon == WeaponKind::DoubleBarrel;
 }
-// Empty hands and five weapons.
-inline constexpr usize weaponSlots = 6;
+// The shots in a full gun.
+constexpr i32 magazine(WeaponKind weapon) {
+  return weapon == WeaponKind::Rifle ? 24 : weapon == WeaponKind::Shotgun ? 6 : weapon == WeaponKind::DoubleBarrel ? 2 : 0;
+}
+// Empty hands and seven weapons.
+constexpr usize weaponSlot(WeaponKind weapon) { return static_cast<usize>(static_cast<i32>(weapon) + 1); }
+inline constexpr usize weaponSlots = 8;
 
 struct PlayerInventory {
   WeaponKind weapon = WeaponKind::None;
   i32 ammo = 0;
   bool briefcase = false;
+  // The player has read or heard the order for the mission.
+  bool order = false;
 
   bool unarmed() const { return weapon == WeaponKind::None && !briefcase; }
 };
 
-enum class EnemyMode { Idle, Patrol, Standby, Charge, Navigate, Search, Return, SeekWeapon, Flee };
+enum class EnemyMode { Idle, Patrol, Standby, Charge, Navigate, Search, Return, SeekWeapon, Flee, Aim, Rise };
 
 struct EnemySpawn {
   EnemyKind kind;
@@ -78,6 +86,11 @@ struct EnemyState {
   i32 smokeDelay = 0;
   f32 recovery = 0;
   i32 attackReload = 0;
+  // Steps until a gunman changes his direction.
+  i32 turnDelay = 0;
+  // The flash and the recoil of the last shot.
+  f32 light = 0;
+  f32 recoil = 0;
   f32 scaleY = 1;
   EnemyMode mode = EnemyMode::Idle;
   glm::vec2 pathGoal{0, 0};
@@ -88,10 +101,12 @@ struct EnemyState {
   bool active = true;
   bool executing = false;
   bool bled = false;
+  // A bullet has hit him already. The next one kills.
+  bool wounded = false;
   std::optional<EnemySprite> corpse;
 
   EnemySprite sprite() const;
-  bool alerted() const { return mode == EnemyMode::Charge || mode == EnemyMode::Navigate; }
+  bool alerted() const { return mode == EnemyMode::Charge || mode == EnemyMode::Navigate || mode == EnemyMode::Aim; }
 };
 
 struct WeaponDrop {
@@ -105,18 +120,30 @@ struct WeaponDrop {
   i32 ammo;
 };
 
-// One pellet in flight.
+// One bullet or pellet in flight.
 struct Bullet {
   glm::vec2 position;
   glm::vec2 previous;
+  glm::vec2 origin;
   f32 direction;
   f32 speed;
+  // An enemy fired it.
+  bool hostile = false;
+};
+
+// The bullets that hit the player in one step.
+struct BulletHit {
+  i32 bullets;
+  f32 direction;
 };
 
 struct WalkRoom;
 struct WalkRoomState;
 struct DoorState;
 class MissionScore;
+
+// An enemy on his feet. The briefcase carrier and the hobo do not inherit objEnemy and have their own rules.
+bool combatTarget(const EnemyState& enemy);
 
 // The number of armed enemies that are after the player.
 i32 exposureFactor(const WalkRoomState& state);
@@ -129,11 +156,12 @@ struct EnemyHit {
 WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, f32 direction, f32 speed,
                            i32 ammo, std::mt19937& random);
 bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2 from, glm::vec2 to);
+// Lethal fists kill like a blunt weapon.
 void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
-                 WalkRoomState& state, MissionScore& score);
-// Fires the shotgun from the player. A wall right in front of the muzzle takes the whole load.
-void fireShotgun(const WalkRoom& room, glm::vec2 player, f32 direction, f32 side, WalkRoomState& state);
-void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score);
+                 WalkRoomState& state, MissionScore& score, bool lethalFists = false);
+// The three closest guards come to look where the player has fired.
+void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state);
+std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score);
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score);
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random);

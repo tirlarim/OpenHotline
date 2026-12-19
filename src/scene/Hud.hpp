@@ -1,9 +1,11 @@
 #pragma once
 
+#include "Settings.hpp"
 #include "Text.hpp"
 
 #include <types/types.h>
 
+#include <array>
 #include <optional>
 #include <string>
 #include <utility>
@@ -24,6 +26,8 @@ struct HudArt {
   // Large masks for the menu.
   std::vector<SpriteDraw> masks;
   SpriteDraw phoneLine;
+  // Talking heads, by Face.
+  std::array<std::vector<SpriteDraw>, 6> faces;
 };
 
 // What the rest of the interface needs to know about the game in one step.
@@ -33,6 +37,8 @@ struct HudStatus {
   bool dead = false;
   // The objective is complete and the car is waiting.
   bool done = false;
+  // The rooms of the story do not count points on the screen.
+  bool story = false;
   std::string_view hint;
   // Rounds left in the gun and its capacity.
   std::optional<std::pair<i32, i32>> ammo;
@@ -69,12 +75,13 @@ public:
   // The points in the room. An amount below 1 draws them between the previous step and this one.
   void appendPopups(std::vector<SpriteDraw>& draws, const HudArt& art, f32 amount) const;
   // Everything fixed to the view, with the origin in its top-left corner.
-  void appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const;
-  void appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 position, CursorAction action) const;
+  void appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings) const;
+  void appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 position, CursorAction action, bool locked) const;
 
   const std::vector<ScorePopup>& popups() const { return popups_; }
   i32 shownScore() const { return shownScore_; }
   std::string scoreText() const;
+  // These name the keys as placeholders for withKeys.
   std::string_view prompt() const;
   std::string_view bannerText() const { return banner_ ? banner_->text : std::string_view{}; }
   std::string_view title() const { return titleSteps_ > 0 ? title_ : std::string_view{}; }

@@ -163,7 +163,7 @@ TEST_F(MetroTest, HoboRecoversAndCanFinishWithHisOwnBat) {
 TEST_F(MetroTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
   WalkRun run(rooms / "rmAlley.room.gmx");
   const auto& room = run.room();
-  ASSERT_EQ(room.alleyExitBarriers.size(), 3u);
+  ASSERT_EQ(room.exitBarriers.size(), 3u);
   WalkSession arriving(room, room.spawn, std::nullopt, room.spawnInventory);
   walk(arriving, {0, 1}, 26);
   ASSERT_GT(arriving.position().y, 80);
@@ -352,7 +352,7 @@ TEST_F(MetroTest, HoboSpeaksBeforeTheFight) {
 
 TEST_F(MetroTest, ConversationTurnsPagesAndCanBeSkipped) {
   static constexpr SpeechPage pages[]{{"one", "two"}, {"three", "four"}};
-  Conversation reader(pages);
+  Conversation reader({pages});
   reader.step(true, false);
   EXPECT_EQ(reader.page(), 0u) << "The click that opened the conversation does not turn the page";
   for (i32 tick = 0; tick < 10; ++tick) reader.step(false, false);
@@ -363,7 +363,7 @@ TEST_F(MetroTest, ConversationTurnsPagesAndCanBeSkipped) {
   reader.step(true, false);
   EXPECT_FALSE(reader.talking());
 
-  Conversation skipped(pages);
+  Conversation skipped({pages});
   for (i32 tick = 0; tick < 30; ++tick) skipped.step(false, true);
   EXPECT_TRUE(skipped.talking());
   skipped.step(false, false);

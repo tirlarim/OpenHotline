@@ -21,7 +21,8 @@ public:
   SoundPlayer(const SoundPlayer&) = delete;
   SoundPlayer& operator=(const SoundPlayer&) = delete;
 
-  void play(std::span<const Sound> sounds);
+  // The volume is a share of the recorded one.
+  void play(std::span<const Sound> sounds, f32 volume = 1);
 
 private:
   struct Mixer;

@@ -1,6 +1,10 @@
 namespace openhotline.roomdata;
 
-enum Destination:ubyte { None, StationEntrance, StationDownstairs, Alley, Score }
+// The rooms that stairs and cars lead to. The names match RoomId in C++.
+enum Destination:ubyte {
+  None, StationEntrance, StationDownstairs, Alley, Score, Apartment, ApartmentHall, SecondHome, SecondHomeHall,
+  BuildingEntrance, BuildingFloor
+}
 
 struct Point {
   x:float;
@@ -19,6 +23,11 @@ struct Tile {
   position:Point;
   scale:Point;
   color:uint;
+}
+
+struct Light {
+  color:uint;
+  radius:float;
 }
 
 table TileLayer {
@@ -47,16 +56,18 @@ table Placement {
   frame:float = null;
   direction:float = null;
   train_door_opens:bool;
-  alley_exit_barrier:bool;
+  exit_barrier:bool;
   letter:int;
   shadow_start:uint = 4278190080;
   shadow_end:uint = 4278190080;
   destination:Destination;
-  stair_direction:float = null;
+  stair_direction:Point;
+  light:Light;
+  mask:int;
 }
 
 table Room {
-  version:uint = 1;
+  version:uint = 2;
   bounds:Rect (required);
   camera:Rect (required);
   persistent:bool;

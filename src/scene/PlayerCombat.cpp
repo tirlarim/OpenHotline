@@ -1,6 +1,7 @@
 #include "WalkSession.hpp"
 
 #include "Angles.hpp"
+#include "Gunfire.hpp"
 #include "Mask.hpp"
 
 #include <glm/geometric.hpp>
@@ -8,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace openhotline {
 namespace {
@@ -18,12 +20,40 @@ struct AttackTiming {
   i32 reload;
 };
 
-// scrPlayerShoot: punch, shotgun, club, pipe, bat, knife.
+// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
 constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
-    {0, 0.5F, 20}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}
+    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}
 }};
 
+}
+
+void WalkSession::stepLock(const WalkInput& input) {
+  if (lock_ && !combatTarget(state_.enemies[*lock_])) {
+    lock_.reset();
+    state_.sounds.push_back(Sound::Release);
+  }
+  if (!input.lockPressed) return;
+  if (lock_) {
+    lock_.reset();
+    state_.sounds.push_back(Sound::Release);
+    return;
+  }
+  if (!input.look) return;
+  // The player's mask at twice its size makes it easy to catch somebody. The closest enemy in it counts.
+  const auto cursor = position_ + cursorOffset(*input.look);
+  const auto reach = collisionShape(room_->playerMask, cursor, 0, glm::vec2(2));
+  f32 nearest = std::numeric_limits<f32>::infinity();
+  for (usize index = 0; index < state_.enemies.size(); ++index) {
+    const auto& enemy = state_.enemies[index];
+    if (!combatTarget(enemy)) continue;
+    const auto distance = glm::distance(enemy.position, cursor);
+    const auto& mask = room_->enemyAssets.art(enemy.sprite()).mask;
+    if (distance >= nearest || !overlaps(reach, collisionShape(mask, enemy.position, enemy.direction, {1, enemy.scaleY}))) continue;
+    lock_ = index;
+    nearest = distance;
+  }
+  if (lock_) state_.sounds.push_back(Sound::Lock);
 }
 
 void WalkSession::stepCombat(const WalkInput& input) {
@@ -69,22 +99,24 @@ void WalkSession::stepCombat(const WalkInput& input) {
       scaleY_ = -scaleY_;
     }
   }
-  const bool gun = inventory_.weapon == WeaponKind::Shotgun;
-  if ((input.attackHeld || input.attackPressed) && reload_ == 0 && (!gun || inventory_.ammo > 0)) {
+  const auto* const gun = playerGun(inventory_.weapon);
+  // A gun fires again only after its animation has ended.
+  if ((input.attackHeld || input.attackPressed) && reload_ == 0 && (!gun || (inventory_.ammo > 0 && !attacking_))) {
     attacking_ = true;
     attackFrame_ = static_cast<f32>(timing.firstFrame);
     reload_ = timing.reload;
     if (gun) {
       --inventory_.ammo;
-      muzzleLight_ = 20;
-      fireShotgun(*room_, position_, facing_, scaleY_, state_);
+      muzzleLight_ = gun->light;
+      hearShot(*room_, position_, state_);
+      fireGun(*room_, inventory_.weapon, position_, facing_, scaleY_, state_);
     } else {
       state_.sounds.push_back(Sound::Swing);
     }
   }
   // The source tests the two forward contact probes while the attack sprite is active.
   if (attacking_ && !gun) {
-    playerMelee(*room_, position_, facing_, inventory_, state_, score_);
+    playerMelee(*room_, position_, facing_, inventory_, state_, score_, strongFists());
   }
 }
 
@@ -131,8 +163,6 @@ void WalkSession::changeWeapon(bool drop) {
 }
 
 void WalkSession::startExecution() {
-  // GMX kicks with a gun in the hands. This port has no such execution.
-  if (inventory_.weapon == WeaponKind::Shotgun) return;
   const auto playerShape = collisionShape(room_->playerMask, position_);
   for (usize index = 0; index < state_.enemies.size(); ++index) {
     auto& enemy = state_.enemies[index];
@@ -142,6 +172,14 @@ void WalkSession::startExecution() {
     const auto shape = collisionShape(room_->enemyAssets.art(enemy.sprite()).mask,
                                       enemy.position, enemy.direction, glm::vec2(hobo ? 2 : 3));
     if (!overlaps(playerShape, shape) || !combatLineClear(*room_, state_, position_, enemy.position)) continue;
+    // Nobody can be finished off with a gun. scrKillShield lets go of it and uses the fists.
+    if (isGun(inventory_.weapon)) {
+      const auto direction = facing_ + std::uniform_real_distribution<f32>(70, 110)(state_.random);
+      const auto speed = std::uniform_real_distribution<f32>(1, 3)(state_.random);
+      state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position_ + 8.0F * directionVector(facing_ + 90), direction, speed,
+                                               inventory_.ammo, state_.random));
+      inventory_ = {};
+    }
     // The execution object takes the knocked-out instance's position and angle.
     auto previous = position_;
     position_ = enemy.position;
@@ -152,7 +190,7 @@ void WalkSession::startExecution() {
     enemy.executing = true;
     const bool punch = inventory_.unarmed();
     execution_ = Execution{index, punch ? 3.0F : 0.0F, 0, 0,
-                           punch ? std::uniform_int_distribution<i32>(1, 4)(state_.random) : 0, previous};
+                           punch && !strongFists() ? std::uniform_int_distribution<i32>(1, 4)(state_.random) : 0, previous};
     return;
   }
 }
@@ -187,8 +225,9 @@ void WalkSession::stepExecution(bool attackPressed) {
     // objPHoboBlunt needs one swing. objPBluntKill uses three.
     const i32 lastHurt = state_.enemies[execution.target].kind == EnemyKind::Hobo ? 4 : 11;
     if (execution.frame == 0 && execution.hurt == static_cast<f32>(execution.targetHurt) && attackPressed) {
-      execution.targetHurt = std::min(lastHurt, execution.targetHurt + 4);
-      execution.hurt += 1;
+      const bool once = strongFists() && lastHurt == 11;
+      execution.targetHurt = once ? lastHurt : std::min(lastHurt, execution.targetHurt + 4);
+      execution.hurt = once ? 8 : execution.hurt + 1;
       execution.frame = 7;
       bluntExecutionHit(state_.effects, position_, facing_, execution.targetHurt == lastHurt);
       state_.sounds.insert(state_.sounds.end(), {Sound::Hit, Sound::Punch});
@@ -201,6 +240,8 @@ void WalkSession::stepExecution(bool attackPressed) {
   if (!finished) return;
 
   finishEnemy(state_.enemies[execution.target], inventory_, state_, score_);
+  // GMX creates a new player after an execution.
+  wounded_ = false;
   // objPHoboBash and objPHoboBlunt set alarm 2 of the new player.
   if (state_.enemies[execution.target].kind == EnemyKind::Hobo) sicknessDelay_ = inventory_.unarmed() ? 180 : 160;
   reload_ = inventory_.unarmed() || inventory_.weapon == WeaponKind::Knife ? 30 : 10;
@@ -292,7 +333,13 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(cover));
     return;
   }
-  const auto& attacks = inventory_.briefcase ? room_->bagAttack : room_->attacks[slot];
+  if (state_.story && state_.story->onPhone) {
+    const auto& call = room_->home->call;
+    append(call[std::min(static_cast<usize>(static_cast<f32>(state_.story->phoneSteps) * 0.15F), call.size() - 1)], facing_, scaleY_);
+    return;
+  }
+  const bool secondBarrel = inventory_.weapon == WeaponKind::DoubleBarrel && inventory_.ammo != 1;
+  const auto& attacks = inventory_.briefcase ? room_->bagAttack : secondBarrel ? room_->secondBarrel : room_->attacks[slot];
   const auto& walks = car_.phase == CarPhase::Boarding ? room_->body :
                       inventory_.briefcase ? room_->bagWalk :
                       slot == 0 ? room_->body : room_->armedWalks[slot];
@@ -300,7 +347,8 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   const auto frame = attacking_ ? static_cast<usize>(attackFrame_) : static_cast<usize>(stride_ * 0.5F);
   const auto attack = inventory_.briefcase ? MaskPose::Walk : inventory_.weapon == WeaponKind::None ? MaskPose::Punch :
                       inventory_.weapon == WeaponKind::Knife ? MaskPose::Stab :
-                      inventory_.weapon == WeaponKind::Shotgun ? MaskPose::Shoot : MaskPose::Swing;
+                      inventory_.weapon == WeaponKind::Rifle ? MaskPose::Burst :
+                      isGun(inventory_.weapon) ? MaskPose::Shoot : MaskPose::Swing;
   appendMasked(frames[frame % frames.size()], attacking_ ? attack : MaskPose::Walk, frame % frames.size(), scaleY_);
 }
 

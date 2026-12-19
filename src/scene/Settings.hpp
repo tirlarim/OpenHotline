@@ -1,0 +1,42 @@
+#pragma once
+
+#include <types/types.h>
+
+#include <array>
+#include <string>
+#include <string_view>
+
+namespace openhotline {
+
+// A key by its place on the keyboard, so the layout of the language does not matter. The codes come from the
+// USB keyboard table, which SDL uses for its scancodes.
+struct Key {
+  i32 code = 0;
+  // Printable ASCII, for the fonts of the game.
+  std::string name;
+
+  bool operator==(const Key&) const = default;
+};
+
+enum class Control : u8 { Up, Left, Down, Right, Look, Execute, Lock, Restart, Count };
+inline constexpr usize controlCount = static_cast<usize>(Control::Count);
+
+struct Settings {
+  std::array<Key, controlCount> keys{{{26, "W"}, {4, "A"}, {22, "S"}, {7, "D"}, {225, "Shift"}, {44, "Space"}, {8, "E"}, {21, "R"}}};
+  // Percent.
+  i32 music = 100;
+  i32 sound = 100;
+
+  const Key& key(Control control) const { return keys[static_cast<usize>(control)]; }
+  // A key that another control uses changes places with the old one, so no control loses its key.
+  void bind(Control control, Key key);
+  // Keys that open menus cannot be bound.
+  static bool bindable(const Key& key);
+
+  bool operator==(const Settings&) const = default;
+};
+
+// Replaces {move}, {look}, {execute}, {lock} and {restart} with the names of the keys.
+std::string withKeys(std::string_view text, const Settings& settings);
+
+}

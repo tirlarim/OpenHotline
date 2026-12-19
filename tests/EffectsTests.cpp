@@ -95,7 +95,7 @@ TEST_F(MetroTest, AlleySceneryMoves) {
   EXPECT_EQ(frames.size(), 5u) << "The fire must play all its frames";
   for (const auto& draw : room.scenery.draws) {
     EXPECT_FALSE(draw.texture.filename().string().starts_with("sprBurningTrashcan_")) << "The cached scenery still has a frozen fire";
-    EXPECT_FALSE(draw.texture.filename().string().starts_with("sprMaskDropFront_")) << "The secret mask is not unlocked";
+    EXPECT_FALSE(draw.texture.filename().string().starts_with("sprMaskDropFront_")) << "Russell is exclusive to the console versions";
   }
 }
 

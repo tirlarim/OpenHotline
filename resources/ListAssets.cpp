@@ -1,8 +1,11 @@
 #include "errors/RuntimeError.hpp"
 #include "gmx/AssetFiles.hpp"
 #include "gmx/SoundSources.hpp"
+#include "scene/ChapterTitle.hpp"
+#include "scene/CityDrive.hpp"
 #include "scene/FrontEnd.hpp"
 #include "scene/GmxScene.hpp"
+#include "scene/PartTitle.hpp"
 #include "scene/PauseMenu.hpp"
 #include "scene/Results.hpp"
 #include "scene/WalkRoom.hpp"
@@ -21,7 +24,7 @@ namespace fs = std::filesystem;
 
 void collectAssets(const fs::path& source) {
   const auto rooms = source / "rooms";
-  for (const auto id : {RoomId::StationEntrance, RoomId::StationDownstairs, RoomId::Alley}) {
+  for (const auto id : walkRooms) {
     const auto path = roomPath(rooms, id);
     loadGmxScene(path);
     loadWalkRoom(path);
@@ -30,6 +33,9 @@ void collectAssets(const fs::path& source) {
   loadPauseArt(rooms);
   loadFrontEndArt(rooms);
   loadResultsArt(rooms);
+  loadPartTitleArt(rooms);
+  loadChapterTitleArt(rooms);
+  loadCityArt(rooms);
   for (const auto& sound : loadGmxSounds(rooms)) gmx::recordAssetFile(sound.file);
   for (const auto& music : findGmxMusic(rooms)) gmx::recordAssetFile(music);
 }

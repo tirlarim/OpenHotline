@@ -6,6 +6,7 @@
 #include <types/types.h>
 
 #include <glm/geometric.hpp>
+#include <glm/trigonometric.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -46,6 +47,20 @@ inline void walkTo(WalkRun& run, glm::vec2 direction, f32 coordinate) {
 inline void finishConversation(WalkRun& run) {
   for (i32 tick = 0; tick < 200 && run.player().talking(); ++tick) run.step({.attackPressed = true});
   EXPECT_FALSE(run.player().talking());
+}
+
+// The mouse position that points at a place in the room. It is relative to the player.
+inline glm::vec2 cursorOver(const WalkSession& player, glm::vec2 target) {
+  return target - player.position();
+}
+
+// Where a place in the room appears in the view, from its center.
+inline glm::vec2 viewOffset(const WalkSession& player, glm::vec2 place) {
+  const auto offset = place - player.camera().center;
+  const auto radians = glm::radians(player.camera().angle);
+  const auto c = std::cos(radians);
+  const auto s = std::sin(radians);
+  return {offset.x * c - offset.y * s, offset.x * s + offset.y * c};
 }
 
 inline WalkSession movementSession(const WalkRoom& room, glm::vec2 position) {

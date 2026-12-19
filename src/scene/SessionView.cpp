@@ -90,16 +90,27 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
 }
 
 glm::vec2 WalkSession::cursorOffset(glm::vec2 look) const {
+  // objEffector adds the distance of the mouse from the middle of the screen to the player, not to the view.
+  // The crosshair therefore runs along with him, and neither the lag nor the tilt of the camera changes the aim.
+  return look * cursorReach_;
+}
+
+glm::vec2 WalkSession::viewPosition(glm::vec2 position, glm::vec2 viewSize) const {
   const auto radians = glm::radians(camera_.angle);
   const auto c = std::cos(radians);
   const auto s = std::sin(radians);
-  return glm::mat2(c, -s, s, c) * look + camera_.center - position_;
+  return glm::mat2(c, s, -s, c) * (position - camera_.center) + viewSize * 0.5F;
+}
+
+std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) const {
+  if (lock_) return state_.enemies[*lock_].position - position_;
+  return look ? std::optional(cursorOffset(*look)) : std::nullopt;
 }
 
 void WalkSession::aimAt(glm::vec2 look) {
   const bool trainLocked = state_.train && state_.train->controlsLocked();
   if (dead() || executing() || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
-  const auto aim = cursorOffset(look);
+  const auto aim = *aimOffset(look);
   if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 }
 

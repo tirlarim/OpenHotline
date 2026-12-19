@@ -12,6 +12,7 @@
 
 #include <absl/container/flat_hash_map.h>
 
+#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/mat2x2.hpp>
 #include <glm/trigonometric.hpp>
@@ -436,6 +437,99 @@ void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, glm::vec2 vi
   [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
 }
 
+struct DarknessRenderer::Resources {
+  struct Speck {
+    glm::vec2 position;
+    f32 direction;
+    f32 turn;
+    f32 size;
+  };
+
+  // Constants must start at a multiple of 256 bytes.
+  static constexpr usize stride = (sizeof(DarknessUniforms) + 255) / 256 * 256;
+
+  id<MTL4CommandQueue> queue;
+  id<MTLRenderPipelineState> pipeline;
+  id<MTLResidencySet> residency;
+  id<MTLBuffer> uniforms;
+  id<MTL4ArgumentTable> arguments;
+  std::array<Speck, darknessSpecks> specks;
+  // The flicker of one step.
+  f32 base = 1;
+  std::array<f32, darknessLights> flicker{};
+  std::array<f32, darknessSpecks> twinkle{};
+  std::optional<u64> step;
+  std::mt19937 random{std::random_device{}()};
+};
+
+DarknessRenderer::DarknessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline)
+    : resources_(std::make_unique<Resources>()) {
+  auto& state = *resources_;
+  state.queue = queue;
+  state.pipeline = pipeline;
+  state.uniforms = [device newBufferWithLength:maxFramesInFlight * Resources::stride options:MTLResourceStorageModeShared];
+  state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
+  auto* descriptor = [MTL4ArgumentTableDescriptor new];
+  descriptor.maxBufferBindCount = 1;
+  state.arguments = [device newArgumentTableWithDescriptor:descriptor error:nil];
+  if (!state.uniforms || !state.residency || !state.arguments) throw RuntimeError("Could not bind the lights of a dark room");
+  [state.residency addAllocation:state.uniforms];
+  [state.residency commit];
+  [queue addResidencySet:state.residency];
+  std::uniform_real_distribution<f32> amount(0, 1);
+  for (auto& speck : state.specks) {
+    speck = {{amount(state.random) * 480, amount(state.random) * 270}, amount(state.random) * 360, amount(state.random) * 8 - 4,
+             1 + amount(state.random) * 3};
+  }
+}
+
+DarknessRenderer::~DarknessRenderer() {
+  [resources_->queue removeResidencySet:resources_->residency];
+}
+
+void DarknessRenderer::encode(id<MTL4RenderCommandEncoder> encoder, std::span<const ViewLight> lights, glm::vec2 view, FrameTime time) {
+  auto& state = *resources_;
+  if (state.step != time.step) {
+    std::uniform_real_distribution<f32> amount(0, 1);
+    state.base = amount(state.random);
+    for (auto& value : state.flicker) value = amount(state.random);
+    for (auto& value : state.twinkle) value = amount(state.random);
+    for (auto& speck : state.specks) {
+      const auto radians = glm::radians(speck.direction);
+      // The dust drifts in the view and comes back on the other side.
+      const auto area = view + 32.0F;
+      speck.position = glm::mod(speck.position + speck.size * glm::vec2(std::cos(radians), -std::sin(radians)) + area, area);
+      speck.direction += speck.turn;
+      if (amount(state.random) * 30 < 1) speck.turn = amount(state.random) * 8 - 4;
+    }
+    state.step = time.step;
+  }
+  DarknessUniforms uniforms{};
+  // make_color_hsv(155, 5-random(5), 250+random(5))
+  const auto level = (250 + 5 * state.base) / 255;
+  const auto saturation = (5 - 5 * state.base) / 255;
+  uniforms.base = {level * (1 - saturation), level * (1 - saturation * 0.65F), level, 1};
+  uniforms.view = {view.x, view.y};
+  uniforms.lightCount = static_cast<u32>(std::min<usize>(lights.size(), darknessLights));
+  for (usize index = 0; index < uniforms.lightCount; ++index) {
+    const auto& light = lights[index];
+    const auto flicker = state.flicker[index];
+    const auto color = light.person ? light.color : light.color * (0.9F + 0.1F * flicker);
+    uniforms.lights[index] = {{color.r, color.g, color.b, 1}, {light.position.x, light.position.y},
+                              light.person ? light.radius + 4 * flicker : light.radius * (1 + 0.1F * flicker)};
+  }
+  for (usize index = 0; index < state.specks.size(); ++index) {
+    const auto& speck = state.specks[index];
+    uniforms.specks[index] = {{1, 1, 1, 1}, {speck.position.x - 16, speck.position.y - 16}, speck.size + 0.5F * state.twinkle[index]};
+  }
+  const auto offset = time.slot * Resources::stride;
+  std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
+  [state.arguments setAddress:state.uniforms.gpuAddress + offset atIndex:0];
+  [encoder setRenderPipelineState:state.pipeline];
+  [encoder setArgumentTable:state.arguments atStages:MTLRenderStageFragment];
+  [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+}
+
 struct PauseRenderer::Resources {
   // Metal 4 reads constants through addresses, which need this alignment at most.
   static constexpr usize stride = 256;
@@ -634,12 +728,14 @@ struct WalkRenderer::Resources {
     bool operator==(const Binding&) const = default;
   };
   std::vector<Binding> bindings;
+  std::unique_ptr<DarknessRenderer> darkness;
 };
 
 WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4CommandQueue> queue,
-                           id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows)
+                           id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness)
     : resources_(std::make_unique<Resources>()) {
   auto& resources = *resources_;
+  if (!room.lights.empty()) resources.darkness = std::make_unique<DarknessRenderer>(device, queue, darkness);
   resources.pipeline = sprites;
   resources.subtract = shadows;
   std::map<i32, Resources::Layer, std::greater<>> layers;
@@ -665,6 +761,13 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     if (!frames.empty()) layers.try_emplace(frames.front().depth);
   }
   layers.try_emplace(room.bullet.front().depth);
+  if (room.shop) layers.try_emplace(room.shop->clerk.front().depth);
+  if (room.home) {
+    layers.try_emplace(room.home->machineOff.depth);
+    if (!room.home->openBox.empty()) layers.try_emplace(room.home->box.depth);
+    if (room.home->form) layers.try_emplace(room.home->form->depth);
+  }
+  if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
   if (!room.glass.empty()) layers.try_emplace(room.glass.front().intact.depth);
   if (room.stairs) layers.try_emplace(room.stairs->arrow.depth);
   if (room.car) {
@@ -755,6 +858,27 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   for (const auto* font : {&hud.menu, &hud.description}) bindActor({.texture = font->texture});
   for (const auto& frame : hud.masks) bindActor(frame);
   bindActor(hud.phoneLine);
+  for (const auto& frames : hud.faces) {
+    for (const auto& frame : frames) bindActor(frame);
+  }
+  if (room.shop) {
+    for (const auto& frame : room.shop->clerk) bindActor(frame);
+    bindActor(room.shop->beer);
+    bindActor(room.shop->arrow);
+  }
+  if (room.home) {
+    const auto& home = *room.home;
+    for (const auto* frames : {&home.machine, &home.openBox, &home.arrow, &home.call}) {
+      for (const auto& frame : *frames) bindActor(frame);
+    }
+    bindActor(home.machineOff);
+    if (!home.openBox.empty()) bindActor(home.box);
+    if (home.form) bindActor(*home.form);
+  }
+  if (room.speaker) {
+    for (const auto& frame : room.speaker->frames) bindActor(frame);
+    bindActor(room.speaker->arrow);
+  }
   for (const auto& frame : room.maskSlip) bindActor(frame);
   for (const auto& frames : room.maskSlipCovers) {
     for (const auto& frame : frames) bindActor(frame);
@@ -785,7 +909,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
     for (const auto& frame : room.dumpster->frames) bindActor(frame);
     for (const auto& frame : room.dumpster->depositFrames) bindActor(frame);
     for (const auto& frame : room.dumpster->vomitFrames) bindActor(frame);
-    for (const auto& frame : room.dumpster->hoboFace) bindActor(frame);
     for (const auto& frame : room.enemyAssets.hoboLegs) bindActor(frame);
     for (const auto& frame : room.enemyAssets.hoboBash) bindActor(frame);
   }
@@ -797,6 +920,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4Co
   for (const auto& mask : room.masks) bindActor(mask);
   for (const auto& frames : room.armedWalks) for (const auto& frame : frames) bindActor(frame);
   for (const auto& frames : room.attacks) for (const auto& frame : frames) bindActor(frame);
+  for (const auto& frame : room.secondBarrel) bindActor(frame);
   for (const auto& frames : room.executions) for (const auto& frame : frames) bindActor(frame);
   for (const auto& art : room.enemyAssets.actors) {
     for (const auto& frame : art.frames) bindActor(frame);
@@ -853,6 +977,8 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   }
   if (actor != resources.actorDraws.end()) throw RuntimeError("A sprite depth is missing from the walk render layers");
   // Weapons can accumulate in a persistent room as the player carries them between floors, so the frame can grow.
+  // Points and the interface stay bright in a dark room.
+  const auto roomQuads = resources.bindings.size();
   resources.actorDraws.clear();
   player.appendPopupDraws(resources.actorDraws);
   for (const auto& draw : resources.actorDraws) append(resources.actorTextures.at(draw.texture.native()), draw);
@@ -863,23 +989,39 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
     appendQuad(resources.frame, draw, {}, viewSize, binding.texture);
     resources.bindings.push_back({binding.arguments, draw.subtract});
   }
+  const auto& solid = resources.actorTextures.at(solidTexture.native()).binding;
+  if (fade != 0) {
+    appendQuad(resources.frame, screenFade(fade, viewSize), {}, viewSize, nil);
+    resources.bindings.push_back({solid.arguments, true});
+  }
+  resources.actorDraws.clear();
+  player.appendDateDraws(resources.actorDraws, viewSize);
+  for (const auto& draw : resources.actorDraws) {
+    const auto& binding = resources.actorTextures.at(draw.texture.native()).binding;
+    appendQuad(resources.frame, draw, {}, viewSize, binding.texture);
+    resources.bindings.push_back({binding.arguments});
+  }
   const auto spriteVertices = resources.frame.size();
-  if (fade != 0) appendQuad(resources.frame, screenFade(fade, viewSize), {}, viewSize, nil);
   // objEffector draws this circle last. It stretches with the window, like the edges it darkens.
   resources.vignette.append(resources.frame, viewVignette, time.step);
   const auto address = resources.vertices.upload(resources.frame, time.slot);
 
-  for (usize index = 0; index < resources.bindings.size();) {
-    const auto [table, subtract] = resources.bindings[index];
-    auto end = index + 1;
-    while (end < resources.bindings.size() && resources.bindings[end] == resources.bindings[index]) ++end;
-    [encoder setRenderPipelineState:subtract ? resources.subtract : resources.pipeline];
-    // Metal copies the table at each draw, so frames in flight can share it.
-    [table setAddress:address atIndex:0];
-    [encoder setArgumentTable:table atStages:MTLRenderStageVertex | MTLRenderStageFragment];
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:(end - index) * 6];
-    index = end;
-  }
+  const auto encodeQuads = [&](usize first, usize last) {
+    for (usize index = first; index < last;) {
+      const auto [table, subtract] = resources.bindings[index];
+      auto end = index + 1;
+      while (end < last && resources.bindings[end] == resources.bindings[index]) ++end;
+      [encoder setRenderPipelineState:subtract ? resources.subtract : resources.pipeline];
+      // Metal copies the table at each draw, so frames in flight can share it.
+      [table setAddress:address atIndex:0];
+      [encoder setArgumentTable:table atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+      [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:(end - index) * 6];
+      index = end;
+    }
+  };
+  encodeQuads(0, roomQuads);
+  if (resources.darkness) resources.darkness->encode(encoder, player.viewLights(viewSize), viewSize, time);
+  encodeQuads(roomQuads, resources.bindings.size());
   [encoder setRenderPipelineState:resources.subtract];
   [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:spriteVertices vertexCount:resources.frame.size() - spriteVertices];
 }

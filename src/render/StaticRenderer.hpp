@@ -9,12 +9,14 @@
 
 #include <memory>
 #include <optional>
+#include <span>
 
 namespace openhotline {
 
 class WalkSession;
 struct WalkRoom;
 struct PausePicture;
+struct ViewLight;
 
 inline constexpr auto scenePixelFormat = MTLPixelFormatBGRA8Unorm;
 
@@ -82,10 +84,23 @@ private:
   std::unique_ptr<Resources> resources_;
 };
 
+// Covers a dark room except around its lights.
+class DarknessRenderer {
+public:
+  DarknessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline);
+  ~DarknessRenderer();
+
+  void encode(id<MTL4RenderCommandEncoder> encoder, std::span<const ViewLight> lights, glm::vec2 view, FrameTime time);
+
+private:
+  struct Resources;
+  std::unique_ptr<Resources> resources_;
+};
+
 class WalkRenderer {
 public:
   WalkRenderer(const WalkRoom& room, id<MTLDevice> device, id<MTL4CommandQueue> queue,
-               id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
+               id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness);
   ~WalkRenderer();
 
   // The cursor is relative to the center of the view. Without one, only the rest of the interface is drawn.

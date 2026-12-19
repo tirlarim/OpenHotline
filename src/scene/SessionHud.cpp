@@ -7,26 +7,33 @@
 namespace openhotline {
 
 bool WalkSession::stageClear() const {
+  if (state_.story) return false;
   if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
+  if (room_->id == RoomId::BuildingFloor) {
+    return remainingEnemies() == 0 && std::ranges::none_of(state_.bullets, &Bullet::hostile);
+  }
   // The lower floor is clear only after the briefcase is taken, which shows its own banner.
   return room_->id != RoomId::StationEntrance || remainingEnemies() == 0;
 }
 
 bool WalkSession::objectiveDone() const {
+  if (state_.story) return false;
   if (room_->dumpster) return alleyCleared();
+  if (inBuilding(room_->id)) return missionDone();
   return state_.train ? state_.train->cleared : inventory_.briefcase;
 }
 
 std::string_view WalkSession::hint() const {
-  if (room_->id == RoomId::Other || dead() || objectiveDone()) return {};
+  // Only the first chapter explains the controls.
+  if (room_->id == RoomId::Other || inBuilding(room_->id) || state_.story || dead() || objectiveDone()) return {};
   const auto knockedOut = [](const EnemyState& enemy) { return enemy.active && enemy.knockedOut && !enemy.executing; };
-  if (std::ranges::any_of(state_.enemies, knockedOut)) return "[SPACE] FOR GROUND KILLS";
+  if (std::ranges::any_of(state_.enemies, knockedOut)) return "[{execute}] FOR GROUND KILLS";
   if (!inventory_.unarmed()) {
-    return room_->id == RoomId::StationDownstairs ? "[RIGHT MOUSE] TO THROW WEAPON" : "[SHIFT] TO AIM";
+    return room_->id == RoomId::StationDownstairs ? "[RIGHT MOUSE] TO THROW WEAPON" : "[{look}] TO AIM";
   }
   const bool weapons = std::ranges::any_of(state_.weapons, [](const WeaponDrop& weapon) { return weapon.speed == 0; });
-  return weapons ? "[RIGHT MOUSE] TO TAKE WEAPON" : "[SHIFT] TO AIM";
+  return weapons ? "[RIGHT MOUSE] TO TAKE WEAPON" : "[{look}] TO AIM";
 }
 
 CursorAction WalkSession::cursorAction() const {
@@ -70,12 +77,16 @@ void WalkSession::stepMask(const WalkInput& input) {
 void WalkSession::stepHud() {
   const bool clear = stageClear();
   if (clear && !wasClear_) {
-    if (room_->dumpster) hud_.showChapterClear();
+    if (room_->id == RoomId::BuildingFloor) {
+      state_.sounds.push_back(Sound::MissionClear);
+      finishMission();
+    }
+    if (room_->dumpster || room_->id == RoomId::BuildingFloor) hud_.showChapterClear();
     else hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .hint = hint(),
-             .ammo = inventory_.weapon == WeaponKind::Shotgun ? std::optional(std::pair(inventory_.ammo, shotgunShells)) : std::nullopt});
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value(), .hint = hint(),
+             .ammo = isGun(inventory_.weapon) ? std::optional(std::pair(inventory_.ammo, magazine(inventory_.weapon))) : std::nullopt});
 }
 
 void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
@@ -83,10 +94,13 @@ void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
 }
 
 void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const {
-  hud_.appendOverlay(draws, room_->hudArt, viewSize);
+  hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
-  if (conversation_) conversation_->append(draws, room_->hudArt, room_->dumpster->hoboFace, viewSize);
-  if (cursor) hud_.appendCursor(draws, room_->hudArt, viewSize * 0.5F + *cursor, cursorAction());
+  if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
+  if (!cursor) return;
+  const auto place = lock_ ? state_.enemies[*lock_].position :
+                     dead() && crosshair_ ? *crosshair_ : position_ + cursorOffset(*cursor);
+  hud_.appendCursor(draws, room_->hudArt, viewPosition(place, viewSize), cursorAction(), lock_.has_value());
 }
 
 }

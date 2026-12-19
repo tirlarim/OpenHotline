@@ -3,6 +3,8 @@
 #include "GmxXml.hpp"
 #include "SceneLoader.hpp"
 
+#include "scene/Chapter.hpp"
+#include "scene/Palette.hpp"
 #include "scene/WalkRoom.hpp"
 
 #include <glm/trigonometric.hpp>
@@ -55,6 +57,16 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::SubwayDead, "objDeadBody", "sprESubwayDead", false},
     ActorArt{EnemySprite::BackShotgun, "objDeadBody", "sprEBackShotgun", false},
     ActorArt{EnemySprite::FrontShotgun, "objDeadBody", "sprEFrontShotgun", false},
+    ActorArt{EnemySprite::Rifle, "objEnemy", "sprEWalkM16", true},
+    ActorArt{EnemySprite::Shotgun, "objEnemy", "sprEWalkShotgun", true},
+    ActorArt{EnemySprite::DoubleBarrel, "objEnemy", "sprEWalkDoubleBarrel", true},
+    ActorArt{EnemySprite::SearchRifle, "objEnemy", "sprESearchM16", false},
+    ActorArt{EnemySprite::SearchShotgun, "objEnemy", "sprESearchShotgun", false},
+    ActorArt{EnemySprite::SearchDoubleBarrel, "objEnemy", "sprESearchDoubleBarrel", false},
+    ActorArt{EnemySprite::Sit, "objEnemySit", "sprEnemySit", false},
+    ActorArt{EnemySprite::Rise, "objEnemySit", "sprEnemyRise", false},
+    ActorArt{EnemySprite::BackRifle, "objDeadBody", "sprEBackMachinegun", false},
+    ActorArt{EnemySprite::FrontRifle, "objDeadBody", "sprEFrontMachinegun", false},
 };
 
 constexpr std::array hoboArt{
@@ -67,8 +79,10 @@ constexpr std::array hoboArt{
 };
 
 std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprite) {
-  // Other sprites of objEnemy carry guns, which no enemy can use yet.
-  if (name == "objEnemy" && sprite == "sprEWalkUnarmed") return EnemyKind::Unarmed;
+  // Other sprites of objEnemy carry guns.
+  if (name == "objEnemy") return sprite == "sprEWalkUnarmed" ? EnemyKind::Unarmed : EnemyKind::Gunman;
+  if (name == "objEnemyPatrol") return EnemyKind::Guard;
+  if (name == "objEnemySit") return EnemyKind::Sitting;
   if (name == "objEnemyIdlePee") return EnemyKind::Pee;
   if (name == "objEnemyIdleSmoke") return EnemyKind::Smoke;
   if (name == "objEnemyMelee") return EnemyKind::Mobile;
@@ -77,25 +91,30 @@ std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprit
   return std::nullopt;
 }
 
-// Both Metro transitions widen sprMask by 0.25 per iteration until its probe at x+1 hits a solid.
-CollisionBox stairTrigger(glm::vec2 position, CollisionBox mask, std::span<const CollisionBox> obstacles) {
-  const auto probe = position + glm::vec2(1, 0);
-  f32 scaleX = 1;
-  auto bounds = enclosingBox(collisionShape(mask, probe));
+// Every transition widens sprMask by 0.25 per iteration across its direction, until its probe one pixel
+// further hits a solid.
+CollisionBox stairTrigger(const Stairway& stairs, std::span<const CollisionBox> obstacles) {
+  const bool wide = stairs.direction.x == 0;
+  const auto position = stairs.arrow.position;
+  const auto probe = position + (wide ? glm::vec2(1, 0) : glm::vec2(0, 1));
+  f32 stretch = 1;
+  const auto widened = [&](glm::vec2 place) {
+    return enclosingBox(collisionShape(stairs.trigger, place, 0, wide ? glm::vec2(stretch, 1) : glm::vec2(1, stretch)));
+  };
+  auto bounds = widened(probe);
   const auto overlapsProbe = [&](const CollisionBox& box) {
     return bounds.left < box.right && bounds.right > box.left &&
            bounds.top < box.bottom && bounds.bottom > box.top;
   };
   const bool hasWall = std::ranges::any_of(obstacles, [&](auto box) {
-    return box.left >= probe.x && box.top < bounds.bottom && box.bottom > bounds.top;
+    return wide ? box.left >= probe.x && box.top < bounds.bottom && box.bottom > bounds.top :
+                  box.top >= probe.y && box.left < bounds.right && box.right > bounds.left;
   });
-  if (hasWall) {
-    while (std::ranges::none_of(obstacles, overlapsProbe)) {
-      scaleX += 0.25F;
-      bounds = enclosingBox(collisionShape(mask, probe, 0, {scaleX, 1}));
-    }
+  while (hasWall && std::ranges::none_of(obstacles, overlapsProbe)) {
+    stretch += 0.25F;
+    bounds = widened(probe);
   }
-  return enclosingBox(collisionShape(mask, position, 0, {scaleX, 1}));
+  return widened(position);
 }
 
 // The bounds of the opaque pixels in a sprite frame.
@@ -134,6 +153,9 @@ private:
   bool placeAlley(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
+  bool placeStory(const RoomInstance& instance);
+  void placeHome(const RoomInstance& instance);
+  void placeShop(const RoomInstance& instance);
   bool placeWeapon(const RoomInstance& instance);
   bool placeGlass(const RoomInstance& instance);
   bool placeDecoration(const RoomInstance& instance);
@@ -154,45 +176,32 @@ private:
   Resources& resources_;
 };
 
-RoomId destinationId(roomdata::Destination destination) {
-  using roomdata::Destination;
-  switch (destination) {
-    case Destination::None: return RoomId::Other;
-    case Destination::StationEntrance: return RoomId::StationEntrance;
-    case Destination::StationDownstairs: return RoomId::StationDownstairs;
-    case Destination::Alley: return RoomId::Alley;
-    case Destination::Score: return RoomId::Score;
-  }
-  throw RuntimeError("Invalid room destination");
-}
-
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeCar(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
 bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
   if (instance.name == "objBackgroundColor") room_.gradient = true;
   if (instance.name != "objTransitioner") return false;
-  const bool entrance = room_.id == RoomId::StationEntrance;
-  if (!entrance && room_.id != RoomId::StationDownstairs) return true;
-
-  const auto vertical = instance.placement.stair_direction().value_or(0);
-  const auto destination = destinationId(instance.placement.destination());
-  if ((vertical != -1 && vertical != 1) || destination == RoomId::Other || destination == RoomId::Score) {
+  const auto* stairs = instance.placement.stair_direction();
+  // Stairs of a room without gameplay rules lead nowhere.
+  if (!stairs) return true;
+  const glm::vec2 direction{stairs->x(), stairs->y()};
+  const auto destination = roomOf(instance.placement.destination());
+  if (std::abs(direction.x) + std::abs(direction.y) != 1 || destination == RoomId::Other || destination == RoomId::Score) {
     throw RuntimeError("Invalid stair direction or destination");
   }
-  const glm::vec2 direction{0, vertical};
   const auto arrival = instance.draw.position - direction * 22.0F;
-  resources_.setSprite(instance.draw, "sprGoArrow", vertical < 0 ? 1 : 3);
-  room_.stairs = Stairway{roomPath(directory_, destination),
-                          arrival, direction, resources_.sprite(instance.mask).mask, instance.draw};
+  // The frames of the arrow point right, up, left and down.
+  resources_.setSprite(instance.draw, "sprGoArrow", direction.x > 0 ? 0 : direction.y < 0 ? 1 : direction.x < 0 ? 2 : 3);
+  room_.stairs = Stairway{roomPath(directory_, destination), arrival, direction, resources_.sprite(instance.mask).mask, instance.draw};
   return true;
 }
 
 bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
-  if (instance.name != "objPlayerMouse") return false;
+  if (instance.name != "objPlayerMouse" && instance.name != "objPlayerMouseHouse") return false;
   room_.spawn = instance.draw.position;
   room_.spawnInventory.briefcase = instance.sprite == "sprPWalkBag";
   room_.body = resources_.animation(room_.spawnInventory.briefcase ? std::string_view(instance.object.sprite) : instance.sprite,
@@ -235,10 +244,10 @@ bool WalkRoomBuilder::placeSubway(RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placeAlley(const RoomInstance& instance) {
-  if (room_.id != RoomId::Alley) return false;
+  if (room_.id != RoomId::Alley && room_.id != RoomId::BuildingEntrance) return false;
   const auto& draw = instance.draw;
-  if (instance.name == "objHorBarrier" && instance.placement.alley_exit_barrier()) {
-    room_.alleyExitBarriers.push_back(maskBounds(instance));
+  if (instance.name == "objHorBarrier" && instance.placement.exit_barrier()) {
+    room_.exitBarriers.push_back(maskBounds(instance));
     return true;
   }
   if (instance.name != "objDumpster") return false;
@@ -251,8 +260,7 @@ bool WalkRoomBuilder::placeAlley(const RoomInstance& instance) {
   auto deposit = resources_.animation("sprPLeaveBag", resources_.object("objPlayerMouse").depth);
   if (frames.size() != 4 || deposit.size() != 6) throw RuntimeError("Missing GMX dumpster or deposit frames");
   room_.dumpster = Dumpster{std::move(frames), bounds, std::move(arrow), std::move(deposit),
-                            resources_.animation("sprPVomit", resources_.object("objPVomit").depth),
-                            resources_.animation("sprHoboFace", 0)};
+                            resources_.animation("sprPVomit", resources_.object("objPVomit").depth)};
   room_.obstacles.push_back(bounds);
   return true;
 }
@@ -273,16 +281,15 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
     frame.scale = draw.scale;
     frame.color = draw.color;
   }
-  const auto exit = destinationId(instance.placement.destination());
-  if ((room_.id == RoomId::StationEntrance || room_.id == RoomId::Alley) && exit == RoomId::Other) {
-    throw RuntimeError("A Metro departure needs a room destination");
-  }
+  const auto exit = roomOf(instance.placement.destination());
+  if (exit == RoomId::Other && room_.id != RoomId::Other) throw RuntimeError("A car needs a room destination");
   auto destination = exit == RoomId::Other ? std::filesystem::path{} : roomPath(directory_, exit);
   const auto radians = glm::radians(draw.rotation);
   const glm::vec2 boardingDirection{std::round(std::sin(radians)), std::round(std::cos(radians))};
   room_.car = Car{std::move(bottom), std::move(frames), placedMask(resources_.sprite(instance.sprite).mask, draw),
                   std::move(destination), boardingDirection};
   room_.obstacles.push_back(maskBounds(instance));
+  room_.lowObstacles.push_back(maskBounds(instance));
   return true;
 }
 
@@ -291,6 +298,7 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   const bool solid = instance.placement.solid().value_or(instance.object.solid);
   const auto bounds = maskBounds(instance);
   if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(bounds);
+  if (solid && !resources_.inherits(instance.name, "objSolid")) room_.lowObstacles.push_back(bounds);
   if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(bounds);
 
   const bool horizontal = instance.name == "objDoorH";
@@ -301,12 +309,96 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   return true;
 }
 
+bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
+  if (instance.name == "objLight") {
+    const auto* light = instance.placement.light();
+    if (!light) throw RuntimeError("A light needs a color and a radius");
+    const auto color = light->color();
+    room_.lights.push_back({instance.draw.position, glm::vec3(color & 0xffU, color >> 8 & 0xffU, color >> 16 & 0xffU) / 255.0F, light->radius()});
+    return true;
+  }
+  if (room_.id == RoomId::Store && (instance.name == "objNicklasStore" || instance.name == "objSixpack")) {
+    placeShop(instance);
+    return true;
+  }
+  if (atHome(room_.id) && (instance.name == "objAnsweringMachine" || instance.name == "objBox" || instance.name == "objPlayerForm")) {
+    placeHome(instance);
+    return true;
+  }
+  if (instance.name != "objTutorialHobo") return false;
+  const auto depth = instance.draw.depth;
+  room_.speaker = Speaker{instance.draw.position, resources_.animation(instance.sprite, depth), resources_.animation("sprArrow", depth).front()};
+  room_.obstacles.push_back(maskBounds(instance));
+  room_.lowObstacles.push_back(maskBounds(instance));
+  return true;
+}
+
+void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
+  if (!room_.shop) room_.shop.emplace();
+  auto& shop = *room_.shop;
+  const auto& draw = instance.draw;
+  shop.arrow = resources_.animation("sprArrow", draw.depth).front();
+  if (instance.name == "objSixpack") {
+    // objSixpack turns by a random angle. A fixed one looks the same on every visit.
+    shop.beer = draw;
+    shop.beer.rotation = 20;
+    resources_.setSprite(shop.beer, instance.sprite, 0);
+    shop.beerBounds = maskBounds(instance);
+    return;
+  }
+  shop.clerk = resources_.animation(instance.sprite, draw.depth);
+  for (auto& frame : shop.clerk) frame.position = draw.position;
+  // objNicklasStore looks for the player 32 pixels above himself, on the other side of the counter.
+  shop.counter = maskBounds(instance);
+  shop.counter.top -= 32;
+  shop.counter.bottom -= 32;
+}
+
+void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
+  if (!room_.home) room_.home.emplace();
+  auto& home = *room_.home;
+  const auto& draw = instance.draw;
+  const auto placed = [&](std::string_view sprite, i32 depth, f32 angle) {
+    auto frames = resources_.animation(sprite, depth);
+    for (auto& frame : frames) {
+      frame.position = draw.position;
+      frame.rotation = angle;
+    }
+    return frames;
+  };
+  home.arrow = resources_.animation("sprArrow", draw.depth);
+  if (instance.name == "objAnsweringMachine") {
+    home.machine = placed("sprDrawersH24Phone", draw.depth, 0);
+    home.machineOff = placed("sprDrawersH24PhoneOff", draw.depth, 0).front();
+    home.machineBounds = maskBounds(instance);
+    home.call = resources_.animation("sprPTakePhone", resources_.object("objPlayerMouseHouse").depth);
+    room_.obstacles.push_back(home.machineBounds);
+    room_.lowObstacles.push_back(home.machineBounds);
+    room_.furniture.push_back(home.machineBounds);
+    return;
+  }
+  // objBox and objPlayerForm turn by a random angle. A fixed one looks the same on every visit.
+  constexpr f32 angle = 20;
+  if (instance.name == "objPlayerForm") {
+    home.form = placed(instance.sprite, draw.depth, angle).front();
+    home.formBounds = placedMask(resources_.sprite(instance.sprite).mask, *home.form);
+    return;
+  }
+  home.box = placed("sprBox", draw.depth, angle).front();
+  home.openBox = placed("sprBoxOpen", draw.depth, angle);
+  home.boxBounds = placedMask(resources_.sprite("sprBox").mask, home.box);
+}
+
 bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
+  if (instance.name == "objWeapon") {
+    room_.randomWeapons.push_back(instance.draw.position);
+    return true;
+  }
   if (instance.name != "objSpecificWeapon") return false;
   const auto kind = static_cast<WeaponKind>(instance.frame);
   if (kind != WeaponKind::Shotgun && kind != WeaponKind::Bat) throw RuntimeError("Unsupported weapon on the floor: {}", instance.frame);
   room_.weapons.push_back({kind, instance.draw.position, 0, 0, static_cast<f32>(room_.weapons.size()) * 137, 1, 1,
-                           kind == WeaponKind::Shotgun ? shotgunShells : 0});
+                           magazine(kind)});
   return true;
 }
 
@@ -340,7 +432,15 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
     frame.color = draw.color;
   }
   if (frames.empty()) return false;
-  room_.decorations.push_back({std::move(frames), instance.frame, instance.frameSpeed, instance.shadow});
+  room_.decorations.push_back({std::move(frames), instance.frame, instance.frameSpeed, instance.shadow, instance.pause});
+  if (instance.name == "objNeonSign") {
+    auto glow = resources_.animation("sprSignGlow", draw.depth);
+    for (auto& frame : glow) {
+      frame.position = draw.position;
+      frame.additive = true;
+    }
+    room_.decorations.push_back({std::move(glow), 0, 0.2F, std::nullopt});
+  }
   return true;
 }
 
@@ -365,32 +465,36 @@ void WalkRoomBuilder::loadPlayerArt() {
   assets.weaponMask = resources_.sprite("sprWeaponMask").mask;
   // GMX sprWeapons uses a separate collision mask for each frame.
   assets.bulletMask = resources_.sprite("sprBullet").mask;
-  for (const auto weapon : {WeaponKind::Shotgun, WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife}) {
-    assets.weaponHitMasks[weaponSlot(weapon)] = opaqueBounds(assets.weapons.at(static_cast<usize>(weapon)));
+  // The weapons in the order of their frames.
+  constexpr std::array<std::string_view, weaponSlots - 1> weapons{"M16", "Shotgun", "Club", "Pipe", "Bat", "Knife", "DoubleBarrel"};
+  for (usize index = 0; index < weapons.size(); ++index) {
+    assets.weaponHitMasks[index + 1] = opaqueBounds(assets.weapons.at(index));
   }
 
   const auto deadDepth = resources_.object("objPlayerDead").depth;
   room_.deathFrames = {resources_.animation("sprPBackBlunt", deadDepth), resources_.animation("sprPFrontBlunt", deadDepth),
-                       resources_.animation("sprPBackCut", deadDepth)};
+                       resources_.animation("sprPBackCut", deadDepth), resources_.animation("sprPBackShotgun", deadDepth),
+                       resources_.animation("sprPBackMachinegun", deadDepth)};
 
   const auto depth = room_.body.front().depth;
   room_.legs = resources_.animation("sprLegs", depth);
   room_.masks = resources_.animation("sprMasks", depth);
   room_.maskSlip = resources_.animation("sprPMaskSlip", depth);
-  room_.maskSlipCovers = {resources_.animation("sprRoosterMask", depth), resources_.animation("sprOwlMask", depth)};
+  room_.maskSlipCovers = {resources_.animation("sprRoosterMask", depth), resources_.animation("sprOwlMask", depth),
+                          resources_.animation("sprTigerMask", depth)};
   room_.bagWalk = resources_.animation("sprPWalkBag", depth);
   room_.bagAttack = resources_.animation("sprPAttackBag", depth);
   room_.bagExecution = resources_.animation("sprPBagKill", resources_.object("objPBluntKill").depth);
   room_.attacks[0] = resources_.animation("sprPAttackPunch", depth);
   room_.executions[0] = resources_.animation("sprPAttackBash", resources_.object("objEnemyBash").depth);
   room_.bullet = resources_.animation("sprBullet", resources_.object("objBullet").depth);
-  constexpr std::array<std::string_view, weaponSlots - 1> weapons{"Shotgun", "Club", "Pipe", "Bat", "Knife"};
+  room_.secondBarrel = resources_.animation("sprPAttackDoubleBarrel2", depth);
   for (usize index = 0; index < weapons.size(); ++index) {
     const auto name = weapons[index];
     const auto* const execution = name == "Knife" ? "objPKnifeKill" : "objPBluntKill";
     room_.armedWalks[index + 1] = resources_.animation(fmt::format("sprPWalk{}", name), depth);
-    room_.attacks[index + 1] = resources_.animation(fmt::format("sprPAttack{}", name), depth);
-    if (name != "Shotgun") room_.executions[index + 1] = resources_.animation(fmt::format("sprP{}Kill", name), resources_.object(execution).depth);
+    room_.attacks[index + 1] = resources_.animation(fmt::format("sprPAttack{}{}", name, name == "DoubleBarrel" ? "1" : ""), depth);
+    if (!isGun(static_cast<WeaponKind>(index))) room_.executions[index + 1] = resources_.animation(fmt::format("sprP{}Kill", name), resources_.object(execution).depth);
   }
 }
 
@@ -408,6 +512,7 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::Smoke, "sprSmokeHit", "objSmokeHit");
   load(EffectSprite::Vomit, "sprVomit", "objVomit");
   load(EffectSprite::Shell, "sprShotgunShell", "objShell");
+  load(EffectSprite::RifleShell, "sprM16Shell", "objShell");
   load(EffectSprite::Shard, "sprShards", "objShard");
   load(EffectSprite::Impact, "sprHit", "objHit");
   load(EffectSprite::MaskFront, "sprMaskDropFront", "objMaskDrop");
@@ -422,7 +527,10 @@ void WalkRoomBuilder::loadHudArt() {
                   .description = loadFont(root, "fntDescription"), .cursor = resources_.animation("sprCursor", 0),
                   .actions = resources_.animation("sprCursorAction", 0),
                   .masks = resources_.animation("sprMasksBig", 0),
-                  .phoneLine = resources_.animation("sprPhoneLine", 0).front()};
+                  .phoneLine = resources_.animation("sprPhoneLine", 0).front(),
+                  .faces = {resources_.animation("sprHoboFace", 0), resources_.animation("sprDreamPeople", 0),
+                            resources_.animation("sprPhone", 0), resources_.animation("sprMaskLetter", 0),
+                            resources_.animation("sprNicklasStoreFace", 0), resources_.animation("sprForms", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
@@ -430,7 +538,7 @@ void WalkRoomBuilder::loadHudArt() {
 void WalkRoomBuilder::loadArt() {
   if (room_.stairs) {
     auto& stairs = *room_.stairs;
-    stairs.trigger = stairTrigger(stairs.arrow.position, stairs.trigger, room_.obstacles);
+    stairs.trigger = stairTrigger(stairs, room_.obstacles);
     if (room_.body.empty()) {
       // The lower floor has no player instance. The player walks in from the stairs.
       const auto& player = resources_.object("objPlayerMouse");

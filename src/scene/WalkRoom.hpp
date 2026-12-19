@@ -10,6 +10,7 @@
 #include "NavigationGrid.hpp"
 #include "RoomId.hpp"
 #include "Sound.hpp"
+#include "Story.hpp"
 
 #include <types/types.h>
 
@@ -96,8 +97,6 @@ struct Dumpster {
   SpriteDraw arrow;
   std::vector<SpriteDraw> depositFrames;
   std::vector<SpriteDraw> vomitFrames;
-  // The talking head of the conversation.
-  std::vector<SpriteDraw> hoboFace;
 };
 
 struct AlleyEncounter {
@@ -114,6 +113,8 @@ struct Decoration {
   f32 firstFrame;
   f32 frameSpeed;
   std::optional<glm::vec2> shadow;
+  // Steps on the first frame between two runs of the animation.
+  f32 pause = 0;
 };
 
 // A letter that moves only for a player who is near or has an eye for secrets.
@@ -161,6 +162,39 @@ struct OpenedGeometry {
   NavigationGrid navigation;
 };
 
+// The man who explains the game.
+struct Speaker {
+  glm::vec2 position;
+  std::vector<SpriteDraw> frames;
+  // Points at whatever he talks about.
+  SpriteDraw arrow;
+};
+
+// The answering machine, and the mail of the day: a package with a mask or a letter on the table.
+struct Home {
+  std::vector<SpriteDraw> machine;
+  SpriteDraw machineOff;
+  CollisionBox machineBounds;
+  SpriteDraw box;
+  std::vector<SpriteDraw> openBox;
+  CollisionBox boxBounds;
+  std::vector<SpriteDraw> arrow;
+  std::optional<SpriteDraw> form;
+  CollisionBox formBounds;
+  // The player holds the phone.
+  std::vector<SpriteDraw> call;
+};
+
+// The clerk behind the counter and the beer that he gives away.
+struct Shop {
+  std::vector<SpriteDraw> clerk;
+  // Where the player stands to talk to him.
+  CollisionBox counter;
+  SpriteDraw beer;
+  CollisionBox beerBounds;
+  SpriteDraw arrow;
+};
+
 struct WalkGeometry {
   std::span<const CollisionBox> obstacles;
   const NavigationGrid& navigation;
@@ -180,6 +214,9 @@ struct WalkRoomState {
   std::optional<AlleyEncounter> alley;
   // The hidden letter is no longer in the room.
   bool letterTaken = false;
+  // Everybody upstairs is dead, so the player may go home.
+  bool missionDone = false;
+  std::optional<StoryState> story;
   EffectState effects;
   // What the last step made audible.
   std::vector<Sound> sounds;
@@ -196,10 +233,15 @@ struct WalkRoom {
   bool persistent = false;
   std::vector<CollisionBox> obstacles;
   std::vector<CollisionBox> furniture;
-  std::vector<CollisionBox> alleyExitBarriers;
+  // Obstacles that nobody can walk through but that stop no shot, throw, strike or glance.
+  std::vector<CollisionBox> lowObstacles;
+  // They let the player in and keep him from leaving before the mission is done.
+  std::vector<CollisionBox> exitBarriers;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
   std::vector<WeaponDrop> weapons;
+  // Places of weapons that are different in every session.
+  std::vector<glm::vec2> randomWeapons;
   std::vector<EnemySpawn> enemies;
   EnemyAssets enemyAssets;
   NavigationGrid navigation;
@@ -218,8 +260,11 @@ struct WalkRoom {
   std::array<std::vector<SpriteDraw>, weaponSlots> armedWalks;
   std::array<std::vector<SpriteDraw>, weaponSlots> attacks;
   std::array<std::vector<SpriteDraw>, weaponSlots> executions;
+  // The other barrel of the double-barrelled shotgun.
+  std::vector<SpriteDraw> secondBarrel;
   std::vector<SpriteDraw> bullet;
-  std::array<std::vector<SpriteDraw>, 3> deathFrames;
+  // Blunt from behind and from the front, cut, shotgun and rifle.
+  std::array<std::vector<SpriteDraw>, 5> deathFrames;
   std::optional<Car> car;
   std::optional<Stairway> stairs;
   std::optional<BriefcaseArt> briefcaseArt;
@@ -227,6 +272,10 @@ struct WalkRoom {
   std::optional<Dumpster> dumpster;
   std::vector<Decoration> decorations;
   std::optional<HiddenToken> token;
+  std::vector<RoomLight> lights;
+  std::optional<Speaker> speaker;
+  std::optional<Home> home;
+  std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;
   // The room has the pulsing GMX gradient behind its tiles.
@@ -235,6 +284,9 @@ struct WalkRoom {
   WalkGeometry geometry(const WalkRoomState& state) const;
   // Call this after a door was unlocked or a window was broken.
   void updateGeometry(WalkRoomState& state) const;
+  bool low(const CollisionBox& obstacle) const;
+  // Where the player can walk. It reaches past the edge of the room to a car that is parked outside.
+  CollisionBox ground() const;
   glm::vec2 arrivalFrom(const std::filesystem::path& previous) const;
 };
 

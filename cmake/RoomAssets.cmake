@@ -14,7 +14,8 @@ foreach(directory IN ITEMS background datafiles fonts objects sound sprites)
 endforeach()
 
 set(room_names
-  rmTrainstationEntrance rmTrainstationDownstairs rmAlley
+  rmTrainstationEntrance rmTrainstationDownstairs rmAlley rmTutorial rmDream1 rmSequence1 rmSequence1Downstairs rmStore1
+  rmSequence2 rmSequence2Downstairs rmApartment1Entrance rmApartment1Upstairs
   rmEnableSteam rmScore rmScoreDetails rmUnlock rmWeaponUnlock
 )
 file(GLOB room_sources CONFIGURE_DEPENDS "${OPENHOTLINE_ROOM_SOURCE}/*.json")

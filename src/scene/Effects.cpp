@@ -257,9 +257,9 @@ void addVomit(EffectState& effects, glm::vec2 position, f32 angle) {
   effects.stains.push_back(puddle);
 }
 
-void ejectShell(EffectState& effects, glm::vec2 position, f32 direction) {
+void ejectShell(EffectState& effects, EffectSprite sprite, glm::vec2 position, f32 direction) {
   const Dice dice{effects.random};
-  auto shell = effectAt(EffectSprite::Shell, position);
+  auto shell = effectAt(sprite, position);
   shell.direction = direction + dice.between(-20, 10);
   shell.speed = dice.between(1, 4);
   shell.friction = 0.1F;
@@ -334,6 +334,8 @@ void bleedCorpse(EffectState& effects, EnemySprite sprite, i32 frame, glm::vec2 
     case EnemySprite::FrontBlunt: pools(24); break;
     case EnemySprite::BackShotgun:
     case EnemySprite::FrontShotgun:
+    case EnemySprite::BackRifle:
+    case EnemySprite::FrontRifle:
       pools(8);
       squirts(12, 0, 0, 360);
       break;
@@ -363,7 +365,8 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
     draws.push_back(std::move(pose));
   };
   for (const auto& stain : effects.stains) {
-    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell);
+    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell ||
+                  stain.sprite == EffectSprite::RifleShell);
   }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect));
 }

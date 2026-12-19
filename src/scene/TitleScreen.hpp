@@ -16,19 +16,31 @@ struct TitleArt {
   std::vector<SpriteDraw> palms;
 };
 
-enum class TitleChoice { NewGame, Continue, Exit };
+enum class TitleChoice { NewGame, Continue, Options, Exit, Controls };
 
 // objTitleUpdated: the logo over the palm road and the main menu.
 class TitleScreen {
 public:
+  // Controls opens the options with that line.
   explicit TitleScreen(TitleChoice selected = TitleChoice::NewGame);
 
-  std::optional<TitleChoice> step(const MenuInput& input);
-  TitleChoice selected() const { return selected_; }
-  void append(std::vector<SpriteDraw>& draws, const TitleArt& art, glm::vec2 view, f32 amount) const;
+  enum class Menu { Main, Options, Volume };
+
+  // Returns a choice that leaves the title. The options stay here and change the settings.
+  std::optional<TitleChoice> step(const MenuInput& input, Settings& settings);
+  Menu menu() const { return menu_; }
+  usize line() const { return line_; }
+  // The sound volume has changed enough to let the player hear it.
+  bool testsSound() const { return testsSound_; }
+  void append(std::vector<SpriteDraw>& draws, const TitleArt& art, const Settings& settings, glm::vec2 view, f32 amount) const;
 
 private:
-  TitleChoice selected_;
+  void open(Menu menu, usize line);
+  static std::vector<std::string> labels(Menu menu, const Settings& settings);
+
+  Menu menu_ = Menu::Main;
+  usize line_ = 0;
+  bool testsSound_ = false;
   DirectionPress press_;
   PalmRoad palms_{10};
   // The colors start at a random point of their cycle.

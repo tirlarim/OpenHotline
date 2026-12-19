@@ -2,15 +2,18 @@
 
 #include "CreationCode.hpp"
 #include "GmxXml.hpp"
+#include "errors/RuntimeError.hpp"
+#include "scene/Chapter.hpp"
+#include "scene/Palette.hpp"
 #include "scene/RoomId.hpp"
 
+#include <algorithm>
+#include <array>
 #include <limits>
 #include <memory>
 
 namespace openhotline::gmx {
 namespace {
-
-using roomdata::Destination;
 
 roomdata::Point point(glm::vec2 value) {
   return {value.x, value.y};
@@ -23,6 +26,7 @@ std::unique_ptr<roomdata::Rect> rect(PixelRect value) {
 u32 shadowColor(std::string_view value) {
   if (value == "c_gray") return 0xff808080;
   if (value == "c_ltgray") return 0xffc0c0c0;
+  if (value == "c_dkgray") return 0xff404040;
   return 0xff000000;
 }
 
@@ -69,23 +73,45 @@ void readTiles(NSXMLElement* xml, roomdata::RoomT& room) {
   }
 }
 
-void readDestination(roomdata::PlacementT& placement, RoomId room, std::string_view code) {
-  if (placement.object == "objPlayerCarEnter") {
-    if (room == RoomId::StationEntrance) placement.destination = Destination::Alley;
-    if (room == RoomId::Alley) placement.destination = Destination::Score;
+// The stairs between two floors, by the room that has them.
+struct Passage {
+  RoomId room;
+  RoomId destination;
+  glm::vec2 direction;
+  std::string_view next;
+};
+constexpr std::array passages{
+    Passage{RoomId::StationEntrance, RoomId::StationDownstairs, {0, -1}, "room_next(room)"},
+    Passage{RoomId::StationDownstairs, RoomId::StationEntrance, {0, 1}, "room_previous(room)"},
+    Passage{RoomId::Apartment, RoomId::ApartmentHall, {-1, 0}, "room_next(room)"},
+    Passage{RoomId::ApartmentHall, RoomId::Apartment, {1, 0}, "room_previous(room)"},
+    Passage{RoomId::SecondHome, RoomId::SecondHomeHall, {-1, 0}, "room_next(room)"},
+    Passage{RoomId::SecondHomeHall, RoomId::SecondHome, {1, 0}, "room_previous(room)"},
+    Passage{RoomId::BuildingEntrance, RoomId::BuildingFloor, {1, 0}, "room_next(room)"},
+    Passage{RoomId::BuildingFloor, RoomId::BuildingEntrance, {-1, 0}, "room_previous(room)"}};
+
+void readStairs(roomdata::PlacementT& placement, RoomId room, std::string_view code) {
+  const auto* const passage = std::ranges::find(passages, room, &Passage::room);
+  if (passage == passages.end()) return;
+  // Parse the literal assignments on one side of the mask widening loop.
+  const auto nextRoom = code.find("nextroom=");
+  if (nextRoom == std::string_view::npos) throw RuntimeError("These stairs have no GMX destination");
+  const auto settings = creationAssignments(code.substr(std::min(nextRoom, code.find("addx="))));
+  if (scalar(settings, "addx", 0) != passage->direction.x || scalar(settings, "addy", 0) != passage->direction.y ||
+      assigned(settings, "nextroom") != passage->next) {
+    throw RuntimeError("Unexpected GMX stair direction or destination");
   }
-  if (placement.object != "objTransitioner" || (room != RoomId::StationEntrance && room != RoomId::StationDownstairs)) return;
-  const auto marker = code.find("nextroom=");
-  if (marker == std::string_view::npos) throw RuntimeError("Metro stairs have no GMX destination");
-  const auto settings = creationAssignments(code.substr(marker));
-  const auto entrance = room == RoomId::StationEntrance;
-  const auto direction = scalar(settings, "addy", 0);
-  if (direction != (entrance ? -1 : 1) ||
-      assigned(settings, "nextroom") != (entrance ? "room_next(room)" : "room_previous(room)")) {
-    throw RuntimeError("Unexpected GMX Metro stair direction or destination");
-  }
-  placement.destination = entrance ? Destination::StationDownstairs : Destination::StationEntrance;
-  placement.stair_direction = direction;
+  placement.destination = destinationOf(passage->destination);
+  placement.stair_direction = std::make_unique<roomdata::Point>(point(passage->direction));
+}
+
+RoomId carDestination(RoomId room) {
+  if (room == RoomId::StationEntrance) return RoomId::Alley;
+  if (room == RoomId::Alley || room == RoomId::BuildingEntrance) return RoomId::Score;
+  // The store is the last room of the chapter, so its car only drives away.
+  if (room == RoomId::Store) return RoomId::Apartment;
+  if (inHomeHall(room)) return chapterInfo(chapterOf(room)).mission;
+  return RoomId::Other;
 }
 
 void readPlacements(NSXMLElement* xml, roomdata::RoomT& room, RoomId id) {
@@ -100,7 +126,7 @@ void readPlacements(NSXMLElement* xml, roomdata::RoomT& room, RoomId id) {
     placement->scale = std::make_unique<roomdata::Point>(
         scalar(values, "image_xscale", baseScale.x), scalar(values, "image_yscale", baseScale.y));
     placement->color = color(attribute(item, @"colour"));
-    placement->rotation = number<f32>(attribute(item, @"rotation"));
+    placement->rotation = middleOfRandom(values, "image_angle").value_or(number<f32>(attribute(item, @"rotation")));
     placement->angle_override = scalarOverride(values, "image_angle");
     placement->depth = parseLiteral<i32>(assigned(values, "depth"));
     const auto sprite = assigned(values, "sprite_index");
@@ -110,11 +136,18 @@ void readPlacements(NSXMLElement* xml, roomdata::RoomT& room, RoomId id) {
     placement->frame = parseLiteral<f32>(assigned(values, "image_index"));
     placement->direction = scalarOverride(values, "direction");
     placement->train_door_opens = literal(assigned(values, "on"), -1) == 0;
-    placement->alley_exit_barrier = scalar(values, "ylimit", 0) > 0;
+    placement->exit_barrier = scalar(values, "ylimit", 0) > 0;
     placement->letter = literal(assigned(values, "letter"), 0);
     placement->shadow_start = shadowColor(assigned(values, "color1"));
     placement->shadow_end = shadowColor(assigned(values, "color2"));
-    readDestination(*placement, id, code);
+    placement->mask = literal(assigned(values, "maskindex"), 0);
+    if (placement->object == "objLight") {
+      const auto name = assigned(values, "color");
+      const auto color = name == "c_yellow" ? gm::yellow : name == "c_aqua" ? gm::aqua : gm::red;
+      placement->light = std::make_unique<roomdata::Light>(gm::pack(color), scalar(values, "radius", 96));
+    }
+    if (placement->object == "objPlayerCarEnter") placement->destination = destinationOf(carDestination(id));
+    if (placement->object == "objTransitioner") readStairs(*placement, id, code);
     room.objects.push_back(std::move(placement));
   }
 }

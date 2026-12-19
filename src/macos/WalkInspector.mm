@@ -23,6 +23,9 @@ const char* enemyName(EnemyKind kind) {
     case EnemyKind::Briefcase: return "Briefcase carrier";
     case EnemyKind::Unarmed: return "Unarmed";
     case EnemyKind::Hobo: return "Hobo";
+    case EnemyKind::Gunman: return "Gunman";
+    case EnemyKind::Guard: return "Guard with a rifle";
+    case EnemyKind::Sitting: return "Sitting";
   }
   return "";
 }
@@ -39,7 +42,9 @@ const char* swingerName(DoorState::Swinger swinger) {
 const char* weaponName(WeaponKind kind) {
   switch (kind) {
     case WeaponKind::None: return "None";
+    case WeaponKind::Rifle: return "Rifle";
     case WeaponKind::Shotgun: return "Shotgun";
+    case WeaponKind::DoubleBarrel: return "Double-barrelled shotgun";
     case WeaponKind::Club: return "Club";
     case WeaponKind::Pipe: return "Pipe";
     case WeaponKind::Bat: return "Bat";
@@ -58,6 +63,8 @@ const char* modeName(EnemyMode mode) {
     case EnemyMode::Search: return "Search";
     case EnemyMode::Return: return "Return";
     case EnemyMode::SeekWeapon: return "Seek weapon";
+    case EnemyMode::Aim: return "Aim";
+    case EnemyMode::Rise: return "Get up";
     case EnemyMode::Flee: return "Flee";
   }
   return "";

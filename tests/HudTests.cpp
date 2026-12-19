@@ -96,9 +96,9 @@ TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
     player.step({});
     return std::string(player.hud().hint());
   };
-  EXPECT_EQ(hint(WalkSession(room, room.spawn)), "[SHIFT] TO AIM");
+  EXPECT_EQ(hint(WalkSession(room, room.spawn)), "[{look}] TO AIM");
   EXPECT_EQ(hint(makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat)), "[RIGHT MOUSE] TO TAKE WEAPON");
-  EXPECT_EQ(hint(makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None)), "[SPACE] FOR GROUND KILLS");
+  EXPECT_EQ(hint(makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None)), "[{execute}] FOR GROUND KILLS");
   EXPECT_EQ(makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat).cursorAction(), CursorAction::PickUp);
   EXPECT_EQ(WalkSession(room, room.spawn).cursorAction(), CursorAction::None);
 
@@ -107,7 +107,7 @@ TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
   ASSERT_TRUE(attack.dead());
   attack.step({});
   EXPECT_EQ(attack.hud().scoreText(), "YOU'RE DEAD!");
-  EXPECT_EQ(attack.hud().prompt(), "R TO RESTART!");
+  EXPECT_EQ(attack.hud().prompt(), "{restart} TO RESTART!");
   EXPECT_TRUE(attack.hud().hint().empty());
 }
 
@@ -127,7 +127,7 @@ TEST_F(MetroTest, InterfaceStaysInsideEveryView) {
     }
     const auto& crosshair = draws.back();
     EXPECT_TRUE(crosshair.texture.filename().string().starts_with("sprCursor_"));
-    EXPECT_EQ(crosshair.position, view * 0.5F);
+    EXPECT_LT(glm::distance(crosshair.position, viewOffset(player, player.position()) + view * 0.5F), 0.01F);
   }
 }
 

@@ -5,6 +5,9 @@
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
 
+#include <fmt/format.h>
+
+#include <cctype>
 #include <cmath>
 
 namespace openhotline {
@@ -97,15 +100,16 @@ void text(GmxScene& scene, const Font& font, std::string_view label, glm::vec2 a
 
 }
 
-GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
+GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Settings& settings) const {
   GmxScene scene{art_.view, 0xff2b55ed};
   scene.camera.width = std::max(scene.camera.width, static_cast<i32>(std::ceil(visibleWidth - 0.01F)));
   const auto width = static_cast<f32>(scene.camera.width);
   const auto height = static_cast<f32>(scene.camera.height);
   const auto center = width * 0.5F;
+  // Darkens what is there already. White leaves black, as in the bars above and below the picture.
   const auto shade = [&](i32 top, i32 bottom, u32 start, u32 end) {
-    scene.draws.push_back({{}, {0, 0, scene.camera.width, bottom - top}, {0, static_cast<f32>(top)},
-                           {}, {1, 1}, 0, start, 0, Gradient{end, false}, true});
+    scene.draws.push_back({.source = {0, 0, scene.camera.width, bottom - top}, .position = {0, static_cast<f32>(top)},
+                           .color = start, .gradient = Gradient{end, false}, .subtract = true});
   };
   const auto label = [&](const char* font, std::string_view value, glm::vec2 position,
                          f32 scale, f32 alignment, u32 color) {
@@ -130,7 +134,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
   const auto ground = [&] {
     shade(220, 231, 0xffc4c4c4, 0xff000000);
   };
-  std::string_view prompt;
+  std::string prompt;
   if (page_ == ResultsPage::Score) {
     scene.clearColor = 0xff000000;
     band(scene, 40, 231, skyTop, sky);
@@ -163,8 +167,8 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
         const auto brightness = 0.5F + 0.4F * cosine(180 - factor * 180) +
                                 0.1F * cosine(phase * 16 + phaseOffset * 90);
         const auto y = height - 82 + phaseOffset * 5;
-        scene.draws.push_back({{}, {0, 0, 1, 1}, {start, y}, {}, {width - start, 3}, 0, 0xff000000, 0,
-                               Gradient{tint(glm::vec3(brightness)), true}, true});
+        scene.draws.push_back({.source = {0, 0, 1, 1}, .position = {start, y}, .scale = {width - start, 3}, .color = 0xff000000,
+                               .gradient = Gradient{tint(glm::vec3(brightness)), true}, .subtract = true});
       }
     }
     shade(231, scene.camera.height, 0xffffffff, 0xffffffff);
@@ -195,8 +199,8 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
       }
     }
     if (totalTicks_ > 0) {
-      const auto value = std::to_string(summary.total()) + "/" + std::to_string(MissionResults::parScore) + "pts";
-      const glm::vec3 gradeColor = summary.total() < MissionResults::parScore ? red : glm::vec3(0, 1, 0);
+      const auto value = std::to_string(summary.total()) + "/" + std::to_string(summary.parScore()) + "pts";
+      const glm::vec3 gradeColor = summary.total() < summary.parScore() ? red : glm::vec3(0, 1, 0);
       const auto copies = std::max(1, static_cast<i32>(std::lround(11 * cosine(phase * 15))));
       const auto stack = [&](bool outline) {
         for (i32 layer = 0; layer < copies; ++layer) {
@@ -223,7 +227,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
     return scene;
   }
   if (page_ == ResultsPage::Complete) {
-    shade(40, scene.camera.height - 40, 0xff2b4ed5, 0xff000000);
+    band(scene, 40, scene.camera.height - 40, glm::vec3(24, 7, 0) / 255.0F, glm::vec3(237, 85, 43) / 255.0F);
     for (usize index = 0; index < 5; ++index) {
       auto palm = art_.palms[index % art_.palms.size()];
       palm.position = {std::fmod(width / 4 * static_cast<f32>(index) + steps * 8 + 60, width + 120) - 60, height + 65};
@@ -232,11 +236,11 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
     }
     shade(0, 40, 0xffffffff, 0xffffffff);
     shade(scene.camera.height - 40, scene.camera.height, 0xffffffff, 0xffffffff);
-    label("fntChapter", "THE METRO", {center, 8}, 0.54F, 0.5F, white);
+    label("fntChapter", chapterInfo(summary.chapter).title, {center, 8}, 0.54F, 0.5F, white);
     label("fntChapter", "CHAPTER COMPLETE", {center, 85}, 0.67F, 0.5F, yellow);
-    points("HIGH SCORE " + std::to_string(progress_.highScore), {center, 148}, 0.85F, 0.5F, mint);
+    points("HIGH SCORE " + std::to_string(progress_.record(summary.chapter).highScore), {center, 148}, 0.85F, 0.5F, mint);
     points("CAREER SCORE " + std::to_string(progress_.totalScore), {center, 176}, 0.8F, 0.5F, white);
-    prompt = "LMB MENU     R REPLAY";
+    prompt = withKeys("LMB CONTINUE     {restart} REPLAY", settings);
   } else if (page_ == ResultsPage::Details) {
     scene.clearColor = 0xff000000;
     constexpr i32 horizon = 162;
@@ -270,10 +274,10 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
       const auto intensity = 0.25F + 0.25F * cosine(phase * 4 + static_cast<f32>(line) * 35);
       rectangle(scene, {0, static_cast<f32>(12 + line * 3)}, {width, 1}, tint(maroon * intensity));
     }
-    filmedText("fntDetails", "LEVEL: \"THE METRO\"", {11, 19}, {1, 1}, {0, 0.5F}, 0xff808080);
+    filmedText("fntDetails", fmt::format("LEVEL: \"{}\"", chapterInfo(summary.chapter).title), {11, 19}, {1, 1}, {0, 0.5F}, 0xff808080);
     filmedText("fntDetails", "TIME: " + std::to_string(summary.elapsedSteps / 60) + "s",
                {11, 30}, {1, 1}, {0, 0.5F}, 0xff808080);
-    filmedText("fntDetails", "HIGHSCORE: " + std::to_string(progress_.highScore), {width - 12, 19},
+    filmedText("fntDetails", "HIGHSCORE: " + std::to_string(progress_.record(summary.chapter).highScore), {width - 12, 19},
                {1, 1}, {1, 0.5F}, tint(glm::mix(gold, orange, wave(phase * 10))));
     filmedText("fntDetails", "SCORE: " + std::to_string(summary.total()), {width - 12, 30},
                {1, 1}, {1, 0.5F}, tint(glm::mix(gold, orange, wave(phase * 10))));
@@ -316,12 +320,13 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
     constexpr std::array names{
         "SAMURAI SWORD", "GLASS BOTTLE", "MAGNUM", "MACHETE", "BEER CAN", "SCORPION", "HAMMER", "BRICK",
         "UZI MACHINE GUN", "SLEDGE HAMMER", "NINJA STAR", "DART", "MP5 SUBMACHINE GUN", "FIRE AXE", "SCISSORS", "SILENCED PISTOL"};
-    scene.clearColor = mask ? 0xff5e2579 : 0xff4b188a;
-    shade(44, 218, 0xff541d69, 0xff130546);
+    const auto above = mask ? glm::vec3(16, 8, 10) : glm::vec3(33, 0, 0);
+    const auto below = mask ? glm::vec3(51, 32, 75) : glm::vec3(68, 19, 56);
+    band(scene, 44, 218, above / 255.0F, below / 255.0F);
     shade(0, 44, 0xffffffff, 0xffffffff);
     shade(218, 270, 0xffffffff, 0xffffffff);
     label("fntUnlock", mask ? "NEW MASK" : "NEW WEAPON", {center, 7}, 0.87F, 0.5F, pink);
-    auto image = mask ? art_.rasmus : art_.weapons.at(static_cast<usize>(weaponIndex() + 7));
+    auto image = mask ? art_.masks.at(reward()) : art_.weapons.at(static_cast<usize>(weaponIndex() + 7));
     const auto revealSteps = static_cast<f32>(mask ? maskRevealSteps : weaponRevealSteps);
     const auto reveal = std::min(1.0F, static_cast<f32>(rewardTicks_) / revealSteps);
     image.position = {center, mask ? 136.0F : 121.0F};
@@ -330,7 +335,9 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth) const {
     image.color = rewardRevealed_ ? 0xffffffff : 0xff171019;
     scene.draws.push_back(std::move(image));
     if (rewardRevealed_) {
-      const auto name = mask ? std::string_view("RASMUS") : names[static_cast<usize>(weaponIndex())];
+      std::string mascot(maskInfo(static_cast<i32>(reward())).name);
+      std::ranges::transform(mascot, mascot.begin(), [](u8 letter) { return static_cast<char>(std::toupper(letter)); });
+      const auto name = mask ? std::string_view(mascot) : names[static_cast<usize>(weaponIndex())];
       label("fntUnlock", name, {center, 218}, 0.72F, 0.5F, mint);
     }
     if (canContinue()) prompt = rewardRevealed_ ? "LMB CONTINUE" : "LMB REVEAL";

@@ -157,8 +157,7 @@ void WalkTrials::score(WalkRun& run, bool unlocks) {
   score.record(CombatAward::ThrowKnockout, {170, 100}, 1);
   score.record(CombatAward::WeaponExecution, {220, 100}, 1);
   for (i32 tick = 0; tick < 121; ++tick) score.advanceCombo();
-  const MetroProgress preview = unlocks ? MetroProgress{.totalScore = 45'000, .highScore = 16'200,
-                                                       .bestGrade = 8, .metroCleared = true} : MetroProgress{};
+  const GameProgress preview = unlocks ? GameProgress{.totalScore = 45'000, .chapters = {{{16'200, 8, true}}}} : GameProgress{};
   run.showResults(roomPath(run.path_.parent_path(), RoomId::Score), score.summary(1'200), preview);
   run.fade_ = 0;
   run.cutView();
@@ -168,7 +167,7 @@ void WalkTrials::recording(WalkRun& run) {
   // The reference recording settles on 23,417 points and shows 78 seconds on the details page.
   MissionResults score{{12, 3'400}, 4'690, 3'180, 4'300, 1'500, 4'382, 0,
                        {"Door Slam", "Exposure", "4x combo", "Exposure", "2x combo", "Execution", "Execution"}};
-  const MetroProgress preview{.weapons = 1, .metroCleared = true, .rasmus = true};
+  const GameProgress preview{.weapons = 1, .chapters = {{{.cleared = true}}}, .masks = 0b11};
   run.showResults(roomPath(run.path_.parent_path(), RoomId::Score), std::move(score), preview);
   run.fade_ = WalkRun::fadeLimit;
   run.cutView();

@@ -6,7 +6,13 @@
 
 namespace openhotline {
 
-FrontEnd::FrontEnd(const FrontEndArt& art, const MetroProgress& progress) : art_(&art), progress_(progress) {}
+FrontEnd::FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings)
+    : art_(&art), progress_(progress), settings_(std::move(settings)) {}
+
+std::span<const Sound> FrontEnd::sounds() const {
+  static constexpr Sound test[]{Sound::Hit};
+  return title() && title()->testsSound() ? std::span(test) : std::span<const Sound>{};
+}
 
 void FrontEnd::leaveFor(Target target) {
   target_ = target;
@@ -21,13 +27,17 @@ std::optional<FrontEndChoice> FrontEnd::step(const MenuInput& input) {
   const auto orders = leaving ? MenuInput{} : input;
 
   if (auto* title = std::get_if<TitleScreen>(&screen_)) {
-    if (const auto choice = title->step(orders)) {
-      leaveFor(*choice == TitleChoice::NewGame ? Target::NewGame : *choice == TitleChoice::Continue ? Target::Chapters : Target::Credits);
+    if (const auto choice = title->step(orders, settings_)) {
+      leaveFor(*choice == TitleChoice::NewGame ? Target::NewGame : *choice == TitleChoice::Continue ? Target::Chapters :
+               *choice == TitleChoice::Controls ? Target::Controls : Target::Credits);
     }
   } else if (auto* chapters = std::get_if<ChapterScreen>(&screen_)) {
     if (const auto choice = chapters->step(orders)) {
-      leaveFor(*choice == ChapterScreen::Choice::Play ? Target::Chapter : Target::Title);
+      leaveFor(*choice == ChapterScreen::Choice::Back ? Target::Title :
+               chapters->intro() ? Target::ChapterWithIntro : Target::Chapter);
     }
+  } else if (auto* controls = std::get_if<ControlsScreen>(&screen_)) {
+    if (controls->step(orders, settings_)) leaveFor(Target::Options);
   } else if (std::get<CreditsScreen>(screen_).step(orders) && !leaving) {
     leaveFor(Target::Quit);
   }
@@ -39,10 +49,13 @@ std::optional<FrontEndChoice> FrontEnd::arrive() {
   previousFade_ = fade_;
   switch (target) {
     case Target::Title: screen_.emplace<TitleScreen>(TitleChoice::Continue); break;
+    case Target::Options: screen_.emplace<TitleScreen>(TitleChoice::Controls); break;
+    case Target::Controls: screen_.emplace<ControlsScreen>(); break;
     case Target::Chapters: screen_.emplace<ChapterScreen>(progress_); break;
     case Target::Credits: screen_.emplace<CreditsScreen>(); break;
     case Target::NewGame: return FrontEndChoice::NewGame;
     case Target::Chapter: return FrontEndChoice::Chapter;
+    case Target::ChapterWithIntro: return FrontEndChoice::ChapterWithIntro;
     case Target::Quit: return FrontEndChoice::Quit;
     case Target::None: break;
   }
@@ -56,9 +69,10 @@ f32 FrontEnd::volume() const {
 GmxScene FrontEnd::scene(f32 amount, f32 visibleWidth) const {
   GmxScene scene{.camera = {0, 0, std::max(480, static_cast<i32>(std::ceil(visibleWidth - 0.01F))), 270}, .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
-  if (const auto* shownTitle = title()) shownTitle->append(scene.draws, art_->title, view, amount);
+  if (const auto* shownTitle = title()) shownTitle->append(scene.draws, art_->title, settings_, view, amount);
   if (const auto* shownChapters = chapters()) shownChapters->append(scene.draws, art_->chapters, view, amount);
   if (const auto* shownCredits = credits()) shownCredits->append(scene.draws, art_->credits, view, amount);
+  if (const auto* shownControls = controls()) shownControls->append(scene.draws, art_->controls, settings_, view, amount);
   const auto fade = glm::mix(previousFade_, fade_, amount);
   if (fade > 0) scene.draws.push_back(screenFade(target_ == Target::None ? fade : -fade, view));
   return scene;

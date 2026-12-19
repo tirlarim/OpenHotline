@@ -59,9 +59,9 @@ struct SoundPlayer::Mixer {
     return stream;
   }
 
-  void play(const Clip& clip) {
+  void play(const Clip& clip, f32 volume) {
     auto* const stream = voice();
-    if (!SDL_SetAudioStreamFormat(stream, &clip.format, nullptr) || !SDL_SetAudioStreamGain(stream, clip.volume) ||
+    if (!SDL_SetAudioStreamFormat(stream, &clip.format, nullptr) || !SDL_SetAudioStreamGain(stream, clip.volume * volume) ||
         !SDL_PutAudioStreamData(stream, clip.samples.get(), clip.size) || !SDL_FlushAudioStream(stream)) {
       tlr::Logger::warning("Could not play a sound: {}", SDL_GetError());
     }
@@ -84,12 +84,12 @@ SoundPlayer::SoundPlayer(const AudioDevice& device, const std::vector<SoundSourc
 
 SoundPlayer::~SoundPlayer() = default;
 
-void SoundPlayer::play(std::span<const Sound> sounds) {
+void SoundPlayer::play(std::span<const Sound> sounds, f32 volume) {
   if (!mixer_) return;
   for (const auto sound : sounds) {
     const auto& clips = mixer_->clips[static_cast<usize>(sound)];
     if (clips.empty()) continue;
-    mixer_->play(clips[std::uniform_int_distribution<usize>(0, clips.size() - 1)(mixer_->random)]);
+    mixer_->play(clips[std::uniform_int_distribution<usize>(0, clips.size() - 1)(mixer_->random)], volume);
   }
 }
 

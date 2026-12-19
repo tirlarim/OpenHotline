@@ -10,7 +10,6 @@
 
 namespace openhotline {
 
-using UnlockedMasks = std::bitset<maskCount>;
 
 // The column of masks at the start of a mission. It slides in, waits for a choice and slides out.
 class MaskMenu {

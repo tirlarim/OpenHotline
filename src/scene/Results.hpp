@@ -1,7 +1,10 @@
 #pragma once
 
+#include "Chapter.hpp"
 #include "GmxScene.hpp"
 #include "Letters.hpp"
+#include "Mask.hpp"
+#include "Settings.hpp"
 #include "Text.hpp"
 
 #include <types/types.h>
@@ -32,11 +35,12 @@ struct MissionResults {
   i32 mobility = 0;
   i32 special = 0;
   std::vector<std::string> feats;
+  Chapter chapter = Chapter::Metro;
 
   i32 timeBonus() const { return std::max(0, 18'000 - elapsedSteps) / 2; }
   i32 total() const { return kills.points + boldness + combos + timeBonus() + flexibility + mobility + special; }
-  static constexpr i32 maxPoints = 28'000;
-  static constexpr i32 parScore = ((maxPoints * 7 + 15 * 250) / (15 * 500)) * 500;
+  i32 maxPoints() const { return chapterInfo(chapter).maxPoints; }
+  i32 parScore() const { return ((maxPoints() * 7 + 15 * 250) / (15 * 500)) * 500; }
   i32 gradeRank() const;
   std::string_view grade() const { return gradeName(gradeRank()); }
   // Ranks start at 1.
@@ -48,7 +52,7 @@ struct MissionResults {
 enum class CombatAward {
   MeleeKillArmedEnemy, MeleeKillUnarmedEnemy, PunchExecution, WeaponExecution, HoboBatExecution,
   PunchKnockout, ThrowKnockout, DoorSlam, UnarmedDoorSlam, KnifeThrowKillArmedEnemy, KnifeThrowKillUnarmedEnemy, CarrierKill,
-  GunKillArmedEnemy, GunKillUnarmedEnemy
+  GunKillArmedEnemy, GunKillUnarmedEnemy, LongShot
 };
 
 class MissionScore {
@@ -74,6 +78,7 @@ private:
   void addPoints(i32 points, glm::vec2 position);
   void recordComboKill(i32 base, i32 boldness, glm::vec2 position);
   void recordKnockout(i32 boldness, glm::vec2 position);
+  void recordExposure(i32 exposure);
 
   KillTally kills_;
   i32 points_ = 0;
@@ -87,18 +92,32 @@ private:
   std::vector<std::string> feats_;
 };
 
-struct MetroProgress {
-  i64 totalScore = 0;
+// The best results of one chapter.
+struct ChapterRecord {
   i32 highScore = 0;
   i32 bestGrade = 0;
+  bool cleared = false;
+
+  bool operator==(const ChapterRecord&) const = default;
+};
+
+struct GameProgress {
+  i64 totalScore = 0;
   i32 weapons = 0;
-  bool metroCleared = false;
-  bool rasmus = false;
+  std::array<ChapterRecord, playableChapters> chapters;
+  UnlockedMasks masks{1U << richardMask};
   // The last mask chosen in the menu.
   i32 mask = 0;
   FoundLetters letters;
 
-  bool operator==(const MetroProgress&) const = default;
+  ChapterRecord& record(Chapter chapter) { return chapters[static_cast<usize>(chapter)]; }
+  const ChapterRecord& record(Chapter chapter) const { return chapters[static_cast<usize>(chapter)]; }
+  // A chapter opens when the one before it is cleared.
+  bool unlocked(usize chapter) const {
+    return chapter == 0 || (chapter < playableChapters && chapters[chapter - 1].cleared);
+  }
+
+  bool operator==(const GameProgress&) const = default;
 };
 
 enum class ResultsPage { Score, Details, Mask, Weapon, Complete };
@@ -109,7 +128,8 @@ struct ResultsArt {
   std::vector<SpriteDraw> palms;
   std::vector<SpriteDraw> scoreBuildings;
   std::vector<SpriteDraw> houses;
-  SpriteDraw rasmus;
+  // By mask number.
+  std::vector<SpriteDraw> masks;
   std::vector<SpriteDraw> weapons;
 };
 
@@ -117,7 +137,7 @@ ResultsArt loadResultsArt(const std::filesystem::path& directory);
 
 class ResultsScreen {
 public:
-  ResultsScreen(MissionResults summary, MetroProgress progress = {}, bool preview = false, ResultsArt art = {});
+  ResultsScreen(MissionResults summary, GameProgress progress = {}, bool preview = false, ResultsArt art = {});
 
   // Returns true when a page change should start fading.
   bool step(bool held, bool pressed);
@@ -125,10 +145,10 @@ public:
   ResultsPage followingPage() const;
   // An amount below 1 draws the motion between the previous step and this one.
   // A width above the GMX view extends the scene to the sides of a wide window.
-  GmxScene scene(f32 fade = 0, f32 amount = 1, f32 visibleWidth = 0) const;
+  GmxScene scene(f32 fade = 0, f32 amount = 1, f32 visibleWidth = 0, const Settings& settings = {}) const;
   PixelRect view() const { return art_.view; }
   ResultsPage page() const { return page_; }
-  const MetroProgress& progress() const { return progress_; }
+  const GameProgress& progress() const { return progress_; }
   bool preview() const { return preview_; }
   bool canContinue() const;
   bool newMask() const { return newMask_; }
@@ -152,8 +172,10 @@ private:
   static constexpr i32 weaponRevealSteps = 20;
 
   void countScore(bool fastForward);
+  // The mask that this chapter gives for a good result.
+  usize reward() const { return static_cast<usize>(chapterInfo(summary.chapter).mask); }
 
-  MetroProgress progress_;
+  GameProgress progress_;
   bool preview_;
   ResultsArt art_;
   ResultsPage page_ = ResultsPage::Score;

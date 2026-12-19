@@ -13,8 +13,11 @@ protected:
   }
 
   // A player with a loaded shotgun who looks down from the middle room at the window.
-  WalkSession shooter(glm::vec2 position, f32 facing, i32 shells = shotgunShells) const {
-    return {room, position, std::nullopt, {.weapon = WeaponKind::Shotgun, .ammo = shells}, facing};
+  WalkSession shooter(glm::vec2 position, f32 facing, i32 shells = magazine(WeaponKind::Shotgun)) const {
+    auto state = WalkSession(room, position).state();
+    // Nobody interrupts the shots with a lesson.
+    state.story.reset();
+    return {room, position, std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = shells}, facing};
   }
 
   WalkRoom room;
@@ -86,6 +89,201 @@ TEST_F(GunTest, EmptyGunDoesNotFire) {
   player.step({.secondaryPressed = true, .secondaryHeld = true});
   player.step({.secondaryReleased = true});
   EXPECT_TRUE(player.inventory().unarmed());
+}
+
+TEST_F(MetroTest, ExecutionWithAGunDropsItAndUsesTheFists) {
+  const auto station = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  auto trial = makeCombatTrial(station, CombatTrial::Execution, WeaponKind::None);
+  WalkSession player(station, trial.position(), trial.state(), {.weapon = WeaponKind::Shotgun, .ammo = 4});
+  player.step({.executePressed = true});
+  ASSERT_TRUE(player.executing());
+  EXPECT_TRUE(player.inventory().unarmed());
+  ASSERT_EQ(player.state().weapons.size(), 1u);
+  EXPECT_EQ(player.state().weapons[0].kind, WeaponKind::Shotgun);
+  EXPECT_EQ(player.state().weapons[0].ammo, 4);
+  for (i32 tick = 0; tick < 150 && player.executing(); ++tick) player.step({.attackPressed = tick % 16 == 0});
+  EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::BackBashed);
+}
+
+TEST_F(GunTest, RifleFiresWhileTheButtonIsHeld) {
+  auto state = shooter({273, 200}, 270).state();
+  WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 270);
+  i32 shots = 0;
+  for (i32 tick = 0; tick < 40; ++tick) {
+    player.step(fire);
+    shots += static_cast<i32>(std::ranges::count(player.state().sounds, Sound::Rifle));
+  }
+  // The attack animation of two frames takes four steps.
+  EXPECT_EQ(shots, 10);
+  EXPECT_EQ(player.inventory().ammo, 14);
+  const auto& corpse = player.state().enemies.back().corpse;
+  ASSERT_TRUE(corpse);
+  EXPECT_TRUE(*corpse == EnemySprite::BackRifle || *corpse == EnemySprite::FrontRifle);
+}
+
+TEST_F(GunTest, DoubleBarrelledShotgunFiresTwice) {
+  auto state = shooter({273, 200}, 270).state();
+  WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::DoubleBarrel, .ammo = 2}, 270);
+  player.step(fire);
+  EXPECT_EQ(player.state().bullets.size(), 16u);
+  EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel1_0.png");
+  i32 shots = 1;
+  for (i32 tick = 0; tick < 40; ++tick) {
+    player.step(fire);
+    if (!std::ranges::contains(player.state().sounds, Sound::DoubleBarrel)) continue;
+    ++shots;
+    EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel2_0.png");
+  }
+  EXPECT_EQ(shots, 2);
+  EXPECT_EQ(player.inventory().ammo, 0);
+}
+
+TEST_F(MetroTest, GuardsComeToLookWhereAShotWasFired) {
+  const auto lower = loadWalkRoom(rooms / "rmTrainstationDownstairs.room.gmx");
+  const auto alerted = [&](WeaponKind weapon) {
+    auto state = WalkSession(lower, lower.spawn).state();
+    WalkSession player(lower, lower.spawn, std::move(state), {.weapon = weapon, .ammo = 24}, 90);
+    player.step(fire);
+    return std::ranges::count_if(player.state().enemies, [](const EnemyState& enemy) { return enemy.mode == EnemyMode::Navigate; });
+  };
+  EXPECT_EQ(alerted(WeaponKind::Bat), 0);
+  EXPECT_GT(alerted(WeaponKind::Rifle), 0);
+  EXPECT_LE(alerted(WeaponKind::Rifle), 3);
+}
+
+// The station with one enemy on a clear line to the right of the player.
+class GunmanTest : public MetroTest {
+protected:
+  void SetUp() override {
+    MetroTest::SetUp();
+    if (!IsSkipped()) room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  }
+
+  WalkSession meet(EnemyKind kind, WeaponKind weapon, i32 ammo, f32 distance = 100, u32 seed = 1) const {
+    const glm::vec2 player{160, 230};
+    auto state = WalkSession(room, player).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    state.random.seed(seed);
+    auto& enemy = state.enemies.front();
+    enemy = spawnEnemy({kind, player + glm::vec2(distance, 0), 180}, state.random);
+    enemy.direction = 180;
+    if (kind != EnemyKind::Sitting) {
+      enemy.weapon = weapon;
+      enemy.ammo = ammo;
+    }
+    return WalkSession(room, player, std::move(state));
+  }
+
+  WalkRoom room;
+};
+
+TEST_F(GunmanTest, EveryGunKillsThePlayer) {
+  for (const auto weapon : {WeaponKind::Rifle, WeaponKind::Shotgun, WeaponKind::DoubleBarrel}) {
+    SCOPED_TRACE(static_cast<i32>(weapon));
+    auto player = meet(EnemyKind::Gunman, weapon, magazine(weapon));
+    i32 ticks = 0;
+    for (; ticks < 300 && !player.dead(); ++ticks) player.step({});
+    ASSERT_TRUE(player.dead());
+    EXPECT_GT(ticks, 15) << "He needs a moment to notice the player";
+    EXPECT_LT(player.state().enemies.front().ammo, magazine(weapon));
+    std::vector<SpriteDraw> draws;
+    player.appendEnemyDraws(draws);
+    const auto name = draws.back().texture.filename().string();
+    EXPECT_TRUE(name.starts_with("sprPBackShotgun") || name.starts_with("sprPBackMachinegun")) << name;
+    for (i32 tick = 0; tick < 200; ++tick) player.step({});
+    EXPECT_FALSE(player.state().enemies.front().alerted()) << "He calms down after the player's death";
+  }
+}
+
+TEST_F(GunmanTest, CrosshairStaysWhereThePlayerDied) {
+  auto player = meet(EnemyKind::Gunman, WeaponKind::Shotgun, 6);
+  const auto crosshair = [&](glm::vec2 mouse) {
+    std::vector<SpriteDraw> draws;
+    player.appendHudDraws(draws, {480, 270}, mouse);
+    return draws.back().position - glm::vec2(240, 135);
+  };
+  for (i32 tick = 0; tick < 300 && !player.dead(); ++tick) player.step({.look = glm::vec2(0, -50)});
+  ASSERT_TRUE(player.dead());
+  const auto before = crosshair({0, -50});
+  for (i32 tick = 0; tick < 60; ++tick) player.step({.look = glm::vec2(100, 100)});
+  EXPECT_LT(glm::distance(crosshair({100, 100}), before), 0.01F);
+}
+
+TEST_F(GunmanTest, EmptyGunIsHarmless) {
+  auto player = meet(EnemyKind::Gunman, WeaponKind::Rifle, 0);
+  for (i32 tick = 0; tick < 300; ++tick) player.step({});
+  EXPECT_FALSE(player.dead());
+  EXPECT_TRUE(player.state().enemies.front().alerted());
+}
+
+TEST_F(GunmanTest, SingleBulletSometimesLeavesThePlayerAlive) {
+  i32 survived = 0;
+  for (u32 seed = 1; seed <= 40; ++seed) {
+    auto state = meet(EnemyKind::Gunman, WeaponKind::Rifle, 0, 100, seed).state();
+    state.enemies.front().active = false;
+    const glm::vec2 muzzle{190, 230};
+    const Bullet bullet{muzzle, muzzle, muzzle, 180, 14, true};
+    state.bullets.push_back(bullet);
+    WalkSession player(room, {160, 230}, state);
+    for (i32 tick = 0; tick < 6; ++tick) player.step({});
+    if (player.dead()) continue;
+    ++survived;
+  }
+  EXPECT_GT(survived, 8);
+  EXPECT_LT(survived, 32);
+}
+
+TEST_F(GunmanTest, SittingEnemyGetsUpWithAWeapon) {
+  std::set<EnemyKind> kinds;
+  for (u32 seed = 1; seed <= 12; ++seed) {
+    auto player = meet(EnemyKind::Sitting, WeaponKind::None, 0, 100, seed);
+    EXPECT_EQ(player.state().enemies.front().sprite(), EnemySprite::Sit);
+    for (i32 tick = 0; tick < 60 && player.state().enemies.front().kind == EnemyKind::Sitting; ++tick) player.step({});
+    const auto& enemy = player.state().enemies.front();
+    ASSERT_NE(enemy.kind, EnemyKind::Sitting);
+    EXPECT_NE(enemy.weapon, WeaponKind::None);
+    EXPECT_EQ(enemy.kind == EnemyKind::Gunman, isGun(enemy.weapon));
+    EXPECT_TRUE(enemy.alerted());
+    kinds.insert(enemy.kind);
+  }
+  EXPECT_EQ(kinds.size(), 2u);
+}
+
+TEST_F(GunmanTest, UnarmedEnemyTakesAGunAndTurnsIntoAGunman) {
+  auto state = meet(EnemyKind::Unarmed, WeaponKind::None, 0, 150).state();
+  state.weapons.push_back({WeaponKind::Shotgun, state.enemies.front().position - glm::vec2(40, 0), 0, 0, 0, 1, 1, 3});
+  WalkSession player(room, {160, 230}, std::move(state));
+  for (i32 tick = 0; tick < 60 && player.state().enemies.front().kind == EnemyKind::Unarmed; ++tick) player.step({});
+  EXPECT_EQ(player.state().enemies.front().kind, EnemyKind::Gunman);
+  EXPECT_EQ(player.state().enemies.front().weapon, WeaponKind::Shotgun);
+}
+
+TEST_F(GunmanTest, StrikeKnocksTheGunOutOfHisHands) {
+  auto player = meet(EnemyKind::Guard, WeaponKind::Rifle, 20, 24);
+  for (i32 tick = 0; tick < 10; ++tick) player.step({.look = cursorOver(player, player.position() + glm::vec2(40, 0)), .attackPressed = tick == 0});
+  EXPECT_TRUE(player.state().enemies.front().knockedOut);
+  ASSERT_EQ(player.state().weapons.size(), 1u);
+  EXPECT_EQ(player.state().weapons.front().kind, WeaponKind::Rifle);
+  EXPECT_EQ(player.state().weapons.front().ammo, 20);
+}
+
+TEST_F(GunmanTest, ShotsCrossFurnitureButNotWalls) {
+  constexpr CollisionBox block{200, 210, 216, 250};
+  room.obstacles.push_back(block);
+  auto wall = meet(EnemyKind::Gunman, WeaponKind::Shotgun, 6);
+  for (i32 tick = 0; tick < 60; ++tick) wall.step({});
+  EXPECT_FALSE(wall.dead());
+
+  room.furniture.push_back(block);
+  room.lowObstacles.push_back(block);
+  auto sofa = meet(EnemyKind::Gunman, WeaponKind::Shotgun, 6);
+  bool aimed = false;
+  for (i32 tick = 0; tick < 200 && !sofa.dead(); ++tick) {
+    sofa.step({});
+    aimed |= sofa.state().enemies.front().mode == EnemyMode::Aim;
+  }
+  EXPECT_TRUE(aimed) << "He stops and fires over the sofa";
+  EXPECT_TRUE(sofa.dead());
 }
 
 }

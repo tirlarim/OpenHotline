@@ -1,6 +1,8 @@
 #include "Enemy.hpp"
 
 #include "Angles.hpp"
+#include "EnemyRules.hpp"
+#include "Gunfire.hpp"
 #include "Results.hpp"
 #include "WalkRoom.hpp"
 
@@ -14,132 +16,22 @@
 namespace openhotline {
 namespace {
 
-struct EnemyEnvironment {
-  const WalkRoom& room;
-  WalkGeometry geometry;
-  const std::vector<DoorState>& doors;
-};
-
-f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum) {
-  return std::uniform_real_distribution<f32>(minimum, maximum)(random);
-}
-
-i32 randomInt(std::mt19937& random, i32 minimum, i32 maximum) {
-  return std::uniform_int_distribution<i32>(minimum, maximum)(random);
-}
-
-f32 turnToward(f32 direction, f32 target, f32 amount) {
-  const auto delta = std::remainder(target - direction, 360.0F);
-  return direction + std::clamp(delta, -amount, amount);
-}
-
-CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::vec2 position) {
-  return collisionShape(room.enemyAssets.art(enemy.sprite()).mask, position, enemy.direction, {1, enemy.scaleY});
-}
-
-bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape) {
-  const auto bounds = enclosingBox(shape);
-  const auto& room = world.room;
-  if (bounds.left < 0 || bounds.top < 0 ||
-      bounds.right > static_cast<f32>(room.scenery.camera.width) ||
-      bounds.bottom > static_cast<f32>(room.scenery.camera.height)) return false;
-  for (const auto& obstacle : world.geometry.obstacles) {
-    if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||
-        bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top) continue;
-    if (overlaps(shape, obstacle)) return false;
-  }
-  return true;
-}
-
-bool clearSight(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target,
-                f32 precision) {
-  const auto& room = world.room;
-  const auto& doors = world.doors;
-  const auto delta = target - enemy.position;
-  const auto distance = glm::length(delta);
-  if (distance <= precision) return true;
-  const auto step = delta / distance * precision;
-  const auto samples = static_cast<i32>(std::round(distance / precision));
-  for (i32 index = 1; index <= samples; ++index) {
-    const auto shape = enemyShape(room, enemy, enemy.position + step * static_cast<f32>(index));
-    if (!freePosition(world, shape)) return false;
-    for (usize door = 0; door < doors.size(); ++door) {
-      if (overlaps(shape, doors[door].shape(room.doors[door]))) return false;
-    }
-  }
-  return true;
-}
-
-enum class Sight { Clear, Blocked, ThroughFurniture };
-
-Sight look(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target) {
-  const auto& room = world.room;
-  const auto& doors = world.doors;
-  const auto delta = target - enemy.position;
-  const auto distance = glm::length(delta);
-  if (distance <= 8) return Sight::Clear;
-  const auto step = delta / distance * 4.0F;
-  const auto samples = static_cast<i32>(std::round((distance - 8) / 4));
-  auto result = Sight::Clear;
-  for (i32 index = 0; index < samples; ++index) {
-    const auto shape = enemyShape(room, enemy, enemy.position + step * static_cast<f32>(index));
-    const auto bounds = enclosingBox(shape);
-    for (const auto& obstacle : world.geometry.obstacles) {
-      if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||
-          bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top || !overlaps(shape, obstacle)) continue;
-      // scrLook turns objFurniture non-solid and reports it as a see-through obstruction.
-      const auto furniture = std::ranges::any_of(room.furniture, [&](const auto& box) {
-        return box.left == obstacle.left && box.top == obstacle.top &&
-               box.right == obstacle.right && box.bottom == obstacle.bottom;
-      });
-      if (!furniture) return Sight::Blocked;
-      result = Sight::ThroughFurniture;
-    }
-    for (usize door = 0; door < doors.size(); ++door) {
-      if (overlaps(shape, doors[door].shape(room.doors[door]))) return Sight::Blocked;
-    }
-  }
-  return result;
-}
-
-bool moveEnemy(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 delta) {
-  const auto& room = world.room;
-  const auto before = enemy.position;
-  const auto target = before + delta;
-  if (freePosition(world, enemyShape(room, enemy, target))) {
-    enemy.position = target;
-    return enemy.position != before;
-  }
-  const auto tryMove = [&](glm::vec2 move) {
-    const auto position = enemy.position + move;
-    if (freePosition(world, enemyShape(room, enemy, position))) enemy.position = position;
-  };
-  tryMove({delta.x, 0});
-  tryMove({0, delta.y});
-  return enemy.position != before;
-}
-
-void animate(const WalkRoom& room, EnemyState& enemy, f32 increment) {
-  const auto frames = static_cast<f32>(room.enemyAssets.art(enemy.sprite()).frames.size());
-  enemy.frame = std::fmod(enemy.frame + increment, frames);
-}
-
 bool isIdle(const EnemyState& enemy) {
-  return enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Smoke;
-}
-
-bool combatTarget(const EnemyState& enemy) {
-  return enemy.active && !enemy.corpse && !enemy.knockedOut &&
-         enemy.kind != EnemyKind::Briefcase && enemy.kind != EnemyKind::Hobo;
+  return enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Smoke || enemy.kind == EnemyKind::Sitting;
 }
 
 bool armed(const EnemyState& enemy) {
   return isIdle(enemy) || enemy.weapon != WeaponKind::None;
 }
 
+WeaponKind randomGun(std::mt19937& random) {
+  constexpr std::array guns{WeaponKind::Rifle, WeaponKind::Shotgun, WeaponKind::DoubleBarrel};
+  return guns[static_cast<usize>(randomInt(random, 0, 2))];
+}
+
 void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::mt19937& random,
                      f32 direction, f32 speed, WeaponKind idleWeapon = WeaponKind::Knife) {
-  if (isIdle(enemy)) {
+  if (isIdle(enemy) && enemy.weapon == WeaponKind::None) {
     enemy.weapon = idleWeapon;
     enemy.ammo = idleWeapon == WeaponKind::Bat ? 0 : 24;
   }
@@ -151,6 +43,8 @@ void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::m
 }
 
 void stopCombat(EnemyState& enemy) {
+  enemy.light = 0;
+  enemy.recoil = 0;
   enemy.mode = EnemyMode::Idle;
   enemy.alertDelay = -1;
   enemy.attacking = false;
@@ -245,6 +139,39 @@ void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
   enemy.spawn = enemy.position;
 }
 
+// objEnemySit gets up for a player in sight. He has a gun or a melee weapon then.
+void stepSitting(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, std::mt19937& random) {
+  if (enemy.mode != EnemyMode::Rise) {
+    if (enemy.checkDelay > 0) {
+      --enemy.checkDelay;
+      return;
+    }
+    enemy.checkDelay = 30;
+    if (!player || glm::distance(enemy.position, *player) >= 220 || !clearSight(world, enemy, *player, 3)) return;
+    enemy.mode = EnemyMode::Rise;
+    enemy.frame = 1;
+    return;
+  }
+  enemy.frame += 0.5F;
+  if (enemy.frame < static_cast<f32>(world.room.enemyAssets.art(EnemySprite::Rise).frames.size())) return;
+  if (randomInt(random, 0, 1) == 0) {
+    enemy.kind = EnemyKind::Gunman;
+    enemy.weapon = randomGun(random);
+    enemy.ammo = magazine(enemy.weapon);
+    enemy.attackReload = 13;
+  } else {
+    enemy.kind = EnemyKind::Stationary;
+    enemy.weapon = static_cast<WeaponKind>(randomInt(random, 2, 5));
+    enemy.ammo = 0;
+  }
+  enemy.frame = 0;
+  enemy.mode = EnemyMode::Charge;
+  enemy.checkDelay = 15;
+  enemy.position += 16.0F * directionVector(enemy.direction);
+  placeRecoveredEnemy(world, enemy);
+  enemy.spawn = enemy.position;
+}
+
 void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player,
               std::mt19937& random) {
   const auto& room = world.room;
@@ -273,84 +200,6 @@ void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<gl
     enemy.frame = randomBetween(random, 0, 1000);
     enemy.checkDelay = 15;
   }
-}
-
-void stopPath(EnemyState& enemy) {
-  enemy.path.clear();
-  enemy.waypoint = 0;
-}
-
-bool startPath(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 target, EnemyMode mode) {
-  enemy.path = world.geometry.navigation.path(enemy.position, target);
-  enemy.pathGoal = target;
-  enemy.waypoint = 0;
-  enemy.mode = mode;
-  enemy.checkDelay = 20;
-  enemy.speed = 2;
-  return !enemy.path.empty();
-}
-
-enum class PathProgress { Moving, Arrived, Blocked };
-
-PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy) {
-  while (enemy.waypoint < enemy.path.size() && glm::distance(enemy.position, enemy.path[enemy.waypoint]) < 0.05F) {
-    ++enemy.waypoint;
-  }
-  if (enemy.waypoint == enemy.path.size()) {
-    stopPath(enemy);
-    enemy.speed = 0;
-    return PathProgress::Arrived;
-  }
-  const auto delta = enemy.path[enemy.waypoint] - enemy.position;
-  const auto distance = glm::length(delta);
-  const auto previousDirection = enemy.direction;
-  enemy.direction = directionOf(delta);
-  enemy.speed = 2;
-  const auto movement = delta / distance * std::min(2.0F, distance);
-  if (moveEnemy(world, enemy, movement)) return PathProgress::Moving;
-  // A diagonal body rotation can be wider than the grid margin at a door jamb.
-  // Try a cardinal correction with its matching body orientation before replanning.
-  for (const auto axis : {glm::vec2(movement.x, 0), glm::vec2(0, movement.y)}) {
-    if (glm::length(axis) < 0.001F) continue;
-    enemy.direction = directionOf(axis);
-    if (moveEnemy(world, enemy, axis)) return PathProgress::Moving;
-  }
-  enemy.direction = previousDirection;
-  return PathProgress::Blocked;
-}
-
-void startSearch(EnemyState& enemy) {
-  stopPath(enemy);
-  enemy.mode = EnemyMode::Search;
-  enemy.speed = 0;
-  enemy.frame = 0;
-  enemy.attacking = false;
-  enemy.alertDelay = -1;
-  enemy.checkDelay = 20;
-}
-
-void resumePost(const EnemyEnvironment& world, EnemyState& enemy) {
-  stopPath(enemy);
-  enemy.alertDelay = -1;
-  enemy.attacking = false;
-  enemy.frame = 0;
-  if (enemy.kind == EnemyKind::Stationary || enemy.kind == EnemyKind::Hobo) {
-    if (glm::distance(enemy.position, enemy.spawn) > 4 &&
-        startPath(world, enemy, enemy.spawn, EnemyMode::Return)) return;
-    enemy.mode = EnemyMode::Standby;
-    enemy.speed = 0;
-    enemy.direction = enemy.startDirection;
-  } else {
-    enemy.mode = EnemyMode::Patrol;
-    enemy.speed = 1;
-  }
-}
-
-void startCharge(EnemyState& enemy) {
-  stopPath(enemy);
-  if (enemy.mode == EnemyMode::Search) enemy.frame = 0;
-  enemy.mode = EnemyMode::Charge;
-  enemy.alertDelay = -1;
 }
 
 void startAttack(EnemyState& enemy) {
@@ -426,26 +275,7 @@ void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<g
       charge(world, enemy, *player);
     }
   }
-  if (enemy.mode == EnemyMode::Navigate && player) {
-    if (enemy.checkDelay == 0) {
-      enemy.checkDelay = 20;
-      if (look(world, enemy, *player) == Sight::Clear) {
-        startCharge(enemy);
-        enemy.speed = 2;
-        enemy.direction = directionOf(*player - enemy.position);
-      } else if (glm::distance(enemy.pathGoal, *player) > NavigationGrid::cellSize) {
-        if (!startPath(world, enemy, *player, EnemyMode::Navigate)) startSearch(enemy);
-      }
-    }
-    if (enemy.mode == EnemyMode::Navigate) {
-      const auto progress = followPath(world, enemy);
-      if (progress == PathProgress::Arrived) {
-        if (look(world, enemy, *player) == Sight::Clear) startCharge(enemy);
-        else startSearch(enemy);
-      }
-      if (progress == PathProgress::Blocked && !startPath(world, enemy, *player, EnemyMode::Navigate)) startSearch(enemy);
-    }
-  }
+  if (enemy.mode == EnemyMode::Navigate && player) navigate(world, enemy, *player);
 
   if (enemy.mode == EnemyMode::Return) {
     if (followPath(world, enemy) != PathProgress::Moving) {
@@ -455,14 +285,7 @@ void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<g
       enemy.direction = enemy.startDirection;
     }
   }
-  if (enemy.mode == EnemyMode::Patrol) {
-    enemy.speed = 1;
-    enemy.direction = std::round(enemy.direction * 0.1F) * 10;
-    const auto ahead = enemy.position + 8.0F * directionVector(enemy.direction);
-    if (!freePosition(world, enemyShape(room, enemy, ahead)) ||
-        std::abs(std::remainder(enemy.direction, 90.0F)) > 0.01F) enemy.direction += 10;
-    moveEnemy(world, enemy, directionVector(enemy.direction));
-  }
+  if (enemy.mode == EnemyMode::Patrol) patrol(world, enemy);
   if (enemy.mode == EnemyMode::Standby) enemy.speed = 0;
 
   if (enemy.attacking) {
@@ -483,7 +306,7 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
   auto nearest = weapons.end();
   f32 nearestDistance = hobo ? std::numeric_limits<f32>::infinity() : 220;
   for (auto it = weapons.begin(); it != weapons.end(); ++it) {
-    if (it->speed > 0 || it->kind == WeaponKind::Shotgun || (hobo && it->kind != WeaponKind::Bat)) continue;
+    if (it->speed > 0 || (hobo && it->kind != WeaponKind::Bat)) continue;
     const auto distance = glm::distance(enemy.position, it->position);
     if (distance < nearestDistance && clearSight(world, enemy, it->position, 4)) {
       nearest = it;
@@ -504,8 +327,9 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
         enemy.speed = 0;
         enemy.frame = 0;
       } else {
-        enemy.kind = EnemyKind::Mobile;
+        enemy.kind = isGun(enemy.weapon) ? EnemyKind::Gunman : EnemyKind::Mobile;
         enemy.mode = EnemyMode::Patrol;
+        if (isGun(enemy.weapon)) enemy.attackReload = 13;
       }
       weapons.erase(nearest);
       state.sounds.push_back(Sound::PickUp);
@@ -530,7 +354,7 @@ bool lineClear(const EnemyEnvironment& world, glm::vec2 from, glm::vec2 to) {
   for (i32 index = 0; index <= steps; ++index) {
     const f32 progress = static_cast<f32>(index) / static_cast<f32>(steps);
     const auto shape = collisionShape(room.enemyAssets.weaponMask, from + delta * progress);
-    if (!freePosition(world, shape)) return false;
+    if (!clearOfWalls(world, shape)) return false;
     for (usize door = 0; door < doors.size(); ++door) {
       if (overlaps(shape, doors[door].shape(room.doors[door]))) return false;
     }
@@ -550,7 +374,7 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
     const auto delta = weapon.speed * directionVector(weapon.direction);
     const auto blocked = [&](glm::vec2 position) {
       const auto shape = collisionShape(room.enemyAssets.weaponMask, position, weapon.angle);
-      if (!freePosition(world, shape)) return true;
+      if (!clearOfWalls(world, shape)) return true;
       for (usize index = 0; index < doors.size(); ++index) {
         if (overlaps(shape, doors[index].shape(room.doors[index]))) return true;
       }
@@ -616,6 +440,11 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
 
 }
 
+bool combatTarget(const EnemyState& enemy) {
+  return enemy.active && !enemy.corpse && !enemy.knockedOut &&
+         enemy.kind != EnemyKind::Briefcase && enemy.kind != EnemyKind::Hobo;
+}
+
 i32 exposureFactor(const WalkRoomState& state) {
   // scrGetFactor counts alert objEnemy instances, including an armed victim until it is replaced.
   return static_cast<i32>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
@@ -634,6 +463,7 @@ EnemySprite EnemyState::sprite() const {
   if (kind == EnemyKind::Pee) return EnemySprite::Pee;
   if (kind == EnemyKind::Smoke) return EnemySprite::Smoke;
   if (kind == EnemyKind::Briefcase) return EnemySprite::Briefcase;
+  if (kind == EnemyKind::Sitting) return mode == EnemyMode::Rise ? EnemySprite::Rise : EnemySprite::Sit;
   switch (weapon) {
     case WeaponKind::Club: return attacking ? EnemySprite::AttackClub :
         mode == EnemyMode::Search ? EnemySprite::SearchClub : EnemySprite::Club;
@@ -643,7 +473,9 @@ EnemySprite EnemyState::sprite() const {
         mode == EnemyMode::Search ? EnemySprite::SearchBat : EnemySprite::Bat;
     case WeaponKind::Knife: return attacking ? EnemySprite::AttackKnife :
         mode == EnemyMode::Search ? EnemySprite::SearchKnife : EnemySprite::Knife;
-    case WeaponKind::Shotgun: // No enemy of the ported rooms carries a gun.
+    case WeaponKind::Rifle: return mode == EnemyMode::Search ? EnemySprite::SearchRifle : EnemySprite::Rifle;
+    case WeaponKind::Shotgun: return mode == EnemyMode::Search ? EnemySprite::SearchShotgun : EnemySprite::Shotgun;
+    case WeaponKind::DoubleBarrel: return mode == EnemyMode::Search ? EnemySprite::SearchDoubleBarrel : EnemySprite::DoubleBarrel;
     case WeaponKind::None: return EnemySprite::Unarmed;
   }
   return EnemySprite::Unarmed;
@@ -660,7 +492,7 @@ bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2
 }
 
 void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
-                 WalkRoomState& state, MissionScore& score) {
+                 WalkRoomState& state, MissionScore& score, bool lethalFists) {
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   auto& random = state.random;
   const auto weapon = inventory.weapon;
@@ -714,7 +546,7 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
     const auto impactDirection = directionOf(enemy.position - player);
     const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
     dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));
-    if (weapon == WeaponKind::None) {
+    if (weapon == WeaponKind::None && !(lethalFists && inventory.unarmed())) {
       if (armedVictim) score.record(CombatAward::PunchKnockout, enemy.position, exposure);
       stunEnemy(enemy, impactDirection + randomBetween(random, -10, 10), 3, random);
       shakeCamera(state.effects, 3);
@@ -736,48 +568,48 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
   }
 }
 
-namespace {
-
-// Bullets go through a window and break it.
-void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, f32 vertical) {
-  for (usize index = 0; index < room.glass.size(); ++index) {
-    if (state.brokenGlass[index] || !overlaps(shape, room.glass[index].bounds)) continue;
-    state.brokenGlass[index] = true;
-    room.updateGeometry(state);
-    state.sounds.push_back(Sound::Glass);
-    shatterGlass(state.effects, room.glass[index].bounds, vertical);
+void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state) {
+  constexpr f32 range = 300;
+  constexpr usize listeners = 3;
+  const EnemyEnvironment world{room, room.geometry(state), state.doors};
+  struct Listener {
+    EnemyState* enemy;
+    glm::vec2 goal;
+    f32 length;
+  };
+  std::vector<Listener> heard;
+  for (auto& enemy : state.enemies) {
+    if (!combatTarget(enemy) || isIdle(enemy) || enemy.weapon == WeaponKind::None || enemy.alerted() ||
+        glm::distance(enemy.position, player) > range) continue;
+    // scrHearPlayer sends everyone to another place near the player, with no wall between.
+    auto goal = player;
+    for (i32 attempt = 0; attempt < 20; ++attempt) {
+      const auto place = player + glm::vec2(randomBetween(state.random, -64, 64), randomBetween(state.random, -64, 64));
+      if (!lineClear(world, player, place)) continue;
+      goal = place;
+      break;
+    }
+    const auto path = world.geometry.navigation.path(enemy.position, goal);
+    if (path.empty()) continue;
+    f32 length = 0;
+    auto from = enemy.position;
+    for (const auto point : path) {
+      length += glm::distance(from, point);
+      from = point;
+    }
+    heard.push_back({&enemy, goal, length});
+  }
+  std::ranges::stable_sort(heard, {}, &Listener::length);
+  if (heard.size() > listeners) heard.resize(listeners);
+  for (const auto& [enemy, goal, length] : heard) {
+    enemy->alertDelay = -1;
+    startPath(world, *enemy, goal, EnemyMode::Navigate);
   }
 }
 
-}
-
-void fireShotgun(const WalkRoom& room, glm::vec2 player, f32 direction, f32 side, WalkRoomState& state) {
+std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score) {
   auto& random = state.random;
-  shakeCamera(state.effects, 5);
-  state.sounds.push_back(Sound::Shotgun);
-  ejectShell(state.effects, player + 5.0F * directionVector(direction - 5 * side), direction - 90 * side);
-
-  const auto muzzle = collisionShape(room.enemyAssets.bulletMask, player + 12.0F * directionVector(direction), direction);
-  breakGlass(room, state, muzzle, directionVector(direction).y);
-  auto blocked = !freePosition({room, room.geometry(state), state.doors}, muzzle);
-  for (usize index = 0; index < state.doors.size(); ++index) {
-    auto& door = state.doors[index];
-    if (!overlaps(muzzle, door.shape(room.doors[index]))) continue;
-    blocked = true;
-    door.push(room.doors[index], direction, 16);
-  }
-  if (blocked) {
-    hitWall(state.effects, player + 16.0F * directionVector(direction), direction);
-    return;
-  }
-  const auto position = player + 16.0F * directionVector(direction - 7);
-  for (i32 pellet = 0; pellet < 8; ++pellet) {
-    state.bullets.push_back({position, position, direction + randomBetween(random, -6, 6), randomBetween(random, 12, 16)});
-  }
-}
-
-void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score) {
-  auto& random = state.random;
+  std::optional<BulletHit> playerHit;
   // The collision lines of GMX use the same spacing, so a pellet cannot skip a wall or a door.
   constexpr i32 parts = 4;
   for (auto& bullet : state.bullets) bullet.previous = bullet.position;
@@ -785,6 +617,7 @@ void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score
     struct Hits {
       i32 pellets = 0;
       f32 direction = 0;
+      bool farShot = false;
     };
     std::vector<Hits> hits(state.enemies.size());
     std::erase_if(state.bullets, [&](Bullet& bullet) {
@@ -792,12 +625,17 @@ void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score
       bullet.position += along * bullet.speed / static_cast<f32>(parts);
       const auto shape = collisionShape(room.enemyAssets.bulletMask, bullet.position, bullet.direction);
       breakGlass(room, state, shape, along.y);
+      if (bullet.hostile && player && overlaps(shape, collisionShape(room.playerMask, *player, 0, glm::vec2(playerHit ? 1.5F : 1.0F)))) {
+        playerHit = BulletHit{playerHit ? playerHit->bullets + 1 : 1, bullet.direction};
+        addBloodCloud(state.effects, *player, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);
+        return true;
+      }
       for (usize index = 0; index < state.enemies.size(); ++index) {
         const auto& enemy = state.enemies[index];
-        if (!combatTarget(enemy)) continue;
+        if (bullet.hostile || !combatTarget(enemy)) continue;
         const auto body = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction, glm::vec2(1.5F));
         if (!overlaps(shape, body)) continue;
-        hits[index] = {hits[index].pellets + 1, bullet.direction};
+        hits[index] = {hits[index].pellets + 1, bullet.direction, glm::distance(bullet.position, bullet.origin) > 150};
         addBloodCloud(state.effects, enemy.position, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);
         return true;
       }
@@ -809,15 +647,21 @@ void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score
         door.push(room.doors[index], bullet.direction, bullet.speed * 0.2F);
         return true;
       }
-      if (freePosition(world, shape)) return false;
+      if (clearOfWalls(world, shape)) return false;
       hitWall(state.effects, bullet.position + along * 14.0F, bullet.direction);
       return true;
     });
     for (usize index = 0; index < hits.size(); ++index) {
-      const auto [pellets, direction] = hits[index];
+      const auto [pellets, direction, farShot] = hits[index];
       auto& enemy = state.enemies[index];
-      // A single pellet kills every other time.
-      if (pellets == 0 || (pellets == 1 && randomInt(random, 0, 1) == 0)) continue;
+      if (pellets == 0) continue;
+      if (farShot) score.record(CombatAward::LongShot, enemy.position);
+      // One enemy in two has the energy for a single bullet, and even then every other bullet is enough.
+      if (pellets == 1 && !enemy.wounded && randomInt(random, 0, 3) == 0) {
+        enemy.wounded = true;
+        spillBlood(state.effects, enemy.position, direction, {.sprays = 2, .drops = 1, .clouds = 1});
+        continue;
+      }
       const bool armedVictim = armed(enemy);
       const auto dropDirection = direction + randomBetween(random, -70, -30);
       score.record(armedVictim ? CombatAward::GunKillArmedEnemy : CombatAward::GunKillUnarmedEnemy, enemy.position, exposureFactor(state));
@@ -825,10 +669,14 @@ void stepBullets(const WalkRoom& room, WalkRoomState& state, MissionScore& score
       spillBlood(state.effects, enemy.position, direction, {.sprays = 2 * pellets, .drops = 1 + pellets / 2, .clouds = pellets});
       flashBackground(state.effects, 12, false);
       state.sounds.push_back(Sound::Hit);
-      killEnemy(enemy, randomInt(random, 0, 2) == 2 ? EnemySprite::FrontShotgun : EnemySprite::BackShotgun, randomInt(random, 0, 3),
+      const bool front = randomInt(random, 0, 2) == 2;
+      const auto sprite = pellets > 1 ? (front ? EnemySprite::FrontShotgun : EnemySprite::BackShotgun)
+                                      : (front ? EnemySprite::FrontRifle : EnemySprite::BackRifle);
+      killEnemy(enemy, sprite, randomInt(random, 0, 3),
                 direction, 1.5F + randomBetween(random, 0, 1) + static_cast<f32>(pellets) * 0.15F);
     }
   }
+  return playerHit;
 }
 
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score) {
@@ -874,6 +722,26 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     enemy.mode = EnemyMode::Standby;
     enemy.attackReload = 13;
   }
+  else if (spawn.kind == EnemyKind::Gunman) {
+    enemy.weapon = randomGun(random);
+    enemy.ammo = magazine(enemy.weapon);
+    enemy.direction = randomBetween(random, 0, 360);
+    enemy.speed = static_cast<f32>(randomInt(random, 0, 1));
+    enemy.turnDelay = randomInt(random, 60, 119);
+    enemy.attackReload = 13;
+    enemy.mode = EnemyMode::Patrol;
+  } else if (spawn.kind == EnemyKind::Guard) {
+    enemy.weapon = WeaponKind::Rifle;
+    enemy.ammo = magazine(enemy.weapon);
+    enemy.speed = 1;
+    enemy.attackReload = 13;
+    enemy.mode = EnemyMode::Patrol;
+  } else if (spawn.kind == EnemyKind::Sitting) {
+    // Whoever is killed in his seat leaves one of two guns.
+    enemy.weapon = randomInt(random, 0, 1) == 0 ? WeaponKind::Shotgun : WeaponKind::Rifle;
+    enemy.ammo = magazine(enemy.weapon);
+    enemy.frame = static_cast<f32>(randomInt(random, 0, 2));
+  }
   if (spawn.kind == EnemyKind::Pee || spawn.kind == EnemyKind::Mobile ||
       spawn.kind == EnemyKind::Stationary) enemy.frame = randomBetween(random, 0, 1000);
   enemy.checkDelay = randomInt(random, 0, isIdle(enemy) ? 9 : 29);
@@ -910,14 +778,16 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
     if (enemy.kind == EnemyKind::Briefcase) continue;
     const bool hobo = enemy.kind == EnemyKind::Hobo;
     const bool attacked = enemy.attacking;
-    if (isIdle(enemy)) {
+    if (enemy.kind == EnemyKind::Sitting) stepSitting(world, enemy, player, state.random);
+    else if (isIdle(enemy)) {
       const auto frame = enemy.frame;
       stepIdle(world, enemy, player, state.random);
       if (enemy.kind == EnemyKind::Smoke && enemy.frame < frame) exhaleSmoke(state.effects, enemy.position, enemy.direction);
     }
     else if (enemy.kind == EnemyKind::Unarmed || (hobo && enemy.weapon == WeaponKind::None)) {
       stepUnarmed(world, enemy, player, state);
-    } else stepMelee(world, enemy, player);
+    } else if (isGun(enemy.weapon)) stepGunman(world, enemy, player, state);
+    else stepMelee(world, enemy, player);
     if (!attacked && enemy.attacking) state.sounds.push_back(Sound::Swing);
 
     if (hobo) {
@@ -948,7 +818,7 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
         break;
       }
     }
-    if (player && !enemy.knockedOut && enemy.mode == EnemyMode::Charge && enemy.weapon != WeaponKind::None) {
+    if (player && !enemy.knockedOut && enemy.mode == EnemyMode::Charge && enemy.weapon != WeaponKind::None && !isGun(enemy.weapon)) {
       // objEnemyMelee and objEnemyMeleeStationary check their body mask at the current
       // position and eight pixels ahead after the melee step. A confirmed contact kills.
       const auto playerShape = collisionShape(room.playerMask, *player);

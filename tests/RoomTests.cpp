@@ -6,19 +6,19 @@ namespace openhotline::test {
 namespace {
 
 #ifdef OPENHOTLINE_TEST_PACKED_ROOMS
-TEST(RoomAssetTest, PackedRoomsUseCookedDestinations) {
-  const std::filesystem::path rooms{OPENHOTLINE_TEST_PACKED_ROOMS};
-  for (const auto id : {RoomId::StationEntrance, RoomId::StationDownstairs, RoomId::Alley,
-                        RoomId::Startup, RoomId::Score, RoomId::ScoreDetails, RoomId::MaskUnlock, RoomId::WeaponUnlock}) {
-    const auto path = roomPath(rooms, id);
-    EXPECT_EQ(path.extension(), ".room");
-    EXPECT_EQ(roomIdOf(path), id);
-    const gmx::RoomFile file(path);
+TEST(RoomAssetTest, EveryRoomIsPacked) {
+  const std::filesystem::path packed{OPENHOTLINE_TEST_PACKED_ROOMS};
+  for (const auto id : {RoomId::Startup, RoomId::Score, RoomId::ScoreDetails, RoomId::MaskUnlock, RoomId::WeaponUnlock}) {
+    const gmx::RoomFile file(roomPath(packed, id));
     EXPECT_GT(file.data().camera()->width(), 0);
     EXPECT_GT(file.data().camera()->height(), 0);
   }
-  for (const auto id : {RoomId::StationEntrance, RoomId::StationDownstairs, RoomId::Alley}) {
-    const auto room = loadWalkRoom(roomPath(rooms, id));
+  for (const auto id : walkRooms) {
+    const auto path = roomPath(packed, id);
+    SCOPED_TRACE(path.filename().string());
+    EXPECT_EQ(path.extension(), ".room");
+    EXPECT_EQ(roomIdOf(path), id);
+    const auto room = loadWalkRoom(path);
     if (room.stairs) {
       EXPECT_EQ(room.stairs->destination.extension(), ".room");
       EXPECT_TRUE(std::filesystem::is_regular_file(room.stairs->destination));
@@ -27,6 +27,26 @@ TEST(RoomAssetTest, PackedRoomsUseCookedDestinations) {
       EXPECT_EQ(room.car->destination.extension(), ".room");
       EXPECT_TRUE(std::filesystem::is_regular_file(room.car->destination));
     }
+  }
+}
+
+TEST_F(MetroTest, PackedRoomsKeepTheSettingsOfTheirObjects) {
+  const std::filesystem::path packed{OPENHOTLINE_TEST_PACKED_ROOMS};
+  for (const auto id : walkRooms) {
+    SCOPED_TRACE(std::string(roomTitle(id)));
+    const auto source = loadWalkRoom(roomPath(rooms, id));
+    const auto room = loadWalkRoom(roomPath(packed, id));
+    EXPECT_EQ(room.scenery.draws.size(), source.scenery.draws.size());
+    EXPECT_EQ(room.obstacles.size(), source.obstacles.size());
+    EXPECT_EQ(room.enemies.size(), source.enemies.size());
+    EXPECT_EQ(room.lights.size(), source.lights.size());
+    ASSERT_EQ(room.stairs.has_value(), source.stairs.has_value());
+    if (room.stairs) {
+      EXPECT_EQ(room.stairs->direction, source.stairs->direction);
+      EXPECT_EQ(roomIdOf(room.stairs->destination), roomIdOf(source.stairs->destination));
+    }
+    ASSERT_EQ(room.car.has_value(), source.car.has_value());
+    if (room.car) EXPECT_EQ(roomIdOf(room.car->destination), roomIdOf(source.car->destination));
   }
 }
 #endif

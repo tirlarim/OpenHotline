@@ -23,6 +23,7 @@ struct RoomInstance {
   f32 frame;
   f32 frameSpeed;
   std::optional<glm::vec2> shadow;
+  f32 pause;
 };
 
 // Returns true after taking an instance out of the static scenery.

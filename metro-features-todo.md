@@ -23,7 +23,7 @@ The GMX links below refer to files in this checkout. In an object XML file, read
 | --- | --- |
 | [rmTrainstationEntrance](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmTrainstationEntrance.room.gmx>) | Player at (320, 472), three swinging doors, two idle enemies, stairs at (388, 160), two trains, four subway doors, one directional barrier, and a car |
 | [rmTrainstationDownstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmTrainstationDownstairs.room.gmx>) | Three locked vertical doors, two mobile and four stationary melee enemies, briefcase carrier at (152, 104), and return stairs at (388, 145) |
-| [rmAlley](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmAlley.room.gmx>) | Player carrying a bag at (152, 16), dumpster at (391, 230), three locked doors, three directional barriers, car and secret mask |
+| [rmAlley](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmAlley.room.gmx>) | Player carrying a bag at (152, 16), dumpster at (391, 230), three locked doors, three directional barriers, car and the disabled mask of Russell |
 | [rmScore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmScore.room.gmx>) | Fixed 480 × 270 results view driven by objScoreStats |
 | [rmScoreDetails](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmScoreDetails.room.gmx>), [rmUnlock](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmUnlock.room.gmx>), [rmWeaponUnlock](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmWeaponUnlock.room.gmx>) | Feats and grade, mask reveal, and career weapon rewards |
 
@@ -33,6 +33,7 @@ The GMX links below refer to files in this checkout. In an object XML file, read
 - [x] Move the player with keyboard input at 60 simulation steps per second, independently of display refresh.
 - [x] Block movement against static wall and solid-object bounding boxes.
 - [x] Render body and leg frames and follow the player with the 480 × 270 camera, mouse aim, and Shift look-ahead.
+- [x] Keep the crosshair at a fixed distance from the player, 1.8 times as far with Shift, as `global.mousex` in [objEffector](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffector.object.gmx>).
 - [x] Travel by contact at open stairs and board the car after clearing the station wave to reach the alley.
 
 Existing code is in [WalkRoom.hpp](src/scene/WalkRoom.hpp), [WalkSession.cpp](src/scene/WalkSession.cpp), [WalkRun.cpp](src/scene/WalkRun.cpp), [Door.cpp](src/scene/Door.cpp), [WalkRoomLoader.mm](src/gmx/WalkRoomLoader.mm), [StaticRenderer.mm](src/render/StaticRenderer.mm), and [MacApp.mm](src/macos/MacApp.mm). The [tests](tests) cover static and door collision, door motion, stair gates, round-trip persistence, and camera easing.
@@ -186,7 +187,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Light standing characters with the flickering 48-pixel circle and flash the background after bold kills and combos.
   - [x] Blend shadows, scanlines, the dark edge and the colored room fades like the GMX `bm_subtract`, which multiplies by one minus the color.
   - [x] Draw the pulsing background gradient. Animate burning trash cans, open trash bags and clotheslines, and apply the random frames and angles of the Create events.
-  - [ ] Weapon glow, crawling and cracked corpses, and the gore of the Russell mask.
+  - [ ] Weapon glow, crawling and cracked corpses, and the gore of the Jones mask.
   - GMX reference — [objBackgroundColor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBackgroundColor.object.gmx>), [objGoreSurface](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGoreSurface.object.gmx>), [objBloodDrop](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBloodDrop.object.gmx>), [objTrainshake](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrainshake.object.gmx>), Draw events in actors and effectors
 
 - [ ] **HUD and feedback**. Show the mission title, aim cursor, weapon state, contextual arrows, stage-clear feedback for briefcase pickup and wave completion, death/restart prompt, and score popups. Match visibility gates and animation timing.
@@ -194,19 +195,24 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [ ] Draw the crosshair additively and lock on to an enemy with the middle mouse button.
   - GMX reference — [objEffector](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffector.object.gmx>) Draw, [objCheckpoint](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCheckpoint.object.gmx>), [objScore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objScore.object.gmx>)
 
-- [ ] **Collectibles and optional masks**. Implement the station's token (letter 13) and the alley's conditional secret mask. Track pickup and unlock state and apply the mask powers available for this mission.
+- [x] **Collectibles and optional masks**. Implement the station's token (letter 13). Track pickup and unlock state and apply the mask powers available for this mission.
   - [x] Take the letter "U" on the station platform with RMB, play its sound, show it, and keep it in the profile.
-  - [ ] Add the conditional secret mask of the alley.
+  - The secret mask in the alley is not missing. It is Russell, who is [exclusive to the console versions](https://hotlinemiami.fandom.com/wiki/Russell_Mask). GMX turns it off with `isRussellAvailable`, and its sprites are empty.
   - GMX reference — [objToken](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objToken.object.gmx>), [objSecretMask](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSecretMask.object.gmx>), [scrPlayerPickUp](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrPlayerPickUp.gml>), [scrGetMaskPowers](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrGetMaskPowers.gml>)
 
 ## P2 · Story and optional controls
 
 - [x] Fire the shotgun of the tutorial. Eight pellets hit enemies, doors and walls, break windows, and use one of six shells.
-  - [ ] Let enemies hear a shot, and kick a knocked-out enemy with a gun in the hands.
-- [x] Open the app with the GMX title screen. Start a game, continue from the list of chapters, or leave through the credits of the musicians. The pause menu and the last page of the results return to the title.
-- [ ] Add the options of the title screen: volume and keys.
-- [ ] Add the pre-mission apartment, phone message, travel to the station, and chapter title. See [rmSequence1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1.room.gmx>), [rmSequence1Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1Downstairs.room.gmx>), [objAnsweringMachine](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAnsweringMachine.object.gmx>), and [scrLoadLevel](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrLoadLevel.gml>).
-- [ ] Add the post-mission store interlude and progression to the next chapter. See [rmStore1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmStore1.room.gmx>), [objNicklasStore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objNicklasStore.object.gmx>), and [scrCarNextInterlude](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextInterlude.gml>).
+  - [x] Let go of a gun to finish off a knocked-out enemy with the fists. GMX kicks only an enemy who leans on a wall, which this port does not have.
+  - [x] Let the three closest guards within 300 pixels come to look where a shot was fired.
+- [x] Add the assault rifle and the double-barrelled shotgun. No room of the Metro has them; they are for the next chapter. A single bullet leaves one armed enemy in four standing.
+- [x] Open the app with the GMX title screen. Start a game, continue from the list of chapters, or leave through the credits of the musicians. The pause menu and the drive home from the store return to the title.
+- [x] Add the options of the title screen: the volume of music and sounds, and new keys for every action on the keyboard. Hints name the bound keys.
+- [x] Start a new game with the GMX tutorial, the title of part one and the first dream. The rooms are dark except around people and under the spotlights of the story.
+  - [x] Lock on to an enemy with the scroll wheel, or with E on a trackpad. The tutorial explains it.
+- [x] Add the pre-mission apartment, phone message, travel to the station, and chapter title. See [rmSequence1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1.room.gmx>), [rmSequence1Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1Downstairs.room.gmx>), [objAnsweringMachine](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAnsweringMachine.object.gmx>), and [scrLoadLevel](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrLoadLevel.gml>).
+- [x] Open the store after the results. The clerk talks, gives beer away, and the car drives home through the city. See [rmStore1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmStore1.room.gmx>), [objNicklasStore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objNicklasStore.object.gmx>), and [scrCarNextInterlude](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextInterlude.gml>).
+- [ ] Go on from the drive home to the next chapter.
 - [ ] Add controller movement, aim, interaction, restart, and input remapping through SDL3. See [scrXboxPlayerMove](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMove.gml>), [scrXboxPlayerLook](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerLook.gml>), and [scrXboxPlayerMouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMouse.gml>).
 
 ## Later · Text rendering
@@ -237,3 +243,15 @@ Run the existing checks with `ctest --test-dir cmake-build-release-arm64-apple -
 The [Metro inspector trials](README.md#metro-inspector) reproduce player combat, enemy pursuit, doors, the train wave, the alley encounter, and the results sequence. GoogleTest covers scoring, result and reward transitions, combat, navigation, collision, and the mission gates. The native simulation uses a fixed random seed and a collision-checked A* grid. Mask powers, audio, effects, and the post-mission interlude are still open. Rare corpse and wall-leaning execution variants and exact GameMaker mask comparisons remain open.
 
 P0 is complete when the station-to-alley mission can be completed and restarted from its checkpoints through the normal controls. All linked P0 source behaviors are implemented and their scenarios pass.
+
+## Next chapter · No Talk
+
+The second chapter starts at home, has two floors of an apartment building, and ends in the pizza shop. See [rmSequence2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence2.room.gmx>), [rmSequence2Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence2Downstairs.room.gmx>), [rmApartment1Entrance](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmApartment1Entrance.room.gmx>), [rmApartment1Upstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmApartment1Upstairs.room.gmx>) and [rmPizzaHut1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmPizzaHut1.room.gmx>).
+
+- [x] Let enemies wander, patrol and sit with guns, shoot at the player, aim over furniture, look for him, and take guns from the floor. Bullets kill the player. See [objEnemy](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemy.object.gmx>), [objEnemyPatrol](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemyPatrol.object.gmx>), [objEnemySit](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemySit.object.gmx>) and [scrEnemyShoot](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrEnemyShoot.gml>).
+- [x] Load both floors of the building, with the stairs, the car, the mask menu, the letter "T" and a random weapon on the floor.
+  - [ ] Break the aquarium with a shot or a thrown weapon. See [objAquarium](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAquarium.object.gmx>).
+- [x] Add the second morning at home: the letter on the table, the phone message and the way to the car.
+- [x] Show the chapter title, count the results of the chapter, unlock it in the list of chapters, and give the mask of Tony for a good result.
+- [ ] Add the visit to the pizza shop before the drive home.
+- [ ] Take a knocked-out enemy as a human shield with a loaded double-barrelled shotgun. See [scrKillShield](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrKillShield.gml>).

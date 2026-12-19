@@ -18,9 +18,12 @@ struct CreateLook {
   // Frames per step. Zero keeps the first frame.
   f32 frameSpeed = 0;
   std::optional<f32> rotation;
+  // Steps on the first frame between two runs of the animation.
+  f32 pause = 0;
 };
 
-CreateLook createLook(std::string_view object, std::mt19937& random);
+// The position is a share of the room, from 0 to 1.
+CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937& random);
 
 // The offset of the half-transparent black copy in the object's Draw event.
 std::optional<glm::vec2> shadowOffset(std::string_view object);
