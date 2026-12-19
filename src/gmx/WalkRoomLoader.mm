@@ -732,12 +732,13 @@ void WalkRoomBuilder::placeThreat(const RoomInstance& instance) {
 
 bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
   if (instance.name == "objWeapon") {
-    room_.randomWeapons.push_back({instance.draw.position, {}});
+    room_.randomWeapons.push_back({instance.draw.position, {}, instance.draw.depth});
     return true;
   }
   if (instance.name != "objSpecificWeapon") return false;
   if (const auto* choices = instance.placement.frame_choices()) {
     auto& place = room_.randomWeapons.emplace_back(instance.draw.position);
+    place.depth = instance.draw.depth;
     for (const auto frame : *choices) place.kinds.push_back(static_cast<WeaponKind>(frame));
     return true;
   }
@@ -745,7 +746,7 @@ bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
   constexpr std::array known{WeaponKind::Rifle, WeaponKind::Shotgun, WeaponKind::Uzi, WeaponKind::SubmachineGun, WeaponKind::Bat, WeaponKind::Cue, WeaponKind::Crowbar, WeaponKind::Pan, WeaponKind::BoilingPot, WeaponKind::Pot};
   if (!std::ranges::contains(known, kind)) throw RuntimeError("Unsupported weapon on the floor: {}", instance.frame);
   room_.weapons.push_back({kind, instance.draw.position, 0, 0, static_cast<f32>(room_.weapons.size()) * 137, 1, 1,
-                           magazine(kind)});
+                           magazine(kind), false, instance.draw.depth});
   return true;
 }
 

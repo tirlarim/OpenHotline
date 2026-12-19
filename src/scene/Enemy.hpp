@@ -154,6 +154,8 @@ struct WeaponDrop {
   i32 ammo;
   // It lies where the room has placed a random weapon.
   bool untouched = false;
+  // Furniture hides what falls under it. Weapons that the room has laid out lie on top of it.
+  i32 depth = 1;
 };
 
 // One bullet or pellet in flight.

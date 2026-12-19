@@ -6,6 +6,29 @@
 namespace openhotline::test {
 namespace {
 
+TEST_F(MetroTest, WeaponsOnTablesAreAboveTheTables) {
+  i32 found = 0;
+  for (const auto id : walkRooms) {
+    const auto room = loadWalkRoom(roomPath(rooms, id));
+    SCOPED_TRACE(roomName(id));
+    // Only these two kinds of places are laid out on furniture by the room.
+    std::vector<std::pair<glm::vec2, i32>> places;
+    for (const auto& weapon : room.weapons) places.emplace_back(weapon.position, weapon.depth);
+    for (const auto& weapon : room.randomWeapons) {
+      if (!weapon.kinds.empty()) places.emplace_back(weapon.position, weapon.depth);
+    }
+    for (const auto& [position, depth] : places) {
+      ++found;
+      EXPECT_LT(depth, 0) << position.x << ", " << position.y;
+    }
+  }
+  EXPECT_GT(found, 10);
+
+  // A weapon that somebody drops lies on the floor.
+  std::mt19937 random;
+  EXPECT_EQ(spawnWeaponDrop(WeaponKind::Bat, {0, 0}, 0, 0, 0, random).depth, 1);
+}
+
 // Nobody gets into the car through its bonnet.
 TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
   for (const auto id : walkRooms) {

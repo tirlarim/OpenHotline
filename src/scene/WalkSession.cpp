@@ -71,12 +71,12 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     for (const auto& door : room.doors) state_.doors.push_back({door.draw.rotation});
     for (const auto& enemy : room.enemies) state_.enemies.push_back(spawnEnemy(enemy, state_.random));
     state_.weapons = room.weapons;
-    for (const auto& [place, kinds] : room.randomWeapons) {
+    for (const auto& [place, kinds, depth] : room.randomWeapons) {
       // objWeapon chooses between the weapons that need no unlocking.
       const auto choices = kinds.empty() ? usize{7} : kinds.size();
       const auto choice = std::uniform_int_distribution<usize>(0, choices - 1)(state_.random);
       const auto weapon = kinds.empty() ? static_cast<WeaponKind>(choice) : kinds[choice];
-      state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon), kinds.empty()});
+      state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon), kinds.empty(), depth});
     }
     state_.brokenGlass.resize(room.glass.size());
     state_.elevators.resize(room.elevators.size());
@@ -718,7 +718,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
       continue;
     }
     // objWeapon floats over its shadow. Each one starts at its own point of the wave.
-    pose.depth = 1;
+    pose.depth = weapon.depth;
     appendTreasure(draws, std::move(pose), static_cast<f32>(state_.effects.ticks) * 4 + weapon.angle);
   }
   if (death_) {

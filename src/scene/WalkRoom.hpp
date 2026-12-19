@@ -326,6 +326,7 @@ struct RandomWeapon {
   glm::vec2 position;
   // Empty for all weapons that need no unlocking.
   std::vector<WeaponKind> kinds;
+  i32 depth = 1;
 };
 
 struct WalkRoom {

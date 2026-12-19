@@ -677,6 +677,8 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   }
   if (room.token) layers.try_emplace(room.token->frames.front().depth);
   layers.try_emplace(1); // objWeapon after objWeaponThrow settles.
+  for (const auto& weapon : room.weapons) layers.try_emplace(weapon.depth);
+  for (const auto& weapon : room.randomWeapons) layers.try_emplace(weapon.depth);
   for (const auto& frames : room.deathFrames) {
     if (!frames.empty()) layers.try_emplace(frames.front().depth);
   }
