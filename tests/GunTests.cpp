@@ -91,5 +91,19 @@ TEST_F(GunTest, EmptyGunDoesNotFire) {
   EXPECT_TRUE(player.inventory().unarmed());
 }
 
+TEST_F(MetroTest, ExecutionWithAGunDropsItAndUsesTheFists) {
+  const auto station = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  auto trial = makeCombatTrial(station, CombatTrial::Execution, WeaponKind::None);
+  WalkSession player(station, trial.position(), trial.state(), {.weapon = WeaponKind::Shotgun, .ammo = 4});
+  player.step({.executePressed = true});
+  ASSERT_TRUE(player.executing());
+  EXPECT_TRUE(player.inventory().unarmed());
+  ASSERT_EQ(player.state().weapons.size(), 1u);
+  EXPECT_EQ(player.state().weapons[0].kind, WeaponKind::Shotgun);
+  EXPECT_EQ(player.state().weapons[0].ammo, 4);
+  for (i32 tick = 0; tick < 150 && player.executing(); ++tick) player.step({.attackPressed = tick % 16 == 0});
+  EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::BackBashed);
+}
+
 }
 }

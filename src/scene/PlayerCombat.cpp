@@ -160,8 +160,6 @@ void WalkSession::changeWeapon(bool drop) {
 }
 
 void WalkSession::startExecution() {
-  // GMX kicks with a gun in the hands. This port has no such execution.
-  if (inventory_.weapon == WeaponKind::Shotgun) return;
   const auto playerShape = collisionShape(room_->playerMask, position_);
   for (usize index = 0; index < state_.enemies.size(); ++index) {
     auto& enemy = state_.enemies[index];
@@ -171,6 +169,14 @@ void WalkSession::startExecution() {
     const auto shape = collisionShape(room_->enemyAssets.art(enemy.sprite()).mask,
                                       enemy.position, enemy.direction, glm::vec2(hobo ? 2 : 3));
     if (!overlaps(playerShape, shape) || !combatLineClear(*room_, state_, position_, enemy.position)) continue;
+    // Nobody can be finished off with a gun. scrKillShield lets go of it and uses the fists.
+    if (inventory_.weapon == WeaponKind::Shotgun) {
+      const auto direction = facing_ + std::uniform_real_distribution<f32>(70, 110)(state_.random);
+      const auto speed = std::uniform_real_distribution<f32>(1, 3)(state_.random);
+      state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position_ + 8.0F * directionVector(facing_ + 90), direction, speed,
+                                               inventory_.ammo, state_.random));
+      inventory_ = {};
+    }
     // The execution object takes the knocked-out instance's position and angle.
     auto previous = position_;
     position_ = enemy.position;
