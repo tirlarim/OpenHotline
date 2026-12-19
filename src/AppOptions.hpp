@@ -7,8 +7,6 @@ class App;
 }
 
 struct AppOptions {
-  // Empty selects the default GMX room.
-  std::filesystem::path room;
   std::filesystem::path capture;
   bool staticView{false};
   bool useCamera{false};

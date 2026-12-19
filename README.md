@@ -8,31 +8,22 @@ Use Apple Silicon, macOS 26 or later, and Xcode with its Metal Toolchain compone
 
 ```sh
 git submodule update --init --recursive
-cmake --preset release-arm64-apple
-cmake --build --preset release-arm64-apple
+git clone --depth 1 https://github.com/Pi0h1/HotlineMiami.gmx.git external/HotlineMiami.gmx
+./scripts/build.sh release-arm64-apple
 ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
 ```
 
-The build writes `cmake-build-release-arm64-apple/OpenHotline.app`.
+The build writes `cmake-build-release-arm64-apple/OpenHotline.app`. It collects the files used by the game and copies them into `Contents/Resources/Game`. The app loads these bundled files regardless of its working directory. To use another local checkout at build time, configure `OPENHOTLINE_GMX_SOURCE` with the path to its `Source/GameMaker Studio 1.4` directory.
 
-CTest discovers the GoogleTest cases in [`tests/`](tests) and runs the separate `app-startup` command-line check. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The room tests skip if the local GMX checkout is absent. The navigation grid test runs independently of that checkout.
+CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help, and captures a frame from the bundled assets offscreen when the checkout is available. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The room tests skip if the local GMX checkout is absent. The navigation grid test runs independently of that checkout.
 
 ## Walk through The Metro
-
-Clone the GMX project once for local assets. OpenHotline reads the resources directly from this checkout.
-
-```sh
-git clone --depth 1 https://github.com/Pi0h1/HotlineMiami.gmx.git external/HotlineMiami.gmx
-open cmake-build-release-arm64-apple/OpenHotline.app
-```
 
 The app opens the title screen. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
 
 - **Start game** begins The Metro.
 - **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. The other chapters are locked because they are not ported yet.
 - **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
-
-With `--room PATH` the app skips the title and starts in that room.
 
 The Metro starts at the station entrance. Walk with **WASD** or the **arrow keys**, aim with the **mouse**, and hold **Shift** to look further. Defeat the enemies on the current floor to reveal the stair arrow. Idle and knocked-out enemies count until defeated. Walk into the open stairway to change floors.
 
@@ -72,9 +63,9 @@ The crosshair replaces the system cursor over the game. It gains a sign when **S
 
 ### Sound
 
-Combat, doors, weapons, the train and the car play the original recordings from the GMX checkout on the default output device. Without an output device the game runs silently and logs a warning.
+Combat, doors, weapons, the train and the car play the original recordings from the app bundle on the default output device. Without an output device the game runs silently and logs a warning.
 
-The music follows the mission: **Paris2** in the station, **Static** in the alley, **Release** during the fight with the hobo, **Static** after it, **Miami2** on the results and **Daisuke** after the last results page. A track fades out with the picture before it changes with the room. Core Audio decodes the `.ogg` files of the GMX checkout as they play.
+The music follows the mission: **Paris2** in the station, **Static** in the alley, **Release** during the fight with the hobo, **Static** after it, **Miami2** on the results and **Daisuke** after the last results page. A track fades out with the picture before it changes with the room. Core Audio decodes the bundled `.ogg` files as they play.
 
 ### Window size
 
@@ -164,7 +155,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-Pass `--static --room PATH` to inspect another GMX room. The walk-through supports `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+The static and capture modes use the bundled station entrance. The walk-through supports `rmTrainstationEntrance.room.gmx`, `rmTrainstationDownstairs.room.gmx`, and `rmAlley.room.gmx`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ## Project map
 
@@ -207,7 +198,8 @@ Pass `--static --room PATH` to inspect another GMX room. The walk-through suppor
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
 | [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
-| `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Local asset checkout with `rooms/`, `objects/`, `sprites/`, and `background/` |
+| `resources/` | Build-time game resource packer |
+| `external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/` | Source checkout for the resource packer and GMX tests |
 | [`tests/`](tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](tests/TestSupport.hpp) has the shared fixture |
 
 A C++26 application using CMake, precompiled headers and Conan

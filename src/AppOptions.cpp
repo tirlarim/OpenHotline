@@ -15,9 +15,6 @@ void configureCommandLine(CLI::App& cli, AppOptions& options) {
   cli.name("OpenHotline");
   cli.description("OpenHotline - native macOS viewer and walk-through for GMX rooms");
   cli.get_formatter()->enable_footer_formatting(false);
-  cli.add_option("--room", options.room, "Start in this GMX room without the title screen")
-      ->check(pathValue)
-      ->type_name("PATH");
   auto* staticView = cli.add_flag("--static", options.staticView, "Show the full room")->disable_flag_override();
   cli.add_flag("--camera", options.useCamera, "Show the saved GMX view")->disable_flag_override()->excludes(staticView);
   cli.add_option("--capture", options.capture, "Export a static frame to PNG without opening a window")

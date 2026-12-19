@@ -1,5 +1,7 @@
 #include "GmxXml.hpp"
 
+#include "AssetFiles.hpp"
+
 #include <algorithm>
 #include <limits>
 
@@ -76,6 +78,7 @@ NSXMLElement* readXML(const std::filesystem::path& path, NSString* rootName) {
     const auto* detail = error ? error.localizedDescription.UTF8String : "unexpected XML root element";
     throw RuntimeError("{}: {}", path.string(), detail);
   }
+  recordAssetFile(path);
   return document.rootElement;
 }
 

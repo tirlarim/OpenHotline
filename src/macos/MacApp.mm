@@ -423,20 +423,14 @@ void saveMetroProgress(const MetroProgress& progress) {
 
 }
 
-std::filesystem::path defaultGmxRoom() {
+std::filesystem::path bundledEntrance() {
   @autoreleasepool {
-    const std::filesystem::path relative =
-        "external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmTrainstationEntrance.room.gmx";
-    if (std::filesystem::is_regular_file(relative)) return relative;
-
-    const std::filesystem::path bundle(NSBundle.mainBundle.bundleURL.fileSystemRepresentation);
-    for (auto directory = bundle.parent_path(); !directory.empty(); directory = directory.parent_path()) {
-      auto room = directory / relative;
-      if (std::filesystem::is_regular_file(room)) return room;
-      if (directory == directory.root_path()) break;
+    const std::filesystem::path resources(NSBundle.mainBundle.resourceURL.fileSystemRepresentation);
+    const auto entrance = roomPath(resources / "Game/rooms", RoomId::StationEntrance);
+    if (!std::filesystem::is_regular_file(entrance)) {
+      throw RuntimeError("OpenHotline.app is missing its game resources. Build with OPENHOTLINE_GMX_SOURCE.");
     }
-    throw RuntimeError("The Metro GMX room is missing. Clone HotlineMiami.gmx into external/HotlineMiami.gmx "
-                             "or pass a room file with --room PATH.");
+    return entrance;
   }
 }
 
@@ -470,7 +464,7 @@ i32 runMacApp(const GmxScene& scene, const std::filesystem::path& capture) {
   }
 }
 
-i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
+i32 runWalkApp(std::filesystem::path roomPath) {
   @autoreleasepool {
     auto storedProgress = loadMetroProgress();
     const auto scanlineArt = loadGmxScanlines(roomPath.parent_path());
@@ -492,8 +486,7 @@ i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen) {
       front.emplace(frontArt, run.progress());
       renderer.showScenes();
     };
-    if (titleScreen) showTitle();
-    else renderer.showWalkRoom(room);
+    showTitle();
 
     // The simulation always advances in 60 Hz steps of real time. Frames follow the display
     // and show the motion between the last two steps, so neither rate affects the other.

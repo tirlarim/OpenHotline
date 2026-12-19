@@ -8,9 +8,9 @@ namespace openhotline {
 
 struct GmxScene;
 
-std::filesystem::path defaultGmxRoom();
+std::filesystem::path bundledEntrance();
 i32 runMacApp(const GmxScene& scene, const std::filesystem::path& capture = {});
 // Starts with the title screen, or in the room without one.
-i32 runWalkApp(std::filesystem::path roomPath, bool titleScreen);
+i32 runWalkApp(std::filesystem::path roomPath);
 
 }

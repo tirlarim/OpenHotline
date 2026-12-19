@@ -1,5 +1,6 @@
 #include "Fonts.hpp"
 
+#include "AssetFiles.hpp"
 #include "GmxXml.hpp"
 
 namespace openhotline::gmx {
@@ -9,6 +10,7 @@ Font loadFont(const std::filesystem::path& root, std::string_view name) {
   auto* definition = readXML(resourcePath(directory, name, ".font.gmx"), @"font");
   Font font;
   font.texture = directory / localPath(text(field(definition, @"image")));
+  recordAssetFile(font.texture);
   auto* glyphs = [[definition elementsForName:@"glyphs"] firstObject];
   for (NSXMLElement* glyph in [glyphs elementsForName:@"glyph"]) {
     const PixelRect source{number<i32>(attribute(glyph, @"x")), number<i32>(attribute(glyph, @"y")),

@@ -150,6 +150,26 @@ set_source_files_properties("${metal_library}" PROPERTIES MACOSX_PACKAGE_LOCATIO
 target_sources(${PROJECT_NAME} PRIVATE "${metal_library}")
 set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${metal_library}")
 
+set(OPENHOTLINE_GMX_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/external/HotlineMiami.gmx/Source/GameMaker Studio 1.4"
+  CACHE PATH "GMX source assets used to build the game resource bundle")
+if(IS_DIRECTORY "${OPENHOTLINE_GMX_SOURCE}/rooms")
+  add_executable(pack_openhotline_assets resources/PackAssets.cpp)
+  target_link_libraries(pack_openhotline_assets PRIVATE project_core)
+  set(game_manifest "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/Assets.txt")
+  set(game_depfile "${CMAKE_CURRENT_BINARY_DIR}/GameAssets.d")
+  add_custom_command(OUTPUT "${game_manifest}"
+    COMMAND pack_openhotline_assets "${OPENHOTLINE_GMX_SOURCE}" "${game_manifest}" "${game_depfile}"
+    DEPENDS pack_openhotline_assets
+    DEPFILE "${game_depfile}"
+    VERBATIM
+  )
+  add_custom_target(openhotline_game_resources DEPENDS "${game_manifest}")
+  add_dependencies(${PROJECT_NAME} openhotline_game_resources)
+  set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${game_manifest}")
+else()
+  message(STATUS "GMX source is absent. Set OPENHOTLINE_GMX_SOURCE to build a playable app bundle.")
+endif()
+
 apply_target_flags_for_stacktrace(${PROJECT_NAME})
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
   COMMAND "${CODESIGN_EXECUTABLE}" --force --sign - "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>"
@@ -160,6 +180,10 @@ include(CTest)
 if(BUILD_TESTING)
   add_test(NAME app-startup COMMAND ${PROJECT_NAME} --help)
   set_tests_properties(app-startup PROPERTIES TIMEOUT 30)
+  if(TARGET openhotline_game_resources)
+    add_test(NAME bundled-room-capture COMMAND ${PROJECT_NAME} --capture "${CMAKE_CURRENT_BINARY_DIR}/bundle-entrance.png")
+    set_tests_properties(bundled-room-capture PROPERTIES TIMEOUT 30)
+  endif()
 
   FetchContent_Declare(googletest
     URL https://codeload.github.com/google/googletest/tar.gz/refs/tags/v1.17.0
@@ -174,7 +198,7 @@ if(BUILD_TESTING)
   add_executable(metro_walk_test ${TEST_SOURCES})
   target_link_libraries(metro_walk_test PRIVATE project_core GTest::gtest_main)
   target_compile_definitions(metro_walk_test PRIVATE
-    OPENHOTLINE_TEST_ROOMS="${CMAKE_CURRENT_SOURCE_DIR}/external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms")
+    OPENHOTLINE_TEST_ROOMS="${OPENHOTLINE_GMX_SOURCE}/rooms")
   include(GoogleTest)
   gtest_discover_tests(metro_walk_test DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 30)
 endif()

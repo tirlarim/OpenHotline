@@ -1,5 +1,6 @@
 #include "GmxResources.hpp"
 
+#include "AssetFiles.hpp"
 #include "GmxXml.hpp"
 
 namespace openhotline::gmx {
@@ -57,6 +58,7 @@ const std::filesystem::path& Resources::background(std::string_view name) {
     auto* xml = readXML(resourcePath(directory, name, ".background.gmx"), @"background");
     found = backgrounds_.emplace(name, directory / localPath(text(field(xml, @"data")))).first;
   }
+  recordAssetFile(found->second);
   return found->second;
 }
 
@@ -72,6 +74,7 @@ void Resources::setSprite(SpriteDraw& draw, std::string_view name, i32 index) {
   const auto& source = sprite(name);
   const auto frame = source.frames.find(index);
   if (frame == source.frames.end()) throw RuntimeError("GMX sprite {} has no frame {}", name, index);
+  recordAssetFile(frame->second);
   draw.texture = frame->second;
   draw.source = source.source;
   draw.origin = source.origin;
@@ -82,6 +85,7 @@ std::vector<SpriteDraw> Resources::animation(std::string_view name, i32 depth) {
   std::vector<SpriteDraw> frames;
   frames.reserve(source.frames.size());
   for (const auto& [index, texture] : source.frames) {
+    recordAssetFile(texture);
     frames.push_back({texture, source.source, {}, source.origin, {1, 1}, 0, 0xffffffff, depth});
   }
   return frames;
