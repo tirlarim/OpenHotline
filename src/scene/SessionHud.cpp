@@ -9,7 +9,8 @@
 namespace openhotline {
 
 bool WalkSession::stageClear() const {
-  if (state_.story) return false;
+  // A dead player has not won, even if his last throw still kills somebody. scrCheckMissionComplete waits for objPlayer.
+  if (state_.story || dead()) return false;
   if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
   // On the lower floor of a building this tells the player that the stairs are open. They can be out of sight.

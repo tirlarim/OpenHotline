@@ -553,6 +553,43 @@ TEST_F(SaunaMissionTest, RetryOnTheLastFloorKeepsTheOthersClear) {
   }
 }
 
+// The player and the last enemy kill each other: the thrown bat arrives after the bullets.
+TEST_F(SaunaMissionTest, DeadPlayerDoesNotClearTheMission) {
+  for (const bool survives : {true, false}) {
+    WalkRun run(rooms / "rmHouse4Middle.room", {.mask = jakeMask});
+    MissionBot bot(run);
+    const auto clear = [&](glm::vec2 place) {
+      auto state = run.player().state();
+      for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
+      run.setTrial(WalkSession(run.room(), place, std::move(state)));
+      run.step({});
+    };
+    clear({176, 500});
+    for (const auto floor : {RoomId::SaunaLeft, RoomId::SaunaRight}) {
+      take(run, bot, floor);
+      clear(run.player().position());
+      take(run, bot, RoomId::SaunaEntrance);
+    }
+    take(run, bot, RoomId::SaunaUpstairs);
+    auto state = run.player().state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    state.enemies.front() = spawnEnemy({EnemyKind::Sentry, {80, 400}, 270, WeaponKind::Rifle}, state.random);
+    for (const f32 side : {-2.0F, 0.0F, 2.0F}) {
+      state.bullets.push_back({.position = {80 + side, 425}, .previous = {80 + side, 425}, .origin = {80, 400}, .direction = 270, .speed = 16, .hostile = true});
+    }
+    state.weapons.push_back({WeaponKind::Bat, {80, 428}, 90, 8, 0, 1, 1, 0});
+    run.setTrial(WalkSession(run.room(), {80, 440}, std::move(state)));
+    run.setInvulnerable(survives);
+    const auto banners = wait(run, 60);
+    EXPECT_EQ(run.player().remainingEnemies(), 0u);
+    EXPECT_EQ(run.player().dead(), !survives);
+    EXPECT_EQ(run.player().missionDone(), survives);
+    EXPECT_EQ(banners.chapter, survives);
+    EXPECT_EQ(banners.stage, 0);
+    EXPECT_EQ(run.music(), survives ? Music::Static : Music::Hotline);
+  }
+}
+
 TEST_F(SaunaMissionTest, WeaponsStayWhereTheyFell) {
   WalkRun run(rooms / "rmHouse4Middle.room");
   MissionBot bot(run);
