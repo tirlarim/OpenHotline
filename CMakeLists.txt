@@ -206,9 +206,10 @@ if(BUILD_TESTING)
   )
   FetchContent_MakeAvailable(googletest)
 
-  file(GLOB TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
+  file(GLOB TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.mm")
   add_executable(metro_walk_test ${TEST_SOURCES} resources/PngImage.cpp)
   target_include_directories(metro_walk_test PRIVATE resources)
+  target_compile_options(metro_walk_test PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
   target_link_libraries(metro_walk_test PRIVATE project_core GTest::gtest_main "-framework CoreGraphics" "-framework ImageIO")
   target_compile_definitions(metro_walk_test PRIVATE
     OPENHOTLINE_TEST_ROOMS="${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/rooms"

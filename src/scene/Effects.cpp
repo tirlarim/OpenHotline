@@ -283,19 +283,39 @@ void hitWall(EffectState& effects, glm::vec2 position, f32 direction) {
   effects.particles.push_back(smoke);
 }
 
+namespace {
+
+void addShard(EffectState& effects, glm::vec2 position, f32 direction, f32 speed) {
+  const Dice dice{effects.random};
+  auto shard = effectAt(EffectSprite::Shard, position);
+  shard.direction = direction;
+  shard.speed = speed;
+  shard.friction = 0.1F;
+  shard.angle = dice.below(360);
+  shard.spin = dice.between(-8, 8);
+  shard.frame = std::floor(dice.below(11));
+  // Half transparent aqua.
+  shard.color = 0x80ffff00;
+  effects.stains.push_back(shard);
+}
+
+}
+
 void shatterGlass(EffectState& effects, const CollisionBox& panel, f32 vertical) {
   const Dice dice{effects.random};
   for (f32 x = panel.left; x < panel.right; x += 1.5F) {
-    auto shard = effectAt(EffectSprite::Shard, {x, panel.top});
-    shard.direction = (vertical > 0 ? -90.0F : 90.0F) + dice.between(-8, 8);
-    shard.speed = dice.below(5);
-    shard.friction = 0.1F;
-    shard.angle = dice.below(360);
-    shard.spin = dice.between(-8, 8);
-    shard.frame = std::floor(dice.below(11));
-    // Half transparent aqua.
-    shard.color = 0x80ffff00;
-    effects.stains.push_back(shard);
+    const auto direction = (vertical > 0 ? -90.0F : 90.0F) + dice.between(-8, 8);
+    addShard(effects, {x, panel.top}, direction, dice.below(5));
+  }
+}
+
+void spillAquarium(EffectState& effects, glm::vec2 position, f32 rotation) {
+  const Dice dice{effects.random};
+  constexpr i32 shards = 16;
+  const auto corner = 9.0F * directionVector(rotation) + 28.0F * directionVector(rotation - 90);
+  for (i32 index = 0; index < shards; ++index) {
+    const auto place = corner + directionVector(rotation + 90) * (56.0F / shards * static_cast<f32>(index));
+    addShard(effects, position + place, directionOf(place), dice.between(1, 2));
   }
 }
 
@@ -369,6 +389,31 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
                   stain.sprite == EffectSprite::RifleShell);
   }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect));
+}
+
+void sprayWound(EffectState& effects, glm::vec2 position, f32 angle) {
+  addSquirt(effects, position, angle);
+}
+
+void burstOfBlood(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  for (i32 index = 0; index < 8; ++index) {
+    const auto away = dice.below(360);
+    const auto speed = dice.between(2, 3);
+    addBloodCloud(effects, position + 5.0F * directionVector(away), away, speed, away, 1);
+  }
+}
+
+void appendTreasure(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 phase) {
+  const auto wave = std::cos(glm::radians(phase));
+  auto shadow = pose;
+  shadow.color = 0x80000000;
+  draws.push_back(std::move(shadow));
+  pose.position += glm::vec2(wave - 1);
+  draws.push_back(pose);
+  pose.white = true;
+  pose.color = static_cast<u32>(std::lround((0.1F + 0.1F * wave) * 255)) << 24 | 0x00ffffff;
+  draws.push_back(std::move(pose));
 }
 
 }

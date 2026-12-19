@@ -74,7 +74,10 @@ struct Stairway {
   glm::vec2 arrival;
   glm::vec2 direction;
   CollisionBox trigger;
+  // It says GO until the player has taken the stairs for the first time.
   SpriteDraw arrow;
+  // After that a gray one marks them.
+  std::vector<SpriteDraw> usedArrow;
 };
 
 struct BriefcaseDrop {
@@ -156,6 +159,23 @@ struct GlassPanel {
   CollisionBox bounds;
 };
 
+// The player with an enemy as a shield and the double-barrelled shotgun beside him.
+struct ShieldArt {
+  std::vector<SpriteDraw> walk;
+  // The last barrel and the other one.
+  std::vector<SpriteDraw> firstShot;
+  std::vector<SpriteDraw> secondShot;
+  std::vector<SpriteDraw> snap;
+};
+
+// A fish tank that bursts. Its frame stays in the way.
+struct Aquarium {
+  std::vector<SpriteDraw> intact;
+  std::vector<SpriteDraw> broken;
+  std::vector<SpriteDraw> water;
+  CollisionBox bounds;
+};
+
 // The walls of a room after a door was unlocked or a window was broken.
 struct OpenedGeometry {
   std::vector<CollisionBox> obstacles;
@@ -185,13 +205,18 @@ struct Home {
   std::vector<SpriteDraw> call;
 };
 
-// The clerk behind the counter and the beer that he gives away.
+// The man behind the counter and what he gives away.
 struct Shop {
   std::vector<SpriteDraw> clerk;
+  f32 clerkSpeed = 0;
+  // The direction from him to his customers: up in the store and down in the pizza shop.
+  f32 front = 0;
   // Where the player stands to talk to him.
   CollisionBox counter;
-  SpriteDraw beer;
-  CollisionBox beerBounds;
+  SpriteDraw gift;
+  CollisionBox giftBounds;
+  // The side of the gift with its arrow.
+  glm::vec2 giftSide{0, 0};
   SpriteDraw arrow;
 };
 
@@ -206,6 +231,8 @@ struct WalkRoomState {
   std::vector<WeaponDrop> weapons;
   std::vector<Bullet> bullets;
   std::vector<bool> brokenGlass;
+  // Steps since the aquarium burst.
+  std::optional<i32> aquariumBurst;
   // Empty while the room has its first walls.
   std::shared_ptr<const OpenedGeometry> opened;
   std::mt19937 random{0x4d657472U};
@@ -214,6 +241,8 @@ struct WalkRoomState {
   std::optional<AlleyEncounter> alley;
   // The hidden letter is no longer in the room.
   bool letterTaken = false;
+  // The player has left this room by its stairs before.
+  bool stairsUsed = false;
   // Everybody upstairs is dead, so the player may go home.
   bool missionDone = false;
   std::optional<StoryState> story;
@@ -239,6 +268,7 @@ struct WalkRoom {
   std::vector<CollisionBox> exitBarriers;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
+  std::optional<Aquarium> aquarium;
   std::vector<WeaponDrop> weapons;
   // Places of weapons that are different in every session.
   std::vector<glm::vec2> randomWeapons;
@@ -262,6 +292,10 @@ struct WalkRoom {
   std::array<std::vector<SpriteDraw>, weaponSlots> executions;
   // The other barrel of the double-barrelled shotgun.
   std::vector<SpriteDraw> secondBarrel;
+  ShieldArt shieldArt;
+  // The player kills somebody on his feet, and somebody who crawls.
+  std::vector<SpriteDraw> throat;
+  std::vector<SpriteDraw> snap;
   std::vector<SpriteDraw> bullet;
   // Blunt from behind and from the front, cut, shotgun and rifle.
   std::array<std::vector<SpriteDraw>, 5> deathFrames;

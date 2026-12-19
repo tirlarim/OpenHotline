@@ -47,6 +47,16 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
   WalkRun run(rooms / entrance);
   EXPECT_EQ(run.music(), Music::Crystals);
   EXPECT_FALSE(run.player().carReady());
+  const auto stairArrow = [](const WalkSession& player) {
+    std::vector<SpriteDraw> draws;
+    player.appendRoomDraws(draws, false);
+    for (const auto& draw : draws) {
+      const auto name = draw.texture.filename().string();
+      if (name.starts_with("sprGoArrow") || name.starts_with("sprArrowGray")) return name;
+    }
+    return std::string{};
+  };
+  EXPECT_EQ(stairArrow(run.player()), "sprGoArrow_0");
   walkTo(run, {1, 0}, 152);
   walkTo(run, {0, 1}, 48);
   walkTo(run, {1, 0}, 216);
@@ -75,10 +85,12 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
   EXPECT_TRUE(heard);
   EXPECT_TRUE(run.player().missionDone());
   EXPECT_EQ(run.music(), Music::Static);
+  EXPECT_EQ(stairArrow(run.player()), "sprGoArrow_2") << "The way down is new";
 
   for (i32 tick = 0; tick < 400 && run.room().id == RoomId::BuildingFloor; ++tick) run.step({.movement = {-1, 0}});
   ASSERT_EQ(run.room().id, RoomId::BuildingEntrance);
   EXPECT_TRUE(run.player().missionDone());
+  EXPECT_EQ(stairArrow(run.player()).substr(0, 12), "sprArrowGray") << "The player knows these stairs";
   EXPECT_TRUE(run.player().carReady());
   walkTo(run, {0, -1}, 400);
   walkTo(run, {-1, 0}, 216);
@@ -88,8 +100,8 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
   for (i32 tick = 0; tick < 600 && !run.results(); ++tick) run.step({.movement = {0, -1}});
   ASSERT_TRUE(run.results());
   EXPECT_TRUE(run.results()->preview());
-  for (i32 tick = 0; tick < 6'000 && !run.drive(); ++tick) run.step({.attackPressed = tick % 2 == 0, .executePressed = tick % 2 == 0});
-  ASSERT_TRUE(run.drive());
+  for (i32 tick = 0; tick < 6'000 && run.results(); ++tick) run.step({.attackPressed = tick % 2 == 0, .executePressed = tick % 2 == 0});
+  ASSERT_EQ(run.room().id, RoomId::PizzaShop);
   EXPECT_FALSE(run.results());
   EXPECT_EQ(run.progress(), before);
 }
@@ -146,14 +158,59 @@ TEST_F(MetroTest, NoTalkCountsForTheProfileAndGoesHome) {
   EXPECT_FALSE(run.results()->preview());
   const auto score = run.results()->summary.total();
   EXPECT_EQ(run.results()->summary.kills.defeated, 6);
-  for (i32 tick = 0; tick < 6'000 && !run.drive(); ++tick) run.step({.attackPressed = tick % 2 == 0});
-  ASSERT_TRUE(run.drive());
+  for (i32 tick = 0; tick < 6'000 && run.results(); ++tick) run.step({.attackPressed = tick % 2 == 0});
+  ASSERT_EQ(run.room().id, RoomId::PizzaShop);
   EXPECT_TRUE(run.progress().record(Chapter::NoTalk).cleared);
   EXPECT_EQ(run.progress().record(Chapter::NoTalk).highScore, score);
   EXPECT_EQ(run.progress().record(Chapter::Metro), before.record(Chapter::Metro));
   EXPECT_EQ(run.progress().totalScore, before.totalScore + score);
+
+  EXPECT_EQ(run.music(), Music::Daisuke);
+  EXPECT_EQ(run.musicVolume(), 1);
+  EXPECT_FALSE(run.player().masked());
+  walkTo(run, {0, -1}, 136);
+  walkTo(run, {1, 0}, 236);
+  run.step({.attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  finishConversation(run);
+  for (i32 tick = 0; tick < 30; ++tick) run.step({});
+  walkTo(run, {-1, 0}, 207);
+  walkTo(run, {0, -1}, 136);
+  const glm::vec2 pizza{194, 116};
+  EXPECT_FALSE(run.player().state().story->giftTaken);
+  run.step({.look = cursorOver(run.player(), pizza)});
+  run.step({.look = cursorOver(run.player(), pizza), .secondaryPressed = true});
+  EXPECT_TRUE(run.player().state().story->giftTaken);
+  walkTo(run, {0, 1}, 230);
+  walkTo(run, {1, 0}, 224);
+  for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.drive());
   for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
   EXPECT_TRUE(run.finished()) << "The next chapter is not ported yet";
+}
+
+TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {
+  const auto room = loadWalkRoom(rooms / upstairs);
+  ASSERT_TRUE(room.aquarium);
+  const auto tank = room.aquarium->intact.front().position;
+  const auto fire = [&](PlayerInventory inventory, bool throws) {
+    auto state = WalkSession(room, room.spawn).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    WalkSession player(room, tank + glm::vec2(50, 0), std::move(state), inventory, 180);
+    usize heard = 0;
+    for (i32 tick = 0; tick < 60; ++tick) {
+      WalkInput input{.look = glm::vec2(-50, 0)};
+      if (throws) input.secondaryPressed = input.secondaryHeld = tick == 0, input.secondaryReleased = tick == 1;
+      else input.attackPressed = tick == 0;
+      player.step(input);
+      heard += static_cast<usize>(std::ranges::count(player.state().sounds, Sound::Glass));
+    }
+    EXPECT_EQ(player.state().aquariumBurst.has_value(), heard == 1);
+    return player.state().aquariumBurst.has_value();
+  };
+  EXPECT_FALSE(fire({}, false)) << "A fist does not reach it";
+  EXPECT_TRUE(fire({.weapon = WeaponKind::Rifle, .ammo = 24}, false));
+  EXPECT_TRUE(fire({.weapon = WeaponKind::Bat}, true));
 }
 
 }

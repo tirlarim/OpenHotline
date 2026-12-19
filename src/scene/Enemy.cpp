@@ -63,18 +63,6 @@ void stunEnemy(EnemyState& enemy, f32 direction, f32 speed, std::mt19937& random
   enemy.recovery = randomBetween(random, 100, 220);
 }
 
-void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed) {
-  stopCombat(enemy);
-  enemy.knockedOut = false;
-  enemy.executing = false;
-  enemy.corpse = sprite;
-  enemy.frame = static_cast<f32>(frame);
-  enemy.direction = direction;
-  enemy.speed = speed;
-  enemy.recovery = 0;
-  enemy.scaleY = 1;
-}
-
 void knockOut(EnemyState& enemy, const DoorDefinition& door, const DoorState& state,
               std::vector<WeaponDrop>& weapons, std::mt19937& random) {
   // In the Metro, a slammed idle enemy drops a bat (horizontal door) or knife (vertical door).
@@ -396,6 +384,7 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
         break;
       }
       weapon.position = target;
+      burstAquarium(room, state, collisionShape(room.enemyAssets.weaponMask, weapon.position, weapon.angle));
       if (weapon.speed <= 2.5F) continue;
       const auto shape = collisionShape(room.enemyAssets.weaponHitMasks[weaponSlot(weapon.kind)],
                                         weapon.position, weapon.angle, {1, weapon.scaleY});
@@ -438,6 +427,18 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
   weapons.insert(weapons.end(), drops.begin(), drops.end());
 }
 
+}
+
+void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed) {
+  stopCombat(enemy);
+  enemy.knockedOut = false;
+  enemy.executing = false;
+  enemy.corpse = sprite;
+  enemy.frame = static_cast<f32>(frame);
+  enemy.direction = direction;
+  enemy.speed = speed;
+  enemy.recovery = 0;
+  enemy.scaleY = 1;
 }
 
 bool combatTarget(const EnemyState& enemy) {
@@ -560,10 +561,16 @@ void playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerIn
       const bool knife = weapon == WeaponKind::Knife;
       if (knife) state.sounds.push_back(Sound::Cut);
       else state.sounds.insert(state.sounds.end(), {Sound::Hit, Sound::Punch});
-      const auto sprite = knife ? EnemySprite::BackCut :
+      auto sprite = knife ? EnemySprite::BackCut :
           (randomInt(random, 0, 2) == 2 ? EnemySprite::FrontBlunt : EnemySprite::BackBlunt);
-      killEnemy(enemy, sprite, knife ? randomInt(random, 2, 4) : randomInt(random, 4, 14),
-                impactDirection, randomBetween(random, 1.5F, 2.5F));
+      const auto frame = knife ? randomInt(random, 2, 4) : randomInt(random, 4, 14);
+      const auto speed = randomBetween(random, 1.5F, 2.5F);
+      const auto rare = rareDeath(sprite, random);
+      killEnemy(enemy, rare, rare == sprite ? frame : 0, impactDirection, rare == EnemySprite::Crawl ? 0 : speed);
+      // Nobody crawls out of a wall.
+      if (rare == EnemySprite::Crawl && !freePosition(world, enemyShape(room, enemy, enemy.position))) {
+        killEnemy(enemy, sprite, frame, impactDirection, speed);
+      }
     }
   }
 }
@@ -625,6 +632,7 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
       bullet.position += along * bullet.speed / static_cast<f32>(parts);
       const auto shape = collisionShape(room.enemyAssets.bulletMask, bullet.position, bullet.direction);
       breakGlass(room, state, shape, along.y);
+      if (!bullet.hostile) burstAquarium(room, state, shape);
       if (bullet.hostile && player && overlaps(shape, collisionShape(room.playerMask, *player, 0, glm::vec2(playerHit ? 1.5F : 1.0F)))) {
         playerHit = BulletHit{playerHit ? playerHit->bullets + 1 : 1, bullet.direction};
         addBloodCloud(state.effects, *player, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);
@@ -672,11 +680,24 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
       const bool front = randomInt(random, 0, 2) == 2;
       const auto sprite = pellets > 1 ? (front ? EnemySprite::FrontShotgun : EnemySprite::BackShotgun)
                                       : (front ? EnemySprite::FrontRifle : EnemySprite::BackRifle);
-      killEnemy(enemy, sprite, randomInt(random, 0, 3),
-                direction, 1.5F + randomBetween(random, 0, 1) + static_cast<f32>(pellets) * 0.15F);
+      const auto frame = randomInt(random, 0, 3);
+      const auto speed = 1.5F + randomBetween(random, 0, 1) + static_cast<f32>(pellets) * 0.15F;
+      const auto rare = rareDeath(sprite, random);
+      // A hit in the head throws him down where he stands.
+      const bool headshot = rare == EnemySprite::BackHeadshot;
+      killEnemy(enemy, rare, rare == sprite ? frame : 0, headshot ? direction - 180 : direction, headshot ? 0 : speed);
     }
   }
   return playerHit;
+}
+
+void seizeEnemy(EnemyState& enemy, WalkRoomState& state) {
+  auto& random = state.random;
+  const auto direction = enemy.direction + randomBetween(random, -115, -65);
+  const auto speed = randomBetween(random, 2, 3);
+  dropEnemyWeapon(enemy, state.weapons, random, direction, speed, static_cast<WeaponKind>(randomInt(random, 0, 6)));
+  stopCombat(enemy);
+  enemy.knockedOut = true;
 }
 
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score) {
@@ -764,7 +785,7 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
           enemy.speed = 0;
         }
       }
-      if (enemy.speed == 0 && !enemy.bled) {
+      if (!stepDying(world, enemy, state) && enemy.speed == 0 && !enemy.bled) {
         enemy.bled = true;
         bleedCorpse(state.effects, *enemy.corpse, static_cast<i32>(enemy.frame), enemy.position, enemy.direction, enemy.scaleY);
       }

@@ -52,7 +52,8 @@ struct MissionResults {
 enum class CombatAward {
   MeleeKillArmedEnemy, MeleeKillUnarmedEnemy, PunchExecution, WeaponExecution, HoboBatExecution,
   PunchKnockout, ThrowKnockout, DoorSlam, UnarmedDoorSlam, KnifeThrowKillArmedEnemy, KnifeThrowKillUnarmedEnemy, CarrierKill,
-  GunKillArmedEnemy, GunKillUnarmedEnemy, LongShot
+  GunKillArmedEnemy, GunKillUnarmedEnemy, LongShot,
+  ThroatExecution, MercyKill
 };
 
 class MissionScore {
@@ -157,6 +158,8 @@ public:
   const std::array<i32, 7>& shownScores() const { return shown_; }
   usize scoreRow() const { return row_; }
   usize shownFeats() const;
+  // The weapon flashes in this step.
+  bool splashes() const { return splash_; }
   bool rewardRevealed() const { return rewardRevealed_; }
   i32 weaponIndex() const { return firstWeapon_ + weaponOffset_; }
 
@@ -172,6 +175,11 @@ private:
   static constexpr i32 weaponRevealSteps = 20;
 
   void countScore(bool fastForward);
+  void appendMaskPage(GmxScene& scene, f32 steps, f32 revealed) const;
+  void appendWeaponPage(GmxScene& scene, f32 steps, f32 revealed, f32 amount) const;
+  // How far the new weapon has grown, and how bright it flashes.
+  std::pair<f32, f32> weaponReveal(f32 revealed) const;
+  void scrollWeapons();
   // The mask that this chapter gives for a good result.
   usize reward() const { return static_cast<usize>(chapterInfo(summary.chapter).mask); }
 
@@ -191,6 +199,10 @@ private:
   i32 weaponOffset_ = 0;
   bool rewardRevealed_ = false;
   i32 rewardTicks_ = 0;
+  // The place of the first weapon in the row, in a view of the original width.
+  f32 weaponScroll_ = 520;
+  f32 previousWeaponScroll_ = 520;
+  bool splash_ = false;
 };
 
 }

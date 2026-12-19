@@ -33,7 +33,7 @@ void WalkSession::stepLock(const WalkInput& input) {
     lock_.reset();
     state_.sounds.push_back(Sound::Release);
   }
-  if (!input.lockPressed) return;
+  if (!input.lockPressed || shield_) return;
   if (lock_) {
     lock_.reset();
     state_.sounds.push_back(Sound::Release);
@@ -86,7 +86,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
   }
   if (input.executePressed) {
     startExecution();
-    if (execution_) return;
+    if (execution_ || shield_) return;
   }
 
   const auto slot = weaponSlot(inventory_.weapon);
@@ -163,6 +163,7 @@ void WalkSession::changeWeapon(bool drop) {
 }
 
 void WalkSession::startExecution() {
+  if (cutThroatOfEnemy()) return;
   const auto playerShape = collisionShape(room_->playerMask, position_);
   for (usize index = 0; index < state_.enemies.size(); ++index) {
     auto& enemy = state_.enemies[index];
@@ -172,13 +173,13 @@ void WalkSession::startExecution() {
     const auto shape = collisionShape(room_->enemyAssets.art(enemy.sprite()).mask,
                                       enemy.position, enemy.direction, glm::vec2(hobo ? 2 : 3));
     if (!overlaps(playerShape, shape) || !combatLineClear(*room_, state_, position_, enemy.position)) continue;
+    if (inventory_.weapon == WeaponKind::DoubleBarrel && inventory_.ammo > 0 && !hobo) {
+      takeShield(index);
+      return;
+    }
     // Nobody can be finished off with a gun. scrKillShield lets go of it and uses the fists.
     if (isGun(inventory_.weapon)) {
-      const auto direction = facing_ + std::uniform_real_distribution<f32>(70, 110)(state_.random);
-      const auto speed = std::uniform_real_distribution<f32>(1, 3)(state_.random);
-      state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position_ + 8.0F * directionVector(facing_ + 90), direction, speed,
-                                               inventory_.ammo, state_.random));
-      inventory_ = {};
+      letGoOfWeapon(1);
     }
     // The execution object takes the knocked-out instance's position and angle.
     auto previous = position_;
@@ -193,12 +194,16 @@ void WalkSession::startExecution() {
                            punch && !strongFists() ? std::uniform_int_distribution<i32>(1, 4)(state_.random) : 0, previous};
     return;
   }
+  snapNeckOfCrawler();
 }
 
 void WalkSession::stepExecution(bool attackPressed) {
   auto& execution = *execution_;
+  const bool ambush = execution.style != ExecutionStyle::Finish;
   bool finished = false;
-  if (inventory_.unarmed()) {
+  if (ambush) {
+    finished = stepAmbush();
+  } else if (inventory_.unarmed()) {
     // objEnemyBash waits at frame 3 for each new left mouse press.
     if (execution.frame < 3) execution.frame = std::min(3.0F, execution.frame + 0.25F);
     else if (attackPressed) {
@@ -239,12 +244,12 @@ void WalkSession::stepExecution(bool attackPressed) {
   }
   if (!finished) return;
 
-  finishEnemy(state_.enemies[execution.target], inventory_, state_, score_);
+  if (!ambush) finishEnemy(state_.enemies[execution.target], inventory_, state_, score_);
   // GMX creates a new player after an execution.
   wounded_ = false;
   // objPHoboBash and objPHoboBlunt set alarm 2 of the new player.
-  if (state_.enemies[execution.target].kind == EnemyKind::Hobo) sicknessDelay_ = inventory_.unarmed() ? 180 : 160;
-  reload_ = inventory_.unarmed() || inventory_.weapon == WeaponKind::Knife ? 30 : 10;
+  if (!ambush && state_.enemies[execution.target].kind == EnemyKind::Hobo) sicknessDelay_ = inventory_.unarmed() ? 180 : 160;
+  if (!ambush) reload_ = inventory_.unarmed() || inventory_.weapon == WeaponKind::Knife ? 30 : 10;
   // Restore a legal standing position if the execution was next to a wall.
   if (!placeFree(position_)) {
     const auto away = -directionVector(facing_);
@@ -262,6 +267,10 @@ void WalkSession::stepExecution(bool attackPressed) {
 
 void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   if (dead() || car_.phase == CarPhase::Departing) return;
+  if (shield_) {
+    appendShieldDraws(draws);
+    return;
+  }
   const auto slot = weaponSlot(inventory_.weapon);
   const auto append = [&](SpriteDraw pose, f32 direction, f32 scaleY, u32 shadow = 0x80000000) {
     pose.position = position_;
@@ -299,6 +308,13 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
       cover.depth = frames.front().depth;
       draws.push_back(std::move(cover));
     }
+    return;
+  }
+  if (execution_ && execution_->style != ExecutionStyle::Finish) {
+    const bool throat = execution_->style == ExecutionStyle::Throat;
+    const auto& frames = throat ? room_->throat : room_->snap;
+    const auto frame = std::min(static_cast<usize>(execution_->frame), frames.size() - 1);
+    appendMasked(frames[frame], throat ? MaskPose::Throat : MaskPose::Snap, frame, 1);
     return;
   }
   if (execution_) {

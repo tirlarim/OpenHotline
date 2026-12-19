@@ -278,6 +278,7 @@ class Sources:
         # The tracks have no settings, so sounds.json has only their names.
         self.music = set(self.load("sounds", "music"))
         self.changed = set()
+        self.new_rooms = {}
 
     def load(self, kind, key=None):
         path = self.root / f"{kind}.json"
@@ -288,6 +289,10 @@ class Sources:
         self.changed.add(kind)
 
     def save(self):
+        """Write all changes at the end, so an error leaves the files as they were."""
+        for name, room in self.new_rooms.items():
+            (self.root / "rooms").mkdir(parents=True, exist_ok=True)
+            (self.root / "rooms" / f"{name}.json").write_text(format_json(room) + "\n", encoding="utf-8")
         for kind in self.changed:
             document = {kind: [self.entries[kind][name] for name in sorted(self.entries[kind])]}
             if kind == "sounds":
@@ -346,9 +351,7 @@ class Importer:
         if path.is_file() and not self.replace:
             room = json.loads(path.read_text(encoding="utf-8"))
         else:
-            room = self.project.room(name)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(format_json(room) + "\n", encoding="utf-8")
+            room = self.sources.new_rooms[name] = self.project.room(name)
             for placement in room["objects"]:
                 if placement["object"] == "objPlayerCarEnter":
                     print(f"{path}: add the destination of objPlayerCarEnter. GMX decides it at runtime.")

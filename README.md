@@ -16,7 +16,7 @@ The Git checkout includes the images, sounds and music in [`resources/`](resourc
 
 The build writes `cmake-build-release-arm64-apple/OpenHotline.app` with everything that the game needs in `Contents/Resources/Game`. The app loads these files regardless of its working directory.
 
-All images go into one atlas, `atlas.ktx2`: a lossless KTX2 array texture with pages of 1024 × 1024 pixels. The packer leaves out the transparent edges and keeps equal pictures once, so 2078 images fit into 4 pages. The images stay RGBA8, because pixel art shows the errors of block compression such as ASTC or BC7.
+All images go into one atlas, `atlas.ktx2`: a lossless KTX2 array texture with pages of 1024 × 1024 pixels. The packer leaves out the transparent edges and keeps equal pictures once, so 2311 images fit into 5 pages. The images stay RGBA8, because pixel art shows the errors of block compression such as ASTC or BC7.
 
 CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help and the importer, and captures a frame offscreen. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The tests play the packed rooms and skip them if the images and sounds are absent.
 
@@ -53,7 +53,7 @@ Lethal hits spill blood and shake the camera. Stains and pools stay on the floor
 
 Press the **scroll wheel** or **E** with the crosshair over an enemy to lock on to him. The crosshair turns red and stays on him, and the player keeps aiming there while he moves. Press again to release. The lock ends when the enemy falls. The briefcase carrier and the hobo cannot be locked.
 
-Press **Space** near a knocked-out enemy to begin an execution. With fists or a blunt weapon, click the left mouse button again between strikes until the execution finishes. With a knife, the execution completes automatically.
+Press **Space** near a knocked-out enemy to begin an execution. With fists or a blunt weapon, click the left mouse button again between strikes until the execution finishes. With a knife, the execution completes automatically. Space also kills an enemy on his feet right in front of you, from any side. Your weapon falls to the floor, because it takes both hands. Now and then somebody crawls away after a blow. He is out of the fight, and **Space** beside him ends it.
 
 Tap **right mouse button** to pick up a settled weapon within 32 world pixels. If you are holding a weapon, a tap throws it toward the cursor and picks up another nearby weapon if available. Hold the right button for 20 simulation steps (about one third of a second) to drop the held weapon to the side. Fast blunt throws knock out enemies. A knife throw can kill or knock out. Held weapons, enemy corpses, and dropped weapons persist through stair travel. The scripted mission encounters and mission progression are covered by the [remaining P0 tasks](metro-features-todo.md).
 
@@ -79,9 +79,9 @@ A click on the last page of the results opens the store. Walk up to the counter 
 
 The second chapter starts at home on April 8th, 1989. A newsletter lies on the kitchen table. The message on the answering machine is the order, and the car stays shut until the player has heard it. Drive to the building on East 7th Street.
 
-Choose a mask, go up the stairs, kill everybody and return to the car. The enemies here have rifles and shotguns. One bullet kills the player every other time, and two always do. Guards who hear a shot come to look, so a quiet weapon attracts fewer of them. Take any gun from the floor with **RMB** and hold **LMB** to fire. Furniture stops people but not bullets. A letter lies in the kitchen.
+Choose a mask, go up the stairs, kill everybody and return to the car. The enemies here have rifles and shotguns. One bullet kills the player every other time, and two always do. Guards who hear a shot come to look, so a quiet weapon attracts fewer of them. Take any gun from the floor with **RMB** and hold **LMB** to fire. Furniture stops people but not bullets. With a loaded double-barrelled shotgun, **Space** lifts a knocked-out enemy as a shield. He stops bullets from the front, but the player walks and turns slowly, and two hits make the body too heavy to move. **RMB** breaks his neck and lets him go. A letter lies in the kitchen.
 
-The results count for the profile like those of The Metro, with a record of their own. A good one unlocks the mask of Tony. The drive home and the title screen follow, because the pizza shop and the next chapters are not ported yet.
+The results count for the profile like those of The Metro, with a record of their own. A good one unlocks the mask of Tony. A click on the last page leads to the pizza shop. Talk to the man behind the counter, take the pizza, and drive home. The title screen follows, because the next chapters are not ported yet.
 
 ### Masks
 
@@ -183,7 +183,7 @@ Select **Recording preview** to compare the native results with the reference re
 
 The GMX scanline tile is visible across the game and results. The original pattern shifts to a new random offset on every simulation step, so look for the uneven horizontal bands changing position over the sunset in **Recording preview**.
 
-Select **Unlock preview** to repeat the same result with 45,000 career points and a previous high score of 16,200. Continue from the details once the **C-** grade appears. Click to reveal **Rasmus**, wait for **LMB Continue**, then click again to see the weapon screen. Reveal **Samurai Sword** and continue to the completion screen. It should show 58,808 career points and a high score of 16,200. Press **R** to return to the inspector checkpoint.
+Select **Unlock preview** to repeat the same result with 45,000 career points and a previous high score of 16,200. Continue from the details once the **C-** grade appears. Click to reveal **Rasmus**, wait until the light has passed over the mask, then click again to see the weapon screen. These two pages have no prompts, as in the original. Reveal **Samurai Sword** and continue to the completion screen. It should show 58,808 career points and a high score of 16,200. Press **R** to return to the inspector checkpoint.
 
 The game saves The Metro's completion, high score, best grade, and unlocked rewards in the local OpenHotline profile after the results sequence is complete. Inspector trials use temporary progress, and so does a mission that continues after **Reset room** in any room but the first.
 
@@ -195,7 +195,7 @@ app=./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline
 "$app" --camera --capture metro-camera.png
 ```
 
-The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, and `rmApartment1Upstairs`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
+The static and capture modes show the station entrance, or another room with `--room`. The walk-through supports `rmTutorial`, `rmDream1`, `rmSequence1`, `rmSequence1Downstairs`, `rmStore1`, `rmTrainstationEntrance`, `rmTrainstationDownstairs`, `rmAlley`, `rmSequence2`, `rmSequence2Downstairs`, `rmApartment1Entrance`, `rmApartment1Upstairs`, and `rmPizzaHut1`. It uses the room's collision bounds and presents the world through a following camera. Story progression is tracked in the Metro checklist.
 
 ### Measure the performance
 
@@ -246,6 +246,9 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Gunman.cpp`](src/scene/Gunman.cpp) | Enemies with guns: wandering, attack, aiming over furniture |
 | [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
 | [`src/scene/Chapter.cpp`](src/scene/Chapter.cpp) | The names, first rooms, music, par scores and rewards of the chapters |
+| [`src/scene/Ambush.cpp`](src/scene/Ambush.cpp) | Killing an enemy on his feet, and one who crawls |
+| [`src/scene/Dying.cpp`](src/scene/Dying.cpp) | Bodies that still move |
+| [`src/scene/Shield.cpp`](src/scene/Shield.cpp) | An enemy as a human shield |
 | [`src/scene/Trials.cpp`](src/scene/Trials.cpp) | Repeatable setups for the inspector and the tests |
 | [`src/scene/RoomId.cpp`](src/scene/RoomId.cpp) | File names and titles of the rooms with their own rules |
 | [`shaders/`](shaders) | Metal 4 shaders, one file per pass. [`ShaderTypes.h`](shaders/ShaderTypes.h) has the layouts shared with C++ |

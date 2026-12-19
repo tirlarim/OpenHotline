@@ -49,29 +49,33 @@ MTL4LibraryFunctionDescriptor* function(id<MTLLibrary> library, NSString* name) 
 glm::vec2 origin(PixelRect rectangle) { return {rectangle.x, rectangle.y}; }
 glm::vec2 size(PixelRect rectangle) { return {rectangle.width, rectangle.height}; }
 
-// Appends two triangles with the visible part of the sprite. A sprite without an image has only its colors.
+// The color between the corners of the whole sprite, because the visible part has its corners further inside.
+simd_float4 blendCorners(const std::array<u32, 4>& colors, glm::vec2 share) {
+  const auto across = [&](usize left) { return rgba(colors[left]) * (1 - share.x) + rgba(colors[left + 1]) * share.x; };
+  return across(0) * (1 - share.y) + across(2) * share.y;
+}
+
+// Appends two triangles with the visible part of an image.
 void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm::vec2 viewOrigin, glm::vec2 viewSize,
-                const gmx::AtlasImage* image, const FollowCamera* follow = nullptr) {
-  const gmx::AtlasImage blank{0, {0, 0, draw.source.width, draw.source.height}, {0, 0}, {draw.source.width, draw.source.height}};
-  if (!image) image = &blank;
+                const gmx::AtlasImage& image, const FollowCamera* follow = nullptr) {
   auto source = draw.source;
-  if (!source.width && !source.height) source = {0, 0, image->size.x, image->size.y};
+  if (!source.width && !source.height) source = {0, 0, image.size.x, image.size.y};
   if (source.width <= 0 || source.height <= 0 || source.x < 0 || source.y < 0 ||
-      source.x > image->size.x - source.width || source.y > image->size.y - source.height) {
+      source.x > image.size.x - source.width || source.y > image.size.y - source.height) {
     throw RuntimeError("GMX source rectangle exceeds its texture: {}", draw.texture.string());
   }
   const glm::ivec2 sourceStart(source.x, source.y);
   const glm::ivec2 sourceSize(source.width, source.height);
-  const auto& place = image->place;
-  const auto start = glm::max(sourceStart, image->offset);
-  const auto end = glm::min(sourceStart + sourceSize, image->offset + glm::ivec2(place.width, place.height));
+  const auto& place = image.place;
+  const auto start = glm::max(sourceStart, image.offset);
+  const auto end = glm::min(sourceStart + sourceSize, image.offset + glm::ivec2(place.width, place.height));
   if (start.x >= end.x || start.y >= end.y) {
     // Every sprite has six vertices, so the renderers can count them.
     vertices.resize(vertices.size() + 6);
     return;
   }
   const auto inSource = glm::vec2(start - sourceStart);
-  const auto inLayer = glm::vec2(glm::ivec2(place.x, place.y) + start - image->offset);
+  const auto inLayer = glm::vec2(glm::ivec2(place.x, place.y) + start - image.offset);
   const auto visible = glm::vec2(end - start);
 
   const auto radians = glm::radians(draw.rotation);
@@ -94,7 +98,7 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm
     const auto view = follow ? viewRotation * (world - follow->center) + viewSize * 0.5F
                              : world - viewOrigin;
     const auto blend = draw.gradient ? draw.gradient->horizontal ? share.x : share.y : 0.0F;
-    const auto color = blend == 0 ? tint : blend == 1 ? rgba(draw.gradient->endColor)
+    const auto color = draw.corners ? blendCorners(*draw.corners, share) : blend == 0 ? tint : blend == 1 ? rgba(draw.gradient->endColor)
                                                       : tint + (rgba(draw.gradient->endColor) - tint) * blend;
     const auto texel = inLayer + corner * visible;
     vertices.push_back({
@@ -102,8 +106,26 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm
         {texel.x, texel.y},
         color,
         draw.additive ? 0.0F : 1.0F,
-        image->layer
+        image.layer,
+        draw.white ? 1.0F : 0.0F
     });
+  }
+}
+
+// Appends a sprite with its image from the atlas.
+void appendSprite(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm::vec2 viewOrigin, glm::vec2 viewSize,
+                  const TextureAtlas& atlas, const FollowCamera* follow = nullptr) {
+  const auto& image = atlas.image(draw.texture);
+  if (!draw.texture.empty()) {
+    appendQuad(vertices, draw, viewOrigin, viewSize, image, follow);
+    return;
+  }
+  // A draw without an image is a rectangle of its source size, filled with its color. Every corner takes the same white pixel.
+  const gmx::AtlasImage blank{image.layer, {0, 0, draw.source.width, draw.source.height}, {0, 0}, {draw.source.width, draw.source.height}};
+  const auto first = vertices.size();
+  appendQuad(vertices, draw, viewOrigin, viewSize, blank, follow);
+  for (auto& vertex : std::span(vertices).subspan(first)) {
+    vertex.texel = {static_cast<f32>(image.place.x) + 0.5F, static_cast<f32>(image.place.y) + 0.5F};
   }
 }
 
@@ -125,10 +147,10 @@ public:
     const auto color = start + (rgba(vignette.maxEdgeColor) - start) * tint_;
     const auto edge = [&](usize segment) {
       const auto angle = glm::radians(360.0F * static_cast<f32>(segment) / static_cast<f32>(segments));
-      return SpriteVertex{{std::cos(angle) * radius.x, std::sin(angle) * radius.y}, {}, color, 1, 0};
+      return SpriteVertex{{std::cos(angle) * radius.x, std::sin(angle) * radius.y}, {}, color, 1, 0, 0};
     };
     for (usize segment = 0; segment < segments; ++segment) {
-      vertices.push_back({{}, {}, {0, 0, 0, 1}, 1, 0});
+      vertices.push_back({{}, {}, {0, 0, 0, 1}, 1, 0, 0});
       vertices.push_back(edge(segment));
       vertices.push_back(edge(segment + 1));
     }
@@ -210,7 +232,7 @@ void renderScenes(std::span<const GmxScene> scenes, id<MTLTexture> target, const
   std::vector<SpriteVertex> vertices;
   for (const auto& scene : scenes) {
     for (const auto& draw : scene.draws) {
-      appendQuad(vertices, draw, origin(scene.camera), size(scene.camera), draw.texture.empty() ? nullptr : &atlas.image(draw.texture));
+      appendSprite(vertices, draw, origin(scene.camera), size(scene.camera), atlas);
     }
   }
   id<MTLResidencySet> resources = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
@@ -573,7 +595,7 @@ void SceneRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene&
   state.frame.clear();
   state.frame.reserve(spriteVertices + vignetteVertices);
   const auto add = [&](const SpriteDraw& draw) {
-    appendQuad(state.frame, draw, origin(scene.camera), size(scene.camera), draw.texture.empty() ? nullptr : &state.atlas.image(draw.texture));
+    appendSprite(state.frame, draw, origin(scene.camera), size(scene.camera), state.atlas);
   };
   const SpriteDraw backdrop{{}, {0, 0, 1, 1}, {}, {},
                             {static_cast<f32>(scene.camera.width), static_cast<f32>(scene.camera.height)},
@@ -661,6 +683,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     if (!frames.empty()) layers.try_emplace(frames.front().depth);
   }
   layers.try_emplace(room.bullet.front().depth);
+  layers.try_emplace(room.shieldArt.walk.front().depth);
   if (room.shop) layers.try_emplace(room.shop->clerk.front().depth);
   if (room.home) {
     layers.try_emplace(room.home->machineOff.depth);
@@ -668,6 +691,9 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     if (room.home->form) layers.try_emplace(room.home->form->depth);
   }
   if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
+  if (room.aquarium) {
+    for (const auto* frames : {&room.aquarium->intact, &room.aquarium->broken, &room.aquarium->water}) layers.try_emplace(frames->front().depth);
+  }
   if (!room.glass.empty()) layers.try_emplace(room.glass.front().intact.depth);
   if (room.stairs) layers.try_emplace(room.stairs->arrow.depth);
   if (room.car) {
@@ -750,12 +776,12 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   resources.bindings.clear();
   resources.actorDraws.clear();
   const auto append = [&](const SpriteDraw& pose) {
-    appendQuad(resources.frame, pose, {}, viewSize, &resources.atlas.image(pose.texture), &camera);
+    appendSprite(resources.frame, pose, {}, viewSize, resources.atlas, &camera);
     resources.bindings.push_back({resources.atlas.arguments()});
   };
   // The interface does not turn with the room.
   const auto appendFlat = [&](const SpriteDraw& draw) {
-    appendQuad(resources.frame, draw, {}, viewSize, &resources.atlas.image(draw.texture));
+    appendSprite(resources.frame, draw, {}, viewSize, resources.atlas);
     resources.bindings.push_back({resources.atlas.arguments(), draw.subtract});
   };
   player.appendBackgroundDraws(resources.actorDraws, viewSize);
@@ -768,7 +794,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   auto actor = resources.actorDraws.begin();
   for (const auto& layer : resources.layers) {
     if (layer.scenery) {
-      appendQuad(resources.frame, {}, {}, viewSize, &*layer.scenery, &camera);
+      appendQuad(resources.frame, {}, {}, viewSize, *layer.scenery, &camera);
       resources.bindings.push_back({resources.sceneryArguments});
     }
     for (const auto index : layer.doors) {
@@ -797,7 +823,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   player.appendHudDraws(resources.actorDraws, viewSize, cursor);
   for (const auto& draw : resources.actorDraws) appendFlat(draw);
   if (fade != 0) {
-    appendQuad(resources.frame, screenFade(fade, viewSize), {}, viewSize, nullptr);
+    appendSprite(resources.frame, screenFade(fade, viewSize), {}, viewSize, resources.atlas);
     resources.bindings.push_back({resources.atlas.arguments(), true});
   }
   resources.actorDraws.clear();

@@ -66,7 +66,9 @@ void Hud::step(const HudStatus& status) {
   if (status.done) doneSteps_ = doneSteps_ > 0 ? doneSteps_ - 1 : doneCycle;
   else doneSteps_ = 0;
   if (status.done || status.dead) promptHeight_ = std::min(20.0F, promptHeight_ + 1);
-  else promptHeight_ = std::max(-32.0F, promptHeight_ - 1);
+  else if (status.ammo && !status.story) promptHeight_ = promptHeight_ < 16 ? promptHeight_ + 4 : 20;
+  // The sign of an empty hand sinks while there is somebody left to shoot at.
+  else if (status.story || status.enemies) promptHeight_ = std::max(-32.0F, promptHeight_ - 1);
   titleSteps_ = std::max(0, titleSteps_ - 1);
 
   if (banner_) {
@@ -123,9 +125,15 @@ std::string Hud::scoreText() const {
   return doneSteps_ <= doneCycle / 2 ? fmt::format("YOU GOT {}pts", shownScore_) : "CHAPTER DONE!";
 }
 
-std::string_view Hud::prompt() const {
+std::string Hud::prompt() const {
   if (status_.dead) return "{restart} TO RESTART!";
-  return status_.done ? "GO TO CAR!" : "";
+  if (status_.done) return "GO TO CAR!";
+  if (status_.story || promptHeight_ <= -32) return "";
+  return status_.ammo ? ammoText() : "NO GUN!";
+}
+
+std::string Hud::ammoText() const {
+  return fmt::format("{}/{}rnds", status_.ammo->first, status_.ammo->second);
 }
 
 void Hud::appendPopups(std::vector<SpriteDraw>& draws, const HudArt& art, f32 amount) const {
@@ -180,13 +188,13 @@ void Hud::appendBanner(std::vector<SpriteDraw>& draws, const HudArt& art, glm::v
 void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings) const {
   const auto outer = outerColor(phase_, -1);
   const auto inner = innerColor(phase_);
-  const auto label = [&](const Font& font, std::string_view text, glm::vec2 center, f32 scale, f32 sway) {
+  const auto label = [&](const Font& font, std::string_view text, glm::vec2 center, f32 scale, f32 sway, u32 front) {
     TextPlace place{.anchor = center + around(phase_) * scale, .alignment = {0.5F, 0.5F}, .scale = glm::vec2(scale),
                     .angle = 2 * cosine(phase_ * 1.34F + sway)};
     appendText(draws, font, text, place, outer);
     place.anchor = center - around(phase_) * scale;
     place.angle = 2 * cosine(phase_ * 1.34F + sway - 10);
-    appendText(draws, font, text, place, inner);
+    appendText(draws, font, text, place, front);
   };
 
   const auto score = scoreText();
@@ -194,7 +202,8 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
   const auto scoreWidth = textWidth(scoreFont, score);
   if (!status_.story || status_.dead) {
     appendRectangle(draws, {view.x - 24 - scoreWidth, 8}, {view.x, 32}, blackColor);
-    label(scoreFont, score, {view.x - 18 - scoreWidth * 0.5F, 20}, 1, 0);
+    // New points and the end of the fight turn the number white.
+    label(scoreFont, score, {view.x - 18 - scoreWidth * 0.5F, 20}, 1, 0, rising_ ? 0xffffffff : inner);
   }
 
   // The font of the hints has no small letters that match the original.
@@ -203,15 +212,17 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
     std::ranges::transform(text, text.begin(), [](u8 letter) { return static_cast<char>(std::toupper(letter)); });
     return text;
   };
-  if (const auto text = named(prompt()); !text.empty()) {
+  // The rounds keep the small letters of the score.
+  const auto sign = prompt();
+  if (const auto text = status_.dead ? named(sign) : sign; !text.empty()) {
     const auto width = textWidth(art.score, text);
     const auto y = view.y - promptHeight_;
     appendRectangle(draws, {0, y - 11}, {24 + width, y + 11}, blackColor);
-    label(art.score, text, {18 + width * 0.5F, y}, 1, 0);
+    label(art.score, text, {18 + width * 0.5F, y}, 1, 0, inner);
   }
-  if (status_.ammo && !status_.dead && !status_.done) {
-    // scrStoryDrawAmmo
-    const auto text = fmt::format("{}/{}rnds", status_.ammo->first, status_.ammo->second);
+  if (status_.ammo && !status_.dead && status_.story) {
+    // scrStoryDrawAmmo has no sign behind the rounds in the tutorial.
+    const auto text = ammoText();
     const auto phase = static_cast<f32>(steps_) * 32;
     const auto level = 0.25F + 0.25F * cosine(phase);
     appendText(draws, art.score, text, {.anchor = {9, view.y - 43}}, pack(glm::mix(gm::black, maroon, level)));
@@ -222,7 +233,7 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
     const auto hint = named(status_.hint);
     const auto half = textWidth(art.score, hint) * scale * 0.5F + 3;
     appendRectangle(draws, {view.x * 0.5F - half, view.y - 22}, {view.x * 0.5F + half, view.y}, blackColor);
-    label(art.score, hint, {view.x * 0.5F, view.y - 11}, scale, 90);
+    label(art.score, hint, {view.x * 0.5F, view.y - 11}, scale, 90, inner);
   }
   if (titleSteps_ > 0) {
     const auto steps = static_cast<f32>(titleSteps_);

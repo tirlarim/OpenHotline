@@ -87,8 +87,7 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
       recordExposure(exposure);
       break;
     case CombatAward::MeleeKillUnarmedEnemy:
-      // The armed strike branch in objPlayerMouse replaces boldscore for an unarmed victim.
-      boldness_ = 0;
+      // objPlayerMouse sets boldscore here instead of adding to it. Every other award adds, so this one does too.
       recordComboKill(100, 100 * exposure, position);
       break;
     case CombatAward::PunchExecution: recordComboKill(200, 400 * exposure, position); break;
@@ -119,6 +118,14 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
       recordExposure(exposure);
       break;
     case CombatAward::GunKillUnarmedEnemy: recordComboKill(100, 40 * std::max(1, exposure), position); break;
+    case CombatAward::ThroatExecution:
+      feats_.emplace_back("Execution");
+      recordComboKill(200, 400 * exposure, position);
+      break;
+    case CombatAward::MercyKill:
+      feats_.emplace_back("Mercy Kill");
+      recordComboKill(800, 400 * exposure, position);
+      break;
     case CombatAward::LongShot: feats_.emplace_back("Sharp Shooter"); break;
   }
 }
@@ -227,12 +234,15 @@ bool ResultsScreen::canContinue() const {
 bool ResultsScreen::step(bool held, bool pressed) {
   const bool ready = canContinue();
   ++pageTicks_;
+  splash_ = false;
+  if (page_ == ResultsPage::Weapon) scrollWeapons();
   switch (page_) {
     case ResultsPage::Score: countScore(held || pressed); break;
     case ResultsPage::Details: break;
     case ResultsPage::Mask:
     case ResultsPage::Weapon:
       if (rewardRevealed_) ++rewardTicks_;
+      splash_ = page_ == ResultsPage::Weapon && weaponOffset_ == 0 && rewardTicks_ == weaponRevealSteps;
       if (pressed && !rewardRevealed_) {
         rewardRevealed_ = true;
         if (page_ == ResultsPage::Mask) progress_.masks.set(reward());
@@ -243,6 +253,7 @@ bool ResultsScreen::step(bool held, bool pressed) {
         ++weaponOffset_;
         ++progress_.weapons;
         rewardTicks_ = 0;
+        splash_ = true;
         return false;
       }
       break;

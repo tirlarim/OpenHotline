@@ -14,7 +14,8 @@ bool WalkSession::stageClear() const {
     return remainingEnemies() == 0 && std::ranges::none_of(state_.bullets, &Bullet::hostile);
   }
   // The lower floor is clear only after the briefcase is taken, which shows its own banner.
-  return room_->id != RoomId::StationEntrance || remainingEnemies() == 0;
+  if (room_->id != RoomId::StationEntrance) return true;
+  return remainingEnemies() == 0 && !std::ranges::contains(state_.enemies, std::optional(EnemySprite::Crawl), &EnemyState::corpse);
 }
 
 bool WalkSession::objectiveDone() const {
@@ -37,7 +38,7 @@ std::string_view WalkSession::hint() const {
 }
 
 CursorAction WalkSession::cursorAction() const {
-  if (dead() || executing()) return CursorAction::None;
+  if (dead() || executing() || shield_) return CursorAction::None;
   const auto shape = collisionShape(room_->playerMask, position_);
   for (const auto& enemy : state_.enemies) {
     if (!enemy.active || !enemy.knockedOut) continue;
@@ -86,7 +87,7 @@ void WalkSession::stepHud() {
   }
   wasClear_ = clear;
   hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value(), .hint = hint(),
-             .ammo = isGun(inventory_.weapon) ? std::optional(std::pair(inventory_.ammo, magazine(inventory_.weapon))) : std::nullopt});
+             .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, magazine(inventory_.weapon))) : std::nullopt});
 }
 
 void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {

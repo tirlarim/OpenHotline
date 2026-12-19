@@ -187,7 +187,9 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Light standing characters with the flickering 48-pixel circle and flash the background after bold kills and combos.
   - [x] Blend shadows, scanlines, the dark edge and the colored room fades like the GMX `bm_subtract`, which multiplies by one minus the color.
   - [x] Draw the pulsing background gradient. Animate burning trash cans, open trash bags and clotheslines, and apply the random frames and angles of the Create events.
-  - [ ] Weapon glow, crawling and cracked corpses, and the gore of the Jones mask.
+  - [x] The white glow on weapons, the briefcase, the package and the beer while the player can take them.
+  - [x] Let one enemy in eleven crawl away after a blow on his back until the player ends it with Space, and show the rare deaths of blows and shots.
+  - [ ] The gore of the Jones mask. No chapter of this port gives that mask yet. The user has a recording of it.
   - GMX reference — [objBackgroundColor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBackgroundColor.object.gmx>), [objGoreSurface](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGoreSurface.object.gmx>), [objBloodDrop](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBloodDrop.object.gmx>), [objTrainshake](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrainshake.object.gmx>), Draw events in actors and effectors
 
 - [ ] **HUD and feedback**. Show the mission title, aim cursor, weapon state, contextual arrows, stage-clear feedback for briefcase pickup and wave completion, death/restart prompt, and score popups. Match visibility gates and animation timing.
@@ -250,8 +252,9 @@ The second chapter starts at home, has two floors of an apartment building, and 
 
 - [x] Let enemies wander, patrol and sit with guns, shoot at the player, aim over furniture, look for him, and take guns from the floor. Bullets kill the player. See [objEnemy](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemy.object.gmx>), [objEnemyPatrol](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemyPatrol.object.gmx>), [objEnemySit](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemySit.object.gmx>) and [scrEnemyShoot](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrEnemyShoot.gml>).
 - [x] Load both floors of the building, with the stairs, the car, the mask menu, the letter "T" and a random weapon on the floor.
-  - [ ] Break the aquarium with a shot or a thrown weapon. See [objAquarium](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAquarium.object.gmx>).
+  - [x] Break the aquarium with a shot or a thrown weapon. See [objAquarium](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAquarium.object.gmx>).
 - [x] Add the second morning at home: the letter on the table, the phone message and the way to the car.
 - [x] Show the chapter title, count the results of the chapter, unlock it in the list of chapters, and give the mask of Tony for a good result.
-- [ ] Add the visit to the pizza shop before the drive home.
-- [ ] Take a knocked-out enemy as a human shield with a loaded double-barrelled shotgun. See [scrKillShield](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrKillShield.gml>).
+- [x] Add the visit to the pizza shop before the drive home.
+- [x] Take a knocked-out enemy as a human shield with a loaded double-barrelled shotgun. See [scrKillShield](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrKillShield.gml>).
+- [x] Kill an enemy on his feet with Space from 12 pixels, with empty hands or with a weapon, which falls. See [scrThroatEnemy](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrThroatEnemy.gml>).

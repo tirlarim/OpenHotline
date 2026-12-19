@@ -53,7 +53,7 @@ TEST_F(GunTest, ShotBreaksTheWindowAndKillsBehindIt) {
   EXPECT_TRUE(player.state().bullets.empty());
   const auto corpse = player.state().enemies[target].corpse;
   ASSERT_TRUE(corpse);
-  EXPECT_TRUE(*corpse == EnemySprite::BackShotgun || *corpse == EnemySprite::FrontShotgun);
+  EXPECT_TRUE(std::ranges::contains(std::array{EnemySprite::BackShotgun, EnemySprite::FrontShotgun, EnemySprite::BackVomit, EnemySprite::BackJerk}, *corpse));
   EXPECT_FALSE(player.state().enemies[0].corpse);
   EXPECT_EQ(player.score().points(), 140);
 }
@@ -118,7 +118,7 @@ TEST_F(GunTest, RifleFiresWhileTheButtonIsHeld) {
   EXPECT_EQ(player.inventory().ammo, 14);
   const auto& corpse = player.state().enemies.back().corpse;
   ASSERT_TRUE(corpse);
-  EXPECT_TRUE(*corpse == EnemySprite::BackRifle || *corpse == EnemySprite::FrontRifle);
+  EXPECT_TRUE(std::ranges::contains(std::array{EnemySprite::BackRifle, EnemySprite::FrontRifle, EnemySprite::BackHeadshot}, *corpse));
 }
 
 TEST_F(GunTest, DoubleBarrelledShotgunFiresTwice) {
@@ -284,6 +284,101 @@ TEST_F(GunmanTest, ShotsCrossFurnitureButNotWalls) {
   }
   EXPECT_TRUE(aimed) << "He stops and fires over the sofa";
   EXPECT_TRUE(sofa.dead());
+}
+
+class ShieldTest : public GunmanTest {
+protected:
+  // The player looks to the right and holds an enemy. Somebody else can stand on the line with a gun.
+  WalkSession hold(i32 ammo = 2, std::optional<f32> threat = {}, WeaponKind weapon = WeaponKind::None, i32 threatAmmo = 0) const {
+    const glm::vec2 place{threat && *threat < 0 ? 250 : 160, 230};
+    auto state = meet(EnemyKind::Gunman, WeaponKind::Rifle, 0).state();
+    auto& enemy = state.enemies.front();
+    enemy.position = place + glm::vec2(8, 0);
+    enemy.knockedOut = true;
+    enemy.weapon = WeaponKind::None;
+    enemy.recovery = 600;
+    if (threat) {
+      auto& other = state.enemies.back();
+      other = spawnEnemy({EnemyKind::Gunman, place + glm::vec2(*threat, 0), {}}, state.random);
+      other.direction = *threat < 0 ? 0 : 180;
+      other.weapon = weapon;
+      other.ammo = threatAmmo;
+    }
+    WalkSession player(room, place, std::move(state), {.weapon = WeaponKind::DoubleBarrel, .ammo = ammo}, 0);
+    player.step({.look = ahead, .executePressed = true});
+    return player;
+  }
+
+  // Waits until the other one has no rounds left and everything has landed.
+  static void standFire(WalkSession& player) {
+    ASSERT_TRUE(player.shielded());
+    for (i32 tick = 0; tick < 200; ++tick) player.step({.look = ahead});
+    ASSERT_EQ(player.state().enemies.back().ammo, 0);
+  }
+
+  static constexpr glm::vec2 ahead{60, 0};
+};
+
+TEST_F(ShieldTest, OnlyALoadedGunTakesAShield) {
+  const auto player = hold();
+  ASSERT_TRUE(player.shielded());
+  EXPECT_FALSE(player.executing());
+  EXPECT_EQ(player.remainingEnemies(), 0u);
+  EXPECT_EQ(bodySprite(player), "sprPHumanShieldDoubleBarrel_0");
+  const auto empty = hold(0);
+  EXPECT_FALSE(empty.shielded());
+  EXPECT_TRUE(empty.executing()) << "An empty gun falls, and the fists finish him";
+}
+
+TEST_F(ShieldTest, PlayerWalksSlowlyTurnsSlowlyAndFires) {
+  auto player = hold();
+  const auto start = player.position();
+  for (i32 tick = 0; tick < 10; ++tick) player.step({.movement = {1, 0}, .look = ahead});
+  EXPECT_FLOAT_EQ(player.position().x - start.x, 20);
+  player.step({.look = glm::vec2(0, -60)});
+  EXPECT_NEAR(player.facing(), 6, 0.01F);
+  for (i32 tick = 0; tick < 20; ++tick) player.step({.look = ahead});
+  player.step({.look = ahead, .attackPressed = true});
+  EXPECT_EQ(player.inventory().ammo, 1);
+  EXPECT_EQ(player.state().bullets.size(), 16u);
+  EXPECT_EQ(bodySprite(player), "sprPHumanShieldDoubleBarrelShoot1_0");
+}
+
+TEST_F(ShieldTest, BodyStopsBulletsFromTheFrontOnly) {
+  auto player = hold(2, 70, WeaponKind::Rifle, 2);
+  standFire(player);
+  EXPECT_FALSE(player.dead());
+  ASSERT_TRUE(player.shielded());
+  const auto place = player.position();
+  for (i32 tick = 0; tick < 10; ++tick) player.step({.movement = {-1, 0}, .look = ahead});
+  EXPECT_EQ(player.position(), place) << "Two hits make him dead weight";
+
+  auto torn = hold(2, 60, WeaponKind::Shotgun, 1);
+  standFire(torn);
+  EXPECT_FALSE(torn.dead());
+  EXPECT_FALSE(torn.shielded());
+  EXPECT_EQ(torn.inventory().weapon, WeaponKind::DoubleBarrel) << "The gun stays, unlike in the source";
+  EXPECT_TRUE(torn.state().enemies.front().corpse);
+
+  auto betrayed = hold(2, -70, WeaponKind::Shotgun, 1);
+  standFire(betrayed);
+  EXPECT_TRUE(betrayed.dead());
+  EXPECT_FALSE(betrayed.shielded());
+  EXPECT_TRUE(betrayed.state().enemies.front().corpse);
+}
+
+TEST_F(ShieldTest, RightButtonBreaksHisNeckAndKeepsTheGun) {
+  auto player = hold();
+  player.step({.look = ahead, .secondaryPressed = true, .secondaryHeld = true});
+  bool heard = false;
+  for (i32 tick = 0; tick < 40; ++tick) {
+    player.step({.look = ahead, .secondaryReleased = tick == 35});
+    heard |= std::ranges::contains(player.state().sounds, Sound::Neck);
+  }
+  EXPECT_TRUE(heard);
+  EXPECT_FALSE(player.shielded());
+  EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::BackSnapped);
+  EXPECT_EQ(player.inventory().weapon, WeaponKind::DoubleBarrel);
 }
 
 }

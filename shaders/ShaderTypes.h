@@ -24,6 +24,8 @@ struct SpriteVertex {
   float coverage;
   // The layer of the array texture.
   unsigned int layer;
+  // 1 paints the shape of the sprite white before the tint.
+  float white;
 };
 
 struct ScanlineUniforms {

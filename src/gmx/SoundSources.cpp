@@ -30,6 +30,8 @@ constexpr std::array recordings{
     Recording{Sound::Typewriter, "sndLetter"},
     Recording{Sound::Phone, "sndPhone"}, Recording{Sound::Box, "sndBox"},
     Recording{Sound::Lock, "sndLock"}, Recording{Sound::Release, "sndRelease"},
+    Recording{Sound::Neck, "sndNeck"}, Recording{Sound::Bones, "sndBonesBreak"},
+    Recording{Sound::Splash, "sndSplashFace"},
 };
 
 }

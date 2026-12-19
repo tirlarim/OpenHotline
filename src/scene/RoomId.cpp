@@ -32,6 +32,7 @@ constexpr std::array roomNames{
     RoomName{RoomId::SecondHomeHall, "rmSequence2Downstairs", "Apartment — Downstairs", "apartment-2-hall"},
     RoomName{RoomId::BuildingEntrance, "rmApartment1Entrance", "No Talk — Entrance", "building"},
     RoomName{RoomId::BuildingFloor, "rmApartment1Upstairs", "No Talk — Upstairs", "building-upstairs"},
+    RoomName{RoomId::PizzaShop, "rmPizzaHut1", "Pizza shop", "pizza-shop"},
     RoomName{RoomId::Score, "rmScore", "The Metro — Results"},
     RoomName{RoomId::Startup, "rmEnableSteam", "Startup"},
     RoomName{RoomId::ScoreDetails, "rmScoreDetails", "Score details"},

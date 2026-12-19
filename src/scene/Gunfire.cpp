@@ -64,9 +64,19 @@ void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape
   }
 }
 
-void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, WalkRoomState& state) {
+void burstAquarium(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape) {
+  if (!room.aquarium || state.aquariumBurst || !overlaps(shape, room.aquarium->bounds)) return;
+  state.aquariumBurst = 0;
+  state.sounds.push_back(Sound::Glass);
+  shakeCamera(state.effects, 2);
+  const auto& tank = room.aquarium->intact.front();
+  spillAquarium(state.effects, tank.position, tank.rotation);
+}
+
+void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, WalkRoomState& state,
+             bool shielded) {
   const auto& gun = *playerGun(weapon);
-  shakeCamera(state.effects, gun.shake);
+  if (!shielded) shakeCamera(state.effects, gun.shake);
   state.sounds.push_back(gun.sound);
   // The double-barrelled shotgun keeps its shells.
   if (weapon != WeaponKind::DoubleBarrel) {
@@ -88,7 +98,7 @@ void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 dire
     hitWall(state.effects, player + 16.0F * directionVector(direction), direction);
     return;
   }
-  const auto offset = weapon == WeaponKind::DoubleBarrel ? 10.0F : 7.0F;
+  const auto offset = shielded ? 3.0F : weapon == WeaponKind::DoubleBarrel ? 10.0F : 7.0F;
   addPellets(state, gun, player + 16.0F * directionVector(direction - offset), direction, false);
 }
 

@@ -41,9 +41,9 @@ struct StoryState {
   i32 phoneSteps = 0;
   PackageState package = PackageState::Closed;
   bool formRead = false;
-  // The store: the clerk has said everything, and the beer is gone.
+  // The store and the pizza shop: the clerk has spoken, and his gift is gone.
   bool greeted = false;
-  bool beerTaken = false;
+  bool giftTaken = false;
 };
 
 // Light at a point of the view. Everything else in a dark room stays almost black.

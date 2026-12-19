@@ -1,5 +1,6 @@
 {
   "sounds": [
+    {"name": "sndBonesBreak", "volume": 0.86},
     {"name": "sndBox", "volume": 0.88},
     {"name": "sndCarClose", "volume": 1.0},
     {"name": "sndCarEngine", "volume": 1.0},
@@ -18,11 +19,13 @@
     {"name": "sndLetter", "volume": 0.93},
     {"name": "sndLock", "volume": 1.0},
     {"name": "sndM16", "volume": 1.0},
+    {"name": "sndNeck", "volume": 1.0},
     {"name": "sndPhone", "volume": 0.91},
     {"name": "sndPickupWeapon", "volume": 0.87},
     {"name": "sndPunch", "volume": 0.95},
     {"name": "sndRelease", "volume": 1.0},
     {"name": "sndShotgun", "volume": 0.96},
+    {"name": "sndSplashFace", "volume": 1.0},
     {"name": "sndSubwayDoor", "volume": 1.0},
     {"name": "sndSwing1", "volume": 1.0},
     {"name": "sndSwing2", "volume": 1.0},

@@ -54,6 +54,14 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::SubwayDead, "objDeadBody", "sprESubwayDead", false},
     ActorArt{EnemySprite::BackShotgun, "objDeadBody", "sprEBackShotgun", false},
     ActorArt{EnemySprite::FrontShotgun, "objDeadBody", "sprEFrontShotgun", false},
+    ActorArt{EnemySprite::Crawl, "objECrawl", "sprECrawl", false},
+    ActorArt{EnemySprite::BackThroat, "objDeadBody", "sprEBackThroat", false},
+    ActorArt{EnemySprite::FrontSnap, "objDeadBody", "sprEFrontSnap", false},
+    ActorArt{EnemySprite::BackCracked, "objDeadBody", "sprEBackCracked", false},
+    ActorArt{EnemySprite::BackVomit, "objDeadBody", "sprEBackShotgunVomit", false},
+    ActorArt{EnemySprite::BackJerk, "objDeadBody", "sprEBackHeadJerk", false},
+    ActorArt{EnemySprite::BackHeadshot, "objDeadBody", "sprEBackHeadshot", false},
+    ActorArt{EnemySprite::BackSnapped, "objDeadBody", "sprEBackShieldSnap", false},
     ActorArt{EnemySprite::Rifle, "objEnemy", "sprEWalkM16", true},
     ActorArt{EnemySprite::Shotgun, "objEnemy", "sprEWalkShotgun", true},
     ActorArt{EnemySprite::DoubleBarrel, "objEnemy", "sprEWalkDoubleBarrel", true},
@@ -182,7 +190,12 @@ bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
   const auto arrival = instance.draw.position - direction * 22.0F;
   // The frames of the arrow point right, up, left and down.
   resources_.setSprite(instance.draw, "sprGoArrow", direction.x > 0 ? 0 : direction.y < 0 ? 1 : direction.x < 0 ? 2 : 3);
-  room_.stairs = Stairway{std::move(destination), arrival, direction, resources_.sprite(instance.mask).mask, instance.draw};
+  room_.stairs = Stairway{std::move(destination), arrival, direction, resources_.sprite(instance.mask).mask, instance.draw,
+                          resources_.animation("sprArrowGray", instance.draw.depth)};
+  for (auto& frame : room_.stairs->usedArrow) {
+    frame.position = instance.draw.position;
+    frame.rotation = direction.x != 0 ? direction.x * 90 : direction.y > 0 ? 0 : 180;
+  }
   return true;
 }
 
@@ -302,7 +315,8 @@ bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
     room_.lights.push_back({instance.draw.position, glm::vec3(color & 0xffU, color >> 8 & 0xffU, color >> 16 & 0xffU) / 255.0F, light->radius()});
     return true;
   }
-  if (room_.id == RoomId::Store && (instance.name == "objNicklasStore" || instance.name == "objSixpack")) {
+  if (inShop(room_.id) && (instance.name == "objNicklasStore" || instance.name == "objSixpack" ||
+                           instance.name == "objNicklasPizza" || instance.name == "objPizzaTake")) {
     placeShop(instance);
     return true;
   }
@@ -323,20 +337,24 @@ void WalkRoomBuilder::placeShop(const RoomInstance& instance) {
   auto& shop = *room_.shop;
   const auto& draw = instance.draw;
   shop.arrow = resources_.animation("sprArrow", draw.depth).front();
-  if (instance.name == "objSixpack") {
-    // objSixpack turns by a random angle. A fixed one looks the same on every visit.
-    shop.beer = draw;
-    shop.beer.rotation = 20;
-    resources_.setSprite(shop.beer, instance.sprite, 0);
-    shop.beerBounds = maskBounds(instance);
+  const bool pizza = room_.id == RoomId::PizzaShop;
+  if (instance.name == "objSixpack" || instance.name == "objPizzaTake") {
+    // Both gifts turn by a random angle. A fixed one looks the same on every visit.
+    shop.gift = draw;
+    shop.gift.rotation = 20;
+    resources_.setSprite(shop.gift, instance.sprite, 0);
+    shop.giftBounds = maskBounds(instance);
+    shop.giftSide = pizza ? glm::vec2(0, 1) : glm::vec2(1, 0);
     return;
   }
   shop.clerk = resources_.animation(instance.sprite, draw.depth);
   for (auto& frame : shop.clerk) frame.position = draw.position;
-  // objNicklasStore looks for the player 32 pixels above himself, on the other side of the counter.
+  shop.clerkSpeed = pizza ? 0.1F : 0.15F;
+  shop.front = pizza ? 1 : -1;
+  // He looks for the player 32 pixels in front of himself, on the other side of the counter.
   shop.counter = maskBounds(instance);
-  shop.counter.top -= 32;
-  shop.counter.bottom -= 32;
+  shop.counter.top += 32 * shop.front;
+  shop.counter.bottom += 32 * shop.front;
 }
 
 void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
@@ -407,6 +425,21 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
                               placedMask(resources_.sprite(instance.sprite).mask, instance.draw)};
     return true;
   }
+  if (instance.name == "objAquarium") {
+    const auto placed = [&](std::string_view sprite, i32 depth, u32 color) {
+      auto frames = resources_.animation(sprite, depth);
+      for (auto& frame : frames) {
+        frame.position = instance.draw.position;
+        frame.rotation = instance.draw.rotation;
+        frame.color = color;
+      }
+      return frames;
+    };
+    room_.aquarium = Aquarium{placed(instance.sprite, instance.draw.depth, 0xffffffff),
+                              placed("sprAquariumBreak", resources_.object("objAquariumBreak").depth, 0xffffffff),
+                              placed("sprAquariumWater", resources_.object("objAquariumWater").depth, 0x80ffffff), maskBounds(instance)};
+    return true;
+  }
   if (!instance.visible || instance.frameSpeed == 0) return false;
   const auto& draw = instance.draw;
   auto frames = resources_.animation(instance.sprite, draw.depth);
@@ -418,10 +451,17 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
   }
   if (frames.empty()) return false;
   room_.decorations.push_back({std::move(frames), instance.frame, instance.frameSpeed, instance.shadow, instance.pause});
+  if (instance.name == "objPizzaDisplay") {
+    auto glass = room_.decorations.back().frames.front();
+    resources_.setSprite(glass, "sprPizzaGlass", 0);
+    glass.color = 0x80ffffff;
+    room_.decorations.push_back({{std::move(glass)}, 0, 0.2F, std::nullopt});
+  }
   if (instance.name == "objNeonSign") {
     auto glow = resources_.animation("sprSignGlow", draw.depth);
     for (auto& frame : glow) {
       frame.position = draw.position;
+      frame.rotation = draw.rotation;
       frame.additive = true;
     }
     room_.decorations.push_back({std::move(glow), 0, 0.2F, std::nullopt});
@@ -473,6 +513,11 @@ void WalkRoomBuilder::loadPlayerArt() {
   room_.attacks[0] = resources_.animation("sprPAttackPunch", depth);
   room_.executions[0] = resources_.animation("sprPAttackBash", resources_.object("objEnemyBash").depth);
   room_.bullet = resources_.animation("sprBullet", resources_.object("objBullet").depth);
+  const auto shieldDepth = resources_.object("objPlayerShieldMouse").depth;
+  room_.shieldArt = {resources_.animation("sprPHumanShieldDoubleBarrel", shieldDepth), resources_.animation("sprPHumanShieldDoubleBarrelShoot1", shieldDepth),
+                     resources_.animation("sprPHumanShieldDoubleBarrelShoot2", shieldDepth), resources_.animation("sprShieldSnapDoubleBarrel", shieldDepth)};
+  room_.throat = resources_.animation("sprPAttackThroat", resources_.object("objPAttackThroat").depth);
+  room_.snap = resources_.animation("sprPAttackSnap", resources_.object("objPAttackSnap").depth);
   room_.secondBarrel = resources_.animation("sprPAttackDoubleBarrel2", depth);
   for (usize index = 0; index < weapons.size(); ++index) {
     const auto name = weapons[index];
@@ -515,7 +560,8 @@ void WalkRoomBuilder::loadHudArt() {
                   .phoneLine = resources_.animation("sprPhoneLine", 0).front(),
                   .faces = {resources_.animation("sprHoboFace", 0), resources_.animation("sprDreamPeople", 0),
                             resources_.animation("sprPhone", 0), resources_.animation("sprMaskLetter", 0),
-                            resources_.animation("sprNicklasStoreFace", 0), resources_.animation("sprForms", 0)}};
+                            resources_.animation("sprNicklasStoreFace", 0), resources_.animation("sprForms", 0),
+                            resources_.animation("sprNicklasPizzaFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }

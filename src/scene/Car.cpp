@@ -26,11 +26,11 @@ usize CarState::frame() const {
 bool WalkSession::carReady() const {
   return room_->car && !room_->car->destination.empty() &&
          ((state_.train && state_.train->cleared) || alleyCleared() || (inHomeHall(room_->id) && inventory_.order) ||
-          (room_->id == RoomId::BuildingEntrance && missionDone()) || room_->id == RoomId::Store);
+          (room_->id == RoomId::BuildingEntrance && missionDone()) || inShop(room_->id));
 }
 
 void WalkSession::stepParkedCar() {
-  if (!carReady() || executing()) return;
+  if (!carReady() || executing() || shield_) return;
   const auto& car = *room_->car;
   const auto position = car.frames.front().position;
   const bool near = glm::distance(position_, position) < 80.0F;

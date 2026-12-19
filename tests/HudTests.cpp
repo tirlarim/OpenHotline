@@ -131,5 +131,31 @@ TEST_F(MetroTest, InterfaceStaysInsideEveryView) {
   }
 }
 
+TEST_F(MetroTest, RoundsStandOnTheSignOfAMission) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  auto state = WalkSession(room, room.spawn).state();
+  WalkSession player(room, room.spawn, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 20});
+  const auto white = [&] {
+    std::vector<SpriteDraw> draws;
+    player.appendHudDraws(draws, {480, 270}, std::nullopt);
+    return std::ranges::any_of(draws, [](const SpriteDraw& draw) { return draw.texture.filename() == "fntScoreUpdate" && draw.color == 0xffffffff; });
+  };
+  for (i32 tick = 0; tick < 12; ++tick) player.step({});
+  EXPECT_EQ(player.hud().prompt(), "20/24rnds");
+  EXPECT_FALSE(white()) << "Nothing has changed the score";
+  // The player drops the gun.
+  player.step({.secondaryPressed = true, .secondaryHeld = true});
+  player.step({.secondaryReleased = true});
+  EXPECT_TRUE(player.inventory().unarmed());
+  EXPECT_EQ(player.hud().prompt(), "NO GUN!");
+  for (i32 tick = 0; tick < 60; ++tick) player.step({});
+  EXPECT_EQ(player.hud().prompt(), "") << "The sign has left the view";
+
+  auto strike = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
+  for (i32 tick = 0; tick < 10; ++tick) strike.step({.attackPressed = tick == 0});
+  player = std::move(strike);
+  EXPECT_TRUE(white()) << "The number rises in white";
+}
+
 }
 }

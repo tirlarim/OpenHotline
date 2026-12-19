@@ -4,6 +4,7 @@
 
 #include <glm/vec2.hpp>
 
+#include <array>
 #include <filesystem>
 #include <optional>
 #include <vector>
@@ -34,10 +35,14 @@ struct SpriteDraw {
   i32 depth = 0;
   // Blends from the color to another one across the rectangle.
   std::optional<Gradient> gradient;
+  // Separate colors for the top-left, top-right, bottom-left and bottom-right corners.
+  std::optional<std::array<u32, 4>> corners;
   // Moves the bottom-left corner to the right, which leans the left edge.
   f32 slant = 0;
   // Adds the sprite to the picture instead of covering it.
   bool additive = false;
+  // Keeps only the shape of the sprite and fills it with white, before the color.
+  bool white = false;
   // Uses BlendMode::Subtract and ignores the texture.
   bool subtract = false;
 };
