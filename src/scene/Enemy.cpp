@@ -413,7 +413,8 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
                                         weapon.position, weapon.angle, {1, weapon.scaleY});
       bool impacted = false;
       for (auto& enemy : state.enemies) {
-        if (!combatTarget(enemy) || enemy.kind == EnemyKind::Dog ||
+        // Nothing that flies by touches somebody with his hands up.
+        if (!combatTarget(enemy) || enemy.kind == EnemyKind::Dog || enemy.mode == EnemyMode::Surrender ||
             !overlaps(shape, enemyShape(room, enemy, enemy.position)) ||
             !lineClear(world, weapon.position, enemy.position)) continue;
         if (enemy.kind == EnemyKind::Brute) {
@@ -507,6 +508,7 @@ EnemySprite EnemyState::sprite() const {
     if (attacking) return EnemySprite::HoboAttack;
     return weapon == WeaponKind::Bat ? EnemySprite::HoboBat : EnemySprite::HoboUnarmed;
   }
+  if (kind == EnemyKind::Officer) return knockedOut ? EnemySprite::OfficerDown : EnemySprite::Officer;
   if (knockedOut) return EnemySprite::KnockedOut;
   if (kind == EnemyKind::Ambusher) return frame > 0 ? EnemySprite::Kneel : EnemySprite::KneelAim;
   if (kind == EnemyKind::Dog) return mode == EnemyMode::Eat ? EnemySprite::DogEat : EnemySprite::Dog;
@@ -520,6 +522,7 @@ EnemySprite EnemyState::sprite() const {
   if (kind == EnemyKind::EatingGuest) return surrenders ? EnemySprite::EatingSurrender : EnemySprite::EatingGuest;
   if (kind == EnemyKind::CallingGuest) return surrenders ? EnemySprite::CallingSurrender : EnemySprite::CallingGuest;
   if (kind == EnemyKind::ToiletGuest) return surrenders ? EnemySprite::ToiletSurrender : EnemySprite::ToiletGuest;
+  if (surrenders) return EnemySprite::GiveUp;
   if (kind == EnemyKind::Sitting) return mode == EnemyMode::Rise ? EnemySprite::Rise : EnemySprite::Sit;
   switch (weapon) {
     case WeaponKind::Club: return attacking ? EnemySprite::AttackClub :
@@ -621,7 +624,7 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
 
     const bool dog = enemy.kind == EnemyKind::Dog;
     const bool lethal = weapon != WeaponKind::None || (lethalFists && inventory.unarmed());
-    if (dog && !lethal) continue;
+    if ((dog || enemy.mode == EnemyMode::Surrender) && !lethal) continue;
     const bool armedVictim = armed(enemy) || dog;
     const i32 exposure = exposureFactor(state);
     const auto impactDirection = directionOf(enemy.position - player);
@@ -752,7 +755,7 @@ void alarmWitnesses(const WalkRoom& room, WalkRoomState& state, glm::vec2 victim
   }
 }
 
-std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score) {
+std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& missionScore) {
   auto& random = state.random;
   std::optional<BulletHit> playerHit;
   // The collision lines of GMX use the same spacing, so a pellet cannot skip a wall or a door.
@@ -764,6 +767,7 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
       f32 direction = 0;
       bool farShot = false;
       bool throughWall = false;
+      bool police = false;
     };
     std::vector<Hits> hits(state.enemies.size());
     std::erase_if(state.bullets, [&](Bullet& bullet) {
@@ -792,10 +796,11 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         if (bullet.hostile || !(combatTarget(enemy) || rises || hotel)) continue;
         const auto body = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction, glm::vec2(1.5F));
         if (!overlaps(shape, body)) continue;
-        hits[index] = {hits[index].pellets + 1, bullet.direction, glm::distance(bullet.position, bullet.origin) > 150, bullet.entry.has_value()};
+        hits[index] = {hits[index].pellets + 1, bullet.direction, glm::distance(bullet.position, bullet.origin) > 150, bullet.entry.has_value(), bullet.police};
         addBloodCloud(state.effects, enemy.position, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);
         return true;
       }
+      if (!bullet.hostile && hitOfficer(room, state, shape, bullet)) return true;
       for (usize index = 0; index < state.doors.size(); ++index) {
         auto& door = state.doors[index];
         if (!overlaps(shape, door.shape(room.doors[index]))) continue;
@@ -814,7 +819,10 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
       return true;
     });
     for (usize index = 0; index < hits.size(); ++index) {
-      const auto [pellets, direction, farShot, throughWall] = hits[index];
+      const auto [pellets, direction, farShot, throughWall, police] = hits[index];
+      // The source has a mark for the bullets of the police, so the player gets no points for them, but never sets it.
+      MissionScore unused;
+      auto& score = police ? unused : missionScore;
       auto& enemy = state.enemies[index];
       if (pellets == 0) continue;
       const bool dog = enemy.kind == EnemyKind::Dog;
@@ -1060,7 +1068,8 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
         if (!hit) hit = EnemyHit{.weapon = WeaponKind::None, .attacker = enemy.position, .dog = static_cast<usize>(&enemy - state.enemies.data())};
         if (lethal) player.reset();
       }
-    } else if (enemy.kind == EnemyKind::Sitting) stepSitting(world, enemy, player, state.random);
+    } else if (enemy.mode == EnemyMode::Surrender) enemy.frame = std::min(5.0F, enemy.frame + 0.15F);
+    else if (enemy.kind == EnemyKind::Sitting) stepSitting(world, enemy, player, state.random);
     else if (enemy.kind == EnemyKind::Doorman) stepDoorman(world, enemy, player);
     else if (isIdle(enemy)) {
       const auto frame = enemy.frame;

@@ -315,6 +315,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Hatch.cpp`](src/scene/Hatch.cpp) | The manhole behind the house, the climb, and the man in the sewer |
 | [`src/scene/Biker.cpp`](src/scene/Biker.cpp) | The fight with the biker |
 | [`src/scene/Telephone.cpp`](src/scene/Telephone.cpp) | The call on the last floor of Neighbors |
+| [`src/scene/Raid.cpp`](src/scene/Raid.cpp) | The police in Crackdown: the kicked door, the officers and the sniper |
 | [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel |
 | [`src/scene/HotelStaff.cpp`](src/scene/HotelStaff.cpp) | The waiters, the guests and the guards of the hotel |
 | [`src/scene/Ledge.cpp`](src/scene/Ledge.cpp) | The way over the ledge, the janitors and the fire axe |

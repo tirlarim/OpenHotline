@@ -82,6 +82,12 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.brokenGlass.resize(room.glass.size());
     state_.elevators.resize(room.elevators.size());
     if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
+    if (room.raid) {
+      state_.raid.emplace();
+      state_.raid->leader = room.raid->leader;
+      state_.raid->beam = room.raid->sniper;
+      state_.raid->brokenWindows.resize(room.raid->windows.size());
+    }
     if (room.id == RoomId::Tutorial || peaceful(room.id)) {
       state_.story.emplace();
       if (room.id == RoomId::Tutorial) state_.story->wait = 30;
@@ -218,6 +224,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   steamPots();
   if (car_.phase != CarPhase::Parked) {
     stepCarRide();
+    // The police do not stop to shoot at the car.
+    stepRaid();
     return;
   }
   stepTrain();
@@ -249,6 +257,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     stepEnemies(*room_, std::nullopt, state_, score_);
     stepProducer();
     stepBiker();
+    stepRaid();
     updateTrain();
     return;
   }
@@ -323,6 +332,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     die(*hit);
     return;
   }
+  stepRaid();
+  if (dead()) return;
 
   // objPVomit replaces the player, so nothing moves the camera.
   if (vomitFrame_) return;
@@ -487,6 +498,9 @@ usize WalkSession::remainingEnemies(const WalkRoomState& state) {
 }
 
 bool WalkSession::stairsOpen() const {
+  // The police drive the player out of the den, whoever is left there. In the source the stairs also open when everybody
+  // is dead before the police come. Then the player stood in front of a closed car and did not know why.
+  if (room_->id == RoomId::DenFloor) return !state_.raid->officers.empty();
   return !room_->stairs.empty() && !state_.train && !state_.producer && remainingEnemies() == 0;
 }
 
@@ -506,7 +520,7 @@ std::optional<usize> WalkSession::stairsContact() const {
 bool WalkSession::wrongWay(const Stairway& stairs) const {
   const auto destination = roomIdOf(stairs.destination);
   // In a house with several floors a gray arrow marks the way back.
-  if (inCondo(room_->id)) return destination < room_->id != missionDone();
+  if (inCondo(room_->id) || inDen(room_->id)) return destination < room_->id != missionDone();
   const auto& chapter = chapterInfo(chapterOf(room_->id));
   if (chapter.floors.empty()) return state_.stairsUsed;
   return missionDone() ? destination != chapter.mission : std::ranges::contains(state_.clearedFloors, destination);
@@ -539,6 +553,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendHotelDraws(draws);
   appendTelephoneDraws(draws);
   appendBikerDraws(draws);
+  appendRaidDraws(draws);
   appendShopDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {

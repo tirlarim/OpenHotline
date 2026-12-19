@@ -23,6 +23,8 @@ public:
 
   // The volume is a share of the recorded one.
   void play(std::span<const Sound> sounds, f32 volume = 1);
+  // Call this in every frame. The sound starts again at its end until the volume is zero.
+  void loop(Sound sound, f32 volume);
 
 private:
   struct Mixer;

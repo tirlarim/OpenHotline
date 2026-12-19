@@ -555,6 +555,13 @@ void hitWall(EffectState& effects, glm::vec2 position, f32 direction) {
   effects.particles.push_back(smoke);
 }
 
+void addSmoke(EffectState& effects, glm::vec2 position, f32 angle) {
+  auto smoke = effectAt(EffectSprite::Smoke, position);
+  smoke.angle = angle;
+  smoke.frameSpeed = Dice{effects.random}.between(0.25F, 0.3F);
+  effects.particles.push_back(smoke);
+}
+
 namespace {
 
 void addShard(EffectState& effects, glm::vec2 position, f32 direction, f32 speed) {

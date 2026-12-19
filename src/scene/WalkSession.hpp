@@ -73,6 +73,8 @@ public:
   bool missionDone() const { return state_.missionDone || alleyCleared(); }
   // The producer rises when the player comes back from the upper floor of his villa.
   void meetProducer();
+  // The police wait in the den when the player comes back from its upper floor.
+  void surroundDen();
   bool carriesGirl() const;
   // An explosion drowns the music for a while, and the janitors make it quiet.
   f32 musicVolume() const;
@@ -212,6 +214,13 @@ private:
   bool takeClub();
   bool offersClub() const;
   void appendBikerDraws(std::vector<SpriteDraw>& draws) const;
+  void stepRaid();
+  void stepAssault();
+  void kickDoorIn();
+  void stepSniper();
+  // Nobody can kill the police, but a blow sends an officer to the floor for a while.
+  void strikeOfficers();
+  void appendRaidDraws(std::vector<SpriteDraw>& draws) const;
   // The fight is over. The player only walks now.
   bool helpsGirl() const;
   void appendProducerDraws(std::vector<SpriteDraw>& draws) const;

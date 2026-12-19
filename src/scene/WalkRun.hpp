@@ -45,6 +45,8 @@ public:
   std::optional<Music> music() const;
   // Fades to zero before the track changes with a room or the last page of the results.
   f32 musicVolume() const;
+  // The siren of the police goes on until the player drives away.
+  f32 sirenVolume() const;
   // The last chapter of this port has ended with the drive home.
   bool finished() const { return finished_; }
   bool leaving() const { return leaving_; }

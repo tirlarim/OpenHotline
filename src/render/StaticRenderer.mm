@@ -725,6 +725,12 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     const auto& art = *room.biker;
     for (const auto* draw : {&art.walk.front(), &art.pry.front(), &art.rise.front(), &art.crawl.front(), &art.finish.front(), &art.cleaver, &art.arrow}) layers.try_emplace(draw->depth);
   }
+  if (room.raid) {
+    const auto& art = *room.raid;
+    for (const auto& vehicle : art.vehicles) layers.try_emplace(vehicle.draw.depth);
+    for (const auto& window : art.windows) layers.try_emplace(window.whole.depth);
+    if (!art.sign.empty()) layers.try_emplace(art.sign.front().depth);
+  }
   if (room.axeCase) layers.try_emplace(room.axeCase->frames.front().depth);
   if (room.ledge) {
     const auto& ledge = *room.ledge;

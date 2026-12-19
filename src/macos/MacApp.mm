@@ -802,6 +802,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
         const auto musicLevel = static_cast<f32>(settings.music) / 100;
         if (front) music.play(Music::HorseSteppin, front->volume() * musicLevel);
         else music.play(run.music(), run.musicVolume() * (pause ? pause->menu.volume() : 1) * musicLevel);
+        sounds.loop(Sound::Siren, front ? 0 : run.sirenVolume() * (pause ? pause->menu.volume() : 1) * static_cast<f32>(settings.sound) / 100);
         if (run.progress() != storedProgress) {
           storedProgress = run.progress();
           saveProgress(storedProgress);

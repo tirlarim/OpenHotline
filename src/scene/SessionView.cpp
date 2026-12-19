@@ -84,6 +84,18 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
     biker->position = blendPosition(biker->previous, biker->position, amount);
     if (biker->cleaver) biker->cleaver->position = blendPosition(biker->cleaver->previous, biker->cleaver->position, amount);
   }
+  if (auto& raid = view.state_.raid; raid && previous.state_.raid) {
+    const auto& before = *previous.state_.raid;
+    raid->leader = blendPosition(before.leader, raid->leader, amount);
+    raid->beam = blendPosition(before.beam, raid->beam, amount);
+    const auto officers = std::min(raid->officers.size(), before.officers.size());
+    for (usize index = 0; index < officers; ++index) {
+      auto& body = raid->officers[index].body;
+      const auto& past = before.officers[index].body;
+      body.position = blendPosition(past.position, body.position, amount);
+      if (body.knockedOut == past.knockedOut) body.direction = blendDirection(past.direction, body.direction, amount);
+    }
+  }
   if (auto& producer = view.state_.producer) producer->position = blendPosition(producer->previous, producer->position, amount);
   if (auto& bomb = view.state_.bomb) {
     for (auto* const body : {&bomb->tinker, &bomb->guard}) body->position = glm::mix(body->previous, body->position, amount);

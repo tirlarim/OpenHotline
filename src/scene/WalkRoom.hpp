@@ -14,6 +14,7 @@
 #include "MaskMenu.hpp"
 #include "NavigationGrid.hpp"
 #include "Producer.hpp"
+#include "Raid.hpp"
 #include "RoomId.hpp"
 #include "Sound.hpp"
 #include "Story.hpp"
@@ -319,6 +320,7 @@ struct WalkRoomState {
   HotelState hotel;
   TelephoneState telephone;
   std::optional<BikerState> biker;
+  std::optional<RaidState> raid;
   bool clubTaken = false;
   // Empty until the bomb goes off.
   std::optional<BombState> bomb;
@@ -414,6 +416,7 @@ struct WalkRoom {
   std::optional<Telephone> telephone;
   std::optional<BikerArt> biker;
   std::optional<GolfBag> golfBag;
+  std::optional<RaidArt> raid;
   std::optional<Shop> shop;
   EffectArt effectArt;
   HudArt hudArt;

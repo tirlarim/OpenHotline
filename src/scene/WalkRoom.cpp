@@ -35,6 +35,7 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
     if (state.doors[index].barred) next->obstacles.push_back(doors[index].bounds);
   }
   if (producer && state.producer) next->obstacles.push_back(producer->chairBounds);
+  if (raid && state.raid->phase != RaidPhase::Waiting) std::ranges::transform(raid->vehicles, std::back_inserter(next->obstacles), &RaidArt::Vehicle::bounds);
   if (!enemies.empty()) {
     next->navigation = NavigationGrid(scenery.camera.width, scenery.camera.height, next->obstacles, clearance);
   }

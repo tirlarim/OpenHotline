@@ -18,6 +18,8 @@ struct CreateLook {
   // Frames per step. Zero keeps the first frame.
   f32 frameSpeed = 0;
   std::optional<f32> rotation;
+  // Added to the angle of the placement.
+  f32 turn = 0;
   // Steps on the first frame between two runs of the animation.
   f32 pause = 0;
   // Water on the floor is half transparent.

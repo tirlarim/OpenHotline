@@ -13,8 +13,8 @@ namespace openhotline {
 
 // A gunman wanders about. A guard walks along the walls. A sentry keeps his place. An ambusher kneels
 // behind a barricade and rises to shoot. A doorman stands at a door. The guests of the hotel only give up. A brute
-// has fists that kill, and only bullets stop him.
-enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher, Doorman, Waiter, EatingGuest, CallingGuest, ToiletGuest, Brute };
+// has fists that kill, and only bullets stop him. An officer of the police is nobody's victim, see Raid.hpp.
+enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher, Doorman, Waiter, EatingGuest, CallingGuest, ToiletGuest, Brute, Officer };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
@@ -26,7 +26,8 @@ enum class EnemySprite {
   Dog, DogEat, DogShot, DogBlunt, DogCut, Kneel, KneelAim,
   Doorman, WaiterBottle, WaiterTray, WaiterGun, WaiterShotgun, WaiterRifle, EatingGuest, EatingSurrender, EatingDead,
   CallingGuest, CallingSurrender, CallingDead, ToiletGuest, ToiletSurrender, ToiletDead, ToiletBeheaded,
-  Brute, BruteAttack, BruteSearch, BruteDying, BruteDead, Count
+  Brute, BruteAttack, BruteSearch, BruteDying, BruteDead,
+  Officer, OfficerDown, GiveUp, Count
 };
 // The values are the frames of sprWeapons.
 enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Uzi = 9, SubmachineGun = 12, Cue = 13, BrokenCue = 14, Axe = 15, Crowbar = 17, Pan = 22, BoilingPot = 23, Pot = 24 };
@@ -180,6 +181,8 @@ struct Bullet {
   // It is inside a thin wall, and the place where it entered the last one.
   bool inWall = false;
   std::optional<glm::vec2> entry;
+  // An officer fired it at somebody else.
+  bool police = false;
 };
 
 // The bullets that hit the player in one step.

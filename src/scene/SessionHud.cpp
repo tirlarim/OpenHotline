@@ -111,7 +111,8 @@ void WalkSession::completeMission() {
 
 void WalkSession::stepHud() {
   const bool clear = stageClear();
-  if (clear && !wasClear_) {
+  // Nobody counts any more when the mission is done.
+  if (clear && !wasClear_ && !state_.missionDone) {
     if (onUpperFloor(room_->id)) completeMission();
     else if (room_->dumpster) hud_.showChapterClear();
     else hud_.showStageClear();

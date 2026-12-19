@@ -23,7 +23,7 @@ constexpr std::array varieties{
     Variety{"objRichTable", 7}, Variety{"objBarTable", 7}, Variety{"objTrophyHead", 9}, Variety{"objTableBarricade", 7}, Variety{"objReceptionDesk", 7}, Variety{"objCellSink", 2},
     Variety{"objCopyMachine", 5}, Variety{"objFileCabinetOffice", 4}, Variety{"objHotelNightStandLight", 4}, Variety{"objMinibar", 6},
     Variety{"objHotelNightStand", 5}, Variety{"objVendingMachine", 9}, Variety{"objHospitalPlant", 2}, Variety{"objCandleTable", 3},
-    Variety{"objOfficeDesk", 9}, Variety{"objPhoneHom", 12}, Variety{"objWorkerdDead", 12}, Variety{"objEmployeeDeadWall", 12}};
+    Variety{"objOfficeDesk", 9}, Variety{"objPhoneHom", 12}, Variety{"objWorkerdDead", 12}, Variety{"objEmployeeDeadWall", 12}, Variety{"objDrugCabinet", 3}, Variety{"objCyanPlant", 2}};
 
 // Small things that lie on the floor in every direction.
 constexpr std::array litter{
@@ -99,6 +99,13 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objCoconuts") return {.frameSpeed = 0.1F, .pause = 600};
   if (object == "objPerturbator" || object == "objJasper") return {.frameSpeed = 0.1F, .pause = 1'100};
   if (object == "objElliott") return {.frameSpeed = 0.125F, .pause = 175};
+  if (object == "objDrugSafe") return {.frameSpeed = 0.2F};
+  if (object == "objDrugTable") return {.frameSpeed = 0.5F};
+  // The boxes and crates of the drug dealers do not stand quite straight.
+  if (object == "objCocaineBox" || object == "objCocaineCrate") {
+    const auto frame = pick(7);
+    return {.frame = frame, .turn = -4 + below(8)};
+  }
   if (object == "objVHSCounter") return {.frame = pick(7), .frameSpeed = 0.5F};
   if (object == "sprVHSDoorMat") {
     const auto frame = pick(12);
@@ -124,7 +131,7 @@ std::optional<glm::vec2> shadowOffset(std::string_view object, bool furniture) {
   if (object == "objNigelScream" || object == "objEirik" || object == "objVictimWall" || object.starts_with("objETaunt")) return glm::vec2(1, 1);
   if (object == "objWallSoftV") return glm::vec2(3, 0);
   if (furniture || object == "objClotheslineH" || object == "objClotheslineV" || object == "objVinylPlayer" || object == "objVomitBucket" ||
-      object == "objComputer" || object == "objToyM16" || object == "objToyMP5" || object == "objTrophyHead" || object == "objHospitalPlant" || object == "objPelletPlant" || object == "objGirlfriendSit") return glm::vec2(2, 3);
+      object == "objComputer" || object == "objToyM16" || object == "objToyMP5" || object == "objTrophyHead" || object == "objHospitalPlant" || object == "objPelletPlant" || object == "objGirlfriendSit" || object == "objCyanPlant") return glm::vec2(2, 3);
   return std::nullopt;
 }
 

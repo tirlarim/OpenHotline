@@ -88,11 +88,14 @@ constexpr bool inEntrance(RoomId room) {
 }
 constexpr bool onUpperFloor(RoomId room) {
   return room == RoomId::BuildingFloor || room == RoomId::ClinicFloor || room == RoomId::VillaFloor ||
-         room == RoomId::BombHouseFloor || room == RoomId::HouseFloor || room == RoomId::HotelSuite ||
-         room == RoomId::DenFloor;
+         room == RoomId::BombHouseFloor || room == RoomId::HouseFloor || room == RoomId::HotelSuite;
 }
 constexpr bool inHotel(RoomId room) {
   return room == RoomId::HotelEntrance || room == RoomId::HotelSuite;
+}
+// The police storm the upper floor, which ends the mission.
+constexpr bool inDen(RoomId room) {
+  return room == RoomId::DenEntrance || room == RoomId::DenFloor;
 }
 // Four floors, one above the other. The mission ends on the last one, with a call.
 constexpr bool inCondo(RoomId room) {
@@ -104,7 +107,7 @@ constexpr bool onOtherFloor(RoomId room) {
          room == RoomId::SaunaUpstairs || room == RoomId::OfficeFloor2 || room == RoomId::OfficeFloor3;
 }
 constexpr bool inBuilding(RoomId room) {
-  return inEntrance(room) || onUpperFloor(room) || inCondo(room) || onOtherFloor(room) || room == RoomId::PhoneCompanyOffice;
+  return inEntrance(room) || onUpperFloor(room) || inCondo(room) || inDen(room) || onOtherFloor(room) || room == RoomId::PhoneCompanyOffice;
 }
 
 RoomId roomIdOf(const std::filesystem::path& room);
