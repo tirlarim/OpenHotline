@@ -254,7 +254,6 @@ bool WalkRun::advance(const WalkInput& input) {
     retry_ = player_;
     retrySteps_ = elapsedSteps_;
   }
-  if (fade_ > 0) return false;
   if (player_.climbs() || player_.ride()) {
     leaving_ = true;
   } else if (const auto stairs = player_.stairsContact()) {

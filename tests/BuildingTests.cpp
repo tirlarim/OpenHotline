@@ -259,6 +259,21 @@ TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
   }
 }
 
+TEST_F(MetroTest, PlayerCanTurnBackOnTheStairsAtOnce) {
+  WalkRun run(rooms / "rmHouse2Upstairs.room");
+  for (i32 way = 0; way < 4; ++way) {
+    auto state = run.player().state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    const auto stairs = run.room().stairs.front();
+    const auto room = run.room().id;
+    // After the first time the picture is still dark.
+    if (way == 0) run.setTrial(WalkSession(run.room(), stairs.arrival, std::move(state)));
+    if (run.player().remainingEnemies() > 0) run.setTrial(WalkSession(run.room(), run.player().position(), std::move(state)));
+    for (i32 tick = 0; tick < 60 && run.room().id == room; ++tick) run.step({.movement = stairs.direction});
+    ASSERT_NE(run.room().id, room) << "way " << way;
+  }
+}
+
 TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
   for (const auto room : walkRooms) {
     if (!inEntrance(room)) continue;
