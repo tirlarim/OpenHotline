@@ -230,6 +230,35 @@ TEST_F(MetroTest, RunWithASeedHasItsOwnLuck) {
   EXPECT_EQ(fixed[0], fixed[2]) << "A run without a seed always plays out the same way";
 }
 
+TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
+  for (const auto id : walkRooms) {
+    if (!inEntrance(id)) continue;
+    SCOPED_TRACE(roomName(id));
+    const auto room = loadWalkRoom(roomPath(rooms, id));
+    // Nobody waits at the entrance of the second chapter.
+    if (room.enemies.empty()) continue;
+    auto state = WalkSession(room, room.spawn).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    auto& last = state.enemies.front();
+    const auto place = room.spawn;
+    last = spawnEnemy({EnemyKind::Sentry, place, 0}, state.random);
+    last.knockedOut = true;
+    last.recovery = 600;
+    WalkSession player(room, place, std::move(state), {.weapon = WeaponKind::Knife});
+    player.step({});
+    EXPECT_NE(player.hud().bannerText(), texts().hud->stage_clear);
+    for (i32 tick = 0; tick < 200 && player.remainingEnemies() > 0; ++tick) player.step({.executePressed = tick == 0});
+    ASSERT_EQ(player.remainingEnemies(), 0u);
+    player.step({});
+    EXPECT_EQ(player.hud().bannerText(), texts().hud->stage_clear);
+
+    // The player comes back from the mission, and the floor is not cleared again.
+    WalkSession back(room, room.spawn, player.state());
+    back.step({});
+    EXPECT_NE(back.hud().bannerText(), texts().hud->stage_clear);
+  }
+}
+
 TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
   for (const auto room : walkRooms) {
     if (!inEntrance(room)) continue;

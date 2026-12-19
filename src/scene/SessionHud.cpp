@@ -12,7 +12,8 @@ bool WalkSession::stageClear() const {
   if (state_.story) return false;
   if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
-  if (onUpperFloor(room_->id)) {
+  // On the lower floor of a building this tells the player that the stairs are open. They can be out of sight.
+  if (inBuilding(room_->id)) {
     return remainingEnemies() == 0 && std::ranges::none_of(state_.bullets, &Bullet::hostile);
   }
   // The lower floor is clear only after the briefcase is taken, which shows its own banner.

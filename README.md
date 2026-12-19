@@ -115,7 +115,7 @@ A good result unlocks the mask of Graham. The store follows. Most of the time th
 
 The sixth chapter starts at home on May 11th, 1989. The girl is sick in the bathroom. A newspaper cutting lies on the kitchen counter, and the message on the phone opens the car. Drive to South West 104th Street.
 
-Two dogs and many guards wait in the house. A crowbar lies on the red carpet, and a pan in the kitchen upstairs. Both are blunt weapons. The letter lies in the kitchen on the lower floor.
+Two dogs and many guards wait in the house. A crowbar lies on the red carpet, and a pan in the kitchen upstairs. Both are blunt weapons. The letter lies in the kitchen on the lower floor. The stairs are at the upper end of the long corridor: go up the steps and turn left. STAGE CLEAR on the screen tells that they are open.
 
 The crowbar also opens a secret. When everybody is dead, leave through the front door with it and walk around the house. Behind the kitchen is a manhole: push against it from the right. A man dies in the sewer below, and a mask lies behind him. The ladder leads back after he has spoken. This works only once in a mission.
 
