@@ -118,6 +118,14 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
       recordExposure(exposure);
       break;
     case CombatAward::GunKillUnarmedEnemy: recordComboKill(100, 40 * std::max(1, exposure), position); break;
+    case CombatAward::ThroatExecution:
+      feats_.emplace_back("Execution");
+      recordComboKill(200, 400 * exposure, position);
+      break;
+    case CombatAward::MercyKill:
+      feats_.emplace_back("Mercy Kill");
+      recordComboKill(800, 400 * exposure, position);
+      break;
     case CombatAward::LongShot: feats_.emplace_back("Sharp Shooter"); break;
   }
 }

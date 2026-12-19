@@ -14,7 +14,8 @@ bool WalkSession::stageClear() const {
     return remainingEnemies() == 0 && std::ranges::none_of(state_.bullets, &Bullet::hostile);
   }
   // The lower floor is clear only after the briefcase is taken, which shows its own banner.
-  return room_->id != RoomId::StationEntrance || remainingEnemies() == 0;
+  if (room_->id != RoomId::StationEntrance) return true;
+  return remainingEnemies() == 0 && !std::ranges::contains(state_.enemies, std::optional(EnemySprite::Crawl), &EnemyState::corpse);
 }
 
 bool WalkSession::objectiveDone() const {

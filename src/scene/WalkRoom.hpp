@@ -293,6 +293,9 @@ struct WalkRoom {
   // The other barrel of the double-barrelled shotgun.
   std::vector<SpriteDraw> secondBarrel;
   ShieldArt shieldArt;
+  // The player kills somebody on his feet, and somebody who crawls.
+  std::vector<SpriteDraw> throat;
+  std::vector<SpriteDraw> snap;
   std::vector<SpriteDraw> bullet;
   // Blunt from behind and from the front, cut, shotgun and rifle.
   std::array<std::vector<SpriteDraw>, 5> deathFrames;

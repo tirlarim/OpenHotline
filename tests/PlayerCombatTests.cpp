@@ -229,5 +229,81 @@ TEST_F(MetroTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
   EXPECT_FALSE(alley.player().lockedEnemy());
 }
 
+TEST_F(MetroTest, SpaceKillsAnEnemyOnHisFeet) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  for (const auto inventory : {PlayerInventory{}, PlayerInventory{.weapon = WeaponKind::Bat}, PlayerInventory{.weapon = WeaponKind::Rifle, .ammo = 9}}) {
+    SCOPED_TRACE(static_cast<i32>(inventory.weapon));
+    const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
+    auto state = trial.state();
+    state.enemies.front().position = trial.position() + glm::vec2(18, 0);
+    WalkSession player(room, trial.position(), std::move(state), inventory);
+    player.step({.executePressed = true});
+    ASSERT_TRUE(player.executing());
+    EXPECT_TRUE(player.inventory().unarmed()) << "Both hands are needed";
+    EXPECT_EQ(player.state().weapons.size(), inventory.weapon == WeaponKind::None ? 1u : 2u);
+    EXPECT_EQ(bodySprite(player), "sprPAttackThroat_0.png");
+    i32 ticks = 0;
+    for (; ticks < 100 && player.executing(); ++ticks) player.step({});
+    EXPECT_NEAR(ticks, 41, 1);
+    EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::BackThroat);
+    EXPECT_EQ(player.score().summary(0).kills.points, 200);
+    EXPECT_TRUE(std::ranges::contains(player.score().summary(0).feats, "Execution"));
+  }
+
+  // Too far away, behind a wall, or with the case in his hands.
+  const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
+  auto far = trial.state();
+  far.enemies.front().position = trial.position() + glm::vec2(40, 0);
+  WalkSession reaching(room, trial.position(), far);
+  reaching.step({.executePressed = true});
+  EXPECT_FALSE(reaching.executing());
+  auto near = trial.state();
+  near.enemies.front().position = trial.position() + glm::vec2(18, 0);
+  WalkSession carrier(room, trial.position(), near, {.briefcase = true});
+  carrier.step({.executePressed = true});
+  EXPECT_FALSE(carrier.executing());
+}
+
+TEST_F(MetroTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room.gmx");
+  i32 crawlers = 0;
+  i32 cracked = 0;
+  std::optional<WalkSession> sample;
+  for (u32 seed = 1; seed <= 400; ++seed) {
+    const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
+    auto state = trial.state();
+    state.random.seed(seed);
+    WalkSession player(room, trial.position(), std::move(state), {.weapon = WeaponKind::Bat});
+    for (i32 tick = 0; tick < 12; ++tick) player.step({.attackPressed = tick == 0});
+    const auto corpse = player.state().enemies.front().corpse;
+    ASSERT_TRUE(corpse);
+    cracked += corpse == EnemySprite::BackCracked;
+    if (corpse != EnemySprite::Crawl) continue;
+    ++crawlers;
+    if (!sample) sample = player;
+  }
+  // Two thirds of the blows throw him on his back, and one in eleven of those does not kill.
+  EXPECT_GT(crawlers, 10);
+  EXPECT_LT(crawlers, 45);
+  EXPECT_GT(cracked, 1);
+  ASSERT_TRUE(sample);
+
+  auto player = *sample;
+  EXPECT_EQ(player.remainingEnemies(), 0u) << "He no longer fights";
+  const auto start = player.state().enemies.front().position;
+  for (i32 tick = 0; tick < 100; ++tick) player.step({});
+  EXPECT_GT(glm::distance(player.state().enemies.front().position, start), 10);
+  EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::Crawl);
+
+  WalkSession hunter(room, player.state().enemies.front().position, player.state(), {.weapon = WeaponKind::Bat});
+  hunter.step({.executePressed = true});
+  ASSERT_TRUE(hunter.executing());
+  EXPECT_EQ(bodySprite(hunter), "sprPAttackSnap_1.png");
+  for (i32 tick = 0; tick < 100 && hunter.executing(); ++tick) hunter.step({});
+  EXPECT_EQ(hunter.state().enemies.front().corpse, EnemySprite::FrontSnap);
+  EXPECT_TRUE(std::ranges::contains(hunter.score().summary(0).feats, "Mercy Kill"));
+  EXPECT_TRUE(hunter.inventory().unarmed());
+}
+
 }
 }

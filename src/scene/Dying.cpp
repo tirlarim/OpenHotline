@@ -1,0 +1,103 @@
+#include "Angles.hpp"
+#include "EnemyRules.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+// Enemies who do not lie still after the hit that kills them.
+namespace openhotline {
+namespace {
+
+// How fast an animation of this kind moves on in each step.
+constexpr f32 frameSpeed = 0.15F;
+
+// objECrawl drags himself along in jerks and turns at walls. He never dies by himself.
+void crawl(const EnemyEnvironment& world, EnemyState& enemy) {
+  const auto frames = static_cast<f32>(world.room.enemyAssets.art(EnemySprite::Crawl).frames.size());
+  enemy.frame = std::fmod(enemy.frame + frameSpeed, frames);
+  const bool pulls = (enemy.frame > 0 && enemy.frame < 3) || (enemy.frame > 5 && enemy.frame < 9) || enemy.frame > 12;
+  if (!pulls) return;
+  const auto blocked = [&](f32 distance) {
+    const auto shape = enemyShape(world.room, enemy, enemy.position + distance * directionVector(enemy.direction));
+    if (!freePosition(world, shape)) return true;
+    for (usize door = 0; door < world.doors.size(); ++door) {
+      if (overlaps(shape, world.doors[door].shape(world.room.doors[door]))) return true;
+    }
+    return false;
+  };
+  if (blocked(16)) enemy.direction += 4;
+  if (!blocked(0.5F)) enemy.position += 0.5F * directionVector(enemy.direction);
+}
+
+}
+
+EnemySprite rareDeath(EnemySprite sprite, std::mt19937& random) {
+  // GMX rolls round(random(24)) for each of these.
+  const auto rolls = [&](i32 sides) { return randomInt(random, 0, sides - 1) == 0; };
+  switch (sprite) {
+    case EnemySprite::BackBlunt: return rolls(11) ? EnemySprite::Crawl : rolls(24) ? EnemySprite::BackCracked : sprite;
+    case EnemySprite::BackShotgun: return rolls(24) ? EnemySprite::BackVomit : rolls(24) ? EnemySprite::BackJerk : sprite;
+    case EnemySprite::BackRifle: return rolls(24) ? EnemySprite::BackHeadshot : sprite;
+    default: return sprite;
+  }
+}
+
+bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& state) {
+  auto& random = state.random;
+  auto& effects = state.effects;
+  const auto rolls = [&](i32 sides) { return randomInt(random, 0, sides - 1) == 0; };
+  const auto wound = [&](f32 distance, f32 turn = 0) { return enemy.position + distance * directionVector(enemy.direction + turn); };
+  const auto animate = [&](f32 last, f32 speed) { enemy.frame = std::min(last, enemy.frame + speed); };
+  const auto sprite = *enemy.corpse;
+  if (sprite == EnemySprite::Crawl) {
+    crawl(world, enemy);
+    return true;
+  }
+  const bool moves = sprite == EnemySprite::BackThroat || sprite == EnemySprite::BackCracked || sprite == EnemySprite::BackVomit ||
+                     sprite == EnemySprite::BackJerk || sprite == EnemySprite::BackHeadshot;
+  if (!moves) return false;
+  if (enemy.life < 0) enemy.life = randomInt(random, 100, 159);
+  const bool alive = enemy.life > 0;
+  if (alive) --enemy.life;
+  switch (sprite) {
+    case EnemySprite::BackThroat:
+      if (!enemy.bled) addBloodPool(effects, wound(19));
+      enemy.bled = true;
+      if (alive) enemy.frame = std::fmod(enemy.frame + frameSpeed, 8.0F);
+      if (alive && rolls(25)) sprayWound(effects, wound(19, 12 * enemy.scaleY), randomBetween(random, 0, 360));
+      break;
+    case EnemySprite::BackCracked:
+      if (alive) enemy.frame = enemy.frame < 3.3F ? enemy.frame + frameSpeed : 0;
+      else animate(9, frameSpeed);
+      if (alive && rolls(30)) sprayWound(effects, wound(22), enemy.direction + randomBetween(random, -20, 20));
+      break;
+    case EnemySprite::BackJerk:
+      // He twitches after lying still for half of the usual time.
+      if (alive) {
+        enemy.life = std::max(0, enemy.life - 1);
+        break;
+      }
+      if (enemy.frame < 6 && rolls(12)) sprayWound(effects, wound(21), enemy.direction + randomBetween(random, -30, 30));
+      animate(6, frameSpeed);
+      break;
+    case EnemySprite::BackVomit:
+      animate(26, frameSpeed);
+      if (enemy.bled || enemy.frame < 19) break;
+      enemy.bled = true;
+      addBloodPool(effects, wound(7, -enemy.scaleY));
+      for (i32 index = 0; index < 5; ++index) {
+        sprayWound(effects, wound(7, -15 - enemy.scaleY), enemy.direction + 90 * enemy.scaleY + randomBetween(random, -40, 40));
+      }
+      break;
+    default:
+      animate(19, 0.2F);
+      if (enemy.bled || enemy.frame < 13) break;
+      enemy.bled = true;
+      addBloodPool(effects, wound(40));
+      for (i32 index = 0; index < 5; ++index) sprayWound(effects, wound(45), enemy.direction + randomBetween(random, -40, 40));
+      break;
+  }
+  return true;
+}
+
+}

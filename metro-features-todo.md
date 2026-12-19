@@ -188,7 +188,8 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Blend shadows, scanlines, the dark edge and the colored room fades like the GMX `bm_subtract`, which multiplies by one minus the color.
   - [x] Draw the pulsing background gradient. Animate burning trash cans, open trash bags and clotheslines, and apply the random frames and angles of the Create events.
   - [x] The white glow on weapons, the briefcase, the package and the beer while the player can take them.
-  - [ ] Crawling and cracked corpses, and the gore of the Jones mask.
+  - [x] Let one enemy in eleven crawl away after a blow on his back until the player ends it with Space, and show the rare deaths of blows and shots.
+  - [ ] The gore of the Jones mask. No chapter of this port gives that mask yet. The user has a recording of it.
   - GMX reference — [objBackgroundColor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBackgroundColor.object.gmx>), [objGoreSurface](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGoreSurface.object.gmx>), [objBloodDrop](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBloodDrop.object.gmx>), [objTrainshake](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrainshake.object.gmx>), Draw events in actors and effectors
 
 - [ ] **HUD and feedback**. Show the mission title, aim cursor, weapon state, contextual arrows, stage-clear feedback for briefcase pickup and wave completion, death/restart prompt, and score popups. Match visibility gates and animation timing.
@@ -256,4 +257,4 @@ The second chapter starts at home, has two floors of an apartment building, and 
 - [x] Show the chapter title, count the results of the chapter, unlock it in the list of chapters, and give the mask of Tony for a good result.
 - [x] Add the visit to the pizza shop before the drive home.
 - [x] Take a knocked-out enemy as a human shield with a loaded double-barrelled shotgun. See [scrKillShield](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrKillShield.gml>).
-- [ ] Check whether Space kills an enemy on his feet within 12 pixels, and port it. The source has the whole rule, but this port never had it. See [scrThroatEnemy](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrThroatEnemy.gml>).
+- [x] Kill an enemy on his feet with Space from 12 pixels, with empty hands or with a weapon, which falls. See [scrThroatEnemy](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrThroatEnemy.gml>).

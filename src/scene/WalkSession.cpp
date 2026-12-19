@@ -163,7 +163,9 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (state_.aquariumBurst) ++*state_.aquariumBurst;
   if (muzzleLight_ > 3) muzzleLight_ -= 3;
   else muzzleLight_ = 0;
-  const bool exposed = !death_ && !invulnerable_ && car_.phase == CarPhase::Parked;
+  // Bullets pass a player who holds somebody by the throat.
+  const bool ambush = execution_ && execution_->style != ExecutionStyle::Finish;
+  const bool exposed = !death_ && !invulnerable_ && !ambush && car_.phase == CarPhase::Parked;
   if (const auto hit = stepBullets(*room_, exposed ? std::optional(position_) : std::nullopt, state_, score_)) {
     if (shield_) takeBulletsWithShield(*hit);
     else takeBullets(*hit);

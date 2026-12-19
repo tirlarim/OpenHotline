@@ -52,7 +52,8 @@ struct MissionResults {
 enum class CombatAward {
   MeleeKillArmedEnemy, MeleeKillUnarmedEnemy, PunchExecution, WeaponExecution, HoboBatExecution,
   PunchKnockout, ThrowKnockout, DoorSlam, UnarmedDoorSlam, KnifeThrowKillArmedEnemy, KnifeThrowKillUnarmedEnemy, CarrierKill,
-  GunKillArmedEnemy, GunKillUnarmedEnemy, LongShot
+  GunKillArmedEnemy, GunKillUnarmedEnemy, LongShot,
+  ThroatExecution, MercyKill
 };
 
 class MissionScore {

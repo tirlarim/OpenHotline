@@ -391,6 +391,19 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
   for (const auto& effect : effects.particles) append(effect, !squirting(effect));
 }
 
+void sprayWound(EffectState& effects, glm::vec2 position, f32 angle) {
+  addSquirt(effects, position, angle);
+}
+
+void burstOfBlood(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  for (i32 index = 0; index < 8; ++index) {
+    const auto away = dice.below(360);
+    const auto speed = dice.between(2, 3);
+    addBloodCloud(effects, position + 5.0F * directionVector(away), away, speed, away, 1);
+  }
+}
+
 void appendTreasure(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 phase) {
   const auto wave = std::cos(glm::radians(phase));
   auto shadow = pose;

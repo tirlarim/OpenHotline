@@ -174,7 +174,16 @@ private:
   void appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const;
   bool tryDepositBriefcase();
   void appendDumpsterDraws(std::vector<SpriteDraw>& draws) const;
+  // Knocked-out enemies die by a weapon or by fists. The other two have animations of their own.
+  enum class ExecutionStyle : u8 { Finish, Throat, Snap };
   void stepExecution(bool attackPressed);
+  // Lets go of the weapon in the hands. It falls to the left for a positive side.
+  void letGoOfWeapon(f32 side);
+  void beginAmbush(usize target, ExecutionStyle style, glm::vec2 place, f32 facing);
+  bool cutThroatOfEnemy();
+  bool snapNeckOfCrawler();
+  // Returns true when the victim is dead.
+  bool stepAmbush();
   void startExecution();
   void takeShield(usize enemy);
   void dropShield(EnemySprite sprite, i32 frame, f32 direction, f32 speed);
@@ -190,6 +199,7 @@ private:
     i32 targetHurt = 0;
     i32 punches = 0;
     glm::vec2 previousPosition;
+    ExecutionStyle style = ExecutionStyle::Finish;
   };
 
   // An enemy whom the player holds in front of himself.

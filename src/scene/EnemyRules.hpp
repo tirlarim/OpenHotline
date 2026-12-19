@@ -47,6 +47,10 @@ void resumePost(const EnemyEnvironment& world, EnemyState& enemy);
 void navigate(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player);
 // One step of an enemy with a gun.
 void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state);
+// Replaces a common death by a rare one now and then.
+EnemySprite rareDeath(EnemySprite sprite, std::mt19937& random);
+// One step of a body that still moves. Returns false for one that lies still.
+bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& state);
 // Walks along the walls.
 void patrol(const EnemyEnvironment& world, EnemyState& enemy);
 

@@ -18,6 +18,7 @@ enum class EnemySprite {
   AttackClub, AttackPipe, AttackBat, AttackKnife,
   SearchClub, SearchPipe, SearchBat, SearchKnife,
   BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun, BackRifle, FrontRifle, BackSnapped,
+  Crawl, BackThroat, FrontSnap, BackCracked, BackVomit, BackJerk, BackHeadshot,
   Rifle, Shotgun, DoubleBarrel, SearchRifle, SearchShotgun, SearchDoubleBarrel, Sit, Rise,
   HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround, Count
 };
@@ -103,6 +104,8 @@ struct EnemyState {
   bool bled = false;
   // A bullet has hit him already. The next one kills.
   bool wounded = false;
+  // Steps that a dying body still moves. Negative before the first one.
+  i32 life = -1;
   std::optional<EnemySprite> corpse;
 
   EnemySprite sprite() const;
@@ -164,6 +167,8 @@ void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state);
 std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score);
 // Leaves a body that slides in the direction of the hit.
 void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed);
+// Takes the weapon from an enemy on his feet, whom the player grabs.
+void seizeEnemy(EnemyState& enemy, WalkRoomState& state);
 void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score);
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random);

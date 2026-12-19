@@ -53,7 +53,7 @@ TEST_F(GunTest, ShotBreaksTheWindowAndKillsBehindIt) {
   EXPECT_TRUE(player.state().bullets.empty());
   const auto corpse = player.state().enemies[target].corpse;
   ASSERT_TRUE(corpse);
-  EXPECT_TRUE(*corpse == EnemySprite::BackShotgun || *corpse == EnemySprite::FrontShotgun);
+  EXPECT_TRUE(std::ranges::contains(std::array{EnemySprite::BackShotgun, EnemySprite::FrontShotgun, EnemySprite::BackVomit, EnemySprite::BackJerk}, *corpse));
   EXPECT_FALSE(player.state().enemies[0].corpse);
   EXPECT_EQ(player.score().points(), 140);
 }
@@ -118,7 +118,7 @@ TEST_F(GunTest, RifleFiresWhileTheButtonIsHeld) {
   EXPECT_EQ(player.inventory().ammo, 14);
   const auto& corpse = player.state().enemies.back().corpse;
   ASSERT_TRUE(corpse);
-  EXPECT_TRUE(*corpse == EnemySprite::BackRifle || *corpse == EnemySprite::FrontRifle);
+  EXPECT_TRUE(std::ranges::contains(std::array{EnemySprite::BackRifle, EnemySprite::FrontRifle, EnemySprite::BackHeadshot}, *corpse));
 }
 
 TEST_F(GunTest, DoubleBarrelledShotgunFiresTwice) {

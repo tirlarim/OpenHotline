@@ -85,6 +85,10 @@ void addVomit(EffectState& effects, glm::vec2 position, f32 angle);
 void ejectShell(EffectState& effects, EffectSprite shell, glm::vec2 position, f32 direction);
 // Draws something that the player can take: it floats over its shadow and a white glow passes over it.
 void appendTreasure(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 phase);
+// A jet from a wound.
+void sprayWound(EffectState& effects, glm::vec2 position, f32 angle);
+// Blood flies from this place to all sides.
+void burstOfBlood(EffectState& effects, glm::vec2 position);
 // A bullet hits a wall or a door.
 void hitWall(EffectState& effects, glm::vec2 position, f32 direction);
 // The shards fly along the vertical direction of the shot.
