@@ -703,7 +703,8 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     if (!enemy.active || enemy.executing) continue;
     const auto& art = assets.art(enemy.sprite());
     const bool guest = isGuest(enemy.kind);
-    if (!enemy.corpse && !enemy.knockedOut && enemy.mode != EnemyMode::Eat && enemy.kind != EnemyKind::Waiter && !guest) {
+    const bool glows = enemy.mode != EnemyMode::Eat && enemy.mode != EnemyMode::Surrender && enemy.kind != EnemyKind::Waiter && !guest;
+    if (!enemy.corpse && !enemy.knockedOut && glows) {
       appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1, enemy.light);
     }
     if (art.legs) {

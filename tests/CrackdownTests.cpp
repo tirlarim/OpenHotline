@@ -180,6 +180,11 @@ TEST_F(CrackdownTest, OutlawsGiveUpWhenThePoliceAreInside) {
     ++captives;
   }
   EXPECT_GT(captives, 0);
+  // The light around a man on his feet goes out, see objEGiveUp.
+  std::vector<SpriteDraw> draws;
+  player.appendEnemyDraws(draws);
+  const auto dog = std::ranges::count_if(enemies, [](const EnemyState& enemy) { return enemy.active && !enemy.corpse && enemy.kind == EnemyKind::Dog; });
+  EXPECT_EQ(std::ranges::count(draws, lightTexture, &SpriteDraw::texture), dog);
   const auto places = enemies;
   for (i32 tick = 0; tick < 60; ++tick) player.step({});
   for (usize index = 0; index < 3; ++index) {
