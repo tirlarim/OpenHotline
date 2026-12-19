@@ -48,8 +48,15 @@ TEST_F(MetroTest, DrillKnocksOutAndFinishesOnTheFloor) {
   EXPECT_TRUE(std::ranges::contains(killer.state().sounds, Sound::Drill));
   EXPECT_TRUE(bodySprite(killer).starts_with("sprPKillDrill_"));
   i32 steps = 0;
-  for (; steps < 200 && killer.executing(); ++steps) killer.step({});
+  const auto clouds = [&] { return std::ranges::count(killer.state().effects.particles, EffectSprite::BloodSmoke, &Effect::sprite); };
+  isize most = 0;
+  for (; steps < 200 && killer.executing(); ++steps) {
+    killer.step({});
+    if (steps < 14) EXPECT_EQ(clouds(), 0) << "The drill is not in the body yet";
+    most = std::max<isize>(most, clouds());
+  }
   EXPECT_NEAR(steps, 95, 2);
+  EXPECT_GE(most, 3) << "Clouds of blood when the drill goes in";
   EXPECT_EQ(killer.state().enemies.front().corpse, EnemySprite::BackDrilled);
   EXPECT_EQ(killer.inventory().weapon, WeaponKind::Drill);
   EXPECT_EQ(killer.score().summary(0).kills.points, 600);

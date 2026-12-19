@@ -264,7 +264,7 @@ void WalkSession::stepExecution(bool attackPressed) {
   } else if (inventory_.weapon == WeaponKind::Drill) {
     const auto head = position_ + directionVector(facing_) * 24.0F;
     execution.frame += 0.2F;
-    if (execution.frame > 3 && execution.frame < 17) drillBody(state_.effects, head, facing_);
+    if (execution.frame > 3 && execution.frame < 17) drillBody(state_.effects, head, facing_, execution.frame < 4);
     finished = execution.frame >= 19;
     if (finished) addBloodPool(state_.effects, head);
   } else if (inventory_.weapon == WeaponKind::BoilingPot) {
