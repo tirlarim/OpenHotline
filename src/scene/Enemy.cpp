@@ -486,8 +486,11 @@ EnemySprite EnemyState::sprite() const {
     case WeaponKind::Shotgun: return mode == EnemyMode::Search ? EnemySprite::SearchShotgun : EnemySprite::Shotgun;
     case WeaponKind::DoubleBarrel: return mode == EnemyMode::Search ? EnemySprite::SearchDoubleBarrel : EnemySprite::DoubleBarrel;
     case WeaponKind::Pistol: return mode == EnemyMode::Search ? EnemySprite::SearchPistol : EnemySprite::Pistol;
+    case WeaponKind::Uzi:
+    case WeaponKind::SubmachineGun:
     case WeaponKind::Cue:
     case WeaponKind::BrokenCue:
+    case WeaponKind::Axe:
     case WeaponKind::Crowbar:
     case WeaponKind::Pan:
     case WeaponKind::BoilingPot:
@@ -577,7 +580,7 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
       spillBlood(state.effects, enemy.position, impactDirection);
       shakeCamera(state.effects, 7);
       if (dog) {
-        const bool cut = weapon == WeaponKind::Knife || weapon == WeaponKind::BrokenCue;
+        const bool cut = weapon == WeaponKind::Knife || weapon == WeaponKind::BrokenCue || weapon == WeaponKind::Axe;
         if (cut) state.sounds.push_back(Sound::Cut);
         else state.sounds.insert(state.sounds.end(), {Sound::Hit, Sound::Punch});
         killEnemy(enemy, cut ? EnemySprite::DogCut : EnemySprite::DogBlunt, randomInt(random, 0, 2) + (cut ? 4 : 3), impactDirection,
@@ -590,6 +593,14 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
         killEnemy(enemy, randomInt(random, 0, 2) == 2 ? EnemySprite::FrontImpaled : EnemySprite::BackImpaled, randomInt(random, 0, 1),
                   impactDirection, randomBetween(random, 1.5F, 2.5F));
         return WeaponKind::None;
+      }
+      if (weapon == WeaponKind::Axe) {
+        const auto frame = randomInt(random, 0, 3);
+        state.sounds.insert(state.sounds.end(), {Sound::Cut, Sound::Hit});
+        spillGore(state.effects, EnemySprite::BackSlashed, frame, enemy.position, impactDirection);
+        cutOff(state.effects, frame, enemy.position, impactDirection);
+        killEnemy(enemy, EnemySprite::BackSlashed, frame, impactDirection, randomBetween(random, 1.5F, 2.5F));
+        continue;
       }
       const bool knife = weapon == WeaponKind::Knife;
       if (knife) state.sounds.push_back(Sound::Cut);
@@ -807,11 +818,12 @@ void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& st
   const auto sprite = punch ? EnemySprite::BackBashed :
                       weapon == WeaponKind::BoilingPot ? EnemySprite::DeadScalded :
                       weapon == WeaponKind::Cue ? EnemySprite::DeadPierced :
+                      weapon == WeaponKind::Axe ? EnemySprite::Hewn :
                       weapon == WeaponKind::BrokenCue ? EnemySprite::GroundImpaled :
                       weapon == WeaponKind::Knife ? EnemySprite::FrontSlit : EnemySprite::BluntKill;
   const i32 frame = punch ? randomInt(state.random, 0, 3) :
                     weapon == WeaponKind::BoilingPot ? 0 :
-                    weapon == WeaponKind::Cue ? 3 : weapon == WeaponKind::BrokenCue ? 15 :
+                    weapon == WeaponKind::Cue || weapon == WeaponKind::Axe ? 3 : weapon == WeaponKind::BrokenCue ? 15 :
                     weapon == WeaponKind::Knife ? randomInt(state.random, 0, 1) : 11;
   killEnemy(enemy, sprite, frame, enemy.direction, 0);
 }

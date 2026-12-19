@@ -13,7 +13,8 @@ f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum) {
 }
 
 EffectSprite shellOf(WeaponKind weapon) {
-  return weapon == WeaponKind::Rifle ? EffectSprite::RifleShell : weapon == WeaponKind::Pistol ? EffectSprite::PistolShell : EffectSprite::Shell;
+  return weapon == WeaponKind::Rifle ? EffectSprite::RifleShell : 
+         weapon == WeaponKind::Shotgun ? EffectSprite::Shell : EffectSprite::PistolShell;
 }
 
 void addPellets(WalkRoomState& state, const Gun& gun, glm::vec2 muzzle, f32 direction, bool hostile) {
@@ -31,11 +32,15 @@ const Gun* playerGun(WeaponKind weapon) {
   static constexpr Gun shotgun{8, 6, 12, 16, 30, 20, 5, Sound::Shotgun};
   static constexpr Gun doubleBarrel{16, 10, 10, 16, 8, 25, 7, Sound::DoubleBarrel};
   static constexpr Gun pistol{1, 3, 16, 16, 10, 12, 2, Sound::Silencer};
+  static constexpr Gun uzi{1, 5, 16, 16, 1, 12, 3, Sound::Uzi, 20, 16, 1};
+  static constexpr Gun submachineGun{1, 5, 16, 16, 2, 12, 3, Sound::SubmachineGun, 20, 16, 1};
   switch (weapon) {
     case WeaponKind::Rifle: return &rifle;
     case WeaponKind::Shotgun: return &shotgun;
     case WeaponKind::DoubleBarrel: return &doubleBarrel;
     case WeaponKind::Pistol: return &pistol;
+    case WeaponKind::Uzi: return &uzi;
+    case WeaponKind::SubmachineGun: return &submachineGun;
     default: return nullptr;
   }
 }
@@ -89,7 +94,7 @@ void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 dire
   state.sounds.push_back(gun.sound);
   // The double-barrelled shotgun keeps its shells.
   if (weapon != WeaponKind::DoubleBarrel) {
-    ejectShell(state.effects, shellOf(weapon), player + 5.0F * directionVector(direction - 5 * side), direction - 90 * side);
+    ejectShell(state.effects, shellOf(weapon), player + gun.ejector * directionVector(direction - 5 * side), direction - 90 * side);
   }
 
   const auto muzzle = collisionShape(room.enemyAssets.bulletMask, player + 12.0F * directionVector(direction), direction);
@@ -107,7 +112,7 @@ void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 dire
     return;
   }
   const auto offset = shielded ? 3.0F : weapon == WeaponKind::DoubleBarrel ? 10.0F : 7.0F;
-  addPellets(state, gun, player + 16.0F * directionVector(direction - offset), direction, false);
+  addPellets(state, gun, player + gun.muzzle * directionVector(direction - offset), direction, false);
 }
 
 void fireAmbusherGun(const EnemyState& enemy, WalkRoomState& state) {

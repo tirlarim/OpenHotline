@@ -25,6 +25,7 @@
     {"name": "sndLetter", "volume": 0.93},
     {"name": "sndLock", "volume": 1.0},
     {"name": "sndM16", "volume": 1.0},
+    {"name": "sndMP5", "volume": 0.96},
     {"name": "sndManhole", "volume": 0.88},
     {"name": "sndNeck", "volume": 1.0},
     {"name": "sndPhone", "volume": 0.91},
@@ -40,6 +41,7 @@
     {"name": "sndThrow", "volume": 0.76},
     {"name": "sndToken", "volume": 1.0},
     {"name": "sndTrain", "volume": 0.93},
+    {"name": "sndUzi", "volume": 0.97},
     {"name": "sndVomit", "volume": 0.8},
     {"name": "sndWeaponHit", "volume": 0.95}
   ],

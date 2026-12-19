@@ -23,7 +23,7 @@ constexpr f32 snapSound = 3;
 }
 
 const ShieldArt& WalkSession::shieldArt() const {
-  return inventory_.weapon == WeaponKind::Pistol ? room_->pistolShield : room_->shotgunShield;
+  return room_->shields[weaponSlot(inventory_.weapon)];
 }
 
 void WalkSession::takeShield(usize enemy) {
@@ -78,7 +78,7 @@ void WalkSession::stepShield(const WalkInput& input) {
   }
 
   if (shield.shot) {
-    *shield.shot += 0.5F;
+    *shield.shot += playerGun(inventory_.weapon)->frameSpeed;
     if (*shield.shot >= static_cast<f32>(shieldArt().firstShot.size())) shield.shot.reset();
   }
   if ((input.attackHeld || input.attackPressed) && reload_ == 0 && !shield.shot && inventory_.ammo > 0) {

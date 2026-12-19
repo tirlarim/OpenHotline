@@ -154,6 +154,7 @@ void stepEffects(EffectState& effects, const EffectArt& art) {
     effects.shakeOffset = {0, 0};
   }
 
+  std::vector<glm::vec2> bleeding;
   for (auto& stain : effects.stains) {
     // Pieces and heavy drops keep the picture with which they fell.
     if (bodyPiece(stain) || stain.sprite == EffectSprite::GoreDrop) {
@@ -168,6 +169,11 @@ void stepEffects(EffectState& effects, const EffectArt& art) {
     stain.speed = std::max(0.0F, stain.speed - stain.friction);
     stain.position += directionVector(stain.direction) * stain.speed;
     stain.angle += stain.spin * stain.speed;
+    if (stain.sprite == EffectSprite::Limb && stain.speed == 0) bleeding.push_back(stain.position);
+  }
+  for (const auto place : bleeding) {
+    addBloodPool(effects, place);
+    effects.stains.back().scale = 0.5F;
   }
 
   // Drips and stains append to the stains only, so the particles can be walked in place. New pieces wait until the end.
@@ -250,7 +256,8 @@ void spillGore(EffectState& effects, EnemySprite corpse, i32 frame, glm::vec2 po
     }
   };
   const bool blunt = corpse == EnemySprite::BackBlunt || corpse == EnemySprite::FrontBlunt;
-  const bool cut = corpse == EnemySprite::BackCut;
+  const bool slashed = corpse == EnemySprite::BackSlashed;
+  const bool cut = corpse == EnemySprite::BackCut || slashed;
   const bool shotgun = corpse == EnemySprite::BackShotgun || corpse == EnemySprite::FrontShotgun;
   const bool bullet = corpse == EnemySprite::BackRifle || corpse == EnemySprite::FrontRifle || corpse == EnemySprite::BackHeadshot;
   if (!blunt && !cut && !shotgun && !bullet) return;
@@ -279,7 +286,7 @@ void spillGore(EffectState& effects, EnemySprite corpse, i32 frame, glm::vec2 po
     else addPieces(EffectSprite::BrainChunk, dice.count(1, 2), head, direction, 10, 1);
   }
   if (cut) {
-    if (frame >= 3 && frame <= 4) addPieces(EffectSprite::Guts, 8, position, back - 40, 20, 1);
+    if (slashed ? frame == 1 : frame >= 3 && frame <= 4) addPieces(EffectSprite::Guts, 8, position, back - 40, 20, 1);
     add(EffectSprite::GoreCut, position, back, dice.between(1, 2), dice.between(0.1F, 0.2F));
   }
   if (bullet) {
@@ -401,6 +408,19 @@ void cutThroat(EffectState& effects, glm::vec2 position, f32 direction) {
   for (i32 index = 0; index < squirts; ++index) {
     addSquirt(effects, position + directionVector(direction) * 18.0F + dice.offset(2), direction + dice.between(-110, -90));
   }
+}
+
+void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction) {
+  constexpr std::array places{glm::vec2(22, 18), glm::vec2(12, 8), glm::vec2(16, 12)};
+  if (static_cast<usize>(frame) >= places.size()) return;
+  const Dice dice{effects.random};
+  auto limb = effectAt(EffectSprite::Limb, position + places[static_cast<usize>(frame)] * directionVector(direction));
+  limb.direction = limb.angle = direction + dice.between(-10, 10);
+  limb.speed = dice.between(3, 4);
+  limb.friction = 0.1F;
+  limb.frame = static_cast<f32>(frame);
+  limb.spin = dice.below(2) < 1 ? -1 : 1;
+  effects.stains.push_back(limb);
 }
 
 void dropMask(EffectState& effects, glm::vec2 position, f32 direction, i32 number) {
@@ -567,6 +587,12 @@ void bleedCorpse(EffectState& effects, EnemySprite sprite, i32 frame, glm::vec2 
       pools(6);
       if (frame == 2) squirts(19, 12 * side, 0, 360);
       break;
+    case EnemySprite::BackSlashed:
+      // The source gives the wounds of the third body to the second one.
+      if (frame == 0) squirts(20, dice.between(-2, 2), -30, 30);
+      if (frame == 1) squirts(6, dice.between(-26, 26), -30, 30);
+      if (frame == 2) squirts(16, dice.between(-16, 16), -30, 30);
+      break;
     case EnemySprite::DogShot:
       pools(2);
       if (frame == 3) squirts(8, 0, -30, 30);
@@ -595,7 +621,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
     draws.push_back(std::move(pose));
   };
   for (const auto& stain : effects.stains) {
-    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell ||
+    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb ||
                   bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect) && effect.sprite != EffectSprite::Steam);

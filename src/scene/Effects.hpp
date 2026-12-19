@@ -14,7 +14,7 @@ namespace openhotline {
 enum class EnemySprite;
 
 enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Debris,
-  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Count };
+  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -82,6 +82,8 @@ void spillBlood(EffectState& effects, glm::vec2 position, f32 direction);
 void bluntExecutionHit(EffectState& effects, glm::vec2 position, f32 direction, bool last);
 // Something long goes through a body.
 void pierceBody(EffectState& effects, glm::vec2 wound, i32 squirts);
+// An axe cuts a piece off the body: the head, the upper half or an arm. The number is the frame of the body.
+void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction);
 void cutThroat(EffectState& effects, glm::vec2 position, f32 direction);
 
 // What else a deadly hit tears out with the mask of Jones. It depends on the picture of the body.

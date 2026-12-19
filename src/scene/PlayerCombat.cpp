@@ -22,12 +22,12 @@ struct AttackTiming {
   i32 reload;
 };
 
-// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, two cues, crowbar, pan and two pots.
+// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, two submachine guns, two cues, axe, crowbar, pan and two pots.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
 // The frame of the execution in which the water comes out of the pot.
 constexpr f32 pourFrame = 4;
 constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
-    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {1, 0.7F, 20}, {1, 0.7F, 20}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 25}, {1, 0.5F, 25}
+    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {0, 1, 1}, {0, 1, 2}, {1, 0.7F, 20}, {1, 0.7F, 20}, {1, 0.35F, 30}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 25}, {1, 0.5F, 25}
 }};
 
 }
@@ -272,14 +272,14 @@ void WalkSession::stepExecution(bool attackPressed) {
       execution.hurt = execution.hurt < 13 ? execution.hurt + 0.2F : 6;
     }
     finished = execution.frame >= 13;
-  } else if (inventory_.weapon == WeaponKind::Cue || inventory_.weapon == WeaponKind::BrokenCue) {
-    const bool whole = inventory_.weapon == WeaponKind::Cue;
+  } else if (inventory_.weapon == WeaponKind::Cue || inventory_.weapon == WeaponKind::BrokenCue || inventory_.weapon == WeaponKind::Axe) {
+    const bool whole = inventory_.weapon != WeaponKind::BrokenCue;
     const auto stab = whole ? 5.0F : 16.0F;
     const auto before = execution.frame;
     execution.frame += 0.15F;
     if (before < stab && execution.frame >= stab) {
       pierceBody(state_.effects, position_ + (whole ? 24.0F * directionVector(facing_) : 13.0F * directionVector(facing_ - 5)), 3);
-      shakeCamera(state_.effects, whole ? 5 : 2);
+      shakeCamera(state_.effects, inventory_.weapon == WeaponKind::Axe ? 8 : whole ? 5 : 2);
       state_.sounds.insert(state_.sounds.end(), {Sound::Cut, Sound::Hit});
       if (whole) state_.sounds.push_back(Sound::Punch);
     }
@@ -405,6 +405,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
       const auto& frames = room_->enemyAssets.art(hobo ? EnemySprite::HoboGround :
                                                   inventory_.weapon == WeaponKind::BoilingPot ? EnemySprite::GroundScalded :
                                                   inventory_.weapon == WeaponKind::Cue ? EnemySprite::GroundPierced :
+                                                  inventory_.weapon == WeaponKind::Axe ? EnemySprite::Hewn :
                                                   inventory_.weapon == WeaponKind::BrokenCue ? EnemySprite::GroundImpaled : EnemySprite::BluntKill).frames;
       auto bottom = frames[std::min(static_cast<usize>(execution_->hurt), frames.size() - 1)];
       bottom.depth = executionFrames.front().depth;
@@ -449,6 +450,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   const auto frame = attacking_ ? static_cast<usize>(attackFrame_) : static_cast<usize>(stride_ * 0.5F);
   const auto attack = inventory_.briefcase ? MaskPose::Walk : inventory_.weapon == WeaponKind::None ? MaskPose::Punch :
                       inventory_.weapon == WeaponKind::Knife ? MaskPose::Stab :
+                      inventory_.weapon == WeaponKind::Uzi ? MaskPose::Aim :
                       !enemiesUse(inventory_.weapon) && inventory_.weapon != WeaponKind::Crowbar ? MaskPose::Walk :
                       inventory_.weapon == WeaponKind::Rifle ? MaskPose::Burst :
                       inventory_.weapon == WeaponKind::Pistol ? MaskPose::Aim :

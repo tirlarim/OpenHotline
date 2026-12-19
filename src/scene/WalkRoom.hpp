@@ -360,8 +360,8 @@ struct WalkRoom {
   std::array<std::vector<SpriteDraw>, weaponSlots> executions;
   // The other barrel of the double-barrelled shotgun.
   std::vector<SpriteDraw> secondBarrel;
-  ShieldArt shotgunShield;
-  ShieldArt pistolShield;
+  // By weapon slot. Only guns for one hand have them.
+  std::array<ShieldArt, weaponSlots> shields;
   // The player kills somebody on his feet, and somebody who crawls.
   std::vector<SpriteDraw> throat;
   std::vector<SpriteDraw> snap;

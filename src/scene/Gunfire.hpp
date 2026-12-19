@@ -18,6 +18,11 @@ struct Gun {
   f32 light;
   f32 shake;
   Sound sound;
+  // The distances from the player to the muzzle and to the place where the shell flies out.
+  f32 muzzle = 16;
+  f32 ejector = 5;
+  // The frames of the shot in each step with a human shield.
+  f32 frameSpeed = 0.5F;
 };
 
 // The gun of the player. Other weapons have none.

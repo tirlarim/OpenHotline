@@ -34,6 +34,7 @@ constexpr std::array recordings{
     Recording{Sound::Splash, "sndSplashFace"}, Recording{Sound::Silencer, "sndSilencer"}, Recording{Sound::Scald, "sndBoilingWater"}, Recording{Sound::Parry, "sndKnifeWall"},
     Recording{Sound::DogBite, "sndDogAttack"}, Recording{Sound::DogTear, "sndDogRip"}, Recording{Sound::Explosion, "sndBigExplosion"},
     Recording{Sound::Manhole, "sndManhole"}, Recording{Sound::Ladder, "sndLadder"},
+    Recording{Sound::Uzi, "sndUzi"}, Recording{Sound::SubmachineGun, "sndMP5"},
 };
 
 }
