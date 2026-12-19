@@ -43,6 +43,8 @@
     {"name": "objComputer", "sprite": "sprComputer", "depth": -1, "solid": true},
     {"name": "objDeadBody", "sprite": "sprEBackBlunt", "parent": "objEffectsGround", "depth": 2},
     {"name": "objDiningChair", "sprite": "sprDiningChair", "parent": "objFurniture", "depth": 1, "solid": true},
+    {"name": "objDogBite", "sprite": "sprDogEat", "depth": 1},
+    {"name": "objDogPatrol", "sprite": "sprDogWalk", "mask": "sprMask", "parent": "objEnemy", "depth": -1},
     {"name": "objDoorH", "sprite": "sprDoorH", "parent": "objDoorV"},
     {"name": "objDoorH2", "sprite": "sprDoorH2", "parent": "objDoorV"},
     {"name": "objDoorV", "sprite": "sprDoorV"},

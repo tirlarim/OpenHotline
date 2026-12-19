@@ -78,12 +78,12 @@ enum class CombatAward {
   MeleeKillArmedEnemy, MeleeKillUnarmedEnemy, PunchExecution, WeaponExecution, HoboBatExecution,
   PunchKnockout, ThrowKnockout, DoorSlam, UnarmedDoorSlam, KnifeThrowKillArmedEnemy, KnifeThrowKillUnarmedEnemy, CarrierKill,
   GunKillArmedEnemy, GunKillUnarmedEnemy, LongShot, WallShot, SplinterExecution,
-  ThroatExecution, MercyKill
+  ThroatExecution, MercyKill, DogShot
 };
 
 class MissionScore {
 public:
-  void record(CombatAward award, glm::vec2 position, i32 exposure = 0);
+  void record(CombatAward award, glm::vec2 position, i32 exposure = 0, i32 bullets = 1);
   // Points appear over a weapon that is taken in front of alerted enemies.
   void pickUp(WeaponKind weapon, glm::vec2 position = {}, i32 exposure = 0);
   // Returns the size of a chain that settles in this step, or zero.

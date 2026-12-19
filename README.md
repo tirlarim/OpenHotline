@@ -103,7 +103,7 @@ A good result unlocks the mask of Don Juan. The bar follows. Talk to the barkeep
 
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Earl, the mask of the dead man, survives two single bullets. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Earl, the mask of the dead man, survives two single bullets. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 
@@ -262,6 +262,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Collision.cpp`](src/scene/Collision.cpp) | Shared rotated collision shapes |
 | [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
 | [`src/scene/Gunman.cpp`](src/scene/Gunman.cpp) | Enemies with guns: wandering, attack, aiming over furniture |
+| [`src/scene/Dog.cpp`](src/scene/Dog.cpp) | Dogs: walking along the walls, attack and bite |
 | [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
 | [`src/scene/Producer.cpp`](src/scene/Producer.cpp) | The fight with the producer and the rescue of the girl |
 | [`src/scene/Water.cpp`](src/scene/Water.cpp) | Boiling water from the pot |

@@ -24,7 +24,8 @@ f32 turnToward(f32 direction, f32 target, f32 amount) {
 
 CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::vec2 position) {
   // objEnemy turns only its picture. Its square mask keeps still, so it fits through every gap of the path grid.
-  const bool turns = enemy.kind != EnemyKind::Gunman && enemy.kind != EnemyKind::Guard && enemy.kind != EnemyKind::Sentry;
+  const bool turns = enemy.kind != EnemyKind::Gunman && enemy.kind != EnemyKind::Guard && enemy.kind != EnemyKind::Sentry &&
+                     enemy.kind != EnemyKind::Dog;
   return collisionShape(room.enemyAssets.art(enemy.sprite()).mask, position, turns ? enemy.direction : 0, {1, enemy.scaleY});
 }
 
@@ -137,7 +138,7 @@ bool startPath(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 targe
   return !enemy.path.empty();
 }
 
-PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy) {
+PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy, f32 speed) {
   while (enemy.waypoint < enemy.path.size() && glm::distance(enemy.position, enemy.path[enemy.waypoint]) < 0.05F) {
     ++enemy.waypoint;
   }
@@ -150,8 +151,8 @@ PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy) {
   const auto distance = glm::length(delta);
   const auto previousDirection = enemy.direction;
   enemy.direction = directionOf(delta);
-  enemy.speed = 2;
-  const auto movement = delta / distance * std::min(2.0F, distance);
+  enemy.speed = speed;
+  const auto movement = delta / distance * std::min(speed, distance);
   if (moveEnemy(world, enemy, movement)) return PathProgress::Moving;
   // A diagonal body rotation can be wider than the grid margin at a door jamb.
   // Try a cardinal correction with its matching body orientation before replanning.

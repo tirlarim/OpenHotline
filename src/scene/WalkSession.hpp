@@ -175,6 +175,9 @@ private:
   bool placeFree(glm::vec2 position) const;
   void moveAxis(bool horizontal, f32 walkSpeed);
   void die(const EnemyHit& hit);
+  void dieOfBite(const EnemyHit& hit);
+  // The dog follows the body until it lies still, and then it eats.
+  void feedDogs();
   // One bullet kills every other time, and the next one always does.
   void takeBullets(const BulletHit& hit);
   void fall(usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY);

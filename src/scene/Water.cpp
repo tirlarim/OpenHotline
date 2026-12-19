@@ -57,7 +57,7 @@ void stepWater(const WalkRoom& room, WalkRoomState& state) {
         return true;
       }
       for (auto& enemy : state.enemies) {
-        if (!combatTarget(enemy) || !overlaps(shape, enemyShape(room, enemy, enemy.position))) continue;
+        if (!combatTarget(enemy) || enemy.kind == EnemyKind::Dog || !overlaps(shape, enemyShape(room, enemy, enemy.position))) continue;
         scald(enemy, drop, state);
         return true;
       }

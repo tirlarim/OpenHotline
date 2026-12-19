@@ -76,9 +76,9 @@ void DoorState::contactPlayer(const DoorDefinition& door, glm::vec2 position, Co
 }
 
 DoorState::EnemyContact DoorState::contactEnemy(const DoorDefinition& door, glm::vec2 position,
-                                              const CollisionShape& enemy) {
+                                              const CollisionShape& enemy, bool sturdy) {
   if (locked(door) || !overlaps(shape(door), enemy)) return EnemyContact::None;
-  if (std::abs(swingSpeed) > 3.5F) {
+  if (std::abs(swingSpeed) > 3.5F && !sturdy) {
     return swinger == Swinger::Enemy ? EnemyContact::None : EnemyContact::KnockedOut;
   }
   swinger = Swinger::Enemy;

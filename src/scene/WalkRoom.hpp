@@ -49,7 +49,8 @@ struct DoorState {
 
   void step(const DoorDefinition& door, std::span<const CollisionBox> furniture);
   void contactPlayer(const DoorDefinition& door, glm::vec2 position, CollisionBox playerMask);
-  EnemyContact contactEnemy(const DoorDefinition& door, glm::vec2 position, const CollisionShape& shape);
+  // Nothing knocks out somebody sturdy. He always pushes the door away.
+  EnemyContact contactEnemy(const DoorDefinition& door, glm::vec2 position, const CollisionShape& shape, bool sturdy = false);
   // A shot pushes the door along its direction.
   void push(const DoorDefinition& door, f32 direction, f32 strength);
   bool locked(const DoorDefinition& door) const { return (door.solid && !unlocked) || barred; }
@@ -345,8 +346,8 @@ struct WalkRoom {
   std::vector<SpriteDraw> snap;
   std::vector<SpriteDraw> bullet;
   std::vector<SpriteDraw> water;
-  // Blunt from behind and from the front, cut, shotgun and rifle.
-  std::array<std::vector<SpriteDraw>, 5> deathFrames;
+  // Blunt from behind and from the front, cut, shotgun, rifle and eaten by a dog.
+  std::array<std::vector<SpriteDraw>, 6> deathFrames;
   std::optional<Car> car;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;

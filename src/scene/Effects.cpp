@@ -412,6 +412,12 @@ void bleedCorpse(EffectState& effects, EnemySprite sprite, i32 frame, glm::vec2 
       pools(6);
       if (frame == 2) squirts(19, 12 * side, 0, 360);
       break;
+    case EnemySprite::DogShot:
+      pools(2);
+      if (frame == 3) squirts(8, 0, -30, 30);
+      break;
+    case EnemySprite::DogBlunt:
+    case EnemySprite::DogCut: pools(2); break;
     case EnemySprite::BackBashed: squirts(24, 0, -100, 100); break;
     default: break;
   }

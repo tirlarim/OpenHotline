@@ -120,7 +120,7 @@ void MissionScore::recordExposure(i32 exposure) {
   feats_.emplace_back(kinds[static_cast<usize>(std::min(5, exposure) - 2)]);
 }
 
-void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
+void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i32 bullets) {
   switch (award) {
     case CombatAward::MeleeKillArmedEnemy:
       recordComboKill(200, 200 * exposure, position);
@@ -169,6 +169,10 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure) {
     case CombatAward::SplinterExecution:
       feats_.emplace_back(Feat::Kind::Execution);
       recordComboKill(200, 800 + 400 * exposure, position);
+      break;
+    case CombatAward::DogShot:
+      recordComboKill(100 + 20 * bullets, 200 * exposure, position);
+      recordExposure(exposure);
       break;
     case CombatAward::LongShot: feats_.emplace_back(Feat::Kind::SharpShooter); break;
     case CombatAward::WallShot: feats_.emplace_back(Feat::Kind::SneakyShot); break;

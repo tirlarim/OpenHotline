@@ -9,6 +9,8 @@
     {"name": "sndComplete", "volume": 1.0},
     {"name": "sndCut1", "volume": 0.87},
     {"name": "sndCut2", "volume": 0.87},
+    {"name": "sndDogAttack", "volume": 0.87},
+    {"name": "sndDogRip", "volume": 0.87},
     {"name": "sndDoorHit", "volume": 0.95},
     {"name": "sndDoorOpen", "volume": 1.0},
     {"name": "sndDoubleBarrel", "volume": 1.0},

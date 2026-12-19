@@ -32,6 +32,7 @@ constexpr std::array recordings{
     Recording{Sound::Lock, "sndLock"}, Recording{Sound::Release, "sndRelease"},
     Recording{Sound::Neck, "sndNeck"}, Recording{Sound::Bones, "sndBonesBreak"},
     Recording{Sound::Splash, "sndSplashFace"}, Recording{Sound::Silencer, "sndSilencer"}, Recording{Sound::Scald, "sndBoilingWater"}, Recording{Sound::Parry, "sndKnifeWall"},
+    Recording{Sound::DogBite, "sndDogAttack"}, Recording{Sound::DogTear, "sndDogRip"},
 };
 
 }

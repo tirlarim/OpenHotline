@@ -37,7 +37,7 @@ void animate(const WalkRoom& room, EnemyState& enemy, f32 increment);
 void stopPath(EnemyState& enemy);
 bool startPath(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 target, EnemyMode mode);
 enum class PathProgress { Moving, Arrived, Blocked };
-PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy);
+PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy, f32 speed = 2);
 
 void startSearch(EnemyState& enemy);
 void startCharge(EnemyState& enemy);
@@ -53,5 +53,9 @@ EnemySprite rareDeath(EnemySprite sprite, std::mt19937& random);
 bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& state);
 // Walks along the walls.
 void patrol(const EnemyEnvironment& world, EnemyState& enemy);
+// One step of a dog. Returns true when it bites the player.
+bool stepDog(const EnemyEnvironment& world, EnemyState& dog, std::optional<glm::vec2> player, const WalkRoomState& state);
+// The dog has heard or seen something and runs to the player.
+void alarmDog(const EnemyEnvironment& world, EnemyState& dog, glm::vec2 player);
 
 }

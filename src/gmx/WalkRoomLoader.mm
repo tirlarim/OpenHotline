@@ -83,6 +83,11 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::Rise, "objEnemySit", "sprEnemyRise", false},
     ActorArt{EnemySprite::BackRifle, "objDeadBody", "sprEBackMachinegun", false},
     ActorArt{EnemySprite::FrontRifle, "objDeadBody", "sprEFrontMachinegun", false},
+    ActorArt{EnemySprite::Dog, "objDogPatrol", "sprDogWalk", false},
+    ActorArt{EnemySprite::DogEat, "objDogBite", "sprDogEat", false},
+    ActorArt{EnemySprite::DogShot, "objDeadBody", "sprDogDeadShot", false},
+    ActorArt{EnemySprite::DogBlunt, "objDeadBody", "sprDogDeadBlunt", false},
+    ActorArt{EnemySprite::DogCut, "objDeadBody", "sprDogDeadCut", false},
 };
 
 constexpr std::array hoboArt{
@@ -104,6 +109,7 @@ std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprit
   if (name == "objEnemyIdleSmoke") return EnemyKind::Smoke;
   if (name == "objEnemyMelee") return EnemyKind::Mobile;
   if (name == "objEnemyMeleeStationary") return EnemyKind::Stationary;
+  if (name == "objDogPatrol") return EnemyKind::Dog;
   if (name == "objESubwayStatic") return EnemyKind::Briefcase;
   return std::nullopt;
 }
@@ -664,7 +670,7 @@ void WalkRoomBuilder::loadPlayerArt() {
   const auto deadDepth = resources_.object("objPlayerDead").depth;
   room_.deathFrames = {resources_.animation("sprPBackBlunt", deadDepth), resources_.animation("sprPFrontBlunt", deadDepth),
                        resources_.animation("sprPBackCut", deadDepth), resources_.animation("sprPBackShotgun", deadDepth),
-                       resources_.animation("sprPBackMachinegun", deadDepth)};
+                       resources_.animation("sprPBackMachinegun", deadDepth), resources_.animation("sprPBackEaten", deadDepth)};
 
   const auto depth = room_.body.front().depth;
   room_.legs = resources_.animation("sprLegs", depth);

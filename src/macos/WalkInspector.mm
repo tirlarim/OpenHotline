@@ -27,6 +27,7 @@ const char* enemyName(EnemyKind kind) {
     case EnemyKind::Guard: return "Guard with a rifle";
     case EnemyKind::Sentry: return "Sentry";
     case EnemyKind::Sitting: return "Sitting";
+    case EnemyKind::Dog: return "Dog";
   }
   return "";
 }
@@ -71,6 +72,7 @@ const char* modeName(EnemyMode mode) {
     case EnemyMode::SeekWeapon: return "Seek weapon";
     case EnemyMode::Aim: return "Aim";
     case EnemyMode::Rise: return "Get up";
+    case EnemyMode::Eat: return "Eat";
     case EnemyMode::Flee: return "Flee";
   }
   return "";

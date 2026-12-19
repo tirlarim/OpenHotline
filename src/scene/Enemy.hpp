@@ -12,7 +12,7 @@
 namespace openhotline {
 
 // A gunman wanders about. A guard with a rifle walks along the walls. A sentry keeps his place.
-enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting };
+enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
@@ -20,7 +20,8 @@ enum class EnemySprite {
   BackBlunt, FrontBlunt, BackCut, BackBashed, BluntKill, FrontSlit, SubwayDead, BackShotgun, FrontShotgun, BackRifle, FrontRifle, BackSnapped, GroundScalded, DeadScalded, GroundPierced, DeadPierced, GroundImpaled, BackImpaled, FrontImpaled,
   Crawl, BackThroat, FrontSnap, BackCracked, BackVomit, BackJerk, BackHeadshot,
   Rifle, Shotgun, DoubleBarrel, Pistol, SearchRifle, SearchShotgun, SearchDoubleBarrel, SearchPistol, Sit, Rise,
-  HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround, Count
+  HoboBat, HoboUnarmed, HoboAttack, HoboKnockedOut, HoboBashed, HoboGround,
+  Dog, DogEat, DogShot, DogBlunt, DogCut, Count
 };
 // The values are the frames of sprWeapons.
 enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Cue = 13, BrokenCue = 14, BoilingPot = 23, Pot = 24 };
@@ -55,7 +56,7 @@ struct PlayerInventory {
   bool unarmed() const { return weapon == WeaponKind::None && !briefcase; }
 };
 
-enum class EnemyMode { Idle, Patrol, Standby, Charge, Navigate, Search, Return, SeekWeapon, Flee, Aim, Rise };
+enum class EnemyMode { Idle, Patrol, Standby, Charge, Navigate, Search, Return, SeekWeapon, Flee, Aim, Rise, Eat };
 
 struct EnemySpawn {
   EnemyKind kind;
@@ -117,6 +118,12 @@ struct EnemyState {
   bool bled = false;
   // A bullet has hit him already. The next one kills.
   bool wounded = false;
+  // The speed on a path. Only dogs run faster than others.
+  f32 pathSpeed = 2;
+  // A dog walks straight on to find a wall, or goes around the end of one. It counts the degrees of these turns.
+  bool seeksWall = false;
+  bool rounding = false;
+  i32 turned = 0;
   // Steps that a dying body still moves. Negative before the first one.
   i32 life = -1;
   std::optional<EnemySprite> corpse;
@@ -172,6 +179,8 @@ i32 exposureFactor(const WalkRoomState& state);
 struct EnemyHit {
   WeaponKind weapon;
   glm::vec2 attacker;
+  // The index of the dog that bites.
+  std::optional<usize> dog = {};
 };
 
 WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, f32 direction, f32 speed,

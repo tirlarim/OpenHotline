@@ -203,6 +203,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   }
   if (death_) {
     stepDead();
+    feedDogs();
     stepEnemies(*room_, std::nullopt, state_, score_);
     stepProducer();
     updateTrain();
@@ -299,7 +300,52 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepParkedCar();
 }
 
+void WalkSession::dieOfBite(const EnemyHit& hit) {
+  auto& random = state_.random;
+  const auto between = [&](f32 minimum, f32 maximum) { return std::uniform_real_distribution<f32>(minimum, maximum)(random); };
+  const auto direction = directionOf(position_ - hit.attacker);
+  if (shield_) {
+    // The enemy in the arms only falls down again.
+    auto& body = state_.enemies[shield_->enemy];
+    dropShield(EnemySprite::BackBlunt, 0, facing_, between(2, 3));
+    body.corpse.reset();
+    body.knockedOut = true;
+    body.frame = 1;
+    body.recovery = between(100, 220);
+  }
+  fall(5, 0, direction, between(2.5F, 3.5F), 1);
+  if (inventory_.weapon != WeaponKind::None) {
+    const auto dropDirection = direction + between(-25, 25);
+    state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position_, dropDirection, between(2, 3), inventory_.ammo, random));
+    inventory_ = {};
+  }
+  spillBlood(state_.effects, position_, direction);
+  if (masked_) dropMask(state_.effects, position_, direction, mask_);
+  state_.sounds.push_back(Sound::DogBite);
+  auto& dog = state_.enemies[*hit.dog];
+  dog.mode = EnemyMode::Eat;
+  dog.path.clear();
+  dog.speed = 0;
+  dog.frame = 0;
+  dog.recovery = 1;
+}
+
+void WalkSession::feedDogs() {
+  for (auto& dog : state_.enemies) {
+    if (dog.mode != EnemyMode::Eat || dog.recovery == 0) continue;
+    dog.direction = death_->direction;
+    dog.position = position_ + 2.0F * directionVector(dog.direction);
+    if (death_->speed > 0) continue;
+    dog.recovery = 0;
+    state_.sounds.insert(state_.sounds.end(), {Sound::Bones, Sound::DogTear, Sound::Hit});
+  }
+}
+
 void WalkSession::die(const EnemyHit& hit) {
+  if (hit.dog) {
+    dieOfBite(hit);
+    return;
+  }
   // scrPlayerDieMelee uses a cut frame for knives, or a front/back blunt frame for other melee weapons.
   const bool cut = hit.weapon == WeaponKind::Knife;
   const auto sprite = cut ? usize{2} :
@@ -553,7 +599,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
   for (const auto& enemy : state_.enemies) {
     if (!enemy.active || enemy.executing) continue;
     const auto& art = assets.art(enemy.sprite());
-    if (!enemy.corpse && !enemy.knockedOut) {
+    if (!enemy.corpse && !enemy.knockedOut && enemy.mode != EnemyMode::Eat) {
       appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1, enemy.light);
     }
     if (art.legs) {
