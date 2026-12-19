@@ -58,14 +58,29 @@ TEST_F(GunTest, ShotBreaksTheWindowAndKillsBehindIt) {
   EXPECT_EQ(player.score().points(), 140);
 }
 
-TEST_F(GunTest, WindowStopsPeopleUntilItBreaks) {
+TEST_F(GunTest, WindowStopsPeopleEvenAfterItBreaks) {
   auto player = shooter({256, 200}, 270);
   walk(player, {0, 1}, 60);
   EXPECT_LT(player.position().y, 224);
   player.step({.look = glm::vec2(0, 60), .attackHeld = true});
   for (i32 tick = 0; tick < 20; ++tick) player.step({});
+  ASSERT_TRUE(player.state().brokenGlass[0] || player.state().brokenGlass[1]);
   walk(player, {0, 1}, 60);
-  EXPECT_GT(player.position().y, 240) << "The broken window is open";
+  EXPECT_LT(player.position().y, 224) << "The frame is still there";
+}
+
+TEST_F(GunTest, ThrownWeaponBreaksTheWindowAndFliesOn) {
+  auto player = shooter({273, 200}, 270);
+  player.step({.look = glm::vec2(0, 60), .secondaryPressed = true, .secondaryHeld = true});
+  player.step({.look = glm::vec2(0, 60), .secondaryReleased = true});
+  bool heard = false;
+  for (i32 tick = 0; tick < 60; ++tick) {
+    player.step({});
+    heard |= std::ranges::contains(player.state().sounds, Sound::Glass);
+  }
+  EXPECT_TRUE(heard);
+  EXPECT_TRUE(player.state().brokenGlass[1]);
+  EXPECT_TRUE(player.state().enemies.back().knockedOut) << "It hits the man behind the window";
 }
 
 TEST_F(GunTest, WallsAndLockedDoorsStopPellets) {
@@ -284,6 +299,21 @@ TEST_F(GunmanTest, ShotsCrossFurnitureButNotWalls) {
   }
   EXPECT_TRUE(aimed) << "He stops and fires over the sofa";
   EXPECT_TRUE(sofa.dead());
+}
+
+TEST_F(GunmanTest, EnemyShootsThroughAWindow) {
+  constexpr CollisionBox pane{200, 214, 208, 246};
+  room.obstacles.push_back(pane);
+  room.lowObstacles.push_back(pane);
+  room.glass.push_back({.bounds = pane});
+  auto player = meet(EnemyKind::Gunman, WeaponKind::Shotgun, 6);
+  for (i32 tick = 0; tick < 200 && !player.dead(); ++tick) player.step({});
+  EXPECT_TRUE(player.dead());
+  EXPECT_TRUE(player.state().brokenGlass.front());
+  const auto& stains = player.state().effects.stains;
+  const auto shard = std::ranges::find(stains, EffectSprite::Shard, &Effect::sprite);
+  ASSERT_NE(shard, stains.end());
+  EXPECT_LE(shard->position.x, pane.left) << "The glass falls to the side of the player";
 }
 
 class ShieldTest : public GunmanTest {

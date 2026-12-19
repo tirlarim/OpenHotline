@@ -420,7 +420,7 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     const auto& panel = room_->glass[index];
     if (!state_.brokenGlass[index]) {
       auto shade = panel.intact;
-      shade.position.y += 3;
+      shade.position += panel.bounds.upright() ? glm::vec2(3, 0) : glm::vec2(0, 3);
       shade.color = 0x80000000;
       draws.push_back(std::move(shade));
     }

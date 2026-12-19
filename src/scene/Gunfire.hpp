@@ -31,8 +31,8 @@ void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 dire
              bool shielded = false);
 // Fires a gun of an enemy and uses one of his shots.
 void fireEnemyGun(const WalkRoom& room, EnemyState& enemy, f32 aim, WalkRoomState& state);
-// Bullets go through a window and break it.
-void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, f32 vertical);
+// Bullets and thrown weapons go through a window and break it. Its frame still stops everybody.
+void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, glm::vec2 along);
 // Shots of the player and thrown weapons burst the aquarium. They fly on over its frame.
 void burstAquarium(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape);
 

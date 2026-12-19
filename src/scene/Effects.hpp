@@ -91,8 +91,8 @@ void sprayWound(EffectState& effects, glm::vec2 position, f32 angle);
 void burstOfBlood(EffectState& effects, glm::vec2 position);
 // A bullet hits a wall or a door.
 void hitWall(EffectState& effects, glm::vec2 position, f32 direction);
-// The shards fly along the vertical direction of the shot.
-void shatterGlass(EffectState& effects, const CollisionBox& panel, f32 vertical);
+// The shards fly out on one side of the panel, away from the shot that goes along a direction.
+void shatterGlass(EffectState& effects, const CollisionBox& panel, glm::vec2 along);
 // The glass of an aquarium falls out along its right side.
 void spillAquarium(EffectState& effects, glm::vec2 position, f32 rotation);
 void exhaleSmoke(EffectState& effects, glm::vec2 position, f32 direction);

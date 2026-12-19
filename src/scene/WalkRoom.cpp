@@ -16,9 +16,6 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   for (usize index = 0; index < doors.size(); ++index) {
     if (doors[index].solid && state.doors[index].unlocked) open.push_back(doors[index].bounds);
   }
-  for (usize index = 0; index < glass.size(); ++index) {
-    if (state.brokenGlass[index]) open.push_back(glass[index].bounds);
-  }
   auto next = std::make_shared<OpenedGeometry>();
   std::ranges::remove_copy_if(obstacles, std::back_inserter(next->obstacles), [&](const CollisionBox& box) {
     return std::ranges::contains(open, box);
@@ -30,9 +27,7 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
 }
 
 bool WalkRoom::low(const CollisionBox& obstacle) const {
-  return std::ranges::any_of(lowObstacles, [&](const CollisionBox& box) {
-    return box.left == obstacle.left && box.top == obstacle.top && box.right == obstacle.right && box.bottom == obstacle.bottom;
-  });
+  return std::ranges::contains(lowObstacles, obstacle);
 }
 
 CollisionBox WalkRoom::ground() const {

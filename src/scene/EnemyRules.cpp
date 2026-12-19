@@ -88,12 +88,9 @@ Sight look(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 tar
     for (const auto& obstacle : world.geometry.obstacles) {
       if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||
           bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top || !overlaps(shape, obstacle)) continue;
-      // scrLook turns objFurniture non-solid and reports it as a see-through obstruction.
-      const auto furniture = std::ranges::any_of(room.furniture, [&](const auto& box) {
-        return box.left == obstacle.left && box.top == obstacle.top &&
-               box.right == obstacle.right && box.bottom == obstacle.bottom;
-      });
-      if (!furniture) return Sight::Blocked;
+      // scrLook looks over furniture and through windows, and reports them as a see-through obstruction.
+      if (!std::ranges::contains(room.furniture, obstacle) &&
+          !std::ranges::contains(room.glass, obstacle, &GlassPanel::bounds)) return Sight::Blocked;
       result = Sight::ThroughFurniture;
     }
     for (usize door = 0; door < doors.size(); ++door) {

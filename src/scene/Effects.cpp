@@ -301,11 +301,14 @@ void addShard(EffectState& effects, glm::vec2 position, f32 direction, f32 speed
 
 }
 
-void shatterGlass(EffectState& effects, const CollisionBox& panel, f32 vertical) {
+void shatterGlass(EffectState& effects, const CollisionBox& panel, glm::vec2 along) {
   const Dice dice{effects.random};
-  for (f32 x = panel.left; x < panel.right; x += 1.5F) {
-    const auto direction = (vertical > 0 ? -90.0F : 90.0F) + dice.between(-8, 8);
-    addShard(effects, {x, panel.top}, direction, dice.below(5));
+  const bool upright = panel.upright();
+  const auto direction = upright ? (along.x > 0 ? 0.0F : 180.0F) : (along.y > 0 ? -90.0F : 90.0F);
+  const auto length = upright ? panel.bottom - panel.top : panel.right - panel.left;
+  for (f32 place = 0; place < length; place += 1.5F) {
+    const auto offset = upright ? glm::vec2(0, place) : glm::vec2(place, 0);
+    addShard(effects, glm::vec2(panel.left, panel.top) + offset, direction + dice.between(-8, 8), dice.below(5));
   }
 }
 

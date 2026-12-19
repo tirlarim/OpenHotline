@@ -406,11 +406,13 @@ bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placeGlass(const RoomInstance& instance) {
-  if (instance.name != "objGlassPanelH") return false;
+  const bool upright = instance.name == "objGlassPanelV";
+  if (!upright && instance.name != "objGlassPanelH") return false;
   GlassPanel panel{.intact = instance.draw, .broken = instance.draw, .bounds = maskBounds(instance)};
   resources_.setSprite(panel.intact, instance.sprite, 0);
-  resources_.setSprite(panel.broken, "sprGlassPanelBrokenH", 0);
+  resources_.setSprite(panel.broken, upright ? "sprGlassPanelBrokenV" : "sprGlassPanelBrokenH", 0);
   room_.obstacles.push_back(panel.bounds);
+  room_.lowObstacles.push_back(panel.bounds);
   room_.glass.push_back(std::move(panel));
   return true;
 }

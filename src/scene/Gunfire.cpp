@@ -54,13 +54,12 @@ const Gun* enemyGun(WeaponKind weapon) {
   }
 }
 
-void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, f32 vertical) {
+void breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, glm::vec2 along) {
   for (usize index = 0; index < room.glass.size(); ++index) {
     if (state.brokenGlass[index] || !overlaps(shape, room.glass[index].bounds)) continue;
     state.brokenGlass[index] = true;
-    room.updateGeometry(state);
     state.sounds.push_back(Sound::Glass);
-    shatterGlass(state.effects, room.glass[index].bounds, vertical);
+    shatterGlass(state.effects, room.glass[index].bounds, along);
   }
 }
 
@@ -85,7 +84,7 @@ void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 dire
   }
 
   const auto muzzle = collisionShape(room.enemyAssets.bulletMask, player + 12.0F * directionVector(direction), direction);
-  breakGlass(room, state, muzzle, directionVector(direction).y);
+  breakGlass(room, state, muzzle, directionVector(direction));
   auto blocked = touchesWall(room, state, muzzle);
   for (usize index = 0; index < state.doors.size(); ++index) {
     auto& door = state.doors[index];

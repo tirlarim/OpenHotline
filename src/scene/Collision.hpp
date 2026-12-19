@@ -13,6 +13,7 @@ struct CollisionBox {
   f32 right;
   f32 bottom;
 
+  bool upright() const { return bottom - top > right - left; }
   bool operator==(const CollisionBox&) const = default;
 };
 

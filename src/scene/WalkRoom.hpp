@@ -176,7 +176,7 @@ struct Aquarium {
   CollisionBox bounds;
 };
 
-// The walls of a room after a door was unlocked or a window was broken.
+// The walls of a room after a door was unlocked.
 struct OpenedGeometry {
   std::vector<CollisionBox> obstacles;
   NavigationGrid navigation;
@@ -316,7 +316,7 @@ struct WalkRoom {
   bool gradient = false;
 
   WalkGeometry geometry(const WalkRoomState& state) const;
-  // Call this after a door was unlocked or a window was broken.
+  // Call this after a door was unlocked.
   void updateGeometry(WalkRoomState& state) const;
   bool low(const CollisionBox& obstacle) const;
   // Where the player can walk. It reaches past the edge of the room to a car that is parked outside.
