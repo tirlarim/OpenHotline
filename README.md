@@ -154,7 +154,7 @@ The office has three floors. Kill everybody on a floor, step into the elevator a
 
 On the way back to the car a van breaks through the front door and runs over whoever stands in its way, so stay out of the middle of the hall. It stops in front of the elevator, and the driver shoots at a player who runs back there. Two men get out, and after them three more. Two of the five are brutes, and the others bring shotguns. Every few seconds the driver throws a burning bottle at the player. Its fire kills everybody except the brutes, and it burns until the end of the fight. When nobody is left, the driver gets out without a weapon. Walk up to him to end it, and then go to the car. **R** repeats only this fight.
 
-A good result unlocks the mask of Peter. The bar follows. A stranger behind the counter sends the player away, so there is no drink this time, and three men at a table have something to say on the way out. The car drives home. The title screen follows, because the next chapters are not ported yet.
+A good result unlocks the mask of Peter. The bar follows. A stranger behind the counter sends the player away, so there is no drink this time, and one of the two dead men at a table has something to say on the way out. The car drives home. The title screen follows, because the next chapters are not ported yet.
 
 ### Masks
 
@@ -326,7 +326,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Biker.cpp`](src/scene/Biker.cpp) | The fight with the biker |
 | [`src/scene/Van.cpp`](src/scene/Van.cpp) | The fight with the van at the end of Deadline |
 | [`src/scene/Telephone.cpp`](src/scene/Telephone.cpp) | The call on the last floor of Neighbors |
-| [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel |
+| [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel and of the office |
 | [`src/scene/Corpses.cpp`](src/scene/Corpses.cpp) | The dead who talk in the kitchen and in the bar |
 | [`src/scene/HotelStaff.cpp`](src/scene/HotelStaff.cpp) | The waiters, the guests and the guards of the hotel |
 | [`src/scene/Ledge.cpp`](src/scene/Ledge.cpp) | The way over the ledge, the janitors and the fire axe |
