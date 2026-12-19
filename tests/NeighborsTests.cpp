@@ -68,5 +68,17 @@ TEST_F(BruteTest, OnlyBulletsStopHim) {
   EXPECT_LT(shoot(12), 80);
 }
 
+TEST_F(BruteTest, DogsTrustTed) {
+  auto player = meet(EnemyKind::Dog, 80);
+  player.wearMask(tedMask);
+  for (i32 tick = 0; tick < 300; ++tick) player.step({});
+  EXPECT_FALSE(player.dead());
+  EXPECT_EQ(other(player).mode, EnemyMode::Patrol);
+
+  auto stranger = meet(EnemyKind::Dog, 80);
+  for (i32 tick = 0; tick < 300 && !stranger.dead(); ++tick) stranger.step({});
+  EXPECT_TRUE(stranger.dead());
+}
+
 }
 }

@@ -89,6 +89,7 @@
     {"name": "sprClotheslineV2", "size": {"width": 24, "height": 88}, "origin": {"x": 12, "y": 0}, "mask": {"x": 9, "y": 0, "width": 9, "height": 88}, "frames": 8},
     {"name": "sprClueBig", "size": {"width": 120, "height": 100}, "origin": {"x": 65, "y": 43}, "mask": {"x": 29, "y": 10, "width": 70, "height": 68}, "frames": 1},
     {"name": "sprCoconuts", "size": {"width": 32, "height": 32}, "origin": {"x": 16, "y": 16}, "mask": {"x": 6, "y": 3, "width": 19, "height": 20}, "frames": 13},
+    {"name": "sprCollieMask", "size": {"width": 28, "height": 28}, "origin": {"x": 14, "y": 14}, "mask": {"x": 13, "y": 8, "width": 15, "height": 12}, "frames": 4},
     {"name": "sprComputer", "size": {"width": 32, "height": 32}, "origin": {"x": 19, "y": 16}, "mask": {"x": 10, "y": 8, "width": 21, "height": 20}, "frames": 2},
     {"name": "sprCopyMachine", "size": {"width": 48, "height": 32}, "origin": {"x": 24, "y": 12}, "mask": {"x": 3, "y": 0, "width": 41, "height": 28}, "frames": 5},
     {"name": "sprCorner", "size": {"width": 8, "height": 8}, "origin": {"x": 0, "y": 0}, "mask": {"x": 0, "y": 0, "width": 8, "height": 8}, "frames": 1},

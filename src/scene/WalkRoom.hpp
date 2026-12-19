@@ -317,6 +317,8 @@ struct WalkRoomState {
   std::optional<BombState> bomb;
   // A mask makes every door kill.
   bool lethalDoors = false;
+  // Another one calms the dogs.
+  bool tameDogs = false;
   EffectState effects;
   // What the last step made audible.
   std::vector<Sound> sounds;

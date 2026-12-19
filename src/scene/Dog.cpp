@@ -147,7 +147,8 @@ bool stepDog(const EnemyEnvironment& world, EnemyState& dog, std::optional<glm::
   }
   if (!player && dog.mode != EnemyMode::Patrol) roam(dog);
 
-  if (dog.mode == EnemyMode::Patrol && player) {
+  // A dog that trusts the mask comes only when it hears a shot.
+  if (dog.mode == EnemyMode::Patrol && player && !state.tameDogs) {
     if (dog.checkDelay > 0) {
       --dog.checkDelay;
     } else {
