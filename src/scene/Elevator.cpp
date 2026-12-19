@@ -25,7 +25,8 @@ void WalkSession::stepElevators() {
     auto& state = state_.elevators[index];
     const bool wasOpen = state.open();
     const auto open = [&](f32 speed) { state.frame = std::min(ElevatorState::openFrame, state.frame + speed); };
-    if (dead() || !overlaps(shape, elevator.inside)) {
+    // It waits for a player who has somebody in his arms, as the stairs do. He cannot take him to another floor.
+    if (dead() || shield_ || executing() || !overlaps(shape, elevator.inside)) {
       state.wait = std::max(state.wait, boardingWait);
       if (elevatorsRun()) open(0.2F);
     } else if (elevatorsRun()) {

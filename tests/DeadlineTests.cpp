@@ -170,6 +170,27 @@ TEST_F(OfficeTest, ElevatorPastTheEdgeOfTheRoomTakesThePlayerToItsMiddle) {
   EXPECT_EQ(run.player().remainingEnemies(), 0u);
 }
 
+TEST_F(OfficeTest, ElevatorWaitsUntilThePlayerLetsGoOfHisShield) {
+  WalkRun run(rooms / "rmOfficeFloor2.room");
+  auto state = emptied(run.room());
+  auto& man = state.enemies.front();
+  man = spawnEnemy({EnemyKind::Guard, {464, 410}, 90}, state.random);
+  man.knockedOut = true;
+  man.recovery = 600;
+  run.setTrial(WalkSession(run.room(), {464, 410}, std::move(state), {.weapon = WeaponKind::Pistol, .ammo = 13}, 270));
+  run.step({.executePressed = true});
+  ASSERT_TRUE(run.player().shielded());
+  for (i32 tick = 0; tick < 300; ++tick) run.step({.movement = {0, run.player().position().y < cabin.y ? 1.0F : 0.0F}});
+  EXPECT_EQ(run.room().id, RoomId::OfficeFloor2) << "The man would be gone on the next floor";
+  EXPECT_TRUE(run.player().shielded());
+  EXPECT_TRUE(run.player().state().elevators.front().open());
+  run.step({.secondaryPressed = true});
+  for (i32 tick = 0; tick < 100 && run.player().shielded(); ++tick) run.step({});
+  ASSERT_FALSE(run.player().shielded());
+  EXPECT_TRUE(run.player().state().enemies.front().corpse);
+  ride(run, RoomId::OfficeFloor3);
+}
+
 TEST_F(OfficeTest, LetterLiesInTheDarkRoomWithTheProjector) {
   const auto room = loadWalkRoom(rooms / "rmOfficeFloor2.room");
   ASSERT_TRUE(room.token);
