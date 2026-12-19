@@ -24,7 +24,8 @@ constexpr f32 trapLine = 288;
 constexpr glm::vec2 start{352, -160};
 constexpr f32 pillarLine = 72;
 constexpr f32 brakeLine = 216;
-// The van ends up across the way to the elevator. The driver shoots at whoever is behind this line.
+// The van ends up across the way to the elevator. The driver shoots at whoever is behind this
+// line, as long as the first two men are alive.
 constexpr f32 wayBack = 384;
 
 // The driver leans out of his window and throws in the second half of this animation.

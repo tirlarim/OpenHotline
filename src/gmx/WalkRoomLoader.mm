@@ -644,7 +644,7 @@ bool WalkRoomBuilder::placeClub(const RoomInstance& instance) {
     floor.frame = resources_.animation("sprDanceFloorFrame", draw.depth);
     for (usize index = 0; index < floor.glow.size(); ++index) floor.glow[index] = resources_.animation(fmt::format("sprDanceFloorLight{}", index), draw.depth);
   }
-  // Each tile starts at its own step. Five is prime to the eight steps of the pulse, so neighbors are never the same.
+  // Each tile starts at its own step. Five is prime to the eight steps of the pulse, so a tile never starts with the next one.
   floor.tiles.push_back({draw.position, static_cast<i32>(floor.tiles.size() * 5 % 8)});
   return true;
 }

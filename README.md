@@ -35,7 +35,7 @@ CMake bakes the JSON into FlatBuffers. At runtime the loader verifies them and r
 The app opens the title screen. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
 
 - **Start game** begins with the tutorial. The title of the first part, the dream, the apartment and The Metro follow.
-- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, or the morning before one of the others. A chapter opens when the one before it is cleared. The chapters after Deadline stay locked, because they are not ported yet.
+- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, or the morning before the other chapters. A chapter opens when the one before it is cleared. The chapters after Deadline stay locked, because they are not ported yet.
 - **Options** has the volume, the language and the controls. The game speaks English and Russian, and begins with the first of them in the language settings of macOS. Hold **A** or **D** to change the volume of the music or the sounds. The controls have a page for each action. Press **Enter** on the pages for walking, finishing, looking, locking and restarting, then press the new keys. A key that is already in use changes places with the old one, and **Esc** cancels. The arrow keys, **Esc**, **Enter** and the mouse buttons stay as they are. Hints in the game name the new keys, and the app remembers everything.
 - **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
 
@@ -165,7 +165,7 @@ The tenth chapter starts at home on May 31st, 1989. The player is alone this mor
 
 The house belongs to drug dealers. Kill everybody on the lower floor and go up the stairs on the right. The letter lies in the long corridor upstairs, right next to the locked door.
 
-When ten enemies are left upstairs, a siren starts. When only three are left, the police come: an officer kicks the locked door in, the music changes, and the mission is done. Whoever is still alive drops his weapon and gives up. Now the player has to get out alive.
+When ten enemies are left upstairs, a siren starts. When only three are left, the police come: an officer kicks the locked door in, the music changes, and the mission is done. Everybody who is still alive drops his weapon and gives up, except the dog. Now the player has to get out alive.
 
 - Nobody can kill the police. A blow sends an officer to the floor for two to four seconds. A shot or a slammed door only makes him stumble.
 - Nine officers search the upper floor. They see the player from any distance, so stay behind walls and closed doors.
@@ -194,7 +194,7 @@ The twelfth chapter starts at home on June 8th, 1989. The girl eats on the couch
 
 The office has three floors. Kill everybody on a floor, step into the elevator at its lower end, and wait until the door closes. The elevator goes from the entrance to the second floor, then to the third one, and back to the entrance. The letter lies on the second floor, in the dark room with the projector.
 
-On the way back to the car a van breaks through the front door and runs over whoever stands in its way, so stay out of the middle of the hall. It stops in front of the elevator, and the driver shoots at a player who runs back there. Two men get out, and after them three more. Two of the five are brutes, and the others bring shotguns. Every few seconds the driver throws a burning bottle at the player. Its fire kills everybody except the brutes, and it burns until the end of the fight. When nobody is left, the driver gets out without a weapon. Walk up to him to end it, and then go to the car. **R** repeats only this fight.
+On the way back to the car a van breaks through the front door and runs over whoever stands in its way, so stay out of the middle of the hall. It stops in front of the elevator. Two men get out, and after them three more. Until the first two are dead, the driver shoots at a player who runs back to the elevator. Two of the five are brutes, and the others bring shotguns. Every few seconds the driver throws a burning bottle at the player. Its fire kills everybody except the brutes, and it burns until the end of the fight. When nobody is left, the driver gets out without a weapon. Walk up to him to end it, and then go to the car. **R** repeats only this fight.
 
 A good result unlocks the mask of Peter. The bar follows. A stranger behind the counter sends the player away, so there is no drink this time, and one of the two dead men at a table has something to say on the way out. The car drives home. The title screen follows, because the next chapters are not ported yet.
 
