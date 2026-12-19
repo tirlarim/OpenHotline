@@ -54,6 +54,8 @@ table Font {
   name:string (key);
   // The font for texts with letters that this one does not have.
   fallback:string;
+  // The rows of each picture that lie above the line, for high accents.
+  rise:int;
   glyphs:[Glyph] (required);
 }
 

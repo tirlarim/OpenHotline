@@ -67,6 +67,11 @@ TEST(TextTest, TextWithAMissingLetterUsesTheOtherFont) {
   EXPECT_EQ(textures("AЖ A"), "iii") << "One text has one font";
   EXPECT_EQ(textures("Ж=Ю"), "iee") << "The first font helps out with signs, and a question mark stands for the rest";
   EXPECT_EQ(textWidth(font, "AЖ "), 2 + 3 + 1);
+  other.rise = 2;
+  font.fallback = std::make_shared<const Font>(other);
+  std::vector<SpriteDraw> draws;
+  appendText(draws, font, "Ж", {}, 0xffffffff);
+  EXPECT_EQ(draws.front().origin.y, 2) << "The accents lie above the line";
   EXPECT_EQ(&font.covering("A"), &font);
   EXPECT_EQ(&font.covering("Ж"), font.fallback.get());
 }

@@ -222,16 +222,16 @@ def read_font(archive, name):
 
 
 def import_font(archive, name, down, space):
-    """Convert a font to the layout of GMX, where every glyph begins at the top of the line."""
+    """Convert a font to the layout of GMX, where every glyph begins at the same height.
+
+    Return the glyphs, the picture, and how many of its rows lie above the line."""
+    characters = [entry for entry in read_font(archive, name) if any(entry[0]["id"] in alphabet for alphabet in ALPHABETS)]
+    rise = max(0, *(-down - character["yoffset"] for character, rows in characters if any(map(any, rows))))
     glyphs, image = [], []
     x = y = line = 0
-    for character, rows in sorted(read_font(archive, name), key=lambda entry: entry[0]["id"]):
-        if not any(character["id"] in alphabet for alphabet in ALPHABETS):
-            continue
+    for character, rows in sorted(characters, key=lambda entry: entry[0]["id"]):
         width = character["width"]
-        above = character["yoffset"] + down
-        # The top of a high accent leaves the line.
-        cell = [bytes(width)] * above + rows[max(0, -above):]
+        cell = [bytes(width)] * (character["yoffset"] + down + rise) + rows
         advance = character["xadvance"]
         if character["id"] == ord(" "):
             cell = [bytes(width)] * space["source"]["height"]
@@ -246,7 +246,7 @@ def import_font(archive, name, down, space):
         glyphs.append({"character": character["id"], "source": rect(x, y, width, len(cell)),
                        "advance": float(advance), "offset": float(character["xoffset"])})
         x += width + GLYPH_GAP
-    return glyphs, image
+    return glyphs, image, rise
 
 
 def import_fonts(archive, resources):
@@ -255,11 +255,11 @@ def import_fonts(archive, resources):
     for name, (international, down) in FONTS.items():
         font = fonts[name]
         space = next(glyph for glyph in font["glyphs"] if glyph["character"] == ord(" "))
-        glyphs, image = import_font(archive, international, down, space)
+        glyphs, image, rise = import_font(archive, international, down, space)
         fallback = f"{name}International"
         write_png(resources / "fonts" / f"{fallback}.png", IMAGE_WIDTH, image)
         fonts[name] = {"name": name, "fallback": fallback, "glyphs": font["glyphs"]}
-        fonts[fallback] = {"name": fallback, "glyphs": glyphs}
+        fonts[fallback] = {"name": fallback, **({"rise": rise} if rise else {}), "glyphs": glyphs}
     path.write_text(format_json({"fonts": [fonts[name] for name in sorted(fonts)]}) + "\n", encoding="utf-8")
     print(f"Copied {len(FONTS)} fonts")
 

@@ -24,6 +24,8 @@ struct Font {
   // By Unicode code point.
   std::map<i32, Glyph> glyphs;
 
+  // The pictures of the letters begin this far above the line.
+  f32 rise = 0;
   // The fonts of GMX know only English. This one has the letters of other alphabets and is as high.
   std::shared_ptr<const Font> fallback;
 

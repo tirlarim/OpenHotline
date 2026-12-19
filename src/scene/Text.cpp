@@ -107,7 +107,7 @@ void appendText(std::vector<SpriteDraw>& draws, const Font& font, std::string_vi
     const auto letter = takeLetter(value);
     const auto& [source, glyph] = find(covering, font, letter);
     if (letter != ' ') {
-      draws.push_back({source.texture, glyph.source, place.anchor, {-x - glyph.offset, top}, place.scale, place.angle, color});
+      draws.push_back({source.texture, glyph.source, place.anchor, {-x - glyph.offset, top + source.rise}, place.scale, place.angle, color});
     }
     x += glyph.advance;
   }

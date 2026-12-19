@@ -70,7 +70,7 @@ Sprite Catalog::sprite(std::string_view name) const {
 
 Font Catalog::font(std::string_view name) const {
   const auto& data = find(catalog(fonts_).fonts(), name);
-  Font font{.texture = name};
+  Font font{.texture = name, .rise = static_cast<f32>(data.rise())};
   if (data.fallback()) font.fallback = std::make_shared<const Font>(this->font(data.fallback()->string_view()));
   for (const auto* glyph : *data.glyphs()) {
     const auto& source = glyph->source();
