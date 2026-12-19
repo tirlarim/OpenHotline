@@ -281,7 +281,7 @@ class Project:
         if name in STAIRS:
             placement.update(self.stairs(room, code))
         if name == "objElevator":
-            placement["destination"] = values["nextroom"]
+            placement["destination"] = self.next_room(room, values["nextroom"])
             placement["stair_shift"] = point(setting("movex"), setting("movey"))
         if name == "objLight":
             placement["light"] = {"color": named_color(LIGHT_COLORS, values.get("color"), "light"),
@@ -290,13 +290,17 @@ class Project:
             placement["mask"] = int(setting("maskindex"))
         return placement
 
+    def next_room(self, room, name):
+        """Read the name of a room, or of the one before or after this one in the project."""
+        steps = {"room_next(room)": 1, "room_previous(room)": -1}
+        return self.neighbor(room, steps[name]) if name in steps else name
+
     def stairs(self, room, code):
         """Read the assignments on both sides of the loop that widens the trigger."""
         values, _ = parse_code("\n".join(line for line in code.split("\n") if not line.strip().startswith("while")))
-        steps = {"room_next(room)": 1, "room_previous(room)": -1}
-        if values.get("nextroom") not in steps:
+        if "nextroom" not in values:
             return {}
-        stairs = {"destination": self.neighbor(room, steps[values["nextroom"]]),
+        stairs = {"destination": self.next_room(room, values["nextroom"]),
                   "stair_direction": point(number(values.get("addx", "0")), number(values.get("addy", "0")))}
         if "movex" in values or "movey" in values:
             stairs["stair_shift"] = point(number(values.get("movex", "0")), number(values.get("movey", "0")))
