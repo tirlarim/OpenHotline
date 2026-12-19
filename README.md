@@ -137,7 +137,9 @@ The music follows the mission: **Paris2** in the station, **Static** in the alle
 
 ### Window size
 
-The game fills a window of any shape with square pixels. It always shows at least the 480 × 270 GMX view, and more of the room in the longer direction.
+The game fills a window of any shape with square pixels. It always shows at least the 480 × 270 GMX view, and more of the room in the longer direction. `--full-screen` starts the game in full screen.
+
+The game avoids a few problems of macOS in full screen, such as purple stripes. After an update of macOS run `./scripts/check_full_screen.sh` and follow [Workarounds for macOS](docs/macos-workarounds.md) to find out whether the game still needs that.
 
 ### Frame rate
 

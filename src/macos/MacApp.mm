@@ -81,6 +81,10 @@ public:
     SDL_RaiseWindow(window_);
   }
 
+  void fillScreen() const {
+    if (!SDL_SetWindowFullscreen(window_, true)) throw sdlError("Could not fill the screen");
+  }
+
   CAMetalLayer* layer() const {
     auto* layer = (__bridge CAMetalLayer*)SDL_Metal_GetLayer(view_);
     if (!layer) throw sdlError("Could not get the SDL Metal layer");
@@ -195,7 +199,7 @@ class MetalView {
 public:
   // The root is the directory above the rooms.
   explicit MetalView(const std::filesystem::path& root, CAMetalLayer* layer = nil, const ScanlineArt* scanlineArt = nullptr,
-                     const PauseArt* pauseArt = nullptr)
+                     const PauseArt* pauseArt = nullptr, bool compressFrames = false)
       : layer_(layer), device_(MTLCreateSystemDefaultDevice()), pauseArt_(pauseArt) {
     if (!device_ || ![device_ supportsFamily:MTLGPUFamilyMetal4]) {
       throw RuntimeError("The current GPU does not support Metal 4");
@@ -226,7 +230,8 @@ public:
     // Core Animation compresses the pictures of a layer that nothing but rendering uses. In full screen the display
     // reads them without the window server, and on macOS 27.2 it fails to unpack some of them when the Dock or another
     // app comes over the game: the kernel logs "IOMFB: Decomp fail", and purple stripes flash. No capture shows them.
-    layer_.framebufferOnly = NO;
+    // docs/macos-workarounds.md tells how to find out whether a newer macOS still needs this.
+    layer_.framebufferOnly = compressFrames;
     for (auto& allocator : allocators_) {
       allocator = [device_ newCommandAllocator];
       if (!allocator) throw RuntimeError("Could not allocate a Metal 4 command allocator");
@@ -581,11 +586,11 @@ i32 runMacApp(const GmxScene& scene, const std::filesystem::path& rooms, const s
   }
 }
 
-i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, const std::string& language) {
+i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, const WalkAppOptions& options) {
   @autoreleasepool {
     auto storedProgress = loadProgress();
     auto settings = loadSettings();
-    if (!language.empty()) settings.language = language;
+    if (!options.language.empty()) settings.language = options.language;
     loadTexts(rooms.parent_path(), chosenLanguage(settings));
     const auto scanlineArt = loadGmxScanlines(rooms);
     const auto pauseArt = loadPauseArt(rooms);
@@ -597,7 +602,8 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
     const auto& player = run.player();
     Window window;
     window.open(room.view);
-    MetalView renderer(rooms.parent_path(), window.layer(), &scanlineArt, &pauseArt);
+    if (options.fullScreen) window.fillScreen();
+    MetalView renderer(rooms.parent_path(), window.layer(), &scanlineArt, &pauseArt, options.compressFrames);
     auto& inspector = renderer.enableInspector(window.handle());
     std::optional<FrontEnd> front;
     const auto showTitle = [&] {

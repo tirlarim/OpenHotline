@@ -52,6 +52,11 @@ void configureCommandLine(CLI::App& cli, AppOptions& options) {
   cli.add_flag("--profile", options.profile, "Measure the loading and the frames of every room, or of --room, without a window")
       ->disable_flag_override()
       ->excludes("--static", "--camera", "--capture");
+  cli.add_flag("--full-screen", options.fullScreen, "Start in full screen")
+      ->disable_flag_override()
+      ->excludes("--static", "--camera", "--capture", "--profile");
+  cli.add_flag("--compress-frames", options.compressFrames, "Let macOS compress the frames. For scripts/check_full_screen.sh only")
+      ->disable_flag_override();
   cli.footer(roomList() + "\n"
       "Walk with WASD or arrow keys. Aim with the mouse, hold Shift to look further, and walk into open stairs. "
       "Walk into the car after clearing the station wave or the alley encounter.\n"

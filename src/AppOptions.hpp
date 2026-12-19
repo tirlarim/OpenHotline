@@ -16,6 +16,9 @@ struct AppOptions {
   bool staticView{false};
   bool useCamera{false};
   bool profile{false};
+  bool fullScreen{false};
+  // Only to find out whether macOS still shows purple stripes. See docs/macos-workarounds.md.
+  bool compressFrames{false};
 };
 
 // Options must outlive the CLI::App that binds to them.
