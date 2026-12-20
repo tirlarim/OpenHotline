@@ -628,7 +628,7 @@ void WalkSession::stepLastBoss() {
     }
   }
 
-  const auto shoot = [&](f32 side) {
+  const auto shoot = [&](f32 side, f32 shellSide) {
     if (hall.ammo <= 0) return false;
     --hall.ammo;
     const auto muzzle = hall.boss + 32.0F * directionVector(hall.angle - 90 - 10 * side);
@@ -636,7 +636,7 @@ void WalkSession::stepLastBoss() {
     state_.bullets.push_back({muzzle, muzzle, muzzle, direction, 12, true});
     state_.sounds.push_back(Sound::SubmachineGun);
     hall.angle += randomBetween(state_.random, -3, 3);
-    ejectShell(effects, EffectSprite::PistolShell, hall.boss + 24.0F * directionVector(hall.angle - 90 + 5 * side), hall.angle - 70 - 70 * side);
+    ejectShell(effects, EffectSprite::PistolShell, hall.boss + 24.0F * directionVector(hall.angle - 90 + 5 * shellSide), hall.angle - 70 - 70 * shellSide);
     return true;
   };
   const auto dropMagazine = [&](f32 turn, f32 direction) {
@@ -656,8 +656,8 @@ void WalkSession::stepLastBoss() {
       hall.frame += 0.5F;
       if (hall.frame >= length) hall.frame = 0;
       aim();
-      // One gun after the other.
-      if ((hall.frame == 1 && !shoot(both ? 1 : -1)) || (hall.frame == 3 && !shoot(-1))) pose(both ? BossPose::Reload : BossPose::ReloadOne);
+      // One gun after the other. The last one throws its shells to the other side.
+      if ((hall.frame == 1 && !shoot(both ? 1 : -1, 1)) || (hall.frame == 3 && !shoot(-1, -1))) pose(both ? BossPose::Reload : BossPose::ReloadOne);
       break;
     }
     case BossPose::Reload:
