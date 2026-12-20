@@ -25,7 +25,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 - [x] 12. [A loader split by scene](#12-a-loader-split-by-scene) — `3ff91ac`, `6459edc`
 - [x] 13. [One file for each renderer](#13-one-file-for-each-renderer) — `65ef51c`
 - [x] 14. [Names](#14-names) — `6dec03d`, `c8c1a75`, `828d4ea`, `8ac6a16`, `ab26747`, `8e7da24`, `a94c33f`, `abf8f4b`, `a5fc832`, `c534dec`, `11f69c1`, `ef52c7e`, `e1c11e3`
-- [ ] 15. [Description of the architecture](#15-description-of-the-architecture)
+- [x] 15. [Description of the architecture](#15-description-of-the-architecture) — `646eb07`, `2862241`
 
 ## How to work with this file
 
@@ -831,16 +831,22 @@ No risk. Do it after task 10, when the things to describe exist.
 
 Steps:
 
-- [ ] Write `docs/architecture.md`: the layers and what must not include what; the simulation step by stages; what a scene is and how to add a new one; checkpoints and interpolation; how the tests play the game.
-- [ ] Add a link from the README.
-- [ ] Move to the description what is still true in the review, and note in the review that it describes a past state.
+- [x] Write `docs/architecture.md`: the layers and what must not include what; the simulation step by stages; what a scene is and how to add a new one; checkpoints and interpolation; how the tests play the game.
+- [x] Add a link from the README.
+- [x] Move to the description what is still true in the review, and note in the review that it describes a past state.
 
 Done when:
 
-- [ ] The description is enough to add a new scene without reading the other scenes.
-- [ ] Every name of a file and a class in the description exists in the code.
+- [x] The description is enough to add a new scene without reading the other scenes.
+- [x] Every name of a file and a class in the description exists in the code.
 
-Result:
+Result: [The architecture](architecture.md), 2026-12-20. It has the layers, the way from a key to a picture, the step in its order, the stages and the questions of a scene, a complete example of a new scene, checkpoints and interpolation, the renderer, the tests, and the decisions of the review that are still true. The README links to it in two places. The review says at its start that it describes a past state.
+
+Checked:
+
+- The example of the document, a jukebox that the player can turn off, was copied out of it into the tree. It compiled, and its test passed with all others. It is not a part of the game.
+- An AI agent wrote another scene with the document and the headers alone, without a look at any existing scene: sinks that break off the wall, slide and kill. It compiled at the first try, and 8 of its 9 tests passed. The last one failed because the document did not say that an object has no picture yet when a loader gets it. The agent also named other gaps. They are filled now, and with one line changed as the document says, all tests passed.
+- Every file, class and function that the document names exists in the code, apart from those of the example.
 
 ## Found along the way
 
