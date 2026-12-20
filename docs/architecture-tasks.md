@@ -23,7 +23,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 - [x] 10. [The other scenes](#10-the-other-scenes) — `214456e`, `aaf1e60`, `2f6cfa5`, `fe38b0a`, `f5d6630`, `0f3356c`, `6a55354`, `4741e4d`, `abcb6e2`, `1992b67`, `4c681da`, `5a41f04`, `2b2ef8e`, `d2ce156`, `12df7e0`, `d9c21de`, `f74b034`, `779f466`, `b5aaf84`, `1ea0989`, `d83a9cc`, `df1d8ea`
 - [x] 11. [Render layers without a list of scenes](#11-render-layers-without-a-list-of-scenes) — `2f43a37`
 - [x] 12. [A loader split by scene](#12-a-loader-split-by-scene) — `3ff91ac`, `6459edc`
-- [ ] 13. [One file for each renderer](#13-one-file-for-each-renderer)
+- [x] 13. [One file for each renderer](#13-one-file-for-each-renderer) — `65ef51c`
 - [ ] 14. [Names](#14-names)
 - [ ] 15. [Description of the architecture](#15-description-of-the-architecture)
 
@@ -752,18 +752,34 @@ Low risk. Does not depend on other tasks.
 
 Steps:
 
-- [ ] Split `src/render/StaticRenderer.mm` into files: `ScanlineRenderer`, `DarknessRenderer`, `PauseRenderer`, `DizzinessRenderer`, `TrailRenderer`, `SceneRenderer`, `WalkRenderer`.
-- [ ] Move the common code from the start of the file to a place that all renderers use.
-- [ ] Update the project map in the README if it names this file.
+- [x] Split `src/render/StaticRenderer.mm` into files: `ScanlineRenderer`, `DarknessRenderer`, `PauseRenderer`, `DizzinessRenderer`, `TrailRenderer`, `SceneRenderer`, `WalkRenderer`.
+- [x] Move the common code from the start of the file to a place that all renderers use.
+- [x] Update the project map in the README if it names this file.
 
 Do not change: the bodies of the functions.
 
 Done when:
 
-- [ ] `StaticRenderer.mm` is gone, and every renderer has its own file.
-- [ ] The tests pass, the offscreen frame test included.
+- [x] `StaticRenderer.mm` is gone, and every renderer has its own file.
+- [x] The tests pass, the offscreen frame test included.
 
-Result:
+Result: `StaticRenderer.mm` with its 1088 lines is gone, 2026-12-20. The seven renderers have a header and a source file each. The longest one is `WalkRenderer.mm` with 269 lines.
+
+The common code has five places, because no renderer needs all of it:
+
+- `SpriteQuads`: the vertices of a sprite.
+- `FrameVertices`: one vertex buffer for each frame in flight.
+- `VignetteFlicker`: the dark edge of the picture.
+- `Pipeline`: the pipelines and the pixel format.
+- `StaticScene`: a scene in a texture, and the PNG files.
+
+`FrameTime` lies beside `maxFramesInFlight` in `FramesInFlight.hpp`. The only functions that changed their form are `append` of the flicker and `upload` of the buffers: their bodies moved from the class to the source file.
+
+Checked:
+
+- The lines of the old file and of the new ones are the same, apart from declarations and includes.
+- All 578 tests pass, the offscreen frame test included.
+- Two frames of every room from `--profile`, 214 in all, are the same in every pixel as before. The profile does not draw the menus, the pause, the scanlines and the trail, so for these there are only the tests and the comparison of the lines.
 
 ### 14. Names
 
