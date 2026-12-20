@@ -33,7 +33,7 @@ struct WardrobeArt final : SceneArt {
   // In the hall, he comes in here from the street.
   std::optional<glm::vec2> entrance;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 
   bool hasClothes() const { return !jacket.texture.empty(); }
 };

@@ -42,7 +42,7 @@ bool metal(const PlayerInventory& inventory) {
 
 }
 
-xyz::polymorphic<Scene> StationArt::start(WalkRoomState&) const {
+xyz::polymorphic<Scene> StationArt::start(RoomState&) const {
   auto scene = makeScene<StationScene>(*this);
   auto& station = dynamic_cast<StationScene&>(*scene);
   station.alarms.resize(detectors.size());
@@ -69,7 +69,7 @@ void StationScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (prison->phase == Strangled || prison->unlocking) hold.player.turned = true;
 }
 
-void StationScene::report(Progress& progress, const WalkRoomState&) const {
+void StationScene::report(Progress& progress, const RoomState&) const {
   if (ringing()) progress.alarm = true;
   if (!prison) return;
   progress.banner = Progress::Banner::Mission;
@@ -114,7 +114,7 @@ Turn StationScene::step(SceneStage stage, const SceneWorld& world) {
   return Turn::Open;
 }
 
-bool StationScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom&, WalkRoomState& state) {
+bool StationScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom&, RoomState& state) {
   const auto direction = bullet.direction;
   if (!prison || prison->phase != PrisonerPhase::Standing) return false;
   if (!overlaps(shape, collisionShape(art_->prison->prisonerMask, prison->prisoner))) return false;

@@ -14,7 +14,7 @@ struct SewerArt final : SceneArt {
   std::vector<SpriteDraw> talk;
   std::vector<SpriteDraw> die;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 enum class CrocodilePhase : u8 { Waits, Talks, Dies };
@@ -27,7 +27,7 @@ public:
   f32 frame = 0;
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
 
 private:

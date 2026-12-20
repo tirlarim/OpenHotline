@@ -30,7 +30,7 @@ struct RiderKnife;
 struct Talk;
 struct WalkInput;
 struct WalkRoom;
-struct WalkRoomState;
+struct RoomState;
 
 // Where in the step a scene has its turn.
 enum class SceneStage : u8 {
@@ -73,7 +73,7 @@ struct ScriptedStep {
 // What a scene can read while somebody asks it.
 struct SceneFacts {
   const WalkRoom& room;
-  const WalkRoomState& state;
+  const RoomState& state;
   const Player& player;
   const PlayerView& view;
   const Talk& talk;
@@ -82,7 +82,7 @@ struct SceneFacts {
 // What a scene can change in its turn. It must not touch the list of the scenes.
 struct SceneWorld {
   const WalkRoom& room;
-  WalkRoomState& state;
+  RoomState& state;
   Player& player;
   PlayerView& view;
   MissionScore& score;
@@ -147,7 +147,7 @@ public:
   virtual Turn step(SceneStage, const SceneWorld&) { return Turn::Open; }
   virtual void hold(SceneHold&, const SceneFacts&) const {}
   // Anybody may ask at any time, also about a room that the player has left.
-  virtual void report(Progress&, const WalkRoomState&) const {}
+  virtual void report(Progress&, const RoomState&) const {}
   // WalkRoom::updateGeometry asks for it, so the scene calls that after a change.
   virtual void reshape(RoomShape&) const {}
   virtual void draw(std::vector<SpriteDraw>&, const SceneFacts&) const {}
@@ -160,10 +160,10 @@ public:
   // The places of everybody that the player can aim at. Whoever is out of the game keeps his place in the list, but it is empty.
   virtual std::vector<std::optional<glm::vec2>> targets() const { return {}; }
   // A bullet of the player touches something at this place. Returns true if it goes no further.
-  virtual bool stopBullet(const Bullet&, const CollisionShape&, const WalkRoom&, WalkRoomState&) { return false; }
+  virtual bool stopBullet(const Bullet&, const CollisionShape&, const WalkRoom&, RoomState&) { return false; }
   // The same for a knife that the biker has thrown.
   virtual bool stopKnife(const RiderKnife&, const SceneWorld&) { return false; }
-  virtual std::optional<Music> music(const WalkRoomState&) const { return std::nullopt; }
+  virtual std::optional<Music> music(const RoomState&) const { return std::nullopt; }
   // How loud the music of the room is, whoever has chosen the track. The quietest scene counts.
   virtual f32 musicVolume() const { return 1; }
 };
@@ -175,7 +175,7 @@ class SceneArt : public std::enable_shared_from_this<SceneArt> {
 public:
   virtual ~SceneArt() = default;
   // The scene keeps these pictures, because its state can outlive the room.
-  virtual xyz::polymorphic<Scene> start(WalkRoomState& state) const = 0;
+  virtual xyz::polymorphic<Scene> start(RoomState& state) const = 0;
 };
 
 // A scene at its beginning. All it needs are its pictures.

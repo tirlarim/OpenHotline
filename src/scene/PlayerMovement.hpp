@@ -11,7 +11,7 @@ namespace oh {
 // the state again.
 struct Ground {
   const WalkRoom& room;
-  const WalkRoomState& state;
+  const RoomState& state;
   // Somebody talks to him, or has just stopped.
   bool talks = false;
 };
@@ -19,7 +19,7 @@ struct Ground {
 // Everything that the rules of the player need besides him.
 struct PlayerWorld {
   const WalkRoom& room;
-  WalkRoomState& state;
+  RoomState& state;
   MissionScore& score;
   Hud& hud;
   bool talks = false;
@@ -34,7 +34,7 @@ void moveAxis(Player& player, const Ground& ground, bool horizontal, f32 walkSpe
 // One step on his feet. The direction is not longer than one.
 void walk(Player& player, const Ground& ground, glm::vec2 direction, f32 speed);
 // Nobody leaves the house any more when he is in it.
-void watchExits(const Player& player, const WalkRoom& room, WalkRoomState& state);
+void watchExits(const Player& player, const WalkRoom& room, RoomState& state);
 // The body of the dead player comes to rest.
 void slideBody(Player& player, const PlayerWorld& world);
 // Nothing but furniture and glass is between him and somebody at this place.
@@ -44,7 +44,7 @@ CollisionShape reach(const Player& player, const WalkRoom& room);
 // The closest place where he can stand and that he can walk to.
 std::optional<glm::vec2> standNear(const Player& player, const Ground& ground, glm::vec2 place, f32 reach);
 // A scene begins, and he stands there with empty hands.
-void letGoForScene(Player& player, WalkRoomState& state);
+void letGoForScene(Player& player, RoomState& state);
 // He can act again, but not with the click that ended the scene. If he cannot stand where he is, he goes to the closest place,
 // and back to the other one if there is none.
 void returnFromScene(Player& player, const Ground& ground, i32 reload = 20, std::optional<glm::vec2> otherwise = {});

@@ -18,7 +18,7 @@ constexpr i32 breath = 100;
 
 }
 
-xyz::polymorphic<Scene> RitualArt::start(WalkRoomState&) const { return makeScene<RitualScene>(*this); }
+xyz::polymorphic<Scene> RitualArt::start(RoomState&) const { return makeScene<RitualScene>(*this); }
 
 void RitualScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.camera.speaker = art_->victim;
@@ -30,7 +30,7 @@ void RitualScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.picture.hidesWay = true;
 }
 
-void RitualScene::report(Progress& progress, const WalkRoomState&) const {
+void RitualScene::report(Progress& progress, const RoomState&) const {
   // The player hears the two men to the end, and their picture leaves the view. In the source he can drive away below the banner.
   if (!ritual.over()) progress.carReady = false;
   progress.hearsOut = true;

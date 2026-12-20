@@ -34,7 +34,7 @@ constexpr i32 skipDelay = 30;
 
 }
 
-xyz::polymorphic<Scene> DreamArt::start(WalkRoomState&) const { return makeScene<DreamScene>(*this); }
+xyz::polymorphic<Scene> DreamArt::start(RoomState&) const { return makeScene<DreamScene>(*this); }
 
 void DreamScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   hold.camera.speaker = brightLight(facts.room, facts.state);

@@ -210,7 +210,7 @@ struct BulletHit {
 };
 
 struct WalkRoom;
-struct WalkRoomState;
+struct RoomState;
 struct DoorState;
 class MissionScore;
 
@@ -225,7 +225,7 @@ bool lockTarget(const EnemyState& enemy);
 bool isGuest(EnemyKind kind);
 
 // The number of armed enemies that are after the player.
-i32 exposureFactor(const WalkRoomState& state);
+i32 exposureFactor(const RoomState& state);
 
 struct EnemyHit {
   WeaponKind weapon;
@@ -236,24 +236,24 @@ struct EnemyHit {
 
 WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, f32 direction, f32 speed,
                            i32 ammo, std::mt19937& random);
-bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2 from, glm::vec2 to);
+bool combatLineClear(const WalkRoom& room, const RoomState& state, glm::vec2 from, glm::vec2 to);
 // Lethal fists kill like a blunt weapon. Returns the weapon in the hands after the strike, because a cue breaks.
 WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
-                 WalkRoomState& state, MissionScore& score, bool lethalFists = false);
+                 RoomState& state, MissionScore& score, bool lethalFists = false);
 // The three closest guards come to look where the player has fired.
-void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state);
-std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score);
+void hearShot(const WalkRoom& room, glm::vec2 player, RoomState& state);
+std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, RoomState& state, MissionScore& score);
 // An enemy who has not picked up a weapon yet leaves the idle weapon.
 void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::mt19937& random,
                      f32 direction, f32 speed, WeaponKind idleWeapon = WeaponKind::Knife);
 // Leaves a body that slides in the direction of the hit.
 void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed);
 // Grabs an enemy on his feet. He lets go of his weapon, or a thief keeps it and gets it back here.
-PlayerInventory seizeEnemy(EnemyState& enemy, WalkRoomState& state, bool steal = false);
-void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score);
+PlayerInventory seizeEnemy(EnemyState& enemy, RoomState& state, bool steal = false);
+void finishEnemy(EnemyState& enemy, PlayerInventory inventory, RoomState& state, MissionScore& score);
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random);
 std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec2> player,
-                                  WalkRoomState& state, MissionScore& score, bool lethal = true);
+                                  RoomState& state, MissionScore& score, bool lethal = true);
 
 }

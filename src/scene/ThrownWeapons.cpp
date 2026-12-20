@@ -8,7 +8,7 @@
 // Weapons that fly through the room, and whom they hit.
 namespace oh {
 
-void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionScore& score) {
+void stepWeapons(const EnemyEnvironment& world, RoomState& state, MissionScore& score) {
   const auto& room = world.room;
   const auto& doors = world.doors;
   auto& weapons = state.weapons;

@@ -40,7 +40,7 @@ struct HomeArt final : SceneArt {
   // objFatCorpseEat sits in the kitchen. He is one of the dead who talk to the player in the last chapters.
   std::optional<glm::vec2> corpse;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 struct HomeState {

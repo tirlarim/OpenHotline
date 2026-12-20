@@ -9,7 +9,7 @@ namespace oh {
 
 // Three people with masks speak to the player, each of them in a light of his own.
 struct DreamArt final : SceneArt {
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 class DreamScene final : public Scene {

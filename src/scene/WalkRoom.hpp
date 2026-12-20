@@ -202,7 +202,7 @@ struct WalkGeometry {
   const NavigationGrid& navigation;
 };
 
-struct WalkRoomState {
+struct RoomState {
   // In the order of WalkRoom::scenes.
   Scenes scenes;
   std::vector<DoorState> doors;
@@ -374,13 +374,13 @@ struct WalkRoom {
   // The player can see everything twice here.
   bool dizzy = false;
 
-  WalkGeometry geometry(const WalkRoomState& state) const;
+  WalkGeometry geometry(const RoomState& state) const;
   // Call this after a door was unlocked or locked, or after a gate was opened.
-  void updateGeometry(WalkRoomState& state) const;
+  void updateGeometry(RoomState& state) const;
   // Opens every door that is still locked.
-  void unlockDoors(WalkRoomState& state) const;
+  void unlockDoors(RoomState& state) const;
   // Closes or opens all doors.
-  void barDoors(WalkRoomState& state, bool barred) const;
+  void barDoors(RoomState& state, bool barred) const;
   bool low(const CollisionBox& obstacle) const;
   // The room with the cabins of its elevators, which can lie past its edge.
   CollisionBox area() const;

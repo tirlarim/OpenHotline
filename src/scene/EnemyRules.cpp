@@ -371,7 +371,7 @@ bool lockTarget(const EnemyState& enemy) {
   return combatTarget(enemy) || ((enemy.kind == EnemyKind::Ambusher || isWaiter(enemy)) && enemy.active && !enemy.corpse);
 }
 
-i32 exposureFactor(const WalkRoomState& state) {
+i32 exposureFactor(const RoomState& state) {
   // scrGetFactor counts alert objEnemy instances, including an armed victim until it is replaced.
   return static_cast<i32>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
     return combatTarget(enemy) && armed(enemy) && enemy.alerted();
@@ -403,7 +403,7 @@ bool lineClear(const EnemyEnvironment& world, glm::vec2 from, glm::vec2 to) {
   return true;
 }
 
-bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2 from, glm::vec2 to) {
+bool combatLineClear(const WalkRoom& room, const RoomState& state, glm::vec2 from, glm::vec2 to) {
   return lineClear({room, room.geometry(state), state.doors}, from, to);
 }
 

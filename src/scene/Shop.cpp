@@ -52,7 +52,7 @@ void appendFloatingOver(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 lif
 
 }
 
-xyz::polymorphic<Scene> ShopArt::start(WalkRoomState& state) const {
+xyz::polymorphic<Scene> ShopArt::start(RoomState& state) const {
   auto scene = makeScene<ShopScene>(*this);
   // objVictimWall removes itself and the others in one case of four.
   if (!gang.empty() && std::uniform_int_distribution<i32>(0, 3)(state.random) > 0) dynamic_cast<ShopScene&>(*scene).shop.threat = ShopState::Threat::Present;

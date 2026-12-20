@@ -38,7 +38,7 @@ struct RaidArt final : SceneArt {
   };
   std::vector<Vehicle> vehicles;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 struct Officer {
@@ -77,7 +77,7 @@ struct RaidState {
 };
 
 // Everybody but the dogs drops his weapon and raises his hands.
-void surrenderOutlaws(WalkRoomState& state);
+void surrenderOutlaws(RoomState& state);
 
 class RaidScene final : public Scene {
 public:
@@ -86,14 +86,14 @@ public:
   RaidState raid;
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void reshape(RoomShape& shape) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
-  std::optional<Music> music(const WalkRoomState& state) const override;
+  std::optional<Music> music(const RoomState& state) const override;
   // A bullet of the player stops at the armor of an officer and makes him stumble. So does one that another officer has
   // fired at an outlaw.
-  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, WalkRoomState& state) override;
+  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, RoomState& state) override;
 
   const RaidArt& art() const { return *art_; }
 

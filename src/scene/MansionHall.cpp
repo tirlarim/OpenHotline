@@ -45,7 +45,7 @@ bool passes(f32 before, f32 after, f32 frame) { return before < frame && after >
 
 }
 
-xyz::polymorphic<Scene> HallArt::start(WalkRoomState& state) const {
+xyz::polymorphic<Scene> HallArt::start(RoomState& state) const {
   auto scene = makeScene<HallScene>(*this);
   auto& hall = dynamic_cast<HallScene&>(*scene).hall;
   hall = {.boss = boss, .previousBoss = boss, .panthers = {}, .guard = {.position = bodyguard, .previous = bodyguard}, .knives = {}};
@@ -83,7 +83,7 @@ void HallScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (hall.looksAtPhone()) hold.camera.showsSpeaker = true;
 }
 
-void HallScene::report(Progress& progress, const WalkRoomState&) const {
+void HallScene::report(Progress& progress, const RoomState&) const {
   // The end of the last fight has a banner of its own.
   progress.stageClear = false;
   progress.shutsElevators = hall.phase != HallPhase::Armed;
@@ -106,7 +106,7 @@ void HallScene::blend(const Scene&, f32 amount) {
   if (hall.revolver) hall.revolver->position = glm::mix(hall.revolver->previous, hall.revolver->position, amount);
 }
 
-std::optional<Music> HallScene::music(const WalkRoomState&) const { return hall.shotHimself ? std::optional(Music::Static) : std::nullopt; }
+std::optional<Music> HallScene::music(const RoomState&) const { return hall.shotHimself ? std::optional(Music::Static) : std::nullopt; }
 
 std::optional<PlayerPose> HallScene::playerPose(const SceneFacts& facts) const {
   PlayerPose pose;
@@ -140,7 +140,7 @@ void HallScene::walkIn(const SceneWorld& world) {
 
 void HallScene::goOn(const SceneWorld& world) const { returnFromScene(world.player, world.players().ground(), 20, hall.place); }
 
-void slideRevolver(Revolver& gun, const WalkRoom& room, const WalkRoomState& state) {
+void slideRevolver(Revolver& gun, const WalkRoom& room, const RoomState& state) {
   gun.previous = gun.position;
   if (gun.speed <= 0) return;
   const auto next = gun.position + gun.speed * directionVector(gun.direction);

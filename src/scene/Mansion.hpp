@@ -71,7 +71,7 @@ struct HallArt final : SceneArt {
   std::vector<SpriteDraw> glimmer;
   std::vector<Glimmer> glimmers;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 // The story of the hall, in its order.
@@ -183,7 +183,7 @@ struct HallState {
 };
 
 // The revolver of the boss slides until a wall stops it.
-void slideRevolver(Revolver& gun, const WalkRoom& room, const WalkRoomState& state);
+void slideRevolver(Revolver& gun, const WalkRoom& room, const RoomState& state);
 
 class HallScene final : public Scene {
 public:
@@ -193,12 +193,12 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void reshape(RoomShape& shape) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
-  std::optional<Music> music(const WalkRoomState& state) const override;
+  std::optional<Music> music(const RoomState& state) const override;
   // The panthers, the bodyguard and the boss, in this order.
   std::vector<std::optional<glm::vec2>> targets() const override;
 
@@ -249,7 +249,7 @@ struct BalconyArt final : SceneArt {
   std::vector<SpriteDraw> smoke;
   std::array<std::vector<SpriteDraw>, 3> photo;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 enum class BalconyPhase : u8 { Entry, Approach, Talk, Aim, Railing, Mask, Smoke };
@@ -294,11 +294,11 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
-  std::optional<Music> music(const WalkRoomState& state) const override;
+  std::optional<Music> music(const RoomState& state) const override;
   f32 musicVolume() const override;
 
 private:

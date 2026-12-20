@@ -13,7 +13,7 @@ namespace {
 
 }
 
-xyz::polymorphic<Scene> BarArt::start(WalkRoomState&) const { return makeScene<BarScene>(*this); }
+xyz::polymorphic<Scene> BarArt::start(RoomState&) const { return makeScene<BarScene>(*this); }
 
 void BarScene::hold(SceneHold& hold, const SceneFacts&) const {
   // objMCBartender holds the view at him, like objDumpster.
@@ -24,7 +24,7 @@ void BarScene::hold(SceneHold& hold, const SceneFacts&) const {
   }
 }
 
-void BarScene::report(Progress& progress, const WalkRoomState&) const { progress.carReady = bar.phase == BarState::Phase::Over; }
+void BarScene::report(Progress& progress, const RoomState&) const { progress.carReady = bar.phase == BarState::Phase::Over; }
 
 void BarScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts&) const {
   if (const auto& keeper = bar.keeper) appendFigure(draws, frameAt(art_->keeper, keeper->frame), keeper->position, 0);

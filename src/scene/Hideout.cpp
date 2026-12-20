@@ -16,7 +16,7 @@ namespace {
 
 }
 
-xyz::polymorphic<Scene> HideoutArt::start(WalkRoomState&) const {
+xyz::polymorphic<Scene> HideoutArt::start(RoomState&) const {
   auto scene = makeScene<HideoutScene>(*this);
   dynamic_cast<HideoutScene&>(*scene).man.position = position;
   return scene;

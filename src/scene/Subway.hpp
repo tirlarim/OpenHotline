@@ -23,7 +23,7 @@ struct SubwayArt final : SceneArt {
   std::vector<SubwayDoor> doors;
   std::vector<SpriteDraw> frames;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 struct SubwayTrainState {
@@ -46,7 +46,7 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void reshape(RoomShape& shape) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
 

@@ -5,7 +5,7 @@
 namespace oh {
 
 struct WalkRoom;
-struct WalkRoomState;
+struct RoomState;
 
 // A drop of boiling water in the air. It burns the enemy whom it hits.
 struct WaterDrop {
@@ -18,7 +18,7 @@ struct WaterDrop {
 };
 
 // The player empties the pot in front of himself.
-void pourWater(const WalkRoom& room, glm::vec2 player, f32 direction, WalkRoomState& state);
-void stepWater(const WalkRoom& room, WalkRoomState& state);
+void pourWater(const WalkRoom& room, glm::vec2 player, f32 direction, RoomState& state);
+void stepWater(const WalkRoom& room, RoomState& state);
 
 }

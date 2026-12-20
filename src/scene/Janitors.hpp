@@ -40,7 +40,7 @@ struct CleanerArt final : SceneArt {
   CollisionBox mask;
   TerminalArt terminal;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 struct CleanerState {
@@ -71,7 +71,7 @@ struct JanitorsArt final : SceneArt {
   std::vector<SpriteDraw> finish;
   CollisionBox mask;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 struct JanitorsState {
@@ -117,7 +117,7 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
@@ -128,7 +128,7 @@ private:
   void clean(const SceneWorld& world);
   void type(const SceneWorld& world);
   // In the source the biker gets only one try. Whoever solves the puzzle of the letters after that had to start the chapter again.
-  bool offersTerminal(const Player& player, const WalkRoomState& state) const;
+  bool offersTerminal(const Player& player, const RoomState& state) const;
   // The view goes to the janitor and comes back to the biker.
   void moveView(const SceneWorld& world) const;
 
@@ -145,7 +145,7 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;

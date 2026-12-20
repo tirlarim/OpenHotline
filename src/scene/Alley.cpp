@@ -12,9 +12,9 @@
 
 namespace oh {
 
-xyz::polymorphic<Scene> AlleyArt::start(WalkRoomState&) const { return makeScene<AlleyScene>(*this); }
+xyz::polymorphic<Scene> AlleyArt::start(RoomState&) const { return makeScene<AlleyScene>(*this); }
 
-bool AlleyScene::cleared(const WalkRoomState& state) const { return encounter && remainingEnemies(state) == 0; }
+bool AlleyScene::cleared(const RoomState& state) const { return encounter && remainingEnemies(state) == 0; }
 
 void AlleyScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (facts.player.vomitFrame) {
@@ -33,14 +33,14 @@ void AlleyScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   }
 }
 
-void AlleyScene::report(Progress& progress, const WalkRoomState& state) const {
+void AlleyScene::report(Progress& progress, const RoomState& state) const {
   progress.missionDone = cleared(state);
   progress.objectiveDone = progress.carReady = cleared(state);
   progress.banner = Progress::Banner::Chapter;
   if (encounter) progress.stageClear = cleared(state);
 }
 
-std::optional<Music> AlleyScene::music(const WalkRoomState& state) const {
+std::optional<Music> AlleyScene::music(const RoomState& state) const {
   return encounter && !cleared(state) ? std::optional(Music::Release) : std::nullopt;
 }
 

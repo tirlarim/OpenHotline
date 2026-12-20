@@ -298,7 +298,7 @@ std::optional<glm::vec2> standBeside(const EnemyEnvironment& world, const EnemyS
 }
 
 void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player,
-                 WalkRoomState& state) {
+                 RoomState& state) {
   constexpr f32 grasp = 8;
   auto& weapons = state.weapons;
   const auto& room = world.room;
@@ -370,7 +370,7 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
 }
 
 // Nobody leaves the house any more when the player is in it. Whoever is still outside then may come in.
-std::span<const CollisionBox> exitsFor(const WalkRoom& room, const WalkRoomState& state, const EnemyState& enemy) {
+std::span<const CollisionBox> exitsFor(const WalkRoom& room, const RoomState& state, const EnemyState& enemy) {
   constexpr f32 near = 48;
   const auto& exits = state.shutExits;
   if (!std::ranges::any_of(exits, [&](const CollisionBox& exit) { return glm::distance(exit.center(), enemy.position) < near; })) return {};
@@ -381,7 +381,7 @@ std::span<const CollisionBox> exitsFor(const WalkRoom& room, const WalkRoomState
 }
 
 // A body slides until it lies still, and then it bleeds.
-void stepCorpse(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& state) {
+void stepCorpse(const EnemyEnvironment& world, EnemyState& enemy, RoomState& state) {
   if (enemy.speed > 0) {
     if (moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction))) {
       enemy.speed = std::max(0.0F, enemy.speed - 0.1F);
@@ -396,7 +396,7 @@ void stepCorpse(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState&
 }
 
 // These do not inherit objEnemy and follow only their own rules. Returns false for everybody else.
-bool stepStranger(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score) {
+bool stepStranger(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, RoomState& state, MissionScore& score) {
   if (enemy.kind == EnemyKind::Ambusher) stepAmbusher(world, enemy, player, state);
   else if (isWaiter(enemy)) stepWaiter(world, enemy, player, state);
   else if (isGuest(enemy.kind)) stepGuest(world, enemy, player);
@@ -407,7 +407,7 @@ bool stepStranger(const EnemyEnvironment& world, EnemyState& enemy, std::optiona
 }
 
 // The man who smokes breathes out, and the one who talks on the phone drops it when he sees the player.
-void stepPastime(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state) {
+void stepPastime(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, RoomState& state) {
   const auto frame = enemy.frame;
   const bool phones = enemy.kind == EnemyKind::Phoning;
   stepIdle(world, enemy, player, state.random);
@@ -416,7 +416,7 @@ void stepPastime(const EnemyEnvironment& world, EnemyState& enemy, std::optional
 }
 
 // What he does on his feet. Dogs have their own step.
-void behave(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state) {
+void behave(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, RoomState& state) {
   const bool hobo = enemy.kind == EnemyKind::Hobo;
   if (enemy.mode == EnemyMode::Surrender) enemy.frame = std::min(5.0F, enemy.frame + 0.15F);
   else if (enemy.kind == EnemyKind::Sitting || enemy.kind == EnemyKind::Drinking) stepSitting(world, enemy, player, state.random);
@@ -439,7 +439,7 @@ std::optional<EnemyHit> strikeAsHobo(const EnemyEnvironment& world, const EnemyS
   return EnemyHit{hobo.weapon, hobo.position};
 }
 
-std::optional<EnemyHit> strikeAsBrute(const EnemyEnvironment& world, const EnemyState& brute, glm::vec2 player, WalkRoomState& state, bool lethal) {
+std::optional<EnemyHit> strikeAsBrute(const EnemyEnvironment& world, const EnemyState& brute, glm::vec2 player, RoomState& state, bool lethal) {
   if (!brute.attacking || !reaches(world, brute, player, 16)) return std::nullopt;
   if (lethal && brute.police) {
     // An inspector has an electric shocker.
@@ -450,7 +450,7 @@ std::optional<EnemyHit> strikeAsBrute(const EnemyEnvironment& world, const Enemy
 }
 
 // Whoever runs into the player with a melee weapon hits him.
-std::optional<EnemyHit> strikeInCharge(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player, WalkRoomState& state) {
+std::optional<EnemyHit> strikeInCharge(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player, RoomState& state) {
   if (enemy.knockedOut || enemy.mode != EnemyMode::Charge || enemy.weapon == WeaponKind::None || isGun(enemy.weapon)) return std::nullopt;
   // objEnemyMelee and objEnemyMeleeStationary check their body mask at the current
   // position and eight pixels ahead after the melee step. A confirmed contact kills.
@@ -466,7 +466,7 @@ std::optional<EnemyHit> strikeInCharge(const EnemyEnvironment& world, EnemyState
 }
 
 // The player has slammed this door into him.
-void slamDoor(const WalkRoom& room, EnemyState& enemy, usize index, WalkRoomState& state, MissionScore& score) {
+void slamDoor(const WalkRoom& room, EnemyState& enemy, usize index, RoomState& state, MissionScore& score) {
   const auto& door = room.doors[index];
   score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam, door.draw.position, exposureFactor(state));
   // objDoorH gives a bat to everybody who idles behind a door at the entrance of the club, as in the Metro, and in the washroom of the mafia.
@@ -483,7 +483,7 @@ void slamDoor(const WalkRoom& room, EnemyState& enemy, usize index, WalkRoomStat
 }
 
 // He opens the doors on his way, or one of them knocks him out.
-void touchDoors(const WalkRoom& room, EnemyState& enemy, WalkRoomState& state, MissionScore& score) {
+void touchDoors(const WalkRoom& room, EnemyState& enemy, RoomState& state, MissionScore& score) {
   const bool strong = enemy.kind == EnemyKind::Dog || enemy.kind == EnemyKind::Brute;
   const auto shape = enemyShape(room, enemy, enemy.position);
   for (usize index = 0; index < state.doors.size(); ++index) {
@@ -498,7 +498,7 @@ void touchDoors(const WalkRoom& room, EnemyState& enemy, WalkRoomState& state, M
 }
 
 // One step of a dog or of somebody on his feet. Returns the blow if he hits the player.
-std::optional<EnemyHit> stepFighter(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score, bool lethal) {
+std::optional<EnemyHit> stepFighter(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, RoomState& state, MissionScore& score, bool lethal) {
   std::optional<EnemyHit> hit;
   const bool attacked = enemy.attacking;
   if (enemy.kind != EnemyKind::Dog) behave(world, enemy, player, state);
@@ -513,7 +513,7 @@ std::optional<EnemyHit> stepFighter(const EnemyEnvironment& world, EnemyState& e
 
 }
 
-void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state) {
+void hearShot(const WalkRoom& room, glm::vec2 player, RoomState& state) {
   const f32 range = state.quietShots ? 100 : 300;
   constexpr usize listeners = 3;
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
@@ -567,7 +567,7 @@ void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state) {
 }
 
 std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec2> player,
-                                  WalkRoomState& state, MissionScore& score, bool lethal) {
+                                  RoomState& state, MissionScore& score, bool lethal) {
   const EnemyEnvironment house{room, room.geometry(state), state.doors};
   std::optional<EnemyHit> hit;
   stepWeapons(house, state, score);

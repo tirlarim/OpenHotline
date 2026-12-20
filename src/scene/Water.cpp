@@ -9,12 +9,12 @@ namespace {
 
 constexpr f32 waterSpeed = 8;
 
-void splash(WalkRoomState& state, glm::vec2 position) {
+void splash(RoomState& state, glm::vec2 position) {
   addPuddle(state.effects, position);
   for (i32 index = 0; index < 4; ++index) addSteam(state.effects, position);
 }
 
-void scald(EnemyState& enemy, const WaterDrop& drop, WalkRoomState& state) {
+void scald(EnemyState& enemy, const WaterDrop& drop, RoomState& state) {
   auto& random = state.random;
   dropEnemyWeapon(enemy, state.weapons, random, randomBetween(random, 0, 360), randomBetween(random, 2, 3));
   killEnemy(enemy, EnemySprite::DeadScalded, 0, drop.direction, 1);
@@ -25,7 +25,7 @@ void scald(EnemyState& enemy, const WaterDrop& drop, WalkRoomState& state) {
 
 }
 
-void pourWater(const WalkRoom& room, glm::vec2 player, f32 direction, WalkRoomState& state) {
+void pourWater(const WalkRoom& room, glm::vec2 player, f32 direction, RoomState& state) {
   auto& random = state.random;
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   const auto drops = randomInt(random, 3, 4);
@@ -40,7 +40,7 @@ void pourWater(const WalkRoom& room, glm::vec2 player, f32 direction, WalkRoomSt
   }
 }
 
-void stepWater(const WalkRoom& room, WalkRoomState& state) {
+void stepWater(const WalkRoom& room, RoomState& state) {
   if (state.water.empty()) return;
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   for (auto& drop : state.water) drop.previous = drop.position;

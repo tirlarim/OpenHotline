@@ -76,7 +76,7 @@ struct HospitalArt final : SceneArt {
   std::optional<SlidingDoors> exit;
   std::optional<BedsideTalk> talk;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 struct StaffState {
@@ -141,7 +141,7 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void reshape(RoomShape& shape) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   // The noise and the black bars of objDizzy lie over the room, below the words.

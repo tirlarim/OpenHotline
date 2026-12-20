@@ -20,7 +20,7 @@ constexpr f32 openingEnds = 27;
 
 }
 
-xyz::polymorphic<Scene> HatchArt::start(WalkRoomState&) const { return makeScene<HatchScene>(*this); }
+xyz::polymorphic<Scene> HatchArt::start(RoomState&) const { return makeScene<HatchScene>(*this); }
 
 bool HatchScene::ready(const SceneFacts& facts) const {
   if (hatch.used || progressOf(facts.state).shutsHatch) return false;
@@ -33,7 +33,7 @@ void HatchScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (climb || hatch.opening) hold.player.turned = true;
 }
 
-void HatchScene::report(Progress& progress, const WalkRoomState&) const {
+void HatchScene::report(Progress& progress, const RoomState&) const {
   if (climb && climb->leaves()) progress.climbsTo = &art_->destination;
 }
 

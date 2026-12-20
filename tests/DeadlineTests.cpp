@@ -11,7 +11,7 @@ namespace {
 class OfficeTest : public MetroTest {
 protected:
   // Leaves nobody alive on this floor.
-  static WalkRoomState emptied(const WalkRoom& room) {
+  static RoomState emptied(const WalkRoom& room) {
     auto state = WalkSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     return state;
@@ -226,7 +226,7 @@ protected:
   const WalkSession& player() const { return run->player(); }
   const VanState& van() const { return *attack(player()); }
 
-  void put(glm::vec2 place, WalkRoomState state, PlayerInventory inventory = {}) {
+  void put(glm::vec2 place, RoomState state, PlayerInventory inventory = {}) {
     run->setTrial(WalkSession(run->room(), place, std::move(state), inventory, 90, player().score()));
   }
 

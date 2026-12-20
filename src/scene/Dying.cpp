@@ -41,7 +41,7 @@ EnemySprite rareDeath(EnemySprite sprite, std::mt19937& random) {
   }
 }
 
-bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& state) {
+bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, RoomState& state) {
   auto& random = state.random;
   auto& effects = state.effects;
   const auto rolls = [&](i32 sides) { return randomInt(random, 0, sides - 1) == 0; };

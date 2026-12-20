@@ -18,7 +18,7 @@ constexpr i32 tutorialPause = 30;
 
 }
 
-xyz::polymorphic<Scene> TutorialArt::start(WalkRoomState&) const { return makeScene<TutorialScene>(*this); }
+xyz::polymorphic<Scene> TutorialArt::start(RoomState&) const { return makeScene<TutorialScene>(*this); }
 
 void TutorialScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   hold.picture.glow = art_->position;

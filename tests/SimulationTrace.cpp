@@ -177,7 +177,7 @@ private:
     return hash.value();
   }
 
-  static u64 world(const WalkRoomState& state) {
+  static u64 world(const RoomState& state) {
     Hash hash;
     for (const auto& enemy : state.enemies) {
       hash << enemy.position << enemy.direction << enemy.frame << enemy.mode << enemy.active << enemy.knockedOut << enemy.weapon << enemy.ammo << enemy.corpse;

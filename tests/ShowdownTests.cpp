@@ -13,7 +13,7 @@ protected:
   std::filesystem::path balcony() const { return rooms / "rmMansionBalcony.room"; }
 
   // The hall with a changed state and the player at a place.
-  template <std::invocable<WalkRoomState&> Change>
+  template <std::invocable<RoomState&> Change>
   static void place(WalkRun& run, glm::vec2 position, PlayerInventory inventory, Change change, f32 facing = 90) {
     auto state = run.player().state();
     change(state);
@@ -21,7 +21,7 @@ protected:
     run.setTrial(WalkSession(run.room(), position, std::move(state), inventory, facing));
   }
 
-  static void barDoors(WalkRun& run, WalkRoomState& state) {
+  static void barDoors(WalkRun& run, RoomState& state) {
     for (usize door = 0; door < state.doors.size(); ++door) state.doors[door].barred = run.room().doors[door].horizontal;
   }
 
@@ -216,7 +216,7 @@ TEST_F(ShowdownTest, FightsGoOnWithoutTheWordsBetweenThem) {
 TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
   WalkRun run(hall());
   const auto begin = [&](auto change) {
-    place(run, {224, 330}, {WeaponKind::Trophy, 0}, [&](WalkRoomState& state) {
+    place(run, {224, 330}, {WeaponKind::Trophy, 0}, [&](RoomState& state) {
       barDoors(run, state);
       findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
       change(findScene<HallScene>(state.scenes)->hall);
@@ -264,7 +264,7 @@ TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
   EXPECT_TRUE(run.player().dead()) << "Nobody stands still in front of its claws";
 
   // Other weapons do nothing to it.
-  place(run, {224, 330}, {WeaponKind::Bat, 0}, [&](WalkRoomState& state) {
+  place(run, {224, 330}, {WeaponKind::Bat, 0}, [&](RoomState& state) {
     findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
     findScene<HallScene>(state.scenes)->hall.panthers[0] = {.position = {224, 306}, .previous = {224, 306}, .awake = true};
   });
@@ -276,7 +276,7 @@ TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
 // The panthers, the bodyguard and the boss are no ordinary enemies, but the lock works on all of them.
 TEST_F(ShowdownTest, LockKeepsTheAimInTheHall) {
   WalkRun run(hall());
-  place(run, {300, 330}, {}, [&](WalkRoomState& state) {
+  place(run, {300, 330}, {}, [&](RoomState& state) {
     barDoors(run, state);
     findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
     findScene<HallScene>(state.scenes)->hall.wait = 10'000;
@@ -297,7 +297,7 @@ TEST_F(ShowdownTest, LockKeepsTheAimInTheHall) {
   }
 
   // It ends with its target.
-  place(run, {224, 330}, {WeaponKind::Trophy, 0}, [](WalkRoomState& next) {
+  place(run, {224, 330}, {WeaponKind::Trophy, 0}, [](RoomState& next) {
     findScene<HallScene>(next.scenes)->hall.panthers[0] = {.position = {224, 290}, .previous = {224, 290}, .awake = true, .wounded = true};
   });
   run.step({.look = cursorOver(player, {224, 290}), .lockPressed = true});
@@ -322,7 +322,7 @@ TEST_F(ShowdownTest, MortalPlayerWinsAllFights) {
 
 TEST_F(ShowdownTest, BodyguardKillsWhoComesTooNear) {
   WalkRun run(hall());
-  place(run, {330, 205}, {}, [&](WalkRoomState& state) {
+  place(run, {330, 205}, {}, [&](RoomState& state) {
     barDoors(run, state);
     findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
   });
@@ -336,7 +336,7 @@ TEST_F(ShowdownTest, BodyguardKillsWhoComesTooNear) {
 TEST_F(ShowdownTest, OnlyAThrownWeaponStopsTheBodyguard) {
   WalkRun run(hall());
   const auto begin = [&](PlayerInventory inventory) {
-    place(run, {300, 330}, inventory, [&](WalkRoomState& state) {
+    place(run, {300, 330}, inventory, [&](RoomState& state) {
       barDoors(run, state);
       for (auto& cat : findScene<HallScene>(state.scenes)->hall.panthers) cat.pose = PantherPose::Dead;
       findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Bodyguard;
@@ -469,7 +469,7 @@ TEST_F(ShowdownTest, FountainsShelterFromTheBoss) {
       for (i32 tick = 0; tick < 200 && findScene<HallScene>(run.player().state().scenes)->hall.phase != HallPhase::Boss; ++tick) run.step({.attackPressed = tick % 12 == 0});
       ASSERT_EQ(findScene<HallScene>(run.player().state().scenes)->hall.phase, HallPhase::Boss);
       EXPECT_FALSE(stopsBullet(run.room(), run.player().state(), collisionShape(run.room().enemyAssets.bulletMask, {68, 412}))) << "Over the pool";
-      place(run, position, {}, [&](WalkRoomState& state) {
+      place(run, position, {}, [&](RoomState& state) {
         if (!oneGun) return;
         findScene<HallScene>(state.scenes)->hall.pose = BossPose::ShootOne;
         findScene<HallScene>(state.scenes)->hall.ammo = 20;
@@ -488,7 +488,7 @@ TEST_F(ShowdownTest, FountainsShelterFromTheBoss) {
 // The last bullet flies along the line of the player and does nothing.
 TEST_F(ShowdownTest, SuicideHurtsNobodyElse) {
   WalkRun run(hall());
-  place(run, {300, 148}, {}, [&](WalkRoomState& state) {
+  place(run, {300, 148}, {}, [&](RoomState& state) {
     barDoors(run, state);
     for (auto& cat : findScene<HallScene>(state.scenes)->hall.panthers) cat.pose = PantherPose::Dead;
     findScene<HallScene>(state.scenes)->hall.guard.position = {100, 300};
@@ -508,7 +508,7 @@ TEST_F(ShowdownTest, SuicideHurtsNobodyElse) {
 
 TEST_F(ShowdownTest, ElevatorWaitsForTheRevolver) {
   WalkRun run(hall());
-  place(run, {160, 130}, {}, [&](WalkRoomState& state) {
+  place(run, {160, 130}, {}, [&](RoomState& state) {
     barDoors(run, state);
     for (auto& cat : findScene<HallScene>(state.scenes)->hall.panthers) cat.pose = PantherPose::Dead;
     findScene<HallScene>(state.scenes)->hall.guard.position = {100, 300};

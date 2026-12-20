@@ -9,7 +9,7 @@
 // The mask on the face of the player: how he chooses it and what it changes.
 namespace oh {
 
-void wearMask(Player& player, WalkRoomState& state, i32 mask) {
+void wearMask(Player& player, RoomState& state, i32 mask) {
   player.mask = mask;
   player.masked = true;
   player.maskSlip.reset();

@@ -15,7 +15,7 @@ EffectSprite shellOf(WeaponKind weapon) {
          weapon == WeaponKind::Shotgun ? EffectSprite::Shell : EffectSprite::PistolShell;
 }
 
-void addPellets(WalkRoomState& state, const Gun& gun, glm::vec2 muzzle, f32 direction, bool hostile) {
+void addPellets(RoomState& state, const Gun& gun, glm::vec2 muzzle, f32 direction, bool hostile) {
   for (i32 pellet = 0; pellet < gun.pellets; ++pellet) {
     const auto angle = direction + randomBetween(state.random, -gun.spread, gun.spread);
     const auto speed = randomBetween(state.random, gun.slowest, gun.fastest);
@@ -59,7 +59,7 @@ const Gun* enemyGun(WeaponKind weapon) {
   }
 }
 
-bool stopsBullet(const WalkRoom& room, const WalkRoomState& state, const CollisionShape& shape) {
+bool stopsBullet(const WalkRoom& room, const RoomState& state, const CollisionShape& shape) {
   const auto bounds = enclosingBox(shape);
   const auto area = room.ground();
   if (bounds.left < area.left || bounds.top < area.top || bounds.right > area.right || bounds.bottom > area.bottom) return true;
@@ -68,7 +68,7 @@ bool stopsBullet(const WalkRoom& room, const WalkRoomState& state, const Collisi
   });
 }
 
-bool breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, glm::vec2 along) {
+bool breakGlass(const WalkRoom& room, RoomState& state, const CollisionShape& shape, glm::vec2 along) {
   bool broke = false;
   for (usize index = 0; index < room.glass.size(); ++index) {
     if (state.brokenGlass[index] || !overlaps(shape, room.glass[index].bounds)) continue;
@@ -80,7 +80,7 @@ bool breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape
   return broke;
 }
 
-void burstAquarium(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape) {
+void burstAquarium(const WalkRoom& room, RoomState& state, const CollisionShape& shape) {
   for (usize index = 0; index < room.aquariums.size(); ++index) {
     if (state.aquariumBursts[index] || !overlaps(shape, room.aquariums[index].bounds)) continue;
     state.aquariumBursts[index] = 0;
@@ -91,7 +91,7 @@ void burstAquarium(const WalkRoom& room, WalkRoomState& state, const CollisionSh
   }
 }
 
-void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, WalkRoomState& state,
+void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, RoomState& state,
              bool shielded) {
   const auto& gun = *playerGun(weapon);
   if (!shielded) shakeCamera(state.effects, gun.shake);
@@ -119,13 +119,13 @@ void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 dire
   addPellets(state, gun, player + gun.muzzle * directionVector(direction - offset), direction, false);
 }
 
-void fireAmbusherGun(const EnemyState& enemy, WalkRoomState& state) {
+void fireAmbusherGun(const EnemyState& enemy, RoomState& state) {
   static constexpr Gun rifle{1, 4, 16, 16, 2, 0, 0, Sound::EnemyRifle};
   state.sounds.push_back(rifle.sound);
   addPellets(state, rifle, enemy.position + 24.0F * directionVector(enemy.direction), enemy.direction, true);
 }
 
-void fireEnemyGun(const WalkRoom& room, EnemyState& enemy, f32 aim, WalkRoomState& state) {
+void fireEnemyGun(const WalkRoom& room, EnemyState& enemy, f32 aim, RoomState& state) {
   const auto& gun = *enemyGun(enemy.weapon);
   --enemy.ammo;
   enemy.attackReload = gun.reload;

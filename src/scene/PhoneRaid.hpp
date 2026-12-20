@@ -54,7 +54,7 @@ struct PhoneRaidArt final : SceneArt {
   };
   std::optional<Office> office;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 // Somebody from the telephone company.
@@ -132,11 +132,11 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
-  std::optional<Music> music(const WalkRoomState& state) const override;
+  std::optional<Music> music(const RoomState& state) const override;
   bool stopKnife(const RiderKnife& knife, const SceneWorld& world) override;
 
 private:

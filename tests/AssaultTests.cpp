@@ -19,7 +19,7 @@ void walkAlong(WalkRun& run, std::initializer_list<glm::vec2> points) {
 class StationTest : public MetroTest {
 protected:
   // Only this one is left on the floor, and he stands still.
-  static WalkRoomState alone(const WalkRoom& room, const EnemySpawn& spawn) {
+  static RoomState alone(const WalkRoom& room, const EnemySpawn& spawn) {
     auto state = WalkSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.weapons.clear();
@@ -42,7 +42,7 @@ protected:
   }
 
   // Nobody lives on the third floor any more.
-  static WalkRoomState quiet(const WalkRoom& room) {
+  static RoomState quiet(const WalkRoom& room) {
     auto state = WalkSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     findScene<StationScene>(state.scenes)->prison->chief = PrisonState::Chief::Over;

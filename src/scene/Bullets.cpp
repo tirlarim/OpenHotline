@@ -10,7 +10,7 @@ namespace oh {
 namespace {
 
 // Everybody who can see the victim of a shot through a thin wall knows where the player is.
-void alarmWitnesses(const WalkRoom& room, WalkRoomState& state, glm::vec2 victim, glm::vec2 player) {
+void alarmWitnesses(const WalkRoom& room, RoomState& state, glm::vec2 victim, glm::vec2 player) {
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   for (auto& enemy : state.enemies) {
     const bool dog = enemy.kind == EnemyKind::Dog;
@@ -29,7 +29,7 @@ void alarmWitnesses(const WalkRoom& room, WalkRoomState& state, glm::vec2 victim
 
 }
 
-std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& missionScore) {
+std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::vec2> player, RoomState& state, MissionScore& missionScore) {
   auto& random = state.random;
   std::optional<BulletHit> playerHit;
   // The collision lines of GMX use the same spacing, so a pellet cannot skip a wall or a door.

@@ -8,7 +8,7 @@
 namespace oh {
 namespace {
 
-bool mayLeave(const WalkRoomState& state) { return missionDone(state) || state.outsiders; }
+bool mayLeave(const RoomState& state) { return missionDone(state) || state.outsiders; }
 
 f32 sweep(const Player& player, const Ground& ground, f32 distance, bool horizontal) {
   if (distance == 0) return 0;
@@ -109,7 +109,7 @@ void walk(Player& player, const Ground& ground, glm::vec2 direction, f32 speed) 
 
 // In the source whoever is outside when the barrier closes can never be reached again, and the mission never ends.
 // Here the player may go out to him.
-void watchExits(const Player& player, const WalkRoom& room, WalkRoomState& state) {
+void watchExits(const Player& player, const WalkRoom& room, RoomState& state) {
   constexpr f32 near = 48;
   state.shutExits.clear();
   state.outsiders = false;
@@ -184,7 +184,7 @@ std::optional<glm::vec2> standNear(const Player& player, const Ground& ground, g
   return std::nullopt;
 }
 
-void letGoForScene(Player& player, WalkRoomState& state) {
+void letGoForScene(Player& player, RoomState& state) {
   if (player.inventory.weapon != WeaponKind::None) letGoOfWeapon(player, state, 1);
   player.inventory = {};
   player.velocity = {0, 0};

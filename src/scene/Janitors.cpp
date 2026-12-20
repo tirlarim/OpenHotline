@@ -32,7 +32,7 @@ constexpr glm::vec2 betweenJanitors{324, 128};
 
 }
 
-xyz::polymorphic<Scene> CleanerArt::start(WalkRoomState&) const {
+xyz::polymorphic<Scene> CleanerArt::start(RoomState&) const {
   auto scene = makeScene<CleanerScene>(*this);
   auto& man = dynamic_cast<CleanerScene&>(*scene).man;
   man.position = man.previous = position;
@@ -48,7 +48,7 @@ void CleanerScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (terminal.steps) hold.player.turned = true;
 }
 
-void CleanerScene::report(Progress& progress, const WalkRoomState&) const { progress.shutsHatch = holdsPlayer(); }
+void CleanerScene::report(Progress& progress, const RoomState&) const { progress.shutsHatch = holdsPlayer(); }
 
 void CleanerScene::blend(const Scene&, f32 amount) { man.position = blendPosition(man.previous, man.position, amount); }
 
@@ -113,7 +113,7 @@ void CleanerScene::moveView(const SceneWorld& world) const {
   world.view.camera.tilt(subject - roomCenter(world.room));
 }
 
-bool CleanerScene::offersTerminal(const Player& player, const WalkRoomState& state) const {
+bool CleanerScene::offersTerminal(const Player& player, const RoomState& state) const {
   return !missionDone(state) && !player.inventory.files && !holdsPlayer() && !(terminal.used && !player.knowsPassword);
 }
 
@@ -155,7 +155,7 @@ void CleanerScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts)
   }
 }
 
-xyz::polymorphic<Scene> JanitorsArt::start(WalkRoomState&) const {
+xyz::polymorphic<Scene> JanitorsArt::start(RoomState&) const {
   auto scene = makeScene<JanitorsScene>(*this);
   for (const auto& [place, speaks] : places) dynamic_cast<JanitorsScene&>(*scene).talk.men.push_back({.position = place, .speaks = speaks});
   return scene;
@@ -171,7 +171,7 @@ void JanitorsScene::hold(SceneHold& hold, const SceneFacts&) const {
   }
 }
 
-void JanitorsScene::report(Progress& progress, const WalkRoomState&) const { progress.shutsHatch = talk.holdsPlayer(); }
+void JanitorsScene::report(Progress& progress, const RoomState&) const { progress.shutsHatch = talk.holdsPlayer(); }
 
 void JanitorsScene::blend(const Scene&, f32 amount) {
   if (talk.body) talk.body->position = glm::mix(talk.body->previous, talk.body->position, amount);

@@ -53,7 +53,7 @@ glm::vec2 besideCleaver(const Cleaver& cleaver) {
 
 }
 
-xyz::polymorphic<Scene> BikerArt::start(WalkRoomState&) const {
+xyz::polymorphic<Scene> BikerArt::start(RoomState&) const {
   auto scene = makeScene<BikerScene>(*this);
   dynamic_cast<BikerScene&>(*scene).biker = {.position = position, .previous = position};
   return scene;
@@ -70,9 +70,9 @@ void BikerScene::hold(SceneHold& hold, const SceneFacts& facts) const {
 }
 
 // He does not let the player leave before his fight is over.
-void BikerScene::report(Progress& progress, const WalkRoomState&) const { progress.shutsElevators = biker.phase != BikerPhase::Dead; }
+void BikerScene::report(Progress& progress, const RoomState&) const { progress.shutsElevators = biker.phase != BikerPhase::Dead; }
 
-std::optional<Music> BikerScene::music(const WalkRoomState&) const {
+std::optional<Music> BikerScene::music(const RoomState&) const {
   return biker.phase != BikerPhase::Computer && biker.phase != BikerPhase::Dead ? std::optional(Music::Release) : std::nullopt;
 }
 

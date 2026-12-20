@@ -40,7 +40,7 @@ void dieOfBite(Player& player, const PlayerWorld& world, const EnemyHit& hit) {
 
 }
 
-void fall(Player& player, const WalkRoom& room, WalkRoomState& state, usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY) {
+void fall(Player& player, const WalkRoom& room, RoomState& state, usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY) {
   player.lock.reset();
   player.death = Player::Death{sprite, frame % room.deathFrames[sprite].size(), direction, speed, scaleY};
   if (player.execution) {
@@ -108,7 +108,7 @@ void takeBullets(Player& player, const PlayerWorld& world, const BulletHit& hit)
   if (player.masked) dropMask(world.state.effects, player.position, hit.direction, player.mask);
 }
 
-void feedDogs(const Player& player, WalkRoomState& state) {
+void feedDogs(const Player& player, RoomState& state) {
   for (auto& dog : state.enemies) {
     if (dog.mode != EnemyMode::Eat || dog.recovery == 0) continue;
     dog.direction = player.death->direction;

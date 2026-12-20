@@ -159,7 +159,7 @@ private:
   WalkRoom room_;
   WalkSession player_;
   WalkSession retry_;
-  std::map<std::filesystem::path, WalkRoomState> savedRooms_;
+  std::map<std::filesystem::path, RoomState> savedRooms_;
   // The scene that fills the view instead of the room.
   Screen screen_;
   // How the murderer has left the player.

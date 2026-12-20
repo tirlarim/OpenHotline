@@ -18,7 +18,7 @@ struct AlleyArt final : SceneArt {
   std::vector<SpriteDraw> depositFrames;
   std::vector<SpriteDraw> vomitFrames;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 struct AlleyEncounter {
@@ -40,11 +40,11 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
-  std::optional<Music> music(const WalkRoomState& state) const override;
+  std::optional<Music> music(const RoomState& state) const override;
 
   const AlleyArt& art() const { return *art_; }
 
@@ -52,7 +52,7 @@ private:
   bool deposit(const SceneWorld& world);
   // The player throws up after he has killed the man.
   void sicken(const SceneWorld& world) const;
-  bool cleared(const WalkRoomState& state) const;
+  bool cleared(const RoomState& state) const;
 
   f32 arrowPhase_ = 0;
 

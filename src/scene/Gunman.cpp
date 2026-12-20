@@ -8,7 +8,7 @@
 namespace oh {
 namespace {
 
-void shoot(const EnemyEnvironment& world, EnemyState& enemy, f32 aim, WalkRoomState& state) {
+void shoot(const EnemyEnvironment& world, EnemyState& enemy, f32 aim, RoomState& state) {
   if (enemy.attackReload > 0) --enemy.attackReload;
   else if (enemy.ammo > 0) fireEnemyGun(world.room, enemy, aim, state);
 }
@@ -35,7 +35,7 @@ void keepSight(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 playe
 }
 
 // Comes closer and fires all the time.
-void charge(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player, WalkRoomState& state) {
+void charge(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player, RoomState& state) {
   const auto delta = player - enemy.position;
   const auto distance = glm::length(delta);
   auto aim = enemy.direction;
@@ -55,7 +55,7 @@ void charge(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player, 
 }
 
 // Stands behind furniture and fires over it.
-void aimOver(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player, WalkRoomState& state) {
+void aimOver(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player, RoomState& state) {
   enemy.speed = 0;
   if (enemy.ammo == 0) return;
   const auto delta = player - enemy.position;
@@ -115,7 +115,7 @@ void wander(const EnemyEnvironment& world, EnemyState& enemy, std::mt19937& rand
 
 }
 
-void stepAmbusher(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state) {
+void stepAmbusher(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, RoomState& state) {
   constexpr f32 rising = 0.25F;
   constexpr i32 firstShot = 20;
   constexpr i32 nextShot = 2;
@@ -144,7 +144,7 @@ void stepAmbusher(const EnemyEnvironment& world, EnemyState& enemy, std::optiona
   fireAmbusherGun(enemy, state);
 }
 
-void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state) {
+void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, RoomState& state) {
   enemy.light = std::max(0.0F, enemy.light - 1);
   enemy.recoil = std::max(0.0F, enemy.recoil - 0.5F);
   if (!player && enemy.mode != EnemyMode::Patrol) resumePost(world, enemy);

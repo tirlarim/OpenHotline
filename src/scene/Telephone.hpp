@@ -18,7 +18,7 @@ struct TelephoneArt final : SceneArt {
   // The player holds the receiver.
   std::vector<SpriteDraw> call;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 struct TelephoneState {

@@ -53,7 +53,7 @@ Speech noteText(HomeNote note) {
 
 }
 
-xyz::polymorphic<Scene> HomeArt::start(WalkRoomState&) const {
+xyz::polymorphic<Scene> HomeArt::start(RoomState&) const {
   auto scene = makeScene<HomeScene>(*this);
   dynamic_cast<HomeScene&>(*scene).home.machineOn = message;
   return scene;

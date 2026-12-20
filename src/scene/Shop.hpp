@@ -43,7 +43,7 @@ struct ShopArt final : SceneArt {
   // On the third visit to the store, the clerk has something else in mind.
   bool talks = true;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 struct ShopState {

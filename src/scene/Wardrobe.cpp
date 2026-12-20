@@ -20,7 +20,7 @@ constexpr i32 dressingNoise = 10;
 
 }
 
-xyz::polymorphic<Scene> WardrobeArt::start(WalkRoomState&) const { return makeScene<WardrobeScene>(*this); }
+xyz::polymorphic<Scene> WardrobeArt::start(RoomState&) const { return makeScene<WardrobeScene>(*this); }
 
 // The clothes come with the will to go.
 bool WardrobeScene::wearsGown(const Player& player) const { return !player.inventory.order; }

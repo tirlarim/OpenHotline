@@ -102,7 +102,7 @@ void followWall(const EnemyEnvironment& world, Officer& officer) {
 }
 
 // Officers shoot everybody near them who is not on their side, whether he has given up or not.
-void shootOutlaws(const EnemyEnvironment& world, Officer& officer, WalkRoomState& state) {
+void shootOutlaws(const EnemyEnvironment& world, Officer& officer, RoomState& state) {
   auto& body = officer.body;
   const EnemyState* nearest = nullptr;
   f32 best = outlawRange;
@@ -163,7 +163,7 @@ void stepKnockedOut(const EnemyEnvironment& world, Officer& officer, std::mt1993
   startCharge(officer.body);
 }
 
-void stepOfficer(const EnemyEnvironment& world, Officer& officer, std::optional<glm::vec2> player, WalkRoomState& state, f32 stumbleLength) {
+void stepOfficer(const EnemyEnvironment& world, Officer& officer, std::optional<glm::vec2> player, RoomState& state, f32 stumbleLength) {
   auto& body = officer.body;
   if (body.knockedOut) {
     stepKnockedOut(world, officer, state.random);
@@ -200,7 +200,7 @@ void stepOfficer(const EnemyEnvironment& world, Officer& officer, std::optional<
 
 }
 
-bool RaidScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, WalkRoomState& state) {
+bool RaidScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, RoomState& state) {
   for (auto& officer : raid.officers) {
     const auto& body = officer.body;
     if (body.knockedOut || !overlaps(shape, collisionShape(room.enemyAssets.art(body.sprite()).mask, body.position, 0, glm::vec2(1.5F)))) continue;
@@ -213,7 +213,7 @@ bool RaidScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, co
   return false;
 }
 
-xyz::polymorphic<Scene> RaidArt::start(WalkRoomState&) const {
+xyz::polymorphic<Scene> RaidArt::start(RoomState&) const {
   auto scene = makeScene<RaidScene>(*this);
   auto& raid = dynamic_cast<RaidScene&>(*scene).raid;
   raid.leader = leader;
@@ -222,7 +222,7 @@ xyz::polymorphic<Scene> RaidArt::start(WalkRoomState&) const {
   return scene;
 }
 
-void RaidScene::report(Progress& progress, const WalkRoomState&) const {
+void RaidScene::report(Progress& progress, const RoomState&) const {
   progress.siren = raid.siren;
   // The police drive the player out of the den, whoever is left there. In the source the stairs also open when everybody
   // is dead before the police come. Then the player stood in front of a closed car and did not know why.
@@ -233,7 +233,7 @@ void RaidScene::reshape(RoomShape& shape) const {
   if (raid.phase != RaidPhase::Waiting) std::ranges::transform(art_->vehicles, std::back_inserter(shape.closed), &RaidArt::Vehicle::bounds);
 }
 
-std::optional<Music> RaidScene::music(const WalkRoomState& state) const { return missionDone(state) ? std::optional(Music::Release) : std::nullopt; }
+std::optional<Music> RaidScene::music(const RoomState& state) const { return missionDone(state) ? std::optional(Music::Release) : std::nullopt; }
 
 void RaidScene::blend(const Scene& previous, f32 amount) {
   const auto& before = dynamic_cast<const RaidScene&>(previous).raid;
@@ -248,7 +248,7 @@ void RaidScene::blend(const Scene& previous, f32 amount) {
   }
 }
 
-void surrenderOutlaws(WalkRoomState& state) {
+void surrenderOutlaws(RoomState& state) {
   for (auto& enemy : state.enemies) {
     if (!combatTarget(enemy) || enemy.executing || enemy.kind == EnemyKind::Dog || enemy.mode == EnemyMode::Surrender) continue;
     dropEnemyWeapon(enemy, state.weapons, state.random, 0, 0);

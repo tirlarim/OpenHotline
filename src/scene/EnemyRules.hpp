@@ -56,17 +56,17 @@ void resumePost(const EnemyEnvironment& world, EnemyState& enemy);
 // One step of the way to a player who is out of sight.
 void navigate(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player);
 // One step of an enemy with a gun.
-void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state);
+void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, RoomState& state);
 // One step of an enemy who hides behind a barricade.
-void stepAmbusher(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, WalkRoomState& state);
+void stepAmbusher(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, RoomState& state);
 // An idle guard takes his rifle and comes.
 void drawGun(EnemyState& enemy);
 // One step of the people in the hotel.
 void stepDoorman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player);
 void stepGuest(const EnemyEnvironment& world, EnemyState& guest, std::optional<glm::vec2> player);
-void stepWaiter(const EnemyEnvironment& world, EnemyState& waiter, std::optional<glm::vec2> player, WalkRoomState& state);
+void stepWaiter(const EnemyEnvironment& world, EnemyState& waiter, std::optional<glm::vec2> player, RoomState& state);
 // One step of the chief of the police after his speech.
-void stepChief(const EnemyEnvironment& world, EnemyState& chief, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score);
+void stepChief(const EnemyEnvironment& world, EnemyState& chief, std::optional<glm::vec2> player, RoomState& state, MissionScore& score);
 // He does something else until he notices the player.
 bool isIdle(const EnemyState& enemy);
 bool isWaiter(const EnemyState& enemy);
@@ -79,21 +79,21 @@ WeaponKind randomPoliceGun(std::mt19937& random);
 // Throws an enemy to the floor. He gets up again.
 void stunEnemy(EnemyState& enemy, f32 direction, f32 speed, std::mt19937& random);
 // One step of everything that somebody has thrown or dropped.
-void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionScore& score);
+void stepWeapons(const EnemyEnvironment& world, RoomState& state, MissionScore& score);
 // A brute loses blood from his wounds and staggers. Returns false while he does not move.
-bool bleed(EnemyState& brute, WalkRoomState& state, MissionScore& score);
+bool bleed(EnemyState& brute, RoomState& state, MissionScore& score);
 // The picture of his body.
 i32 bruteFrame(const EnemyState& brute, std::mt19937& random);
 // Replaces a common death by a rare one now and then.
 EnemySprite rareDeath(EnemySprite sprite, std::mt19937& random);
 // One step of a body that still moves. Returns false for one that lies still.
-bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& state);
+bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, RoomState& state);
 // Walks along the walls.
 void patrol(const EnemyEnvironment& world, EnemyState& enemy);
 // Where somebody who walks about goes when something is in his way. Zero if he has no room at all.
 glm::vec2 turnBack(glm::vec2 velocity, const std::function<bool(glm::vec2)>& blocked);
 // One step of a dog. Returns true when it bites the player.
-bool stepDog(const EnemyEnvironment& world, EnemyState& dog, std::optional<glm::vec2> player, const WalkRoomState& state);
+bool stepDog(const EnemyEnvironment& world, EnemyState& dog, std::optional<glm::vec2> player, const RoomState& state);
 // The dog has heard or seen something and runs to the player.
 void alarmDog(const EnemyEnvironment& world, EnemyState& dog, glm::vec2 player);
 

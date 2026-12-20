@@ -15,7 +15,7 @@ constexpr i32 vanishingNoise = 10;
 
 }
 
-xyz::polymorphic<Scene> DelusionArt::start(WalkRoomState&) const { return makeScene<DelusionScene>(*this); }
+xyz::polymorphic<Scene> DelusionArt::start(RoomState&) const { return makeScene<DelusionScene>(*this); }
 
 void DelusionScene::hold(SceneHold& hold, const SceneFacts&) const {
   // The clerk talks to a player in the picture.

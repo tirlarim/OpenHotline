@@ -39,7 +39,7 @@ struct ProducerArt final : SceneArt {
   std::vector<SpriteDraw> carry;
   SpriteDraw arrow;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 enum class ProducerPhase : u8 { Arrival, Greeting, Fight, Taunt, Attack, Down, Rise, Beg, Finish, Dead };
@@ -81,13 +81,13 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void reshape(RoomShape& shape) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
-  std::optional<Music> music(const WalkRoomState& state) const override;
-  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, WalkRoomState& state) override;
+  std::optional<Music> music(const RoomState& state) const override;
+  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, RoomState& state) override;
 
   const ProducerArt& art() const { return *art_; }
 

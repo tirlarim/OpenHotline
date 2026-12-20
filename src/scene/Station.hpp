@@ -73,7 +73,7 @@ struct StationArt final : SceneArt {
   std::vector<MetalDetector> detectors;
   std::optional<Prison> prison;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 class StationScene final : public Scene {
@@ -87,11 +87,11 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   // The prisoner stops a bullet of the player, but only after he has made his excuses.
-  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, WalkRoomState& state) override;
+  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, RoomState& state) override;
 
   const StationArt& art() const { return *art_; }
 

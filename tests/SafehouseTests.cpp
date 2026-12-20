@@ -12,7 +12,7 @@ namespace {
 class RiderTest : public MetroTest {
 protected:
   // The restaurant with nobody but the enemies that the change adds, or puts elsewhere.
-  template <std::invocable<WalkRoomState&> Change>
+  template <std::invocable<RoomState&> Change>
   void place(WalkRun& run, glm::vec2 position, f32 facing, Change change) {
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.active = false;
@@ -21,7 +21,7 @@ protected:
     run.setTrial(WalkSession(run.room(), position, std::move(state), run.room().spawnInventory, facing));
   }
 
-  static EnemyState& stand(WalkRoomState& state, EnemyKind kind, glm::vec2 position) {
+  static EnemyState& stand(RoomState& state, EnemyKind kind, glm::vec2 position) {
     auto& enemy = state.enemies.front();
     enemy = spawnEnemy({kind, position, 0}, state.random);
     return enemy;
@@ -216,7 +216,7 @@ TEST_F(RiderTest, CleaverKillsAtOnceButNotABrute) {
   WalkRun run(shop());
   for (const auto kind : {EnemyKind::Gunman, EnemyKind::Dog, EnemyKind::Brute}) {
     SCOPED_TRACE(static_cast<i32>(kind));
-    place(run, {528, 210}, 180, [&](WalkRoomState& state) { stand(state, kind, {504, 210}); });
+    place(run, {528, 210}, 180, [&](RoomState& state) { stand(state, kind, {504, 210}); });
     run.setInvulnerable(true);
     run.step({.look = glm::vec2(-40, 0), .attackHeld = true});
     EXPECT_TRUE(hears(run, Sound::Swing));
@@ -226,7 +226,7 @@ TEST_F(RiderTest, CleaverKillsAtOnceButNotABrute) {
 
 TEST_F(RiderTest, KnivesKillAndComeBack) {
   WalkRun run(shop());
-  place(run, {528, 220}, 180, [&](WalkRoomState& state) { stand(state, EnemyKind::Stationary, {400, 220}); });
+  place(run, {528, 220}, 180, [&](RoomState& state) { stand(state, EnemyKind::Stationary, {400, 220}); });
   run.setInvulnerable(true);
   run.step({.look = glm::vec2(-40, 0), .secondaryHeld = true});
   EXPECT_EQ(run.player().inventory().knives, 2);
@@ -249,7 +249,7 @@ TEST_F(RiderTest, KnivesKillAndComeBack) {
 
 TEST_F(RiderTest, KnifeFliesPastDogs) {
   WalkRun run(shop());
-  place(run, {528, 220}, 180, [&](WalkRoomState& state) { stand(state, EnemyKind::Dog, {490, 220}); });
+  place(run, {528, 220}, 180, [&](RoomState& state) { stand(state, EnemyKind::Dog, {490, 220}); });
   run.setInvulnerable(true);
   run.step({.look = glm::vec2(-40, 0), .secondaryHeld = true});
   for (i32 tick = 0; tick < 10; ++tick) run.step({.look = glm::vec2(-40, 0)});
@@ -258,7 +258,7 @@ TEST_F(RiderTest, KnifeFliesPastDogs) {
 
 TEST_F(RiderTest, KnivesRunOut) {
   WalkRun run(shop());
-  place(run, {528, 220}, 180, [](WalkRoomState&) {});
+  place(run, {528, 220}, 180, [](RoomState&) {});
   usize thrown = 0;
   for (i32 tick = 0; tick < 300; ++tick) {
     run.step({.look = glm::vec2(-40, 0), .secondaryHeld = true});
@@ -272,7 +272,7 @@ TEST_F(RiderTest, FinishesWhoeverLiesOnTheFloor) {
   std::set<WeaponKind> bodies;
   for (u32 seed = 0; seed < 12; ++seed) {
     WalkRun run(shop());
-    place(run, {528, 220}, 180, [&](WalkRoomState& state) {
+    place(run, {528, 220}, 180, [&](RoomState& state) {
       auto& enemy = stand(state, EnemyKind::Stationary, {520, 220});
       enemy.knockedOut = true;
       enemy.recovery = 1'000;
@@ -294,12 +294,12 @@ TEST_F(RiderTest, FinishesWhoeverLiesOnTheFloor) {
 
 TEST_F(RiderTest, LeavesWeaponsAndDiesWithoutAMask) {
   WalkRun run(shop());
-  place(run, {528, 220}, 180, [](WalkRoomState& state) { state.weapons.push_back({WeaponKind::Shotgun, {528, 220}, 0, 0, 0, 1, 1, 6}); });
+  place(run, {528, 220}, 180, [](RoomState& state) { state.weapons.push_back({WeaponKind::Shotgun, {528, 220}, 0, 0, 0, 1, 1, 6}); });
   EXPECT_EQ(run.player().cursorAction(), CursorAction::None);
   run.step({.secondaryPressed = true, .secondaryHeld = true});
   run.step({.secondaryReleased = true});
   EXPECT_EQ(run.player().state().weapons.size(), 1u);
-  place(run, {528, 220}, 180, [&](WalkRoomState& state) { stand(state, EnemyKind::Mobile, {500, 220}); });
+  place(run, {528, 220}, 180, [&](RoomState& state) { stand(state, EnemyKind::Mobile, {500, 220}); });
   run.setInvulnerable(false);
   for (i32 tick = 0; tick < 600 && !run.player().dead(); ++tick) run.step({.look = glm::vec2(40, 0)});
   ASSERT_TRUE(run.player().dead());
@@ -318,7 +318,7 @@ TEST_F(RiderTest, HideoutOpensAfterTheFight) {
     return count;
   };
   EXPECT_EQ(locked(), 1u);
-  place(run, {430, 368}, 0, [](WalkRoomState&) {});
+  place(run, {430, 368}, 0, [](RoomState&) {});
   run.step({});
   EXPECT_EQ(locked(), 0u);
 }
@@ -327,7 +327,7 @@ TEST_F(RiderTest, MaskOfCharlieLiesInTheKitchen) {
   WalkRun run(shop(), {.masks = 1});
   ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
   EXPECT_EQ(run.room().hiddenMasks.front().mask, charlieMask);
-  place(run, run.room().hiddenMasks.front().head.position + glm::vec2(0, 10), 90, [](WalkRoomState&) {});
+  place(run, run.room().hiddenMasks.front().head.position + glm::vec2(0, 10), 90, [](RoomState&) {});
   run.step({.look = glm::vec2(0, -40), .secondaryHeld = true});
   EXPECT_TRUE(run.player().state().masksTaken.test(charlieMask));
   EXPECT_EQ(run.player().inventory().knives, 3) << "The same click throws nothing";
@@ -336,7 +336,7 @@ TEST_F(RiderTest, MaskOfCharlieLiesInTheKitchen) {
 TEST_F(RiderTest, CurtainsSwingBack) {
   WalkRun run(shop());
   ASSERT_EQ(run.room().banners.size(), 6u);
-  place(run, {344, 220}, 180, [](WalkRoomState&) {});
+  place(run, {344, 220}, 180, [](RoomState&) {});
   f32 furthest = 0;
   for (i32 tick = 0; tick < 30; ++tick) {
     run.step({.movement = {-1, 0}});

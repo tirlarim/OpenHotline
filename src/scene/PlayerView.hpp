@@ -9,7 +9,7 @@
 namespace oh {
 
 struct WalkRoom;
-struct WalkRoomState;
+struct RoomState;
 
 struct FollowCamera {
   glm::vec2 center;
@@ -43,11 +43,11 @@ void reachFurther(PlayerView& view, f32 reach);
 void leanCursor(PlayerView& view, glm::vec2 lean);
 // The vector from the player to the crosshair. The mouse position is relative to the center of the view.
 glm::vec2 cursorOffset(const PlayerView& view, glm::vec2 look);
-std::optional<glm::vec2> lockedPlace(const Player& player, const WalkRoomState& state);
+std::optional<glm::vec2> lockedPlace(const Player& player, const RoomState& state);
 // The vector from the player to whatever he aims at, if there is a target or a cursor.
-std::optional<glm::vec2> aimOffset(const Player& player, const PlayerView& view, const WalkRoomState& state, std::optional<glm::vec2> look);
+std::optional<glm::vec2> aimOffset(const Player& player, const PlayerView& view, const RoomState& state, std::optional<glm::vec2> look);
 // Locks the aim on somebody, or releases it.
-void stepLock(Player& player, const PlayerView& view, const WalkRoom& room, WalkRoomState& state, const WalkInput& input);
+void stepLock(Player& player, const PlayerView& view, const WalkRoom& room, RoomState& state, const WalkInput& input);
 void turnTo(Player& player, glm::vec2 aim);
 
 // One step of the camera. It goes to a place that has nothing to do with the player,

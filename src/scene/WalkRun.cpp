@@ -31,7 +31,7 @@ WalkRun::WalkRun(std::filesystem::path path, GameProgress progress, std::optiona
 }
 
 u32 WalkRun::nextSeed() {
-  return luck_ ? static_cast<u32>((*luck_)()) : WalkRoomState::fixedSeed;
+  return luck_ ? static_cast<u32>((*luck_)()) : RoomState::fixedSeed;
 }
 
 void WalkRun::applyProgress(WalkSession& session) const {
@@ -181,7 +181,7 @@ f32 WalkRun::roomMusicVolume() const {
 
 f32 WalkRun::sirenVolume() const {
   if (showsScene() || !inDen(room_.id)) return 0;
-  const auto sounds = [](const WalkRoomState& state) { return progressOf(state).siren; };
+  const auto sounds = [](const RoomState& state) { return progressOf(state).siren; };
   if (!sounds(player_.state()) && std::ranges::none_of(savedRooms_, [&](const auto& saved) { return sounds(saved.second); })) return 0;
   return player_.car().phase == CarPhase::Departing ? 1 - fade() : 1;
 }

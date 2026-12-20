@@ -16,7 +16,7 @@ constexpr f32 trackSpeed = 2;
 constexpr i32 checkSteps = 20;
 
 // A dog sees over furniture and through broken windows, but not through glass.
-Sight lookOut(const EnemyEnvironment& world, const EnemyState& dog, glm::vec2 target, const WalkRoomState& state) {
+Sight lookOut(const EnemyEnvironment& world, const EnemyState& dog, glm::vec2 target, const RoomState& state) {
   const auto sight = look(world, dog, target);
   if (sight != Sight::ThroughFurniture) return sight;
   const auto delta = target - dog.position;
@@ -138,7 +138,7 @@ void alarmDog(const EnemyEnvironment& world, EnemyState& dog, glm::vec2 player) 
   if (dog.mode != EnemyMode::Charge) run(world, dog, player, runSpeed);
 }
 
-bool stepDog(const EnemyEnvironment& house, EnemyState& dog, std::optional<glm::vec2> player, const WalkRoomState& state) {
+bool stepDog(const EnemyEnvironment& house, EnemyState& dog, std::optional<glm::vec2> player, const RoomState& state) {
   const EnemyEnvironment world{house.room, house.geometry, house.doors, false, house.exits};
   if (dog.mode == EnemyMode::Eat) {
     eat(world, dog);

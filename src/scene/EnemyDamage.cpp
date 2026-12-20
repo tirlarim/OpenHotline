@@ -74,7 +74,7 @@ i32 bruteFrame(const EnemyState& brute, std::mt19937& random) {
   return variant + (brute.blasted ? 0 : 2);
 }
 
-bool bleed(EnemyState& brute, WalkRoomState& state, MissionScore& score) {
+bool bleed(EnemyState& brute, RoomState& state, MissionScore& score) {
   constexpr i32 mostHits = 6;
   if (brute.hits == 0) return true;
   if (brute.numbness > 0) {
@@ -124,7 +124,7 @@ WeaponDrop spawnWeaponDrop(WeaponKind kind, glm::vec2 position, f32 direction, f
           randomInt(random, 0, 1) == 0 ? -1.0F : 1.0F, randomInt(random, 0, 1) == 0 ? -1.0F : 1.0F, ammo};
 }
 
-PlayerInventory seizeEnemy(EnemyState& enemy, WalkRoomState& state, bool steal) {
+PlayerInventory seizeEnemy(EnemyState& enemy, RoomState& state, bool steal) {
   auto& random = state.random;
   PlayerInventory loot;
   // scrThroatEnemy finds any weapon on an idle man. Only his other deaths leave one of two guns.
@@ -146,7 +146,7 @@ PlayerInventory seizeEnemy(EnemyState& enemy, WalkRoomState& state, bool steal) 
 }
 
 WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
-                 WalkRoomState& state, MissionScore& score, bool lethalFists) {
+                 RoomState& state, MissionScore& score, bool lethalFists) {
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   auto& random = state.random;
   const auto weapon = inventory.weapon;
@@ -281,7 +281,7 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
   return weapon;
 }
 
-void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& state, MissionScore& score) {
+void finishEnemy(EnemyState& enemy, PlayerInventory inventory, RoomState& state, MissionScore& score) {
   const bool punch = inventory.unarmed();
   const auto award = punch ? CombatAward::PunchExecution :
                      enemy.kind == EnemyKind::Hobo ? CombatAward::HoboBatExecution :

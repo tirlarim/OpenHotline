@@ -19,7 +19,7 @@ struct DelusionArt final : SceneArt {
   // Where the player stands to talk to the clerk.
   CollisionBox counter{};
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 struct DelusionState {

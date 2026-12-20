@@ -32,7 +32,7 @@ glm::vec2 stepToward(glm::vec2 from, glm::vec2 to) {
 
 }
 
-xyz::polymorphic<Scene> BalconyArt::start(WalkRoomState&) const { return makeScene<BalconyScene>(*this); }
+xyz::polymorphic<Scene> BalconyArt::start(RoomState&) const { return makeScene<BalconyScene>(*this); }
 
 void BalconyScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.camera.speaker = art_->oldMan;
@@ -44,7 +44,7 @@ void BalconyScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.player.turned = hold.picture.hidesCrosshair = true;
 }
 
-void BalconyScene::report(Progress& progress, const WalkRoomState&) const {
+void BalconyScene::report(Progress& progress, const RoomState&) const {
   progress.stageClear = false;
   progress.shutsElevators = true;
   // The old man is dead and the photograph has flown away.
@@ -59,7 +59,7 @@ void BalconyScene::blend(const Scene&, f32 amount) {
   if (balcony.revolver) balcony.revolver->position = glm::mix(balcony.revolver->previous, balcony.revolver->position, amount);
 }
 
-std::optional<Music> BalconyScene::music(const WalkRoomState&) const {
+std::optional<Music> BalconyScene::music(const RoomState&) const {
   const bool changes = balcony.phase > BalconyPhase::Railing || (balcony.phase == BalconyPhase::Railing && balcony.wait == 0);
   return changes ? std::optional(Music::ElectricDreams) : std::nullopt;
 }

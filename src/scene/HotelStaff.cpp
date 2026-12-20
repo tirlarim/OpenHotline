@@ -77,7 +77,7 @@ void stepGuest(const EnemyEnvironment& world, EnemyState& guest, std::optional<g
   guest.frame = 0;
 }
 
-void stepWaiter(const EnemyEnvironment& world, EnemyState& waiter, std::optional<glm::vec2> player, WalkRoomState& state) {
+void stepWaiter(const EnemyEnvironment& world, EnemyState& waiter, std::optional<glm::vec2> player, RoomState& state) {
   constexpr f32 spread = 5;
   if (waiter.mode != EnemyMode::Aim) {
     serve(world, waiter, state.random);

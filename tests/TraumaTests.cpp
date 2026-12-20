@@ -13,7 +13,7 @@ class TraumaTest : public MetroTest {
 protected:
   static const HospitalState& ward(const WalkRun& run) { return findScene<HospitalScene>(run.player().state().scenes)->ward; }
   static const HospitalArt& hospital(const WalkSession& player) { return findScene<HospitalScene>(player.state().scenes)->art(); }
-  static HospitalState& ward(WalkRoomState& state) { return findScene<HospitalScene>(state.scenes)->ward; }
+  static HospitalState& ward(RoomState& state) { return findScene<HospitalScene>(state.scenes)->ward; }
 
   // A run in a room of the hospital where nobody looks at the patient.
   static void dismissStaff(WalkRun& run, glm::vec2 place) {

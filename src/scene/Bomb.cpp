@@ -35,7 +35,7 @@ f32 BombState::musicVolume() const {
   return std::clamp(0.1F + 0.01F * static_cast<f32>(steps - 240), 0.1F, 1.0F);
 }
 
-xyz::polymorphic<Scene> BombArt::start(WalkRoomState&) const { return makeScene<BombScene>(*this); }
+xyz::polymorphic<Scene> BombArt::start(RoomState&) const { return makeScene<BombScene>(*this); }
 
 void BombScene::blend(const Scene&, f32 amount) {
   if (!blast) return;

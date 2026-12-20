@@ -54,7 +54,7 @@ struct HotelArt final : SceneArt {
   std::optional<Janitor> janitor;
   std::optional<AxeCase> axeCase;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 // The way of the player outside of the window.

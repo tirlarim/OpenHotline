@@ -19,7 +19,7 @@ struct HideoutArt final : SceneArt {
   std::vector<SpriteDraw> calm;
   std::vector<SpriteDraw> held;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 struct HideoutState {

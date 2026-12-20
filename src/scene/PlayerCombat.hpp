@@ -16,11 +16,11 @@ void fight(Player& player, const PlayerWorld& world, const WalkInput& input);
 // The most shots that a gun has for this player.
 i32 capacity(const Player& player, WeaponKind weapon);
 // Lets go of the weapon in the hands. It falls to the left for a positive side.
-void letGoOfWeapon(Player& player, WalkRoomState& state, f32 side);
+void letGoOfWeapon(Player& player, RoomState& state, f32 side);
 bool takeHiddenLetter(const Player& player, const PlayerWorld& world);
 bool takeHiddenMask(const Player& player, const PlayerWorld& world);
 // Steam rises from every pot of boiling water.
-void steamPots(const Player& player, WalkRoomState& state);
+void steamPots(const Player& player, RoomState& state);
 
 void startExecution(Player& player, const PlayerWorld& world);
 void stepExecution(Player& player, const PlayerWorld& world, bool attackPressed);
@@ -39,8 +39,8 @@ void takeBulletsWithShield(Player& player, const PlayerWorld& world, const Bulle
 // One bullet kills every other time, and the next one always does.
 void takeBullets(Player& player, const PlayerWorld& world, const BulletHit& hit);
 void die(Player& player, const PlayerWorld& world, const EnemyHit& hit);
-void fall(Player& player, const WalkRoom& room, WalkRoomState& state, usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY);
+void fall(Player& player, const WalkRoom& room, RoomState& state, usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY);
 // The dog follows the body until it lies still, and then it eats.
-void feedDogs(const Player& player, WalkRoomState& state);
+void feedDogs(const Player& player, RoomState& state);
 
 }

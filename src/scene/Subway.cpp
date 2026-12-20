@@ -39,7 +39,7 @@ usize SubwayTrainState::doorFrame() const {
   return static_cast<usize>(std::clamp(amount, 0, animationSteps) / 2);
 }
 
-xyz::polymorphic<Scene> SubwayArt::start(WalkRoomState&) const {
+xyz::polymorphic<Scene> SubwayArt::start(RoomState&) const {
   return makeScene<SubwayScene>(*this);
 }
 
@@ -57,7 +57,7 @@ void SubwayScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.camera.subject = art_->draw.position;
 }
 
-void SubwayScene::report(Progress& progress, const WalkRoomState&) const {
+void SubwayScene::report(Progress& progress, const RoomState&) const {
   if (!train) return;
   progress.stageClear = progress.objectiveDone = progress.carReady = train->cleared;
   progress.stairsOpen = false;

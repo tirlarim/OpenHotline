@@ -7,7 +7,7 @@
 namespace oh {
 
 // What the mask of the player changes for him and for the room.
-void wearMask(Player& player, WalkRoomState& state, i32 mask);
+void wearMask(Player& player, RoomState& state, i32 mask);
 // Dennis starts the mission with a knife, and Carl with a drill.
 void takeStartWeapon(Player& player, const WalkRoom& room);
 // The frames of the mask that the player pulls on.

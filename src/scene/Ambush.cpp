@@ -12,7 +12,7 @@ constexpr f32 ambushSpeed = 0.25F;
 constexpr f32 throatLength = 10.25F;
 constexpr f32 snapLength = 12;
 
-void beginAmbush(Player& player, WalkRoomState& state, usize target, Player::ExecutionStyle style, glm::vec2 place, f32 facing) {
+void beginAmbush(Player& player, RoomState& state, usize target, Player::ExecutionStyle style, glm::vec2 place, f32 facing) {
   auto& enemy = state.enemies[target];
   const auto previous = player.position;
   player.position = place;
@@ -26,7 +26,7 @@ void beginAmbush(Player& player, WalkRoomState& state, usize target, Player::Exe
 
 }
 
-void letGoOfWeapon(Player& player, WalkRoomState& state, f32 side) {
+void letGoOfWeapon(Player& player, RoomState& state, f32 side) {
   if (player.inventory.weapon == WeaponKind::None) return;
   const auto between = [&](f32 minimum, f32 maximum) { return std::uniform_real_distribution<f32>(minimum, maximum)(state.random); };
   const auto direction = player.facing + side * between(70, 110);

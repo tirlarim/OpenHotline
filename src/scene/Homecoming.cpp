@@ -33,7 +33,7 @@ constexpr i32 silence = 100;
 
 }
 
-xyz::polymorphic<Scene> MurderArt::start(WalkRoomState&) const { return makeScene<MurderScene>(*this); }
+xyz::polymorphic<Scene> MurderArt::start(RoomState&) const { return makeScene<MurderScene>(*this); }
 
 void MurderScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   const bool waits = murder.phase == MurderState::Phase::Waiting;
@@ -43,7 +43,7 @@ void MurderScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (!waits) hold.player.limitTo(PlayerControl::Look);
 }
 
-void MurderScene::report(Progress& progress, const WalkRoomState&) const { progress.fadeSpeed = 10; }
+void MurderScene::report(Progress& progress, const RoomState&) const { progress.fadeSpeed = 10; }
 
 Turn MurderScene::step(SceneStage stage, const SceneWorld& world) {
   if (stage == SceneStage::Opening && world.player.death && !murder.over) {
@@ -107,7 +107,7 @@ void MurderScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts&) const 
   draws.push_back(place(art.head, murder.angle));
 }
 
-xyz::polymorphic<Scene> ComaArt::start(WalkRoomState& state) const {
+xyz::polymorphic<Scene> ComaArt::start(RoomState& state) const {
   // Nobody switches the lights of the dream.
   for (auto& light : state.story->lights) light.target = 1;
   return makeScene<ComaScene>(*this);
@@ -129,7 +129,7 @@ void ComaScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   hold.player.turned = hold.picture.hidesCrosshair = true;
 }
 
-void ComaScene::report(Progress& progress, const WalkRoomState& state) const {
+void ComaScene::report(Progress& progress, const RoomState& state) const {
   // The dream ends slowly.
   progress.fadeSpeed = state.effects.ticks % 2;
 }

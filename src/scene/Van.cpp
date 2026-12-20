@@ -82,7 +82,7 @@ CollisionBox VanArt::parkedBounds(const VanState& van) const {
   return enclosingBox(collisionShape(body, van.position, std::round(van.angle / 90) * 90));
 }
 
-xyz::polymorphic<Scene> VanArt::start(WalkRoomState&) const {
+xyz::polymorphic<Scene> VanArt::start(RoomState&) const {
   return makeScene<VanScene>(*this);
 }
 
@@ -103,7 +103,7 @@ void VanScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (attack->hidesPlayer()) hold.player.turned = true;
 }
 
-void VanScene::report(Progress& progress, const WalkRoomState&) const {
+void VanScene::report(Progress& progress, const RoomState&) const {
   if (!attack) return;
   // Nobody runs away from the van, and the player has already cleared all floors once.
   progress.shutsElevators = true;
@@ -131,7 +131,7 @@ void VanScene::blend(const Scene&, f32 amount) {
   blend(attack->leaves);
 }
 
-std::optional<Music> VanScene::music(const WalkRoomState&) const {
+std::optional<Music> VanScene::music(const RoomState&) const {
   if (!attack) return std::nullopt;
   return attack->fights() ? Music::Release : Music::Static;
 }

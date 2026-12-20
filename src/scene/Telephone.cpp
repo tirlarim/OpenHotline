@@ -13,7 +13,7 @@ constexpr i32 ringInterval = 200;
 
 }
 
-xyz::polymorphic<Scene> TelephoneArt::start(WalkRoomState&) const { return makeScene<TelephoneScene>(*this); }
+xyz::polymorphic<Scene> TelephoneArt::start(RoomState&) const { return makeScene<TelephoneScene>(*this); }
 
 void TelephoneScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (phone.call) hold.picture.lit = true;

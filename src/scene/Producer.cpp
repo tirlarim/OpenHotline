@@ -36,7 +36,7 @@ bool openWay(const EnemyEnvironment& world, glm::vec2 from, glm::vec2 to) {
 
 }
 
-xyz::polymorphic<Scene> ProducerArt::start(WalkRoomState&) const { return makeScene<ProducerScene>(*this); }
+xyz::polymorphic<Scene> ProducerArt::start(RoomState&) const { return makeScene<ProducerScene>(*this); }
 
 void ProducerScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (!producer) return;
@@ -49,7 +49,7 @@ void ProducerScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (carriesGirl()) hold.player.slowTo(1.5F);
 }
 
-void ProducerScene::report(Progress& progress, const WalkRoomState&) const {
+void ProducerScene::report(Progress& progress, const RoomState&) const {
   // The player does not leave without the girl.
   progress.objectiveDone = progress.carReady = carriesGirl();
   if (producer) progress.stairsOpen = false;
@@ -65,7 +65,7 @@ void ProducerScene::blend(const Scene&, f32 amount) {
   if (producer) producer->position = blendPosition(producer->previous, producer->position, amount);
 }
 
-std::optional<Music> ProducerScene::music(const WalkRoomState&) const {
+std::optional<Music> ProducerScene::music(const RoomState&) const {
   return producer && producer->phase != ProducerPhase::Arrival ? std::optional(Music::Release) : std::nullopt;
 }
 
@@ -77,7 +77,7 @@ std::optional<PlayerPose> ProducerScene::playerPose(const SceneFacts& facts) con
   return pose;
 }
 
-bool ProducerScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom&, WalkRoomState& state) {
+bool ProducerScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom&, RoomState& state) {
   if (!producer || !producer->standing() || !overlaps(shape, collisionShape(art_->mask, producer->position))) return false;
   ++producer->bullets;
   producer->push += directionVector(bullet.direction);

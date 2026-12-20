@@ -5,17 +5,17 @@
 
 namespace oh {
 
-void WalkRoomState::startNoise(i32 steps) {
+void RoomState::startNoise(i32 steps) {
   if (!noisy()) sounds.push_back(Sound::Noise);
   noise = std::max(noise, steps);
 }
 
-WalkGeometry WalkRoom::geometry(const WalkRoomState& state) const {
+WalkGeometry WalkRoom::geometry(const RoomState& state) const {
   if (state.opened) return {state.opened->obstacles, state.opened->navigation};
   return {obstacles, navigation};
 }
 
-void WalkRoom::updateGeometry(WalkRoomState& state) const {
+void WalkRoom::updateGeometry(RoomState& state) const {
   std::vector<CollisionBox> open;
   for (usize index = 0; index < doors.size(); ++index) {
     if (doors[index].solid && state.doors[index].unlocked) open.push_back(doors[index].bounds);
@@ -43,7 +43,7 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   state.opened = std::move(next);
 }
 
-void WalkRoom::unlockDoors(WalkRoomState& state) const {
+void WalkRoom::unlockDoors(RoomState& state) const {
   bool opens = false;
   for (usize index = 0; index < state.doors.size(); ++index) {
     if (!state.doors[index].locked(doors[index])) continue;
@@ -52,7 +52,7 @@ void WalkRoom::unlockDoors(WalkRoomState& state) const {
   if (opens) updateGeometry(state);
 }
 
-void WalkRoom::barDoors(WalkRoomState& state, bool barred) const {
+void WalkRoom::barDoors(RoomState& state, bool barred) const {
   for (auto& door : state.doors) {
     if (barred) door = {};
     door.barred = barred;

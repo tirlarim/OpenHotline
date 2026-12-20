@@ -5,33 +5,33 @@
 // When a stage, a mission and its objective are done.
 namespace oh {
 
-usize remainingEnemies(const WalkRoomState& state) {
+usize remainingEnemies(const RoomState& state) {
   // objTransitioner counts idle and knocked-out enemies, including objESubwayStatic.
   return static_cast<usize>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
     return enemy.active && !enemy.corpse;
   }));
 }
 
-Progress progressOf(const WalkRoomState& state) {
+Progress progressOf(const RoomState& state) {
   Progress progress;
   for (const auto& scene : state.scenes) scene->report(progress, state);
   return progress;
 }
 
-bool missionDone(const WalkRoomState& state) { return state.missionDone || progressOf(state).missionDone; }
+bool missionDone(const RoomState& state) { return state.missionDone || progressOf(state).missionDone; }
 
-bool stairsOpen(const WalkRoom& room, const WalkRoomState& state) {
+bool stairsOpen(const WalkRoom& room, const RoomState& state) {
   if (room.stairs.empty()) return false;
   if (const auto open = progressOf(state).stairsOpen) return *open;
   return remainingEnemies(state) == 0;
 }
 
 // These stairs stop the player and the briefcase like walls until everybody is dead.
-std::span<const Stairway> blockedStairs(const WalkRoom& room, const WalkRoomState& state) {
+std::span<const Stairway> blockedStairs(const WalkRoom& room, const RoomState& state) {
   return stairsOpen(room, state) ? std::span<const Stairway>{} : room.stairs;
 }
 
-bool carReady(const WalkRoom& room, const WalkRoomState& state, const PlayerInventory& inventory, bool talks) {
+bool carReady(const WalkRoom& room, const RoomState& state, const PlayerInventory& inventory, bool talks) {
   if (!room.car || room.car->destination.empty()) return false;
   const auto progress = progressOf(state);
   if (progress.hearsOut && talks) return false;
@@ -74,7 +74,7 @@ f32 WalkSession::musicVolume() const {
   return volume;
 }
 
-void completeMission(WalkRoomState& state, Hud& hud) {
+void completeMission(RoomState& state, Hud& hud) {
   state.missionDone = true;
   state.sounds.push_back(Sound::MissionClear);
   hud.showChapterClear();

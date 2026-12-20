@@ -15,7 +15,7 @@ struct RitualArt final : SceneArt {
   // The view goes there while they speak.
   glm::vec2 victim;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 enum class RitualPhase : u8 { Waiting, Chant, Question, Scolding, Over };
@@ -38,7 +38,7 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
-  void report(Progress& progress, const WalkRoomState& state) const override;
+  void report(Progress& progress, const RoomState& state) const override;
 
 private:
   void speak(const SceneWorld& world);

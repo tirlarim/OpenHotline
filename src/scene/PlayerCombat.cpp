@@ -192,7 +192,7 @@ bool takeHiddenMask(const Player& player, const PlayerWorld& world) {
   return true;
 }
 
-void steamPots(const Player& player, WalkRoomState& state) {
+void steamPots(const Player& player, RoomState& state) {
   const auto steam = [&](glm::vec2 position) {
     if (chance(state.effects, 5)) addSteam(state.effects, position);
   };

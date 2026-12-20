@@ -16,7 +16,7 @@ constexpr i32 chiefReload = 2;
 
 }
 
-void stepChief(const EnemyEnvironment& world, EnemyState& chief, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score) {
+void stepChief(const EnemyEnvironment& world, EnemyState& chief, std::optional<glm::vec2> player, RoomState& state, MissionScore& score) {
   const auto frames = [&](EnemySprite sprite) { return static_cast<f32>(world.room.enemyAssets.art(sprite).frames.size()); };
   if (chief.mode == EnemyMode::Idle) {
     chief.frame = std::fmod(chief.frame + 0.1F, frames(EnemySprite::ChiefTalk));

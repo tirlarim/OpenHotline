@@ -34,8 +34,8 @@ class WalkSession {
 public:
   static inline StepProbe* stepProbe = nullptr;
 
-  WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved = std::nullopt,
-              PlayerInventory inventory = {}, f32 facing = 0, MissionScore score = {}, u32 seed = WalkRoomState::fixedSeed);
+  WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<RoomState> saved = std::nullopt,
+              PlayerInventory inventory = {}, f32 facing = 0, MissionScore score = {}, u32 seed = RoomState::fixedSeed);
 
   void step(const WalkInput& input);
 
@@ -97,7 +97,7 @@ public:
   std::optional<usize> lockedEnemy() const { return player_.lock; }
   // What a click or Space would do here.
   CursorAction cursorAction() const;
-  const WalkRoomState& state() const { return state_; }
+  const RoomState& state() const { return state_; }
   const MissionScore& score() const { return score_; }
   const std::vector<DoorState>& doors() const { return state_.doors; }
   bool dead() const { return player_.death.has_value(); }
@@ -282,7 +282,7 @@ private:
   void appendShieldDraws(std::vector<SpriteDraw>& draws) const;
 
   const WalkRoom* room_;
-  WalkRoomState state_;
+  RoomState state_;
   Player player_;
   PlayerView view_;
   MissionScore score_;

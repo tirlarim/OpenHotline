@@ -44,19 +44,19 @@ glm::vec2 cursorOffset(const PlayerView& view, glm::vec2 look) {
 }
 
 // Whoever the scenes add to the enemies.
-std::vector<std::optional<glm::vec2>> sceneTargets(const WalkRoomState& state) {
+std::vector<std::optional<glm::vec2>> sceneTargets(const RoomState& state) {
   std::vector<std::optional<glm::vec2>> targets;
   for (const auto& scene : state.scenes) targets.append_range(scene->targets());
   return targets;
 }
 
-std::optional<glm::vec2> lockedPlace(const Player& player, const WalkRoomState& state) {
+std::optional<glm::vec2> lockedPlace(const Player& player, const RoomState& state) {
   if (!player.lock) return std::nullopt;
   if (*player.lock < state.enemies.size()) return state.enemies[*player.lock].position;
   return sceneTargets(state).at(*player.lock - state.enemies.size());
 }
 
-std::optional<glm::vec2> aimOffset(const Player& player, const PlayerView& view, const WalkRoomState& state, std::optional<glm::vec2> look) {
+std::optional<glm::vec2> aimOffset(const Player& player, const PlayerView& view, const RoomState& state, std::optional<glm::vec2> look) {
   if (const auto target = lockedPlace(player, state)) return *target - player.position;
   return look ? std::optional(cursorOffset(view, *look)) : std::nullopt;
 }
@@ -68,7 +68,7 @@ void turnTo(Player& player, glm::vec2 aim) {
   player.facing = player.shield ? player.facing + std::clamp(std::remainder(target - player.facing, 360.0F), -6.0F, 6.0F) : target;
 }
 
-void stepLock(Player& player, const PlayerView& view, const WalkRoom& room, WalkRoomState& state, const WalkInput& input) {
+void stepLock(Player& player, const PlayerView& view, const WalkRoom& room, RoomState& state, const WalkInput& input) {
   if (player.lock && !(*player.lock < state.enemies.size() ? lockTarget(state.enemies[*player.lock]) : lockedPlace(player, state).has_value())) {
     player.lock.reset();
     state.sounds.push_back(Sound::Release);

@@ -16,7 +16,7 @@ namespace {
 constexpr f32 pourFrame = 4;
 
 // Each of these makes one step of its execution and returns true when the victim is dead.
-bool bash(const Player& player, WalkRoomState& state, Player::Execution& execution, bool attackPressed) {
+bool bash(const Player& player, RoomState& state, Player::Execution& execution, bool attackPressed) {
   bool finished = false;
   // objEnemyBash waits at frame 3 for each new left mouse press.
   if (execution.frame < 3) execution.frame = std::min(3.0F, execution.frame + 0.25F);
@@ -35,7 +35,7 @@ bool bash(const Player& player, WalkRoomState& state, Player::Execution& executi
   return finished;
 }
 
-bool slit(const Player& player, WalkRoomState& state, Player::Execution& execution) {
+bool slit(const Player& player, RoomState& state, Player::Execution& execution) {
   if (execution.frame < 4 && execution.frame + 0.15F >= 4) {
     cutThroat(state.effects, player.position, player.facing);
     state.sounds.insert(state.sounds.end(), {Sound::Cut, Sound::Hit});
@@ -46,7 +46,7 @@ bool slit(const Player& player, WalkRoomState& state, Player::Execution& executi
   return finished;
 }
 
-bool drill(const Player& player, WalkRoomState& state, Player::Execution& execution) {
+bool drill(const Player& player, RoomState& state, Player::Execution& execution) {
   const auto head = player.position + directionVector(player.facing) * 24.0F;
   execution.frame += 0.2F;
   if (execution.frame > 3 && execution.frame < 17) drillBody(state.effects, head, player.facing, execution.frame < 4);
@@ -55,7 +55,7 @@ bool drill(const Player& player, WalkRoomState& state, Player::Execution& execut
   return finished;
 }
 
-bool scald(const Player& player, WalkRoomState& state, Player::Execution& execution) {
+bool scald(const Player& player, RoomState& state, Player::Execution& execution) {
   const auto face = player.position + directionVector(player.facing) * 20.0F;
   if (execution.frame < pourFrame && execution.frame + 0.15F >= pourFrame) {
     state.sounds.push_back(Sound::Scald);
@@ -70,7 +70,7 @@ bool scald(const Player& player, WalkRoomState& state, Player::Execution& execut
   return execution.frame >= 13;
 }
 
-bool pierce(const Player& player, WalkRoomState& state, Player::Execution& execution, WeaponKind weapon) {
+bool pierce(const Player& player, RoomState& state, Player::Execution& execution, WeaponKind weapon) {
   const bool whole = weapon != WeaponKind::BrokenCue;
   const auto stab = whole ? 5.0F : 16.0F;
   const auto before = execution.frame;
@@ -88,7 +88,7 @@ bool pierce(const Player& player, WalkRoomState& state, Player::Execution& execu
   return finished;
 }
 
-bool club(const Player& player, WalkRoomState& state, Player::Execution& execution, bool attackPressed) {
+bool club(const Player& player, RoomState& state, Player::Execution& execution, bool attackPressed) {
   // objPHoboBlunt needs one swing. objPBluntKill uses three.
   const i32 lastHurt = state.enemies[execution.target].kind == EnemyKind::Hobo ? 4 : 11;
   if (execution.frame == 0 && execution.hurt == static_cast<f32>(execution.targetHurt) && attackPressed) {
@@ -106,7 +106,7 @@ bool club(const Player& player, WalkRoomState& state, Player::Execution& executi
   return finished;
 }
 
-bool finish(const Player& player, WalkRoomState& state, Player::Execution& execution, const PlayerInventory& held, bool attackPressed) {
+bool finish(const Player& player, RoomState& state, Player::Execution& execution, const PlayerInventory& held, bool attackPressed) {
   if (held.unarmed()) return bash(player, state, execution, attackPressed);
   switch (held.weapon) {
     case WeaponKind::Knife: return slit(player, state, execution);

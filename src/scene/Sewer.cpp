@@ -9,9 +9,9 @@
 
 namespace oh {
 
-xyz::polymorphic<Scene> SewerArt::start(WalkRoomState&) const { return makeScene<SewerScene>(*this); }
+xyz::polymorphic<Scene> SewerArt::start(RoomState&) const { return makeScene<SewerScene>(*this); }
 
-void SewerScene::report(Progress& progress, const WalkRoomState&) const { progress.shutsHatch = phase != CrocodilePhase::Dies; }
+void SewerScene::report(Progress& progress, const RoomState&) const { progress.shutsHatch = phase != CrocodilePhase::Dies; }
 
 Turn SewerScene::step(SceneStage stage, const SceneWorld& world) {
   if (stage != SceneStage::Talks) return Turn::Open;

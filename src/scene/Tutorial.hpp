@@ -17,7 +17,7 @@ struct TutorialArt final : SceneArt {
   // Points at whatever he talks about.
   SpriteDraw arrow;
 
-  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  xyz::polymorphic<Scene> start(RoomState& state) const override;
 };
 
 class TutorialScene final : public Scene {

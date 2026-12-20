@@ -68,7 +68,7 @@ void slide(const EnemyEnvironment& world, CollisionBox mask, glm::vec2& position
 
 }
 
-xyz::polymorphic<Scene> PhoneRaidArt::start(WalkRoomState& state) const {
+xyz::polymorphic<Scene> PhoneRaidArt::start(RoomState& state) const {
   auto scene = makeScene<PhoneRaidScene>(*this);
   auto& raid = dynamic_cast<PhoneRaidScene&>(*scene).raid;
   for (const auto& [role, place] : people) {
@@ -94,9 +94,9 @@ void PhoneRaidScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (sits || raid.kicks()) hold.player.turned = true;
 }
 
-void PhoneRaidScene::report(Progress& progress, const WalkRoomState&) const { progress.shutsElevators = raid.phase != PhoneRaidPhase::Open; }
+void PhoneRaidScene::report(Progress& progress, const RoomState&) const { progress.shutsElevators = raid.phase != PhoneRaidPhase::Open; }
 
-std::optional<Music> PhoneRaidScene::music(const WalkRoomState& state) const {
+std::optional<Music> PhoneRaidScene::music(const RoomState& state) const {
   return raid.arrived() && !missionDone(state) ? std::optional(Music::Release) : std::nullopt;
 }
 

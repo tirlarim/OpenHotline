@@ -16,7 +16,7 @@ protected:
   std::filesystem::path office() const { return rooms / "rmPhoneHomUpstairsBiker.room"; }
 
   // Puts the player somewhere and changes the room before that.
-  template <std::invocable<WalkRoomState&> Change>
+  template <std::invocable<RoomState&> Change>
   static void place(WalkRun& run, glm::vec2 position, f32 facing, Change change) {
     auto state = run.player().state();
     change(state);
@@ -24,7 +24,7 @@ protected:
   }
 
   // Nobody but one person from the company.
-  static OfficeWorker& leave(WalkRoomState& state, OfficeRole role, glm::vec2 position) {
+  static OfficeWorker& leave(RoomState& state, OfficeRole role, glm::vec2 position) {
     auto& people = findScene<PhoneRaidScene>(state.scenes)->raid.people;
     const auto found = std::ranges::find(people, role, &OfficeWorker::role);
     if (found == people.end()) throw RuntimeError("Nobody with this role is in the room");
@@ -51,7 +51,7 @@ protected:
 
   // The executive is dead, and the biker stands behind the desk.
   static void standAtDesk(WalkRun& run) {
-    place(run, {336, 408}, 270, [](WalkRoomState& state) {
+    place(run, {336, 408}, 270, [](RoomState& state) {
       leave(state, OfficeRole::Executive, {400, 200}).body.emplace();
       findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Desk;
       findScene<PhoneRaidScene>(state.scenes)->raid.handsFree = true;
@@ -166,7 +166,7 @@ TEST_F(PrankCallTest, PlaysFromTheFlatToTheNextChapter) {
 TEST_F(PrankCallTest, PeopleBackAwayAndNeverStrike) {
   for (const auto role : {OfficeRole::Employee, OfficeRole::Worker}) {
     WalkRun run(entrance());
-    place(run, {240, 300}, 0, [&](WalkRoomState& state) { leave(state, role, {200, 300}); });
+    place(run, {240, 300}, 0, [&](RoomState& state) { leave(state, role, {200, 300}); });
     run.setInvulnerable(false);
     for (i32 tick = 0; tick < 60; ++tick) run.step({});
     const auto& person = raid(run).people.front();
@@ -188,7 +188,7 @@ TEST_F(PrankCallTest, EverybodyNoticesTheBiker) {
       for (const f32 direction : {0.0F, 90.0F, 180.0F, 270.0F}) {
         const auto beside = person.position + 24.0F * directionVector(direction);
         if (overlaps(run.room(), beside)) continue;
-        place(run, beside, 0, [&](WalkRoomState& state) {
+        place(run, beside, 0, [&](RoomState& state) {
           findScene<PhoneRaidScene>(state.scenes)->raid.people.assign(1, person);
           findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Open;
         });
@@ -205,7 +205,7 @@ TEST_F(PrankCallTest, CleaverAndKnivesKillEverybody) {
     for (const bool knife : {false, true}) {
       SCOPED_TRACE(testing::Message() << static_cast<i32>(role) << knife);
       WalkRun run(office());
-      place(run, {240, 200}, 0, [&](WalkRoomState& state) {
+      place(run, {240, 200}, 0, [&](RoomState& state) {
         leave(state, role, {knife ? 320.0F : 264.0F, 200});
         findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Doomed;
       });
@@ -232,7 +232,7 @@ TEST_F(PrankCallTest, PieceIsMirroredWithItsBody) {
   std::array<bool, 2> seen{};
   for (u32 seed = 0; seed < 24; ++seed) {
     WalkRun run(office());
-    place(run, {240, 200}, 0, [&](WalkRoomState& state) {
+    place(run, {240, 200}, 0, [&](RoomState& state) {
       leave(state, OfficeRole::Employee, {264, 200});
       state.random.seed(seed);
     });
@@ -252,7 +252,7 @@ TEST_F(PrankCallTest, PieceIsMirroredWithItsBody) {
 TEST_F(PrankCallTest, NobodyWalksThroughADoor) {
   for (const auto role : {OfficeRole::Employee, OfficeRole::Worker, OfficeRole::Executive}) {
     WalkRun run(office());
-    place(run, {320, 130}, 90, [&](WalkRoomState& state) {
+    place(run, {320, 130}, 90, [&](RoomState& state) {
       leave(state, role, {304, 90}).alert = true;
       findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Doomed;
     });
@@ -265,7 +265,7 @@ TEST_F(PrankCallTest, ElevatorWaitsForTheEnd) {
   WalkRun run(office());
   const auto cabin = run.room().elevators.front().floor.position;
   for (const auto phase : {Phase::Executive, Phase::Doomed, Phase::Desk, Phase::Open}) {
-    place(run, cabin, 0, [&](WalkRoomState& state) { findScene<PhoneRaidScene>(state.scenes)->raid.phase = phase; });
+    place(run, cabin, 0, [&](RoomState& state) { findScene<PhoneRaidScene>(state.scenes)->raid.phase = phase; });
     for (i32 tick = 0; tick < 120 && !run.player().ride(); ++tick) run.step({});
     EXPECT_EQ(run.player().ride() != nullptr, phase == Phase::Open);
     EXPECT_TRUE(run.player().state().elevators.front().open() || phase == Phase::Open) << "He can always get out";
@@ -275,11 +275,11 @@ TEST_F(PrankCallTest, ElevatorWaitsForTheEnd) {
 // BuildingTests leaves this building out, because nobody in it is an enemy.
 TEST_F(PrankCallTest, EntranceRemembersItsDead) {
   WalkRun run(entrance());
-  place(run, run.room().elevators.front().floor.position, 0, [](WalkRoomState& state) { findScene<PhoneRaidScene>(state.scenes)->raid.people.front().body.emplace(); });
+  place(run, run.room().elevators.front().floor.position, 0, [](RoomState& state) { findScene<PhoneRaidScene>(state.scenes)->raid.people.front().body.emplace(); });
   const auto count = raid(run).people.size();
   for (i32 tick = 0; tick < 300 && run.room().id != RoomId::PhoneRaidOffice; ++tick) run.step({});
   ASSERT_EQ(run.room().id, RoomId::PhoneRaidOffice);
-  place(run, run.room().elevators.front().floor.position, 0, [](WalkRoomState& state) {
+  place(run, run.room().elevators.front().floor.position, 0, [](RoomState& state) {
     findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Open;
     state.missionDone = true;
   });
@@ -292,14 +292,14 @@ TEST_F(PrankCallTest, EntranceRemembersItsDead) {
 
 TEST_F(PrankCallTest, ComputerWaitsForTheExecutiveAndTheRightPlace) {
   WalkRun run(office());
-  place(run, {336, 408}, 270, [](WalkRoomState& state) {
+  place(run, {336, 408}, 270, [](RoomState& state) {
     leave(state, OfficeRole::Executive, {160, 100});
     findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Doomed;
   });
   run.step({.attackPressed = true});
   EXPECT_EQ(raid(run).phase, Phase::Doomed);
   standAtDesk(run);
-  place(run, {310, 408}, 270, [](WalkRoomState&) {});
+  place(run, {310, 408}, 270, [](RoomState&) {});
   run.step({.attackPressed = true});
   EXPECT_EQ(raid(run).phase, Phase::Desk);
   EXPECT_TRUE(run.player().attacking()) << "He takes the cleaver out again";
@@ -357,7 +357,7 @@ TEST_F(PrankCallTest, IntruderGoesAroundTheDesk) {
   WalkRun run(office());
   for (const auto& [from, to] : {std::pair(glm::vec2(325, 400), glm::vec2(325, 408)), {{280, 430}, {362, 430}}, {{362, 435}, {290, 435}}}) {
     meetIntruder(run);
-    place(run, to, 0, [&](WalkRoomState& state) {
+    place(run, to, 0, [&](RoomState& state) {
       findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Fight;
       findScene<PhoneRaidScene>(state.scenes)->raid.intruder->position = from;
       findScene<PhoneRaidScene>(state.scenes)->raid.intruder->velocity = {0, 0};
@@ -395,7 +395,7 @@ TEST_F(PrankCallTest, FightEndsInEveryCorner) {
     const auto inward = corner.x == 325 ? glm::vec2(-50, 0) : glm::vec2(corner.x < 320 ? 20 : -20, corner.y < 256 ? 14 : -14);
     const auto stand = corner.x == 325 ? glm::vec2(270, 430) : corner + inward;
     meetIntruder(run);
-    place(run, stand, 0, [&](WalkRoomState& state) {
+    place(run, stand, 0, [&](RoomState& state) {
       findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Fight;
       findScene<PhoneRaidScene>(state.scenes)->raid.intruder->position = corner.x == 325 ? glm::vec2(290, 430) : corner;
     });
@@ -413,7 +413,7 @@ TEST_F(PrankCallTest, SignShowsTheKnivesButNoPoints) {
   WalkRun run(office());
   std::vector<SpriteDraw> plain;
   std::vector<SpriteDraw> empty;
-  place(run, {240, 200}, 0, [](WalkRoomState& state) { leave(state, OfficeRole::Executive, {480, 400}); });
+  place(run, {240, 200}, 0, [](RoomState& state) { leave(state, OfficeRole::Executive, {480, 400}); });
   run.step({});
   run.player().appendHudDraws(plain, {480, 270}, std::nullopt);
   auto state = run.player().state();
