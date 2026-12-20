@@ -6,7 +6,7 @@ namespace oh::test {
 namespace {
 
 // The eighteenth chapter: the biker visits the telephone company.
-class PrankCallTest : public MetroTest {
+class PrankCallTest : public GameTest {
 protected:
   using Phase = PhoneRaidPhase;
 

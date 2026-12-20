@@ -6,7 +6,7 @@ namespace {
 
 constexpr std::array meleeWeapons{WeaponKind::None, WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife};
 
-TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
+TEST_F(GameTest, PlayerMeleeHitsAndRespectsCooldown) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr PlayerInput attack{.attackPressed = true};
   constexpr std::array reloadSteps{20, 19, 22, 25, 10};
@@ -43,7 +43,7 @@ TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
   }
 }
 
-TEST_F(MetroTest, PlayerExecutesKnockedOutEnemies) {
+TEST_F(GameTest, PlayerExecutesKnockedOutEnemies) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr PlayerInput execute{.executePressed = true};
   for (const auto weapon : meleeWeapons) {
@@ -73,7 +73,7 @@ TEST_F(MetroTest, PlayerExecutesKnockedOutEnemies) {
   }
 }
 
-TEST_F(MetroTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
+TEST_F(GameTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   PlayerInput attack{.attackPressed = true};
   constexpr PlayerInput execute{.executePressed = true};
@@ -93,7 +93,7 @@ TEST_F(MetroTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
   EXPECT_FALSE(blockedFinish.executing()) << "An execution passed through a solid wall";
 }
 
-TEST_F(MetroTest, PlayerPicksUpExchangesAndDropsWeapons) {
+TEST_F(GameTest, PlayerPicksUpExchangesAndDropsWeapons) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr PlayerInput use{.secondaryReleased = true};
   auto pickup = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Pipe);
@@ -127,7 +127,7 @@ TEST_F(MetroTest, PlayerPicksUpExchangesAndDropsWeapons) {
   EXPECT_EQ(drop.inventory().weapon, WeaponKind::None) << "Releasing a long press triggered another pickup";
 }
 
-TEST_F(MetroTest, ThrownWeaponsHitEnemiesAndBounceOffWalls) {
+TEST_F(GameTest, ThrownWeaponsHitEnemiesAndBounceOffWalls) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr PlayerInput use{.secondaryReleased = true};
   auto thrown = makeCombatTrial(room, CombatTrial::Throw, WeaponKind::Bat);
@@ -153,7 +153,7 @@ TEST_F(MetroTest, ThrownWeaponsHitEnemiesAndBounceOffWalls) {
   EXPECT_EQ(knifeTrial.state().weapons.size(), victim.corpse ? 1u : 2u) << "Thrown knife impact duplicated a weapon";
 }
 
-TEST_F(MetroTest, DeathDropsHeldWeaponAndRetryRestoresIt) {
+TEST_F(GameTest, DeathDropsHeldWeaponAndRetryRestoresIt) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto attackOnPlayer = makeAiTrial(room, AiTrial::MeleeAttack);
   auto armedPlayer = RoomSession(room, attackOnPlayer.position(), attackOnPlayer.state(), {WeaponKind::Pipe, 12});
@@ -168,7 +168,7 @@ TEST_F(MetroTest, DeathDropsHeldWeaponAndRetryRestoresIt) {
       << "Retry lost or duplicated the weapon";
 }
 
-TEST_F(MetroTest, LockKeepsTheAimOnAnEnemy) {
+TEST_F(GameTest, LockKeepsTheAimOnAnEnemy) {
   const auto room = loadRoom(rooms / "rmTutorial.room");
   auto state = RoomSession(room, room.spawn).state();
   state.story.reset();
@@ -203,7 +203,7 @@ TEST_F(MetroTest, LockKeepsTheAimOnAnEnemy) {
   EXPECT_LT(std::abs(std::remainder(player.facing() - 270, 360.0F)), 40) << "The mouse aims again";
 }
 
-TEST_F(MetroTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
+TEST_F(GameTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
   const auto room = loadRoom(rooms / "rmTutorial.room");
   auto state = RoomSession(room, room.spawn).state();
   state.story.reset();
@@ -230,7 +230,7 @@ TEST_F(MetroTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
   EXPECT_FALSE(alley.player().lockedEnemy());
 }
 
-TEST_F(MetroTest, SpaceKillsAnEnemyOnHisFeet) {
+TEST_F(GameTest, SpaceKillsAnEnemyOnHisFeet) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   for (const auto inventory : {PlayerInventory{}, PlayerInventory{.weapon = WeaponKind::Bat}, PlayerInventory{.weapon = WeaponKind::Rifle, .ammo = 9}}) {
     SCOPED_TRACE(static_cast<i32>(inventory.weapon));
@@ -265,7 +265,7 @@ TEST_F(MetroTest, SpaceKillsAnEnemyOnHisFeet) {
   EXPECT_FALSE(carrier.executing());
 }
 
-TEST_F(MetroTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
+TEST_F(GameTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   i32 crawlers = 0;
   i32 cracked = 0;
@@ -307,7 +307,7 @@ TEST_F(MetroTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
 }
 
 // A body that touches a wall exactly is not in it, so nothing puts the player back after he has cut a throat there.
-TEST_F(MetroTest, PlayerStaysWhereHeHasCutAThroatBesideAWall) {
+TEST_F(GameTest, PlayerStaysWhereHeHasCutAThroatBesideAWall) {
   const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");
   for (i32 pixel = 0; pixel <= 8; ++pixel) {
     auto state = RoomSession(room, room.spawn).state();
@@ -325,7 +325,7 @@ TEST_F(MetroTest, PlayerStaysWhereHeHasCutAThroatBesideAWall) {
 }
 
 // objPlayerMouse breaks every panel that a blow touches. The boiling pot only wets it.
-TEST_F(MetroTest, BlowsBreakWindows) {
+TEST_F(GameTest, BlowsBreakWindows) {
   const auto room = loadRoom(rooms / "rmApartment2Entrance.room");
   ASSERT_FALSE(room.glass.empty());
   for (const auto weapon : {WeaponKind::None, WeaponKind::Bat, WeaponKind::Knife, WeaponKind::Drill, WeaponKind::BoilingPot}) {

@@ -7,7 +7,7 @@
 namespace oh::test {
 namespace {
 
-class HighballTest : public MetroTest {
+class HighballTest : public GameTest {
 protected:
   std::filesystem::path alley() const { return rooms / "rmHighballer.room"; }
 

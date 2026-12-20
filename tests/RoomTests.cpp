@@ -10,7 +10,7 @@
 namespace oh::test {
 namespace {
 
-TEST_F(MetroTest, WeaponsOnTablesAreAboveTheTables) {
+TEST_F(GameTest, WeaponsOnTablesAreAboveTheTables) {
   i32 found = 0;
   for (const auto id : storyRooms) {
     const auto room = loadRoom(roomPath(rooms, id));
@@ -34,7 +34,7 @@ TEST_F(MetroTest, WeaponsOnTablesAreAboveTheTables) {
 }
 
 // Nobody gets into the car through its bonnet.
-TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
+TEST_F(GameTest, EveryCarIsEnteredOnlyAtItsDoor) {
   for (const auto id : storyRooms) {
     const auto room = loadRoom(roomPath(rooms, id));
     if (!room.car) continue;
@@ -73,7 +73,7 @@ TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
   }
 }
 
-TEST_F(MetroTest, EveryRoomIsPacked) {
+TEST_F(GameTest, EveryRoomIsPacked) {
   for (const auto id : {RoomId::Startup, RoomId::Score, RoomId::ScoreDetails, RoomId::MaskUnlock, RoomId::WeaponUnlock}) {
     const gmx::RoomFile file(roomPath(rooms, id));
     EXPECT_GT(file.data().camera()->width(), 0);
@@ -112,7 +112,7 @@ TEST(RoomChoiceTest, RejectsEverythingElse) {
 }
 
 // The picture of a rail ends with a red post.
-TEST_F(MetroTest, RailsOfTheStairsEndWithTheirPosts) {
+TEST_F(GameTest, RailsOfTheStairsEndWithTheirPosts) {
   const auto home = loadRoom(rooms / "rmSequence5.room");
   auto player = movementSession(home, {556, 93});
   walk(player, {-1, 0}, 30);
@@ -123,7 +123,7 @@ TEST_F(MetroTest, RailsOfTheStairsEndWithTheirPosts) {
   EXPECT_TRUE(player.stairsContact()) << "The way to the stairs is open";
 }
 
-TEST_F(MetroTest, PlayerWalksAroundWallsToReachStairs) {
+TEST_F(GameTest, PlayerWalksAroundWallsToReachStairs) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(room.view.width, 480);
       EXPECT_EQ(room.view.height, 270);
@@ -144,7 +144,7 @@ TEST_F(MetroTest, PlayerWalksAroundWallsToReachStairs) {
   EXPECT_TRUE(player.stairsContact());
 }
 
-TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
+TEST_F(GameTest, MetroRoomLinksAndArrivals) {
   const auto entrancePath = rooms / "rmTrainstationEntrance.room";
   const auto entrance = loadRoom(entrancePath);
   ASSERT_TRUE(entrance.car);
@@ -176,7 +176,7 @@ TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
   EXPECT_EQ(alley.car->boardingDirection, glm::vec2(0, -1));
 }
 
-TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
+TEST_F(GameTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_FALSE(room.stairs.empty());
   ASSERT_TRUE(findArt<SubwayArt>(room.scenes));
@@ -217,7 +217,7 @@ TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
   EXPECT_TRUE(cleared.stairsContact());
 }
 
-TEST_F(MetroTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
+TEST_F(GameTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
   const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_FALSE(room.stairs.empty());
   const auto spawn = room.arrivalFrom(room.stairs.front().destination);
@@ -237,7 +237,7 @@ TEST_F(MetroTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
   EXPECT_TRUE(player.stairsOpen());
 }
 
-TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
+TEST_F(GameTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Stairs);
   ASSERT_FALSE(run.room().stairs.empty());
@@ -300,7 +300,7 @@ TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
   EXPECT_EQ(run.player().inventory().ammo, 12);
 }
 
-TEST_F(MetroTest, CameraFollowsAndShiftExtendsLookAhead) {
+TEST_F(GameTest, CameraFollowsAndShiftExtendsLookAhead) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = movementSession(room, room.spawn);
   for (i32 i = 0; i < 100; ++i) player.step({{0, 0}, glm::vec2(80, 0)});

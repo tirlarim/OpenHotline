@@ -7,10 +7,10 @@ namespace oh::test {
 namespace {
 
 // One enemy with this weapon stands in front of a player who wears a mask.
-class ThiefTest : public MetroTest {
+class ThiefTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) room = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
@@ -114,10 +114,10 @@ TEST_F(ThiefTest, BothMasksHaveTheirPictures) {
   }
 }
 
-class SaunaTest : public MetroTest {
+class SaunaTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (IsSkipped()) return;
     middle = loadRoom(rooms / "rmHouse4Middle.room");
     left = loadRoom(rooms / "rmHouse4Left.room");
@@ -449,7 +449,7 @@ bool stroll(GameRun& run, std::initializer_list<glm::vec2> places) {
   return true;
 }
 
-TEST_F(MetroTest, EleventhMorningLeadsOverTheHallToTheSauna) {
+TEST_F(GameTest, EleventhMorningLeadsOverTheHallToTheSauna) {
   GameRun run(rooms / "rmSequence11.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   EXPECT_EQ(chapterOf(run.room().id), Chapter::HotAndHeavy);
@@ -648,7 +648,7 @@ TEST_F(SaunaMissionTest, WeaponsStayWhereTheyFell) {
   EXPECT_EQ(gun->ammo, 5);
 }
 
-TEST_F(MetroTest, StrangerInTheVideoStoreHasNothingToGiveAway) {
+TEST_F(GameTest, StrangerInTheVideoStoreHasNothingToGiveAway) {
   GameRun run(rooms / "rmVideoStore3.room");
   EXPECT_EQ(run.music(), Music::Daisuke);
   EXPECT_EQ(chapterOf(run.room().id), Chapter::HotAndHeavy);
@@ -674,7 +674,7 @@ TEST_F(MetroTest, StrangerInTheVideoStoreHasNothingToGiveAway) {
   EXPECT_EQ(run.room().id, RoomId::TwelfthHome) << "The drive home leads to Deadline";
 }
 
-TEST_F(MetroTest, PlayerMayLeaveTheStrangerWithoutAWord) {
+TEST_F(GameTest, PlayerMayLeaveTheStrangerWithoutAWord) {
   GameRun run(rooms / "rmVideoStore3.room");
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
   EXPECT_TRUE(run.drive());

@@ -18,7 +18,7 @@ void checkSwing(const DoorDefinition& door, CollisionBox playerMask,
   EXPECT_TRUE(state.swingSpeed == 0 && state.angle == finalAngle) << "Door did not settle at its GMX resting angle";
 }
 
-TEST_F(MetroTest, UnlockedDoorsSwingAndPersist) {
+TEST_F(GameTest, UnlockedDoorsSwingAndPersist) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(room.doors.size(), 3u) << "The entrance should have three doors";
   EXPECT_TRUE(std::ranges::none_of(room.doors, [](const auto& door) { return door.solid; }))
@@ -106,7 +106,7 @@ void checkLockedDoor(const Room& room, glm::vec2 hinge, glm::vec2 spawn, glm::ve
       << "A locked door swung when contacted";
 }
 
-TEST_F(MetroTest, EnemiesOpenDoorsAndPlayerSlamsKnockOut) {
+TEST_F(GameTest, EnemiesOpenDoorsAndPlayerSlamsKnockOut) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(room.enemies.size(), 2u) << "The entrance does not contain the two GMX idle enemies";
   const auto horizontal = doorAt(room, {288, 357});
@@ -166,7 +166,7 @@ TEST_F(MetroTest, EnemiesOpenDoorsAndPlayerSlamsKnockOut) {
   }
 }
 
-TEST_F(MetroTest, LowerFloorAndAlleyDoorsStayLocked) {
+TEST_F(GameTest, LowerFloorAndAlleyDoorsStayLocked) {
   const auto downstairs = loadRoom(rooms / "rmTrainstationDownstairs.room");
   EXPECT_EQ(downstairs.doors.size(), 3u) << "Incorrect number of downstairs doors";
   EXPECT_TRUE(std::ranges::all_of(downstairs.doors, [](const auto& door) { return door.solid; }))

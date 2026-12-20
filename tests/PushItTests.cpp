@@ -6,7 +6,7 @@
 namespace oh::test {
 namespace {
 
-TEST_F(MetroTest, RufusSurvivesOneBullet) {
+TEST_F(GameTest, RufusSurvivesOneBullet) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr glm::vec2 place{160, 230};
   for (u32 seed = 0; seed < 20; ++seed) {
@@ -30,7 +30,7 @@ TEST_F(MetroTest, RufusSurvivesOneBullet) {
 }
 
 // In the source the same player goes to the next floor. Only a restart heals him.
-TEST_F(MetroTest, WoundGoesAlongToTheNextFloor) {
+TEST_F(GameTest, WoundGoesAlongToTheNextFloor) {
   GameRun run(rooms / "rmHouse3Downstairs.room", {.masks = 1U << rufusMask | 1U, .mask = rufusMask});
   const auto place = run.room().stairs.front().arrival;
   auto state = run.player().state();
@@ -48,7 +48,7 @@ TEST_F(MetroTest, WoundGoesAlongToTheNextFloor) {
   EXPECT_EQ(run.player().wounds(), 0);
 }
 
-TEST_F(MetroTest, DrillKnocksOutAndFinishesOnTheFloor) {
+TEST_F(GameTest, DrillKnocksOutAndFinishesOnTheFloor) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto holding = [&](CombatTrial kind) {
     const auto trial = makeCombatTrial(room, kind, WeaponKind::None);
@@ -84,7 +84,7 @@ TEST_F(MetroTest, DrillKnocksOutAndFinishesOnTheFloor) {
   EXPECT_FALSE(enemiesUse(WeaponKind::Drill));
 }
 
-TEST_F(MetroTest, CarlStartsWithADrill) {
+TEST_F(GameTest, CarlStartsWithADrill) {
   GameRun run(rooms / "rmApartment1Entrance.room", {.masks = 1U << carlMask | 1U, .mask = carlMask});
   run.startWithMaskMenu();
   EXPECT_EQ(run.player().inventory().weapon, WeaponKind::None);
@@ -97,10 +97,10 @@ TEST_F(MetroTest, CarlStartsWithADrill) {
   EXPECT_EQ(run.player().inventory().weapon, WeaponKind::Drill);
 }
 
-class ClubTest : public MetroTest {
+class ClubTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (IsSkipped()) return;
     entrance = loadRoom(rooms / "rmHouse3Downstairs.room");
     basement = loadRoom(rooms / "rmHouse3Basement.room");
@@ -313,7 +313,7 @@ void follow(GameRun& run, std::initializer_list<glm::vec2> places) {
   for (const auto place : places) bot.go(place, 400);
 }
 
-TEST_F(MetroTest, ThirdDreamEndsWithThreePredictions) {
+TEST_F(GameTest, ThirdDreamEndsWithThreePredictions) {
   GameRun run(rooms / "rmBar2.room");
   run.startMission(rooms / "rmDream3.room");
   ASSERT_EQ(run.room().id, RoomId::ThirdDream);
@@ -347,7 +347,7 @@ TEST_F(MetroTest, ThirdDreamEndsWithThreePredictions) {
   EXPECT_TRUE(run.player().dateFade());
 }
 
-TEST_F(MetroTest, NinthMorningLeadsToTheClub) {
+TEST_F(GameTest, NinthMorningLeadsToTheClub) {
   GameRun run(rooms / "rmDream3.room", {.masks = 0b111111111});
   run.startWithMaskMenu();
   run.startMission(rooms / "rmSequence9.room");
@@ -379,7 +379,7 @@ TEST_F(MetroTest, NinthMorningLeadsToTheClub) {
   EXPECT_FALSE(run.trial());
 }
 
-class ThirdStoreTest : public MetroTest {
+class ThirdStoreTest : public GameTest {
 protected:
   using Phase = DelusionState::Phase;
 
@@ -519,7 +519,7 @@ TEST_F(ThirdStoreTest, StrangerStandsInTheToiletOnlyAfterTheTalk) {
 
 
 // Plays the three floors in this order, then the results and the store.
-class ClubMissionTest : public MetroTest, public testing::WithParamInterface<std::array<RoomId, 2>> {};
+class ClubMissionTest : public GameTest, public testing::WithParamInterface<std::array<RoomId, 2>> {};
 
 TEST_P(ClubMissionTest, EndsWhenAllThreeFloorsAreClear) {
   const GameProgress before{.totalScore = 100'000, .masks = 0b111111111};
@@ -576,7 +576,7 @@ INSTANTIATE_TEST_SUITE_P(BothOrders, ClubMissionTest, testing::Values(std::array
                                                                       std::array{RoomId::ClubUpstairs, RoomId::ClubBasement}),
                          [](const auto& order) { return std::string(order.param.front() == RoomId::ClubBasement ? "BasementFirst" : "UpstairsFirst"); });
 
-TEST_F(MetroTest, ClubGivesTheMaskOfRufusAndHidesALetter) {
+TEST_F(GameTest, ClubGivesTheMaskOfRufusAndHidesALetter) {
   EXPECT_EQ(chapterInfo(Chapter::PushIt).mask, rufusMask);
   GameRun run(rooms / "rmHouse3Basement.room");
   ASSERT_TRUE(run.room().token);

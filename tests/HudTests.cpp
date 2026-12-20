@@ -3,7 +3,7 @@
 namespace oh::test {
 namespace {
 
-TEST_F(MetroTest, HitsShowTheirPointsAndRaiseTheCounter) {
+TEST_F(GameTest, HitsShowTheirPointsAndRaiseTheCounter) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   const auto target = player.state().enemies.front().position;
@@ -26,7 +26,7 @@ TEST_F(MetroTest, HitsShowTheirPointsAndRaiseTheCounter) {
   EXPECT_EQ(player.score().points(), player.score().summary(0).kills.points);
 }
 
-TEST_F(MetroTest, RunningScoreMatchesTheResults) {
+TEST_F(GameTest, RunningScoreMatchesTheResults) {
   MissionScore score;
   score.record(CombatAward::MeleeKillArmedEnemy, {100, 100}, 2);
   score.record(CombatAward::PunchKnockout, {130, 100}, 1);
@@ -44,7 +44,7 @@ TEST_F(MetroTest, RunningScoreMatchesTheResults) {
   EXPECT_EQ(score.points(), results.kills.points + results.boldness + results.combos);
 }
 
-TEST_F(MetroTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
+TEST_F(GameTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto pickUp = [&](bool alerted) {
     auto state = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat).state();
@@ -62,7 +62,7 @@ TEST_F(MetroTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
   EXPECT_EQ(score.summary(0).feats, std::vector{Feat{Feat::Kind::DangerousPickup}});
 }
 
-TEST_F(MetroTest, BannersFollowTheMission) {
+TEST_F(GameTest, BannersFollowTheMission) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(run.player().hud().title(), chapterText(Chapter::Metro).street);
   EXPECT_TRUE(run.player().hud().bannerText().empty());
@@ -90,7 +90,7 @@ TEST_F(MetroTest, BannersFollowTheMission) {
   EXPECT_EQ(fight.hud().prompt(), texts().hud->go_to_car);
 }
 
-TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
+TEST_F(GameTest, HintsAndPromptsMatchTheSituation) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto hint = [](RoomSession player) {
     player.step({});
@@ -111,7 +111,7 @@ TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
   EXPECT_TRUE(attack.hud().hint().empty());
 }
 
-TEST_F(MetroTest, InterfaceStaysInsideEveryView) {
+TEST_F(GameTest, InterfaceStaysInsideEveryView) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = makeAiTrial(room, AiTrial::MeleeAttack);
   for (i32 tick = 0; tick < 300; ++tick) player.step({});
@@ -131,7 +131,7 @@ TEST_F(MetroTest, InterfaceStaysInsideEveryView) {
   }
 }
 
-TEST_F(MetroTest, RoundsStandOnTheSignOfAMission) {
+TEST_F(GameTest, RoundsStandOnTheSignOfAMission) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto state = RoomSession(room, room.spawn).state();
   RoomSession player(room, room.spawn, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 20});

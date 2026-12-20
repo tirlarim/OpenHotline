@@ -25,7 +25,7 @@ void expectSameDraws(const RoomSession& first, const RoomSession& second) {
   }
 }
 
-TEST_F(MetroTest, ViewBlendsMovementBetweenTwoSteps) {
+TEST_F(GameTest, ViewBlendsMovementBetweenTwoSteps) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   for (i32 tick = 0; tick < 8; ++tick) run.step({.movement = {1, 0}});
   const auto before = run.player();
@@ -40,7 +40,7 @@ TEST_F(MetroTest, ViewBlendsMovementBetweenTwoSteps) {
   expectSameDraws(run.view(1), after);
 }
 
-TEST_F(MetroTest, DrawingMoreFramesDoesNotChangeTheSimulation) {
+TEST_F(GameTest, DrawingMoreFramesDoesNotChangeTheSimulation) {
   // The same inputs with one, two and five frames per step must end in the same state.
   const auto play = [&](i32 framesPerStep) {
     auto owner = std::make_unique<GameRun>(rooms / "rmTrainstationDownstairs.room");
@@ -69,7 +69,7 @@ TEST_F(MetroTest, DrawingMoreFramesDoesNotChangeTheSimulation) {
   }
 }
 
-TEST_F(MetroTest, ViewDoesNotSlideAcrossJumpsAndCuts) {
+TEST_F(GameTest, ViewDoesNotSlideAcrossJumpsAndCuts) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto before = makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None);
   const RoomSession far(room, before.position() + glm::vec2(60, 0), before.state());
@@ -92,7 +92,7 @@ TEST_F(MetroTest, ViewDoesNotSlideAcrossJumpsAndCuts) {
   EXPECT_EQ(run.view(0).position(), run.player().position()) << "Retry must cut to the checkpoint";
 }
 
-TEST_F(MetroTest, ViewMatchesWeaponsAfterAPickup) {
+TEST_F(GameTest, ViewMatchesWeaponsAfterAPickup) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto position = room.spawn;
   auto state = movementSession(room, position).state();
@@ -111,7 +111,7 @@ TEST_F(MetroTest, ViewMatchesWeaponsAfterAPickup) {
   EXPECT_EQ(view.state().weapons[1].position, glm::vec2(310, 300)) << "A new weapon must appear in place";
 }
 
-TEST_F(MetroTest, ViewTurnsTheShortWayAndFollowsTheCursor) {
+TEST_F(GameTest, ViewTurnsTheShortWayAndFollowsTheCursor) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const RoomSession before(room, room.spawn, std::nullopt, {}, 350);
   RoomSession after(room, room.spawn, std::nullopt, {}, 10);
@@ -127,7 +127,7 @@ TEST_F(MetroTest, ViewTurnsTheShortWayAndFollowsTheCursor) {
   EXPECT_EQ(run.player().facing(), facing) << "Drawing must not turn the simulated player";
 }
 
-TEST_F(MetroTest, CrosshairRunsAlongWithThePlayer) {
+TEST_F(GameTest, CrosshairRunsAlongWithThePlayer) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = movementSession(room, {160, 230});
   constexpr glm::vec2 view{480, 270};
@@ -163,7 +163,7 @@ TEST_F(MetroTest, CrosshairRunsAlongWithThePlayer) {
 }
 
 // objPlayerMouseHouse does not look ahead like objPlayerMouse.
-TEST_F(MetroTest, MouseMovesTheViewOnlyWhereThereIsSomethingToAimAt) {
+TEST_F(GameTest, MouseMovesTheViewOnlyWhereThereIsSomethingToAimAt) {
   const auto shift = [&](const char* name, bool further) {
     const auto room = loadRoom(rooms / name);
     const auto viewFor = [&](glm::vec2 mouse) {
@@ -183,7 +183,7 @@ TEST_F(MetroTest, MouseMovesTheViewOnlyWhereThereIsSomethingToAimAt) {
 }
 
 // The view stays near the middle of the room then, so the player is not in the middle of the picture.
-TEST_F(MetroTest, CrosshairIsUnderTheMouseWhileTheViewRests) {
+TEST_F(GameTest, CrosshairIsUnderTheMouseWhileTheViewRests) {
   const auto room = loadRoom(rooms / "rmMansionMainHall.room");
   auto state = RoomSession(room, room.spawn).state();
   findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Ringing;
@@ -227,7 +227,7 @@ TEST(ScreenFadeTest, GoesFromClearToBlackAndSweepsBothWays) {
   for (const auto channel : nearlyClear.second) EXPECT_LT(channel, 12u);
 }
 
-TEST_F(MetroTest, RoomFadeChangesDirectionWithTheRoom) {
+TEST_F(GameTest, RoomFadeChangesDirectionWithTheRoom) {
   GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::AlleyDeparture);
   f32 deepest = 0;

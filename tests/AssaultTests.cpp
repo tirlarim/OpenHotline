@@ -16,7 +16,7 @@ void walkAlong(GameRun& run, std::initializer_list<glm::vec2> points) {
   }
 }
 
-class StationTest : public MetroTest {
+class StationTest : public GameTest {
 protected:
   // Only this one is left on the floor, and he stands still.
   static RoomState alone(const Room& room, const EnemySpawn& spawn) {
@@ -53,7 +53,7 @@ protected:
   static constexpr glm::vec2 cellDoor{528, 209};
 };
 
-TEST_F(MetroTest, FourteenthMorningBeginsInTheGownOfTheHospital) {
+TEST_F(GameTest, FourteenthMorningBeginsInTheGownOfTheHospital) {
   EXPECT_EQ(chapterInfo(Chapter::Assault).intro, RoomId::FourteenthHomeHall);
   GameRun run(rooms / "rmSequence12.room");
   run.startMission(rooms / "rmSequence13Downstairs.room");
@@ -700,7 +700,7 @@ TEST_F(StationTest, RichterLiesInTheLaboratory) {
   EXPECT_TRUE(player.state().masksTaken.test(richterMask));
 }
 
-TEST_F(MetroTest, SilencedUziIsQuiet) {
+TEST_F(GameTest, SilencedUziIsQuiet) {
   EXPECT_FALSE(isLoud(WeaponKind::SilencedUzi));
   EXPECT_FALSE(oneHanded(WeaponKind::SilencedUzi));
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
@@ -716,7 +716,7 @@ TEST_F(MetroTest, SilencedUziIsQuiet) {
   EXPECT_GE(shots, 9);
 }
 
-TEST_F(MetroTest, ZackWaitsLongerForTheNextKill) {
+TEST_F(GameTest, ZackWaitsLongerForTheNextKill) {
   const auto window = [](bool patient) {
     MissionScore score;
     score.record(CombatAward::MeleeKillArmedEnemy, {0, 0}, 1);

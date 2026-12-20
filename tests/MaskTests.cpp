@@ -17,7 +17,7 @@ glm::vec2 centerOf(const SpriteDraw& draw, glm::vec2 center) {
   return draw.position + directionVector(draw.rotation) * offset.x + directionVector(draw.rotation - 90) * offset.y;
 }
 
-TEST_F(MetroTest, MaskCoversTheHeadInEveryPose) {
+TEST_F(GameTest, MaskCoversTheHeadInEveryPose) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto check = [](const RoomSession& player) {
     const auto draws = playerDraws(player);
@@ -49,7 +49,7 @@ TEST_F(MetroTest, MaskCoversTheHeadInEveryPose) {
   }
 }
 
-TEST_F(MetroTest, MaskTurnsAndMirrorsWithTheBody) {
+TEST_F(GameTest, MaskTurnsAndMirrorsWithTheBody) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr glm::vec2 center{9, 8};
   auto player = makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None);
@@ -67,7 +67,7 @@ TEST_F(MetroTest, MaskTurnsAndMirrorsWithTheBody) {
   EXPECT_EQ(maskOffset(MaskPose::Punch, 50), glm::vec2(0, 0)) << "Frames past the table keep its last position";
 }
 
-TEST_F(MetroTest, MaskFliesOffOnDeathAndReturnsOnRetry) {
+TEST_F(GameTest, MaskFliesOffOnDeathAndReturnsOnRetry) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   run.setTrial(makeAiTrial(run.room(), AiTrial::MeleeAttack));
   for (i32 tick = 0; tick < 200 && !run.player().dead(); ++tick) run.step({});
@@ -102,7 +102,7 @@ void settle(GameRun& run, i32 steps = 60) {
   for (i32 tick = 0; tick < steps; ++tick) run.step({});
 }
 
-TEST_F(MetroTest, MissionStartsWithTheMaskMenu) {
+TEST_F(GameTest, MissionStartsWithTheMaskMenu) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   ASSERT_TRUE(run.player().choosingMask());
@@ -131,7 +131,7 @@ TEST_F(MetroTest, MissionStartsWithTheMaskMenu) {
   EXPECT_TRUE(run.player().masked());
 }
 
-TEST_F(MetroTest, MenuMovesOneMaskPerPressAndWraps) {
+TEST_F(GameTest, MenuMovesOneMaskPerPressAndWraps) {
   GameRun alley(rooms / "rmAlley.room");
   alley.startWithMaskMenu();
   EXPECT_FALSE(alley.player().choosingMask()) << "Only the station asks for a mask";
@@ -147,7 +147,7 @@ TEST_F(MetroTest, MenuMovesOneMaskPerPressAndWraps) {
   EXPECT_EQ(menu.selected(), richardMask);
 }
 
-TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
+TEST_F(GameTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   GameRun locked(rooms / "rmTrainstationEntrance.room");
   locked.startWithMaskMenu();
   settle(locked);
@@ -179,7 +179,7 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   EXPECT_EQ(again.player().maskMenu()->selected(), rasmusMask);
 }
 
-TEST_F(MetroTest, RasmusSeesTheHiddenLetter) {
+TEST_F(GameTest, RasmusSeesTheHiddenLetter) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(room.token);
   const auto frames = [&](i32 mask) {
@@ -201,7 +201,7 @@ TEST_F(MetroTest, RasmusSeesTheHiddenLetter) {
   EXPECT_EQ(frames(rasmusMask), room.token->frames.size());
 }
 
-TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
+TEST_F(GameTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
   const auto path = rooms / "rmTrainstationEntrance.room";
   constexpr PlayerInput press{.secondaryPressed = true, .secondaryHeld = true};
   constexpr PlayerInput release{.secondaryReleased = true};
@@ -252,7 +252,7 @@ TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
   EXPECT_TRUE(again.player().state().letterTaken);
 }
 
-TEST_F(MetroTest, WalkToTheLetterAndKeepItAfterARetry) {
+TEST_F(GameTest, WalkToTheLetterAndKeepItAfterARetry) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   run.setInvulnerable(true);
   const auto letter = run.room().token->frames.front().position;
@@ -272,7 +272,7 @@ TEST_F(MetroTest, WalkToTheLetterAndKeepItAfterARetry) {
   EXPECT_TRUE(run.progress().letters.test(13));
 }
 
-TEST_F(MetroTest, TonyKillsWithOneBlow) {
+TEST_F(GameTest, TonyKillsWithOneBlow) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto punch = [&](i32 mask, bool briefcase = false) {
     const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
@@ -303,7 +303,7 @@ TEST_F(MetroTest, TonyKillsWithOneBlow) {
   }
 }
 
-TEST_F(MetroTest, GrahamAndBrandonWalkFaster) {
+TEST_F(GameTest, GrahamAndBrandonWalkFaster) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto walked = [&](i32 mask) {
     auto player = movementSession(room, room.spawn);
@@ -321,7 +321,7 @@ TEST_F(MetroTest, GrahamAndBrandonWalkFaster) {
 }
 
 // One bullet in four leaves an armed enemy standing, but not with the mask of Rick.
-TEST_F(MetroTest, NobodySurvivesABulletOfRick) {
+TEST_F(GameTest, NobodySurvivesABulletOfRick) {
   const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");
   const auto survivors = [&](i32 mask) {
     i32 count = 0;
@@ -344,7 +344,7 @@ TEST_F(MetroTest, NobodySurvivesABulletOfRick) {
 }
 
 // Somebody who stands sees Louie only from near. Whoever has seen him once looks as far as ever.
-TEST_F(MetroTest, NobodySpotsLouieFromAfar) {
+TEST_F(GameTest, NobodySpotsLouieFromAfar) {
   const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");
   const auto noticed = [&](i32 mask, f32 distance, EnemyKind kind) {
     for (const auto side : {glm::vec2(1, 0), glm::vec2(-1, 0), glm::vec2(0, 1), glm::vec2(0, -1)}) {
@@ -368,7 +368,7 @@ TEST_F(MetroTest, NobodySpotsLouieFromAfar) {
   EXPECT_TRUE(noticed(louieMask, 80, EnemyKind::Stationary));
 }
 
-TEST_F(MetroTest, NigelWalksToTheOtherSide) {
+TEST_F(GameTest, NigelWalksToTheOtherSide) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = movementSession(room, room.spawn);
   player.wearMask(nigelMask);
@@ -386,7 +386,7 @@ TEST_F(MetroTest, NigelWalksToTheOtherSide) {
   EXPECT_GT(glm::dot(climber.position() - stairs.arrival, stairs.direction), 5);
 }
 
-TEST_F(MetroTest, PhilHearsFrench) {
+TEST_F(GameTest, PhilHearsFrench) {
   for (const auto mask : {richardMask, philMask}) {
     GameRun run(rooms / "rmMansionBalcony.room", {.masks = ~UnlockedMasks{}, .mask = mask});
     for (i32 tick = 0; tick < 600 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
@@ -396,7 +396,7 @@ TEST_F(MetroTest, PhilHearsFrench) {
   }
 }
 
-TEST_F(MetroTest, CharlieFindsNoGuns) {
+TEST_F(GameTest, CharlieFindsNoGuns) {
   const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");
   for (u32 visit = 0; visit < 20; ++visit) {
     auto state = RoomSession(room, room.spawn).state();
@@ -410,7 +410,7 @@ TEST_F(MetroTest, CharlieFindsNoGuns) {
   }
 }
 
-TEST_F(MetroTest, DennisStartsWithAKnife) {
+TEST_F(GameTest, DennisStartsWithAKnife) {
   const auto start = [&](i32 mask) {
     GameRun run(rooms / "rmApartment1Entrance.room", {.masks = 0b1111111, .mask = mask});
     run.startWithMaskMenu();
@@ -424,7 +424,7 @@ TEST_F(MetroTest, DennisStartsWithAKnife) {
   start(dennisMask);
 }
 
-TEST_F(MetroTest, JonesShowsMoreGoreButChangesNothingElse) {
+TEST_F(GameTest, JonesShowsMoreGoreButChangesNothingElse) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto kill = [&](WeaponKind weapon, i32 mask) {
     auto player = makeCombatTrial(room, CombatTrial::Strike, weapon);
@@ -447,7 +447,7 @@ TEST_F(MetroTest, JonesShowsMoreGoreButChangesNothingElse) {
   }
 }
 
-TEST_F(MetroTest, EveryPieceComesToRest) {
+TEST_F(GameTest, EveryPieceComesToRest) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   EffectState effects;
   effects.gore = true;

@@ -12,10 +12,10 @@ usize count(const Room& room, EnemyKind kind) {
   return static_cast<usize>(std::ranges::count(room.enemies, kind, &EnemySpawn::kind));
 }
 
-class BombTest : public MetroTest {
+class BombTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) room = loadRoom(rooms / upstairs);
   }
 
@@ -35,7 +35,7 @@ protected:
   Room room;
 };
 
-TEST_F(MetroTest, BombHouseHasItsDogItsGuardsAndItsTraps) {
+TEST_F(GameTest, BombHouseHasItsDogItsGuardsAndItsTraps) {
   const auto lower = loadRoom(rooms / entrance);
   ASSERT_EQ(lower.id, RoomId::BombHouseEntrance);
   EXPECT_EQ(chapterOf(lower.id), Chapter::Tension);
@@ -109,7 +109,7 @@ TEST_F(BombTest, HidesTheLetter) {
   EXPECT_TRUE(player.state().letterTaken);
 }
 
-TEST_F(MetroTest, TensionLeadsThroughTheBombToTheSecondStore) {
+TEST_F(GameTest, TensionLeadsThroughTheBombToTheSecondStore) {
   const GameProgress before{.totalScore = 80'000, .chapters = {{{20'000, 10, true}, {20'000, 10, true}, {20'000, 10, true}, {20'000, 10, true}}},
                             .masks = 0b11111, .mask = tonyMask};
   GameRun run(rooms / entrance, before);
@@ -149,7 +149,7 @@ TEST_F(MetroTest, TensionLeadsThroughTheBombToTheSecondStore) {
   bot.finish({0, 1}, Chapter::Tension, 25, RoomId::SecondStore);
 }
 
-TEST_F(MetroTest, MenInFrontOfTheSecondStoreKillDuringTheTalk) {
+TEST_F(GameTest, MenInFrontOfTheSecondStoreKillDuringTheTalk) {
   const auto room = loadRoom(rooms / "rmStore2.room");
   using Threat = ShopState::Threat;
   const auto seen = [&](const RoomSession& player, std::string_view sprite) { return !roomDraws(player, sprite).empty(); };

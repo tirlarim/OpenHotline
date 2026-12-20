@@ -6,7 +6,7 @@
 namespace oh::test {
 namespace {
 
-class ExpoTest : public MetroTest {
+class ExpoTest : public GameTest {
 protected:
   std::filesystem::path fair() const { return rooms / "rmEurogamer.room"; }
 

@@ -7,7 +7,7 @@ usize count(const std::vector<Effect>& effects, EffectSprite sprite) {
   return static_cast<usize>(std::ranges::count(effects, sprite, &Effect::sprite));
 }
 
-TEST_F(MetroTest, LethalStrikeSpillsBloodAndLeavesAPool) {
+TEST_F(GameTest, LethalStrikeSpillsBloodAndLeavesAPool) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   EXPECT_TRUE(player.state().effects.particles.empty());
@@ -33,7 +33,7 @@ TEST_F(MetroTest, LethalStrikeSpillsBloodAndLeavesAPool) {
   EXPECT_EQ(roomDraws(player, "sprBloodSplat_").size() + roomDraws(player, "sprBloodPool_").size(), stains);
 }
 
-TEST_F(MetroTest, PunchShakesWithoutBloodUntilTheExecution) {
+TEST_F(GameTest, PunchShakesWithoutBloodUntilTheExecution) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto punch = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
   punch.step({.look = glm::vec2(60, 0), .attackPressed = true});
@@ -54,7 +54,7 @@ TEST_F(MetroTest, PunchShakesWithoutBloodUntilTheExecution) {
   }
 }
 
-TEST_F(MetroTest, BloodStaysWhenReturningToAFloor) {
+TEST_F(GameTest, BloodStaysWhenReturningToAFloor) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Stairs);
   for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {0, -1}});
@@ -74,7 +74,7 @@ TEST_F(MetroTest, BloodStaysWhenReturningToAFloor) {
   EXPECT_EQ(run.player().state().effects.stains.size(), stains);
 }
 
-TEST_F(MetroTest, AlleySceneryMoves) {
+TEST_F(GameTest, AlleySceneryMoves) {
   const auto room = loadRoom(rooms / "rmAlley.room");
   RoomSession player(room, room.spawn);
   // Everything here also draws its shadow.
@@ -92,7 +92,7 @@ TEST_F(MetroTest, AlleySceneryMoves) {
   }
 }
 
-TEST_F(MetroTest, GradientCoversAnyViewAndFlashesAfterACombo) {
+TEST_F(GameTest, GradientCoversAnyViewAndFlashesAfterACombo) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(room.gradient);
   auto state = RoomSession(room, room.spawn).state();
@@ -111,7 +111,7 @@ TEST_F(MetroTest, GradientCoversAnyViewAndFlashesAfterACombo) {
   EXPECT_EQ(draws.back().texture, additiveTexture);
 }
 
-TEST_F(MetroTest, FurnitureStandsOverItsShadowAndWallsDoNot) {
+TEST_F(GameTest, FurnitureStandsOverItsShadowAndWallsDoNot) {
   const auto room = loadRoom(rooms / "rmSequence1.room");
   const auto shades = [&](std::string_view sprite) {
     return std::ranges::count_if(room.scenery.draws, [&](const SpriteDraw& draw) {

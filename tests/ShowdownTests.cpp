@@ -7,7 +7,7 @@
 namespace oh::test {
 namespace {
 
-class ShowdownTest : public MetroTest {
+class ShowdownTest : public GameTest {
 protected:
   std::filesystem::path hall() const { return rooms / "rmMansionMainHall.room"; }
   std::filesystem::path balcony() const { return rooms / "rmMansionBalcony.room"; }
@@ -33,7 +33,7 @@ protected:
 };
 
 // He stands in the corner of a couch that goes around him. Its square mask held him there.
-TEST_F(MetroTest, BruteOfTheMansionLeavesTheCornerOfTheCouch) {
+TEST_F(GameTest, BruteOfTheMansionLeavesTheCornerOfTheCouch) {
   const auto room = loadRoom(rooms / "rmMansionEntrance.room");
   auto state = RoomSession(room, room.spawn).state();
   const auto brute = static_cast<usize>(std::ranges::find(state.enemies, glm::vec2(52, 340), &EnemyState::position) - state.enemies.begin());

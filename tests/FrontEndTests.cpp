@@ -4,10 +4,10 @@
 namespace oh::test {
 namespace {
 
-class FrontEndTest : public MetroTest {
+class FrontEndTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) art = loadFrontEndArt(rooms);
   }
 
@@ -139,7 +139,7 @@ TEST_F(FrontEndTest, ScenesFillWideWindows) {
   }
 }
 
-TEST_F(MetroTest, KeysChangePlacesAndReservedKeysStayFree) {
+TEST_F(GameTest, KeysChangePlacesAndReservedKeysStayFree) {
   Settings settings;
   settings.bind(Control::Execute, {9, "F"});
   EXPECT_EQ(settings.key(Control::Execute).name, "F");
@@ -292,7 +292,7 @@ TEST_F(FrontEndTest, ControlsGetNewKeysOneAfterTheOther) {
   EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
 }
 
-TEST_F(MetroTest, HintsNameTheBoundKeys) {
+TEST_F(GameTest, HintsNameTheBoundKeys) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   run.step({});
   const auto letters = [&] {
@@ -307,7 +307,7 @@ TEST_F(MetroTest, HintsNameTheBoundKeys) {
   EXPECT_EQ(before - letters(), 2u * 4) << "[SHIFT] became [G] in both layers";
 }
 
-TEST_F(MetroTest, AnotherMissionStartsFromItsFirstRoom) {
+TEST_F(GameTest, AnotherMissionStartsFromItsFirstRoom) {
   GameRun run(rooms / "rmAlley.room");
   run.startWithMaskMenu();
   run.startMission(rooms / "rmTrainstationEntrance.room");

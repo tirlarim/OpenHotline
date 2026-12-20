@@ -47,7 +47,7 @@ const Key escape{41, "Escape"};
 const Key restartKey{21, "R"};
 const Key inspectorKey{58, "F1"};
 
-class GameLoopTest : public MetroTest {
+class GameLoopTest : public GameTest {
 protected:
   FakeHost host;
   std::unique_ptr<GameLoop> loop;

@@ -4,10 +4,10 @@ namespace oh::test {
 namespace {
 
 // One enemy kneels in the hall of the station and looks at the player.
-class AmbusherTest : public MetroTest {
+class AmbusherTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (IsSkipped()) return;
     room = loadRoom(rooms / "rmTrainstationEntrance.room");
   }

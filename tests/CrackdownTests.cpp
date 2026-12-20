@@ -8,10 +8,10 @@ namespace oh::test {
 namespace {
 
 // The den of Crackdown, which the police storm.
-class CrackdownTest : public MetroTest {
+class CrackdownTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (IsSkipped()) return;
     upstairs = loadRoom(rooms / "rmSwatUpstairs.room");
     downstairs = loadRoom(rooms / "rmSwatDownstairs.room");
@@ -59,7 +59,7 @@ protected:
   Room downstairs;
 };
 
-TEST_F(MetroTest, RamiFindsAThirdMoreInEveryGun) {
+TEST_F(GameTest, RamiFindsAThirdMoreInEveryGun) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto take = [&](i32 mask) {
     const auto trial = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Rifle);
@@ -607,7 +607,7 @@ TEST(CrackdownRewardTest, GoodResultGivesTheMaskOfRami) {
   EXPECT_TRUE(screen.progress().masks.test(ramiMask));
 }
 
-class CrackdownStoryTest : public MetroTest {
+class CrackdownStoryTest : public GameTest {
 protected:
   static void walkTo(GameRun& run, glm::vec2 target) {
     for (i32 tick = 0; tick < 400 && glm::distance(run.player().position(), target) >= 4; ++tick) {

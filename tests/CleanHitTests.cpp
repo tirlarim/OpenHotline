@@ -6,10 +6,10 @@
 namespace oh::test {
 namespace {
 
-class HotelToolTest : public MetroTest {
+class HotelToolTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
@@ -72,7 +72,7 @@ TEST_F(HotelToolTest, AxeCutsThroughStandingAndFallenEnemies) {
 }
 
 // They flew through every wall, so halves of bodies lay outside of the house.
-TEST_F(MetroTest, CutOffPiecesStayInTheirRoom) {
+TEST_F(GameTest, CutOffPiecesStayInTheirRoom) {
   const auto room = loadRoom(rooms / "rmArcadeUpstairs.room");
   auto state = RoomSession(room, room.spawn).state();
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
@@ -112,7 +112,7 @@ TEST_F(MetroTest, CutOffPiecesStayInTheirRoom) {
   EXPECT_GT(bounces, 100);
 }
 
-TEST_F(MetroTest, GeorgeLooksTwiceAsFar) {
+TEST_F(GameTest, GeorgeLooksTwiceAsFar) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr glm::vec2 mouse{80, -40};
   const auto view = [&](i32 mask, bool further) {
@@ -126,10 +126,10 @@ TEST_F(MetroTest, GeorgeLooksTwiceAsFar) {
   EXPECT_LT(glm::distance(view(georgeMask, false), view(richardMask, false)), 0.5F);
 }
 
-class HotelTest : public MetroTest {
+class HotelTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (IsSkipped()) return;
     lower = loadRoom(rooms / "rmHotelEntrance.room");
     upper = loadRoom(rooms / "rmHotelSuite.room");

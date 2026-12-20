@@ -7,10 +7,10 @@ namespace {
 constexpr auto entrance = "rmHouse1Downstairs.room";
 constexpr auto upstairs = "rmHouse1Upstairs.room";
 
-class CueTest : public MetroTest {
+class CueTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
@@ -60,10 +60,10 @@ TEST_F(CueTest, HasTwoExecutions) {
   EXPECT_GT(splinter.score().points(), whole.score().points());
 }
 
-class VillaTest : public MetroTest {
+class VillaTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) room = loadRoom(rooms / entrance);
   }
 
@@ -310,7 +310,7 @@ TEST_F(VillaTest, WholeMissionLeadsToTheBar) {
   EXPECT_EQ(run.room().id, RoomId::Bar);
 }
 
-TEST_F(MetroTest, DonJuanKillsWithDoors) {
+TEST_F(GameTest, DonJuanKillsWithDoors) {
   const auto station = loadRoom(rooms / "rmTrainstationEntrance.room");
   for (const auto mask : {richardMask, donJuanMask}) {
     SCOPED_TRACE(mask);

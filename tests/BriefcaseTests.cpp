@@ -4,7 +4,7 @@
 namespace oh::test {
 namespace {
 
-TEST_F(MetroTest, BriefcaseDropsOnceAndSlidesFromTheCarrier) {
+TEST_F(GameTest, BriefcaseDropsOnceAndSlidesFromTheCarrier) {
   const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_TRUE(room.briefcaseArt);
   auto state = RoomSession(room, room.spawn).state();
@@ -43,7 +43,7 @@ TEST_F(MetroTest, BriefcaseDropsOnceAndSlidesFromTheCarrier) {
   })) << "A cleared floor should point to the dropped briefcase";
 }
 
-TEST_F(MetroTest, CasePickupUsesRightPressEvenBeforeFloorClear) {
+TEST_F(GameTest, CasePickupUsesRightPressEvenBeforeFloorClear) {
   const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_TRUE(room.briefcaseArt);
   auto state = RoomSession(room, room.spawn).state();
@@ -66,7 +66,7 @@ TEST_F(MetroTest, CasePickupUsesRightPressEvenBeforeFloorClear) {
   EXPECT_FALSE(player.stairsOpen()) << "Picking up the case does not defeat enemies";
 }
 
-TEST_F(MetroTest, BriefcaseExecutionUsesBagSpritesAndKeepsTheCase) {
+TEST_F(GameTest, BriefcaseExecutionUsesBagSpritesAndKeepsTheCase) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto trial = makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None);
   RoomSession carrying(room, trial.position(), trial.state(), {.briefcase = true});
@@ -82,7 +82,7 @@ TEST_F(MetroTest, BriefcaseExecutionUsesBagSpritesAndKeepsTheCase) {
   EXPECT_TRUE(carrying.inventory().briefcase);
 }
 
-TEST_F(MetroTest, ReturningUpstairsWithTheBriefcaseStartsTheTrain) {
+TEST_F(GameTest, ReturningUpstairsWithTheBriefcaseStartsTheTrain) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(startTrial(run, RunTrial::Briefcase));
   ASSERT_TRUE(run.room().briefcaseArt);

@@ -20,7 +20,7 @@ Sounds firstSounds(RoomSession& player, const PlayerInput& input, i32 limit) {
   return {};
 }
 
-TEST_F(MetroTest, EverySoundHasARecording) {
+TEST_F(GameTest, EverySoundHasARecording) {
   const auto sources = loadGmxSounds(rooms);
   for (i32 sound = 0; sound < static_cast<i32>(Sound::Count); ++sound) {
     EXPECT_TRUE(std::ranges::contains(sources, static_cast<Sound>(sound), &SoundSource::sound)) << sound;
@@ -32,7 +32,7 @@ TEST_F(MetroTest, EverySoundHasARecording) {
   }
 }
 
-TEST_F(MetroTest, StrikesSoundLikeTheirWeapon) {
+TEST_F(GameTest, StrikesSoundLikeTheirWeapon) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const PlayerInput strike{.look = glm::vec2(60, 0), .attackPressed = true};
   const auto heard = [&](WeaponKind weapon) {
@@ -51,7 +51,7 @@ TEST_F(MetroTest, StrikesSoundLikeTheirWeapon) {
   EXPECT_TRUE(miss.state().sounds.empty()) << "A sound must be reported in one step only";
 }
 
-TEST_F(MetroTest, ExecutionsSoundOnEveryBlow) {
+TEST_F(GameTest, ExecutionsSoundOnEveryBlow) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto blows = [&](WeaponKind weapon, Sound sound) {
     auto player = makeCombatTrial(room, CombatTrial::Execution, weapon);
@@ -70,7 +70,7 @@ TEST_F(MetroTest, ExecutionsSoundOnEveryBlow) {
   EXPECT_EQ(blows(WeaponKind::None, Sound::Punch), 1) << "Only the last punch breaks the skull";
 }
 
-TEST_F(MetroTest, WeaponsAndDoorsAreHeard) {
+TEST_F(GameTest, WeaponsAndDoorsAreHeard) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto pickup = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Pipe);
   pickup.step({.look = glm::vec2(60, 0), .secondaryReleased = true});
@@ -89,7 +89,7 @@ TEST_F(MetroTest, WeaponsAndDoorsAreHeard) {
   }
 }
 
-TEST_F(MetroTest, EnemyAttackAndDeathAreHeard) {
+TEST_F(GameTest, EnemyAttackAndDeathAreHeard) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto attack = makeAiTrial(room, AiTrial::MeleeAttack);
   Sounds heard;
@@ -102,7 +102,7 @@ TEST_F(MetroTest, EnemyAttackAndDeathAreHeard) {
   EXPECT_EQ(std::ranges::count(heard, Sound::Hit), 1);
 }
 
-TEST_F(MetroTest, TrainAndCarAreHeardOnce) {
+TEST_F(GameTest, TrainAndCarAreHeardOnce) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Train);
   run.setInvulnerable(true);
@@ -127,7 +127,7 @@ TEST_F(MetroTest, TrainAndCarAreHeardOnce) {
   EXPECT_TRUE(departure.sounds().empty()) << "The results screen must not repeat the last sounds";
 }
 
-TEST_F(MetroTest, TrainPassesAfterTheBriefcaseIsTaken) {
+TEST_F(GameTest, TrainPassesAfterTheBriefcaseIsTaken) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(startTrial(run, RunTrial::Briefcase));
   run.step({.attackPressed = true});

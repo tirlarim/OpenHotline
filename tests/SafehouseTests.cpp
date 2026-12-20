@@ -9,7 +9,7 @@ namespace oh::test {
 namespace {
 
 // The chapters in which the player is the biker.
-class RiderTest : public MetroTest {
+class RiderTest : public GameTest {
 protected:
   // The restaurant with nobody but the enemies that the change adds, or puts elsewhere.
   template <std::invocable<RoomState&> Change>

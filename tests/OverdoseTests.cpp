@@ -6,7 +6,7 @@ namespace {
 constexpr auto entrance = "rmApartment2Entrance.room";
 constexpr auto upstairs = "rmApartment2Upstairs.room";
 
-class OverdoseTest : public MetroTest {
+class OverdoseTest : public GameTest {
 protected:
   // A player in a room where nobody is left.
   static RoomSession alone(const Room& room, glm::vec2 position, PlayerInventory inventory = {}, f32 facing = 0) {

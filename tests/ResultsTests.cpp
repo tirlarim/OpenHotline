@@ -9,7 +9,7 @@ bool depositing(const RoomSession& player) {
   return encounter && encounter->depositing();
 }
 
-TEST_F(MetroTest, ResultsCountStationKillsAndTheActualAlleyExecutionOnce) {
+TEST_F(GameTest, ResultsCountStationKillsAndTheActualAlleyExecutionOnce) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Car);
   auto station = run.player().state();
@@ -69,7 +69,7 @@ TEST_F(MetroTest, ResultsCountStationKillsAndTheActualAlleyExecutionOnce) {
   }
 }
 
-TEST_F(MetroTest, ArmedMeleeScoresAlertedEnemiesBeforeReplacingTheVictim) {
+TEST_F(GameTest, ArmedMeleeScoresAlertedEnemiesBeforeReplacingTheVictim) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   auto state = trial.state();
@@ -126,7 +126,7 @@ TEST(ResultsTest, KnockoutExtendsAnExistingChainAndUnarmedKillsAddBoldness) {
   EXPECT_EQ(score.summary(18'001).combos, 1'100);
 }
 
-TEST_F(MetroTest, ScorePreviewShowsKnownGmxBonusesWithoutChangingTheRun) {
+TEST_F(GameTest, ScorePreviewShowsKnownGmxBonusesWithoutChangingTheRun) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Score);
   ASSERT_TRUE(run.results());
@@ -146,7 +146,7 @@ TEST_F(MetroTest, ScorePreviewShowsKnownGmxBonusesWithoutChangingTheRun) {
   EXPECT_EQ(run.player().score().summary(0).kills.defeated, 0);
 }
 
-TEST_F(MetroTest, RecordingPreviewReproducesTheScoreAndDetailsFromTheReference) {
+TEST_F(GameTest, RecordingPreviewReproducesTheScoreAndDetailsFromTheReference) {
   const auto scanlines = loadGmxScanlines(rooms);
   EXPECT_EQ(scanlines.gui.width, 480);
   EXPECT_EQ(scanlines.gui.height, 270);
@@ -278,7 +278,7 @@ TEST(ResultsTest, UnlocksUseGradeAndStrictCareerThresholds) {
   EXPECT_FALSE(ResultsScreen(result(13'808), {.totalScore = 805'000, .weapons = 16}).pointsToNextWeapon());
 }
 
-TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) {
+TEST_F(GameTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) {
   const GameProgress saved{.totalScore = 2'000, .chapters = {{{2'000, 2}}}};
   GameRun run(rooms / "rmTrainstationEntrance.room", saved);
   startTrial(run, RunTrial::Unlock);
@@ -345,7 +345,7 @@ TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) 
   EXPECT_EQ(run.progress(), saved);
 }
 
-TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
+TEST_F(GameTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   const GameProgress before{.totalScore = 49'950};
   GameRun run(rooms / "rmAlley.room", before);
   walkTo(run, {0, 1}, 205);
@@ -401,7 +401,7 @@ TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   EXPECT_TRUE(run.player().inventory().briefcase);
 }
 
-TEST_F(MetroTest, ResetOutsideTheFirstRoomKeepsResultsAsAPreview) {
+TEST_F(GameTest, ResetOutsideTheFirstRoomKeepsResultsAsAPreview) {
   const auto finish = [](GameRun& run) {
     startTrial(run, RunTrial::AlleyDeparture);
     for (i32 tick = 0; tick < 400 && !run.results(); ++tick) run.step({.movement = {0, -1}});

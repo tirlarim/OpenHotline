@@ -8,7 +8,7 @@ namespace {
 
 // Both rules below change the ways out of the room in the middle of a step, so nobody may remember whether they are open.
 
-TEST_F(MetroTest, CarOpensForAPlayerAsSoonAsTheHoboIsDead) {
+TEST_F(GameTest, CarOpensForAPlayerAsSoonAsTheHoboIsDead) {
   const auto room = loadRoom(rooms / "rmAlley.room");
   auto state = RoomSession(room, room.spawn).state();
   findScene<AlleyScene>(state.scenes)->encounter = AlleyEncounter{15};
@@ -22,7 +22,7 @@ TEST_F(MetroTest, CarOpensForAPlayerAsSoonAsTheHoboIsDead) {
   EXPECT_FALSE(placeFree(player, ground, {-100, -100})) << "Nobody stands outside of the room";
 }
 
-TEST_F(MetroTest, HostageWhoFallsClosesTheStairs) {
+TEST_F(GameTest, HostageWhoFallsClosesTheStairs) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto state = RoomSession(room, room.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = false;

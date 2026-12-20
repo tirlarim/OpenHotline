@@ -4,7 +4,7 @@
 namespace oh::test {
 namespace {
 
-TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
+TEST_F(GameTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(findArt<SubwayArt>(run.room().scenes));
   const auto& train = *findArt<SubwayArt>(run.room().scenes);
@@ -108,7 +108,7 @@ TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
   EXPECT_EQ(run.player().state().enemies.size(), room.enemies.size() + 2);
 }
 
-TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
+TEST_F(GameTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Train);
   run.setInvulnerable(true);
@@ -145,7 +145,7 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
   EXPECT_EQ(run.player().car().phase, CarPhase::Boarding);
 }
 
-TEST_F(MetroTest, TrainStaysOpenAroundAKnockedOutFighter) {
+TEST_F(GameTest, TrainStaysOpenAroundAKnockedOutFighter) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(findArt<SubwayArt>(room.scenes));
   const auto& bounds = findArt<SubwayArt>(room.scenes)->bounds;
@@ -176,7 +176,7 @@ TEST_F(MetroTest, TrainStaysOpenAroundAKnockedOutFighter) {
   }
 }
 
-TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
+TEST_F(GameTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Car);
   ASSERT_TRUE(run.player().carReady());

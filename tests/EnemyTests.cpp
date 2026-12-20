@@ -5,7 +5,7 @@
 namespace oh::test {
 namespace {
 
-TEST_F(MetroTest, IdleEnemiesRequireLineOfSight) {
+TEST_F(GameTest, IdleEnemiesRequireLineOfSight) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_EQ(room.enemies.size(), 2u);
   RoomSession behindDoor(room, {304, 395});
@@ -22,7 +22,7 @@ TEST_F(MetroTest, IdleEnemiesRequireLineOfSight) {
       << "The alerted enemy did not move toward the player";
 }
 
-TEST_F(MetroTest, EntrancePursuitRoutesAroundWallAndReplans) {
+TEST_F(GameTest, EntrancePursuitRoutesAroundWallAndReplans) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto chase = makeAiTrial(room, AiTrial::WallChase);
   bool usedPath = false;
@@ -49,7 +49,7 @@ TEST_F(MetroTest, EntrancePursuitRoutesAroundWallAndReplans) {
       << "Enemy did not update its route when the target moved";
 }
 
-TEST_F(MetroTest, EnemyMeleeContactAndDeathSprites) {
+TEST_F(GameTest, EnemyMeleeContactAndDeathSprites) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto attack = makeAiTrial(room, AiTrial::MeleeAttack);
   bool attacked = false;
@@ -91,7 +91,7 @@ TEST_F(MetroTest, EnemyMeleeContactAndDeathSprites) {
       << "A melee attack outside its collision mask incorrectly killed the player";
 }
 
-TEST_F(MetroTest, EnemyReturnsToPostAfterPlayerDeath) {
+TEST_F(GameTest, EnemyReturnsToPostAfterPlayerDeath) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto returning = makeAiTrial(room, AiTrial::ReturnToPost);
   bool returned = false;
@@ -104,7 +104,7 @@ TEST_F(MetroTest, EnemyReturnsToPostAfterPlayerDeath) {
   EXPECT_TRUE(returned) << "Stationary enemy did not return to its post after losing its target";
 }
 
-TEST_F(MetroTest, LowerFloorPursuitAndLostTarget) {
+TEST_F(GameTest, LowerFloorPursuitAndLostTarget) {
   const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   auto chase = makeAiTrial(room, AiTrial::WallChase);
   const auto active = [](const RoomSession& session) -> const EnemyState& {
@@ -137,7 +137,7 @@ TEST_F(MetroTest, LowerFloorPursuitAndLostTarget) {
       << "Enemy did not search and return after a locked door blocked its target";
 }
 
-TEST_F(MetroTest, MobileEnemiesPatrolWhileStationaryEnemiesHoldPost) {
+TEST_F(GameTest, MobileEnemiesPatrolWhileStationaryEnemiesHoldPost) {
   const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   EXPECT_EQ(room.enemies.size(), 7u) << "The lower floor should have six melee enemies and a carrier";
   RoomSession session(room, {620, 470});
@@ -156,7 +156,7 @@ TEST_F(MetroTest, MobileEnemiesPatrolWhileStationaryEnemiesHoldPost) {
   EXPECT_EQ(moved, 2) << "The mobile enemies did not patrol";
 }
 
-TEST_F(MetroTest, KnockedOutEnemiesStandUpWhereTheyFell) {
+TEST_F(GameTest, KnockedOutEnemiesStandUpWhereTheyFell) {
   for (const auto* name : {"rmTrainstationEntrance.room", "rmTrainstationDownstairs.room"}) {
     const auto room = loadRoom(rooms / name);
     i32 knockouts = 0;
@@ -198,7 +198,7 @@ TEST_F(MetroTest, KnockedOutEnemiesStandUpWhereTheyFell) {
 }
 
 // One man in Full House stood with his mask in the wall. He saw nobody, and nobody saw him.
-TEST_F(MetroTest, EveryIdleEnemyNoticesThePlayer) {
+TEST_F(GameTest, EveryIdleEnemyNoticesThePlayer) {
   i32 found = 0;
   for (const auto id : storyRooms) {
     const auto room = loadRoom(roomPath(rooms, id));
@@ -236,7 +236,7 @@ TEST_F(MetroTest, EveryIdleEnemyNoticesThePlayer) {
 }
 
 // A sentry in Deadline stands with his mask in a table. When he lost sight of the player once, he never moved again.
-TEST_F(MetroTest, SentryBesideATableFindsThePlayerAgain) {
+TEST_F(GameTest, SentryBesideATableFindsThePlayerAgain) {
   const auto room = loadRoom(rooms / "rmOfficeFloor3.room");
   const auto sentry = static_cast<usize>(std::ranges::find(room.enemies, glm::vec2(392, 80), &EnemySpawn::position) - room.enemies.begin());
   ASSERT_LT(sentry, room.enemies.size());
@@ -263,7 +263,7 @@ TEST_F(MetroTest, SentryBesideATableFindsThePlayerAgain) {
   EXPECT_TRUE(player.dead()) << "He shoots at whoever stands in front of him";
 }
 
-TEST_F(MetroTest, IdleEnemiesHaveGunsOutsideOfTheMetro) {
+TEST_F(GameTest, IdleEnemiesHaveGunsOutsideOfTheMetro) {
   const auto weapons = [&](std::string_view file) {
     const auto room = loadRoom(rooms / file);
     std::vector<WeaponKind> result;

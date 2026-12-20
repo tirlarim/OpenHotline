@@ -6,7 +6,7 @@ namespace oh::test {
 namespace {
 
 // The end of the biker.
-class ResolutionTest : public MetroTest {
+class ResolutionTest : public GameTest {
 protected:
   // Nobody needs a map here. The player walks straight from place to place.
   static void follow(GameRun& run, std::initializer_list<glm::vec2> places) {

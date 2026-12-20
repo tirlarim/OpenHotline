@@ -9,7 +9,7 @@ bool depositing(const RoomSession& player) {
   return encounter && encounter->depositing();
 }
 
-TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
+TEST_F(GameTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   GameRun run(rooms / "rmAlley.room");
   ASSERT_TRUE(findArt<AlleyArt>(run.room().scenes));
   const PlayerInput attack{.attackPressed = true};
@@ -53,7 +53,7 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   EXPECT_GE(walker.position().y + run.room().playerMask.top, findArt<AlleyArt>(run.room().scenes)->bounds.bottom);
 }
 
-TEST_F(MetroTest, WalkFromAlleyEntranceToDumpsterAndRetryTheActualAmbush) {
+TEST_F(GameTest, WalkFromAlleyEntranceToDumpsterAndRetryTheActualAmbush) {
   GameRun run(rooms / "rmAlley.room");
   walkTo(run, {0, 1}, 205);
   walkTo(run, {-1, 0}, 52);
@@ -85,7 +85,7 @@ TEST_F(MetroTest, WalkFromAlleyEntranceToDumpsterAndRetryTheActualAmbush) {
   }
 }
 
-TEST_F(MetroTest, HoboDropsOnlyOneBatAndFistsNeedMultipleExecutionClicks) {
+TEST_F(GameTest, HoboDropsOnlyOneBatAndFistsNeedMultipleExecutionClicks) {
   GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Alley);
   run.step({.attackPressed = true});
@@ -125,7 +125,7 @@ TEST_F(MetroTest, HoboDropsOnlyOneBatAndFistsNeedMultipleExecutionClicks) {
   EXPECT_EQ(player.state().weapons.size(), 1u);
 }
 
-TEST_F(MetroTest, HoboRecoversAndCanFinishWithHisOwnBat) {
+TEST_F(GameTest, HoboRecoversAndCanFinishWithHisOwnBat) {
   GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Alley);
   run.step({.attackHeld = true});
@@ -166,7 +166,7 @@ TEST_F(MetroTest, HoboRecoversAndCanFinishWithHisOwnBat) {
   EXPECT_TRUE(withBat.state().weapons.empty());
 }
 
-TEST_F(MetroTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
+TEST_F(GameTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
   GameRun run(rooms / "rmAlley.room");
   const auto& room = run.room();
   ASSERT_EQ(room.exitBarriers.size(), 3u);
@@ -192,7 +192,7 @@ TEST_F(MetroTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
   EXPECT_NEAR(before.position().y + room.playerMask.top, 52, 0.01);
 }
 
-TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
+TEST_F(GameTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
   GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::AlleyDeparture);
   ASSERT_TRUE(run.player().carReady());
@@ -277,7 +277,7 @@ RoomSession afterHoboExecution(GameRun& run, bool bat, std::optional<glm::vec2> 
   return player;
 }
 
-TEST_F(MetroTest, PlayerIsSickAfterTheHobo) {
+TEST_F(GameTest, PlayerIsSickAfterTheHobo) {
   for (const bool bat : {false, true}) {
     SCOPED_TRACE(bat ? "bat" : "fists");
     GameRun run(rooms / "rmAlley.room");
@@ -314,7 +314,7 @@ TEST_F(MetroTest, PlayerIsSickAfterTheHobo) {
   }
 }
 
-TEST_F(MetroTest, PlayerWhoReachesTheCarInTimeIsNotSick) {
+TEST_F(GameTest, PlayerWhoReachesTheCarInTimeIsNotSick) {
   GameRun run(rooms / "rmAlley.room");
   ASSERT_TRUE(run.room().car);
   const auto& car = *run.room().car;
@@ -327,7 +327,7 @@ TEST_F(MetroTest, PlayerWhoReachesTheCarInTimeIsNotSick) {
 }
 
 // His checkpoint keeps the words that he has just begun.
-TEST_F(MetroTest, HoboRepeatsHisWordsOnlyIfThePlayerWants) {
+TEST_F(GameTest, HoboRepeatsHisWordsOnlyIfThePlayerWants) {
   for (const bool skip : {false, true}) {
     SCOPED_TRACE(skip);
     GameRun run(rooms / "rmAlley.room");
@@ -350,7 +350,7 @@ TEST_F(MetroTest, HoboRepeatsHisWordsOnlyIfThePlayerWants) {
   }
 }
 
-TEST_F(MetroTest, HoboSpeaksBeforeTheFight) {
+TEST_F(GameTest, HoboSpeaksBeforeTheFight) {
   GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Alley);
   run.step({.attackPressed = true});
@@ -389,7 +389,7 @@ TEST_F(MetroTest, HoboSpeaksBeforeTheFight) {
   EXPECT_GT(run.player().position().y, start.y);
 }
 
-TEST_F(MetroTest, ConversationTurnsPagesAndCanBeSkipped) {
+TEST_F(GameTest, ConversationTurnsPagesAndCanBeSkipped) {
   const std::vector<std::string> pages{"one\ntwo", "three\nfour"};
   Conversation reader({pages});
   reader.step(true, false);
@@ -413,7 +413,7 @@ TEST_F(MetroTest, ConversationTurnsPagesAndCanBeSkipped) {
   EXPECT_TRUE(skipped.finished());
 }
 
-TEST_F(MetroTest, ConversationTimeIsNotPartOfTheMission) {
+TEST_F(GameTest, ConversationTimeIsNotPartOfTheMission) {
   const auto seconds = [&](i32 waiting) {
     GameRun run(rooms / "rmAlley.room");
     startTrial(run, RunTrial::Alley);

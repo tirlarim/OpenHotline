@@ -57,7 +57,7 @@ TEST(PauseMenuTest, RestartsAtOnceAndQuitsAfterTheFade) {
   EXPECT_EQ(quit.volume(), 0);
 }
 
-TEST_F(MetroTest, PauseMenuFillsEveryWindowShape) {
+TEST_F(GameTest, PauseMenuFillsEveryWindowShape) {
   const auto art = loadPauseArt(rooms);
   for (const glm::vec2 view : {glm::vec2{480, 270}, glm::vec2{900.4F, 270}, glm::vec2{480, 600}}) {
     PauseMenu menu;
@@ -74,7 +74,7 @@ TEST_F(MetroTest, PauseMenuFillsEveryWindowShape) {
   }
 }
 
-TEST_F(MetroTest, RestartFromThePauseBeginsTheMissionAgain) {
+TEST_F(GameTest, RestartFromThePauseBeginsTheMissionAgain) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   startTrial(run, RunTrial::Car);
@@ -89,7 +89,7 @@ TEST_F(MetroTest, RestartFromThePauseBeginsTheMissionAgain) {
 }
 
 // The title belongs to the new chapter. The mission before it is over.
-TEST_F(MetroTest, RestartDuringTheTitleShowsItAgain) {
+TEST_F(GameTest, RestartDuringTheTitleShowsItAgain) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   run.startChapter(Chapter::Deadline);

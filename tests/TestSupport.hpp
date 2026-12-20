@@ -17,7 +17,7 @@
 
 namespace oh::test {
 
-class MetroTest : public testing::Test {
+class GameTest : public testing::Test {
 protected:
   const std::filesystem::path rooms{OPENHOTLINE_TEST_ROOMS};
 

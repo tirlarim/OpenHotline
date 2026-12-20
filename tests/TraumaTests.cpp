@@ -9,7 +9,7 @@ namespace {
 
 constexpr glm::vec2 couch{262, 204};
 
-class TraumaTest : public MetroTest {
+class TraumaTest : public GameTest {
 protected:
   static const HospitalState& ward(const GameRun& run) { return findScene<HospitalScene>(run.player().state().scenes)->ward; }
   static const HospitalArt& hospital(const RoomSession& player) { return findScene<HospitalScene>(player.state().scenes)->art(); }

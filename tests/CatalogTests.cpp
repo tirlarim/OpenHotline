@@ -9,7 +9,7 @@
 namespace oh::test {
 namespace {
 
-class CatalogTest : public MetroTest {
+class CatalogTest : public GameTest {
 protected:
   const std::filesystem::path root = rooms.parent_path();
 };

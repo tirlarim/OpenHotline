@@ -10,7 +10,7 @@ namespace {
 constexpr auto entrance = "rmApartment1Entrance.room";
 constexpr auto upstairs = "rmApartment1Upstairs.room";
 
-TEST_F(MetroTest, BuildingFloorHasItsGuardsAndWeapon) {
+TEST_F(GameTest, BuildingFloorHasItsGuardsAndWeapon) {
   const auto room = loadRoom(rooms / upstairs);
   ASSERT_EQ(room.id, RoomId::BuildingFloor);
   const auto count = [&](EnemyKind kind) { return std::ranges::count(room.enemies, kind, &EnemySpawn::kind); };
@@ -32,7 +32,7 @@ TEST_F(MetroTest, BuildingFloorHasItsGuardsAndWeapon) {
   }));
 }
 
-TEST_F(MetroTest, GuardWalksAlongTheWallsWithoutGettingStuck) {
+TEST_F(GameTest, GuardWalksAlongTheWallsWithoutGettingStuck) {
   const auto room = loadRoom(rooms / upstairs);
   // The player waits where nobody sees him.
   RoomSession player(room, room.spawn);
@@ -47,7 +47,7 @@ TEST_F(MetroTest, GuardWalksAlongTheWallsWithoutGettingStuck) {
   for (usize index = 1; index < places.size(); ++index) EXPECT_GT(glm::distance(places[index], places[index - 1]), 4);
 }
 
-TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
+TEST_F(GameTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
   GameRun run(rooms / entrance);
   EXPECT_EQ(run.music(), Music::Crystals);
   EXPECT_FALSE(run.player().carReady());
@@ -110,13 +110,13 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
   EXPECT_EQ(run.progress(), before);
 }
 
-TEST_F(MetroTest, BuildingStartsWithTheChoiceOfAMask) {
+TEST_F(GameTest, BuildingStartsWithTheChoiceOfAMask) {
   GameRun run(rooms / entrance, {.masks = 0b11});
   run.startWithMaskMenu();
   EXPECT_TRUE(run.player().choosingMask());
 }
 
-TEST_F(MetroTest, NoTalkCountsForTheProfileAndGoesHome) {
+TEST_F(GameTest, NoTalkCountsForTheProfileAndGoesHome) {
   const GameProgress before{.totalScore = 20'000, .chapters = {{{20'000, 10, true}}}, .masks = 0b111, .mask = tonyMask};
   GameRun run(rooms / entrance, before);
   run.setInvulnerable(true);
@@ -194,7 +194,7 @@ TEST_F(MetroTest, NoTalkCountsForTheProfileAndGoesHome) {
   EXPECT_EQ(run.room().id, RoomId::ThirdHome);
 }
 
-TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {
+TEST_F(GameTest, AquariumBurstsFromAShotOrAThrownWeapon) {
   const auto room = loadRoom(rooms / upstairs);
   ASSERT_EQ(room.aquariums.size(), 1u);
   const auto tank = room.aquariums.front().intact.front().position;
@@ -218,7 +218,7 @@ TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {
   EXPECT_TRUE(fire({.weapon = WeaponKind::Bat}, true));
 }
 
-TEST_F(MetroTest, RunWithASeedHasItsOwnLuck) {
+TEST_F(GameTest, RunWithASeedHasItsOwnLuck) {
   const auto weapons = [&](std::optional<u32> seed) {
     GameRun run(rooms / "rmApartment1Upstairs.room", {}, seed);
     std::vector<WeaponKind> result;
@@ -234,7 +234,7 @@ TEST_F(MetroTest, RunWithASeedHasItsOwnLuck) {
   EXPECT_EQ(fixed[0], fixed[2]) << "A run without a seed always plays out the same way";
 }
 
-TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
+TEST_F(GameTest, EveryLowerFloorSaysWhenItIsClear) {
   for (const auto id : storyRooms) {
     // A mission with a single floor ends there with another banner.
     if (!inEntrance(id) || onOnlyFloor(id)) continue;
@@ -265,7 +265,7 @@ TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
   }
 }
 
-TEST_F(MetroTest, MissionWithSeveralFloorsEndsWhenAllOfThemAreClear) {
+TEST_F(GameTest, MissionWithSeveralFloorsEndsWhenAllOfThemAreClear) {
   GameRun run(rooms / "rmHouse4Middle.room");
   const auto clear = [&](glm::vec2 place) {
     auto state = run.player().state();
@@ -303,7 +303,7 @@ TEST_F(MetroTest, MissionWithSeveralFloorsEndsWhenAllOfThemAreClear) {
   EXPECT_TRUE(run.player().carReady());
 }
 
-TEST_F(MetroTest, PlayerCanTurnBackOnTheStairsAtOnce) {
+TEST_F(GameTest, PlayerCanTurnBackOnTheStairsAtOnce) {
   GameRun run(rooms / "rmHouse2Upstairs.room");
   for (i32 way = 0; way < 4; ++way) {
     auto state = run.player().state();
@@ -318,7 +318,7 @@ TEST_F(MetroTest, PlayerCanTurnBackOnTheStairsAtOnce) {
   }
 }
 
-TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
+TEST_F(GameTest, EveryBuildingRemembersTheDead) {
   for (const auto room : storyRooms) {
     // The restaurant and the bowling alley have only one floor.
     if (!inEntrance(room) || room == RoomId::NoodleShop || onOnlyFloor(room)) continue;
@@ -350,7 +350,7 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
 }
 
 // The player cannot follow anybody over the stairs while somebody is alive, and he cannot go back through the front door.
-TEST_F(MetroTest, NobodyLeavesAHouseBehindThePlayer) {
+TEST_F(GameTest, NobodyLeavesAHouseBehindThePlayer) {
   for (const auto id : storyRooms) {
     const auto room = loadRoom(roomPath(rooms, id));
     if (findArt<AlleyArt>(room.scenes) || room.enemies.empty() || findArt<SubwayArt>(room.scenes)) continue;
@@ -383,7 +383,7 @@ TEST_F(MetroTest, NobodyLeavesAHouseBehindThePlayer) {
 }
 
 // Whoever is in front of the house when the player goes in must not keep him there for ever.
-TEST_F(MetroTest, PlayerGoesBackToAnEnemyInFrontOfTheHouse) {
+TEST_F(GameTest, PlayerGoesBackToAnEnemyInFrontOfTheHouse) {
   i32 houses = 0;
   for (const auto id : storyRooms) {
     const auto room = loadRoom(roomPath(rooms, id));

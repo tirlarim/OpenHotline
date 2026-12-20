@@ -38,7 +38,7 @@ const bool installed = [] {
   return true;
 }();
 
-TEST_F(MetroTest, EveryRoomKnowsTheLayersOfItsFirstPicture) {
+TEST_F(GameTest, EveryRoomKnowsTheLayersOfItsFirstPicture) {
   for (const auto id : storyRooms) {
     const auto room = loadRoom(roomPath(rooms, id));
     EXPECT_FALSE(room.depths.empty()) << room.title();

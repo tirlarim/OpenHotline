@@ -6,10 +6,10 @@ namespace {
 
 constexpr PlayerInput fire{.attackHeld = true, .attackPressed = true};
 
-class GunTest : public MetroTest {
+class GunTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) room = loadRoom(rooms / "rmTutorial.room");
   }
 
@@ -93,7 +93,7 @@ TEST_F(GunTest, WallsAndLockedDoorsStopPellets) {
   EXPECT_TRUE(std::ranges::all_of(wall.state().doors, [](const DoorState& door) { return door.angle == 0; }));
 }
 
-TEST_F(MetroTest, ShotPushesADoorAwayFromTheShooter) {
+TEST_F(GameTest, ShotPushesADoorAwayFromTheShooter) {
   const auto station = loadRoom(rooms / "rmTrainstationEntrance.room");
   for (const bool horizontal : {true, false}) {
     SCOPED_TRACE(horizontal);
@@ -134,7 +134,7 @@ TEST_F(GunTest, EmptyGunDoesNotFire) {
   EXPECT_TRUE(player.inventory().unarmed());
 }
 
-TEST_F(MetroTest, ExecutionWithAGunDropsItAndUsesTheFists) {
+TEST_F(GameTest, ExecutionWithAGunDropsItAndUsesTheFists) {
   const auto station = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto trial = makeCombatTrial(station, CombatTrial::Execution, WeaponKind::None);
   RoomSession player(station, trial.position(), trial.state(), {.weapon = WeaponKind::Shotgun, .ammo = 4});
@@ -181,7 +181,7 @@ TEST_F(GunTest, DoubleBarrelledShotgunFiresTwice) {
   EXPECT_EQ(player.inventory().ammo, 0);
 }
 
-TEST_F(MetroTest, GuardsComeToLookWhereAShotWasFired) {
+TEST_F(GameTest, GuardsComeToLookWhereAShotWasFired) {
   const auto lower = loadRoom(rooms / "rmTrainstationDownstairs.room");
   const auto alerted = [&](WeaponKind weapon) {
     auto state = RoomSession(lower, lower.spawn).state();
@@ -195,10 +195,10 @@ TEST_F(MetroTest, GuardsComeToLookWhereAShotWasFired) {
 }
 
 // The station with one enemy on a clear line to the right of the player.
-class GunmanTest : public MetroTest {
+class GunmanTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) room = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 

@@ -6,10 +6,10 @@
 namespace oh::test {
 namespace {
 
-class BruteTest : public MetroTest {
+class BruteTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
@@ -83,10 +83,10 @@ TEST_F(BruteTest, DogsTrustTed) {
   EXPECT_TRUE(stranger.dead());
 }
 
-class BikerTest : public MetroTest {
+class BikerTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) office = loadRoom(rooms / "rmPhoneHomUpstairs.room");
   }
 

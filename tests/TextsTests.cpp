@@ -11,12 +11,12 @@ std::string readFile(const std::filesystem::path& path) {
   return {std::istreambuf_iterator<char>(stream), {}};
 }
 
-TEST_F(MetroTest, TextsNeedAKnownLanguage) {
+TEST_F(GameTest, TextsNeedAKnownLanguage) {
   EXPECT_THROW(loadTexts(rooms.parent_path(), "nowhere"), RuntimeError);
   EXPECT_FALSE(texts().menu->start_game.empty()) << "The old language stays";
 }
 
-TEST_F(MetroTest, LanguageFollowsTheSystem) {
+TEST_F(GameTest, LanguageFollowsTheSystem) {
   EXPECT_EQ(language(), "en");
   EXPECT_TRUE(std::ranges::contains(languages(), "en"));
   EXPECT_TRUE(std::ranges::is_sorted(languages()));
@@ -28,7 +28,7 @@ TEST_F(MetroTest, LanguageFollowsTheSystem) {
   EXPECT_EQ(chosen({}), "en");
 }
 
-class LanguageTest : public MetroTest {
+class LanguageTest : public GameTest {
 protected:
   void TearDown() override {
     if (!IsSkipped()) loadTexts(rooms.parent_path(), "en");

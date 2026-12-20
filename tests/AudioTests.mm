@@ -44,7 +44,7 @@ f64 difference(std::span<const f32> a, std::span<const f32> b) {
 }
 
 // Plays into memory, so the tests need no output device and make no noise.
-class AudioTest : public MetroTest {
+class AudioTest : public GameTest {
 protected:
   AVAudioEngine* output = engineInMemory();
   AudioEngine audio{output};

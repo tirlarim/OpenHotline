@@ -8,7 +8,7 @@
 namespace oh::test {
 namespace {
 
-class OfficeTest : public MetroTest {
+class OfficeTest : public GameTest {
 protected:
   // Leaves nobody alive on this floor.
   static RoomState emptied(const Room& room) {
@@ -64,7 +64,7 @@ void walkAlong(GameRun& run, std::initializer_list<glm::vec2> points) {
   }
 }
 
-TEST_F(MetroTest, TwelfthMorningHasADeadManInTheKitchen) {
+TEST_F(GameTest, TwelfthMorningHasADeadManInTheKitchen) {
   GameRun run(rooms / "rmSequence12.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   EXPECT_TRUE(findArt<HomeArt>(run.room().scenes)->papers.empty());
@@ -106,7 +106,7 @@ TEST_F(MetroTest, TwelfthMorningHasADeadManInTheKitchen) {
   EXPECT_EQ(run.player().hud().title(), chapterText(Chapter::Deadline).street);
 }
 
-TEST_F(MetroTest, ThirdVisitToTheBarEndsTheTwelfthChapter) {
+TEST_F(GameTest, ThirdVisitToTheBarEndsTheTwelfthChapter) {
   GameRun run(rooms / "rmBar3.room");
   EXPECT_EQ(chapterOf(run.room().id), Chapter::Deadline);
   EXPECT_EQ(run.music(), Music::Daisuke);
@@ -139,7 +139,7 @@ TEST_F(MetroTest, ThirdVisitToTheBarEndsTheTwelfthChapter) {
   EXPECT_EQ(run.partTitle()->chapter(), Chapter::Trauma);
 }
 
-TEST_F(MetroTest, ShotsOfPeterAreHeardOnlyNearby) {
+TEST_F(GameTest, ShotsOfPeterAreHeardOnlyNearby) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_FALSE(room.maskSlipCovers[peterMask].empty());
   constexpr glm::vec2 place{160, 230};

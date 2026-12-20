@@ -4,10 +4,10 @@ namespace oh::test {
 namespace {
 
 // A dog and the player stand in the hall of the station. Nobody else is there.
-class DogTest : public MetroTest {
+class DogTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (IsSkipped()) return;
     room = loadRoom(rooms / "rmTrainstationEntrance.room");
   }

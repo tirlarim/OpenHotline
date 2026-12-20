@@ -4,7 +4,7 @@
 namespace oh::test {
 namespace {
 
-TEST_F(MetroTest, MusicFollowsTheMission) {
+TEST_F(GameTest, MusicFollowsTheMission) {
   GameRun station(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(station.music(), Music::Paris2);
   startTrial(station, RunTrial::Briefcase);
@@ -35,7 +35,7 @@ TEST_F(MetroTest, MusicFollowsTheMission) {
   EXPECT_EQ(run.musicVolume(), 1);
 }
 
-TEST_F(MetroTest, ResultsMusicFadesOnlyBeforeTheLastPage) {
+TEST_F(GameTest, ResultsMusicFadesOnlyBeforeTheLastPage) {
   GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Unlock);
   for (i32 tick = 0; tick < 4000 && run.results()->page() != ResultsPage::Complete; ++tick) {

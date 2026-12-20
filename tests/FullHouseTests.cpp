@@ -5,10 +5,10 @@
 namespace oh::test {
 namespace {
 
-class ToolTest : public MetroTest {
+class ToolTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
@@ -46,7 +46,7 @@ usize count(const Room& room, EnemyKind kind) {
   return static_cast<usize>(std::ranges::count(room.enemies, kind, &EnemySpawn::kind));
 }
 
-TEST_F(MetroTest, HouseHasItsDogsAndItsGuards) {
+TEST_F(GameTest, HouseHasItsDogsAndItsGuards) {
   const auto lower = loadRoom(rooms / "rmHouse2Downstairs.room");
   ASSERT_EQ(lower.id, RoomId::HouseEntrance);
   EXPECT_EQ(chapterOf(lower.id), Chapter::FullHouse);
@@ -69,10 +69,10 @@ TEST_F(MetroTest, HouseHasItsDogsAndItsGuards) {
   EXPECT_EQ(std::ranges::count_if(upper.enemies, armed), 1);
 }
 
-class ManholeTest : public MetroTest {
+class ManholeTest : public GameTest {
 protected:
   void SetUp() override {
-    MetroTest::SetUp();
+    GameTest::SetUp();
     if (!IsSkipped()) house = loadRoom(rooms / "rmHouse2Downstairs.room");
   }
 
@@ -110,7 +110,7 @@ TEST_F(ManholeTest, OpensOnlyForACrowbarAfterTheMission) {
   EXPECT_TRUE(std::ranges::contains(player.state().weapons, WeaponKind::Crowbar, &WeaponDrop::kind));
 }
 
-TEST_F(MetroTest, FullHouseLeadsThroughTheSewerToThePizzaShop) {
+TEST_F(GameTest, FullHouseLeadsThroughTheSewerToThePizzaShop) {
   const GameProgress before{.totalScore = 100'000, .chapters = {{{20'000, 10, true}, {20'000, 10, true}, {20'000, 10, true}, {20'000, 10, true}, {20'000, 10, true}}},
                             .masks = 0b111111, .mask = tonyMask};
   GameRun run(rooms / "rmHouse2Downstairs.room", before);

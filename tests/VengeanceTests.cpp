@@ -20,7 +20,7 @@ void walkAlong(GameRun& run, std::initializer_list<glm::vec2> points) {
 // What the player walks past on his way out of the flat.
 constexpr std::initializer_list<glm::vec2> wayOut{{265, 296}, {336, 296}, {336, 230}, {352, 122}, {550, 122}, {550, 60}};
 
-TEST_F(MetroTest, FifteenthMorningLeadsToTheClub) {
+TEST_F(GameTest, FifteenthMorningLeadsToTheClub) {
   GameRun run(rooms / "rmSequence14.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
@@ -67,7 +67,7 @@ TEST_F(MetroTest, FifteenthMorningLeadsToTheClub) {
   EXPECT_EQ(run.player().hud().title(), chapterText(Chapter::Vengeance).street);
 }
 
-TEST_F(MetroTest, CarOfTheFifteenthMorningWaitsForTheFiles) {
+TEST_F(GameTest, CarOfTheFifteenthMorningWaitsForTheFiles) {
   GameRun run(rooms / "rmSequence14.room");
   for (i32 tick = 0; tick < 300; ++tick) run.step({});
   walkAlong(run, {{472, 384}, {472, 312}, {336, 296}});
@@ -82,7 +82,7 @@ TEST_F(MetroTest, CarOfTheFifteenthMorningWaitsForTheFiles) {
   EXPECT_FALSE(findScene<HomeScene>(run.player().state().scenes)->home.notesRead.any());
 }
 
-TEST_F(MetroTest, NightFallsWhenOscarPutsOnHisMask) {
+TEST_F(GameTest, NightFallsWhenOscarPutsOnHisMask) {
   const auto room = loadRoom(rooms / "rmBossClubFloor1.room");
   EXPECT_FALSE(room.maskSlipCovers[oscarMask].empty());
   // Blue and green are gone everywhere, and all light at the edge.
@@ -118,7 +118,7 @@ TEST_F(MetroTest, NightFallsWhenOscarPutsOnHisMask) {
   }
 }
 
-TEST_F(MetroTest, OpenSafeHasThrownItsPapersOnTheFloor) {
+TEST_F(GameTest, OpenSafeHasThrownItsPapersOnTheFloor) {
   const auto room = loadRoom(rooms / "rmBossClubFloor3.room");
   const auto& draws = room.scenery.draws;
   // The first of two is the shadow.
@@ -130,7 +130,7 @@ TEST_F(MetroTest, OpenSafeHasThrownItsPapersOnTheFloor) {
 }
 
 // The office of the man who runs the club, on the last floor.
-class ClubOwnerTest : public MetroTest {
+class ClubOwnerTest : public GameTest {
 protected:
   // Puts the player in front of the door to the office. Only the enemies whose number is below this one are alive.
   void enter(PlayerInventory inventory = {}, usize alive = 0, i32 mask = richardMask) {
@@ -357,7 +357,7 @@ TEST_F(ClubOwnerTest, RetryRepeatsTheSceneFromItsStart) {
   }
 }
 
-TEST_F(MetroTest, TwoMenInTheClubNeverHaveGuns) {
+TEST_F(GameTest, TwoMenInTheClubNeverHaveGuns) {
   const auto arms = [&](std::string_view file, EnemyKind kind) {
     const auto room = loadRoom(rooms / file);
     const auto index = static_cast<usize>(std::ranges::find(room.enemies, kind, &EnemySpawn::kind) - room.enemies.begin());
@@ -380,7 +380,7 @@ TEST_F(MetroTest, TwoMenInTheClubNeverHaveGuns) {
   EXPECT_GT(arms("rmBossClubFloor1.room", EnemyKind::Smoke), 0) << "The other man has one now and then";
 }
 
-TEST_F(MetroTest, DoorOfTheWashroomLeavesABat) {
+TEST_F(GameTest, DoorOfTheWashroomLeavesABat) {
   const auto room = loadRoom(rooms / "rmBossClubFloor3.room");
   const auto smoker = static_cast<usize>(std::ranges::find(room.enemies, EnemyKind::Smoke, &EnemySpawn::kind) - room.enemies.begin());
   i32 knocked = 0;
@@ -398,7 +398,7 @@ TEST_F(MetroTest, DoorOfTheWashroomLeavesABat) {
   EXPECT_GT(knocked, 0);
 }
 
-TEST_F(MetroTest, VengeanceLeadsOverThreeFloorsAndBackToTheCar) {
+TEST_F(GameTest, VengeanceLeadsOverThreeFloorsAndBackToTheCar) {
   EXPECT_EQ(loadRoom(rooms / "rmSequence14Downstairs.room").car->destination.filename(), "rmBossClubFloor1.room");
   const GameProgress before{.totalScore = 100'000, .weapons = 2, .masks = 0b111111111111, .mask = tonyMask};
   GameRun run(rooms / "rmBossClubFloor1.room", before);
@@ -469,7 +469,7 @@ TEST_F(MetroTest, VengeanceLeadsOverThreeFloorsAndBackToTheCar) {
 }
 
 // Trauma gives no mask, so the masks after it are not one place behind their chapters any more.
-TEST_F(MetroTest, ListOfChaptersShowsTheMaskOfEachChapter) {
+TEST_F(GameTest, ListOfChaptersShowsTheMaskOfEachChapter) {
   const auto art = loadFrontEndArt(rooms);
   GameProgress progress;
   for (auto& record : progress.chapters) record.cleared = true;
