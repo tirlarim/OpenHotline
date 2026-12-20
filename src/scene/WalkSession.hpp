@@ -38,8 +38,22 @@ struct FollowCamera {
   glm::mat2 rotation() const;
 };
 
+class WalkSession;
+
+// Watches the steps of every session. Only scripts/compare_simulation.py has one, to find out whether two versions of the
+// game play the same.
+class StepProbe {
+public:
+  virtual ~StepProbe() = default;
+  // May change the input, so the same tests reach more moments.
+  virtual void before(WalkSession& session, WalkInput& input) = 0;
+  virtual void after(const WalkSession& session) = 0;
+};
+
 class WalkSession {
 public:
+  static inline StepProbe* stepProbe = nullptr;
+
   WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved = std::nullopt,
               PlayerInventory inventory = {}, f32 facing = 0, MissionScore score = {}, u32 seed = WalkRoomState::fixedSeed);
 
@@ -107,6 +121,7 @@ public:
   void forgetFloor(RoomId floor) { state_.clearedFloors.push_back(floor); }
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
 
+  const WalkRoom& room() const { return *room_; }
   glm::vec2 position() const { return position_; }
   f32 facing() const { return facing_; }
   const FollowCamera& camera() const { return camera_; }

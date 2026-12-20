@@ -1,0 +1,146 @@
+#include "scene/WalkSession.hpp"
+
+#include "scene/Rooms.hpp"
+
+#include <types/types.h>
+
+#include <array>
+#include <bit>
+#include <cmath>
+#include <cstdlib>
+#include <fstream>
+#include <functional>
+#include <sstream>
+#include <string_view>
+#include <type_traits>
+
+// Not a test. With OPENHOTLINE_TRACE, every step of every test leaves one row in that file, which
+// scripts/compare_simulation.py compares with the same step of another version. It asks only the public functions of the
+// session, so it survives changes inside.
+namespace oh {
+namespace {
+
+class Hash {
+public:
+  template <typename Value>
+    requires std::is_arithmetic_v<Value> || std::is_enum_v<Value>
+  Hash& operator<<(Value value) {
+    if constexpr (std::is_same_v<Value, f32>) return mix(std::bit_cast<u32>(value));
+    else return mix(static_cast<u64>(value));
+  }
+  Hash& operator<<(glm::vec2 value) { return *this << value.x << value.y; }
+  Hash& operator<<(std::string_view text) { return mix(std::hash<std::string_view>{}(text)); }
+  template <typename Value>
+  Hash& operator<<(const std::optional<Value>& value) {
+    *this << value.has_value();
+    return value ? *this << *value : *this;
+  }
+  Hash& operator<<(const std::vector<SpriteDraw>& draws) {
+    for (const auto& draw : draws) {
+      *this << std::string_view(draw.texture.native()) << draw.source.x << draw.source.y << draw.source.width << draw.source.height << draw.position
+            << draw.origin << draw.scale << draw.rotation << draw.color << draw.depth << draw.subtract;
+    }
+    return *this << draws.size();
+  }
+  u64 value() const { return value_; }
+
+private:
+  Hash& mix(u64 word) {
+    value_ = (value_ ^ word) * 0x9e3779b97f4a7c15ULL;
+    value_ ^= value_ >> 32;
+    return *this;
+  }
+
+  u64 value_ = 0x243f6a8885a308d3ULL;
+};
+
+class Trace final : public StepProbe {
+public:
+  // The script reads these names. The first two columns are values, and the others are hashes.
+  static constexpr std::string_view columns = "room place player world view interface aim picture random";
+
+  Trace(const char* path, i32 input) : file_(path, std::ios::binary), input_(input) {
+    file_ << columns << '\n';
+    for (const auto room : walkRooms) file_ << static_cast<i32>(room) << '=' << recordOf(room).name << ' ';
+    file_ << '\n';
+  }
+
+  // 0 leaves the input of the test alone. 1 moves the mouse, 2 also locks the aim and looks further, and 3 also protects the player.
+  // Tests fail like this, but their steps are still the same in two versions that play the same.
+  void before(WalkSession& session, WalkInput& input) override {
+    ++ticks_;
+    if (input_ == 0) return;
+    const auto time = static_cast<f32>(ticks_);
+    if (!input.look) input.look = glm::vec2(90 * std::cos(time * 0.07F), 60 * std::sin(time * 0.05F));
+    if (input_ >= 2 && ticks_ % 41 == 0) input.lockPressed = true;
+    if (input_ >= 2 && ticks_ / 64 % 3 == 0) input.lookFurther = true;
+    if (input_ >= 3) session.setInvulnerable(true);
+  }
+
+  void after(const WalkSession& session) override {
+    constexpr glm::vec2 view{480, 270};
+    constexpr glm::vec2 cursor{60, -35};
+    const auto& state = session.state();
+    std::vector<SpriteDraw> draws;
+    const auto drawn = [&](const auto& append) {
+      draws.clear();
+      append();
+      return (Hash() << draws).value();
+    };
+    // What a frame between two steps does.
+    auto aiming = session;
+    aiming.aimAt(cursor);
+    std::ostringstream random;
+    random << state.random << ' ' << state.effects.random;
+
+    const std::array<u64, 9> row{
+        static_cast<u64>(session.room().id),
+        std::bit_cast<u64>(session.position()),
+        player(session),
+        world(state),
+        (Hash() << session.camera().center << session.camera().angle << session.cursorLean()).value(),
+        drawn([&] { session.appendHudDraws(draws, view, cursor); session.appendPopupDraws(draws); }),
+        drawn([&] { aiming.appendPlayerDraws(draws); }),
+        drawn([&] { session.appendRoomDraws(draws, false); session.appendEnemyDraws(draws); session.appendPlayerDraws(draws); }),
+        (Hash() << std::string_view(random.view())).value()};
+    file_.write(reinterpret_cast<const char*>(row.data()), sizeof(row));
+  }
+
+private:
+  static u64 player(const WalkSession& session) {
+    const auto inventory = session.inventory();
+    return (Hash() << session.position() << session.facing() << inventory.weapon << inventory.ammo << inventory.knives << inventory.briefcase
+                   << inventory.lastGun << inventory.order << inventory.files << session.reload() << session.attacking() << session.executing()
+                   << session.shielded() << session.wounds() << session.dead() << session.mask() << session.masked() << session.car().phase
+                   << session.talking() << session.storyOver() << session.missionDone() << session.lockedEnemy() << session.score().points()).value();
+  }
+
+  static u64 world(const WalkRoomState& state) {
+    Hash hash;
+    for (const auto& enemy : state.enemies) {
+      hash << enemy.position << enemy.direction << enemy.frame << enemy.mode << enemy.active << enemy.knockedOut << enemy.weapon << enemy.ammo << enemy.corpse;
+    }
+    for (const auto& weapon : state.weapons) hash << weapon.position << weapon.angle << weapon.kind << weapon.ammo;
+    for (const auto& bullet : state.bullets) hash << bullet.position << bullet.direction;
+    for (const auto& door : state.doors) hash << door.angle << door.swingSpeed << door.barred << door.unlocked;
+    for (const auto sound : state.sounds) hash << sound;
+    return hash.value();
+  }
+
+  std::ofstream file_;
+  i32 input_;
+  u64 ticks_ = 0;
+};
+
+// The tests do not know about it, so it installs itself.
+const bool installed = [] {
+  const auto* const path = std::getenv("OPENHOTLINE_TRACE");
+  if (!path) return false;
+  const auto* const input = std::getenv("OPENHOTLINE_TRACE_INPUT");
+  static Trace trace(path, input ? std::atoi(input) : 0);
+  WalkSession::stepProbe = &trace;
+  return true;
+}();
+
+}
+}

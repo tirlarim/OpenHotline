@@ -275,7 +275,9 @@ void WalkSession::moveAxis(bool horizontal, f32 walkSpeed) {
   velocity = 0;
 }
 
-void WalkSession::step(const WalkInput& input) {
+void WalkSession::step(const WalkInput& requested) {
+  auto input = requested;
+  if (stepProbe) stepProbe->before(*this, input);
   state_.sounds.clear();
   stepEffects(state_.effects, room_->effectArt);
   if (std::ranges::any_of(state_.effects.stains, [](const Effect& stain) { return stain.speed > 0; })) {
@@ -291,6 +293,7 @@ void WalkSession::step(const WalkInput& input) {
     if (!dead()) hud_.addCombo(combo, MissionScore::comboPoints(combo), position_ - glm::vec2(0, 32));
   }
   stepHud();
+  if (stepProbe) stepProbe->after(*this);
 }
 
 SceneHold WalkSession::sceneHold() const {
