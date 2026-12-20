@@ -11,7 +11,7 @@
     "music": "MUSIC {percent}%",
     "sound": "SOUND {percent}%",
     "background_sound": "SOUND IN BACKGROUND: {state}",
-    "boss_talk": "REPEAT BOSS TALK: {state}",
+    "less_talk": "LESS TALK: {state}",
     "on": "ON",
     "off": "OFF",
     "language": "LANGUAGE: {language}",

@@ -16,8 +16,8 @@ table Menu {
   sound:string (required);
   // What happens while the player uses another app. {state} is "on" or "off" below.
   background_sound:string (required);
-  // Whether the bosses say everything again after each death. {state} is the same.
-  boss_talk:string (required);
+  // Whether the bosses leave out what they have already said before a death. {state} is the same.
+  less_talk:string (required);
   on:string (required);
   off:string (required);
   // {language} is the name below.

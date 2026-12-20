@@ -11,7 +11,7 @@
     "music": "МУЗЫКА {percent}%",
     "sound": "ЗВУКОВЫЕ ЭФФЕКТЫ {percent}%",
     "background_sound": "ЗВУК В ФОНЕ: {state}",
-    "boss_talk": "ПОВТОР РЕЧИ БОССОВ: {state}",
+    "less_talk": "МЕНЬШЕ БОЛТОВНИ: {state}",
     "on": "ВКЛ",
     "off": "ВЫКЛ",
     "language": "ЯЗЫК: {language}",

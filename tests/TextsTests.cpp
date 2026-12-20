@@ -98,7 +98,7 @@ TEST_F(LanguageTest, LinesWithAChoiceFitIntoTheTitle) {
     loadTexts(rooms.parent_path(), language);
     const auto font = loadFrontEndArt(rooms).title.menu;
     const auto& words = *texts().menu;
-    for (const auto& line : {words.background_sound, words.boss_talk}) {
+    for (const auto& line : {words.background_sound, words.less_talk}) {
       for (const auto& state : {words.on, words.off}) {
         EXPECT_LE(textWidth(font, withValue(line, "state", state)), 480 - 2 * 17) << language << ": " << line;
       }

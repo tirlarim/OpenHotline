@@ -17,7 +17,7 @@ using namespace gm;
 
 // The lines of the menus, in their order.
 enum MainLine : usize { NewGame, Continue, Options, Exit };
-enum OptionsLine : usize { Controls, Volume, Language, BossWords, OptionsBack };
+enum OptionsLine : usize { Controls, Volume, Language, LessTalk, OptionsBack };
 enum VolumeLine : usize { Music, Sounds, Background, VolumeBack };
 
 std::string followingLanguage() {
@@ -45,7 +45,7 @@ std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings
   switch (menu) {
     case Menu::Main: return {words.start_game, words.continue_game, words.options, words.exit_game};
     case Menu::Options: return {words.controls, words.volume, withValue(words.language, "language", texts().language),
-                                withValue(words.boss_talk, "state", settings.skipBossTalk ? words.off : words.on), words.back};
+                                withValue(words.less_talk, "state", settings.skipBossTalk ? words.on : words.off), words.back};
     case Menu::Volume: return {withValue(words.music, "percent", settings.music), withValue(words.sound, "percent", settings.sound),
                                withValue(words.background_sound, "state", settings.backgroundSound ? words.on : words.off), words.back};
   }
@@ -78,7 +78,7 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
   }
   if (menu_ == Menu::Options) {
     if (input.back || (input.confirm && line_ == OptionsBack)) open(Menu::Main, Options);
-    else if (line_ == BossWords && (input.confirm || aside)) settings.skipBossTalk = !settings.skipBossTalk;
+    else if (line_ == LessTalk && (input.confirm || aside)) settings.skipBossTalk = !settings.skipBossTalk;
     else if (input.confirm && line_ == Volume) open(Menu::Volume, Music);
     else if (input.confirm && line_ == Language) settings.language = followingLanguage();
     else if (input.confirm && line_ == Controls) return TitleChoice::Controls;
