@@ -1,13 +1,10 @@
 #include "WalkSession.hpp"
-
 #include "Angles.hpp"
 #include "Gunfire.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "Results.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <array>
 #include <cmath>

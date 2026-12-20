@@ -1,7 +1,5 @@
 #include "NavigationGrid.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <array>
 #include <cmath>

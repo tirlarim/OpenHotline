@@ -1,10 +1,7 @@
 #pragma once
-
 #include "Chapter.hpp"
 #include "Text.hpp"
-
 #include <types/types.h>
-
 #include <random>
 #include <vector>
 

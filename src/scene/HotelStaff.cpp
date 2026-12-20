@@ -1,9 +1,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 
 // The people of the hotel: waiters with a gun under the tray, guests who give up, and the guards at the door.

@@ -1,20 +1,15 @@
 #include "StaticRenderer.hpp"
-
 #include "TextureAtlas.hpp"
-
 #include "ShaderTypes.h"
 #include "errors/RuntimeError.hpp"
 #include "scene/PauseMenu.hpp"
 #include "scene/ScreenFade.hpp"
 #include "scene/WalkSession.hpp"
-
 #import <ImageIO/ImageIO.h>
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/mat2x2.hpp>
 #include <glm/trigonometric.hpp>
-
 #include <array>
 #include <cmath>
 #include <cstring>

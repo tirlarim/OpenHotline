@@ -1,5 +1,4 @@
 #include "DanceFloor.hpp"
-
 #include "Angles.hpp"
 #include "Palette.hpp"
 #include "WalkSession.hpp"
@@ -9,7 +8,6 @@
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtx/color_space.hpp>
-
 #include <algorithm>
 #include <cmath>
 

@@ -1,7 +1,5 @@
 #include "BinaryFile.hpp"
-
 #include "errors/RuntimeError.hpp"
-
 #include <fstream>
 
 namespace oh::gmx {

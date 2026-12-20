@@ -1,11 +1,7 @@
 #pragma once
-
 #include "scene/GameLoop.hpp"
-
 #include <types/types.h>
-
 #import <Metal/Metal.h>
-
 #include <SDL3/SDL.h>
 #include <utility>
 

@@ -1,15 +1,12 @@
 #include "WalkSession.hpp"
-
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "errors/RuntimeError.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/trigonometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 #include <utility>

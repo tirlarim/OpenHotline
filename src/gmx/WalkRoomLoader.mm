@@ -2,15 +2,11 @@
 #include "Catalog.hpp"
 #include "SceneArtLoader.hpp"
 #include "errors/RuntimeError.hpp"
-
 #include "scene/Angles.hpp"
 #include "scene/Palette.hpp"
 #include "scene/WalkRoom.hpp"
-
 #include <glm/trigonometric.hpp>
-
 #import <AppKit/NSColor.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>

@@ -1,12 +1,9 @@
 #include "Elevator.hpp"
-
 #include "Angles.hpp"
 #include "Palette.hpp"
 #include "PlayerMovement.hpp"
 #include "WalkSession.hpp"
-
 #include <glm/common.hpp>
-
 #include <algorithm>
 
 namespace oh {

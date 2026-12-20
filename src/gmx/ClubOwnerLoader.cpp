@@ -1,7 +1,5 @@
 #include "ClubOwnerLoader.hpp"
-
 #include "scene/ClubOwner.hpp"
-
 #include <utility>
 
 namespace oh::gmx {

@@ -1,6 +1,5 @@
 #include "Catalog.hpp"
 #include "GmxResources.hpp"
-
 #include "scene/FrontEnd.hpp"
 
 namespace oh {

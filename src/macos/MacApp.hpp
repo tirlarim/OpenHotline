@@ -1,9 +1,6 @@
 #pragma once
-
 #include "scene/RoomId.hpp"
-
 #include <types/types.h>
-
 #include <filesystem>
 #include <optional>
 #include <string>

@@ -3,7 +3,6 @@
 #include "RoomFile.hpp"
 #include "errors/RuntimeError.hpp"
 #include "scene/RoomId.hpp"
-
 #include "scene/Results.hpp"
 
 namespace oh {

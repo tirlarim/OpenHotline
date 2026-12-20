@@ -1,5 +1,4 @@
 #include "Producer.hpp"
-
 #include "Angles.hpp"
 #include "Blend.hpp"
 #include "EnemyRules.hpp"
@@ -9,9 +8,7 @@
 #include "PlayerMovement.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 

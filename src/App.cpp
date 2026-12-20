@@ -1,5 +1,4 @@
 #include "pch.h"
-
 #include "App.hpp"
 #include "macos/MacApp.hpp"
 #include "scene/GmxScene.hpp"

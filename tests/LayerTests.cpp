@@ -1,7 +1,5 @@
 #include "TestSupport.hpp"
-
 #include "scene/Rooms.hpp"
-
 #include <algorithm>
 #include <cstdlib>
 #include <vector>

@@ -3,7 +3,6 @@
 #include "audio/MusicPlayer.hpp"
 #include "audio/SoundPlayer.hpp"
 #include "gmx/SoundSources.hpp"
-
 #include <numeric>
 #include <thread>
 

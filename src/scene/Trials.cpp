@@ -1,13 +1,10 @@
 #include "Trials.hpp"
-
 #include "Alley.hpp"
 #include "Angles.hpp"
 #include "Mansion.hpp"
 #include "Subway.hpp"
 #include "errors/RuntimeError.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <utility>
 

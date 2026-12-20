@@ -1,9 +1,7 @@
 #include "AtlasIndex.hpp"
-
 #include "BinaryFile.hpp"
 #include "atlas_generated.h"
 #include "errors/RuntimeError.hpp"
-
 #include <map>
 #include <memory>
 

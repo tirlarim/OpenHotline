@@ -1,9 +1,6 @@
 #include "AudioEngine.hpp"
-
 #include "errors/RuntimeError.hpp"
-
 #include <logger/Logger.hpp>
-
 #include <string>
 #include <utility>
 #include <vector>

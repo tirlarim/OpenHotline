@@ -1,10 +1,7 @@
 #pragma once
-
 #include "Hud.hpp"
 #include "Mask.hpp"
-
 #include <types/types.h>
-
 #include <bitset>
 #include <optional>
 

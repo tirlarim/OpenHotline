@@ -1,13 +1,9 @@
 #pragma once
-
 #include "GmxScene.hpp"
 #include "RoomId.hpp"
 #include "Text.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <optional>
 #include <vector>
 

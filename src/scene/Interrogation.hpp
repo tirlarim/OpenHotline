@@ -1,11 +1,7 @@
 #pragma once
-
 #include "Conversation.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <array>
 #include <optional>
 #include <span>

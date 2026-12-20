@@ -1,7 +1,5 @@
 #include "scene/Text.hpp"
-
 #include <types/types.h>
-
 #include <gtest/gtest.h>
 
 namespace oh::test {

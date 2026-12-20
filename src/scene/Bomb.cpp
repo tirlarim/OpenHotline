@@ -1,12 +1,9 @@
 #include "Bomb.hpp"
-
 #include "Angles.hpp"
 #include "Palette.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
-
 #include <glm/common.hpp>
-
 #include <algorithm>
 #include <array>
 

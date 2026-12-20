@@ -1,13 +1,9 @@
 #pragma once
-
 #include "scene/Collision.hpp"
 #include "scene/GmxScene.hpp"
-
 #include <absl/container/flat_hash_map.h>
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <filesystem>
 #include <string>
 

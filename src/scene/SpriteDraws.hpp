@@ -1,11 +1,7 @@
 #pragma once
-
 #include "GmxScene.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <vector>
 
 // What the scenes and the biker draw again and again.

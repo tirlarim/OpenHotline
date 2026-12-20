@@ -1,5 +1,4 @@
 #include "TestSupport.hpp"
-
 #include "scene/Alley.hpp"
 
 namespace oh::test {

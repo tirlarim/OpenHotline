@@ -1,13 +1,10 @@
 #include "ChapterTitle.hpp"
-
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "Rooms.hpp"
 #include "ScreenFade.hpp"
 #include "Texts.hpp"
-
 #include <glm/common.hpp>
-
 #include <string_view>
 
 namespace oh {

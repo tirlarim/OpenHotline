@@ -1,9 +1,6 @@
 #pragma once
-
 #include <types/types.h>
-
 #import <AppKit/AppKit.h>
-
 #include <memory>
 #include <utility>
 

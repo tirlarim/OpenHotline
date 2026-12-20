@@ -1,8 +1,6 @@
 #include "PlayerPose.hpp"
-
 #include "Player.hpp"
 #include "WalkRoom.hpp"
-
 #include <algorithm>
 
 namespace oh {

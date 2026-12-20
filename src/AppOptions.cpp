@@ -1,8 +1,6 @@
 #include "pch.h"
-
 #include "AppOptions.hpp"
 #include "scene/Chapter.hpp"
-
 #include <CLI/CLI.hpp>
 
 namespace {

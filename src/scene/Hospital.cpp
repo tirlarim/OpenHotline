@@ -1,5 +1,4 @@
 #include "Hospital.hpp"
-
 #include "Angles.hpp"
 #include "Blend.hpp"
 #include "DateTitle.hpp"
@@ -19,7 +18,6 @@
 #include <glm/geometric.hpp>
 #include <glm/gtx/color_space.hpp>
 #include <glm/matrix.hpp>
-
 #include <algorithm>
 #include <cmath>
 #include <string>

@@ -1,7 +1,5 @@
 #include "MissionBot.hpp"
-
 #include "scene/Hatch.hpp"
-
 #include <fmt/format.h>
 
 namespace oh::test {

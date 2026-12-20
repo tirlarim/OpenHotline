@@ -1,7 +1,5 @@
 #include "ProducerLoader.hpp"
-
 #include "scene/Producer.hpp"
-
 #include <string_view>
 #include <utility>
 

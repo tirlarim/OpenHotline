@@ -1,8 +1,6 @@
 #include "TestSupport.hpp"
-
 #include "gmx/Catalog.hpp"
 #include "scene/FrontEnd.hpp"
-
 #include <fstream>
 
 namespace oh::test {

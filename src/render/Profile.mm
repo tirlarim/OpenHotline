@@ -1,13 +1,10 @@
 #include "Profile.hpp"
-
 #include "StaticRenderer.hpp"
 #include "TextureAtlas.hpp"
 #include "errors/RuntimeError.hpp"
 #include "scene/WalkRun.hpp"
-
 #include <logger/Logger.hpp>
 #include <types/types.h>
-
 #include <algorithm>
 #include <chrono>
 #include <concepts>

@@ -1,9 +1,7 @@
 #include "Catalog.hpp"
-
 #include "BinaryFile.hpp"
 #include "catalog_generated.h"
 #include "errors/RuntimeError.hpp"
-
 #include <concepts>
 #include <map>
 #include <memory>

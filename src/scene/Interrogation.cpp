@@ -1,11 +1,8 @@
 #include "Interrogation.hpp"
-
 #include "Palette.hpp"
 #include "Texts.hpp"
 #include "errors/RuntimeError.hpp"
-
 #include <glm/common.hpp>
-
 #include <algorithm>
 #include <utility>
 

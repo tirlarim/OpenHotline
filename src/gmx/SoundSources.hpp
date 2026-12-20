@@ -1,9 +1,6 @@
 #pragma once
-
 #include "scene/Sound.hpp"
-
 #include <types/types.h>
-
 #include <array>
 #include <filesystem>
 #include <vector>

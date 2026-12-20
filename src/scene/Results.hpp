@@ -1,14 +1,11 @@
 #pragma once
-
 #include "Chapter.hpp"
 #include "GmxScene.hpp"
 #include "Letters.hpp"
 #include "Mask.hpp"
 #include "Settings.hpp"
 #include "Text.hpp"
-
 #include <types/types.h>
-
 #include <algorithm>
 #include <array>
 #include <bitset>

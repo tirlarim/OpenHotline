@@ -1,8 +1,6 @@
 #include "WardrobeLoader.hpp"
-
 #include "scene/Palette.hpp"
 #include "scene/Wardrobe.hpp"
-
 #include <string_view>
 #include <utility>
 

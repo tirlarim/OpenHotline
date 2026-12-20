@@ -1,5 +1,4 @@
 #include "SceneArtLoader.hpp"
-
 #include "AlleyLoader.hpp"
 #include "BalconyLoader.hpp"
 #include "BarLoader.hpp"

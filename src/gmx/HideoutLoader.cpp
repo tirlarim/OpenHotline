@@ -1,7 +1,5 @@
 #include "HideoutLoader.hpp"
-
 #include "scene/Hideout.hpp"
-
 #include <string_view>
 #include <utility>
 

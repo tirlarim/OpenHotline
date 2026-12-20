@@ -1,12 +1,9 @@
 #pragma once
-
 #include "Chapter.hpp"
 #include "RoomId.hpp"
 #include "Sound.hpp"
 #include "Texts.hpp"
-
 #include <types/types.h>
-
 #include <array>
 #include <string>
 #include <string_view>

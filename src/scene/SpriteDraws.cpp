@@ -1,5 +1,4 @@
 #include "SpriteDraws.hpp"
-
 #include <algorithm>
 #include <utility>
 

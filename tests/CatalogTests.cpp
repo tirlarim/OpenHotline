@@ -1,5 +1,4 @@
 #include "TestSupport.hpp"
-
 #include "catalog_generated.h"
 #include "gmx/AtlasIndex.hpp"
 #include "gmx/BinaryFile.hpp"

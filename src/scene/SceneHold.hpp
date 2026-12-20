@@ -1,12 +1,8 @@
 #pragma once
-
 #include "DizzyView.hpp"
 #include "GmxScene.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <algorithm>
 #include <optional>
 #include <vector>

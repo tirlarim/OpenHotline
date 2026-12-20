@@ -1,10 +1,7 @@
 #include "RaidLoader.hpp"
-
 #include "scene/Palette.hpp"
 #include "scene/Raid.hpp"
-
 #include <glm/common.hpp>
-
 #include <array>
 #include <string_view>
 #include <utility>

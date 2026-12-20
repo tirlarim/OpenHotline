@@ -1,5 +1,4 @@
 #pragma once
-
 #include <types/types.h>
 
 namespace oh {

@@ -1,14 +1,10 @@
 #pragma once
-
 #include "Collision.hpp"
 #include "Decoration.hpp"
 #include "GmxScene.hpp"
 #include "Scene.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <memory>
 #include <optional>
 #include <utility>

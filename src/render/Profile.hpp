@@ -1,9 +1,6 @@
 #pragma once
-
 #include "scene/RoomId.hpp"
-
 #import <Metal/Metal.h>
-
 #include <filesystem>
 #include <span>
 

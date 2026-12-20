@@ -1,5 +1,4 @@
 #pragma once
-
 #include "WalkSession.hpp"
 #include "ChapterTitle.hpp"
 #include "CityDrive.hpp"
@@ -9,9 +8,7 @@
 #include "Results.hpp"
 #include "Rewind.hpp"
 #include "WalkHome.hpp"
-
 #include <types/types.h>
-
 #include <concepts>
 #include <map>
 #include <optional>

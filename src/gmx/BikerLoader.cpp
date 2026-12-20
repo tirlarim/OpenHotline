@@ -1,7 +1,5 @@
 #include "BikerLoader.hpp"
-
 #include "scene/Biker.hpp"
-
 #include <string_view>
 #include <utility>
 

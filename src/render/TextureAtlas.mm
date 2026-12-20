@@ -1,12 +1,8 @@
 #include "TextureAtlas.hpp"
-
 #include "KtxFile.hpp"
 #include "errors/RuntimeError.hpp"
-
 #include <types/types.h>
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 #include <vector>

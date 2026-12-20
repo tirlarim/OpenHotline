@@ -1,11 +1,8 @@
 #include "WalkSession.hpp"
-
 #include "Angles.hpp"
 #include "Mask.hpp"
 #include "WornMask.hpp"
-
 #include <glm/trigonometric.hpp>
-
 #include <algorithm>
 #include <array>
 #include <cmath>

@@ -1,9 +1,7 @@
 #include "Water.hpp"
-
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
-
 #include <algorithm>
 
 namespace oh {

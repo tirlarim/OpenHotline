@@ -1,5 +1,4 @@
 #include "Raid.hpp"
-
 #include "Angles.hpp"
 #include "Blend.hpp"
 #include "EnemyRules.hpp"
@@ -10,10 +9,8 @@
 #include "Player.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 

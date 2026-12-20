@@ -1,11 +1,7 @@
 #include "PngImage.hpp"
-
 #include <types/types.h>
-
 #import <AppKit/AppKit.h>
-
 #include <gtest/gtest.h>
-
 #include <algorithm>
 #include <set>
 #include <utility>

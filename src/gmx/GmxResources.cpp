@@ -1,5 +1,4 @@
 #include "GmxResources.hpp"
-
 #include "errors/RuntimeError.hpp"
 
 namespace oh::gmx {

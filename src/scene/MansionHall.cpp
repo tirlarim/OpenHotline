@@ -1,5 +1,4 @@
 #include "Mansion.hpp"
-
 #include "Angles.hpp"
 #include "Blend.hpp"
 #include "EnemyRules.hpp"
@@ -13,10 +12,8 @@
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 #include <utility>

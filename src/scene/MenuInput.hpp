@@ -1,11 +1,7 @@
 #pragma once
-
 #include "Settings.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <optional>
 
 namespace oh {

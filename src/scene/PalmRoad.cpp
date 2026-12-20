@@ -1,5 +1,4 @@
 #include "PalmRoad.hpp"
-
 #include "Palette.hpp"
 
 namespace oh {

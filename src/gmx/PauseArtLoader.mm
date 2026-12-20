@@ -1,8 +1,6 @@
 #include "Catalog.hpp"
 #include "GmxResources.hpp"
-
 #include "scene/PauseMenu.hpp"
-
 #include <fmt/format.h>
 
 namespace oh {

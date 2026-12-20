@@ -1,7 +1,5 @@
 #include "Sauna.hpp"
-
 #include "Palette.hpp"
-
 #include <glm/common.hpp>
 
 namespace oh {

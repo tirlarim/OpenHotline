@@ -1,7 +1,5 @@
 #include "Mask.hpp"
-
 #include "Texts.hpp"
-
 #include <algorithm>
 #include <span>
 

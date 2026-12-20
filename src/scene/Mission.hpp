@@ -1,9 +1,6 @@
 #pragma once
-
 #include "WalkRoom.hpp"
-
 #include <types/types.h>
-
 #include <span>
 
 namespace oh {

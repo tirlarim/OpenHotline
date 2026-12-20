@@ -1,7 +1,5 @@
 #include "HomeLoader.hpp"
-
 #include "scene/Home.hpp"
-
 #include <string_view>
 #include <utility>
 

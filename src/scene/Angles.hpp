@@ -1,10 +1,7 @@
 #pragma once
-
 #include <types/types.h>
-
 #include <glm/trigonometric.hpp>
 #include <glm/vec2.hpp>
-
 #include <cmath>
 
 namespace oh {

@@ -1,7 +1,5 @@
 #include "RitualLoader.hpp"
-
 #include "scene/Ritual.hpp"
-
 #include <string_view>
 #include <utility>
 

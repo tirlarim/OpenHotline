@@ -1,9 +1,6 @@
 #include "Film.hpp"
-
 #include "Palette.hpp"
-
 #include <glm/mat2x2.hpp>
-
 #include <iterator>
 
 namespace oh {

@@ -1,11 +1,9 @@
 #include "Delusion.hpp"
-
 #include "Effects.hpp"
 #include "Player.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
-
 #include <cmath>
 
 namespace oh {

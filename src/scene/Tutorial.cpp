@@ -1,12 +1,10 @@
 #include "Tutorial.hpp"
-
 #include "Angles.hpp"
 #include "Mission.hpp"
 #include "Palette.hpp"
 #include "Player.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
-
 #include <algorithm>
 #include <cmath>
 

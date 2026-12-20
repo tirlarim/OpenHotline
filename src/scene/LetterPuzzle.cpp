@@ -1,10 +1,7 @@
 #include "LetterPuzzle.hpp"
-
 #include "Angles.hpp"
 #include "Palette.hpp"
-
 #include <glm/common.hpp>
-
 #include <algorithm>
 #include <cmath>
 #include <random>

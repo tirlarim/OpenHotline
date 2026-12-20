@@ -1,5 +1,4 @@
 #include "MissionBot.hpp"
-
 #include "gmx/SceneLoader.hpp"
 #include "scene/ChapterScreen.hpp"
 #include "scene/EnemyRules.hpp"

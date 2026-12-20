@@ -1,5 +1,4 @@
 #pragma once
-
 #include "MissionBot.hpp"
 #include "scene/Mansion.hpp"
 

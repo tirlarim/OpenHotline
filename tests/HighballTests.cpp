@@ -1,5 +1,4 @@
 #include "MissionBot.hpp"
-
 #include "scene/Angles.hpp"
 #include "scene/ChapterScreen.hpp"
 #include "scene/Mask.hpp"

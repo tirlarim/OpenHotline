@@ -1,5 +1,4 @@
 #include "Telephone.hpp"
-
 #include "Mission.hpp"
 #include "Palette.hpp"
 #include "PlayerCombat.hpp"

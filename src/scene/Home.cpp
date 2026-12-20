@@ -1,5 +1,4 @@
 #include "Home.hpp"
-
 #include "DateTitle.hpp"
 #include "Palette.hpp"
 #include "Player.hpp"
@@ -7,9 +6,7 @@
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "errors/RuntimeError.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <cmath>
 #include <string>
 

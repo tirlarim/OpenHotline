@@ -1,9 +1,7 @@
 #pragma once
-
 #include "CreateEvents.hpp"
 #include "GmxResources.hpp"
 #include "RoomFile.hpp"
-
 #include <filesystem>
 #include <functional>
 #include <string_view>

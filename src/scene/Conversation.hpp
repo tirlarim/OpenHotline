@@ -1,11 +1,7 @@
 #pragma once
-
 #include "Hud.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec3.hpp>
-
 #include <bitset>
 #include <optional>
 #include <span>

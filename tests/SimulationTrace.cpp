@@ -1,12 +1,8 @@
 #include "scene/WalkSession.hpp"
-
 #include "scene/Rooms.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-
 #include <types/types.h>
-
 #include <algorithm>
 #include <array>
 #include <bit>

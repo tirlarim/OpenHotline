@@ -1,9 +1,6 @@
 #include "GameLoop.hpp"
-
 #include "Texts.hpp"
-
 #include <fmt/format.h>
-
 #include <algorithm>
 #include <utility>
 

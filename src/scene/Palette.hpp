@@ -1,10 +1,7 @@
 #pragma once
-
 #include <types/types.h>
-
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
-
 #include <algorithm>
 #include <cmath>
 

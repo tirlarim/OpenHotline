@@ -1,11 +1,8 @@
 #pragma once
-
 #include "MenuInput.hpp"
 #include "PalmRoad.hpp"
 #include "Text.hpp"
-
 #include <types/types.h>
-
 #include <optional>
 
 namespace oh {

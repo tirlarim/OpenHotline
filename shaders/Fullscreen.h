@@ -1,5 +1,4 @@
 #pragma once
-
 #include <metal_stdlib>
 
 struct FullscreenRaster {

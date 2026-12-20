@@ -1,14 +1,11 @@
 #include "scene/Texts.hpp"
-
 #include "BinaryFile.hpp"
 #include "errors/RuntimeError.hpp"
 #include "scene/ChapterScreen.hpp"
 #include "scene/Mask.hpp"
 #include "scene/Results.hpp"
-
 #include <fmt/ranges.h>
 #include <types/types.h>
-
 #include <algorithm>
 #include <map>
 #include <memory>

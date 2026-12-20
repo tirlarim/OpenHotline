@@ -1,7 +1,5 @@
 #include "WalkSession.hpp"
-
 #include <glm/trigonometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 

@@ -1,11 +1,8 @@
 #include "Rewind.hpp"
-
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "Texts.hpp"
-
 #include <glm/common.hpp>
-
 #include <array>
 #include <cmath>
 

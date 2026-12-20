@@ -1,5 +1,4 @@
 #include "Catalog.hpp"
-
 #include "scene/ChapterTitle.hpp"
 
 namespace oh {

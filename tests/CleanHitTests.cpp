@@ -1,8 +1,6 @@
 #include "MissionBot.hpp"
-
 #include "scene/EnemyRules.hpp"
 #include "scene/Ledge.hpp"
-
 #include <fmt/format.h>
 
 namespace oh::test {

@@ -1,10 +1,7 @@
 #include "WalkSession.hpp"
-
 #include "Palette.hpp"
 #include "WornMask.hpp"
-
 #include <glm/common.hpp>
-
 #include <algorithm>
 #include <array>
 #include <span>

@@ -1,11 +1,8 @@
 #pragma once
-
 #include "FrontEnd.hpp"
 #include "PauseMenu.hpp"
 #include "Trials.hpp"
-
 #include <types/types.h>
-
 #include <filesystem>
 #include <functional>
 #include <optional>

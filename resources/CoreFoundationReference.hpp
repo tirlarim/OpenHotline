@@ -1,7 +1,5 @@
 #pragma once
-
 #include <CoreFoundation/CoreFoundation.h>
-
 #include <memory>
 #include <type_traits>
 

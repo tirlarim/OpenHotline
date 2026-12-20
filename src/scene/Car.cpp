@@ -1,10 +1,7 @@
 #include "WalkSession.hpp"
-
 #include "Angles.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 

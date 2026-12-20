@@ -1,16 +1,12 @@
 #pragma once
-
 #include "Collision.hpp"
 #include "GmxScene.hpp"
 #include "PlayerPose.hpp"
 #include "SceneHold.hpp"
 #include "Sound.hpp"
-
 #include <polymorphic.h>
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <concepts>
 #include <filesystem>
 #include <memory>

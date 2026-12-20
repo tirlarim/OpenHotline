@@ -1,11 +1,8 @@
 #pragma once
-
 #include "Mission.hpp"
 #include "Player.hpp"
 #include "WalkRoom.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
 
 namespace oh {

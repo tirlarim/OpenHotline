@@ -1,9 +1,6 @@
 #pragma once
-
 #include "GmxScene.hpp"
-
 #include <types/types.h>
-
 #include <array>
 #include <random>
 #include <vector>

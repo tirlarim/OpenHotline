@@ -1,13 +1,9 @@
 #include "TitleScreen.hpp"
-
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "Texts.hpp"
-
 #include <glm/common.hpp>
-
 #include <fmt/format.h>
-
 #include <string>
 
 namespace oh {

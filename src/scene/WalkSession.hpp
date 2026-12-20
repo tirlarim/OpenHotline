@@ -1,5 +1,4 @@
 #pragma once
-
 #include "DateTitle.hpp"
 #include "Mission.hpp"
 #include "Player.hpp"
@@ -12,7 +11,6 @@
 #include "Talk.hpp"
 #include "WalkInput.hpp"
 #include "WornMask.hpp"
-
 #include <types/types.h>
 
 namespace oh {

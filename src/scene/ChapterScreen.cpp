@@ -1,14 +1,10 @@
 #include "ChapterScreen.hpp"
-
 #include "Film.hpp"
 #include "Mask.hpp"
 #include "Palette.hpp"
 #include "Texts.hpp"
-
 #include <glm/common.hpp>
-
 #include <fmt/format.h>
-
 #include <string_view>
 
 namespace oh {

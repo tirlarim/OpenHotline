@@ -1,7 +1,5 @@
 #pragma once
-
 #include <types/types.h>
-
 #include <filesystem>
 #include <vector>
 

@@ -1,5 +1,4 @@
 #include "RoomFile.hpp"
-
 #include "BinaryFile.hpp"
 #include "errors/RuntimeError.hpp"
 

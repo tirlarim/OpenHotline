@@ -1,7 +1,5 @@
 #include "ComaLoader.hpp"
-
 #include "scene/Homecoming.hpp"
-
 #include <string_view>
 #include <utility>
 

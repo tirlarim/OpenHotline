@@ -1,8 +1,6 @@
 #include "Settings.hpp"
-
 #include "Text.hpp"
 #include "Texts.hpp"
-
 #include <algorithm>
 #include <utility>
 

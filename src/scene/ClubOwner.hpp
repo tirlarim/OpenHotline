@@ -1,11 +1,7 @@
 #pragma once
-
 #include "GmxScene.hpp"
-
 #include "Scene.hpp"
-
 #include <types/types.h>
-
 #include <memory>
 #include <optional>
 #include <utility>

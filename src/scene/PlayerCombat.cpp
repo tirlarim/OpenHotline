@@ -1,16 +1,12 @@
 #include "PlayerCombat.hpp"
-
 #include "Angles.hpp"
 #include "Gunfire.hpp"
 #include "Mask.hpp"
 #include "PlayerMovement.hpp"
 #include "Results.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-
 #include <fmt/format.h>
-
 #include <algorithm>
 #include <cmath>
 #include <limits>

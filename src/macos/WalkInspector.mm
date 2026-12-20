@@ -1,14 +1,11 @@
 #include "WalkInspector.hpp"
-
 #include "errors/RuntimeError.hpp"
 #include "render/FramesInFlight.hpp"
 #include "scene/Alley.hpp"
 #include "scene/Subway.hpp"
-
 #include <imgui.h>
 #include <imgui_impl_metal4.h>
 #include <imgui_impl_sdl3.h>
-
 #include <cmath>
 
 namespace oh {

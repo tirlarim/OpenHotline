@@ -1,5 +1,4 @@
 #include "Mansion.hpp"
-
 #include "Angles.hpp"
 #include "Effects.hpp"
 #include "Hud.hpp"
@@ -8,10 +7,8 @@
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 

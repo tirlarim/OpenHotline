@@ -1,11 +1,8 @@
 #include "LastRide.hpp"
-
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "ScreenFade.hpp"
-
 #include <glm/common.hpp>
-
 #include <algorithm>
 #include <cmath>
 #include <ranges>

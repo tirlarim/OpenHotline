@@ -1,7 +1,5 @@
 #include "HospitalLoader.hpp"
-
 #include "scene/Hospital.hpp"
-
 #include <string_view>
 #include <utility>
 

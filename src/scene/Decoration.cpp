@@ -1,5 +1,4 @@
 #include "Decoration.hpp"
-
 #include <algorithm>
 #include <cmath>
 #include <utility>

@@ -1,7 +1,5 @@
 #include "SoundPlayer.hpp"
-
 #include "errors/RuntimeError.hpp"
-
 #include <algorithm>
 #include <array>
 #include <cmath>

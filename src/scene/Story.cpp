@@ -1,7 +1,5 @@
 #include "WalkSession.hpp"
-
 #include "Palette.hpp"
-
 #include <algorithm>
 
 namespace oh {

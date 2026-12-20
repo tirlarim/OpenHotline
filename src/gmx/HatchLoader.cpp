@@ -1,7 +1,5 @@
 #include "HatchLoader.hpp"
-
 #include "scene/Hatch.hpp"
-
 #include <string_view>
 #include <utility>
 

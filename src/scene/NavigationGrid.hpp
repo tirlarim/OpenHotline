@@ -1,9 +1,6 @@
 #pragma once
-
 #include "Collision.hpp"
-
 #include <types/types.h>
-
 #include <span>
 #include <vector>
 

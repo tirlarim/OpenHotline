@@ -2,7 +2,6 @@
 #include "DisplayLink.hpp"
 #include "Storage.hpp"
 #include "WalkInspector.hpp"
-
 #include "audio/AudioEngine.hpp"
 #include "audio/MusicPlayer.hpp"
 #include "audio/SoundPlayer.hpp"
@@ -14,16 +13,12 @@
 #include "scene/GmxScene.hpp"
 #include "scene/Texts.hpp"
 #include "scene/ViewFit.hpp"
-
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
-
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_metal.h>
-
 #include <logger/Logger.hpp>
-
 #include <algorithm>
 #include <array>
 #include <atomic>

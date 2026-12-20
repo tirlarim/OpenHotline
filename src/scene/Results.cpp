@@ -1,9 +1,7 @@
 #include "Results.hpp"
 #include "Enemy.hpp"
 #include "Texts.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <array>
 #include <cmath>
 #include <utility>

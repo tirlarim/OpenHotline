@@ -1,7 +1,5 @@
 #include "JanitorsLoader.hpp"
-
 #include "scene/Janitors.hpp"
-
 #include <string_view>
 #include <utility>
 

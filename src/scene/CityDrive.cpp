@@ -1,9 +1,7 @@
 #include "CityDrive.hpp"
-
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "ScreenFade.hpp"
-
 #include <glm/common.hpp>
 
 namespace oh {

@@ -1,7 +1,5 @@
 #include "TestSupport.hpp"
-
 #include "scene/Angles.hpp"
-
 #include <fmt/format.h>
 
 namespace oh::test {

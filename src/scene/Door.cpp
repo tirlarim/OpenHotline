@@ -1,7 +1,5 @@
 #include "WalkRoom.hpp"
-
 #include <glm/trigonometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 

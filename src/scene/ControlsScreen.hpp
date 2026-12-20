@@ -1,12 +1,9 @@
 #pragma once
-
 #include "MenuInput.hpp"
 #include "PalmRoad.hpp"
 #include "Settings.hpp"
 #include "Text.hpp"
-
 #include <types/types.h>
-
 #include <optional>
 #include <span>
 

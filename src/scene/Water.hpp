@@ -1,7 +1,5 @@
 #pragma once
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
 
 namespace oh {

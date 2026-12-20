@@ -1,9 +1,6 @@
 #pragma once
-
 #include "Catalog.hpp"
-
 #include <types/types.h>
-
 #include <filesystem>
 #include <functional>
 #include <map>

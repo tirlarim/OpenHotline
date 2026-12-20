@@ -2,13 +2,10 @@
 #include "Results.hpp"
 #include "ScreenFade.hpp"
 #include "Texts.hpp"
-
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
-
 #include <fmt/format.h>
-
 #include <cctype>
 #include <cmath>
 

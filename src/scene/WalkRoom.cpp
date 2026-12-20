@@ -1,7 +1,5 @@
 #include "WalkRoom.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <iterator>
 

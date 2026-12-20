@@ -1,9 +1,7 @@
 #include "PlayerCombat.hpp"
-
 #include "Angles.hpp"
 #include "PlayerMovement.hpp"
 #include "Results.hpp"
-
 #include <algorithm>
 
 // Killing somebody who does not lie knocked out: an enemy on his feet and one who crawls away.

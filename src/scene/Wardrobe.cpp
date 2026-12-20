@@ -1,11 +1,9 @@
 #include "Wardrobe.hpp"
-
 #include "DateTitle.hpp"
 #include "Palette.hpp"
 #include "Player.hpp"
 #include "PlayerMovement.hpp"
 #include "WalkInput.hpp"
-
 #include <cmath>
 
 namespace oh {

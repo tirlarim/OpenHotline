@@ -1,5 +1,4 @@
 #include "TestSupport.hpp"
-
 #include "scene/Producer.hpp"
 
 namespace oh::test {

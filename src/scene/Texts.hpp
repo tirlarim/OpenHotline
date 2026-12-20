@@ -1,7 +1,5 @@
 #pragma once
-
 #include "text_generated.h"
-
 #include <filesystem>
 #include <span>
 #include <string>

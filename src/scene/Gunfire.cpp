@@ -1,8 +1,6 @@
 #include "Gunfire.hpp"
-
 #include "Angles.hpp"
 #include "WalkRoom.hpp"
-
 #include <algorithm>
 
 namespace oh {

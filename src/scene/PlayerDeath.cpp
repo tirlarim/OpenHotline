@@ -1,5 +1,4 @@
 #include "PlayerCombat.hpp"
-
 #include "Angles.hpp"
 #include "PlayerMovement.hpp"
 #include "Results.hpp"

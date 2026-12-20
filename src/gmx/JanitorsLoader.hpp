@@ -1,5 +1,4 @@
 #pragma once
-
 #include "SceneArtLoader.hpp"
 
 namespace oh {

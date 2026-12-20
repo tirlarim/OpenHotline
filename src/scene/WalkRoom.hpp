@@ -1,5 +1,4 @@
 #pragma once
-
 #include "GmxScene.hpp"
 #include "Collision.hpp"
 #include "DanceFloor.hpp"
@@ -18,9 +17,7 @@
 #include "Sound.hpp"
 #include "Story.hpp"
 #include "Water.hpp"
-
 #include <types/types.h>
-
 #include <functional>
 #include <memory>
 #include <set>

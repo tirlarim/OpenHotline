@@ -1,11 +1,8 @@
 #pragma once
-
 #include "AudioEngine.hpp"
 #include "gmx/SoundSources.hpp"
 #include "scene/Sound.hpp"
-
 #include <types/types.h>
-
 #include <memory>
 #include <span>
 #include <vector>

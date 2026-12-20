@@ -3,11 +3,8 @@
 #include "gmx/AtlasIndex.hpp"
 #include "gmx/BinaryFile.hpp"
 #include "render/KtxFile.hpp"
-
 #include <types/types.h>
-
 #include <gtest/gtest.h>
-
 #include <algorithm>
 #include <filesystem>
 #include <vector>

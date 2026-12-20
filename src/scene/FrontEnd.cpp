@@ -1,7 +1,5 @@
 #include "FrontEnd.hpp"
-
 #include "ScreenFade.hpp"
-
 #include <glm/common.hpp>
 
 namespace oh {

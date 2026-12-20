@@ -1,5 +1,4 @@
 #include "TestSupport.hpp"
-
 #include "scene/Angles.hpp"
 #include "scene/FrontEnd.hpp"
 #include "scene/Homecoming.hpp"

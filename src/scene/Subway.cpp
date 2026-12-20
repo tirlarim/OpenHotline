@@ -1,9 +1,7 @@
 #include "Subway.hpp"
-
 #include "Enemy.hpp"
 #include "Mission.hpp"
 #include "Player.hpp"
-
 #include <algorithm>
 
 namespace oh {

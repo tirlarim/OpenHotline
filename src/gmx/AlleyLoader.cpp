@@ -1,8 +1,6 @@
 #include "AlleyLoader.hpp"
-
 #include "errors/RuntimeError.hpp"
 #include "scene/Alley.hpp"
-
 #include <array>
 #include <utility>
 

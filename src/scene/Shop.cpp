@@ -1,5 +1,4 @@
 #include "Shop.hpp"
-
 #include "Angles.hpp"
 #include "Effects.hpp"
 #include "Palette.hpp"
@@ -8,9 +7,7 @@
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "errors/RuntimeError.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <random>
 

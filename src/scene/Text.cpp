@@ -1,9 +1,7 @@
 #include "Text.hpp"
-
 #include <absl/strings/str_replace.h>
 #include <unicode/uchar.h>
 #include <unicode/utf8.h>
-
 #include <array>
 
 namespace oh {

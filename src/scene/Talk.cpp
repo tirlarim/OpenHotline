@@ -1,8 +1,6 @@
 #include "Talk.hpp"
-
 #include "Mask.hpp"
 #include "Texts.hpp"
-
 #include <string>
 #include <vector>
 

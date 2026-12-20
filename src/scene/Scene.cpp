@@ -1,5 +1,4 @@
 #include "Scene.hpp"
-
 #include "PlayerMovement.hpp"
 #include "Talk.hpp"
 

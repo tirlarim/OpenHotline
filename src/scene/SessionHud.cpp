@@ -1,11 +1,8 @@
 #include "WalkSession.hpp"
-
 #include "Film.hpp"
 #include "PlayerCombat.hpp"
 #include "Texts.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 
 namespace oh {

@@ -1,10 +1,7 @@
 #include "KtxFile.hpp"
-
 #include "errors/RuntimeError.hpp"
 #include "gmx/BinaryFile.hpp"
-
 #include <compression.h>
-
 #include <algorithm>
 #include <array>
 #include <cstring>

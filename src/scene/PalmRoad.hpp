@@ -1,11 +1,7 @@
 #pragma once
-
 #include "GmxScene.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec3.hpp>
-
 #include <random>
 #include <span>
 #include <vector>

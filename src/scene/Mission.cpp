@@ -1,7 +1,5 @@
 #include "Mission.hpp"
-
 #include "WalkSession.hpp"
-
 #include <algorithm>
 
 // When a stage, a mission and its objective are done.

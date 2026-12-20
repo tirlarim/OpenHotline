@@ -1,12 +1,9 @@
 #include "Conversation.hpp"
-
 #include "Film.hpp"
 #include "Palette.hpp"
-
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
-
 #include <algorithm>
 #include <array>
 #include <cmath>

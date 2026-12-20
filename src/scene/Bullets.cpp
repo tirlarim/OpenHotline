@@ -2,9 +2,7 @@
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
 #include "Results.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 
 // What every bullet hits on its way.

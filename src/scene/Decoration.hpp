@@ -1,12 +1,8 @@
 #pragma once
-
 #include "Collision.hpp"
 #include "GmxScene.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <optional>
 #include <vector>
 

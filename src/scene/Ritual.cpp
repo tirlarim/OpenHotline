@@ -1,5 +1,4 @@
 #include "Ritual.hpp"
-
 #include "Decoration.hpp"
 #include "Effects.hpp"
 #include "Hud.hpp"

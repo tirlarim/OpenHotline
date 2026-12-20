@@ -1,7 +1,5 @@
 #include "TelephoneLoader.hpp"
-
 #include "scene/Telephone.hpp"
-
 #include <utility>
 
 namespace oh::gmx {

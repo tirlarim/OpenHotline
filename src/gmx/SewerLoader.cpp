@@ -1,7 +1,5 @@
 #include "SewerLoader.hpp"
-
 #include "scene/Sewer.hpp"
-
 #include <string_view>
 #include <utility>
 

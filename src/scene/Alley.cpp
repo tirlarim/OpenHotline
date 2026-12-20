@@ -1,5 +1,4 @@
 #include "Alley.hpp"
-
 #include "Angles.hpp"
 #include "Blend.hpp"
 #include "Mission.hpp"
@@ -7,9 +6,7 @@
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WornMask.hpp"
-
 #include <glm/trigonometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 

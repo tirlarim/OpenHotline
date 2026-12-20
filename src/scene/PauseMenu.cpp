@@ -1,13 +1,10 @@
 #include "PauseMenu.hpp"
-
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "ScreenFade.hpp"
 #include "Texts.hpp"
-
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
-
 #include <algorithm>
 #include <array>
 #include <cmath>

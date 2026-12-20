@@ -1,12 +1,9 @@
 #include "MaskMenu.hpp"
-
 #include "Palette.hpp"
 #include "Texts.hpp"
-
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
-
 #include <algorithm>
 #include <cmath>
 #include <string>

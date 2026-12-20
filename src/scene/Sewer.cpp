@@ -1,13 +1,10 @@
 #include "Sewer.hpp"
-
 #include "Player.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 
 namespace oh {

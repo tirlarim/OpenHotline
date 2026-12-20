@@ -1,5 +1,4 @@
 #include "Station.hpp"
-
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Mission.hpp"
@@ -10,9 +9,7 @@
 #include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 

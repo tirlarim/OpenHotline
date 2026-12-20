@@ -1,9 +1,6 @@
 #pragma once
-
 #include "Text.hpp"
-
 #include <types/types.h>
-
 #include <random>
 #include <span>
 #include <vector>

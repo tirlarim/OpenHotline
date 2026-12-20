@@ -1,7 +1,5 @@
 #include "BombLoader.hpp"
-
 #include "scene/Bomb.hpp"
-
 #include <string_view>
 #include <utility>
 

@@ -1,12 +1,9 @@
 #include "Results.hpp"
-
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "Texts.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <array>
 #include <cmath>

@@ -1,9 +1,7 @@
 #pragma once
-
 #include "AtlasIndex.hpp"
 #include "SceneLoader.hpp"
 #include "scene/WalkRoom.hpp"
-
 #include <filesystem>
 #include <memory>
 #include <optional>

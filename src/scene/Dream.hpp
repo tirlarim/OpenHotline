@@ -1,9 +1,6 @@
 #pragma once
-
 #include "Scene.hpp"
-
 #include <types/types.h>
-
 #include <memory>
 #include <utility>
 #include <vector>

@@ -1,9 +1,6 @@
 #pragma once
-
 #include "CityDrive.hpp"
-
 #include <types/types.h>
-
 #include <random>
 
 namespace oh {

@@ -1,10 +1,7 @@
 #include "WalkSession.hpp"
-
 #include "Blend.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 
 namespace oh {

@@ -1,5 +1,4 @@
 #include "Ledge.hpp"
-
 #include "Angles.hpp"
 #include "Palette.hpp"
 #include "PlayerCombat.hpp"
@@ -7,9 +6,7 @@
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 

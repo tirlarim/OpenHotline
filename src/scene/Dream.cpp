@@ -1,11 +1,9 @@
 #include "Dream.hpp"
-
 #include "Palette.hpp"
 #include "Player.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
-
 #include <span>
 #include <string>
 

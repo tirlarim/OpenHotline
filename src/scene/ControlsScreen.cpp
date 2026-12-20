@@ -1,9 +1,7 @@
 #include "ControlsScreen.hpp"
-
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "Texts.hpp"
-
 #include <glm/common.hpp>
 
 namespace oh {

@@ -1,12 +1,9 @@
 #include "PlayerView.hpp"
-
 #include "Angles.hpp"
 #include "Palette.hpp"
 #include "WalkRoom.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-
 #include <cmath>
 #include <limits>
 

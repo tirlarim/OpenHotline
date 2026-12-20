@@ -1,5 +1,4 @@
 #include "TestSupport.hpp"
-
 #include "scene/Alley.hpp"
 #include "scene/Angles.hpp"
 #include "scene/Shop.hpp"

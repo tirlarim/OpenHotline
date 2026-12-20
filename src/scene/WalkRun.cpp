@@ -1,9 +1,6 @@
 #include "WalkRun.hpp"
-
 #include "errors/RuntimeError.hpp"
-
 #include <glm/common.hpp>
-
 #include <algorithm>
 #include <type_traits>
 #include <utility>

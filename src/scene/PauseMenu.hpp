@@ -1,13 +1,9 @@
 #pragma once
-
 #include "LetterPuzzle.hpp"
 #include "Text.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
-
 #include <optional>
 
 namespace oh {

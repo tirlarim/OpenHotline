@@ -1,5 +1,4 @@
 #include "ClubOwner.hpp"
-
 #include "Angles.hpp"
 #include "Blend.hpp"
 #include "EnemyRules.hpp"
@@ -10,9 +9,7 @@
 #include "Results.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <array>
 

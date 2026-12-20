@@ -1,5 +1,4 @@
 #include "Rider.hpp"
-
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
@@ -7,9 +6,7 @@
 #include "PlayerMovement.hpp"
 #include "SpriteDraws.hpp"
 #include "WalkSession.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 

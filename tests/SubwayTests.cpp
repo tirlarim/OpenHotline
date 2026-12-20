@@ -1,5 +1,4 @@
 #include "TestSupport.hpp"
-
 #include "scene/Subway.hpp"
 
 namespace oh::test {

@@ -1,9 +1,6 @@
 #pragma once
-
 #include "gmx/AtlasIndex.hpp"
-
 #import <Metal/Metal.h>
-
 #include <filesystem>
 
 namespace oh {

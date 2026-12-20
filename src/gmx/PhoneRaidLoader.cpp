@@ -1,8 +1,6 @@
 #include "PhoneRaidLoader.hpp"
-
 #include "scene/Mask.hpp"
 #include "scene/PhoneRaid.hpp"
-
 #include <algorithm>
 #include <array>
 #include <string_view>

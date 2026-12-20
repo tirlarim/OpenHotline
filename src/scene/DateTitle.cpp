@@ -1,10 +1,7 @@
 #include "DateTitle.hpp"
-
 #include "Chapter.hpp"
 #include "Texts.hpp"
-
 #include <glm/ext/scalar_constants.hpp>
-
 #include <algorithm>
 #include <array>
 #include <cmath>

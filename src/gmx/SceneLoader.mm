@@ -1,8 +1,6 @@
 #include "SceneLoader.hpp"
 #include "errors/RuntimeError.hpp"
-
 #include "scene/RoomId.hpp"
-
 #include <algorithm>
 #include <cmath>
 #include <limits>

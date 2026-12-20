@@ -1,9 +1,7 @@
 #include "Collision.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/trigonometric.hpp>
-
 #include <array>
 #include <cmath>
 

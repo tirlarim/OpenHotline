@@ -5,13 +5,9 @@
 #include "scene/Story.hpp"
 #include "scene/Texts.hpp"
 #include "scene/WalkSession.hpp"
-
 #include <types/types.h>
-
 #include <gtest/gtest.h>
-
 #import <Metal/Metal.h>
-
 #include <algorithm>
 #include <array>
 #include <filesystem>

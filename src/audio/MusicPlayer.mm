@@ -1,7 +1,5 @@
 #include "MusicPlayer.hpp"
-
 #include <logger/Logger.hpp>
-
 #include <chrono>
 
 namespace oh {

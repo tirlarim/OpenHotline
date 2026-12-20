@@ -1,11 +1,8 @@
 #pragma once
-
 #include <types/types.h>
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/vec2.hpp>
-
 #include <cmath>
 
 // Motion between two steps, for drawing.

@@ -1,9 +1,6 @@
 #pragma once
-
 #include <backtrace/errors/TracedBaseError.hpp>
-
 #include <fmt/format.h>
-
 #include <string>
 #include <utility>
 

@@ -1,5 +1,4 @@
 #include "WalkHome.hpp"
-
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "ScreenFade.hpp"
@@ -8,7 +7,6 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/common.hpp>
 #include <glm/gtx/color_space.hpp>
-
 #include <algorithm>
 
 namespace oh {

@@ -1,5 +1,4 @@
 #include "MissionBot.hpp"
-
 #include "scene/Angles.hpp"
 #include "scene/Biker.hpp"
 #include "scene/Telephone.hpp"

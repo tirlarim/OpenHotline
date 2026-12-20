@@ -1,9 +1,6 @@
 #pragma once
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <bitset>
 #include <string_view>
 

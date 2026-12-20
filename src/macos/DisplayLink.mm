@@ -1,7 +1,5 @@
 #include "DisplayLink.hpp"
-
 #include "errors/RuntimeError.hpp"
-
 #import <QuartzCore/QuartzCore.h>
 
 @interface OpenHotlineRefreshTarget : NSObject

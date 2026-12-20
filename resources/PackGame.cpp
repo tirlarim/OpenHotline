@@ -1,19 +1,15 @@
 // Puts the game data into the app bundle: the baked JSON files and music, the sounds, and all images in one atlas.
 #include "PngImage.hpp"
-
 #include "atlas_generated.h"
 #include "catalog_generated.h"
 #include "errors/RuntimeError.hpp"
 #include "gmx/BinaryFile.hpp"
 #include "gmx/RoomFile.hpp"
 #include "render/KtxFile.hpp"
-
 #include <logger/Logger.hpp>
 #include <types/types.h>
-
 #include <taskflow/algorithm/for_each.hpp>
 #include <taskflow/taskflow.hpp>
-
 #include <algorithm>
 #include <filesystem>
 #include <map>

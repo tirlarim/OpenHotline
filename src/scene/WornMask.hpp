@@ -1,10 +1,7 @@
 #pragma once
-
 #include "Player.hpp"
 #include "WalkRoom.hpp"
-
 #include <types/types.h>
-
 #include <vector>
 
 namespace oh {

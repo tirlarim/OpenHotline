@@ -1,8 +1,6 @@
 #include "Chapter.hpp"
-
 #include "Mask.hpp"
 #include "Rooms.hpp"
-
 #include <array>
 
 namespace oh {

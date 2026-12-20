@@ -1,7 +1,5 @@
 #include "StationLoader.hpp"
-
 #include "scene/Station.hpp"
-
 #include <string_view>
 #include <utility>
 

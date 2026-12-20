@@ -1,7 +1,5 @@
 #include "EnemyRules.hpp"
-
 #include "Angles.hpp"
-
 #include <algorithm>
 #include <cmath>
 

@@ -1,9 +1,7 @@
 #include "ScreenFade.hpp"
-
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
-
 #include <algorithm>
 #include <cmath>
 #include <utility>

@@ -1,11 +1,8 @@
 #include "PlayerMovement.hpp"
-
 #include "Angles.hpp"
 #include "PlayerCombat.hpp"
-
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 
 namespace oh {

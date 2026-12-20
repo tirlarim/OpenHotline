@@ -1,9 +1,6 @@
 #pragma once
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <optional>
 #include <random>
 #include <string_view>

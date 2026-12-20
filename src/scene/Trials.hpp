@@ -1,7 +1,5 @@
 #pragma once
-
 #include "WalkRun.hpp"
-
 #include <types/types.h>
 
 namespace oh {

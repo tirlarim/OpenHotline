@@ -1,5 +1,4 @@
 #include "GmxResources.hpp"
-
 #include "scene/CityDrive.hpp"
 
 namespace oh {

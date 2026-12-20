@@ -4,9 +4,7 @@
 
 #include "Enemy.hpp"
 #include "WalkRoom.hpp"
-
 #include <types/types.h>
-
 #include <functional>
 #include <random>
 #include <span>

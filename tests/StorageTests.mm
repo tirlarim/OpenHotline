@@ -1,5 +1,4 @@
 #include "macos/Storage.hpp"
-
 #include <gtest/gtest.h>
 
 namespace oh::test {

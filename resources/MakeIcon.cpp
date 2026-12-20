@@ -2,15 +2,11 @@
 // The sips tool of macOS could scale the picture too, but it always smooths it, and pixel art has to stay sharp.
 #include "CoreFoundationReference.hpp"
 #include "PngImage.hpp"
-
 #include "errors/RuntimeError.hpp"
-
 #include <logger/Logger.hpp>
 #include <types/types.h>
-
 #include <CoreGraphics/CoreGraphics.h>
 #include <ImageIO/ImageIO.h>
-
 #include <array>
 #include <exception>
 #include <filesystem>

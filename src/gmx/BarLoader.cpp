@@ -1,7 +1,5 @@
 #include "BarLoader.hpp"
-
 #include "scene/Bar.hpp"
-
 #include <string_view>
 #include <utility>
 

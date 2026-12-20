@@ -1,10 +1,7 @@
 #pragma once
-
 #include "room_generated.h"
 #include "scene/GmxScene.hpp"
-
 #include <types/types.h>
-
 #include <filesystem>
 #include <vector>
 

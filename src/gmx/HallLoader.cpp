@@ -1,8 +1,6 @@
 #include "HallLoader.hpp"
-
 #include "scene/Angles.hpp"
 #include "scene/Mansion.hpp"
-
 #include <cmath>
 #include <string_view>
 #include <utility>

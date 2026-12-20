@@ -1,7 +1,5 @@
 #include "Storage.hpp"
-
 #include <SDL3/SDL_keyboard.h>
-
 #include <algorithm>
 #include <limits>
 

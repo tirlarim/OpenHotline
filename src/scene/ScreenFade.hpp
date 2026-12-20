@@ -1,7 +1,5 @@
 #pragma once
-
 #include "GmxScene.hpp"
-
 #include <types/types.h>
 
 namespace oh {

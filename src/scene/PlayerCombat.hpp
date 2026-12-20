@@ -1,10 +1,7 @@
 #pragma once
-
 #include "Player.hpp"
 #include "WalkInput.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
 
 namespace oh {

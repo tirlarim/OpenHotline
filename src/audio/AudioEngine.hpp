@@ -1,9 +1,6 @@
 #pragma once
-
 #include <types/types.h>
-
 #import <AVFAudio/AVFAudio.h>
-
 #include <functional>
 #include <memory>
 

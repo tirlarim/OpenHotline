@@ -1,14 +1,10 @@
 // Turns a music file of the original game into AAC, which every Apple system can decode.
 // Core Audio does not read Ogg Vorbis in the simulator of iOS 27.2. On macOS it cuts up to 128 frames off, so a loop gets shorter.
 #include "errors/RuntimeError.hpp"
-
 #include <logger/Logger.hpp>
 #include <types/types.h>
-
 #import <AVFAudio/AVFAudio.h>
-
 #include <vorbis/vorbisfile.h>
-
 #include <algorithm>
 #include <filesystem>
 #include <memory>

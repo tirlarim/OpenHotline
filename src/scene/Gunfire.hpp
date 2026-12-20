@@ -1,8 +1,6 @@
 #pragma once
-
 #include "Enemy.hpp"
 #include "Sound.hpp"
-
 #include <types/types.h>
 
 namespace oh {

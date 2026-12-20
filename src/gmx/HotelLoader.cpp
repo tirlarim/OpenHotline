@@ -1,7 +1,5 @@
 #include "HotelLoader.hpp"
-
 #include "scene/Ledge.hpp"
-
 #include <string_view>
 #include <utility>
 

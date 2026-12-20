@@ -1,12 +1,10 @@
 #include "Bar.hpp"
-
 #include "Effects.hpp"
 #include "Mask.hpp"
 #include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
-
 #include <algorithm>
 #include <cmath>
 

@@ -1,7 +1,5 @@
 #pragma once
-
 #include "SceneArtLoader.hpp"
-
 #include <random>
 
 namespace oh {

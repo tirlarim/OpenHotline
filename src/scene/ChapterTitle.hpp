@@ -1,11 +1,8 @@
 #pragma once
-
 #include "Chapter.hpp"
 #include "CityDrive.hpp"
 #include "Text.hpp"
-
 #include <types/types.h>
-
 #include <random>
 #include <vector>
 

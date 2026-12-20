@@ -1,8 +1,6 @@
 #include "pch.h"
-
 #include "App.hpp"
 #include "AppOptions.hpp"
-
 #include <CLI/CLI.hpp>
 
 i32 main(const i32 argc, char* argv[]) try {

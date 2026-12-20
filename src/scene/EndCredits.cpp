@@ -1,12 +1,9 @@
 #include "EndCredits.hpp"
-
 #include "Angles.hpp"
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "ScreenFade.hpp"
-
 #include <glm/common.hpp>
-
 #include <array>
 #include <cmath>
 #include <ranges>

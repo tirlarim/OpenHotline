@@ -1,7 +1,5 @@
 #include "TutorialLoader.hpp"
-
 #include "scene/Tutorial.hpp"
-
 #include <string_view>
 #include <utility>
 

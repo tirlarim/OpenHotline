@@ -1,8 +1,6 @@
 #include "PngImage.hpp"
-
 #include "CoreFoundationReference.hpp"
 #include "errors/RuntimeError.hpp"
-
 #include <CoreGraphics/CoreGraphics.h>
 #include <ImageIO/ImageIO.h>
 

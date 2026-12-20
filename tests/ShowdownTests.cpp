@@ -1,5 +1,4 @@
 #include "MansionBot.hpp"
-
 #include "scene/Angles.hpp"
 #include "scene/FrontEnd.hpp"
 #include "scene/Gunfire.hpp"

@@ -1,11 +1,7 @@
 #pragma once
-
 #include "GmxScene.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <algorithm>
 #include <cmath>
 

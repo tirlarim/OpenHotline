@@ -1,8 +1,6 @@
 #include "DelusionLoader.hpp"
-
 #include "scene/Delusion.hpp"
 #include "scene/Shop.hpp"
-
 #include <utility>
 
 namespace oh::gmx {

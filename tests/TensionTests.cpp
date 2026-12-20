@@ -1,5 +1,4 @@
 #include "MissionBot.hpp"
-
 #include "scene/Bomb.hpp"
 #include "scene/Shop.hpp"
 

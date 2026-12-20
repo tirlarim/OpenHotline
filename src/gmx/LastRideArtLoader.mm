@@ -2,7 +2,6 @@
 #include "Catalog.hpp"
 #include "GmxResources.hpp"
 #include "RoomFile.hpp"
-
 #include "errors/RuntimeError.hpp"
 #include "scene/LastRide.hpp"
 

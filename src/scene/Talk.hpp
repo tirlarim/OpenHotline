@@ -1,12 +1,9 @@
 #pragma once
-
 #include "Conversation.hpp"
 #include "Interrogation.hpp"
 #include "Player.hpp"
 #include "WalkInput.hpp"
-
 #include <types/types.h>
-
 #include <optional>
 
 namespace oh {

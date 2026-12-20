@@ -2,7 +2,6 @@
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
 #include "Results.hpp"
-
 #include <algorithm>
 
 // The blows of the player, and how an enemy falls, dies and loses his weapon.

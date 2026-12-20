@@ -1,11 +1,8 @@
 #pragma once
-
 #include "scene/Collision.hpp"
 #include "scene/GmxScene.hpp"
 #include "scene/Text.hpp"
-
 #include <types/types.h>
-
 #include <filesystem>
 #include <string>
 #include <string_view>

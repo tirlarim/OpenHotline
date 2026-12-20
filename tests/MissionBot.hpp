@@ -1,5 +1,4 @@
 #pragma once
-
 #include "TestSupport.hpp"
 
 namespace oh::test {

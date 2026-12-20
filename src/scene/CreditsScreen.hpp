@@ -1,10 +1,7 @@
 #pragma once
-
 #include "MenuInput.hpp"
 #include "Text.hpp"
-
 #include <types/types.h>
-
 #include <array>
 #include <random>
 

@@ -1,5 +1,4 @@
 #include "Hideout.hpp"
-
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Mission.hpp"
@@ -9,7 +8,6 @@
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
-
 #include <algorithm>
 #include <cmath>
 

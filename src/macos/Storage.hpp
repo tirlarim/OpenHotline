@@ -1,8 +1,6 @@
 #pragma once
-
 #include "scene/Results.hpp"
 #include "scene/Settings.hpp"
-
 #import <Foundation/Foundation.h>
 
 namespace oh {

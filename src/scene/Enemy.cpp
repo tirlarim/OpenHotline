@@ -1,13 +1,10 @@
 #include "Enemy.hpp"
-
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
 #include "Results.hpp"
 #include "WalkRoom.hpp"
-
 #include <glm/geometric.hpp>
-
 #include <algorithm>
 #include <cmath>
 

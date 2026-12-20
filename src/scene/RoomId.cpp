@@ -1,12 +1,9 @@
 #include "RoomId.hpp"
-
 #include "Chapter.hpp"
 #include "Rooms.hpp"
 #include "Texts.hpp"
 #include "errors/RuntimeError.hpp"
-
 #include <magic_enum/magic_enum.hpp>
-
 #include <algorithm>
 #include <charconv>
 #include <string>

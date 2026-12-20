@@ -1,5 +1,4 @@
 #include "TestSupport.hpp"
-
 #include "errors/RuntimeError.hpp"
 #include "gmx/RoomFile.hpp"
 #include "scene/Alley.hpp"

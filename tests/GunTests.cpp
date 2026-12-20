@@ -1,5 +1,4 @@
 #include "TestSupport.hpp"
-
 #include "scene/Angles.hpp"
 
 namespace oh::test {

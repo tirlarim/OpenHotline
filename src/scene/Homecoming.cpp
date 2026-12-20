@@ -1,5 +1,4 @@
 #include "Homecoming.hpp"
-
 #include "Angles.hpp"
 #include "Effects.hpp"
 #include "EnemyRules.hpp"
@@ -9,7 +8,6 @@
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
-
 #include <glm/geometric.hpp>
 
 namespace oh {

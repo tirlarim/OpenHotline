@@ -1,12 +1,9 @@
 #pragma once
-
 #include "Collision.hpp"
 #include "Effects.hpp"
 #include "GmxScene.hpp"
 #include "Scene.hpp"
-
 #include <types/types.h>
-
 #include <array>
 #include <memory>
 #include <optional>

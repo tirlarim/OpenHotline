@@ -1,11 +1,8 @@
 #pragma once
-
 #include "RoomId.hpp"
 #include "Sound.hpp"
 #include "Texts.hpp"
-
 #include <types/types.h>
-
 #include <optional>
 #include <span>
 #include <string>

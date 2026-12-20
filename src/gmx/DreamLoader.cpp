@@ -1,5 +1,4 @@
 #include "DreamLoader.hpp"
-
 #include "scene/Dream.hpp"
 
 namespace oh::gmx {

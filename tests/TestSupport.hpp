@@ -1,15 +1,11 @@
 #pragma once
-
 #include "errors/RuntimeError.hpp"
 #include "scene/Texts.hpp"
 #include "scene/Trials.hpp"
-
 #include <types/types.h>
-
 #include <glm/geometric.hpp>
 #include <glm/trigonometric.hpp>
 #include <gtest/gtest.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>

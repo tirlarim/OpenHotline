@@ -1,14 +1,11 @@
 #pragma once
-
 #include "ChapterScreen.hpp"
 #include "ControlsScreen.hpp"
 #include "CreditsScreen.hpp"
 #include "Results.hpp"
 #include "Sound.hpp"
 #include "TitleScreen.hpp"
-
 #include <types/types.h>
-
 #include <optional>
 #include <variant>
 

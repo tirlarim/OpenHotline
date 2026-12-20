@@ -1,12 +1,8 @@
 #pragma once
-
 #include "FramesInFlight.hpp"
 #include "scene/GmxScene.hpp"
-
 #include <types/types.h>
-
 #import <Metal/Metal.h>
-
 #include <memory>
 #include <optional>
 #include <span>

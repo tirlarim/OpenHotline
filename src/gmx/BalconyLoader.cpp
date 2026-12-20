@@ -1,7 +1,5 @@
 #include "BalconyLoader.hpp"
-
 #include "scene/Mansion.hpp"
-
 #include <utility>
 
 namespace oh::gmx {

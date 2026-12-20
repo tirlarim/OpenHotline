@@ -1,8 +1,6 @@
 #include "SubwayLoader.hpp"
-
 #include "errors/RuntimeError.hpp"
 #include "scene/Subway.hpp"
-
 #include <utility>
 
 namespace oh::gmx {

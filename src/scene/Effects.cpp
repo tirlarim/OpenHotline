@@ -1,8 +1,6 @@
 #include "Effects.hpp"
-
 #include "Angles.hpp"
 #include "Enemy.hpp"
-
 #include <algorithm>
 #include <cmath>
 

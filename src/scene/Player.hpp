@@ -1,12 +1,8 @@
 #pragma once
-
 #include "Enemy.hpp"
 #include "Mask.hpp"
-
 #include <types/types.h>
-
 #include <glm/vec2.hpp>
-
 #include <optional>
 
 namespace oh {

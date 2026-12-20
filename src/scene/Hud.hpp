@@ -1,10 +1,7 @@
 #pragma once
-
 #include "Settings.hpp"
 #include "Text.hpp"
-
 #include <types/types.h>
-
 #include <array>
 #include <optional>
 #include <string>
