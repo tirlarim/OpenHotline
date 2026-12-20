@@ -6,8 +6,11 @@
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
+// The colors of GameMaker have a hue, a saturation and a value.
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
+#include <glm/gtx/color_space.hpp>
 #include <glm/mat2x2.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -49,12 +52,6 @@ constexpr i32 pauseBetweenWords = 10;
 
 bool acts(const WalkInput& input) {
   return input.attackPressed || input.secondaryPressed || input.executePressed;
-}
-
-// make_color_hsv(hue, 255, 255).
-glm::vec3 hueColor(f32 hue) {
-  const auto channel = [&](f32 shift) { return std::clamp(std::abs(std::fmod(hue / 255 + shift, 1.0F) * 6 - 3) - 1, 0.0F, 1.0F); };
-  return {channel(1), channel(2.0F / 3), channel(1.0F / 3)};
 }
 
 void appendWithShadow(std::vector<SpriteDraw>& draws, SpriteDraw pose) {
@@ -464,7 +461,7 @@ std::optional<DizzyView> WalkSession::dizzyView() const {
   const auto& vision = state_.hospital->vision;
   DizzyView view{.ghosts = {}, .dizziness = vision.dizziness};
   for (usize index = 0; index < view.ghosts.size(); ++index) {
-    view.ghosts[index] = {vision.ghosts[index].offset, hueColor(vision.ghosts[index].hue)};
+    view.ghosts[index] = {vision.ghosts[index].offset, glm::rgbColor(glm::vec3(vision.ghosts[index].hue * 360 / 255, 1, 1))};
   }
   return view;
 }

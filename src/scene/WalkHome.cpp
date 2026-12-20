@@ -4,7 +4,10 @@
 #include "Palette.hpp"
 #include "ScreenFade.hpp"
 
+// The colors of GameMaker have a hue, a saturation and a value.
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/common.hpp>
+#include <glm/gtx/color_space.hpp>
 
 #include <algorithm>
 
@@ -42,14 +45,10 @@ void WalkHome::step() {
   const auto below = [&](f32 limit) { return std::uniform_real_distribution<f32>(0, limit)(random_); };
   noise_ = std::clamp(noise_ + 0.05F - below(0.1F), 0.0F, 1.0F);
   // make_color_hsv with a random hue, saturation and value.
-  const auto hue = below(1);
+  const auto hue = below(360);
   const auto saturation = below(1);
   const auto value = below(1);
-  const auto channel = [&](f32 shift) {
-    const auto pure = std::clamp(std::abs(std::fmod(hue + shift, 1.0F) * 6 - 3) - 1, 0.0F, 1.0F);
-    return value * (1 - saturation * (1 - pure)) * noise_;
-  };
-  noiseColor_ = pack({channel(1), channel(2.0F / 3), channel(1.0F / 3)});
+  noiseColor_ = pack(noise_ * glm::rgbColor(glm::vec3(hue, saturation, value)));
 }
 
 GmxScene WalkHome::scene(f32 amount, f32 visibleWidth) const {
