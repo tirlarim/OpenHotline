@@ -177,6 +177,7 @@ std::optional<HomeNote> paperNote(std::string_view name) {
   if (name == "objKitchenCounterClip2") return HomeNote::Bomb;
   if (name == "objKitchenShelfClip") return HomeNote::MaskMurders;
   if (name == "objBedClip") return HomeNote::ShootOut;
+  if (name == "objInvestigationFileSpread") return HomeNote::PoliceFiles;
   return std::nullopt;
 }
 
@@ -915,7 +916,7 @@ void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
   // objBox and the papers turn by a random angle. A fixed one looks the same on every visit.
   constexpr f32 angle = 20;
   if (const auto note = paperNote(instance.name)) {
-    auto sheet = placed(instance.sprite, draw.depth, angle).front();
+    auto sheet = placed(instance.sprite, draw.depth, note == HomeNote::PoliceFiles ? 0 : angle).front();
     const auto bounds = placedMask(resources_.sprite(instance.sprite).mask, sheet);
     home.papers.push_back({*note, std::move(sheet), bounds});
     return;
@@ -1335,7 +1336,8 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0),
                             resources_.animation("sprBikerDestroyedFace", 0), resources_.animation("sprAssassinBloodyFace", 0),
                             resources_.animation("sprDogCorpseFace", 0), resources_.animation("sprDogFace", 0),
-                            resources_.animation("sprFatCorpseFace", 0), resources_.animation("sprDeadGuyFace", 0), resources_.animation("sprBoss3Face", 0)}};
+                            resources_.animation("sprFatCorpseFace", 0), resources_.animation("sprDeadGuyFace", 0), resources_.animation("sprBoss3Face", 0),
+                            resources_.animation("sprFilesBig", 0), resources_.animation("sprClubOwnerFace", 0), resources_.animation("sprClubOwnerScaredFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
@@ -1445,6 +1447,8 @@ void buildNavigation(WalkRoom& room) {
   if (room.exitBarriers.empty() || room.dumpster) return;
   auto closed = room.obstacles;
   std::ranges::transform(room.exitBarriers, std::back_inserter(closed), &ExitBarrier::bounds);
+  // A wall is missing behind the stairs of the mafia club. Nobody gets there, so it is no way around the house.
+  std::ranges::transform(room.stairs, std::back_inserter(closed), &Stairway::trigger);
   Street street{NavigationGrid(bounds.width, bounds.height, closed, clearance), {}};
   street.cells = street.grid.region(room.spawn);
   room.street = std::move(street);

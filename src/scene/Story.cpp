@@ -43,6 +43,7 @@ Speech noteText(HomeNote note) {
     case HomeNote::Bomb: return {texts().speeches->cutting_bomb, Face::Cutting};
     case HomeNote::ShootOut: return {texts().speeches->cutting_shoot_out, Face::Cutting};
     case HomeNote::MaskMurders: return {texts().speeches->cutting_mask_murders, Face::Cutting};
+    case HomeNote::PoliceFiles: return {texts().speeches->police_files, Face::Files};
     case HomeNote::Newsletter: break;
   }
   return {texts().speeches->newsletter, Face::Form};
@@ -235,9 +236,14 @@ void WalkSession::stepHome(const WalkInput& input) {
     return;
   }
   for (usize index = 0; index < home.papers.size(); ++index) {
-    if (story.notesRead.test(index) || !overlaps(reach(), home.papers[index].bounds)) continue;
+    const auto& paper = home.papers[index];
+    const bool files = paper.note == HomeNote::PoliceFiles;
+    // The player stands in the middle of the files.
+    if (story.notesRead.test(index) || !overlaps(files ? collisionShape(room_->playerMask, position_) : reach(), paper.bounds)) continue;
     story.notesRead.set(index);
-    say(noteText(home.papers[index].note));
+    say(noteText(paper.note));
+    // Nobody calls any more. The address of the club is in the files.
+    if (files) inventory_.order = true;
     return;
   }
   if (home.openBox.empty() || story.package == PackageState::Empty || !overlaps(reach(), home.boxBounds)) return;
@@ -278,7 +284,15 @@ void WalkSession::appendHomeDraws(std::vector<SpriteDraw>& draws) const {
 
   for (usize index = 0; index < home.papers.size(); ++index) {
     auto sheet = home.papers[index].sheet;
-    if (!story.notesRead.test(index) && glm::distance(position_, sheet.position) < 24) {
+    const bool files = home.papers[index].note == HomeNote::PoliceFiles;
+    const bool near = files ? overlaps(collisionShape(room_->playerMask, position_), home.papers[index].bounds) : glm::distance(position_, sheet.position) < 24;
+    if (files && !near && !story.notesRead.test(index)) {
+      auto sign = home.arrow.front();
+      sign.position = sheet.position + glm::vec2(9 + 3 * gm::cosine(ticks * 4), 0);
+      sign.rotation = -90;
+      draws.push_back(std::move(sign));
+    }
+    if (!story.notesRead.test(index) && near) {
       auto below = sheet;
       below.color = 0x80000000;
       draws.push_back(std::move(below));

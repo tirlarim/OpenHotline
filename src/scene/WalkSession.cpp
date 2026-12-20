@@ -94,6 +94,8 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       state_.story.emplace();
       if (room.id == RoomId::Tutorial) state_.story->wait = 30;
       state_.story->lights.resize(room.lights.size());
+      // The phone is silent after the murder.
+      state_.story->machineOn = room.id != RoomId::FifteenthHome;
       if (room.shop && !room.shop->gang.empty()) {
         // objVictimWall removes itself and the others in one case of four.
         if (std::uniform_int_distribution<i32>(0, 3)(state_.random) > 0) state_.story->threat = StoryState::Threat::Present;

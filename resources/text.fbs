@@ -208,6 +208,8 @@ table Speeches {
   cutting_bomb:[string] (required);
   cutting_mask_murders:[string] (required);
   cutting_shoot_out:[string] (required);
+  // What the police know. It leads the player to the club of the mafia.
+  police_files:[string] (required);
   // The clerks of the shops.
   store_clerk:[string] (required);
   pizza_clerk:[string] (required);
@@ -234,6 +236,9 @@ table Speeches {
   biker_despairs:[string] (required);
   // The end of Deadline.
   driver_gives_up:[string] (required);
+  // The end of Vengeance. He speaks again when he lies on the floor.
+  club_owner_denies:[string] (required);
+  club_owner_pleads:[string] (required);
   // Two men who say nothing.
   janitor:[string] (required);
   // The dead who talk: one in the kitchen of the player, and one at a table of the bar.
