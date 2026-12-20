@@ -111,6 +111,21 @@ TEST_F(ShowdownTest, ChapterIsClearedWithoutPoints) {
   EXPECT_FALSE(trial.progress().record(Chapter::Showdown).cleared);
 }
 
+TEST_F(ShowdownTest, LetterLiesInTheLeftRoomOfTheEntrance) {
+  WalkRun run(rooms / "rmMansionEntrance.room");
+  auto state = run.player().state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  run.setTrial(WalkSession(run.room(), run.room().spawn, std::move(state)));
+  ASSERT_TRUE(run.room().token);
+  EXPECT_EQ(run.room().token->letter, chapterInfo(Chapter::Showdown).letter);
+  const auto& bounds = run.room().token->bounds;
+  MissionBot(run).go({40, bounds.center().y});
+  for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {-1, 0}});
+  run.step({.secondaryHeld = true});
+  run.step({.secondaryReleased = true});
+  EXPECT_TRUE(run.player().state().letterTaken);
+}
+
 TEST_F(ShowdownTest, BossTakesTheWeaponAndShutsTheDoor) {
   WalkRun run(hall());
   place(run, {224, 500}, {WeaponKind::Shotgun, 6}, [](auto&) {});
