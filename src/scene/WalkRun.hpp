@@ -123,6 +123,8 @@ private:
   void showCredits();
   // Goes on from the tutorial to the first dream, and from a dream to the apartment.
   void endStory();
+  // Remembers this moment for the next try.
+  void saveCheckpoint();
   // Goes back to the last moment that the game remembers, as after a death.
   void sendBack();
   void returnToCheckpoint();

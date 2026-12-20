@@ -348,31 +348,16 @@ bool WalkRun::stepRoom(const WalkInput& input) {
     progress_.masks.set(mask);
     retry_.removeHiddenMasks(progress_.masks);
   }
-  if (player_.reachedCheckpoint()) {
-    retry_ = player_;
-    retrySteps_ = elapsedSteps_;
-  }
+  if (player_.reachedCheckpoint()) saveCheckpoint();
   if (floorsClear() && !player_.missionDone() && !player_.besieged()) player_.completeMission();
   // objHobo replaces the alley-entry checkpoint once the encounter begins.
-  if (depositing && !player_.depositingBriefcase()) {
-    retry_ = player_;
-    retrySteps_ = elapsedSteps_;
-  }
+  if (depositing && !player_.depositingBriefcase()) saveCheckpoint();
   // The biker has seen the player. From here on he starts again in front of him.
-  if (alone && !player_.bikerWaits()) {
-    retry_ = player_;
-    retrySteps_ = elapsedSteps_;
-  }
+  if (alone && !player_.bikerWaits()) saveCheckpoint();
   // objPlayerBoss does the same.
-  if (undisturbed && player_.intruderCame()) {
-    retry_ = player_;
-    retrySteps_ = elapsedSteps_;
-  }
+  if (undisturbed && player_.intruderCame()) saveCheckpoint();
   // objVan saves the game when it comes, so a retry repeats only this fight.
-  if (quiet && player_.state().van) {
-    retry_ = player_;
-    retrySteps_ = elapsedSteps_;
-  }
+  if (quiet && player_.state().van) saveCheckpoint();
   if (player_.climbs() || player_.ride()) {
     leaving_ = true;
   } else if (const auto stairs = player_.stairsContact()) {
@@ -421,6 +406,11 @@ void WalkRun::leaveHospital() {
   }
   closeScenes();
   screen_.emplace<WalkHome>(loadCityArt(path_.parent_path()));
+}
+
+void WalkRun::saveCheckpoint() {
+  retry_ = player_;
+  retrySteps_ = elapsedSteps_;
 }
 
 void WalkRun::returnToCheckpoint() {
@@ -599,8 +589,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
     if (inEntrance(room_.id)) player_.meetProducer();
     if (inEntrance(room_.id)) player_.surroundDen();
   }
-  retry_ = player_;
-  retrySteps_ = elapsedSteps_;
+  saveCheckpoint();
   // Only a restart heals him, as in the source.
   player_.setWounds(wounds);
 }
@@ -608,8 +597,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
 void WalkRun::setTrial(WalkSession session) {
   player_ = std::move(session);
   applyProgress(player_);
-  retry_ = player_;
-  retrySteps_ = elapsedSteps_;
+  saveCheckpoint();
   closeScenes();
   fade_ = 0;
   leaving_ = false;
