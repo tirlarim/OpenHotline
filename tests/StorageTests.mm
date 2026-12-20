@@ -43,5 +43,27 @@ TEST_F(StorageTest, ProgressComesBack) {
   EXPECT_EQ(loadProgress(store), progress);
 }
 
+// These names are in the profiles of the players, so they stay even if the code calls the things by other names.
+TEST_F(StorageTest, ProfilesOfOlderVersionsComeBack) {
+  [store setObject:@{@"music": @35, @"sound": @70, @"backgroundSound": @YES, @"skipBossTalk": @YES, @"language": @"ru"} forKey:@"Settings.v1"];
+  [store setObject:@{@"totalScore": @45'000, @"weapons": @7, @"mask": @(tonyMask), @"masks": @(1ULL << tonyMask), @"letters": @8, @"puzzleSolved": @YES,
+                     @"chapters": @[@{@"highScore": @16'200, @"bestGrade": @9, @"cleared": @YES}]}
+            forKey:@"MetroProgress.v1"];
+  EXPECT_EQ(loadSettings(store), (Settings{.music = 35, .sound = 70, .backgroundSound = true, .skipBossTalk = true, .language = "ru"}));
+  GameProgress progress{.totalScore = 45'000, .weapons = 7, .mask = tonyMask, .puzzleSolved = true};
+  progress.chapters[0] = {16'200, 9, true};
+  progress.masks.set(tonyMask);
+  progress.letters.set(3);
+  EXPECT_EQ(loadProgress(store), progress);
+}
+
+// The first profiles knew only one chapter and one mask.
+TEST_F(StorageTest, FirstProfilesComeBack) {
+  [store setObject:@{@"totalScore": @16'200, @"highScore": @16'200, @"bestGrade": @9, @"metroCleared": @YES, @"rasmus": @YES} forKey:@"MetroProgress.v1"];
+  const auto progress = loadProgress(store);
+  EXPECT_EQ(progress.chapters[0], (ChapterRecord{16'200, 9, true}));
+  EXPECT_TRUE(progress.masks.test(rasmusMask));
+}
+
 }
 }
