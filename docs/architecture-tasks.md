@@ -21,7 +21,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 - [x] 8. [The player as a separate entity](#8-the-player-as-a-separate-entity) — `8f2daba`, `2cacb69`, `7a15057`, `45bcb7f`, `5e404b8`
 - [x] 9. [The scene interface and two pilot scenes](#9-the-scene-interface-and-two-pilot-scenes) — `23d90fb`, `8e34869`, `4b995aa`, `2376d22`, `4a67c07`, `8896595`, `6142697`
 - [x] 10. [The other scenes](#10-the-other-scenes) — `214456e`, `aaf1e60`, `2f6cfa5`, `fe38b0a`, `f5d6630`, `0f3356c`, `6a55354`, `4741e4d`, `abcb6e2`, `1992b67`, `4c681da`, `5a41f04`, `2b2ef8e`, `d2ce156`, `12df7e0`, `d9c21de`, `f74b034`, `779f466`, `b5aaf84`, `1ea0989`, `d83a9cc`, `df1d8ea`
-- [ ] 11. [Render layers without a list of scenes](#11-render-layers-without-a-list-of-scenes)
+- [x] 11. [Render layers without a list of scenes](#11-render-layers-without-a-list-of-scenes) — `2f43a37`
 - [ ] 12. [A loader split by scene](#12-a-loader-split-by-scene)
 - [ ] 13. [One file for each renderer](#13-one-file-for-each-renderer)
 - [ ] 14. [Names](#14-names)
@@ -671,16 +671,26 @@ Task 10 has done most of this: every scene gives its depths through `SceneArt::d
 
 Steps:
 
-- [ ] Collect the depths when the pictures of the room are loaded, or ask the scenes for them through the interface from task 9.
-- [ ] The error `A sprite depth is missing from the walk render layers` occurs when the room is loaded, not in the middle of the game.
+- [x] Collect the depths when the pictures of the room are loaded, or ask the scenes for them through the interface from task 9.
+- [x] The error `A sprite depth is missing from the walk render layers` occurs when the room is loaded, not in the middle of the game.
 
 Done when:
 
-- [ ] The constructor of `WalkRenderer` has no names of scenes.
-- [ ] `--profile` passes through all rooms.
-- [ ] The tests pass.
+- [x] The constructor of `WalkRenderer` has no names of scenes.
+- [x] `--profile` passes through all rooms.
+- [x] The tests pass.
 
-Result:
+Result: `WalkRoom::depths` has every depth of the room, 2026-12-20. The constructor of `WalkRenderer` went from 246 lines before task 10 to 69, and it only makes a layer for each of these depths.
+
+- `Resources::animation` notes the depth of every picture that a loader asks for. Nobody has to list them, so `SceneArt::depths` from task 9 is gone again with its 28 functions. `Resources::addDepth` is for the few pictures that do not come from there: tiles that a scene takes out of the scenery, scenery at the edge of the room, a light, the lower half of the car, and weapons that lie still.
+- The error is gone instead of earlier. A depth cannot be missing for a picture that was loaded the usual way. For the others `tests/LayerTests.cpp` looks at every step of every test and names the picture, its depth and the room. If one still slips through, the game draws it over the next scenery below and goes on.
+
+Checked:
+
+- All 572 tests pass, and `scripts/compare_simulation.py` finds the same game as before over 3.1 million steps.
+- The new check also found nothing with the three changed inputs of the comparison script. Without the calls of `addDepth` for the van, the store and the edge of the room, it names the missing pictures.
+- Two frames of every room from `--profile`, 214 in all, are the same in every pixel as before. The rooms need no more textures for their scenery.
+- `--profile` passes through all rooms.
 
 ### 12. A loader split by scene
 
