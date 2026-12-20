@@ -457,7 +457,7 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
         const auto reflected = glm::vec2(blockedX || !blockedY ? -delta.x : delta.x,
                                         blockedY || !blockedX ? -delta.y : delta.y);
         weapon.direction = directionOf(reflected);
-        weapon.speed *= 0.6F;
+        weapon.speed *= weapon.kind == WeaponKind::ThrowingKnife ? 0.3F : 0.6F;
         state.sounds.push_back(Sound::WallHit);
         break;
       }
@@ -618,6 +618,8 @@ EnemySprite EnemyState::sprite() const {
     case WeaponKind::Pan:
     case WeaponKind::BoilingPot:
     case WeaponKind::Pot:
+    case WeaponKind::Trophy:
+    case WeaponKind::ThrowingKnife:
     case WeaponKind::None: return EnemySprite::Unarmed;
   }
   return EnemySprite::Unarmed;

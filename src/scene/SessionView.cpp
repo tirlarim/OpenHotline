@@ -108,6 +108,17 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
     blend(van->burning);
     blend(van->leaves);
   }
+  if (auto& hall = view.state_.hall) {
+    hall->boss = glm::mix(hall->previousBoss, hall->boss, amount);
+    hall->guard.position = blendPosition(hall->guard.previous, hall->guard.position, amount);
+    for (auto& panther : hall->panthers) panther.position = blendPosition(panther.previous, panther.position, amount);
+    for (auto& knife : hall->knives) knife.position = glm::mix(knife.previous, knife.position, amount);
+    if (hall->revolver) hall->revolver->position = glm::mix(hall->revolver->previous, hall->revolver->position, amount);
+  }
+  if (auto& balcony = view.state_.balcony) {
+    if (balcony->photo) balcony->photo->position = glm::mix(balcony->photo->previous, balcony->photo->position, amount);
+    if (balcony->revolver) balcony->revolver->position = glm::mix(balcony->revolver->previous, balcony->revolver->position, amount);
+  }
   if (auto& producer = view.state_.producer) producer->position = blendPosition(producer->previous, producer->position, amount);
   if (auto& bomb = view.state_.bomb) {
     for (auto* const body : {&bomb->tinker, &bomb->guard}) body->position = glm::mix(body->previous, body->position, amount);
@@ -143,7 +154,7 @@ std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) c
 
 void WalkSession::aimAt(glm::vec2 look) {
   const bool trainLocked = state_.train && state_.train->controlsLocked();
-  if (dead() || executing() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || hiddenByVan() || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
+  if (dead() || executing() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || hiddenByVan() || hiddenInHall() || (state_.balcony && state_.balcony->holdsPlayer()) || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
   const auto aim = *aimOffset(look);
   if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 }

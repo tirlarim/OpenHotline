@@ -51,7 +51,11 @@ TEST_F(LanguageTest, PlayableChaptersHaveAllTheirWords) {
     for (usize index = 0; index < playableChapters; ++index) {
       const auto& words = chapterText(static_cast<Chapter>(index));
       EXPECT_FALSE(words.opening.empty()) << language << " " << words.title;
-      EXPECT_FALSE(words.street.empty()) << language << " " << words.title;
+      // The story does not tell where and when the last chapter happens.
+      const auto chapter = static_cast<Chapter>(index);
+      if (chapter == Chapter::Showdown) continue;
+      // Nobody tells the player the address of the hospital.
+      EXPECT_EQ(words.street.empty(), chapter == Chapter::Trauma) << language << " " << words.title;
       EXPECT_FALSE(words.date.empty()) << language << " " << words.title;
     }
   }
@@ -71,7 +75,8 @@ TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
                                &all.dream_horse_advises, &all.dream_rooster_predicts, &all.phone_club, &all.clerk_warns, &all.biker_gurgles,
                                &all.clerk_denies, &all.clerk_forgets, &all.phone_open_house, &all.cook_killer, &all.dog_owner, &all.dead_dog,
                                &all.phone_sauna, &all.familiar_stranger, &all.phone_office, &all.kitchen_corpse, &all.bar_stranger,
-                               &all.dead_drinker, &all.driver_gives_up}) {
+                               &all.dead_drinker, &all.driver_gives_up, &all.boss_greets, &all.bodyguard_steps_in, &all.boss_is_impressed,
+                               &all.boss_gives_up, &all.phone_sleepless, &all.old_man}) {
       ASSERT_FALSE(speech->empty());
       for (const auto& page : *speech) {
         EXPECT_LE(std::ranges::count(page, '\n'), 1) << language << ": " << page;

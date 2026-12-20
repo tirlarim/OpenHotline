@@ -66,6 +66,8 @@ const char* weaponName(WeaponKind kind) {
     case WeaponKind::Pan: return "Pan";
     case WeaponKind::BoilingPot: return "Pot of boiling water";
     case WeaponKind::Pot: return "Pot";
+    case WeaponKind::Trophy: return "Trophy";
+    case WeaponKind::ThrowingKnife: return "Throwing knife";
     case WeaponKind::Cue: return "Billiard cue";
     case WeaponKind::BrokenCue: return "Broken cue";
     case WeaponKind::Club: return "Club";
@@ -207,6 +209,13 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Replay results with 45,000 prior points. Reveal Rasmus and Samurai Sword.");
         if (ImGui::Button("Recording preview")) request_.runTrial = RunTrial::Recording;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Match the score and details from 0:45 to 1:05 in the reference recording.");
+      }
+      if (chapterOf(room.id) == Chapter::Showdown) {
+        constexpr std::array trials{std::pair{"Bodyguard", RunTrial::Bodyguard}, std::pair{"Last boss", RunTrial::LastBoss}, std::pair{"Old man", RunTrial::OldMan}};
+        for (const auto& [label, trial] : trials) {
+          if (ImGui::Button(label)) request_.runTrial = trial;
+          if (trial != trials.back().second) ImGui::SameLine();
+        }
       }
       const bool entrance = room.id == RoomId::StationEntrance;
       if (!room.stairs.empty()) {

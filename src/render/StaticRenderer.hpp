@@ -23,7 +23,8 @@ struct ViewBeam;
 inline constexpr auto scenePixelFormat = MTLPixelFormatBGRA8Unorm;
 
 // Subtract is the GameMaker bm_subtract. Despite its name, it multiplies the picture by one minus the color.
-enum class BlendMode { Replace, PremultipliedAlpha, Subtract };
+// The last two take pictures with straight alpha, as the surfaces of GameMaker have it, for normal and for additive drawing.
+enum class BlendMode { Replace, PremultipliedAlpha, Subtract, StraightAlpha, StraightAdditive };
 
 id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary> library,
                                         NSString* vertex, NSString* fragment, BlendMode blend);
@@ -70,6 +71,22 @@ private:
   std::unique_ptr<Resources> resources_;
 };
 
+// Keeps the picture of a PictureTrail from step to step.
+class TrailRenderer {
+public:
+  TrailRenderer(const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> straight, id<MTLRenderPipelineState> additive);
+  ~TrailRenderer();
+
+  // Goes on to the step of the trail, in passes of its own. Call this before the pass that draws the scene.
+  void advance(id<MTL4CommandBuffer> commands, const PictureTrail& trail, usize slot);
+  // Adds the picture to the scene.
+  void encode(id<MTL4RenderCommandEncoder> encoder, const PictureTrail& trail, glm::vec2 viewSize, usize slot);
+
+private:
+  struct Resources;
+  std::unique_ptr<Resources> resources_;
+};
+
 // Draws a whole scene that is new in every frame, such as the results.
 // A transparent clear color keeps the picture behind the scene.
 class SceneRenderer {
@@ -77,7 +94,7 @@ public:
   SceneRenderer(const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> shadows);
   ~SceneRenderer();
 
-  void encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time);
+  void encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time, TrailRenderer* trail = nullptr);
 
 private:
   struct Resources;

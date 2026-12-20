@@ -7,6 +7,8 @@
 
 #include <types/types.h>
 
+#include <functional>
+
 namespace openhotline {
 
 struct WalkInput {
@@ -67,6 +69,8 @@ public:
   bool bikerWaits() const { return state_.biker && state_.biker->phase == BikerPhase::Computer; }
   // The player is outside of the window, where nobody sees him.
   bool onLedge() const { return ledgeWalk_.has_value(); }
+  // The old man is dead and the photograph has flown away. The credits follow.
+  bool storyEnds() const { return state_.balcony && state_.balcony->over(); }
   // The stairs that he takes.
   const Stairway& stairway() const { return room_->stairs.at(stairway_); }
   void startTrain();
@@ -234,6 +238,45 @@ private:
   bool hiddenByVan() const { return state_.van && state_.van->hidesPlayer(); }
   void appendVanDraws(std::vector<SpriteDraw>& draws) const;
   void appendFireDraws(std::vector<SpriteDraw>& draws) const;
+  // The fights and the scenes in the mansion.
+  struct ScriptedStep {
+    glm::vec2 move{0, 0};
+    f32 stride = 0;
+  };
+  bool hallHoldsPlayer() const;
+  bool safeInMansion() const;
+  std::optional<ScriptedStep> mansionStep();
+  std::optional<ScriptedStep> balconyStep();
+  void stepHall(const WalkInput& input);
+  void stepPanthers();
+  void dieOfPanther(Panther& panther);
+  void stepBodyguard();
+  void throwGuardKnife();
+  void stepThrownKnives();
+  void chokeBodyguard();
+  void crawlBodyguard();
+  void beatBodyguard(bool pressed);
+  void stepLastBoss();
+  void endLastBoss();
+  void slideRevolver(Revolver& gun) const;
+  bool reachesLastGun() const;
+  bool takeLastGun(const WalkInput& input);
+  bool clearInHall(glm::vec2 from, glm::vec2 to) const;
+  std::optional<glm::vec2> standNear(glm::vec2 place, f32 reach) const;
+  void returnHallWeapons();
+  void letGoForScene();
+  void returnFromScene(i32 reload = 20);
+  bool hiddenInHall() const { return state_.hall && state_.hall->hidesPlayer(); }
+  void appendHallDraws(std::vector<SpriteDraw>& draws) const;
+  void stepBalcony();
+  void stepPhoto();
+  bool followPhoto();
+  f32 balconyVolume() const;
+  f32 randomAngle();
+  void appendBalconyDraws(std::vector<SpriteDraw>& draws) const;
+  using PoseDrawer = std::function<void(SpriteDraw pose, f32 direction, f32 scaleY)>;
+  using MaskedDrawer = std::function<void(const SpriteDraw& pose, MaskPose maskPose, usize frame, f32 scaleY)>;
+  bool appendBalconyPlayer(std::vector<SpriteDraw>& draws, const PoseDrawer& append, const MaskedDrawer& appendMasked) const;
   // Closes or opens all doors of the room.
   void barDoors(bool barred);
   bool takeClub();
@@ -290,6 +333,7 @@ private:
   void stepDead();
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
+  void throwKnife(f32 speed, f32 spread);
   // The most shots that a gun has for this player.
   i32 capacity(WeaponKind weapon) const;
   bool takeLetter();
@@ -425,6 +469,8 @@ private:
   PlayerInventory inventory_;
   i32 reload_ = 0;
   bool attacking_ = false;
+  // His hand is empty, but the arm still moves.
+  bool throwsKnife_ = false;
   f32 attackFrame_ = 0;
   f32 scaleY_ = 1;
   i32 secondaryHold_ = 0;

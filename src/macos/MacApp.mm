@@ -218,6 +218,8 @@ public:
         @"staticSpriteFragment", BlendMode::PremultipliedAlpha);
     shadowPipeline_ = makePipeline(compiler, library, @"staticSpriteVertex",
         @"staticShadowFragment", BlendMode::Subtract);
+    straightPipeline_ = makePipeline(compiler, library, @"trailVertex", @"trailFragment", BlendMode::StraightAlpha);
+    additivePipeline_ = makePipeline(compiler, library, @"trailVertex", @"trailFragment", BlendMode::StraightAdditive);
     darknessPipeline_ = makePipeline(compiler, library, @"darknessVertex", @"darknessFragment", BlendMode::Subtract);
 
     if (!layer_) return;
@@ -289,6 +291,7 @@ public:
   void showScenes() {
     waitForFrame(submitted_);
     walker_.reset();
+    trailRenderer_.reset();
     sceneRenderer_ = std::make_unique<SceneRenderer>(*atlas_, spritePipeline_, shadowPipeline_);
     view_ = {0, 0, 480, 270};
   }
@@ -329,6 +332,11 @@ public:
                              scene ? ViewMode::ExtendWidth : walk ? ViewMode::Fill : ViewMode::Contain);
     const MTLViewport viewport{fit.origin.x, fit.origin.y, fit.size.x, fit.size.y, 0, 1};
     const FrameTime time{slot, step};
+    const auto picture = scene ? std::optional(scene(fit.view.x)) : std::nullopt;
+    if (picture && picture->trail) {
+      if (!trailRenderer_) trailRenderer_ = std::make_unique<TrailRenderer>(*atlas_, spritePipeline_, straightPipeline_, additivePipeline_);
+      trailRenderer_->advance(commands_, *picture->trail, slot);
+    }
 
     if (!pause) {
       if (pauseRenderer_) {
@@ -343,7 +351,7 @@ public:
           renderPass(pauseRenderer_->createPicture(pixels))];
       if (!encoder) throw RuntimeError("Could not encode the pause picture");
       [encoder setViewport:viewport];
-      encodeContent(encoder, content, fit, time);
+      encodeContent(encoder, content, picture, fit, time);
       [encoder endEncoding];
     }
 
@@ -357,7 +365,7 @@ public:
       menuRenderer_->encode(encoder, pause->scene(*pauseArt_, menu.view), time);
     } else {
       [encoder setViewport:viewport];
-      encodeContent(encoder, content, fit, time);
+      encodeContent(encoder, content, picture, fit, time);
     }
     [encoder setViewport:viewport];
     if (scanlines_) scanlines_->encode(encoder, fit.view / glm::vec2(view_.width, view_.height), time);
@@ -393,9 +401,9 @@ private:
     return pass;
   }
 
-  void encodeContent(id<MTL4RenderCommandEncoder> encoder, const Frame& content, const ViewFit& fit, FrameTime time) {
-    if (content.scene) {
-      sceneRenderer_->encode(encoder, content.scene(fit.view.x), time);
+  void encodeContent(id<MTL4RenderCommandEncoder> encoder, const Frame& content, const std::optional<GmxScene>& picture, const ViewFit& fit, FrameTime time) {
+    if (picture) {
+      sceneRenderer_->encode(encoder, *picture, time, trailRenderer_.get());
     } else if (content.walk) {
       walker_->encode(encoder, *content.walk, content.leaving, fit.view, content.cursor, content.fade, time);
     } else {
@@ -420,6 +428,8 @@ private:
   id<MTLTexture> scene_;
   id<MTLRenderPipelineState> spritePipeline_;
   id<MTLRenderPipelineState> shadowPipeline_;
+  id<MTLRenderPipelineState> straightPipeline_;
+  id<MTLRenderPipelineState> additivePipeline_;
   id<MTLRenderPipelineState> darknessPipeline_;
   id<MTLRenderPipelineState> presentPipeline_;
   id<MTL4ArgumentTable> presentArguments_;
@@ -428,6 +438,8 @@ private:
   std::unique_ptr<TextureAtlas> atlas_;
   std::unique_ptr<WalkRenderer> walker_;
   std::unique_ptr<SceneRenderer> sceneRenderer_;
+  // Exists during the credits.
+  std::unique_ptr<TrailRenderer> trailRenderer_;
   std::unique_ptr<ScanlineRenderer> scanlines_;
   const PauseArt* pauseArt_;
   id<MTLRenderPipelineState> pausePipeline_;
@@ -675,6 +687,9 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
 
         if (back && front) {
           frontBack = true;
+        } else if (back && run.credits()) {
+          // Nothing is left to pause.
+          run.leaveCredits();
         } else if (back && pause) {
           pause->back = true;
         } else if (back) {

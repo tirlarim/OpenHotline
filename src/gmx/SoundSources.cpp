@@ -40,7 +40,7 @@ constexpr std::array recordings{
     Recording{Sound::Drill, "sndDrill"}, Recording{Sound::Noise, "sndNoise"}, Recording{Sound::Siren, "sndPolice"},
     // The van brakes in its 33rd step.
     Recording{Sound::CarThrottle, "sndCarThrottle", 32 / 60.0F}, Recording{Sound::CarSkid, "sndCarSkid"}, Recording{Sound::BreakDoor, "sndBreakDoor"},
-    Recording{Sound::Molotov, "sndMolotov"}, Recording{Sound::Lighter, "sndLighter"},
+    Recording{Sound::Molotov, "sndMolotov"}, Recording{Sound::Lighter, "sndLighter"}, Recording{Sound::Magnum, "sndMagnum"},
 };
 
 }

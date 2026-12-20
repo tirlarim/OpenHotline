@@ -116,6 +116,7 @@ void WalkSession::dieOfBlast() {
 }
 
 f32 WalkSession::musicVolume() const {
+  if (state_.balcony) return balconyVolume();
   return state_.bomb ? state_.bomb->musicVolume() : bikerWaits() ? state_.biker->volume : janitorVolume_;
 }
 

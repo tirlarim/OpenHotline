@@ -198,6 +198,20 @@ On the way back to the car a van breaks through the front door and runs over who
 
 A good result unlocks the mask of Peter. The bar follows. A stranger behind the counter sends the player away, so there is no drink this time, and one of the two dead men at a table has something to say on the way out. The car drives home. The title screen follows, because the next chapters are not ported yet.
 
+### Showdown
+
+The final chapter has no morning. Its title follows the results of the chapter before it, and the game does not tell the street or the date. The player chooses a mask next to the wreck of his car. Two brutes and a man with a double-barrelled shotgun guard the entrance of the mansion. The letter lies in the left room. Kill everybody and walk up the stairs.
+
+The boss of the mafia sits behind a desk in the hall. The player walks up to him without his weapon, and the doors close. From here on **R** starts the fights in this hall again. Arrows show everything that the player needs:
+
+- Two panthers attack, one after the other. Take the trophy from the cabinet on the right side. Only blows with it hurt them. The first blow makes a panther angry. Step back, because it strikes after a moment, and then hit it again. Stay away from the desk, or the bodyguard throws a knife.
+- The bodyguard runs at the player with a sword. Wait for her in the open with the trophy in your hands, and throw it at her. Nobody can hide from her knives. When she is on the floor, walk up to her, and again when she crawls away. Then click until she is dead.
+- The boss gets up with two submachine guns. Three small knives lie around the bodyguard. Each knife that hits him while he shoots or reloads costs him one hand. He turns slowly, so stand beside the desk. A knife that misses can be picked up again.
+
+A weapon that falls into the pool drifts back to its edge. When the boss has lost, the telephone on his desk rings. Answer it with a click. Then take his revolver, and step into the elevator in the upper left corner.
+
+An old man waits upstairs in front of his balcony. Walk into his room and listen. The rest happens without the player: a shot, a walk to the railing, a cigarette, and a photograph that flies away. The credits follow. **Esc** ends them, and so does a click when the whole list has passed. Then the title screen appears. The list of chapters shows no points and no mask for this chapter. In every room of it, the inspector has buttons for the bodyguard, the boss and the old man.
+
 ### Masks
 
 The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Dogs do not attack Ted, the reward of Neighbors, unless they hear a shot. Rufus, the reward of Push It, survives one single bullet. Rami, the reward of Crackdown, finds a third more ammunition in every gun. Willem, the reward of Hot & Heavy, keeps the weapon of an enemy whose throat he cuts. Only guards within 100 pixels hear the shots of Peter, the reward of Deadline. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. Carl, the mask from the club, starts with a drill. It knocks enemies out like a fist, and **Space** kills with it. With Jake, the mask from the sauna, every thrown weapon kills. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
@@ -370,6 +384,8 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Telephone.cpp`](src/scene/Telephone.cpp) | The call on the last floor of Neighbors |
 | [`src/scene/DanceFloor.cpp`](src/scene/DanceFloor.cpp) | The dance floor of the club and the lights above it |
 | [`src/scene/Delusion.cpp`](src/scene/Delusion.cpp) | The third visit to the store, with the man who disappears |
+| [`src/scene/MansionHall.cpp`](src/scene/MansionHall.cpp), [`MansionBalcony.cpp`](src/scene/MansionBalcony.cpp) | The fights and the scenes at the end of the story |
+| [`src/scene/EndCredits.cpp`](src/scene/EndCredits.cpp) | The credits after the last chapter |
 | [`src/scene/Raid.cpp`](src/scene/Raid.cpp) | The police in Crackdown: the kicked door, the officers and the sniper |
 | [`src/scene/Sauna.cpp`](src/scene/Sauna.cpp) | The steam in the sauna |
 | [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel and of the office |

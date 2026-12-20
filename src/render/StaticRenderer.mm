@@ -215,6 +215,14 @@ id<MTLRenderPipelineState> makePipeline(id<MTL4Compiler> compiler, id<MTLLibrary
     color.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceColor;
     color.sourceAlphaBlendFactor = MTLBlendFactorZero;
     color.destinationAlphaBlendFactor = MTLBlendFactorOne;
+  } else if (blend == BlendMode::StraightAlpha || blend == BlendMode::StraightAdditive) {
+    // GameMaker blends the alpha of a surface with the same factors as its colors.
+    const auto kept = blend == BlendMode::StraightAlpha ? MTLBlendFactorOneMinusSourceAlpha : MTLBlendFactorOne;
+    color.blendingState = MTL4BlendStateEnabled;
+    color.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+    color.destinationRGBBlendFactor = kept;
+    color.sourceAlphaBlendFactor = MTLBlendFactorSourceAlpha;
+    color.destinationAlphaBlendFactor = kept;
   }
 
   NSError* error = nil;
@@ -581,6 +589,121 @@ void PauseRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const PausePict
   [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
 }
 
+struct TrailRenderer::Resources {
+  // Constants must start at a multiple of 256 bytes. Each frame has one for each pass over the two pictures and one for the scene.
+  static constexpr usize stride = (sizeof(TrailUniforms) + 255) / 256 * 256;
+  static constexpr usize passes = 3;
+
+  const TextureAtlas& atlas;
+  id<MTLRenderPipelineState> sprites;
+  id<MTLRenderPipelineState> straight;
+  id<MTLRenderPipelineState> additive;
+  id<MTLResidencySet> residency;
+  id<MTLBuffer> uniforms;
+  FrameVertices vertices;
+  std::vector<SpriteVertex> frame;
+  // The picture, and the copy of it that it is drawn from.
+  std::array<id<MTLTexture>, 2> pictures;
+  std::array<id<MTL4ArgumentTable>, 2> arguments;
+  std::optional<u64> step;
+};
+
+TrailRenderer::TrailRenderer(const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> straight, id<MTLRenderPipelineState> additive)
+    : resources_(new Resources{.atlas = atlas, .sprites = sprites, .straight = straight, .additive = additive}) {
+  auto& state = *resources_;
+  id<MTLDevice> device = atlas.device();
+  state.uniforms = [device newBufferWithLength:maxFramesInFlight * Resources::passes * Resources::stride options:MTLResourceStorageModeShared];
+  state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
+  if (!state.uniforms || !state.residency) throw RuntimeError("Could not allocate the resources of a picture trail");
+  state.vertices = FrameVertices(device, state.residency);
+  [state.residency addAllocation:state.uniforms];
+  [state.residency commit];
+  [atlas.queue() addResidencySet:state.residency];
+}
+
+TrailRenderer::~TrailRenderer() {
+  [resources_->atlas.queue() removeResidencySet:resources_->residency];
+}
+
+void TrailRenderer::advance(id<MTL4CommandBuffer> commands, const PictureTrail& trail, usize slot) {
+  auto& state = *resources_;
+  const bool resized = !state.pictures[0] || state.pictures[0].width != static_cast<NSUInteger>(trail.size.x) || state.pictures[0].height != static_cast<NSUInteger>(trail.size.y);
+  if (!resized && state.step == trail.step) return;
+  state.step = trail.step;
+  if (resized) {
+    for (usize index = 0; index < state.pictures.size(); ++index) {
+      auto* descriptor = [MTLTextureDescriptor new];
+      descriptor.textureType = MTLTextureType2DArray;
+      descriptor.pixelFormat = scenePixelFormat;
+      descriptor.width = static_cast<NSUInteger>(trail.size.x);
+      descriptor.height = static_cast<NSUInteger>(trail.size.y);
+      descriptor.storageMode = MTLStorageModePrivate;
+      descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+      id<MTLTexture> picture = [state.atlas.device() newTextureWithDescriptor:descriptor];
+      if (!picture) throw RuntimeError("Could not allocate a picture trail");
+      // Frames in flight keep their pictures alive until the next commit.
+      [state.residency addAllocation:picture];
+      state.pictures[index] = picture;
+      state.arguments[index] = makeSpriteArguments(state.atlas.device(), picture);
+    }
+    [state.residency commit];
+  }
+
+  const auto begin = [&](usize target, MTLLoadAction load, f64 alpha) {
+    auto* pass = [MTL4RenderPassDescriptor new];
+    auto* color = pass.colorAttachments[0];
+    color.texture = state.pictures[target];
+    color.loadAction = load;
+    color.storeAction = MTLStoreActionStore;
+    color.clearColor = MTLClearColorMake(0, 0, 0, alpha);
+    id<MTL4RenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
+    if (!encoder) throw RuntimeError("Could not encode a picture trail");
+    // Metal 4 does not track that this pass reads what the one before has drawn.
+    [encoder barrierAfterQueueStages:MTLStageFragment beforeStages:MTLStageFragment visibilityOptions:MTL4VisibilityOptionDevice];
+    return encoder;
+  };
+  const auto size = glm::vec2(trail.size);
+  const auto draw = [&](id<MTL4RenderCommandEncoder> encoder, usize source, id<MTLRenderPipelineState> pipeline, usize pass, f32 scale, f32 alpha) {
+    const TrailUniforms uniforms{{1, 1, 1, alpha}, {size.x, size.y}, scale, 0};
+    const auto offset = (slot * Resources::passes + pass) * Resources::stride;
+    std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
+    [state.arguments[source] setAddress:state.uniforms.gpuAddress + offset atIndex:0];
+    [encoder setRenderPipelineState:pipeline];
+    [encoder setArgumentTable:state.arguments[source] atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
+  };
+
+  // The copy keeps what the picture does not cover.
+  id<MTL4RenderCommandEncoder> copy = begin(1, resized ? MTLLoadActionClear : MTLLoadActionLoad, 0);
+  if (!resized) draw(copy, 0, state.straight, 0, 1, 0.998F);
+  [copy endEncoding];
+
+  id<MTL4RenderCommandEncoder> next = begin(0, MTLLoadActionClear, 0.1);
+  state.frame.clear();
+  for (const auto& sprite : trail.draws) appendSprite(state.frame, sprite, {0, 0}, size, state.atlas);
+  if (!state.frame.empty()) {
+    [state.atlas.arguments() setAddress:state.vertices.upload(state.frame, slot) atIndex:0];
+    [next setRenderPipelineState:state.sprites];
+    [next setArgumentTable:state.atlas.arguments() atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+    [next drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:state.frame.size()];
+  }
+  draw(next, 1, state.additive, 1, 1.02F, 1);
+  [next endEncoding];
+}
+
+void TrailRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const PictureTrail& trail, glm::vec2 viewSize, usize slot) {
+  auto& state = *resources_;
+  if (!state.pictures[0]) return;
+  const TrailUniforms uniforms{rgba(trail.color), {viewSize.x, viewSize.y}, 1, glm::radians(trail.angle)};
+  const auto offset = (slot * Resources::passes + 2) * Resources::stride;
+  std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
+  [state.arguments[0] setAddress:state.uniforms.gpuAddress + offset atIndex:0];
+  [encoder barrierAfterQueueStages:MTLStageFragment beforeStages:MTLStageFragment visibilityOptions:MTL4VisibilityOptionDevice];
+  [encoder setRenderPipelineState:state.additive];
+  [encoder setArgumentTable:state.arguments[0] atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+  [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
+}
+
 struct SceneRenderer::Resources {
   const TextureAtlas& atlas;
   id<MTLRenderPipelineState> sprites;
@@ -604,7 +727,7 @@ SceneRenderer::~SceneRenderer() {
   [resources_->atlas.queue() removeResidencySet:resources_->residency];
 }
 
-void SceneRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time) {
+void SceneRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time, TrailRenderer* trail) {
   auto& state = *resources_;
   const auto spriteVertices = (scene.draws.size() + 1) * 6;
   const auto vignetteVertices = scene.vignette ? VignetteFlicker::vertexCount : 0;
@@ -626,9 +749,14 @@ void SceneRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene&
   // The backdrop comes first, so each sprite is one place behind its index.
   const auto subtracts = [&](usize quad) { return quad > 0 && scene.draws[quad - 1].subtract; };
   const auto quads = scene.draws.size() + 1;
+  const auto trailPlace = trail && scene.trail ? scene.trail->place + 1 : quads;
   for (usize index = 0; index < quads;) {
+    if (index == trailPlace) {
+      trail->encode(encoder, *scene.trail, size(scene.camera), time.slot);
+      [encoder setArgumentTable:state.atlas.arguments() atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+    }
     auto end = index + 1;
-    while (end < quads && subtracts(end) == subtracts(index)) ++end;
+    while (end < quads && end != trailPlace && subtracts(end) == subtracts(index)) ++end;
     [encoder setRenderPipelineState:subtracts(index) ? state.shadows : state.sprites];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:(end - index) * 6];
     index = end;
@@ -765,6 +893,14 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* draw : {&art.top, &art.floor, &art.bottle.front(), &art.burst.front(), &art.burningWalk.front(), &art.burnt.front(), &art.leaf.front(),
                              &art.crushedGlass, &art.pillars.front(), &art.walk.front(), &art.kneel.front(), &art.corpse}) layers.try_emplace(draw->depth);
   }
+  if (const auto& art = room.hall) {
+    for (const auto* draw : {&art->idle.front(), &art->chair, &art->sit.front(), &art->walk.front(), &art->bite.front(), &art->dead.front(), &art->guard.front(), &art->guardCrawl.front(),
+                             &art->choke.front(), &art->bash.front(), &art->knife, &art->phone.front(), &art->arrow, &art->glimmer.front()}) layers.try_emplace(draw->depth);
+  }
+  if (const auto& art = room.balcony) {
+    for (const auto* draw : {&art->talk.front(), &art->smoke.front(), &art->photo.front().front()}) layers.try_emplace(draw->depth);
+  }
+  if (room.lastGun) layers.try_emplace(room.lastGun->gun.depth);
   if (room.axeCase) layers.try_emplace(room.axeCase->frames.front().depth);
   if (room.ledge) {
     const auto& ledge = *room.ledge;

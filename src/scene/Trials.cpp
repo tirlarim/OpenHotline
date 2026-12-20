@@ -24,6 +24,7 @@ private:
   static void alleyDeparture(WalkRun& run);
   static void score(WalkRun& run, bool unlocks);
   static void recording(WalkRun& run);
+  static bool mansion(WalkRun& run, RunTrial trial);
 };
 
 bool startTrial(WalkRun& run, RunTrial trial) {
@@ -41,6 +42,9 @@ bool WalkTrials::start(WalkRun& run, RunTrial trial) {
     case RunTrial::Score: score(run, false); return true;
     case RunTrial::Unlock: score(run, true); return true;
     case RunTrial::Recording: recording(run); return true;
+    case RunTrial::Bodyguard:
+    case RunTrial::LastBoss:
+    case RunTrial::OldMan: return mansion(run, trial);
   }
   return false;
 }
@@ -172,6 +176,44 @@ void WalkTrials::recording(WalkRun& run) {
   run.showResults(roomPath(run.path_.parent_path(), RoomId::Score), std::move(score), preview);
   run.fade_ = WalkRun::fadeLimit;
   run.cutView();
+}
+
+// The fights in the hall and the last scene are far from any start.
+bool WalkTrials::mansion(WalkRun& run, RunTrial trial) {
+  if (chapterOf(run.room_.id) != Chapter::Showdown) return false;
+  const bool upstairs = trial == RunTrial::OldMan;
+  const auto path = roomPath(run.path_.parent_path(), upstairs ? RoomId::MansionBalcony : RoomId::MansionHall);
+  const bool moves = path != run.path_;
+  if (moves) {
+    run.room_ = loadWalkRoom(path);
+    run.path_ = path;
+    run.savedRooms_.clear();
+  }
+  const auto place = upstairs ? glm::vec2(144, 250) : glm::vec2(224, 300);
+  auto state = WalkSession(run.room_, place).state();
+  PlayerInventory inventory{.lastGun = upstairs};
+  if (!upstairs) {
+    const auto barred = [&](usize door) { return run.room_.doors[door].horizontal; };
+    for (usize door = 0; door < state.doors.size(); ++door) state.doors[door].barred = barred(door);
+    auto& hall = *state.hall;
+    for (auto& panther : hall.panthers) panther.pose = PantherPose::Dead;
+    state.weapons.clear();
+    hall.phase = HallPhase::Panthers;
+    if (trial == RunTrial::Bodyguard) {
+      inventory.weapon = WeaponKind::Trophy;
+    } else {
+      // The boss speaks, and three knives lie around his dead bodyguard.
+      hall.guard.position = hall.guard.previous = {224, 340};
+      hall.phase = HallPhase::Impressed;
+      for (const auto offset : {glm::vec2(-24, 10), glm::vec2(20, -16), glm::vec2(8, 26)}) {
+        state.weapons.push_back({WeaponKind::ThrowingKnife, hall.guard.position + offset, 0, 0, offset.x * 5, 1, 1, 0, false, -1});
+      }
+    }
+    run.room_.updateGeometry(state);
+  }
+  run.elapsedSteps_ = 0;
+  run.setTrial(WalkSession(run.room_, place, std::move(state), inventory, 90));
+  return moves;
 }
 
 WalkSession makeDoorTrial(const WalkRoom& room, usize doorIndex, DoorTrial trial) {

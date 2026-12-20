@@ -14,6 +14,8 @@ bool WalkSession::stageClear() const {
   if (state_.story || dead()) return false;
   if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
+  // The end of the last fight has a banner of its own.
+  if (state_.hall || state_.balcony) return false;
   // On the lower floor of a building this tells the player that the stairs are open. They can be out of sight.
   if (inBuilding(room_->id)) {
     return remainingEnemies() == 0 && std::ranges::none_of(state_.bullets, &Bullet::hostile);
@@ -51,6 +53,8 @@ CursorAction WalkSession::cursorAction() const {
     const auto& mask = room_->enemyAssets.art(enemy.sprite()).mask;
     if (overlaps(shape, collisionShape(mask, enemy.position, enemy.direction))) return CursorAction::Execute;
   }
+  if (reachesLastGun()) return CursorAction::PickUp;
+  if (hallHoldsPlayer()) return CursorAction::None;
   if (offersClub() && overlaps(shape, room_->golfBag->bounds)) return CursorAction::PickUp;
   const auto near = [&](const WeaponDrop& weapon) { return weapon.speed == 0 && glm::distance(position_, weapon.position) < 32; };
   return std::ranges::any_of(state_.weapons, near) ? CursorAction::PickUp : CursorAction::None;
@@ -122,7 +126,7 @@ void WalkSession::stepHud() {
     else hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value(), .hint = hint(),
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value() || state_.hall.has_value() || state_.balcony.has_value(), .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt});
 }
 
@@ -157,7 +161,7 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
-  if (cursor) {
+  if (cursor && !(state_.balcony && state_.balcony->holdsPlayer())) {
     const auto place = lock_ ? state_.enemies[*lock_].position :
                        dead() && crosshair_ ? *crosshair_ : position_ + cursorOffset(*cursor);
     hud_.appendCursor(draws, room_->hudArt, viewPosition(place, viewSize), cursorAction(), lock_.has_value());

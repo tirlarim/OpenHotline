@@ -898,6 +898,44 @@
       "*COUGH* LEAVE ME\nHERE...",
       "I'VE GOT NO WHERE\nTO GO...",
       "WHY DON'T YOU FINISH\nWHAT YOU'VE STARTED?"
+    ],
+    "boss_greets": [
+      "AND WHO DO WE HAVE HERE?\n...",
+      "YOU MUST BE ONE OF THE\nASSHOLES KILLING OFF MY MEN.",
+      "DOESN'T LOOK LIKE YOU\nARE HERE TO CHAT...",
+      "SO WHY DON'T WE GET\nTHIS OVER WITH?"
+    ],
+    "bodyguard_steps_in": [
+      "LEAVE HIM TO ME\n..."
+    ],
+    "boss_is_impressed": [
+      "I GUESS IT'S JUST YOU\nAND ME LEFT NOW.",
+      "NOT BAD!\nI'M IMPRESSED",
+      "I WONDER WHAT GAVE YOU\nTHIS THIRST FOR BLOOD.",
+      "I'VE NEVER SEEN\nANYTHING QUITE LIKE IT!",
+      "NOW I WANT TO SEE WHO'S\nHIDING BEHIND THAT MASK!"
+    ],
+    "boss_gives_up": [
+      "I CAN SEE WHERE THIS\nIS GOING... HEH!",
+      "I'LL SPARE YOU\nTHE PLEASURE!"
+    ],
+    "phone_sleepless": [
+      "HELLO...? HELLO?!\n...",
+      "WHAT'S GOING ON DOWN THERE?\nI'M TRYING TO SLEEP!",
+      "...",
+      "IS THERE ANYONE THERE?\nCAN YOU HEAR ME? HELLO?",
+      "...",
+      "GODDAMN PHONES! I FUCKING\nHATE THESE THINGS!",
+      "...\n*CLICK*"
+    ],
+    "old_man": [
+      "AH, SO YOU'RE THE ONE\nCAUSING THE RUCKUS?",
+      "WHAT'S YOUR BUSINESS HERE?\n... *COUGH*",
+      "ACTUALLY... WHY DON'T WE\nSKIP THE DETAILS?",
+      "I'VE DONE SO MANY\nHORRIBLE THINGS...",
+      "NOTHING SEEMS TO REALLY\nMATTER ANYMORE, DOES IT?",
+      "I'M NOT GOING ANYWHERE,\nAS YOU CAN SEE...",
+      "JUST GO AHEAD AND DO\nWHATEVER YOU CAME HERE TO DO."
     ]
   },
   "window": {

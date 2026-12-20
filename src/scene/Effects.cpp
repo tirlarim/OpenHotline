@@ -369,6 +369,17 @@ void spillBlood(EffectState& effects, glm::vec2 position, f32 direction) {
   spillBlood(effects, position, direction, {.drops = dice.count(2, 3)});
 }
 
+void squirtBlood(EffectState& effects, glm::vec2 position, f32 direction, f32 spread, i32 drops) {
+  const Dice dice{effects.random};
+  for (i32 index = 0; index < drops; ++index) {
+    addDrop(effects, EffectSprite::BloodDrop, position, direction, dice.between(2, 4));
+    auto& drop = effects.particles.back();
+    drop.position = drop.previous = position;
+    drop.direction = direction + dice.between(-spread, spread);
+    drop.angle = dice.below(360);
+  }
+}
+
 void bluntExecutionHit(EffectState& effects, glm::vec2 position, f32 direction, bool last) {
   const Dice dice{effects.random};
   const auto squirts = dice.count(1, 3);
@@ -469,6 +480,29 @@ void breakHelmet(EffectState& effects, glm::vec2 position, f32 direction) {
     piece.spin = dice.between(-8, 8);
     effects.stains.push_back(piece);
   }
+}
+
+void dropSword(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  auto sword = effectAt(EffectSprite::Sword, position);
+  sword.direction = direction + dice.between(30, 70);
+  sword.speed = dice.between(2, 3);
+  sword.friction = 0.1F;
+  sword.angle = dice.below(360);
+  sword.spin = dice.between(-8, 8);
+  effects.stains.push_back(sword);
+}
+
+void throwMask(EffectState& effects, glm::vec2 position, i32 number) {
+  const Dice dice{effects.random};
+  auto mask = effectAt(EffectSprite::MaskBack, position);
+  mask.direction = 180 + dice.below(10);
+  mask.speed = 3;
+  mask.friction = 0.1F;
+  mask.frame = static_cast<f32>(number);
+  mask.angle = 270;
+  mask.spin = dice.between(-8, 8);
+  effects.stains.push_back(mask);
 }
 
 void dropCrockery(EffectState& effects, bool tray, glm::vec2 position, f32 direction) {
