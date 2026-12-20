@@ -137,7 +137,8 @@ public:
     }
     const auto cursor = glm::clamp(glm::dvec2(x, y) / glm::dvec2(width, height), 0.0, 1.0);
     // The walk view fills the window.
-    input.look = glm::vec2(cursor - 0.5) * fitView(sizeOf(pixels), view, ViewMode::Fill).view;
+    input.view = fitView(sizeOf(pixels), view, ViewMode::Fill).view;
+    input.look = glm::vec2(cursor - 0.5) * input.view;
     return input;
   }
 
@@ -555,7 +556,8 @@ GameProgress loadProgress() {
   GameProgress progress{.totalScore = std::clamp<i64>([saved[@"totalScore"] longLongValue], 0, std::numeric_limits<i64>::max() / 2),
                         .weapons = std::clamp([saved[@"weapons"] intValue], 0, weaponLimit),
                         .mask = std::clamp([saved[@"mask"] intValue], 0, maskCount - 1),
-                        .letters = FoundLetters([saved[@"letters"] unsignedLongLongValue])};
+                        .letters = FoundLetters([saved[@"letters"] unsignedLongLongValue]),
+                        .puzzleSolved = [saved[@"puzzleSolved"] boolValue] != NO};
   const auto read = [](const NSDictionary* record, NSString* cleared) {
     return ChapterRecord{std::max(0, [record[@"highScore"] intValue]), std::clamp([record[@"bestGrade"] intValue], 0, 15),
                          [record[cleared] boolValue] != NO};
@@ -582,7 +584,8 @@ void saveProgress(const GameProgress& progress) {
     @"chapters": chapters,
     @"masks": @(progress.masks.to_ullong()),
     @"mask": @(progress.mask),
-    @"letters": @(progress.letters.to_ullong())
+    @"letters": @(progress.letters.to_ullong()),
+    @"puzzleSolved": @(progress.puzzleSolved)
   } forKey:progressKey];
 }
 
@@ -708,7 +711,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
             const auto code = event.key.scancode;
             const auto is = [&](Control control) { return code == settings.key(control).code; };
             // Enter and Space confirm in every menu, whatever the player bound.
-            const bool menu = front || pause || run.results() || run.credits() || player.choosingMask() || player.talking();
+            const bool menu = front || pause || run.results() || run.credits() || run.lastRide() || player.choosingMask() || player.talking();
             if (front) frontKey = keyFor(code);
             if (code == SDL_SCANCODE_ESCAPE) back = true;
             if (!front && (event.key.scancode == SDL_SCANCODE_F1 || event.key.scancode == SDL_SCANCODE_TAB)) {
@@ -733,14 +736,14 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
 
         if (back && front) {
           frontBack = true;
-        } else if (back && run.credits()) {
+        } else if (back && (run.credits() || run.lastRide())) {
           // Nothing is left to pause.
           run.leaveCredits();
         } else if (back && pause) {
           pause->back = true;
         } else if (back) {
           const bool frozen = inspector.paused() && !run.showsScene();
-          pause = Pause{.menu = PauseMenu(run.progress().letters), .amount = frozen ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step), .look = look};
+          pause = Pause{.menu = PauseMenu(run.progress().letters, run.progress().puzzleSolved), .amount = frozen ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step), .look = look};
           // Nothing steps behind the menu, so nothing else ends the noise and the alarm there.
           sounds.stop(Sound::Noise);
           sounds.stop(Sound::Alarm);
@@ -847,6 +850,11 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
                                                   .pressed = pending.attackPressed,
                                                   .held = input.attackHeld});
             pending = {};
+            if (const auto& puzzle = pause->menu.puzzle()) {
+              if (puzzle->solved() && !run.progress().puzzleSolved) run.solvePuzzle();
+              static constexpr Sound letter[]{Sound::Typewriter};
+              if (heard && puzzle->writes()) sounds.play(letter, static_cast<f32>(settings.sound) / 100);
+            }
             if (!choice) continue;
             if (choice == PauseChoice::Quit) {
               pause.reset();

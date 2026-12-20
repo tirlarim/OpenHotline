@@ -138,6 +138,8 @@ struct GameProgress {
   // The last mask chosen in the menu.
   i32 mask = 0;
   FoundLetters letters;
+  // The player has put all letters into their places once.
+  bool puzzleSolved = false;
 
   ChapterRecord& record(Chapter chapter) { return chapters[static_cast<usize>(chapter)]; }
   const ChapterRecord& record(Chapter chapter) const { return chapters[static_cast<usize>(chapter)]; }
@@ -168,6 +170,9 @@ ResultsArt loadResultsArt(const std::filesystem::path& directory);
 class ResultsScreen {
 public:
   ResultsScreen(MissionResults summary, GameProgress progress = {}, bool preview = false, ResultsArt art = {});
+  // Nothing but the pages with these new masks, for a chapter without points.
+  ResultsScreen(std::vector<i32> masks, GameProgress progress, ResultsArt art);
+  bool onlyMasks() const { return onlyMasks_; }
 
   // Returns true when a page change should start fading.
   bool step(bool held, bool pressed);
@@ -214,6 +219,7 @@ private:
 
   GameProgress progress_;
   bool preview_;
+  bool onlyMasks_ = false;
   ResultsArt art_;
   ResultsPage page_ = ResultsPage::Score;
   std::array<i32, 7> shown_{};

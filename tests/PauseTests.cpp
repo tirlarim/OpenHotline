@@ -149,6 +149,45 @@ TEST(LetterPuzzleTest, AllLettersCompleteTheSentence) {
   EXPECT_TRUE(puzzle.placed().all());
 }
 
+TEST(LetterPuzzleTest, SolvedSentenceWritesItselfAgain) {
+  LetterPuzzle puzzle(FoundLetters{}.set(), true);
+  EXPECT_TRUE(puzzle.letters().empty());
+  usize written = 0;
+  for (i32 tick = 0; tick < 200 && !puzzle.solved(); ++tick) {
+    puzzle.step({});
+    written += puzzle.writes();
+  }
+  EXPECT_TRUE(puzzle.solved());
+  EXPECT_EQ(written, letterCount);
+  puzzle.step({});
+  EXPECT_FALSE(puzzle.writes());
+}
+
+TEST(PauseMenuTest, MenuRemembersTheSolvedPuzzle) {
+  PauseMenu menu(FoundLetters{}.set());
+  const auto step = [&](glm::vec2 pointer, bool pressed, bool held) { menu.step({.pointer = pointer, .pressed = pressed, .held = held}); };
+  settle(menu, 30);
+  menu.step({.vertical = 1});
+  menu.step({.confirm = true});
+  settle(menu, 30);
+  ASSERT_TRUE(menu.puzzle());
+  while (!menu.puzzle()->letters().empty()) {
+    EXPECT_FALSE(menu.solved());
+    const auto place = LetterPuzzle::place(menu.puzzle()->letters().size() - 1);
+    const auto letter = menu.puzzle()->letters().back().position;
+    step(letter, true, true);
+    step(place, false, true);
+    step(place, false, false);
+  }
+  EXPECT_TRUE(menu.solved());
+  menu.step({.back = true});
+  settle(menu, 60);
+  menu.step({.confirm = true});
+  settle(menu, 30);
+  ASSERT_TRUE(menu.puzzle());
+  EXPECT_TRUE(menu.puzzle()->letters().empty()) << "The letters are not loose any more";
+}
+
 TEST(PauseMenuTest, PuzzleNeedsALetterAndReturnsToTheMenu) {
   PauseMenu empty;
   empty.step({});

@@ -209,6 +209,9 @@ std::span<const CollisionBox> cornerCouch(std::string_view name) {
   // The way behind the bar is between a post and the counter.
   static constexpr std::array bar{CollisionBox{-89, -3, -84, 13}, CollisionBox{-54, -13, 128, 13}};
   static constexpr std::array suite{CollisionBox{-26, -40, -2, 41}, CollisionBox{-2, 19, 25, 41}};
+  // The machine, the pile and the boxes of the janitors stand along two walls, and their manhole lies between them.
+  static constexpr std::array equipment{CollisionBox{0, 32, 6, 48}, CollisionBox{0, 48, 36, 96}, CollisionBox{0, 96, 30, 120}, CollisionBox{0, 120, 69, 140},
+                                        CollisionBox{69, 132, 120, 140}, CollisionBox{99, 124, 114, 132}, CollisionBox{90, 20, 105, 28}};
   // The front desk is a ring with two gates, and the other one is open at its lower side.
   static constexpr std::array frontDesk{CollisionBox{-96, -48, 96, -30}, CollisionBox{-96, -30, -79, -17}, CollisionBox{79, -30, 96, -17},
                                         CollisionBox{-96, 11, -79, 31}, CollisionBox{79, 11, 96, 31}, CollisionBox{-96, 31, 96, 48}};
@@ -218,6 +221,7 @@ std::span<const CollisionBox> cornerCouch(std::string_view name) {
   if (name == "objAndersCouch" || name == "objOldCouch") return office;
   if (name == "objHotelSuiteSofa") return suite;
   if (name == "objShittyBar") return bar;
+  if (name == "objManholeEquipment") return equipment;
   if (name == "objKaraokeCouchBlack") return black;
   if (name == "objKaraokeCouchPink") return pink;
   return {};
@@ -305,6 +309,7 @@ private:
   bool placeHall(const RoomInstance& instance);
   bool placeOldMan(const RoomInstance& instance);
   bool placeRider(const RoomInstance& instance);
+  bool placeJanitors(const RoomInstance& instance);
   void placeRiderPhone(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
@@ -573,7 +578,7 @@ bool WalkRoomBuilder::placeSewer(const RoomInstance& instance) {
     touch.left -= 8;
     touch.right -= 8;
     room_.hatch = Hatch{.down = false, .position = draw.position, .touch = touch, .destination = destinationPath(directory_, instance.placement),
-                        .climb = resources_.animation("sprPlayerClimbUp", playerDepth)};
+                        .climb = resources_.animation(withBiker(room_.id) ? "sprMCClimbUp" : "sprPlayerClimbUp", playerDepth)};
     return false;
   }
   if (instance.name == "objCrocodileMan") {
@@ -1187,6 +1192,7 @@ bool WalkRoomBuilder::placeRider(const RoomInstance& instance) {
     placeRiderPhone(instance);
     return true;
   }
+  if (placeJanitors(instance)) return true;
   if (instance.name.starts_with("objArcadeLight")) {
     // The lamps of the arcade run through all colors and swell a little. Their other picture darkens the rest of the room.
     constexpr usize colors = 204;
@@ -1204,6 +1210,50 @@ bool WalkRoomBuilder::placeRider(const RoomInstance& instance) {
     shade.subtract = true;
     room_.decorations.push_back({{std::move(shade)}, 0, 0, std::nullopt});
     return true;
+  }
+  return false;
+}
+
+bool WalkRoomBuilder::placeJanitors(const RoomInstance& instance) {
+  const auto& draw = instance.draw;
+  const auto art = [&](std::string_view sprite) { return resources_.animation(sprite, draw.depth); };
+  if (instance.name == "objJanitorNotice") {
+    room_.cleaner = CleanerArt{draw.position, art(instance.sprite), art("sprJanitorMop").front(), art("sprJanitorWalk"), art("sprJanitorLegs"), resources_.sprite("sprJanitorWalk").mask};
+    // He himself is gone before the biker can touch him.
+    room_.obstacles.push_back(placedMask(resources_.sprite("sprJanitorMop").mask, draw));
+    room_.lowObstacles.push_back(room_.obstacles.back());
+    return true;
+  }
+  if (instance.name == "objJanitor") {
+    if (!room_.janitors) room_.janitors.emplace();
+    auto& janitors = *room_.janitors;
+    janitors.places.push_back({draw.position, instance.placement.active()});
+    janitors.walk = art(instance.sprite);
+    janitors.finger = art("sprJanitorFinger");
+    janitors.fall = resources_.animation("sprDennisDie", resources_.object("objJanitorDennisDie").depth);
+    janitors.finish = resources_.animation("sprJonatanDie", resources_.object("objBikerKillJonatan").depth);
+    janitors.mask = resources_.sprite(instance.sprite).mask;
+    return true;
+  }
+  if (instance.name == "objManhole") {
+    auto touch = maskBounds(instance);
+    const auto middle = glm::vec2(touch.left + touch.right, touch.top + touch.bottom) * 0.5F;
+    // He comes from the right. The source asks for his middle in a strip of eight pixels, so he often stood beside it in vain.
+    touch.left += 4;
+    touch.right += 4;
+    room_.hatch = Hatch{.down = true, .position = middle - glm::vec2(3, 0), .touch = touch, .destination = destinationPath(directory_, instance.placement),
+                        // The Room Start event of objManhole puts him here.
+                        .arrival = {288, 400}, .climb = resources_.animation("sprMCClimbDown", resources_.object("objPlayerBikerHouse").depth),
+                        .arrow = art("sprArrow").front()};
+    // Its picture and its walls are those of any other thing.
+    return false;
+  }
+  if (instance.name == "objJanitorComputer") {
+    auto touch = maskBounds(instance);
+    touch.top -= 8;
+    touch.bottom -= 8;
+    room_.terminal = TerminalArt{draw.position, draw.position - glm::vec2(0, 21), touch, resources_.animation("sprBoss2Computer", resources_.object("objPlayerBikerHouse").depth), art("sprArrow").front()};
+    return false;
   }
   return false;
 }
@@ -1612,7 +1662,7 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
       room_.decorations.push_back({std::move(frames), 0, 0.2F, std::nullopt});
     }
   }
-  if (instance.name == "objSecretSewerShadow") {
+  if (instance.name == "objSecretSewerShadow" || instance.name == "objSewerShadow") {
     auto shade = placed(instance.sprite).front();
     shade.subtract = true;
     room_.decorations.push_back({{std::move(shade)}, 0, 0, std::nullopt});
@@ -1639,7 +1689,7 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
   if (instance.frameSpeed == 0) return false;
   auto frames = placed(instance.sprite);
   if (frames.empty()) return false;
-  if (instance.name == "objSewerWaterMedium") {
+  if (instance.name.starts_with("objSewerWater")) {
     for (auto& frame : frames) frame.color = 0x99ffffff;
   }
   if (instance.name == "objNigelScream") {
@@ -1659,6 +1709,10 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
     resources_.setSprite(glass, "sprPizzaGlass", 0);
     glass.color = 0x80ffffff;
     room_.decorations.push_back({{std::move(glass)}, 0, 0.2F, std::nullopt});
+  }
+  // The grate of the pipe hides the beginning of the water.
+  if (instance.name == "objSewerFall1" || instance.name == "objSewerFall2") {
+    room_.decorations.push_back({{placed(instance.object.sprite).front()}, 0, 0, std::nullopt});
   }
   if (instance.name == "objClawMachine") {
     auto glass = placed("sprClawMachineGlass").front();
@@ -1857,6 +1911,7 @@ void WalkRoomBuilder::loadEffectArt() {
       10, {.texture = lightTexture, .origin = glm::vec2(static_cast<f32>(lightTextureSize) * 0.5F), .depth = resources_.object("objElectricLight").depth});
   load(EffectSprite::Sword, "sprBGSword", "objMCHelmet");
   load(EffectSprite::RiderHelmet, "sprMCHelmet", "objMCHelmet");
+  load(EffectSprite::JanitorCap, "sprJanitorCap", "objMCHelmet");
   load(EffectSprite::Magazine, "sprMag", "objClip");
   load(EffectSprite::Bottle, "sprBreakingBottle", "objWineBottle");
   load(EffectSprite::Tray, "sprFoodTray", "objFoodTray");
@@ -1893,7 +1948,8 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprFilesBig", 0), resources_.animation("sprClubOwnerFace", 0), resources_.animation("sprClubOwnerScaredFace", 0),
                             resources_.animation("sprBoss4Face", 0), resources_.animation("sprBoss4CrazyFace", 0),
                             resources_.animation("sprBodyguardFace", 0), resources_.animation("sprOldmanFace", 0),
-                            resources_.animation("sprBartenderFace", 0), resources_.animation("sprSushiGuyFace", 0)}};
+                            resources_.animation("sprBartenderFace", 0), resources_.animation("sprSushiGuyFace", 0),
+                            resources_.animation("sprDennisStraightFace", 0), resources_.animation("sprJonatanStraightFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }

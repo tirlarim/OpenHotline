@@ -47,7 +47,8 @@ struct PausePicture {
 class PauseMenu {
 public:
   // The puzzle needs at least one letter. Its choice stays gray without them.
-  explicit PauseMenu(const FoundLetters& letters = {}) : letters_(letters) {}
+  // Once solved, it shows the sentence.
+  explicit PauseMenu(const FoundLetters& letters = {}, bool solved = false) : letters_(letters), solved_(solved) {}
 
   // Moves the selection when the vertical direction is pressed again.
   // Returns the choice in the step that carries it out, after its animation. The menu shows the puzzle itself.
@@ -55,6 +56,8 @@ public:
 
   PauseChoice selected() const { return selected_; }
   const std::optional<LetterPuzzle>& puzzle() const { return puzzle_; }
+  // All letters have been in their places at once.
+  bool solved() const { return solved_; }
   PausePicture picture() const;
   // The share of the music volume.
   f32 volume() const;
@@ -69,6 +72,7 @@ private:
   f32 progress() const;
 
   FoundLetters letters_;
+  bool solved_;
   std::optional<LetterPuzzle> puzzle_;
   Phase phase_ = Phase::Open;
   PauseChoice selected_ = PauseChoice::Resume;

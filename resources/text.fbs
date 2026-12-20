@@ -98,6 +98,13 @@ table Rewind {
   endings:[string] (required);
 }
 
+// The biker asks the janitors.
+table Interrogation {
+  pick:string (required);
+  // Two for each of five rounds. The player picks one of them.
+  questions:[string] (required);
+}
+
 table Hud {
   points:string (required);
   award:string (required);
@@ -303,6 +310,23 @@ table Speeches {
   biker_asks:[string] (required);
   hideout_man_talks:[string] (required);
   phone_parcel:[string] (required);
+  phone_tombstone:[string] (required);
+  // The computer of the janitors, before and after the player has found the secret sentence.
+  computer_locked:[string] (required);
+  computer_opens:[string] (required);
+  // What the janitors answer to the questions of Interrogation.
+  answer_down_here:[string] (required);
+  answer_who_are_you:[string] (required);
+  answer_working_for:[string] (required);
+  answer_phone_guys:[string] (required);
+  answer_a_game:[string] (required);
+  answer_why_do_this:[string] (required);
+  answer_why_kill:[string] (required);
+  answer_pointless:[string] (required);
+  answer_thats_it:[string] (required);
+  answer_last_words:[string] (required);
+  // The talk with a biker who has read their files.
+  janitors_confess:[string] (required);
 }
 
 // The names of the rooms in the title of the window.
@@ -409,6 +433,7 @@ table Texts {
   tips:[string] (required);
   // Trauma has its own ones.
   rewind:Rewind (required);
+  interrogation:Interrogation (required);
   trauma_tips:[string] (required);
   biker_tips:[string] (required);
   hud:Hud (required);

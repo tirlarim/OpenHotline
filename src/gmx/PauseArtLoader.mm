@@ -3,6 +3,8 @@
 
 #include "scene/PauseMenu.hpp"
 
+#include <fmt/format.h>
+
 namespace oh {
 
 PauseArt loadPauseArt(const std::filesystem::path& directory) {
@@ -16,7 +18,10 @@ PauseArt loadPauseArt(const std::filesystem::path& directory) {
     // scrGetLetterSprite, in the order of the frames of sprLetters.
     constexpr std::array<std::string_view, glyphCount> placed{"sprI", "sprW", "sprA", "sprS", "sprB", "sprO",
                                                               "sprR", "sprN", "sprT", "sprH", "sprE", "sprU"};
-    for (usize glyph = 0; glyph < glyphCount; ++glyph) puzzle.placed[glyph] = resources.animation(placed[glyph], 0);
+    for (usize glyph = 0; glyph < glyphCount; ++glyph) {
+      puzzle.placed[glyph] = resources.animation(placed[glyph], 0);
+      puzzle.glow[glyph] = resources.animation(fmt::format("{}Glow", placed[glyph]), 0).front();
+    }
     return {.title = gmx::loadFont(root, "fntUnlock"), .menu = gmx::loadFont(root, "fntMenu"), .puzzle = std::move(puzzle)};
   }
 }

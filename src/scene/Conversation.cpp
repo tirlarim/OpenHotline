@@ -65,6 +65,14 @@ void Conversation::appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view, f3
 void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings,
                           std::optional<glm::vec3> light) const {
   const auto phase = static_cast<f32>(steps_);
+  appendPanel(draws, art, view, {.width = panel_, .bars = bars_, .face = speech_.face, .frame = speech_.frame.value_or(static_cast<usize>(phase * 0.15F)),
+                                 .phase = phase, .light = light});
+  if (!talking_ || bars_ < openBars) return;
+  appendWords(draws, art, view, speech_.pages[page_], settings, phase, static_cast<f32>(reload_) / static_cast<f32>(pageDelay));
+}
+
+void Conversation::appendPanel(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Panel& look) {
+  const auto& [width, bars, speaker, frame, phase, light] = look;
   const auto rectangle = [&](glm::vec2 first, glm::vec2 last, u32 color) -> SpriteDraw& {
     return draws.emplace_back(SpriteDraw{.texture = solidTexture, .source = {0, 0, 1, 1}, .position = first,
                                          .scale = last - first, .color = color});
@@ -72,12 +80,12 @@ void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm
 
   // The left edge of the panel leans to the right, with a phone cord along it.
   constexpr f32 slant = 70;
-  const auto left = view.x - panel_;
+  const auto left = view.x - width;
   const auto pulse = 0.5F + 0.25F * cosine(phase * 2);
-  if (panel_ > 0) {
+  if (width > 0) {
     auto& panel = rectangle({left, 0}, view, pack(light.value_or(glm::mix(orange, lime, pulse))));
     panel.gradient = Gradient{pack(light ? black : glm::mix(maroon, navy, pulse)), false};
-    panel.slant = std::min(slant, panel_);
+    panel.slant = std::min(slant, width);
     auto cord = art.phoneLine;
     cord.position = {left, 0};
     cord.rotation = glm::degrees(std::atan2(slant, view.y));
@@ -86,13 +94,13 @@ void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm
     draws.push_back(std::move(cord));
   }
 
-  appendBars(draws, view, bars_);
+  appendBars(draws, view, bars);
 
-  const auto& face = art.faces[static_cast<usize>(speech_.face)];
-  if (panel_ > 0 && !face.empty()) {
-    auto head = face[speech_.frame.value_or(static_cast<usize>(phase * 0.15F)) % face.size()];
+  const auto& face = art.faces[static_cast<usize>(speaker)];
+  if (width > 0 && !face.empty()) {
+    auto head = face[frame % face.size()];
     const glm::vec2 center{left + 128, view.y * 0.5F};
-    const bool person = speech_.face != Face::Phone && speech_.face != Face::Letter;
+    const bool person = speaker != Face::Phone && speaker != Face::Letter;
     head.scale = glm::vec2(person ? 1.5F : 1.0F);
     head.rotation = 4 * cosine(phase * 1.67F);
     head.position = center + glm::vec2(2, 3);
@@ -102,13 +110,13 @@ void Conversation::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm
     head.color = 0xffffffff;
     draws.push_back(std::move(head));
   }
+}
 
-  if (!talking_ || bars_ < openBars) return;
-  const auto hidden = static_cast<f32>(reload_) / static_cast<f32>(pageDelay);
+void Conversation::appendWords(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, std::string_view words, const Settings& settings, f32 phase, f32 hidden) {
   const auto back = pack(glm::mix(glm::mix(maroon, teal, 0.5F + 0.5F * cosine(phase)), black, hidden));
   const auto front = pack(glm::mix(glm::mix(white, yellow, 0.25F - 0.25F * cosine(phase)), black, hidden));
   const auto sway = 0.5F * cosine(phase * 4);
-  const auto page = upperCase(withKeys(speech_.pages[page_], settings));
+  const auto page = upperCase(withKeys(words, settings));
   const auto layer = [&](glm::vec2 position, u32 color) {
     for (const auto line : std::views::split(page, '\n')) {
       appendText(draws, art.score, std::string_view(line), {.anchor = position}, color);

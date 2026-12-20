@@ -35,7 +35,7 @@ CMake bakes the JSON into FlatBuffers. At runtime the loader verifies them and r
 The app opens the title screen. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
 
 - **Start game** begins with the tutorial. The title of the first part, the dream, the apartment and The Metro follow.
-- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, the murder before Trauma, the bar before Safehouse, or the morning before the other chapters. A chapter opens when the one before it is cleared. Every chapter of the first player is here, and the first two of the biker. His other two are not ported yet.
+- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, the murder before Trauma, the bar before Safehouse, or the morning before the other chapters. A chapter opens when the one before it is cleared. Every chapter of the first player and of the biker is here.
 - **Options** has the volume, the language and the controls. The game speaks English and Russian, and begins with the first of them in the language settings of macOS. Hold **A** or **D** to change the volume of the music or the sounds. The game falls silent while you use another app, unless **Sound in background** is on. As in the original, a boss repeats all his words after each death of the player. Turn **Less talk** on, and every boss says them only once in a chapter. The controls have a page for each action. Press **Enter** on the pages for walking, finishing, looking, locking and restarting, then press the new keys. A key that is already in use changes places with the old one, and **Esc** cancels. The arrow keys, **Esc**, **Enter** and the mouse buttons stay as they are. Hints in the game name the new keys, and the app remembers everything.
 - **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
 
@@ -275,7 +275,22 @@ A good result unlocks the mask of Rick. The biker finds no letters.
 
 The chapter starts in the flat of the biker on May 16th, 1989. Stand behind the desk with the telephone in the living room and press **LMB** or **RMB** to hear the message. The newsletter lies on the glass table. Go down the stairs and out to the motorcycle. He puts on his helmet there.
 
-The arcade has two floors in all colors. Kill everybody below, take the stairs at the top, kill everybody there, and ride away. A good result unlocks the mask of Brandon. This is the last chapter of this port so far, so the title screen follows the results.
+The arcade has two floors in all colors. Kill everybody below, take the stairs at the top, kill everybody there, and ride away. A good result unlocks the mask of Brandon.
+
+### Resolution
+
+This is the end of the story of the biker. It starts in his flat on May 24th, 1989. Hear the message, go down the stairs, put on the helmet and ride to North 87th Place. The chapter has no enemies, no points and no letter.
+
+A janitor cleans the hall of the house. He sees the biker, smiles and runs away. He leaves through the door on the left, which leads to a workroom. A computer stands at the lower wall there. Step up to it and press **LMB**, **RMB** or **Space**. It asks for a password. A manhole lies in the room below. Walk into it from the right side.
+
+Two janitors wait in the sewer. Walk up to them, and they talk. What they say depends on the password:
+
+- Without it, the biker asks five questions. Choose each of them with the mouse, or with **W** and **S** and **Space**.
+- With it, they tell him who they are and what they want. The password is the secret sentence of the [puzzle](#pause). Find the sixteen letters in the chapters of the first player and solve it. Then come back here and use the computer before you climb down. If the biker has tried it before, it lets him try again.
+
+Hold **RMB** to skip an answer. After the talk the biker has his cleaver again, and it is up to you what happens to the two. A mask lies on the table behind them. Touch it with **RMB**. Then climb up the ladder and ride away.
+
+The names of the authors roll below the road. **Esc** ends the ride, and so does a click when the last line stands still. Each of the two ends has a mask of its own: Louie, or Nigel for whoever knew the password. The title screen follows.
 
 ### Masks
 
@@ -289,7 +304,7 @@ A small letter lies on the left platform of the station entrance, past the hall 
 
 Press **Esc** to stop the game at any moment, including the results. Choose with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. **Resume**, or **Esc** again, continues from the same moment. **Restart** begins the mission again from its first room. **Quit** returns to the title screen. The music plays at half volume meanwhile.
 
-**Puzzle** opens after the first hidden letter. Drag the letters with **LMB** into the secret sentence. A letter in its right place starts to shine, and any other one can be moved again. **Esc** returns to the menu. The letters start loose each time. This chapter has one of the sixteen letters.
+**Puzzle** opens after the first hidden letter. Drag the letters with **LMB** into the secret sentence. A letter in its right place starts to shine, and any other one can be moved again. **Esc** returns to the menu. The letters start loose each time until the whole sentence is there once. The game remembers that, and the biker can use it in Resolution. This chapter has one of the sixteen letters.
 
 ### Interface
 
@@ -457,6 +472,9 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/EndCredits.cpp`](src/scene/EndCredits.cpp) | The credits at the end of the first story |
 | [`src/scene/Rider.cpp`](src/scene/Rider.cpp) | The biker as the player, his motorcycle, and the people whom he asks |
 | [`src/scene/Rewind.cpp`](src/scene/Rewind.cpp) | The date that runs back before his story |
+| [`src/scene/Janitors.cpp`](src/scene/Janitors.cpp) | The two janitors of Resolution, their computer, and what the biker does to them |
+| [`src/scene/Interrogation.cpp`](src/scene/Interrogation.cpp) | The talk with them, with questions to choose from |
+| [`src/scene/LastRide.cpp`](src/scene/LastRide.cpp) | The way home of the biker, with the names of the authors |
 | [`src/scene/Raid.cpp`](src/scene/Raid.cpp) | The police in Crackdown: the kicked door, the officers and the sniper |
 | [`src/scene/Station.cpp`](src/scene/Station.cpp) | The police station in Assault: the metal detectors, the chief, the cell and the files |
 | [`src/scene/Wardrobe.cpp`](src/scene/Wardrobe.cpp) | The morning after the hospital: the gown, the tape and the clothes |

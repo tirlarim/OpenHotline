@@ -41,8 +41,9 @@ std::optional<PauseChoice> PauseMenu::step(const PauseInput& input) {
   bars_ = std::min(1.0F, bars_ + 0.05F);
   if (phase_ == Phase::Puzzle) {
     slide_ = std::max(0.0F, slide_ - 0.05F);
-    if (!puzzle_ && slide_ <= 0) puzzle_.emplace(letters_);
+    if (!puzzle_ && slide_ <= 0) puzzle_.emplace(letters_, solved_);
     else if (puzzle_) puzzle_->step({input.pointer, input.pressed, input.held, input.back});
+    if (puzzle_ && puzzle_->solved()) solved_ = true;
     if (puzzle_ && puzzle_->finished()) {
       puzzle_.reset();
       phase_ = Phase::Open;

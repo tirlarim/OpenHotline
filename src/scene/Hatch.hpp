@@ -12,6 +12,7 @@
 namespace oh {
 
 // A way between two rooms that the player climbs: the manhole in the toilet of Full House, and the ladder below it.
+// The janitors have the same two.
 struct Hatch {
   // The manhole leads down, and the ladder leads up.
   bool down = false;
@@ -22,10 +23,12 @@ struct Hatch {
   // Where a player stands who comes from the other side.
   glm::vec2 arrival{0, 0};
   std::vector<SpriteDraw> climb;
-  // A grate covers the manhole. The player opens it with a crowbar.
+  // A grate covers the manhole. The player opens it with a crowbar. The manhole of the janitors has none.
   SpriteDraw grate;
   std::vector<SpriteDraw> open;
   SpriteDraw arrow;
+
+  bool covered() const { return !grate.texture.empty(); }
 };
 
 struct HatchState {

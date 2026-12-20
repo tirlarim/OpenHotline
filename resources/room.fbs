@@ -34,6 +34,9 @@ table Background {
   tileset:string (required);
   position:Point (required);
   foreground:bool;
+  // The picture repeats to both sides and moves by so many pixels in a step, such as a road. Only the end of the biker has one.
+  repeats:bool;
+  speed:float;
 }
 
 table Placement {

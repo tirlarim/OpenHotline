@@ -316,6 +316,21 @@
       "th"
     ]
   },
+  "interrogation": {
+    "pick": "PICK A QUESTION TO ASK",
+    "questions": [
+      "What's going on down here?",
+      "Who are you people?",
+      "Who are you working for?",
+      "You're the phone guys?",
+      "You think this is a game?",
+      "Why are you doing this?",
+      "Why are you killing people?",
+      "It's all been pointless?",
+      "That's it?",
+      "Any last words?"
+    ]
+  },
   "trauma_tips": [
     "TIP: YOU'VE DONE ENOUGH",
     "TIP: WAKE UP",
@@ -1179,6 +1194,124 @@
       "PLEASE DROP IT OFF AT\nSW 107TH PLACE.",
       "OUR CLIENTS WILL NOT\nTOLERATE FURTHER DELAYS!",
       "...\n*CLICK*"
+    ],
+    "phone_tombstone": [
+      "YOU HAVE ONE NEW MESSAGE!\n*BEEP*",
+      "HI IT'S 'BEN' FROM MIAMI\nFUNERAL PARLOUR...",
+      "I'M JUST CALLING TO TELL\nYOU WE HAVE THE TOMBSTONE",
+      "YOU ORDERED DONE AND READY\nTO BE DELIVERED.",
+      "WITH A LITTLE LUCK YOU\nSHOULD BE GETTING IT",
+      "BEFORE THE WEEKEND!\n...",
+      "...\n*CLICK*"
+    ],
+    "computer_locked": [
+      "...",
+      "WHAT'S THIS?\n...",
+      "LOOKS LIKE I NEED A PASSWORD\nTO ACCESS THIS COMPUTER."
+    ],
+    "computer_opens": [
+      "...",
+      "WHAT'S THIS?\n...",
+      "LOOKS LIKE I NEED A PASSWORD\nTO ACCESS THIS COMPUTER.",
+      "...",
+      "LET'S TRY SOMETHING!",
+      "AH, THERE WE GO!",
+      "...",
+      "I SEE...\nSO THAT'S YOUR GAME HUH?"
+    ],
+    "answer_down_here": [
+      "WE'RE PLAYING A GAME...\nAREN'T WE?",
+      "AND YOU'RE ONE OF OUR\nPAWNS AREN'T YOU?",
+      "I GUESS THIS MEANS\nGAME OVER..."
+    ],
+    "answer_who_are_you": [
+      "YOU DON'T KNOW? HAHA,\nTHAT'S PATHETIC!",
+      "I THOUGHT YOU HAD US\nFIGURED OUT BY NOW!",
+      "MAKE A GUESS, ASSHOLE!",
+      "NOT THAT IT MAKES ANY\nDIFFERENCE NOW, DOES IT?"
+    ],
+    "answer_working_for": [
+      "NO ONE, HAHA!",
+      "WE'RE INDEPENDENT,\nWE DID IT ALL OURSELVES!",
+      "HARD TO BELIEVE ISN'T IT?"
+    ],
+    "answer_phone_guys": [
+      "WHAT A STUPID QUESTION!\nYOU REALLY NEED TO ASK?",
+      "WHAT DOES IT LOOK LIKE\nTO YOU, ASSHOLE?",
+      "YOU DON'T KNOW ANYTHING,\nDO YOU?"
+    ],
+    "answer_a_game": [
+      "DON'T YOU?",
+      "YOU MEAN YOU HAVEN'T\nENJOYED IT?",
+      "THAT'S A SHAME, HAHA!"
+    ],
+    "answer_why_do_this": [
+      "WE WERE BORED, THAT'S WHY!",
+      "WHY WOULD WE NEED TO\nJUSTIFY OUR ACTIONS?",
+      "YOU'VE DONE FAR WORSE THINGS\nTHAN WE HAVE, HAVEN'T YOU?",
+      "BESIDES, DO YOU KNOW HOW\nMUCH MONEY WE'RE MAKING?"
+    ],
+    "answer_why_kill": [
+      "WE HAVEN'T KILLED ANYONE,\nYOU HAVE...",
+      "THEY WERE ALL SCUM ANYWAY,\nWEREN'T THEY?",
+      "YOU THINK THEY DESERVED\nTO LIVE? DO YOU?"
+    ],
+    "answer_pointless": [
+      "IF YOU SAY SO...",
+      "IF YOU DON'T UNDERSTAND\nWHY WE'RE DOING THIS...",
+      "THEN WHY SHOULD WE TELL YOU?"
+    ],
+    "answer_thats_it": [
+      "HAHA, YOU SEEM DISAPPOINTED?",
+      "WHAT WERE YOU EXPECTING?",
+      "I THINK WE'RE THROUGH\nWITH YOUR QUESTIONS!",
+      "YEAH, YOUR MOVE, CREEP!"
+    ],
+    "answer_last_words": [
+      "HOW ABOUT 'FUCK YOU'?",
+      "YEAH, FUCK YOU!"
+    ],
+    "janitors_confess": [
+      "SO THIS IS THE BASE OF\nYOUR OPERATIONS, HUH?",
+      "INFILTRATING THE ENEMY...\nHOW CLEVER OF YOU.",
+      "YOU'RE THE ASSHOLE FROM\nPHONEHOM LAST NIGHT..?",
+      "WHAT DO YOU WANT?\n...",
+      "I LOOKED THROUGH YOUR COMPUTER\nUPSTAIRS...",
+      "AND I THOUGHT WE SHOULD HAVE\nA LITTLE TALK ABOUT YOUR...",
+      "'LINE OF WORK'\n...",
+      "YOU DON'T KNOW SHIT. OUR\nSYSTEM IS PASSWORD PROTECTED.",
+      "NO ONE KNOWS THE PASSWORD BUT\nTHE TWO OF US.",
+      "'I WAS BORN IN THE USA'?",
+      "HOW THE HELL DID YOU FIGURE\nTHAT OUT?",
+      "LET'S JUST SAY I USED A LITTLE\nMAGIC...",
+      "SO, LET ME GET THIS STRAIGHT.\nYOU'RE NATIONALIST SCUMBAGS...",
+      "YOU THREATEN YOUR MEMBERS INTO\nDOING YOUR DIRTY WORK.",
+      "AND THIS WHOLE THING IS A\nTWO MAN OPERATION?",
+      "YOU COULD SAY THAT, THOUGH WE\nLIKE TO CALL OURSELVES PATRIOTS.",
+      "WE VOLUNTEERED TO CONDUCT THIS\nLITTLE EXPERIMENT BY OURSELVES.",
+      "BUT I CAN ASSURE YOU WE'RE\nJUST THE TIP OF THE ICEBERG.",
+      "WE'RE SETTING UP OPERATIONS\nALL OVER THE COUNTRY.",
+      "HOW DID YOU COME UP WITH THIS\nCRAZY SCHEME?",
+      "CRAZY..? WHAT YOU NEED TO\nREALIZE IS THAT-",
+      "ALL YOU GOTTA DO TO GET PEOPLE\nTO DO WHAT YOU WANT THEM TO",
+      "IS TO MAKE THEM THINK THERE'LL\nBE CONSEQUENCES IF THEY DON'T.",
+      "IT'S A PRINCIPLE OUR WHOLE\nSOCIETY IS BUILT UPON.",
+      "SO IT'S OK TO THREATEN PEOPLE\nINTO KILLING EACH OTHER?",
+      "WAKE UP, MAN. DON'T YOU SEE\nTHIS IS A COUNTRY AT WAR?",
+      "50 BLESSINGS IS A FOUNDATION\nFOR PATRIOTS.",
+      "OUR MEMBERS MUST FILL OUT A\nFORM IN WHICH THEY STATE...",
+      "THAT THEY'RE WILLING TO DIE\nFOR THE SAKE OF OUR NATION.",
+      "YOU MIGHT REMEMBER THIS,\nYOU'RE A MEMBER TOO, RIGHT?",
+      "AND YOU EXPECT TO TOPPLE THE\nRUSSO-AMERICAN COALITION...",
+      "USING METHODS LIKE THIS?\n...",
+      "OH, DON'T YOU WORRY\nABOUT THAT.",
+      "WE'LL HAVE THIS COUNTRY BACK\nON ITS FEET SOON ENOUGH.",
+      "GIVE US FIVE YEARS AND YOU'LL\nSEE WHAT WE'RE CAPABLE OF.",
+      "THIS IS JUST THE FIRST STEP...\nYOU'LL UNDERSTAND IN TIME.",
+      "WE'VE GOT SOME VERY POWERFUL\nPEOPLE ON OUR SIDE.",
+      "YOU KNOW WHAT?\nI THINK I'VE HEARD ENOUGH NOW.",
+      "I HAVE NO INTEREST IN\nPOLITICS...",
+      "YOU PEOPLE HAVE WASTED ENOUGH\nOF MY TIME ALREADY."
     ]
   },
   "window": {

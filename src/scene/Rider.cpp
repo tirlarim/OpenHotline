@@ -43,11 +43,13 @@ SpriteDraw placed(SpriteDraw pose, glm::vec2 position, f32 direction) {
 
 // objPlayerBikerHouse takes his place wherever nobody is left to fight.
 bool WalkSession::riderArmed() const {
+  // After the talk he takes out his cleaver again, until both of them are dead.
+  if (state_.janitors) return state_.janitors->phase == JanitorsState::Phase::Over && !state_.janitors->finish;
   return !peaceful(room_->id) && (!state_.hideout || state_.hideout->phase == HideoutState::Phase::Hidden);
 }
 
 bool WalkSession::riderHeld() const {
-  return (state_.bar && state_.bar->phase != BarState::Phase::Over) || (state_.hideout && state_.hideout->held()) || helmetFrame_;
+  return (state_.bar && state_.bar->phase != BarState::Phase::Over) || (state_.hideout && state_.hideout->held()) || helmetFrame_ || janitorsHoldPlayer();
 }
 
 void WalkSession::stepRider(const WalkInput& input) {
@@ -362,6 +364,7 @@ void WalkSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
   const auto& art = *room_->rider;
   if (car_.phase != CarPhase::Parked || (state_.hideout && state_.hideout->held())) return;
   const auto body = [&](const std::vector<SpriteDraw>& frames, f32 frame) { appendWithShadow(draws, placed(at(frames, frame), position_, facing_)); };
+  if (appendBusyRider(draws)) return;
   if (state_.bar && state_.bar->phase != BarState::Phase::Over) {
     const bool shakes = state_.bar->phase <= BarState::Phase::Threat;
     appendWithShadow(draws, placed(at(shakes ? room_->bar->shake : room_->bar->push, state_.bar->frame), position_, 0));

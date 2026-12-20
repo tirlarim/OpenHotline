@@ -23,6 +23,8 @@ struct PuzzleArt {
   std::vector<SpriteDraw> socket;
   // Glyphs in the right place, each with its animation.
   std::array<std::vector<SpriteDraw>, glyphCount> placed;
+  // Their light, when the sentence is complete.
+  std::array<SpriteDraw, glyphCount> glow;
   SpriteDraw cursor;
 };
 
@@ -37,7 +39,8 @@ struct PuzzleLetter {
 // The found letters and the places of the secret sentence. The player drags the letters into it.
 class LetterPuzzle {
 public:
-  explicit LetterPuzzle(const FoundLetters& found);
+  // Whoever has solved it once sees the whole sentence again.
+  explicit LetterPuzzle(const FoundLetters& found, bool solved = false);
 
   struct Input {
     std::optional<glm::vec2> pointer;
@@ -51,6 +54,9 @@ public:
 
   const std::vector<PuzzleLetter>& letters() const { return letters_; }
   const FoundLetters& placed() const { return placed_; }
+  bool solved() const { return placed_.all(); }
+  // A letter of the known sentence has appeared in this step.
+  bool writes() const { return writes_; }
   static glm::vec2 place(usize letter);
 
   void append(std::vector<SpriteDraw>& draws, const PuzzleArt& art, glm::vec2 view) const;
@@ -61,6 +67,8 @@ private:
   // The empty place under a letter, if there is one.
   std::optional<usize> placeUnder(const PuzzleLetter& letter) const;
   void drop();
+  void write();
+  void appendGlow(std::vector<SpriteDraw>& draws, const PuzzleArt& art, glm::vec2 center) const;
 
   std::vector<PuzzleLetter> letters_;
   FoundLetters placed_;
@@ -70,6 +78,10 @@ private:
   f32 lift_ = 160;
   i32 leavingSteps_ = 0;
   i32 steps_ = 0;
+  // The sentence writes itself.
+  bool known_;
+  bool writes_ = false;
+  f32 glow_ = 0;
 };
 
 }

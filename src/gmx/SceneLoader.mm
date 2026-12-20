@@ -56,7 +56,7 @@ void appendInstance(std::vector<SpriteDraw>& draws, RoomInstance& instance, Reso
     draw.gradient = Gradient{placement.shadow_end(), instance.name == "objShadowH"};
   } else {
     if (instance.sprite.empty()) return;
-    draw.subtract = instance.name == "objSecretSewerShadow" || instance.name == "objSwatFade";
+    draw.subtract = instance.name == "objSecretSewerShadow" || instance.name == "objSewerShadow" || instance.name == "objSwatFade";
     if (instance.name == "objEnemyIdlePee") draw.rotation = placement.direction().value_or(draw.rotation);
     // The lamps of the arcade. Only the game changes their colors.
     if (instance.name.starts_with("objArcadeLight")) draw.additive = true;

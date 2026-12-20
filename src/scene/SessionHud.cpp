@@ -197,6 +197,12 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   if (!gloom()) appendBannerDraws(draws, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
+  if (interrogation_) {
+    // The mouse chooses a question, so the crosshair is where the mouse is.
+    interrogation_->append(draws, room_->hudArt, viewSize, *settings_);
+    if (cursor) hud_.appendCursor(draws, room_->hudArt, viewSize * 0.5F + *cursor, CursorAction::None, false);
+    return;
+  }
   if (cursor && showsCrosshair() && !(state_.balcony && state_.balcony->holdsPlayer())) {
     const auto target = lockedPlace();
     const auto place = target ? *target :

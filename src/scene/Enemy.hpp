@@ -72,6 +72,8 @@ struct PlayerInventory {
   bool lastGun = false;
   // What the biker has left to throw.
   i32 knives = 0;
+  // The biker has read the files on the computer of the janitors.
+  bool files = false;
 
   bool unarmed() const { return weapon == WeaponKind::None && !briefcase && !lastGun; }
 };

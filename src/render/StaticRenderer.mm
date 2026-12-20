@@ -942,8 +942,11 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (room.hatch) {
     layers.try_emplace(room.hatch->climb.front().depth);
     if (room.hatch->down) {
-      layers.try_emplace(room.hatch->grate.depth);
-      layers.try_emplace(room.hatch->open.front().depth);
+      layers.try_emplace(room.hatch->arrow.depth);
+      if (room.hatch->covered()) {
+        layers.try_emplace(room.hatch->grate.depth);
+        layers.try_emplace(room.hatch->open.front().depth);
+      }
     }
   }
   for (const auto& elevator : room.elevators) layers.try_emplace(elevator.floor.depth);
@@ -991,6 +994,14 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     layers.try_emplace(room.bar->keeper.front().depth);
   }
   if (room.hideout) layers.try_emplace(room.hideout->calm.front().depth);
+  if (room.cleaner) layers.try_emplace(room.cleaner->mop.depth);
+  if (room.terminal) {
+    layers.try_emplace(room.terminal->typing.front().depth);
+    layers.try_emplace(room.terminal->arrow.depth);
+  }
+  if (room.janitors) {
+    for (const auto* frames : {&room.janitors->walk, &room.janitors->fall, &room.janitors->finish}) layers.try_emplace(frames->front().depth);
+  }
   if (!room.banners.empty()) layers.try_emplace(room.banners.front().frames.front().depth);
   if (room.murderer) layers.try_emplace(room.murderer->sitting.depth);
   if (room.coma) {

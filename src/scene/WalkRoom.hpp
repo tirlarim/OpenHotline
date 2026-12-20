@@ -7,6 +7,7 @@
 #include "Hatch.hpp"
 #include "Homecoming.hpp"
 #include "Hospital.hpp"
+#include "Janitors.hpp"
 #include "Collision.hpp"
 #include "Corpses.hpp"
 #include "DanceFloor.hpp"
@@ -369,6 +370,9 @@ struct WalkRoomState {
   std::vector<RiderKnife> knives;
   std::optional<BarState> bar;
   std::optional<HideoutState> hideout;
+  std::optional<CleanerState> cleaner;
+  TerminalState terminal;
+  std::optional<JanitorsState> janitors;
   // The frame of each banner.
   std::vector<f32> banners;
   bool clubTaken = false;
@@ -472,6 +476,9 @@ struct WalkRoom {
   std::optional<Bike> bike;
   std::optional<BarArt> bar;
   std::optional<HideoutArt> hideout;
+  std::optional<CleanerArt> cleaner;
+  std::optional<TerminalArt> terminal;
+  std::optional<JanitorsArt> janitors;
   std::vector<Banner> banners;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;

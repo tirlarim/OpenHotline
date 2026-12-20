@@ -45,6 +45,7 @@ void checkLists(const textdata::TextsT& words, const std::filesystem::path& path
   expect("names of controls", words.controls->names.size(), controlCount);
   expect("months", words.rewind->months.size(), 3);
   expect("endings", words.rewind->endings.size(), 4);
+  expect("questions", words.interrogation->questions.size(), 10);
   if (words.tips.empty() || words.part_one.empty()) throw RuntimeError("{} has no tips or no words for the first part", path.string());
 }
 

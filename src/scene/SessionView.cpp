@@ -124,6 +124,8 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
       ghost.offset = glm::mix(before.vision.ghosts[index].offset, ghost.offset, amount);
     }
   }
+  if (auto& cleaner = view.state_.cleaner) cleaner->position = blendPosition(cleaner->previous, cleaner->position, amount);
+  if (auto& janitors = view.state_.janitors; janitors && janitors->body) janitors->body->position = glm::mix(janitors->body->previous, janitors->body->position, amount);
   if (auto& owner = view.state_.owner) owner->position = blendPosition(owner->previous, owner->position, amount);
   if (auto& hall = view.state_.hall) {
     hall->boss = glm::mix(hall->previousBoss, hall->boss, amount);
@@ -187,7 +189,7 @@ std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) c
 void WalkSession::aimAt(glm::vec2 look) {
   const bool trainLocked = state_.train && state_.train->controlsLocked();
   if (!showsCrosshair() || (state_.hospital && !patientTurns())) return;
-  if (dead() || executing() || finishesProducer() || finishesOwner() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || hiddenByVan() || hiddenInHall() || (state_.balcony && state_.balcony->holdsPlayer()) || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
+  if (dead() || executing() || finishesProducer() || finishesOwner() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || hiddenByVan() || hiddenInHall() || janitorsHoldAim() || (state_.balcony && state_.balcony->holdsPlayer()) || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
   const auto aim = *aimOffset(look);
   if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 }
