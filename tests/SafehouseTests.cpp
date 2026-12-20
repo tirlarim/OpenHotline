@@ -163,6 +163,32 @@ TEST_F(RiderTest, FunAndGamesPlaysFromTheFlatToTheEnd) {
   EXPECT_TRUE(run.progress().record(Chapter::FunAndGames).cleared);
 }
 
+TEST_F(RiderTest, BikeTakesHimAlongItsWholeSideAndOnlyWithTheHelmetOn) {
+  for (const f32 side : {-20.0F, 0.0F, 20.0F}) {
+    for (const bool below : {false, true}) {
+      SCOPED_TRACE(testing::Message() << side << (below ? " below" : " above"));
+      WalkRun run(rooms / "rmMCSequence2Downstairs.room");
+      const auto bike = run.room().bike->pose.position;
+      const glm::vec2 start = bike + glm::vec2(side, below ? 45 : -38);
+      run.setTrial(WalkSession(run.room(), start, run.player().state(), {.order = true}, 0));
+      std::vector<std::string> helmet;
+      i32 mounted = 0;
+      for (i32 tick = 0; tick < 300 && run.player().car().phase != CarPhase::Departing; ++tick) {
+        const bool parked = run.player().car().phase == CarPhase::Parked;
+        run.step({.movement = {0, below ? -1 : 1}});
+        if (const auto sprite = bodySprite(run.player()); sprite.starts_with("sprMCPutOnHelmet_") && (helmet.empty() || helmet.back() != sprite)) helmet.push_back(sprite);
+        if (!roomDraws(run.player(), "sprMCGetOnBike").empty()) {
+          if (++mounted == 1) EXPECT_LT(glm::distance(run.player().position(), bike), 17) << "He has walked to the seat";
+        }
+        if (parked && run.player().car().phase != CarPhase::Parked) EXPECT_EQ(helmet.size(), 4u);
+      }
+      EXPECT_EQ(helmet, (std::vector<std::string>{"sprMCPutOnHelmet_0", "sprMCPutOnHelmet_1", "sprMCPutOnHelmet_2", "sprMCPutOnHelmet_3"}));
+      EXPECT_EQ(run.player().car().phase, CarPhase::Departing);
+      EXPECT_GE(mounted, 99);
+    }
+  }
+}
+
 TEST_F(RiderTest, CleaverKillsAtOnceButNotABrute) {
   WalkRun run(shop());
   for (const auto kind : {EnemyKind::Gunman, EnemyKind::Dog, EnemyKind::Brute}) {

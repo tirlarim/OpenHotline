@@ -188,7 +188,9 @@ void WalkSession::stepBike() {
   const auto& bike = *room_->bike;
   // He puts on his helmet first.
   if (bareheaded_ && !helmetFrame_ && glm::distance(position_, bike.pose.position) < 34) helmetFrame_ = 0.0F;
-  if (bareheaded_ || std::abs(position_.x - bike.pose.position.x) >= 6) return;
+  // The source wants him within six pixels of the middle, so he often stood beside the motorcycle and nothing happened.
+  // Here he can get on along its whole side.
+  if (bareheaded_ || std::abs(position_.x - bike.pose.position.x) >= bike.bounds.right - bike.pose.position.x) return;
   const auto body = collisionShape(room_->playerMask, position_);
   for (const bool below : {false, true}) {
     auto side = bike.bounds;
@@ -205,6 +207,19 @@ void WalkSession::stepBike() {
 
 void WalkSession::stepBikeRide() {
   if (car_.phase == CarPhase::Departing) return;
+  if (mount_.approaches) {
+    // The first picture shows him there, with his face to the motorcycle.
+    const auto seat = room_->bike->pose.position + glm::vec2(1, mount_.fromBelow ? 16 : -16);
+    const auto way = seat - position_;
+    const auto distance = glm::length(way);
+    constexpr f32 walkSpeed = 3;
+    facing_ = mount_.fromBelow ? 90.0F : 270.0F;
+    if (distance > 0) strideDirection_ = directionOf(way);
+    stride_ = std::fmod(stride_ + 0.12F * std::min(distance, walkSpeed), static_cast<f32>(room_->legs.size()));
+    position_ = distance > walkSpeed ? position_ + way * (walkSpeed / distance) : seat;
+    mount_.approaches = distance > walkSpeed;
+    return;
+  }
   mount_.frame += 0.15F;
   if (mount_.frame < static_cast<f32>(room_->bike->mount.size() - 1)) return;
   state_.sounds.push_back(Sound::BikeStart);
@@ -214,7 +229,8 @@ void WalkSession::stepBikeRide() {
 void WalkSession::stepHelmet() {
   if (!helmetFrame_) return;
   *helmetFrame_ += 0.1F;
-  if (*helmetFrame_ < 3) return;
+  // The source leaves out the last picture, the only one with the helmet on his head. At the motorcycle he got on at once then.
+  if (*helmetFrame_ < static_cast<f32>(room_->rider->helmet.size())) return;
   helmetFrame_.reset();
   bareheaded_ = false;
 }
@@ -343,7 +359,7 @@ void WalkSession::appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const {
   if (room_->bike) {
     const auto& bike = *room_->bike;
     auto pose = bike.pose;
-    if (car_.phase != CarPhase::Parked) {
+    if (car_.phase != CarPhase::Parked && !mount_.approaches) {
       pose = placed(at(bike.mount, mount_.frame), bike.pose.position, bike.pose.rotation);
       pose.scale.y = mount_.fromBelow ? -1.0F : 1.0F;
     }
@@ -365,7 +381,7 @@ void WalkSession::appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const {
 
 void WalkSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
   const auto& art = *room_->rider;
-  if (car_.phase != CarPhase::Parked || (state_.hideout && state_.hideout->held())) return;
+  if ((car_.phase != CarPhase::Parked && !mount_.approaches) || (state_.hideout && state_.hideout->held())) return;
   if (raidTurnsPlayer()) {
     appendRaidRider(draws);
     return;

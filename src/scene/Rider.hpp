@@ -54,6 +54,8 @@ struct Bike {
 struct MountState {
   f32 frame = 0;
   bool fromBelow = false;
+  // He still walks along it to the seat.
+  bool approaches = true;
 };
 
 // The bar where his story begins. He shakes the man who brought him into it.
