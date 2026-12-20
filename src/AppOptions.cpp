@@ -57,6 +57,7 @@ void configureCommandLine(CLI::App& cli, AppOptions& options) {
       ->excludes("--static", "--camera", "--capture", "--profile");
   cli.add_flag("--compress-frames", options.compressFrames, "Let macOS compress the frames. For scripts/check_full_screen.sh only")
       ->disable_flag_override();
+  cli.add_flag("--no-sound", options.noSound, "Play neither the sounds nor the music")->disable_flag_override();
   cli.add_flag("--skip-boss-talk,!--repeat-boss-talk", options.skipBossTalk,
                "Let the bosses say everything only once in a chapter, or again after each death. The game remembers the choice");
   cli.footer(roomList() + "\n"

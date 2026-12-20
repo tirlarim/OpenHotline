@@ -91,7 +91,7 @@ SoundFile Catalog::sound(std::string_view name) const {
 }
 
 std::filesystem::path Catalog::music(std::string_view name) const {
-  return root_ / "music" / fmt::format("{}.ogg", name);
+  return root_ / "music" / fmt::format("{}.m4a", name);
 }
 
 Font loadFont(const std::filesystem::path& root, std::string_view name) {

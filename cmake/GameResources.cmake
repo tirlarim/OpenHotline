@@ -1,5 +1,5 @@
-# Bake the JSON files in resources/ into FlatBuffers and pack them with the media files into the app bundle.
-# Each JSON file becomes one binary file, so an edit bakes only that file again.
+# Bake the JSON files in resources/ into FlatBuffers and the music into AAC, and pack them with the media files into the app bundle.
+# Each source becomes one file, so an edit bakes only that file again.
 set(resources_dir "${CMAKE_CURRENT_SOURCE_DIR}/resources")
 set(baked_dir "${CMAKE_CURRENT_BINARY_DIR}/BakedResources")
 
@@ -25,6 +25,29 @@ bake_json("${resources_dir}/catalog.fbs" "${baked_dir}" bin
 
 file(GLOB text_sources CONFIGURE_DEPENDS "${resources_dir}/text/*.json")
 bake_json("${resources_dir}/text.fbs" "${baked_dir}/text" text ${text_sources})
+
+find_package(Vorbis CONFIG REQUIRED)
+add_executable(bake_openhotline_music resources/BakeMusic.mm)
+target_compile_features(bake_openhotline_music PRIVATE cxx_std_26)
+target_compile_options(bake_openhotline_music PRIVATE -fobjc-arc)
+target_include_directories(bake_openhotline_music PRIVATE "${SRC_DIR}")
+target_link_libraries(bake_openhotline_music PRIVATE
+  tlr::types tlr::logger tlr::backtrace fmt::fmt Vorbis::vorbisfile "-framework AVFAudio" "-framework Foundation")
+
+# One command for each track, so Ninja encodes them on all cores. A track depends on the code of the baker and not on its
+# binary: another header or compiler flag links the baker again, but the music stays the same.
+file(GLOB music_sources CONFIGURE_DEPENDS "${resources_dir}/music/*.ogg")
+foreach(source IN LISTS music_sources)
+  cmake_path(GET source STEM name)
+  set(output "${baked_dir}/music/${name}.m4a")
+  add_custom_command(OUTPUT "${output}"
+    COMMAND bake_openhotline_music "${source}" "${output}"
+    DEPENDS "${source}" "${resources_dir}/BakeMusic.mm"
+    COMMENT "Baking the music ${name}"
+    VERBATIM
+  )
+  list(APPEND baked_files "${output}")
+endforeach()
 
 add_executable(pack_openhotline_game resources/PackGame.cpp resources/PngImage.cpp)
 target_link_libraries(pack_openhotline_game PRIVATE project_core Taskflow::Taskflow "-framework CoreGraphics" "-framework ImageIO")

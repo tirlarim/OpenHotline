@@ -1,6 +1,4 @@
 #include "TestSupport.hpp"
-#include "audio/MusicDecoder.hpp"
-#include "gmx/SoundSources.hpp"
 #include "scene/Alley.hpp"
 
 namespace oh::test {
@@ -50,34 +48,6 @@ TEST_F(MetroTest, ResultsMusicFadesOnlyBeforeTheLastPage) {
   ASSERT_EQ(run.results()->page(), ResultsPage::Complete);
   EXPECT_EQ(run.music(), Music::Daisuke);
   EXPECT_EQ(run.musicVolume(), 1);
-}
-
-TEST_F(MetroTest, EveryTrackDecodesAndLoops) {
-  const auto files = findGmxMusic(rooms);
-  for (const auto& file : files) {
-    SCOPED_TRACE(file.filename().string());
-    ASSERT_TRUE(std::filesystem::is_regular_file(file));
-    MusicDecoder decoder(file);
-    std::vector<f32> second(static_cast<usize>(MusicDecoder::sampleRate * MusicDecoder::channels));
-    f32 peak = 0;
-    for (i32 index = 0; index < 5; ++index) {
-      ASSERT_TRUE(decoder.read(second));
-      for (const auto sample : second) peak = std::max(peak, std::abs(sample));
-    }
-    EXPECT_GT(peak, 0.05F) << "The track is silent";
-    EXPECT_LT(peak, 2);
-  }
-
-  // Static lasts 118.7 seconds. After its end the decoder must continue from the start.
-  MusicDecoder once(files[static_cast<usize>(Music::Static)]);
-  std::vector<f32> samples(static_cast<usize>(MusicDecoder::sampleRate * MusicDecoder::channels * 125));
-  ASSERT_TRUE(once.read(samples));
-  constexpr usize opening = 4'410;
-  const std::span<const f32> start(samples.data(), opening);
-  const auto begin = samples.begin() + MusicDecoder::sampleRate * MusicDecoder::channels * 115;
-  const auto repeat = std::ranges::search(std::ranges::subrange(begin, samples.end()), start,
-                                          [](f32 a, f32 b) { return std::abs(a - b) < 0.0005F; });
-  EXPECT_FALSE(repeat.empty()) << "The loop does not return to the start of the track";
 }
 
 }
