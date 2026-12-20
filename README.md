@@ -534,6 +534,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/audio/`](src/audio) | Sound mixing through SDL3 and streamed music |
 | [`src/render/`](src/render) | Room layers and player rendering |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
+| [`src/macos/Storage.mm`](src/macos/Storage.mm) | The saved settings and the saved progress |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
 | [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
 | [`resources/`](resources/README.md) | JSON, images, sounds and music of the game, the schemas, and the program that packs the app bundle |

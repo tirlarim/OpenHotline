@@ -1,5 +1,6 @@
 #include "MacApp.hpp"
 #include "DisplayLink.hpp"
+#include "Storage.hpp"
 #include "WalkInspector.hpp"
 
 #include "audio/MusicPlayer.hpp"
@@ -29,7 +30,6 @@
 #include <atomic>
 #include <cmath>
 #include <functional>
-#include <limits>
 #include <memory>
 #include <random>
 #include <string>
@@ -44,8 +44,6 @@ RuntimeError sdlError(const char* operation) {
 glm::dvec2 sizeOf(CGSize size) {
   return {size.width, size.height};
 }
-
-bool isShift(i32 code) { return code == SDL_SCANCODE_LSHIFT || code == SDL_SCANCODE_RSHIFT; }
 
 class Window {
 public:
@@ -505,42 +503,6 @@ bool windowEvent(const SDL_Event& event, bool& needsFrame) {
   return true;
 }
 
-// Scancode names stay the same in every language of the keyboard.
-Key keyFor(SDL_Scancode code) {
-  return {code, isShift(code) ? "Shift" : SDL_GetScancodeName(code)};
-}
-
-NSString* const settingsKey = @"Settings.v1";
-
-Settings loadSettings() {
-  Settings settings;
-  const auto* saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:settingsKey];
-  if (!saved) return settings;
-  settings.music = std::clamp([saved[@"music"] intValue], 0, 100);
-  settings.sound = std::clamp([saved[@"sound"] intValue], 0, 100);
-  settings.backgroundSound = [saved[@"backgroundSound"] boolValue] != NO;
-  settings.skipBossTalk = [saved[@"skipBossTalk"] boolValue] != NO;
-  if (NSString* const code = saved[@"language"]) settings.language = code.UTF8String;
-  const NSArray<NSNumber*>* codes = saved[@"keys"];
-  if (codes.count != controlCount) return settings;
-  Settings changed = settings;
-  for (usize index = 0; index < controlCount; ++index) changed.keys[index] = keyFor(static_cast<SDL_Scancode>(codes[index].intValue));
-  // Ignore damaged keys, which could leave a control without one.
-  for (usize index = 0; index < controlCount; ++index) {
-    if (!Settings::bindable(changed.keys[index]) || std::ranges::count(changed.keys, changed.keys[index].code, &Key::code) != 1) return settings;
-  }
-  return changed;
-}
-
-void saveSettings(const Settings& settings) {
-  auto* codes = [NSMutableArray<NSNumber*> array];
-  for (const auto& key : settings.keys) [codes addObject:@(key.code)];
-  [NSUserDefaults.standardUserDefaults setObject:@{@"music": @(settings.music), @"sound": @(settings.sound), @"backgroundSound": @(settings.backgroundSound),
-                                                  @"skipBossTalk": @(settings.skipBossTalk),
-                                                  @"keys": codes, @"language": @(settings.language.c_str())}
-                                          forKey:settingsKey];
-}
-
 // The language of the player, or the first one in the settings of the system that the game has.
 std::string_view chosenLanguage(const Settings& settings) {
   if (std::ranges::contains(languages(), settings.language)) return settings.language;
@@ -549,52 +511,12 @@ std::string_view chosenLanguage(const Settings& settings) {
   return supportedLanguage(preferred);
 }
 
-NSString* const progressKey = @"MetroProgress.v1";
-
-GameProgress loadProgress() {
-  const auto* saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:progressKey];
-  GameProgress progress{.totalScore = std::clamp<i64>([saved[@"totalScore"] longLongValue], 0, std::numeric_limits<i64>::max() / 2),
-                        .weapons = std::clamp([saved[@"weapons"] intValue], 0, weaponLimit),
-                        .mask = std::clamp([saved[@"mask"] intValue], 0, maskCount - 1),
-                        .letters = FoundLetters([saved[@"letters"] unsignedLongLongValue]),
-                        .puzzleSolved = [saved[@"puzzleSolved"] boolValue] != NO};
-  const auto read = [](const NSDictionary* record, NSString* cleared) {
-    return ChapterRecord{std::max(0, [record[@"highScore"] intValue]), std::clamp([record[@"bestGrade"] intValue], 0, 15),
-                         [record[cleared] boolValue] != NO};
-  };
-  // The first profiles knew only The Metro and the mask of Rasmus.
-  const NSArray<NSDictionary*>* chapters = saved[@"chapters"];
-  progress.chapters[0] = read(saved, @"metroCleared");
-  for (usize index = 0; index < std::min<usize>(chapters.count, playableChapters); ++index) {
-    progress.chapters[index] = read(chapters[index], @"cleared");
-  }
-  progress.masks |= UnlockedMasks([saved[@"masks"] unsignedLongLongValue]);
-  if ([saved[@"rasmus"] boolValue]) progress.masks.set(rasmusMask);
-  return progress;
-}
-
-void saveProgress(const GameProgress& progress) {
-  auto* chapters = [NSMutableArray<NSDictionary*> array];
-  for (const auto& record : progress.chapters) {
-    [chapters addObject:@{@"highScore": @(record.highScore), @"bestGrade": @(record.bestGrade), @"cleared": @(record.cleared)}];
-  }
-  [NSUserDefaults.standardUserDefaults setObject:@{
-    @"totalScore": @(progress.totalScore),
-    @"weapons": @(progress.weapons),
-    @"chapters": chapters,
-    @"masks": @(progress.masks.to_ullong()),
-    @"mask": @(progress.mask),
-    @"letters": @(progress.letters.to_ullong()),
-    @"puzzleSolved": @(progress.puzzleSolved)
-  } forKey:progressKey];
-}
-
 // The settings of the player with the choices of the command line. Everything after this needs the texts.
 Settings startSettings(const std::filesystem::path& rooms, const WalkAppOptions& options) {
-  auto settings = loadSettings();
+  auto settings = loadSettings(NSUserDefaults.standardUserDefaults);
   if (options.skipBossTalk) {
     settings.skipBossTalk = *options.skipBossTalk;
-    saveSettings(settings);
+    saveSettings(NSUserDefaults.standardUserDefaults, settings);
   }
   if (!options.language.empty()) settings.language = options.language;
   loadTexts(rooms.parent_path(), chosenLanguage(settings));
@@ -705,7 +627,7 @@ private:
 };
 
 MainLoop::MainLoop(const std::filesystem::path& rooms, std::optional<RoomId> start, const WalkAppOptions& options)
-    : rooms_(rooms), storedProgress_(loadProgress()), settings_(startSettings(rooms, options)), scanlineArt_(loadGmxScanlines(rooms)),
+    : rooms_(rooms), storedProgress_(loadProgress(NSUserDefaults.standardUserDefaults)), settings_(startSettings(rooms, options)), scanlineArt_(loadGmxScanlines(rooms)),
       pauseArt_(loadPauseArt(rooms)), frontArt_(loadFrontEndArt(rooms)),
       run_(roomPath(rooms, start.value_or(RoomId::StationEntrance)), storedProgress_, std::random_device{}()), room_(run_.room()), player_(run_.player()),
       renderer_(rooms.parent_path(), openWindow(options.fullScreen), &scanlineArt_, &pauseArt_, options.compressFrames),
@@ -898,7 +820,7 @@ MainLoop::Next MainLoop::stepMenu() {
   if (front_->settings() != settings_) {
     settings_ = front_->settings();
     loadTexts(rooms_.parent_path(), chosenLanguage(settings_));
-    saveSettings(settings_);
+    saveSettings(NSUserDefaults.standardUserDefaults, settings_);
     run_.setSettings(settings_);
   }
   if (!choice) return Next::Step;
@@ -978,7 +900,7 @@ void MainLoop::playMusic() {
 void MainLoop::keepProgress() {
   if (run_.progress() == storedProgress_) return;
   storedProgress_ = run_.progress();
-  saveProgress(storedProgress_);
+  saveProgress(NSUserDefaults.standardUserDefaults, storedProgress_);
 }
 
 void MainLoop::nameWindow() {
