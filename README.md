@@ -275,7 +275,19 @@ A good result unlocks the mask of Rick. The biker finds no letters.
 
 The chapter starts in the flat of the biker on May 16th, 1989. Stand behind the desk with the telephone in the living room and press **LMB** or **RMB** to hear the message. The newsletter lies on the glass table. Go down the stairs and out to the motorcycle. He puts on his helmet there.
 
-The arcade has two floors in all colors. Kill everybody below, take the stairs at the top, kill everybody there, and ride away. A good result unlocks the mask of Brandon. This is the last chapter of this port so far, so the title screen follows the results.
+The arcade has two floors in all colors. Kill everybody below, take the stairs at the top, kill everybody there, and ride away. A good result unlocks the mask of Brandon.
+
+### Prank Call
+
+A week later, on May 23rd, somebody is in the bathroom of the biker, and Jane has left a message. Listen to it as before, go down and ride away.
+
+The way leads to the telephone company from [Neighbors](#neighbors), but this time the biker comes first. Nobody here fights. The people turn to him, back away, and die of one blow or one knife. They bring no points, and you can leave them alone. Take one of the elevators on the first floor, walk around the corridor, and go through the doors at the top into the big office.
+
+The executive begs for his life when you come near. The computer is yours when he is dead: stand behind the desk below the red arrow and press **LMB** or **RMB**. The elevators wait until the end of this visit.
+
+Then the first player comes in. Both chapters tell of the same meeting, and each one has its own end. The biker warns him, the doors close, and he runs to the golf bag for a club. He kills with one blow, but one blow of the cleaver or one knife brings him to his knees. Walk into him to finish him. **R** goes back to the moment when he comes in.
+
+Go down again and out to the motorcycle. This chapter has no points, no results, no mask and no letter. It is the last chapter of this port so far, so the title screen follows.
 
 ### Masks
 
@@ -456,6 +468,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/MansionHall.cpp`](src/scene/MansionHall.cpp), [`MansionBalcony.cpp`](src/scene/MansionBalcony.cpp) | The fights and the scenes at the end of the story |
 | [`src/scene/EndCredits.cpp`](src/scene/EndCredits.cpp) | The credits at the end of the first story |
 | [`src/scene/Rider.cpp`](src/scene/Rider.cpp) | The biker as the player, his motorcycle, and the people whom he asks |
+| [`src/scene/PhoneRaid.cpp`](src/scene/PhoneRaid.cpp) | The people of the telephone company in Prank Call, and the fight with the first player |
 | [`src/scene/Rewind.cpp`](src/scene/Rewind.cpp) | The date that runs back before his story |
 | [`src/scene/Raid.cpp`](src/scene/Raid.cpp) | The police in Crackdown: the kicked door, the officers and the sniper |
 | [`src/scene/Station.cpp`](src/scene/Station.cpp) | The police station in Assault: the metal detectors, the chief, the cell and the files |

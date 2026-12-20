@@ -43,11 +43,11 @@ SpriteDraw placed(SpriteDraw pose, glm::vec2 position, f32 direction) {
 
 // objPlayerBikerHouse takes his place wherever nobody is left to fight.
 bool WalkSession::riderArmed() const {
-  return !peaceful(room_->id) && (!state_.hideout || state_.hideout->phase == HideoutState::Phase::Hidden);
+  return !peaceful(room_->id) && !(state_.phoneRaid && state_.phoneRaid->handsFree) && (!state_.hideout || state_.hideout->phase == HideoutState::Phase::Hidden);
 }
 
 bool WalkSession::riderHeld() const {
-  return (state_.bar && state_.bar->phase != BarState::Phase::Over) || (state_.hideout && state_.hideout->held()) || helmetFrame_;
+  return (state_.bar && state_.bar->phase != BarState::Phase::Over) || (state_.hideout && state_.hideout->held()) || raidHoldsPlayer() || helmetFrame_;
 }
 
 void WalkSession::stepRider(const WalkInput& input) {
@@ -55,8 +55,11 @@ void WalkSession::stepRider(const WalkInput& input) {
     stepExecution(input.attackPressed);
     return;
   }
+  // The next click takes the cleaver out again.
+  if (state_.phoneRaid && (input.attackPressed || input.secondaryPressed) && reload_ == 0) state_.phoneRaid->handsFree = false;
   if (!riderArmed()) {
     attacking_ = false;
+    if (reload_ > 0) --reload_;
     return;
   }
   if (reload_ > 0) --reload_;
@@ -116,7 +119,7 @@ bool WalkSession::knifeHits(const RiderKnife& knife) {
     state_.sounds.push_back(Sound::Cut);
     return true;
   }
-  return false;
+  return knifeHitsOffice(knife);
 }
 
 void WalkSession::stepKnives() {
@@ -361,6 +364,10 @@ void WalkSession::appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const {
 void WalkSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
   const auto& art = *room_->rider;
   if (car_.phase != CarPhase::Parked || (state_.hideout && state_.hideout->held())) return;
+  if (raidTurnsPlayer()) {
+    appendRaidRider(draws);
+    return;
+  }
   const auto body = [&](const std::vector<SpriteDraw>& frames, f32 frame) { appendWithShadow(draws, placed(at(frames, frame), position_, facing_)); };
   if (state_.bar && state_.bar->phase != BarState::Phase::Over) {
     const bool shakes = state_.bar->phase <= BarState::Phase::Threat;

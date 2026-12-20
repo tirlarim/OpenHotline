@@ -72,6 +72,8 @@ public:
   bool besieged() const { return state_.van && !state_.van->over; }
   // The biker sits at his computer and has not seen the player.
   bool bikerWaits() const { return state_.biker && state_.biker->phase == BikerPhase::Computer; }
+  // The first player has come for the biker.
+  bool intruderCame() const { return state_.phoneRaid && state_.phoneRaid->arrived(); }
   // A metal detector of this floor rings.
   bool ringing() const;
   // The player is outside of the window, where nobody sees him.
@@ -272,6 +274,22 @@ private:
   void stepBar();
   void stepHideout();
   void stepBanners();
+  // The telephone company, its people and the first player.
+  void stepPhoneRaid(const WalkInput& input);
+  void stepOfficeWorkers();
+  std::optional<EnemyHit> stepIntruder();
+  void chaseBiker(Intruder& intruder);
+  void beatIntruder(f32 away);
+  void killOfficeWorker(OfficeWorker& person, f32 direction, bool stabbed);
+  bool knifeHitsOffice(const RiderKnife& knife);
+  void putCleaverAway();
+  bool raidHoldsPlayer() const;
+  // The scene decides where he looks.
+  bool raidTurnsPlayer() const;
+  bool followIntruder();
+  void appendPhoneRaidDraws(std::vector<SpriteDraw>& draws) const;
+  void appendIntruderDraws(std::vector<SpriteDraw>& draws) const;
+  void appendRaidRider(std::vector<SpriteDraw>& draws) const;
   void appendRiderDraws(std::vector<SpriteDraw>& draws) const;
   void appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const;
   // The van comes for a player who is on his way to the car.

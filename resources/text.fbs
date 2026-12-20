@@ -303,6 +303,11 @@ table Speeches {
   biker_asks:[string] (required);
   hideout_man_talks:[string] (required);
   phone_parcel:[string] (required);
+  phone_jane:[string] (required);
+  executive_pleads:[string] (required);
+  biker_finds_address:[string] (required);
+  biker_warns:[string] (required);
+  biker_mocks:[string] (required);
 }
 
 // The names of the rooms in the title of the window.

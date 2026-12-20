@@ -81,7 +81,8 @@ TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
                                &all.doctor_doubts, &all.doctor_stops_patient, &all.police_stops_patient, &all.police_files, &all.club_owner_denies, &all.club_owner_pleads, &all.chief_orders, &all.prisoner_excuses, &all.prisoner_beaten,
                                &all.prisoner_shot, &all.boss_greets, &all.bodyguard_steps_in, &all.boss_is_impressed,
                                &all.boss_gives_up, &all.phone_sleepless, &all.old_man, &all.biker_wants_out, &all.bar_keeper_talks,
-                               &all.biker_asks, &all.hideout_man_talks, &all.phone_parcel}) {
+                               &all.biker_asks, &all.hideout_man_talks, &all.phone_parcel, &all.phone_jane, &all.executive_pleads,
+                               &all.biker_finds_address, &all.biker_warns, &all.biker_mocks}) {
       ASSERT_FALSE(speech->empty());
       for (const auto& page : *speech) {
         EXPECT_LE(std::ranges::count(page, '\n'), 1) << language << ": " << page;

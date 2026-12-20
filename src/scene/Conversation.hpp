@@ -13,7 +13,7 @@
 
 namespace oh {
 
-enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Cook, Cutting, VideoClerk, Producer, ProducerHurt, Girl, Barkeeper, Crocodile, Dennis, Jonatan, Biker, BikerHurt, BikerDying, Assassin, DogOwner, DeadDog, KitchenCorpse, DeadDrinker, Driver, RatMask, DeadGirl, Doctor, Police, Chief, Prisoner, PrisonerHurt, Files, ClubOwner, ClubOwnerScared, Boss, BossMad, Bodyguard, OldMan, BarKeeper, HideoutMan, Count };
+enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Cook, Cutting, VideoClerk, Producer, ProducerHurt, Girl, Barkeeper, Crocodile, Dennis, Jonatan, Biker, BikerHurt, BikerDying, Assassin, DogOwner, DeadDog, KitchenCorpse, DeadDrinker, Driver, RatMask, DeadGirl, Doctor, Police, Chief, Prisoner, PrisonerHurt, Files, ClubOwner, ClubOwnerScared, Boss, BossMad, Bodyguard, OldMan, BarKeeper, HideoutMan, Executive, Count };
 
 // What somebody says. Each page is on the screen at once and can have several lines. The pages must outlive the conversation.
 struct Speech {
@@ -26,7 +26,7 @@ struct Speech {
 // What the bosses say around their fights. The player hears it again after each death.
 enum class BossTalk : u8 {
   Hobo, ProducerGreets, ProducerPleads, BikerThreatens, BikerDespairs, ChiefOrders, DriverGivesUp,
-  BossGreets, BodyguardStepsIn, BossIsImpressed, BossGivesUp, Count
+  BossGreets, BodyguardStepsIn, BossIsImpressed, BossGivesUp, BikerWarns, BikerMocks, Count
 };
 using BossTalks = std::bitset<static_cast<usize>(BossTalk::Count)>;
 

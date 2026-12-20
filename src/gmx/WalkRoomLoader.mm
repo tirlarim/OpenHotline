@@ -17,6 +17,8 @@
 #include <limits>
 #include <random>
 #include <span>
+#include <tuple>
+#include <utility>
 
 namespace oh {
 namespace {
@@ -305,6 +307,7 @@ private:
   bool placeHall(const RoomInstance& instance);
   bool placeOldMan(const RoomInstance& instance);
   bool placeRider(const RoomInstance& instance);
+  bool placePhoneRaid(const RoomInstance& instance);
   void placeRiderPhone(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
@@ -334,13 +337,16 @@ private:
   PixelRect bounds_;
   Resources& resources_;
   std::vector<CollisionBox> rails_;
+  // The office of the executive, until he is there himself.
+  std::vector<SpriteDraw> golfBag_;
+  std::pair<glm::vec2, CollisionBox> desk_;
   // The floor of glass looks the same on every visit.
   std::mt19937 sparkle_;
 };
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeHomecoming(instance) || placeHospital(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeHomecoming(instance) || placeHospital(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -1208,6 +1214,45 @@ bool WalkRoomBuilder::placeRider(const RoomInstance& instance) {
   return false;
 }
 
+// The people of the telephone company, the desk of the executive and the golf bag.
+bool WalkRoomBuilder::placePhoneRaid(const RoomInstance& instance) {
+  if (room_.id != RoomId::PhoneRaidEntrance && room_.id != RoomId::PhoneRaidOffice) return false;
+  const auto& draw = instance.draw;
+  const auto art = [&](std::string_view sprite, std::string_view object) { return resources_.animation(sprite, resources_.object(object).depth); };
+  const std::array names{std::string_view("objEmployee"), std::string_view("objWorker"), std::string_view("objCEO")};
+  if (const auto* const name = std::ranges::find(names, instance.name); name != names.end()) {
+    if (!room_.phoneRaid) {
+      room_.phoneRaid = PhoneRaidArt{.looks = {{{art("sprEmployeeWalk", names[0]), art("sprEmployeeLegs", names[0]), art("sprEmployeeDead", "objDeadBody")},
+                                                {art("sprWorkerWalk", names[1]), art("sprWorkerLegs", names[1]), art("sprWorkerDead", "objDeadBody")},
+                                                {art("sprCeoWalk", names[2]), art("sprEFatLegs", names[2]), art("sprCeoDead", "objDeadBody")}}},
+                                     .stabbed = art("sprEmployeeThrowingKnife", "objDeadBody"), .mask = resources_.sprite(instance.mask).mask};
+      if (room_.id == RoomId::PhoneRaidOffice) {
+        const std::string_view intruder = "objPlayerBoss";
+        constexpr i32 floorDepth = 1;
+        room_.phoneRaid->office = PhoneRaidArt::Office{
+            .arrow = resources_.animation("sprArrow", resources_.object("objEffectorHouse").depth).front(),
+            .computer = art("sprBoss2Computer", "objPlayerBikerHack"), .kick = art("sprBikerKick", "objPlayerBikerKick"), .legs = art("sprLegs", intruder),
+            .walk = art("sprPWalkUnarmed", intruder), .walkClub = art("sprPWalkClub", intruder), .swing = art("sprPAttackClub", intruder),
+            .kneel = art("sprPKneel", intruder), .stomped = resources_.animation("sprPStomped", floorDepth), .head = art("sprMasks", intruder).at(richardMask)};
+      }
+    }
+    room_.phoneRaid->people.push_back({static_cast<OfficeRole>(name - names.begin()), draw.position});
+    return true;
+  }
+  if (instance.name == "objGolfBag") {
+    golfBag_ = resources_.animation(instance.sprite, draw.depth);
+    for (auto& frame : golfBag_) {
+      frame.position = draw.position;
+      frame.rotation = 20;
+    }
+    return true;
+  }
+  if (instance.name != "objCeoTable") return false;
+  // The desk is furniture like any other, so the caller goes on with it.
+  desk_ = {draw.position, maskBounds(instance)};
+  return false;
+}
+
 void WalkRoomBuilder::placeRiderPhone(const RoomInstance& instance) {
   if (!room_.home) room_.home.emplace();
   auto& home = *room_.home;
@@ -1647,6 +1692,10 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
     const auto talk = placed("sprNigelTalk");
     while (frames.size() < 90) frames.push_back(talk[frames.size() % talk.size()]);
   }
+  if (instance.name == "objMCDate") {
+    const auto pictures = frames;
+    for (i32 round = 1; round < 4; ++round) std::ranges::copy(pictures, std::back_inserter(frames));
+  }
   if (instance.name == "objEirik") {
     const auto pictures = std::exchange(frames, {});
     for (const i32 index : {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1}) {
@@ -1841,6 +1890,7 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::BulletWound, "sprBulletHit", "objBulletHit");
   load(EffectSprite::Limb, "sprEBackSlashedPiece", "objBodyPart");
   load(EffectSprite::Head, "sprFatmanHead", "objBodyPart");
+  load(EffectSprite::EmployeePiece, "sprEmployeeDeadPiece", "objBodyPart");
   load(EffectSprite::Helmet, "sprHelmetBroken", "objMCHelmet");
   load(EffectSprite::BrokenCleaver, "sprCleaverDrop", "objMCHelmet");
   load(EffectSprite::WallDebris, "sprWallDebris", "objDebris");
@@ -1893,7 +1943,8 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprFilesBig", 0), resources_.animation("sprClubOwnerFace", 0), resources_.animation("sprClubOwnerScaredFace", 0),
                             resources_.animation("sprBoss4Face", 0), resources_.animation("sprBoss4CrazyFace", 0),
                             resources_.animation("sprBodyguardFace", 0), resources_.animation("sprOldmanFace", 0),
-                            resources_.animation("sprBartenderFace", 0), resources_.animation("sprSushiGuyFace", 0)}};
+                            resources_.animation("sprBartenderFace", 0), resources_.animation("sprSushiGuyFace", 0),
+                            resources_.animation("sprCEOFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
@@ -1901,6 +1952,13 @@ void WalkRoomBuilder::loadHudArt() {
 void WalkRoomBuilder::loadArt() {
   for (auto& stairs : room_.stairs) stairs.trigger = stairTrigger(stairs, room_.obstacles);
   closeHouse();
+  if (room_.phoneRaid && room_.phoneRaid->office) {
+    auto& office = *room_.phoneRaid->office;
+    office.bagPosition = golfBag_.at(0).position;
+    office.bag = std::move(golfBag_);
+    std::tie(office.desk, office.deskBounds) = desk_;
+    office.arrow.position = office.desk + glm::vec2(12, -20);
+  }
   if (room_.body.empty() && (!room_.stairs.empty() || !room_.elevators.empty())) {
     // The second floor has no player instance. The player comes by the stairs or by the elevator.
     const auto& player = resources_.object(withBiker(room_.id) ? "objPlayerBiker" : "objPlayerMouse");
@@ -1996,8 +2054,8 @@ void placeLadder(WalkRoom& room) {
 }
 
 void buildNavigation(WalkRoom& room) {
-  if (room.enemies.empty() && !room.dumpster && !room.hall) return;
-  const auto& mask = room.hall ? room.playerMask : room.enemyAssets.art(room.dumpster ? EnemySprite::HoboBat : EnemySprite::Club).mask;
+  if (room.enemies.empty() && !room.dumpster && !room.hall && !room.phoneRaid) return;
+  const auto& mask = room.hall || room.phoneRaid ? room.playerMask : room.enemyAssets.art(room.dumpster ? EnemySprite::HoboBat : EnemySprite::Club).mask;
   const auto clearance = std::max({std::abs(mask.left), std::abs(mask.right), std::abs(mask.top), std::abs(mask.bottom)});
   const auto& bounds = room.scenery.camera;
   if (room.train) {
