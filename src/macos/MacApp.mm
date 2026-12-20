@@ -850,11 +850,11 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
           windowTitle = std::move(title);
           window.setTitle(windowTitle);
         }
-        // The game draws its own crosshair. The system cursor returns for menus and outside the view.
-        // The pause menu needs no pointer either, because a click anywhere confirms the choice.
+        // The game draws its own crosshair, and so does the puzzle. The system cursor returns for menus and outside the view.
         look = pause ? pause->look : input.look;
         const bool crosshair = !front && look && !run.showsScene() && !inspector.paused();
-        window.showCursor(!crosshair && !front && (!pause || inspector.captureMouse()));
+        const bool puzzle = pause && pause->menu.puzzle();
+        window.showCursor(inspector.captureMouse() || (pause ? !puzzle : !crosshair));
         if (display.takeRefresh() || needsFrame) {
           const bool paused = inspector.paused() && !run.showsScene();
           const auto amount = pause ? pause->amount : paused ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step);
