@@ -306,6 +306,56 @@ TEST_F(RenderTest, VignetteOfADarkRoomNeedsNoInterface) {
   [commands endCommandBuffer];
 }
 
+// A window can change its size while the credits run.
+TEST_F(RenderTest, TrailSurvivesAnotherSize) {
+  NSError* error = nil;
+  auto* url = [NSURL fileURLWithPath:@((game.parent_path() / "OpenHotline.metallib").c_str())];
+  id<MTLLibrary> library = [device newLibraryWithURL:url error:&error];
+  id<MTL4Compiler> compiler = [device newCompilerWithDescriptor:[MTL4CompilerDescriptor new] error:&error];
+  TrailRenderer renderer(*atlas, sprites, makePipeline(compiler, library, @"trailVertex", @"trailFragment", BlendMode::StraightAlpha),
+                         makePipeline(compiler, library, @"trailVertex", @"trailFragment", BlendMode::StraightAdditive));
+  id<MTL4CommandBuffer> commands = [device newCommandBuffer];
+  id<MTL4CommandAllocator> allocator = [device newCommandAllocator];
+  id<MTLSharedEvent> finished = [device newSharedEvent];
+  constexpr PixelRect camera{0, 0, 16, 16};
+  id<MTLTexture> target = makeSceneTexture(device, camera, MTLTextureType2D, 1);
+  auto* residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
+  [residency addAllocation:target];
+  [residency commit];
+  [atlas->queue() addResidencySet:residency];
+  u64 step = 0;
+  // Returns how bright the middle of the trail is.
+  const auto play = [&](glm::ivec2 size, bool paints) {
+    ++step;
+    [allocator reset];
+    [commands beginCommandBufferWithAllocator:allocator];
+    PictureTrail trail{.size = size, .draws = {}, .step = step};
+    if (paints) trail.draws.push_back({.source = {0, 0, 1, 1}, .scale = glm::vec2(size)});
+    renderer.advance(commands, trail, static_cast<usize>(step % maxFramesInFlight));
+    auto* pass = [MTL4RenderPassDescriptor new];
+    pass.colorAttachments[0].texture = target;
+    pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTL4RenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
+    renderer.encode(encoder, trail, {16, 16}, static_cast<usize>(step % maxFramesInFlight));
+    [encoder endEncoding];
+    [commands endCommandBuffer];
+    id<MTL4CommandBuffer> list[] = {commands};
+    [atlas->queue() commit:list count:1];
+    [atlas->queue() signalEvent:finished value:step];
+    EXPECT_TRUE([finished waitUntilSignaledValue:step timeoutMS:2000]);
+    std::array<u8, 4> bytes{};
+    [target getBytes:bytes.data() bytesPerRow:4 fromRegion:MTLRegionMake2D(8, 8, 1, 1) mipmapLevel:0];
+    return static_cast<i32>(bytes[0]);
+  };
+  const auto bright = play({48, 27}, true);
+  EXPECT_GT(bright, 200);
+  for (const glm::ivec2 size : {glm::ivec2(48, 27), glm::ivec2(48, 31), glm::ivec2(64, 27), glm::ivec2(64, 27)}) {
+    EXPECT_GT(play(size, false), 200) << "The trail must not begin again";
+  }
+  [atlas->queue() removeResidencySet:residency];
+}
+
 // The atlas has no transparent edges, so the sprite must keep its place and its origin.
 TEST_F(RenderTest, SpriteKeepsItsTransparentEdges) {
   const auto& image = atlas->image("sprWeapons_27");

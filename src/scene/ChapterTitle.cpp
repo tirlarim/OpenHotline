@@ -29,8 +29,8 @@ void ChapterTitle::step() {
   for (auto& value : flicker_) value = std::uniform_real_distribution<f32>(0, 1)(random_);
 }
 
-GmxScene ChapterTitle::scene(f32 amount, f32 visibleWidth) const {
-  GmxScene scene{.camera = {0, 0, std::max(480, static_cast<i32>(std::ceil(visibleWidth - 0.01F))), 270}, .vignette = viewVignette};
+GmxScene ChapterTitle::scene(f32 amount, glm::vec2 visible) const {
+  GmxScene scene{.camera = wideCamera(visible), .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   const std::string_view number = chapterText(chapter_).opening;
   const std::string_view title = chapterText(chapter_).title;

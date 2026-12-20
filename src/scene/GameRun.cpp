@@ -100,11 +100,11 @@ f32 GameRun::resultsFade(f32 amount) const {
   return resultsLeaving_ ? -value : value;
 }
 
-GmxScene GameRun::scene(f32 amount, f32 visibleWidth) const {
+GmxScene GameRun::scene(f32 amount, glm::vec2 visible) const {
   return std::visit(Overloaded{
     [](std::monostate) -> GmxScene { throw RuntimeError("The room fills the view, not a scene"); },
-    [&](const ResultsScreen& results) { return results.scene(resultsFade(amount), amount, visibleWidth, settings_); },
-    [&](const auto& scene) { return scene.scene(amount, visibleWidth); },
+    [&](const ResultsScreen& results) { return results.scene(resultsFade(amount), amount, visible, settings_); },
+    [&](const auto& scene) { return scene.scene(amount, visible); },
   }, screen_);
 }
 

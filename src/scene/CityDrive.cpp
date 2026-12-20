@@ -50,8 +50,8 @@ void CityDrive::step() {
   fade_ = steps_ > duration ? std::min(1.0F, fade_ + 1.0F / 36) : std::max(0.0F, fade_ - 1.0F / 18);
 }
 
-GmxScene CityDrive::scene(f32 amount, f32 visibleWidth) const {
-  GmxScene scene{.camera = {0, 0, std::max(480, static_cast<i32>(std::ceil(visibleWidth - 0.01F))), 270}, .vignette = viewVignette};
+GmxScene CityDrive::scene(f32 amount, glm::vec2 visible) const {
+  GmxScene scene{.camera = wideCamera(visible), .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   const auto time = static_cast<f32>(steps_) + amount - 1;
   const auto dir = phase_ + time * 0.25F;

@@ -45,7 +45,7 @@ public:
   // The results, the titles, the drive home and the credits fill the view instead of the room.
   bool showsScene() const { return !std::holds_alternative<std::monostate>(screen_); }
   // The picture of that scene. The room has none here.
-  GmxScene scene(f32 amount, f32 visibleWidth) const;
+  GmxScene scene(f32 amount, glm::vec2 visible) const;
   const GameProgress& progress() const { return progress_; }
   // The mission time. Menus and conversations do not count.
   i32 elapsedSteps() const { return elapsedSteps_; }

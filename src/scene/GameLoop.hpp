@@ -63,8 +63,8 @@ public:
 struct Frame {
   std::optional<RoomSession> walk;
   const Room* room = nullptr;
-  // Builds a full-screen scene, such as the title or the results, for the visible width.
-  std::function<GmxScene(f32)> scene;
+  // Builds a full-screen scene, such as the title or the results, for the size that the window shows.
+  std::function<GmxScene(glm::vec2)> scene;
   f32 fade = 0;
   bool leaving = false;
   u64 step = 0;

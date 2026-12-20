@@ -6,7 +6,9 @@
 #include "errors/RuntimeError.hpp"
 #include "scene/GmxScene.hpp"
 #include <glm/trigonometric.hpp>
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstring>
 #include <optional>
 #include <vector>
@@ -29,7 +31,35 @@ struct TrailRenderer::Resources {
   // The picture, and the copy of it that it is drawn from.
   std::array<id<MTLTexture>, 2> pictures;
   std::array<id<MTL4ArgumentTable>, 2> arguments;
+  // Pictures of another size that the frame in each slot may still read.
+  std::array<std::vector<id<MTLTexture>>, maxFramesInFlight> retired;
   std::optional<u64> step;
+
+  // Replaces one of the pictures with an empty one of this size.
+  void createPicture(usize index, glm::ivec2 size, usize slot) {
+    auto* descriptor = [MTLTextureDescriptor new];
+    descriptor.textureType = MTLTextureType2DArray;
+    descriptor.pixelFormat = scenePixelFormat;
+    descriptor.width = static_cast<NSUInteger>(size.x);
+    descriptor.height = static_cast<NSUInteger>(size.y);
+    descriptor.storageMode = MTLStorageModePrivate;
+    descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+    id<MTLTexture> picture = [atlas.device() newTextureWithDescriptor:descriptor];
+    if (!picture) throw RuntimeError("Could not allocate a picture trail");
+    if (pictures[index]) retired[slot].push_back(pictures[index]);
+    [residency addAllocation:picture];
+    [residency commit];
+    pictures[index] = picture;
+    arguments[index] = makeSpriteArguments(atlas.device(), picture);
+  }
+
+  // The GPU has finished the last frame of this slot.
+  void release(usize slot) {
+    if (retired[slot].empty()) return;
+    for (id<MTLTexture> picture : retired[slot]) [residency removeAllocation:picture];
+    [residency commit];
+    retired[slot].clear();
+  }
 };
 
 TrailRenderer::TrailRenderer(const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites, id<MTLRenderPipelineState> straight, id<MTLRenderPipelineState> additive)
@@ -51,26 +81,15 @@ TrailRenderer::~TrailRenderer() {
 
 void TrailRenderer::advance(id<MTL4CommandBuffer> commands, const PictureTrail& trail, usize slot) {
   auto& state = *resources_;
+  state.release(slot);
   const bool first = !state.pictures[0];
   if (!first && state.step == trail.step) return;
   state.step = trail.step;
-  if (first) {
-    for (usize index = 0; index < state.pictures.size(); ++index) {
-      auto* descriptor = [MTLTextureDescriptor new];
-      descriptor.textureType = MTLTextureType2DArray;
-      descriptor.pixelFormat = scenePixelFormat;
-      descriptor.width = static_cast<NSUInteger>(trail.size.x);
-      descriptor.height = static_cast<NSUInteger>(trail.size.y);
-      descriptor.storageMode = MTLStorageModePrivate;
-      descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
-      id<MTLTexture> picture = [state.atlas.device() newTextureWithDescriptor:descriptor];
-      if (!picture) throw RuntimeError("Could not allocate a picture trail");
-      [state.residency addAllocation:picture];
-      state.pictures[index] = picture;
-      state.arguments[index] = makeSpriteArguments(state.atlas.device(), picture);
-    }
-    [state.residency commit];
-  }
+  // After a change of the window, the old picture stretches into the new size and then goes on from there.
+  const auto width = static_cast<NSUInteger>(trail.size.x);
+  const auto height = static_cast<NSUInteger>(trail.size.y);
+  const bool resized = first || state.pictures[0].width != width || state.pictures[0].height != height;
+  if (resized) state.createPicture(1, trail.size, slot);
 
   const auto begin = [&](usize target, MTLLoadAction load, f64 alpha) {
     auto* pass = [MTL4RenderPassDescriptor new];
@@ -97,9 +116,10 @@ void TrailRenderer::advance(id<MTL4CommandBuffer> commands, const PictureTrail& 
   };
 
   // The copy keeps what the picture does not cover.
-  id<MTL4RenderCommandEncoder> copy = begin(1, first ? MTLLoadActionClear : MTLLoadActionLoad, 0);
+  id<MTL4RenderCommandEncoder> copy = begin(1, resized ? MTLLoadActionClear : MTLLoadActionLoad, 0);
   if (!first) draw(copy, 0, state.straight, 0, 1, 0.998F);
   [copy endEncoding];
+  if (resized) state.createPicture(0, trail.size, slot);
 
   id<MTL4RenderCommandEncoder> next = begin(0, MTLLoadActionClear, 0.1);
   state.frame.clear();
@@ -117,7 +137,11 @@ void TrailRenderer::advance(id<MTL4CommandBuffer> commands, const PictureTrail& 
 void TrailRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const PictureTrail& trail, glm::vec2 viewSize, usize slot) {
   auto& state = *resources_;
   if (!state.pictures[0]) return;
-  const TrailUniforms uniforms{rgba(trail.color), {viewSize.x, viewSize.y}, 1, glm::radians(trail.angle)};
+  // A turned picture has to be a little larger, or its corners would leave the edges of the view empty.
+  const auto angle = glm::radians(trail.angle);
+  const auto shape = std::max(viewSize.x / viewSize.y, viewSize.y / viewSize.x);
+  const auto cover = std::cos(angle) + std::abs(std::sin(angle)) * shape;
+  const TrailUniforms uniforms{rgba(trail.color), {viewSize.x, viewSize.y}, cover, angle};
   const auto offset = (slot * Resources::passes + 2) * Resources::stride;
   std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
   [state.arguments[0] setAddress:state.uniforms.gpuAddress + offset atIndex:0];

@@ -36,7 +36,7 @@ public:
   std::optional<FrontEndChoice> step(const MenuInput& input);
   // An amount below 1 draws the motion between the previous step and this one.
   // A width above the GMX view extends the scene to the sides of a wide window.
-  GmxScene scene(f32 amount, f32 visibleWidth) const;
+  GmxScene scene(f32 amount, glm::vec2 visible) const;
   // The music fades out with the picture, except between two pages.
   f32 volume() const;
   // The options change them at once.

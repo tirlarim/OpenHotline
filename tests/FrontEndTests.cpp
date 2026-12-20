@@ -73,7 +73,7 @@ TEST_F(FrontEndTest, LogosFillEveryWindow) {
   for (const f32 width : {480.0F, 900.5F}) {
     FrontEnd front(art, {}, {}, FrontEnd::Start::Splash);
     while (front.splash()) {
-      const auto scene = front.scene(0.5F, width);
+      const auto scene = front.scene(0.5F, {width, 270});
       ASSERT_FALSE(scene.draws.empty());
       const auto& backdrop = scene.draws.front();
       EXPECT_EQ(backdrop.position, glm::vec2(0, 0));
@@ -196,7 +196,7 @@ TEST_F(FrontEndTest, ScenesFillWideWindows) {
   for (const f32 width : {480.0F, 900.5F}) {
     FrontEnd front(art, {.masks = 0b11});
     settle(front);
-    const auto scene = front.scene(1, width);
+    const auto scene = front.scene(1, {width, 270});
     EXPECT_GE(static_cast<f32>(scene.camera.width), width);
     EXPECT_EQ(scene.camera.height, 270);
     EXPECT_TRUE(std::ranges::any_of(scene.draws, [](const SpriteDraw& draw) { return draw.additive; })) << "The palms glow";
@@ -304,7 +304,7 @@ TEST_F(FrontEndTest, LanguageChangesInTheOptions) {
   for (usize count = 1; count < languages().size(); ++count) {
     loadTexts(rooms.parent_path(), front.settings().language);
     EXPECT_NE(language(), "en");
-    EXPECT_FALSE(front.scene(1, 480).draws.empty());
+    EXPECT_FALSE(front.scene(1, {480, 270}).draws.empty());
     front.step({});
     front.step(confirm);
   }

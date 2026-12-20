@@ -358,8 +358,9 @@ public:
     [allocator reset];
     [commands_ beginCommandBufferWithAllocator:allocator];
     const glm::uvec2 pixels(drawable.texture.width, drawable.texture.height);
-    const auto fit = fitView(glm::dvec2(pixels), view_,
-                             scene ? ViewMode::ExtendWidth : walk ? ViewMode::Fill : ViewMode::Contain);
+    const auto whole = fitView(glm::dvec2(pixels), view_, scene || walk ? ViewMode::Fill : ViewMode::Contain);
+    const auto picture = scene ? std::optional(scene(whole.view)) : std::nullopt;
+    const auto fit = picture ? fitCamera(glm::dvec2(pixels), whole, picture->camera) : whole;
     const MTLViewport viewport{fit.origin.x, fit.origin.y, fit.size.x, fit.size.y, 0, 1};
     const FrameTime time{slot, step};
     // The picture of a dizzy player needs a pass of its own before the others.
@@ -367,7 +368,6 @@ public:
       if (!walk) return;
       walker_->prepare(commands_, glm::uvec2(fit.size), *walk, leaving, fit.view, cursor, fade, time);
     };
-    const auto picture = scene ? std::optional(scene(fit.view.x)) : std::nullopt;
     if (picture && picture->trail) {
       if (!trailRenderer_) trailRenderer_ = std::make_unique<TrailRenderer>(*atlas_, spritePipeline_, straightPipeline_, additivePipeline_);
       trailRenderer_->advance(commands_, *picture->trail, slot);

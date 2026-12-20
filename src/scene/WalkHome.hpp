@@ -13,7 +13,7 @@ public:
   void step();
   bool finished() const { return finished_; }
   // A width above the GMX view extends the scene to the sides of a wide window.
-  GmxScene scene(f32 amount, f32 visibleWidth) const;
+  GmxScene scene(f32 amount, glm::vec2 visible) const;
 
 private:
   CityArt art_;

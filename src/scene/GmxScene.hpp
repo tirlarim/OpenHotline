@@ -74,7 +74,7 @@ inline constexpr SceneVignette viewVignette{.view = {480, 270}, .radius = 288, .
 
 // A picture that is drawn into itself again in every step, a little larger and around its middle, with new sprites on top.
 struct PictureTrail {
-  // Always the same for one scene. The picture fills the whole view.
+  // The picture fills the whole view. With another size, it goes on from the stretched picture before it.
   glm::ivec2 size;
   // In pixels of the trail.
   std::vector<SpriteDraw> draws;
@@ -92,6 +92,12 @@ struct GmxScene {
   std::optional<SceneVignette> vignette;
   std::optional<PictureTrail> trail;
 };
+
+// The cameras of the full-screen scenes. They get what the window shows, in GMX pixels, which is never less than the GMX view.
+// The whole window.
+PixelRect fullCamera(glm::vec2 visible);
+// More to the sides, but the height of GMX. A window taller than 16:9 keeps empty edges above and below.
+PixelRect wideCamera(glm::vec2 visible);
 
 enum class SceneView { Camera, Room };
 

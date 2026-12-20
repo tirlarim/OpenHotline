@@ -35,13 +35,15 @@ public:
   bool rolls() const { return rolls_; }
   // The whole list has passed, and its last words stay on the screen.
   bool rolledOut() const;
-  GmxScene scene(f32 amount, f32 visibleWidth) const;
+  GmxScene scene(f32 amount, glm::vec2 visible) const;
 
 private:
   // Blots grow all over the picture.
   struct Blot {
     // As a share of the view.
-    glm::vec2 position;
+    glm::vec2 place;
+    // In GMX pixels, since it has appeared.
+    glm::vec2 moved;
     f32 angle;
     f32 scale;
     f32 growth;
@@ -56,6 +58,7 @@ private:
   f32 below(f32 limit);
 
   EndCreditsArt art_;
+  // Enough for a window of any shape. A picture shows as many as its size needs.
   std::vector<Blot> blots_;
   f32 listHeight_;
   usize page_ = 0;
@@ -66,9 +69,9 @@ private:
   bool rolls_ = false;
   f32 topicAlpha_ = 0;
   f32 nameAlpha_ = 0;
-  // How far the list has come, in pixels above the lower edge.
-  f32 rolled_ = 58;
-  f32 previousRolled_ = 58;
+  // How far the list has come, in pixels of the GMX view.
+  f32 rolled_ = 0;
+  f32 previousRolled_ = 0;
   bool leaving_ = false;
   i32 fadeSteps_ = 0;
   i32 previousFade_ = 0;

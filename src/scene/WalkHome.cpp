@@ -49,8 +49,8 @@ void WalkHome::step() {
   noiseColor_ = pack(noise_ * glm::rgbColor(glm::vec3(hue, saturation, value)));
 }
 
-GmxScene WalkHome::scene(f32 amount, f32 visibleWidth) const {
-  GmxScene scene{.camera = {0, 0, std::max(480, static_cast<i32>(std::ceil(visibleWidth - 0.01F))), 270}, .vignette = viewVignette};
+GmxScene WalkHome::scene(f32 amount, glm::vec2 visible) const {
+  GmxScene scene{.camera = wideCamera(visible), .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   auto& draws = scene.draws;
   const auto time = static_cast<f32>(steps_) + amount - 1;

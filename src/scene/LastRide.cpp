@@ -14,7 +14,7 @@ using namespace gm;
 // The road lies in the upper half of the view, and the list is below it.
 constexpr f32 roadHeight = 140;
 constexpr f32 listEdge = 10;
-// The last words stop so far above the lower edge. With the speed of the source, 0.2, the music ends before that.
+// The last words stop so far above the lower edge of the GMX view. With the speed of the source, 0.2, the music ends before that.
 constexpr f32 restingPlace = 80;
 constexpr f32 listSpeed = 0.215F;
 constexpr f32 viewHeight = 270;
@@ -85,8 +85,8 @@ void LastRide::step(bool pressed) {
   if (arrived_ && !rolledOut()) list_ -= listSpeed;
 }
 
-GmxScene LastRide::scene(f32 amount, f32 visibleWidth) const {
-  GmxScene scene{.camera = {0, 0, std::max(480, static_cast<i32>(std::ceil(visibleWidth - 0.01F))), static_cast<i32>(viewHeight)}, .vignette = {}};
+GmxScene LastRide::scene(f32 amount, glm::vec2 visible) const {
+  GmxScene scene{.camera = fullCamera(visible), .vignette = {}};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   const auto dir = static_cast<f32>(steps_) + amount - 1;
   auto& draws = scene.draws;
@@ -96,7 +96,10 @@ GmxScene LastRide::scene(f32 amount, f32 visibleWidth) const {
   const auto back = pack(glm::mix(fuchsia, purple, 0.5F + 0.5F * cosine(dir)));
   const auto front = pack(glm::mix(white, aqua, 0.5F + 0.5F * sine(dir)));
   for (const auto& [offset, color] : {std::pair{1.0F, back}, std::pair{0.0F, front}}) {
-    auto top = glm::mix(previousList_, list_, amount);
+    // A taller window has more room below the road. The list comes in at its lower edge and stops in the middle of that room.
+    const auto way = viewHeight - glm::mix(previousList_, list_, amount);
+    const auto share = std::min(1.0F, way / (restingPlace + listHeight_));
+    auto top = viewHeight - way + (view.y - viewHeight) * glm::mix(1.0F, 0.5F, share);
     for (const auto& line : art_.list) {
       if (top > roadHeight - height && top < view.y) {
         appendText(draws, art_.names, line, {.anchor = {view.x * 0.5F + offset, top + offset}, .alignment = {0.5F, 0}}, color);

@@ -582,7 +582,7 @@ TEST_F(TraumaTest, TitleHasItsOwnTips) {
   GameRun run(rooms / "rmHospitalCutscene.room");
   run.startChapter(Chapter::Trauma);
   for (i32 tick = 0; tick < 100; ++tick) run.step({});
-  const auto scene = run.scene(1, 480);
+  const auto scene = run.scene(1, {480, 270});
   EXPECT_GT(scene.draws.size(), 50u);
 }
 

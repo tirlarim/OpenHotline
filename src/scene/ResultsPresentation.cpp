@@ -78,9 +78,8 @@ void text(GmxScene& scene, const Font& font, std::string_view label, glm::vec2 a
 
 }
 
-GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Settings& settings) const {
-  GmxScene scene{art_.view, 0xff2b55ed};
-  scene.camera.width = std::max(scene.camera.width, static_cast<i32>(std::ceil(visibleWidth - 0.01F)));
+GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Settings& settings) const {
+  GmxScene scene{wideCamera(visible), 0xff2b55ed};
   const auto width = static_cast<f32>(scene.camera.width);
   const auto height = static_cast<f32>(scene.camera.height);
   const auto center = width * 0.5F;
@@ -152,8 +151,8 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, f32 visibleWidth, const Sett
     }
     shade(231, scene.camera.height, 0xffffffff, 0xffffffff);
     const std::array<std::string_view, 6> names{words.killings, words.boldness, words.combos, words.time_bonus, words.flexibility, words.mobility};
-    const auto visible = std::min(names.size(), row_ + 1);
-    for (usize index = 0; index < visible; ++index) {
+    const auto rows = std::min(names.size(), row_ + 1);
+    for (usize index = 0; index < rows; ++index) {
       const auto i = static_cast<f32>(index);
       const auto rowEntrance = index == row_ ? static_cast<f32>(rowEntrance_) : 180.0F;
       const auto copies = 1 + static_cast<i32>(std::lround(std::abs(15 * sine(rowEntrance))));

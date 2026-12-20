@@ -76,8 +76,8 @@ void PartTitle::step() {
   }
 }
 
-GmxScene PartTitle::scene(f32 amount, f32 visibleWidth) const {
-  GmxScene scene{.camera = {0, 0, std::max(480, static_cast<i32>(std::ceil(visibleWidth - 0.01F))), 270}, .vignette = viewVignette};
+GmxScene PartTitle::scene(f32 amount, glm::vec2 visible) const {
+  GmxScene scene{.camera = wideCamera(visible), .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   const auto middle = view * 0.5F;
   auto& draws = scene.draws;

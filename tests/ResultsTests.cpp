@@ -293,7 +293,7 @@ TEST_F(GameTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) {
 
   // The bars above and below the picture start as white shades, which have to be subtracted to come out black.
   const auto expectStraightDarkShades = [&] {
-    for (const auto& draw : results.scene(0, 1, 560).draws) {
+    for (const auto& draw : results.scene(0, 1, {560, 270}).draws) {
       if (!draw.gradient || !draw.texture.empty()) continue;
       EXPECT_TRUE(draw.subtract);
       EXPECT_EQ(draw.slant, 0);

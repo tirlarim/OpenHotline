@@ -26,13 +26,27 @@ TEST(ViewFitTest, MatchingShapeShowsExactlyTheGmxView) {
   EXPECT_NEAR(fit.view.y, 270, 0.01F);
 }
 
-TEST(ViewFitTest, ResultsExtendSidewaysAndStaticScenesStayWhole) {
-  const auto wide = fitView({2000, 800}, view, ViewMode::ExtendWidth);
-  EXPECT_NEAR(wide.size.x, 2000, 0.001);
-  EXPECT_NEAR(wide.view.y, 270, 0.01F);
-  const auto tall = fitView({960, 1000}, view, ViewMode::ExtendWidth);
-  EXPECT_NEAR(tall.size.x, 960, 0.001);
-  EXPECT_NEAR(tall.origin.y, 230, 0.001);
+TEST(ViewFitTest, ScenesExtendAsFarAsTheirCameras) {
+  const auto fit = [](glm::dvec2 window, auto camera) {
+    const auto whole = fitView(window, view, ViewMode::Fill);
+    return fitCamera(window, whole, camera(whole.view));
+  };
+  for (const auto camera : {wideCamera, fullCamera}) {
+    const auto wide = fit({2000, 800}, camera);
+    EXPECT_NEAR(wide.size.x, 2000, 0.001);
+    EXPECT_NEAR(wide.size.y, 800, 0.001);
+    EXPECT_NEAR(wide.view.y, 270, 0.01F);
+  }
+  const auto low = fit({960, 1000}, wideCamera);
+  EXPECT_NEAR(low.size.x, 960, 0.001);
+  EXPECT_NEAR(low.origin.y, 230, 0.001);
+  const auto tall = fit({960, 1000}, fullCamera);
+  EXPECT_NEAR(tall.size.y, 1000, 0.001);
+  EXPECT_NEAR(tall.origin.y, 0, 0.001);
+  EXPECT_NEAR(tall.view.y, 500, 0.01F);
+}
+
+TEST(ViewFitTest, StaticScenesStayWhole) {
   const auto whole = fitView({2000, 800}, view, ViewMode::Contain);
   EXPECT_NEAR(whole.size.y, 800, 0.001);
   EXPECT_NEAR(whole.view.x, 480, 0.01F);

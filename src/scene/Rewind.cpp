@@ -43,8 +43,8 @@ void Rewind::step() {
   day_ = month_ == 6 ? 30 : 31;
 }
 
-GmxScene Rewind::scene(f32, f32 visibleWidth) const {
-  GmxScene scene{.camera = {0, 0, std::max(480, static_cast<i32>(std::ceil(visibleWidth - 0.01F))), 270}, .vignette = {}};
+GmxScene Rewind::scene(f32, glm::vec2 visible) const {
+  GmxScene scene{.camera = wideCamera(visible), .vignette = {}};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   auto& draws = scene.draws;
   draws.push_back(filledRectangle({0, 0}, view, pack(black)));

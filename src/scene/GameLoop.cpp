@@ -290,10 +290,10 @@ bool GameLoop::showsSystemCursor() const {
 }
 
 Frame GameLoop::frame() const {
-  if (front_) return {.scene = [this](f32 width) { return front_->scene(motion(), width); }, .step = steps_};
+  if (front_) return {.scene = [this](glm::vec2 visible) { return front_->scene(motion(), visible); }, .step = steps_};
   const auto amount = pause_ ? pause_->amount : frozen() ? 1.0F : motion();
   if (run_.showsScene()) {
-    return {.room = &run_.room(), .scene = [this, amount](f32 width) { return run_.scene(amount, width); }, .step = steps_, .pause = pause()};
+    return {.room = &run_.room(), .scene = [this, amount](glm::vec2 visible) { return run_.scene(amount, visible); }, .step = steps_, .pause = pause()};
   }
   return {.walk = run_.view(amount, frozen() ? std::nullopt : look_), .room = &run_.room(), .fade = run_.roomFade(amount), .leaving = run_.leaving(),
           .step = steps_, .cursor = showsCrosshair() ? look_ : std::nullopt, .pause = pause()};

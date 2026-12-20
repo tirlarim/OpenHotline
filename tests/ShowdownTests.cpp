@@ -592,7 +592,7 @@ TEST_F(ShowdownTest, CreditsShowAllNamesAndWaitForAClick) {
   EXPECT_GT(steps, 6'000);
   for (i32 tick = 0; tick < 600; ++tick) credits.step(false);
   EXPECT_FALSE(credits.finished()) << "THE END stays";
-  const auto scene = credits.scene(1, 480);
+  const auto scene = credits.scene(1, {480, 270});
   ASSERT_TRUE(scene.trail);
   EXPECT_EQ(scene.trail->draws.size(), 24u);
   std::set<u32> colors;
@@ -603,6 +603,35 @@ TEST_F(ShowdownTest, CreditsShowAllNamesAndWaitForAClick) {
   for (i32 tick = 0; tick < 40; ++tick) credits.step(false);
   EXPECT_TRUE(credits.finished());
   EXPECT_EQ(credits.volume(), 0);
+}
+
+// The screen of a MacBook is taller than 16:9.
+TEST_F(ShowdownTest, CreditsFillEveryWindow) {
+  EndCredits credits(loadEndCreditsArt(rooms));
+  const std::array sizes{glm::vec2(480, 270), glm::vec2(480, 310), glm::vec2(640, 270)};
+  const auto lines = [&](glm::vec2 size) {
+    std::vector<f32> heights;
+    for (const auto& draw : credits.scene(1, size).draws) {
+      if (draw.texture == "fntCreditList") heights.push_back(draw.position.y);
+    }
+    return heights;
+  };
+  while (!credits.rolls()) credits.step(false);
+  for (const auto size : sizes) {
+    const auto scene = credits.scene(1, size);
+    EXPECT_EQ(scene.camera.width, size.x);
+    EXPECT_EQ(scene.camera.height, size.y);
+    ASSERT_TRUE(scene.trail);
+    EXPECT_EQ(scene.trail->size, glm::ivec2(size) * 3) << "The blots must stay round";
+    EXPECT_NEAR(static_cast<f32>(scene.trail->draws.size()), 24 * size.x * size.y / (480 * 270), 0.5F);
+    for (const auto y : lines(size)) EXPECT_GE(y, size.y - 16) << "The list must come from below the picture";
+  }
+  while (!credits.rolledOut()) credits.step(false);
+  for (const auto size : sizes) {
+    const auto heights = lines(size);
+    ASSERT_FALSE(heights.empty());
+    EXPECT_NEAR(std::ranges::max(heights), size.y * 0.5F, 16) << "THE END stays in the middle";
+  }
 }
 
 TEST_F(ShowdownTest, CreditsFitIntoTheViewAndHaveTheirLetters) {

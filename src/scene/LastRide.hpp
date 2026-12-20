@@ -41,7 +41,7 @@ public:
   // The music fades out with the picture.
   f32 volume() const { return leaving_ ? 1 - fade_ : 1; }
   bool rolledOut() const;
-  GmxScene scene(f32 amount, f32 visibleWidth) const;
+  GmxScene scene(f32 amount, glm::vec2 visible) const;
 
 private:
   // As long as A New Morning.

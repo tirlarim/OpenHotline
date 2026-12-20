@@ -6,6 +6,7 @@
 #include <glm/common.hpp>
 #include <array>
 #include <cmath>
+#include <ranges>
 #include <span>
 #include <string>
 
@@ -16,15 +17,19 @@ using namespace gm;
 
 constexpr i32 pageDuration = 320;
 constexpr i32 fadeLimit = 180;
-constexpr usize blotCount = 24;
+// In the view of GMX, and in the largest one.
+constexpr f32 blotCount = 24;
+constexpr usize blotLimit = 120;
+constexpr glm::vec2 gmxView{480, 270};
 constexpr f32 lastBlotFrame = 28;
-constexpr f32 barHeight = 60;
+// GMX covers 60 pixels above and below, which leaves only half of the picture. The other pages have this height.
+constexpr f32 barHeight = 15;
 // The list rolls by one pixel in six steps and stops when its last line is in the middle.
 constexpr f32 rollSpeed = 1.0F / 6;
-constexpr f32 restingPlace = 128;
-// The picture of the blots is three times as fine as the view of GMX. A wider view stretches it.
-constexpr i32 trailScale = 3;
-constexpr glm::ivec2 trailSize{480 * trailScale, 270 * trailScale};
+constexpr f32 rollLength = 70;
+// The picture of the blots is three times as fine as the view, unless the window is so narrow that no texture is as tall.
+constexpr f32 trailScale = 3;
+constexpr f32 trailLimit = 8'192;
 
 void appendLines(std::vector<SpriteDraw>& draws, const Font& font, std::span<const std::string> lines, glm::vec2 top, u32 color, f32 low, f32 high) {
   const auto height = lineHeight(font);
@@ -38,7 +43,7 @@ void appendLines(std::vector<SpriteDraw>& draws, const Font& font, std::span<con
 
 EndCredits::EndCredits(EndCreditsArt art)
     : art_(std::move(art)), listHeight_(lineHeight(art_.list) * static_cast<f32>(art_.words.list.size())) {
-  for (usize index = 0; index < blotCount; ++index) {
+  for (usize index = 0; index < blotLimit; ++index) {
     blots_.push_back(makeBlot());
     blots_.back().frame = below(27);
   }
@@ -47,11 +52,11 @@ EndCredits::EndCredits(EndCreditsArt art)
 f32 EndCredits::below(f32 limit) { return std::uniform_real_distribution<f32>(0, limit)(random_); }
 
 EndCredits::Blot EndCredits::makeBlot() {
-  return {.position = {below(1), below(1)}, .angle = below(360), .scale = 0.7F + below(0.4F), .growth = below(0.02F), .frame = 0, .speed = 0.2F + below(0.1F),
+  return {.place = {below(1), below(1)}, .moved = {0, 0}, .angle = below(360), .scale = 0.7F + below(0.4F), .growth = below(0.02F), .frame = 0, .speed = 0.2F + below(0.1F),
           .drift = 0.2F * directionVector(below(360)), .yellow = below(1)};
 }
 
-bool EndCredits::rolledOut() const { return rolled_ >= listHeight_ + restingPlace; }
+bool EndCredits::rolledOut() const { return rolled_ >= listHeight_ + rollLength; }
 
 f32 EndCredits::volume() const { return leaving_ ? static_cast<f32>(fadeSteps_) / fadeLimit : 1; }
 
@@ -65,7 +70,7 @@ void EndCredits::step(bool pressed) {
     blot.angle += 0.1F - below(0.2F);
     blot.scale += blot.growth;
     blot.frame += blot.speed;
-    blot.position += blot.drift / glm::vec2(480, 270);
+    blot.moved += blot.drift;
     blot.yellow = below(1);
     if (blot.frame >= lastBlotFrame) blot = makeBlot();
   }
@@ -94,8 +99,8 @@ void EndCredits::step(bool pressed) {
   if (rolls_ && !rolledOut()) rolled_ += rollSpeed;
 }
 
-GmxScene EndCredits::scene(f32 amount, f32 visibleWidth) const {
-  GmxScene scene{.camera = {0, 0, std::max(480, static_cast<i32>(std::ceil(visibleWidth - 0.01F))), 270}, .vignette = viewVignette};
+GmxScene EndCredits::scene(f32 amount, glm::vec2 visible) const {
+  GmxScene scene{.camera = fullCamera(visible), .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   const auto middle = view.x * 0.5F;
   const auto dir = (static_cast<f32>(steps_) + amount - 1) * 2;
@@ -110,13 +115,16 @@ GmxScene EndCredits::scene(f32 amount, f32 visibleWidth) const {
   const auto& pages = art_.words.pages;
   const auto angle = rolls_ && topicAlpha_ <= 0.05F ? 0.0F : 2 * cosine((rolls_ ? static_cast<f32>(pages.size()) * pageDuration * 2 : dir) * 0.2F);
   const auto tint = glm::mix(glm::mix(fuchsia, aqua, 0.5F + 0.5F * cosine(dir * 0.4F)), glm::mix(yellow, lime, 0.5F + 0.5F * cosine(dir)), 0.5F + 0.5F * cosine(dir * 0.1F));
-  scene.trail = PictureTrail{.size = trailSize, .draws = {}, .step = static_cast<u64>(steps_), .place = draws.size(),
+  // Every window has its own picture, so the blots stay round and as dense as in GMX.
+  const auto fineness = std::min(trailScale, trailLimit / std::max(view.x, view.y));
+  scene.trail = PictureTrail{.size = glm::ivec2(view * fineness), .draws = {}, .step = static_cast<u64>(steps_), .place = draws.size(),
                              .angle = angle, .color = pack(tint, 0.4F)};
-  for (const auto& blot : blots_) {
+  const auto shown = std::lround(blotCount * view.x * view.y / (gmxView.x * gmxView.y));
+  for (const auto& blot : blots_ | std::views::take(shown)) {
     auto pose = art_.blot[std::min(static_cast<usize>(blot.frame), art_.blot.size() - 1)];
-    pose.position = blot.position * glm::vec2(trailSize);
+    pose.position = (blot.place * view + blot.moved) * fineness;
     pose.rotation = blot.angle;
-    pose.scale = glm::vec2(blot.scale * trailScale);
+    pose.scale = glm::vec2(blot.scale * fineness);
     pose.color = pack(glm::mix(white, yellow, blot.yellow));
     scene.trail->draws.push_back(std::move(pose));
   }
@@ -140,7 +148,9 @@ GmxScene EndCredits::scene(f32 amount, f32 visibleWidth) const {
     appendLines(words, art_.name, names, {middle + 6 - level + spread, view.y * 0.4F + 18 - level}, pack(color, nameAlpha_), 0, view.y);
   }
   if (rolls_) {
-    const glm::vec2 top{middle, view.y - glm::mix(previousRolled_, rolled_, amount)};
+    // From below the picture until the last line is in its middle, in every window in the same time.
+    const auto share = std::min(1.0F, glm::mix(previousRolled_, rolled_, amount) / (listHeight_ + rollLength));
+    const glm::vec2 top{middle, glm::mix(view.y - barHeight + 2, view.y * 0.5F + 7 - listHeight_, share)};
     for (const auto& [offset, color] : {std::pair{1.0F, back}, std::pair{0.0F, front}}) {
       appendLines(words, art_.list, art_.words.list, top + glm::vec2(offset), pack(color), 0, view.y);
     }

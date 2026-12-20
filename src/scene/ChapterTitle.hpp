@@ -27,7 +27,7 @@ public:
   Chapter chapter() const { return chapter_; }
   bool finished() const { return steps_ > duration && fade_ >= 1; }
   // A width above the GMX view extends the scene to the sides of a wide window.
-  GmxScene scene(f32 amount, f32 visibleWidth) const;
+  GmxScene scene(f32 amount, glm::vec2 visible) const;
 
 private:
   static constexpr i32 duration = 300;
