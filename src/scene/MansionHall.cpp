@@ -57,7 +57,7 @@ usize hallTargets(const HallState& hall) { return hall.panthers.size() + 2; }
 void WalkSession::hallHolds(SceneHold& hold) const {
   if (!state_.hall) return;
   const auto& hall = *state_.hall;
-  hold.storyHud = hold.lit = true;
+  hold.storyHud = hold.lit = hold.endsMission = true;
   if (hall.holdsPlayer()) hold.locked = hold.looks = true;
   if (safeInMansion()) hold.safe = true;
   if (hall.calm()) hold.noCombat = hold.centered = true;

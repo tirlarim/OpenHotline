@@ -105,16 +105,6 @@ struct DoubleVision {
   f32 dizziness = 0.1F;
 };
 
-// The same for drawing.
-struct DizzyView {
-  struct Ghost {
-    glm::vec2 offset;
-    glm::vec3 color;
-  };
-  std::array<Ghost, 2> ghosts;
-  f32 dizziness;
-};
-
 struct HospitalState {
   DoubleVision vision;
   std::vector<StaffState> staff;
@@ -134,10 +124,7 @@ struct HospitalState {
   i32 boardingWait = 15;
   // Who has found the player outside of his room.
   std::optional<usize> witness;
-  // Nobody notices him for a moment after he has been sent back.
-  i32 mercy = 0;
-  // The game remembers this moment.
-  bool checkpoint = false;
+  // Steps until the game remembers this moment.
   i32 checkpointWait = 2;
   // The words that the doctor and the policeman have said, and the steps until the next ones.
   usize words = 0;

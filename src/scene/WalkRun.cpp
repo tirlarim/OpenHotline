@@ -331,7 +331,6 @@ bool WalkRun::stepRoom(const WalkInput& input) {
   fade_ = std::max(0, fade_ - 5);
   const bool depositing = player_.depositingBriefcase();
   const bool alone = player_.bikerWaits();
-  const bool quiet = !player_.state().van;
   const bool undisturbed = !player_.intruderCame();
   player_.step(input);
   heardTalks_ = player_.heardTalks();
@@ -349,15 +348,13 @@ bool WalkRun::stepRoom(const WalkInput& input) {
     retry_.removeHiddenMasks(progress_.masks);
   }
   if (player_.reachedCheckpoint()) saveCheckpoint();
-  if (floorsClear() && !player_.missionDone() && !player_.besieged()) player_.completeMission();
+  if (floorsClear() && !player_.missionDone()) player_.completeMission();
   // objHobo replaces the alley-entry checkpoint once the encounter begins.
   if (depositing && !player_.depositingBriefcase()) saveCheckpoint();
   // The biker has seen the player. From here on he starts again in front of him.
   if (alone && !player_.bikerWaits()) saveCheckpoint();
   // objPlayerBoss does the same.
   if (undisturbed && player_.intruderCame()) saveCheckpoint();
-  // objVan saves the game when it comes, so a retry repeats only this fight.
-  if (quiet && player_.state().van) saveCheckpoint();
   if (player_.climbs() || player_.ride()) {
     leaving_ = true;
   } else if (const auto stairs = player_.stairsContact()) {

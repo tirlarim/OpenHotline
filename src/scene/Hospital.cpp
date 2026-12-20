@@ -82,15 +82,29 @@ std::array<CollisionBox, 2> SlidingDoors::leaves(usize frame) const {
 
 void WalkSession::hospitalHolds(SceneHold& hold) const {
   if (!state_.hospital) return;
+  const auto& ward = *state_.hospital;
   if (!patientTurns()) hold.keepsFacing = true;
+  // Nothing shows the patient the way to the elevator.
+  hold.hidesWay = true;
+  // Whoever has found him has said what he thinks of that.
+  hold.sendsBack = ward.witness && !talking();
+  // He walks slowly out of the hospital.
+  hold.fadeSpeed = room_->hospital->exit ? 1 : 10;
   // Nobody plays beside the hospital bed.
-  if (room_->hospital->talk) hold.hidesCrosshair = true;
+  if (room_->hospital->talk) {
+    hold.hidesCrosshair = true;
+    return;
+  }
+  auto& vision = hold.vision.emplace(DizzyView{.ghosts = {}, .dizziness = ward.vision.dizziness});
+  for (usize index = 0; index < vision.ghosts.size(); ++index) {
+    const auto& ghost = ward.vision.ghosts[index];
+    vision.ghosts[index] = {ghost.offset, glm::rgbColor(glm::vec3(ghost.hue * 360 / 255, 1, 1))};
+  }
 }
 
 bool WalkSession::stepHospital(const WalkInput& input) {
   if (!state_.hospital) return false;
   auto& ward = *state_.hospital;
-  ward.checkpoint = false;
   // The world waits until the date is gone.
   date_.step();
   if (date_.black()) return true;
@@ -142,7 +156,7 @@ bool WalkSession::stepHospital(const WalkInput& input) {
       player_.facing = directionOf(input.movement);
     }
   }
-  if (ward.checkpointWait > 0 && --ward.checkpointWait == 0 && !ward.witness) ward.checkpoint = true;
+  if (ward.checkpointWait > 0 && --ward.checkpointWait == 0 && !ward.witness) state_.checkpoint = true;
   stepDizzyCamera(input);
   return true;
 }
@@ -280,13 +294,12 @@ void WalkSession::stepOutside(const WalkInput& input) {
 void WalkSession::stepStaff() {
   auto& ward = *state_.hospital;
   const auto& art = *room_->hospital;
-  if (ward.mercy > 0) --ward.mercy;
   const auto free = [&](glm::vec2 place) {
     const auto shape = collisionShape(art.staffMask, place);
     return std::ranges::none_of(room_->geometry(state_).obstacles, [&](const auto& box) { return overlaps(shape, box); });
   };
   // Nobody sees the player outside of the window, on his way down or behind the front door. A trial can hide him as well.
-  const bool hidden = ward.outside() || ward.mercy > 0 || player_.invulnerable || state_.story->over || player_.position.x < exitLine;
+  const bool hidden = ward.outside() || state_.mercy > 0 || player_.invulnerable || state_.story->over || player_.position.x < exitLine;
   for (usize index = 0; index < ward.staff.size(); ++index) {
     auto& person = ward.staff[index];
     const auto way = player_.position - person.position;
@@ -447,33 +460,6 @@ void WalkSession::stepDizzyCamera(const WalkInput& input) {
 bool WalkSession::patientTurns() const {
   const auto& ward = *state_.hospital;
   return !room_->hospital->talk && !ward.headache && !ward.unlocking && !ward.outside();
-}
-
-bool WalkSession::caught() const {
-  return state_.hospital && state_.hospital->witness && !talking();
-}
-
-bool WalkSession::reachedCheckpoint() const {
-  return state_.hospital && state_.hospital->checkpoint;
-}
-
-void WalkSession::forgive() {
-  // Without this somebody who stands in front of the player would find him again before he can move.
-  constexpr i32 mercy = 60;
-  if (!state_.hospital) return;
-  state_.hospital->mercy = mercy;
-  // The date does not appear again.
-  date_.clear();
-}
-
-std::optional<DizzyView> WalkSession::dizzyView() const {
-  if (!state_.hospital || room_->hospital->talk) return std::nullopt;
-  const auto& vision = state_.hospital->vision;
-  DizzyView view{.ghosts = {}, .dizziness = vision.dizziness};
-  for (usize index = 0; index < view.ghosts.size(); ++index) {
-    view.ghosts[index] = {vision.ghosts[index].offset, glm::rgbColor(glm::vec3(vision.ghosts[index].hue * 360 / 255, 1, 1))};
-  }
-  return view;
 }
 
 void WalkSession::appendHospitalDraws(std::vector<SpriteDraw>& draws) const {

@@ -982,7 +982,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (room.van) {
     const auto& art = *room.van;
     for (const auto* draw : {&art.top, &art.floor, &art.bottle.front(), &art.burst.front(), &art.burningWalk.front(), &art.burnt.front(), &art.leaf.front(),
-                             &art.crushedGlass, &art.pillars.front(), &art.walk.front(), &art.kneel.front(), &art.corpse}) layers.try_emplace(draw->depth);
+                             &art.pillars.front(), &art.walk.front(), &art.kneel.front(), &art.corpse}) layers.try_emplace(draw->depth);
   }
   if (room.rider) {
     const auto& art = *room.rider;
@@ -1058,7 +1058,10 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   for (const auto& tank : room.aquariums) {
     for (const auto* frames : {&tank.intact, &tank.broken, &tank.water}) layers.try_emplace(frames->front().depth);
   }
-  if (!room.glass.empty()) layers.try_emplace(room.glass.front().intact.depth);
+  if (!room.glass.empty()) {
+    layers.try_emplace(room.glass.front().intact.depth);
+    if (const auto& crushed = room.glass.front().crushed) layers.try_emplace(crushed->depth);
+  }
   if (!room.stairs.empty()) layers.try_emplace(room.stairs.front().arrow.depth);
   if (room.car) {
     layers.try_emplace(room.car->bottom.depth);

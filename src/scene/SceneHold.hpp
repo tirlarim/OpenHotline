@@ -1,5 +1,7 @@
 #pragma once
 
+#include "DizzyView.hpp"
+
 #include <types/types.h>
 
 #include <glm/vec2.hpp>
@@ -9,7 +11,7 @@
 
 namespace oh {
 
-// What the scenes of the room take from the player at this moment. Every scene sets its own flags in one function beside
+// What the scenes of the room take from the player at this moment, and what they want from the rest of the game. Every scene sets its own flags in one function beside
 // its code, and WalkSession::sceneHold asks all of them. Flags with different meanings stay apart, even if the same scenes
 // set them today.
 struct SceneHold {
@@ -49,7 +51,9 @@ struct SceneHold {
   bool viewFixed = false;
   // It goes to the speaker, also between his words.
   bool showsSpeaker = false;
-  // It goes to this place.
+  // Where that is.
+  std::optional<glm::vec2> speaker;
+  // It goes to this place, whoever speaks.
   std::optional<glm::vec2> subject;
 
   bool hidesCrosshair = false;
@@ -57,12 +61,25 @@ struct SceneHold {
   bool storyHud = false;
   // Nothing but the sign to restart appears after the death of the player.
   bool quietHud = false;
-  // No sign sends the player to the car yet.
+  // No sign shows the player the way out.
   bool hidesWay = false;
   // The knives of the biker have a sign although nobody counts points.
   bool showsArms = false;
   // Oscar sees like everybody else.
   bool lit = false;
+  // The black bars stay while noise covers the view.
+  bool keepsBars = false;
+  // The player sees everything twice.
+  std::optional<DizzyView> vision;
+
+  // The elevators stand still.
+  bool shutsElevators = false;
+  // The mission ends with this scene and not with the last enemy.
+  bool endsMission = false;
+  // The player goes back to the last checkpoint, because somebody has caught him.
+  bool sendsBack = false;
+  // How much of the picture fades in one step when the story of this room is over.
+  std::optional<i32> fadeSpeed;
 
   // The slowest pace counts.
   void slowTo(f32 speed) { pace = std::min(pace.value_or(speed), speed); }

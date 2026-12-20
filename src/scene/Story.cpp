@@ -431,7 +431,6 @@ std::optional<glm::vec2> WalkSession::speakerPosition() const {
   if (state_.ritual) return room_->ritual->victim;
   if (state_.owner) return state_.owner->position - glm::vec2(0, 32);
   if (room_->deadTable && state_.story->corpseMet) return room_->deadTable->frames.front().position;
-  if (state_.van) return state_.van->driver;
   if (const auto& hall = state_.hall) {
     if (hall->phase == HallPhase::Call) return std::nullopt;
     return hall->looksAtPhone() ? room_->hall->phone.front().position : hall->phase == HallPhase::Challenge ? hall->guard.position : hall->boss;

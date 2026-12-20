@@ -13,13 +13,12 @@ namespace oh {
 
 bool WalkSession::elevatorsRun() const {
   // The player goes to his car after the mission, so the elevators on that floor only let him out.
-  // Nobody runs away from the van either.
-  if (state_.balcony) return false;
+  if (state_.balcony || sceneHold().shutsElevators) return false;
   if (state_.hall) return state_.hall->phase == HallPhase::Armed;
   // The biker does not leave before his fight is over.
   if (state_.phoneRaid && state_.phoneRaid->phase != PhoneRaidPhase::Open) return false;
   // The files of the police have to come along.
-  return remainingEnemies() == 0 && !(state_.prison && !state_.prison->filesTaken) && !((room_->car || room_->bike) && missionDone()) && !state_.van && !(state_.biker && state_.biker->phase != BikerPhase::Dead);
+  return remainingEnemies() == 0 && !(state_.prison && !state_.prison->filesTaken) && !((room_->car || room_->bike) && missionDone()) && !(state_.biker && state_.biker->phase != BikerPhase::Dead);
 }
 
 void WalkSession::stepElevators() {
@@ -56,8 +55,7 @@ void WalkSession::stepElevators() {
 }
 
 void WalkSession::appendElevatorDraws(std::vector<SpriteDraw>& draws) const {
-  // Nothing in the hospital shows the patient the way to the elevator.
-  const bool runs = elevatorsRun() && !dead() && !ride_ && !state_.hospital;
+  const bool runs = elevatorsRun() && !dead() && !ride_ && !sceneHold().hidesWay;
   for (usize index = 0; index < room_->elevators.size(); ++index) {
     const auto& elevator = room_->elevators[index];
     draws.push_back(elevator.floor);

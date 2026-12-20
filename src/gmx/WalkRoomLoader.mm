@@ -818,8 +818,7 @@ bool WalkRoomBuilder::placeVan(const RoomInstance& instance) {
              .burst = art("sprBottleExplode", "objBottleExplosion"), .spray = art("sprBottleExplodeFlame", "objBottleExplosion"),
              .flames = art("sprBottleFlames", "objBottleExplosion"), .reach = {}, .burningWalk = art("sprBurningWalk", "objBurningGuy"),
              .burningLegs = art("sprBurningLegs", "objBurningGuy"), .burnt = art("sprBurningDie", "objDeadBurning"),
-             .leaf = art("sprDestroyedDoor", "objOfficeDoor"), .leafMasks = {}, .crushedGlass = art("sprGlassPanelDestroyedH", "objGlassPanelDestroyedH").front(),
-             .crushedUprightGlass = art("sprGlassPanelDestroyedV", "objGlassPanelDestroyedV").front(), .pillars = {},
+             .leaf = art("sprDestroyedDoor", "objOfficeDoor"), .leafMasks = {}, .pillars = {},
              .walk = art("sprBoss3Walk", "objBoss3"), .legs = art("sprBoss3Legs", "objBoss3"), .kneel = art("sprBoss3GiveUp", "objBoss3Kneel"),
              .kneelMask = mask("sprBoss3GiveUp"), .beating = art("sprBoss3Bash", "objBoss3Dead"), .breaking = art("sprBoss3BreakArm", "objBoss3Dead"),
              .corpse = art("sprBoss3Dead", "objBoss3Dead").front(), .burning = art("sprBoss3Burning", "objBoss3Dead"),
@@ -2120,6 +2119,18 @@ void loosenPillars(WalkRoom& room) {
   });
 }
 
+// It also runs over the windows.
+void loosenGlass(WalkRoom& room, Resources& resources) {
+  if (!room.van) return;
+  const auto picture = [&](std::string_view sprite, std::string_view object) { return resources.animation(sprite, resources.object(object).depth).front(); };
+  const auto flat = picture("sprGlassPanelDestroyedH", "objGlassPanelDestroyedH");
+  const auto upright = picture("sprGlassPanelDestroyedV", "objGlassPanelDestroyedV");
+  for (auto& panel : room.glass) {
+    panel.crushed = panel.bounds.upright() ? upright : flat;
+    panel.crushed->position = panel.intact.position;
+  }
+}
+
 // A ladder brings the player to the place where he starts in this room.
 void placeLadder(WalkRoom& room) {
   if (room.hatch && !room.hatch->down) room.hatch->arrival = room.spawn;
@@ -2171,6 +2182,7 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
     hideTiles(room);
     keepOuterScenery(room, AtlasIndex::of(path.parent_path().parent_path()));
     loosenPillars(room);
+    loosenGlass(room, resources);
     placeLadder(room);
     buildNavigation(room);
 

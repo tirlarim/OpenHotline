@@ -392,7 +392,7 @@ TEST_F(TraumaTest, WindowIsTheOnlyWayPastThePoliceman) {
   EXPECT_FALSE(run.player().caught());
   EXPECT_LT(glm::distance(run.player().position(), run.room().spawn), 40);
   EXPECT_FALSE(run.player().dateFade());
-  EXPECT_GT(ward(run).mercy, 0);
+  EXPECT_GT(run.player().state().mercy, 0);
   EXPECT_NE(ward(run).staff.front().position, start);
 
   dismissStaff(run, {54, 372});
@@ -553,7 +553,7 @@ TEST_F(TraumaTest, ElevatorDoesNotSaveAPatientWhoWasSeen) {
   for (i32 tick = 0; tick < 20; ++tick) run.step({});
   EXPECT_EQ(run.room().id, RoomId::HospitalFloor);
   EXPECT_FALSE(ward(run).witness) << "He has been sent back";
-  EXPECT_GT(ward(run).mercy, 0);
+  EXPECT_GT(run.player().state().mercy, 0);
 }
 
 TEST_F(TraumaTest, NewStartOfTheMissionBeginsAtTheBed) {

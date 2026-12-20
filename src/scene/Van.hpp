@@ -40,11 +40,9 @@ struct VanArt {
   std::vector<SpriteDraw> burningLegs;
   std::vector<SpriteDraw> burnt;
 
-  // What the van leaves of the doors, the windows and three pillars.
+  // What the van leaves of the doors and three pillars.
   std::vector<SpriteDraw> leaf;
   std::vector<CollisionBox> leafMasks;
-  SpriteDraw crushedGlass;
-  SpriteDraw crushedUprightGlass;
   std::vector<SpriteDraw> pillars;
 
   // The driver on his feet, on his knees and below the fists of the player.
@@ -117,8 +115,6 @@ struct VanState {
   usize landed = 0;
   bool manned = false;
   bool thrown = false;
-  // By the glass panels of the room.
-  std::vector<bool> crushed;
   std::vector<Bottle> bottles;
   std::vector<Fire> fires;
   std::vector<BurningMan> burning;

@@ -66,8 +66,6 @@ public:
   const Elevator* ride() const { return ride_ ? &room_->elevators[*ride_] : nullptr; }
   // Nobody is left who keeps the player on this floor, and he does not have to come back.
   bool floorDone() const;
-  // The van stands in the entrance, and its driver is alive.
-  bool besieged() const { return state_.van && !state_.van->over; }
   // The biker sits at his computer and has not seen the player.
   bool bikerWaits() const { return state_.biker && state_.biker->phase == BikerPhase::Computer; }
   // The first player has come for the biker.
@@ -184,15 +182,16 @@ public:
   Fallen fallen() const;
   // The body lies at the same place in the dream.
   void layDown(const Fallen& body);
-  // Somebody has found the patient and has said what he thinks of that.
-  bool caught() const;
-  // The player goes on from here after that. He gets a moment to hide.
-  bool reachedCheckpoint() const;
+  // Somebody sends the player back to the last checkpoint.
+  bool caught() const { return sceneHold().sendsBack; }
+  // A retry begins here.
+  bool reachedCheckpoint() const { return state_.checkpoint; }
+  // The player has come back to a checkpoint. He gets a moment to hide, and the date does not appear again.
   void forgive();
-  // The patient sees everything twice.
-  std::optional<DizzyView> dizzyView() const;
+  // The player sees everything twice.
+  std::optional<DizzyView> dizzyView() const { return sceneHold().vision; }
   // How much of the picture fades in one step at the end of the story of this room.
-  i32 fadeSpeed() const;
+  i32 fadeSpeed() const { return sceneHold().fadeSpeed.value_or(5); }
   // Noise covers the view, as on a broken television.
   bool noisy() const { return state_.noisy(); }
   // Fills the view behind the room.

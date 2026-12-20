@@ -129,20 +129,17 @@ void WalkSession::fallAsleep() {
   state_.story->over = true;
 }
 
-i32 WalkSession::fadeSpeed() const {
-  // The dream ends slowly, and so does the way out of the hospital.
-  if (state_.coma) return state_.effects.ticks % 2;
-  if (state_.hospital && room_->hospital->exit) return 1;
-  return state_.murder || state_.hospital ? 10 : 5;
-}
-
 void WalkSession::homecomingHolds(SceneHold& hold) const {
   if (state_.murder) {
     hold.mortal = hold.quietHud = true;
+    hold.fadeSpeed = 10;
     // objPlayerMouseHouse is not active any more as soon as the murderer speaks, nor at the end of the dream.
     if (state_.murder->phase != MurderState::Phase::Waiting) hold.locked = hold.looks = true;
   }
   if (!state_.coma) return;
+  hold.keepsBars = !talk_.conversation;
+  // The dream ends slowly.
+  hold.fadeSpeed = state_.effects.ticks % 2;
   if (state_.coma->patient()) hold.slowTo(2);
   if (!state_.coma->ends()) return;
   // The end of the dream is out of the hands of the player.

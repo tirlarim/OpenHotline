@@ -21,11 +21,14 @@ protected:
     ASSERT_EQ(run.room().id, next);
   }
 
+  // The van stands in the entrance, and its driver is alive.
+  static bool besieged(const WalkSession& player) { return player.state().van && !player.state().van->over; }
+
   // Fights until the driver is dead or until he does something else. Returns the number of his men.
   static i32 fightVan(WalkRun& run, VanPhase last = VanPhase::Burning) {
     MissionBot bot(run);
     bot.carry({.weapon = WeaponKind::Rifle, .ammo = 1'000'000});
-    for (i32 tick = 0; tick < 20'000 && run.player().besieged(); ++tick) {
+    for (i32 tick = 0; tick < 20'000 && besieged(run.player()); ++tick) {
       if (last != VanPhase::Burning && run.player().state().van->phase == last) break;
       run.setInvulnerable(true);
       const auto& van = *run.player().state().van;
@@ -280,7 +283,7 @@ TEST_F(VanTest, WaitsUntilThePlayerWalksUpAfterTheMission) {
   EXPECT_EQ(run->music(), Music::Release);
   EXPECT_FALSE(player().missionDone());
   EXPECT_FALSE(player().carReady());
-  EXPECT_TRUE(player().besieged());
+  EXPECT_TRUE(besieged(player()));
 }
 
 TEST_F(VanTest, BreaksTheDoorTheWindowsAndThePillars) {
@@ -290,7 +293,7 @@ TEST_F(VanTest, BreaksTheDoorTheWindowsAndThePillars) {
   waitFor(VanPhase::Open, 100);
   EXPECT_LT(glm::distance(van().position, glm::vec2(461, 355)), 2);
   EXPECT_EQ(std::ranges::count(player().doors(), true, &DoorState::destroyed), 2);
-  EXPECT_EQ(std::ranges::count(van().crushed, true), 6);
+  EXPECT_EQ(std::ranges::count(player().state().crushedGlass, true), 6);
   EXPECT_EQ(roomDraws(player(), "sprGlassPanelDestroyed").size(), 6u);
   EXPECT_LT(roomDraws(player(), "sprGlassPanelV").size() + roomDraws(player(), "sprGlassPanelH").size(), 2 * glass);
   EXPECT_TRUE(roomDraws(player(), "tlCorners1").empty());
@@ -300,7 +303,7 @@ TEST_F(VanTest, BreaksTheDoorTheWindowsAndThePillars) {
   // The van is an obstacle now, and the windows are none any more.
   const auto& obstacles = run->room().geometry(player().state()).obstacles;
   EXPECT_EQ(std::ranges::count(obstacles, run->room().van->parkedBounds(van())), 1);
-  for (usize index = 0; index < glass; ++index) EXPECT_EQ(std::ranges::contains(obstacles, run->room().glass[index].bounds), !van().crushed[index]);
+  for (usize index = 0; index < glass; ++index) EXPECT_EQ(std::ranges::contains(obstacles, run->room().glass[index].bounds), !player().state().crushedGlass[index]);
 }
 
 TEST_F(VanTest, RunsThePlayerOver) {
@@ -433,7 +436,7 @@ TEST_F(VanTest, DriverGivesUpAndDies) {
   for (i32 tick = 0; tick < 300 && van().phase == VanPhase::Kneel; ++tick) run->step({.movement = van().driver - player().position()});
   ASSERT_EQ(van().phase, VanPhase::Beating);
   std::vector<std::string> pictures;
-  for (i32 tick = 0; tick < 600 && player().besieged(); ++tick) {
+  for (i32 tick = 0; tick < 600 && besieged(player()); ++tick) {
     std::vector<SpriteDraw> draws;
     player().appendPlayerDraws(draws);
     EXPECT_TRUE(draws.empty()) << "The pictures of the scene show the player";
@@ -449,7 +452,7 @@ TEST_F(VanTest, DriverGivesUpAndDies) {
   EXPECT_EQ(count(Sound::Neck), 1u);
   EXPECT_EQ(count(Sound::Lighter), 2u);
   EXPECT_GE(count(Sound::WallHit), 2u);
-  EXPECT_FALSE(player().besieged());
+  EXPECT_FALSE(besieged(player()));
   EXPECT_TRUE(player().missionDone());
   EXPECT_TRUE(player().carReady());
   EXPECT_FALSE(player().dead());

@@ -58,7 +58,7 @@ void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
 void WalkSession::appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
   if (!noisy()) return;
   appendTiles(draws, room_->noise[static_cast<usize>(state_.effects.ticks / 2) % room_->noise.size()], viewSize);
-  if (state_.van || (state_.coma && !talk_.conversation)) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
+  if (sceneHold().keepsBars) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
   else if (talk_.conversation) Conversation::appendBars(draws, viewSize, talk_.conversation->bars());
 }
 

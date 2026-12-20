@@ -49,6 +49,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_ = std::move(*saved);
     // A saved floor must not repeat what was heard when the player left it.
     state_.sounds.clear();
+    state_.checkpoint = false;
     state_.clearedFloors.clear();
     for (auto& elevator : state_.elevators) elevator.wait = ElevatorState::arrivalWait;
     std::ranges::fill(state_.alarms, 0);
@@ -78,6 +79,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon), kinds.empty(), depth});
     }
     state_.brokenGlass.resize(room.glass.size());
+    state_.crushedGlass.resize(room.glass.size());
     state_.aquariumBursts.resize(room.aquariums.size());
     state_.elevators.resize(room.elevators.size());
     state_.alarms.resize(room.detectors.size());
@@ -167,6 +169,8 @@ void WalkSession::step(const WalkInput& requested) {
   auto input = requested;
   if (stepProbe) stepProbe->before(*this, input);
   state_.sounds.clear();
+  state_.checkpoint = false;
+  if (state_.mercy > 0) --state_.mercy;
   stepEffects(state_.effects, room_->effectArt);
   if (std::ranges::any_of(state_.effects.stains, [](const Effect& stain) { return stain.speed > 0; })) {
     stopPieces({*room_, room_->geometry(state_), state_.doors}, state_.effects);
@@ -214,6 +218,13 @@ SceneHold WalkSession::sceneHold() const {
   hatchHolds(hold);
   carHolds(hold);
   return hold;
+}
+
+void WalkSession::forgive() {
+  // Without this somebody who stands in front of the player would find him again before he can move.
+  constexpr i32 mercy = 60;
+  state_.mercy = mercy;
+  date_.clear();
 }
 
 void WalkSession::stepWorld(const WalkInput& input) {
@@ -472,7 +483,7 @@ bool WalkSession::stepCamera(const Control& control) {
   const bool viewStands = room_->rider && !hold.viewReturns && (hold.viewStands || control.listening);
   if (view_.away || viewStands) return false;
 
-  const auto speaker = control.listening || hold.showsSpeaker ? speakerPosition() : std::nullopt;
+  const auto speaker = !control.listening && !hold.showsSpeaker ? std::nullopt : hold.speaker ? hold.speaker : speakerPosition();
   // Nothing leads the view in peaceful rooms and in scenes, so the mouse does not move it there. In the source it still did
   // in two talks of the biker at the telephone company.
   const bool rests = player_.shield || control.onlyLooks || (peaceful(room_->id) && !room_->rider) || hold.centered;
@@ -557,10 +568,8 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
   }
   for (usize index = 0; index < room_->glass.size(); ++index) {
     const auto& panel = room_->glass[index];
-    if (state_.van && state_.van->crushed[index]) {
-      auto remains = panel.bounds.upright() ? room_->van->crushedUprightGlass : room_->van->crushedGlass;
-      remains.position = panel.intact.position;
-      draws.push_back(std::move(remains));
+    if (state_.crushedGlass[index]) {
+      draws.push_back(*panel.crushed);
       continue;
     }
     if (!state_.brokenGlass[index]) {

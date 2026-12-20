@@ -243,6 +243,8 @@ struct Street {
 struct GlassPanel {
   SpriteDraw intact;
   SpriteDraw broken;
+  // Only where something can run over it.
+  std::optional<SpriteDraw> crushed;
   CollisionBox bounds;
 };
 
@@ -333,6 +335,8 @@ struct WalkRoomState {
   std::vector<Bullet> bullets;
   std::vector<WaterDrop> water;
   std::vector<bool> brokenGlass;
+  // Nothing but splinters is left of these panels, and nobody has to climb over them.
+  std::vector<bool> crushedGlass;
   // Steps since each of the aquariums burst.
   std::vector<std::optional<i32>> aquariumBursts;
   // Empty while the room has its first walls.
@@ -407,6 +411,10 @@ struct WalkRoomState {
   i32 noise = 0;
   // The exits that are closed for everybody at the moment.
   std::vector<CollisionBox> shutExits;
+  // Steps in which nobody notices the player, because he has just come back to a checkpoint.
+  i32 mercy = 0;
+  // The last step reached a moment that the game remembers for a retry.
+  bool checkpoint = false;
   // What the last step made audible.
   std::vector<Sound> sounds;
 

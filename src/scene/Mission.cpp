@@ -46,8 +46,8 @@ bool WalkSession::stageClear() const {
   if (state_.story || dead()) return false;
   if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
-  // The end of the last fight has a banner of its own.
-  if (state_.hall || state_.balcony) return false;
+  // The end of the last fight has a banner of its own, and nobody counts any more when the van comes after the mission.
+  if (sceneHold().endsMission) return false;
   // On the lower floor of a building this tells the player that the stairs are open. They can be out of sight.
   if (state_.prison && !state_.prison->filesTaken) return false;
   if (inBuilding(room_->id)) {
@@ -74,8 +74,7 @@ void WalkSession::completeMission() {
 
 void WalkSession::stepOutcome() {
   const bool clear = stageClear();
-  // Nobody counts any more when the mission is done, also when the van comes after that.
-  if (clear && !wasClear_ && !state_.missionDone && !state_.van) {
+  if (clear && !wasClear_ && !state_.missionDone) {
     if (onUpperFloor(room_->id) || onOnlyFloor(room_->id) || state_.prison) completeMission();
     else if (room_->dumpster) hud_.showChapterClear();
     // The way into the office opens without a word.

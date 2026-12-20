@@ -79,7 +79,10 @@ bool WalkSession::vanHoldsPlayer() const {
 
 void WalkSession::vanHolds(SceneHold& hold) const {
   if (!state_.van) return;
-  hold.storyHud = hold.lit = true;
+  hold.storyHud = hold.lit = hold.keepsBars = true;
+  // Nobody runs away from the van, and the player has already cleared all floors once.
+  hold.shutsElevators = hold.endsMission = true;
+  hold.speaker = state_.van->driver;
   if (state_.van->calm()) hold.noCombat = hold.centered = true;
   if (vanHoldsPlayer()) hold.locked = hold.looks = true;
   if (hiddenByVan()) hold.keepsFacing = true;
@@ -91,7 +94,8 @@ void WalkSession::stepVan() {
     if (!state_.missionDone || dead() || player_.position.y >= trapLine) return;
     // The mission goes on, so the car is shut, and the barrier keeps the player in the building.
     state_.missionDone = false;
-    state_.van = VanState{.position = start, .previous = start, .crushed = std::vector<bool>(room_->glass.size())};
+    state_.van = VanState{.position = start, .previous = start};
+    state_.checkpoint = true;
     for (usize index = 0; index < state_.doors.size(); ++index) {
       if (room_->doors[index].horizontal) state_.doors[index] = {};
     }
@@ -157,11 +161,11 @@ void WalkSession::driveVan() {
   }
   for (usize index = 0; index < room_->glass.size(); ++index) {
     const auto& bounds = room_->glass[index].bounds;
-    if (van.crushed[index] || !overlaps(wide, bounds)) continue;
+    if (state_.crushedGlass[index] || !overlaps(wide, bounds)) continue;
     const bool whole = !state_.brokenGlass[index];
     if (whole) state_.sounds.push_back(Sound::Glass);
     crushGlass(effects, bounds, whole, van.position);
-    van.crushed[index] = state_.brokenGlass[index] = changed = true;
+    state_.crushedGlass[index] = state_.brokenGlass[index] = changed = true;
     shakeCamera(effects, std::max(effects.shake, 8.0F));
   }
   if (van.speed == 0) {
