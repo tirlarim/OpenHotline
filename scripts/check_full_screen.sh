@@ -27,7 +27,7 @@ trap '[ -z "$pid" ] || kill "$pid" 2>/dev/null || true' EXIT INT TERM
 # Plays one round with the given options and prints the number of errors.
 play() {
   start=$(date '+%Y-%m-%d %H:%M:%S')
-  SDL_AUDIO_DRIVER=dummy "$game" --room bomb-house --full-screen "$@" >/dev/null 2>&1 &
+  "$game" --room bomb-house --full-screen --no-sound "$@" >/dev/null 2>&1 &
   pid=$!
   sleep 5
   for _ in $(seq "$switches"); do

@@ -10,7 +10,7 @@ i32 App::run(const AppOptions& options) {
   oh::loadTexts(rooms.parent_path(), options.language.empty() ? "en" : options.language);
   if (options.profile) return oh::runProfile(rooms, options.room);
   if (!options.staticView && !options.useCamera && options.capture.empty()) {
-    return oh::runWalkApp(rooms, options.room, {options.language, options.fullScreen, options.compressFrames, options.skipBossTalk});
+    return oh::runWalkApp(rooms, options.room, {options.language, options.fullScreen, options.compressFrames, options.noSound, options.skipBossTalk});
   }
 
   const auto view = options.useCamera ? oh::SceneView::Camera : oh::SceneView::Room;

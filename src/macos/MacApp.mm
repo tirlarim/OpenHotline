@@ -3,6 +3,7 @@
 #include "Storage.hpp"
 #include "WalkInspector.hpp"
 
+#include "audio/AudioEngine.hpp"
 #include "audio/MusicPlayer.hpp"
 #include "audio/SoundPlayer.hpp"
 #include "errors/RuntimeError.hpp"
@@ -529,8 +530,9 @@ public:
       : rooms_(rooms), progress_(loadProgress(NSUserDefaults.standardUserDefaults)), loop_(*this, rooms, start, progress_, startSettings(rooms, options), std::random_device{}()),
         scanlineArt_(loadGmxScanlines(rooms)), pauseArt_(loadPauseArt(rooms)),
         renderer_(rooms.parent_path(), openWindow(options.fullScreen), &scanlineArt_, &pauseArt_, options.compressFrames),
-        inspector_(renderer_.enableInspector(window_.handle())), display_(window_.view()), sounds_(speakers_, loadGmxSounds(rooms)),
-        music_(speakers_, findGmxMusic(rooms)) {
+        inspector_(renderer_.enableInspector(window_.handle())), display_(window_.view()), music_(audio_, findGmxMusic(rooms)),
+        sounds_(audio_, loadGmxSounds(rooms)) {
+    if (!options.noSound) audio_.start();
     loop_.begin();
   }
   MacGame(const MacGame&) = delete;
@@ -624,9 +626,10 @@ private:
   MetalView renderer_;
   WalkInspector& inspector_;
   DisplayLink display_;
-  AudioDevice speakers_;
-  SoundPlayer sounds_;
+  AudioEngine audio_;
+  // Comes before the sounds, because the engine starts the players in this order and the many voices take longer.
   MusicPlayer music_;
+  SoundPlayer sounds_;
   std::string title_;
   // The system has uncovered or resized the window.
   bool exposed_ = true;

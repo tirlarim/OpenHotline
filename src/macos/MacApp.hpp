@@ -24,6 +24,7 @@ struct WalkAppOptions {
   bool fullScreen = false;
   // Turns the workaround for the purple stripes off.
   bool compressFrames = false;
+  bool noSound = false;
   // The game keeps this choice for the next start.
   std::optional<bool> skipBossTalk;
 };

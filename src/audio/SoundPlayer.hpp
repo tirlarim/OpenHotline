@@ -1,6 +1,6 @@
 #pragma once
 
-#include "AudioDevice.hpp"
+#include "AudioEngine.hpp"
 #include "gmx/SoundSources.hpp"
 #include "scene/Sound.hpp"
 
@@ -12,11 +12,11 @@
 
 namespace oh {
 
-// Mixes short recordings. Sounds overlap, as in GMX.
+// Plays short recordings. Sounds overlap, as in GMX.
 class SoundPlayer {
 public:
-  // The device must outlive the player. A silent device makes a silent player.
-  SoundPlayer(const AudioDevice& device, const std::vector<SoundSource>& sources);
+  // The engine must outlive the player.
+  SoundPlayer(const AudioEngine& engine, const std::vector<SoundSource>& sources);
   ~SoundPlayer();
   SoundPlayer(const SoundPlayer&) = delete;
   SoundPlayer& operator=(const SoundPlayer&) = delete;
@@ -29,8 +29,13 @@ public:
   void loop(Sound sound, f32 volume);
 
 private:
-  struct Mixer;
-  std::unique_ptr<Mixer> mixer_;
+  struct Voices;
+
+  dispatch_queue_t queue_;
+  std::shared_ptr<Voices> voices_;
+  // The last call of loop.
+  Sound looping_ = Sound::Count;
+  f32 loopVolume_ = 0;
 };
 
 }
