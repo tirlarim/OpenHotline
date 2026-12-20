@@ -13,7 +13,8 @@ namespace openhotline {
 bool WalkSession::elevatorsRun() const {
   // The player goes to his car after the mission, so the elevators on that floor only let him out.
   // Nobody runs away from the van either.
-  return remainingEnemies() == 0 && !(room_->car && missionDone()) && !state_.van && !(state_.biker && state_.biker->phase != BikerPhase::Dead);
+  // The files of the police have to come along.
+  return remainingEnemies() == 0 && !(state_.prison && !state_.prison->filesTaken) && !(room_->car && missionDone()) && !state_.van && !(state_.biker && state_.biker->phase != BikerPhase::Dead);
 }
 
 void WalkSession::stepElevators() {
@@ -40,7 +41,8 @@ void WalkSession::stepElevators() {
         ride_ = index;
       }
     } else if (state.wait > 0) {
-      --state.wait;
+      // The door does not open while the chief of the police speaks. The source opens it, and then the player can be shot while he listens.
+      if (!talking()) --state.wait;
     } else {
       open(0.5F);
     }

@@ -78,7 +78,7 @@ enum class CombatAward {
   MeleeKillArmedEnemy, MeleeKillUnarmedEnemy, PunchExecution, WeaponExecution, HoboBatExecution,
   PunchKnockout, ThrowKnockout, DoorSlam, UnarmedDoorSlam, KnifeThrowKillArmedEnemy, KnifeThrowKillUnarmedEnemy, CarrierKill,
   GunKillArmedEnemy, GunKillUnarmedEnemy, LongShot, WallShot, SplinterExecution,
-  ThroatExecution, MercyKill, DogShot, AmbusherShot, GuestShot, BruteShot, DrillExecution, ThrowKill
+  ThroatExecution, MercyKill, DogShot, AmbusherShot, GuestShot, BruteShot, DrillExecution, ThrowKill, ChiefShot
 };
 
 class MissionScore {
@@ -86,8 +86,8 @@ public:
   void record(CombatAward award, glm::vec2 position, i32 exposure = 0, i32 bullets = 1);
   // Points appear over a weapon that is taken in front of alerted enemies.
   void pickUp(WeaponKind weapon, glm::vec2 position = {}, i32 exposure = 0);
-  // Returns the size of a chain that settles in this step, or zero.
-  i32 advanceCombo();
+  // Returns the size of a chain that settles in this step, or zero. A patient player has a third more time for the next kill.
+  i32 advanceCombo(bool patient = false);
   MissionResults summary(i32 elapsedSteps) const;
 
   struct Award {
@@ -112,7 +112,7 @@ private:
   i32 boldness_ = 0;
   i32 comboPoints_ = 0;
   i32 comboSize_ = 0;
-  i32 comboSteps_ = 0;
+  f32 comboSteps_ = 0;
   std::bitset<35> pickups_;
   std::vector<glm::vec2> scoringPositions_;
   std::vector<Feat> feats_;

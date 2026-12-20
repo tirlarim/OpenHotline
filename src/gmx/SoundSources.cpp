@@ -42,6 +42,7 @@ constexpr std::array recordings{
     Recording{Sound::CarThrottle, "sndCarThrottle", 32 / 60.0F}, Recording{Sound::CarSkid, "sndCarSkid"}, Recording{Sound::BreakDoor, "sndBreakDoor"},
     Recording{Sound::Molotov, "sndMolotov"}, Recording{Sound::Lighter, "sndLighter"},
     Recording{Sound::Tinnitus, "sndTinnitusHospital"}, Recording{Sound::Keycard, "sndKeycard"},
+    Recording{Sound::Alarm, "sndAlarm"}, Recording{Sound::Electric, "sndElectric"},
 };
 
 }

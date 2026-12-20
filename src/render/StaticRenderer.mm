@@ -871,6 +871,18 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (room.owner) {
     for (const auto* draw : {&room.owner->fall.front(), &room.owner->finish.front(), &room.owner->corpse}) layers.try_emplace(draw->depth);
   }
+  if (!room.detectors.empty()) layers.try_emplace(room.detectors.front().gate.depth);
+  if (room.prison) {
+    const auto& art = *room.prison;
+    for (const auto* draw : {&art.keys, &art.files, &art.walk.front(), &art.beaten, &art.strangle.front(), &art.dead.front(), &art.arrow, &room.doors[art.door].draw}) layers.try_emplace(draw->depth);
+  }
+  if (room.wardrobe) {
+    const auto& art = *room.wardrobe;
+    if (art.tape) layers.try_emplace(art.tape->whole.depth);
+    if (art.hasClothes()) {
+      for (const auto* draw : {&art.arrow, &art.trousers, &art.jacket}) layers.try_emplace(draw->depth);
+    }
+  }
   if (room.axeCase) layers.try_emplace(room.axeCase->frames.front().depth);
   if (room.ledge) {
     const auto& ledge = *room.ledge;
@@ -879,8 +891,8 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (room.crocodile) layers.try_emplace(room.crocodile->talk.front().depth);
   if (room.hiddenMask) layers.try_emplace(room.hiddenMask->head.depth);
   if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
-  if (room.aquarium) {
-    for (const auto* frames : {&room.aquarium->intact, &room.aquarium->broken, &room.aquarium->water}) layers.try_emplace(frames->front().depth);
+  for (const auto& tank : room.aquariums) {
+    for (const auto* frames : {&tank.intact, &tank.broken, &tank.water}) layers.try_emplace(frames->front().depth);
   }
   if (!room.glass.empty()) layers.try_emplace(room.glass.front().intact.depth);
   if (!room.stairs.empty()) layers.try_emplace(room.stairs.front().arrow.depth);

@@ -42,7 +42,8 @@ void WalkRun::startWithMaskMenu() {
 }
 
 void WalkRun::beginMission() {
-  if (atHome(room_.id) || room_.id == RoomId::HospitalFloor) player_.showDate();
+  // This day begins in the hall. The source has its date as well but never shows it.
+  if (atHome(room_.id) || room_.id == RoomId::HospitalFloor || room_.id == RoomId::FourteenthHomeHall) player_.showDate();
   // Nobody wears a mask in the hospital.
   if (!maskMenu_ || room_.id != chapterInfo(chapterOf(room_.id)).mission || peaceful(room_.id)) {
     showTitle();
@@ -142,12 +143,13 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::EleventhHomeHall:
     case RoomId::TwelfthHome:
     case RoomId::TwelfthHomeHall:
-    case RoomId::FourteenthHome:
-    case RoomId::FourteenthHomeHall:
     case RoomId::FifteenthHome:
     case RoomId::FifteenthHomeHall: return Music::DeepCover;
     case RoomId::HomecomingHall:
-    case RoomId::Homecoming: return Music::TurfIntro;
+    case RoomId::Homecoming:
+    // The same track leads from the hospital to this morning.
+    case RoomId::FourteenthHome:
+    case RoomId::FourteenthHomeHall: return Music::TurfIntro;
     case RoomId::Coma: return Music::SilverLights;
     case RoomId::HospitalTalk:
     case RoomId::HospitalFloor:

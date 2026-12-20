@@ -61,6 +61,12 @@ void drawGun(EnemyState& enemy);
 void stepDoorman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player);
 void stepGuest(const EnemyEnvironment& world, EnemyState& guest, std::optional<glm::vec2> player);
 void stepWaiter(const EnemyEnvironment& world, EnemyState& waiter, std::optional<glm::vec2> player, WalkRoomState& state);
+// One step of the chief of the police after his speech.
+void stepChief(const EnemyEnvironment& world, EnemyState& chief, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score);
+// A brute loses blood from his wounds and staggers. Returns false while he does not move.
+bool bleed(EnemyState& brute, WalkRoomState& state, MissionScore& score);
+// The picture of his body.
+i32 bruteFrame(const EnemyState& brute, std::mt19937& random);
 // Replaces a common death by a rare one now and then.
 EnemySprite rareDeath(EnemySprite sprite, std::mt19937& random);
 // One step of a body that still moves. Returns false for one that lies still.

@@ -17,6 +17,9 @@ constexpr i32 trainDuration = 300;
 constexpr i32 trainRamp = 90;
 constexpr f32 trainStrength = 5;
 
+// The flash of an electric shocker shrinks from this share of its texture.
+constexpr f32 sparkRadius = 2 * 20.0F / lightTextureSize;
+
 struct Dice {
   std::mt19937& random;
 
@@ -220,6 +223,7 @@ void stepEffects(EffectState& effects, const EffectArt& art) {
       }
       continue;
     }
+    if (effect.sprite == EffectSprite::SparkLight) effect.scale = sparkRadius * (1 - effect.frame / static_cast<f32>(framesOf(art, effect.sprite).size()));
     if (squirting(effect)) drip(effects, effect);
     // merge_color(c_white, c_yellow, amount)
     if (flaming(effect)) {
@@ -497,6 +501,52 @@ void dropMask(EffectState& effects, glm::vec2 position, f32 direction, i32 numbe
   effects.stains.push_back(mask);
 }
 
+void dropHat(EffectState& effects, bool inspector, glm::vec2 position, f32 direction, std::optional<f32> speed) {
+  const Dice dice{effects.random};
+  auto hat = effectAt(inspector ? EffectSprite::InspectorHat : EffectSprite::PoliceHat, position);
+  hat.direction = speed ? direction : direction + dice.between(-10, 10);
+  hat.speed = speed.value_or(dice.between(1, 3));
+  hat.friction = 0.1F;
+  hat.frame = std::floor(dice.below(2));
+  hat.angle = dice.below(360);
+  hat.spin = dice.between(-8, 8);
+  effects.stains.push_back(hat);
+}
+
+void addSparks(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  const auto sparks = dice.count(10, 20);
+  for (i32 index = 0; index < sparks; ++index) {
+    auto spark = effectAt(EffectSprite::Spark, position);
+    spark.direction = spark.angle = static_cast<f32>(index) * 360 / static_cast<f32>(sparks);
+    // Some of them fly a little faster, so the ring has waves.
+    spark.speed = 1.6F + 0.2F * std::cos(glm::radians(spark.direction * static_cast<f32>(sparks) * 0.25F));
+    spark.friction = 0.1F;
+    spark.frame = 1;
+    spark.frameSpeed = dice.between(0.3F, 0.4F);
+    effects.particles.push_back(spark);
+  }
+  const auto dust = dice.count(8, 8);
+  for (i32 index = 0; index < dust; ++index) {
+    auto spark = effectAt(EffectSprite::SparkDust, position);
+    spark.direction = dice.below(360);
+    spark.speed = dice.below(0.6F);
+    // It flickers through its pictures until the last one.
+    spark.frame = std::floor(dice.between(2, 32));
+    spark.frameSpeed = 1;
+    effects.particles.push_back(spark);
+  }
+  auto light = effectAt(EffectSprite::SparkLight, position);
+  light.scale = sparkRadius;
+  light.frameSpeed = 1;
+  light.color = 0xffffff80;
+  effects.particles.push_back(light);
+}
+
+bool sparkling(const Effect& effect) {
+  return effect.sprite == EffectSprite::Spark || effect.sprite == EffectSprite::SparkDust || effect.sprite == EffectSprite::SparkLight;
+}
+
 void addVomit(EffectState& effects, glm::vec2 position, f32 angle) {
   auto puddle = effectAt(EffectSprite::Vomit, position);
   puddle.angle = angle;
@@ -728,7 +778,13 @@ void bleedCorpse(EffectState& effects, EnemySprite sprite, i32 frame, glm::vec2 
       if (frame == 12) squirts(24, 0, -70, 70);
       if (frame == 14) squirts(24, 4 * side, -50, 0);
       break;
+    case EnemySprite::PoliceBackBlunt:
+    case EnemySprite::PoliceFrontBlunt:
     case EnemySprite::FrontBlunt: pools(24); break;
+    case EnemySprite::PoliceBackShotgun:
+    case EnemySprite::PoliceFrontShotgun:
+    case EnemySprite::PoliceBackRifle:
+    case EnemySprite::PoliceFrontRifle:
     case EnemySprite::BackShotgun:
     case EnemySprite::FrontShotgun:
     case EnemySprite::BackRifle:
@@ -777,10 +833,10 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
   };
   for (const auto& stain : effects.stains) {
     append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::Helmet ||
-                  stain.sprite == EffectSprite::BrokenCleaver || stain.sprite == EffectSprite::CellPhone || stain.sprite == EffectSprite::Glasses || stain.sprite == EffectSprite::WallDebris ||
+                  stain.sprite == EffectSprite::BrokenCleaver || stain.sprite == EffectSprite::CellPhone || stain.sprite == EffectSprite::Glasses || stain.sprite == EffectSprite::WallDebris || stain.sprite == EffectSprite::PoliceHat || stain.sprite == EffectSprite::InspectorHat ||
                   bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }
-  for (const auto& effect : effects.particles) append(effect, !squirting(effect) && !flaming(effect) && effect.sprite != EffectSprite::Steam);
+  for (const auto& effect : effects.particles) append(effect, !squirting(effect) && !flaming(effect) && !sparkling(effect) && effect.sprite != EffectSprite::Steam);
 }
 
 void sprayWound(EffectState& effects, glm::vec2 position, f32 angle) {

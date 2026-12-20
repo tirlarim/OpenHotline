@@ -43,7 +43,7 @@ bool stopsBullet(const WalkRoom& room, const WalkRoomState& state, const Collisi
 // Bullets and thrown weapons go through a window and break it. Its frame still stops everybody.
 // Returns whether a panel broke.
 bool breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, glm::vec2 along);
-// Shots of the player and thrown weapons burst the aquarium. They fly on over its frame.
+// Shots of the player and thrown weapons burst an aquarium. They fly on over its frame.
 void burstAquarium(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape);
 
 }

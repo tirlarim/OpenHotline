@@ -46,6 +46,9 @@ constexpr glm::vec2 ownerFinish[]{{10, 0}, {10, 0}, {10, 0}, {10, 1}, {10, 1}, {
                                   {10, 0}, {10, 0}, {10, 0}, {10, 0}, {12, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0},
                                   {10, 0}, {12, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0},
                                   {10, 0}, {10, 0}, {10, 0}, {10, 0}, {12, 0}, {10, 0}};
+constexpr glm::vec2 strangle[]{{8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0},
+                               {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0},
+                               {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {8, 0}};
 
 std::span<const glm::vec2> offsets(MaskPose pose) {
   switch (pose) {
@@ -73,6 +76,7 @@ std::span<const glm::vec2> offsets(MaskPose pose) {
     case MaskPose::BikerFinish: return bikerFinish;
     case MaskPose::DrillExecution: return drillExecution;
     case MaskPose::OwnerFinish: return ownerFinish;
+    case MaskPose::Strangle: return strangle;
   }
   return walk;
 }

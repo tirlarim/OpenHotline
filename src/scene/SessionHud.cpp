@@ -16,6 +16,7 @@ bool WalkSession::stageClear() const {
   if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
   // On the lower floor of a building this tells the player that the stairs are open. They can be out of sight.
+  if (state_.prison && !state_.prison->filesTaken) return false;
   if (inBuilding(room_->id)) {
     return remainingEnemies() == 0 && std::ranges::none_of(state_.bullets, &Bullet::hostile);
   }
@@ -92,9 +93,11 @@ std::optional<SceneVignette> WalkSession::gloom() const {
 }
 
 void WalkSession::takeStartWeapon() {
-  if ((mask_ != dennisMask && mask_ != carlMask) || !inventory_.unarmed()) return;
-  inventory_.weapon = mask_ == carlMask ? WeaponKind::Drill : WeaponKind::Knife;
-  inventory_.ammo = 0;
+  if ((mask_ != dennisMask && mask_ != carlMask && mask_ != richterMask) || !inventory_.unarmed()) return;
+  // A night stick gets past the metal detectors of the police.
+  inventory_.weapon = mask_ == carlMask ? WeaponKind::Drill : mask_ == richterMask ? WeaponKind::SilencedUzi :
+                      room_->id == RoomId::PoliceEntrance ? WeaponKind::NightStick : WeaponKind::Knife;
+  inventory_.ammo = magazine(inventory_.weapon);
 }
 
 const std::vector<SpriteDraw>& WalkSession::maskCovers() const {
@@ -133,7 +136,7 @@ void WalkSession::stepHud() {
   const bool clear = stageClear();
   // Nobody counts any more when the mission is done, also when the van comes after that.
   if (clear && !wasClear_ && !state_.missionDone && !state_.van) {
-    if (onUpperFloor(room_->id)) completeMission();
+    if (onUpperFloor(room_->id) || state_.prison) completeMission();
     else if (room_->dumpster) hud_.showChapterClear();
     // The way into the office opens without a word.
     else if (!state_.owner) hud_.showStageClear();

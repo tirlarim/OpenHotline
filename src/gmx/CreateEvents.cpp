@@ -28,7 +28,10 @@ constexpr std::array varieties{
     Variety{"objHospitalBed", 6}, Variety{"objHospitalBedStand", 9}, Variety{"objWheelChair", 9}, Variety{"objHandicapToilet", 3}, Variety{"objHospitalCurtains", 5},
     Variety{"objGargoyle", 4}, Variety{"objXray", 4}, Variety{"objExamTable", 4}, Variety{"objHospitalLocker", 2}, Variety{"objHospitalCupboard", 4},
     Variety{"objHospitalDesk", 5}, Variety{"objHospitalSofaV", 4}, Variety{"objHospitalSofaH", 4}, Variety{"objHospitalStaffSofa", 9},
-    Variety{"objHospitalStaffTable", 9}, Variety{"objHospitalStaffMicro", 9}, Variety{"objGoldenBarBooth", 9}, Variety{"objSmallTable", 5}};
+    Variety{"objHospitalStaffTable", 9}, Variety{"objHospitalStaffMicro", 9},
+    Variety{"objPoliceDesk", 6}, Variety{"objPoliceDeskPuter", 6}, Variety{"objInterrogationTable", 6}, Variety{"objPoliceSofa", 2}, Variety{"objFileCabinet", 100},
+    Variety{"objPhone2", 3}, Variety{"objPoliceFrontDesk", 9}, Variety{"objPoliceEntryDesk", 9}, Variety{"objCellBed", 9}, Variety{"objCellToilet", 2},
+    Variety{"objGoldenBarBooth", 9}, Variety{"objSmallTable", 5}};
 
 // Small things that lie on the floor in every direction.
 constexpr std::array litter{
@@ -131,6 +134,9 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   }
   if (object == "objHospitalReception") return {.frame = pick(4), .frameSpeed = 0.5F};
   if (object == "objTVWallMounted") return {.frameSpeed = 1};
+  if (object == "objPhoneRecorder") return {.frameSpeed = 0.15F};
+  if (object == "objPhone1") return {.frameSpeed = 0.2F};
+  if (object == "objSurveillanceCenter" || object == "objEvidenceTable") return {.frameSpeed = 0.5F};
   if (object == "objVHSCounter") return {.frame = pick(7), .frameSpeed = 0.5F};
   // Half transparent splinters, some of them aqua and the small ones black.
   if (object == "objShard" || object == "objTinyShard") {

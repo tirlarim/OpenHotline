@@ -58,6 +58,7 @@ inline constexpr std::array walkRooms{
     RoomId::EleventhHome, RoomId::EleventhHomeHall, RoomId::SaunaEntrance, RoomId::SaunaLeft, RoomId::SaunaRight, RoomId::SaunaUpstairs, RoomId::ThirdVideoStore,
     RoomId::TwelfthHome, RoomId::TwelfthHomeHall, RoomId::OfficeEntrance, RoomId::OfficeFloor2, RoomId::OfficeFloor3, RoomId::ThirdBar,
     RoomId::HomecomingHall, RoomId::Homecoming, RoomId::Coma, RoomId::HospitalTalk, RoomId::HospitalFloor, RoomId::HospitalEntrance,
+    RoomId::FourteenthHomeHall, RoomId::FourteenthHome, RoomId::PoliceEntrance, RoomId::PoliceFloor2, RoomId::PoliceFloor3,
     RoomId::FifteenthHome, RoomId::FifteenthHomeHall, RoomId::MafiaClubEntrance, RoomId::MafiaClubFloor2, RoomId::MafiaClubFloor3};
 
 // The player walks up to three people with masks, who talk to him.

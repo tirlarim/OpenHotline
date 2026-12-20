@@ -49,12 +49,17 @@ bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& 
   const auto wound = [&](f32 distance, f32 turn = 0) { return enemy.position + distance * directionVector(enemy.direction + turn); };
   const auto animate = [&](f32 last, f32 speed) { enemy.frame = std::min(last, enemy.frame + speed); };
   const auto sprite = *enemy.corpse;
-  if (sprite == EnemySprite::BruteDying) {
+  if (sprite == EnemySprite::BruteDying || sprite == EnemySprite::InspectorDying || sprite == EnemySprite::ChiefDying) {
+    constexpr f32 hatFalls = 5;
     const auto frames = world.room.enemyAssets.art(sprite).frames.size();
     enemy.frame += frameSpeed;
+    if (enemy.police && enemy.frame >= hatFalls && enemy.frame < hatFalls + frameSpeed) {
+      dropHat(effects, true, wound(6, 180), enemy.direction + 180, 1.0F);
+    }
     if (enemy.frame < static_cast<f32>(frames)) return true;
-    enemy.corpse = EnemySprite::BruteDead;
-    enemy.frame = static_cast<f32>(randomInt(random, 0, 1) + (enemy.blasted ? 0 : 2));
+    const bool chief = sprite == EnemySprite::ChiefDying;
+    enemy.corpse = chief ? EnemySprite::ChiefDead : enemy.police ? EnemySprite::InspectorDead : EnemySprite::BruteDead;
+    enemy.frame = chief ? 0 : static_cast<f32>(bruteFrame(enemy, random));
     enemy.direction -= 180;
     enemy.speed = 0.5F;
     return true;

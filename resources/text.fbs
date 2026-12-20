@@ -239,6 +239,10 @@ table Speeches {
   // The end of Vengeance. He speaks again when he lies on the floor.
   club_owner_denies:[string] (required);
   club_owner_pleads:[string] (required);
+  chief_orders:[string] (required);
+  prisoner_excuses:[string] (required);
+  prisoner_beaten:[string] (required);
+  prisoner_shot:[string] (required);
   // Two men who say nothing.
   janitor:[string] (required);
   // The murderer of the girl waits on the couch. She herself says nothing.

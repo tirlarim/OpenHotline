@@ -124,6 +124,7 @@ void WalkSession::stepStory(const WalkInput& input) {
   auto& story = *state_.story;
   for (auto& light : story.lights) light.strength += std::clamp(light.target - light.strength, -0.05F, 0.05F);
   if (story.over) return;
+  stepWardrobe(input, acts(input));
   if (room_->id == RoomId::Tutorial) stepTutorial();
   else if (inDream(room_->id)) stepDream(input);
   else if (room_->home) stepHome(input);
@@ -419,6 +420,11 @@ void WalkSession::stepDream(const WalkInput& input) {
 }
 
 std::optional<glm::vec2> WalkSession::speakerPosition() const {
+  if (state_.prison) {
+    const auto chief = std::ranges::find(state_.enemies, EnemyKind::Chief, &EnemyState::kind);
+    const bool speech = state_.prison->chief == PrisonState::Chief::Speech && chief != state_.enemies.end();
+    return speech ? chief->position : state_.prison->prisoner;
+  }
   if (const auto& producer = state_.producer) {
     return producer->phase == ProducerPhase::Dead ? room_->producer->girl.front().position : producer->position - glm::vec2(0, 32);
   }

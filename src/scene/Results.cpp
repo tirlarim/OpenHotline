@@ -182,6 +182,12 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
       recordComboKill(500 + 20 * bullets, 150 * exposure, position);
       recordExposure(exposure);
       break;
+    case CombatAward::ChiefShot: {
+      // Everybody who hunts the player makes the whole kill worth as much again.
+      const auto base = 2'000 + 20 * bullets;
+      recordComboKill(base, base * (std::max(1, exposure) - 1), position);
+      break;
+    }
     case CombatAward::GuestShot: recordComboKill(100 + 20 * bullets, 80 * exposure, position); break;
     case CombatAward::DogShot:
       recordComboKill(100 + 20 * bullets, 200 * exposure, position);
@@ -202,12 +208,12 @@ void MissionScore::pickUp(WeaponKind weapon, glm::vec2 position, i32 exposure) {
   if (index >= 0 && index < static_cast<i32>(pickups_.size())) pickups_.set(static_cast<usize>(index));
 }
 
-i32 MissionScore::advanceCombo() {
+i32 MissionScore::advanceCombo(bool patient) {
   // scrScoreDrawStory clamps the timer before ticking and settles the chain after it expires.
   if (comboSize_ == 0) {
     comboSteps_ = 0;
   } else if (comboSteps_ > 0) {
-    comboSteps_ = std::min(comboSteps_, 120) - 1;
+    comboSteps_ = std::min(comboSteps_, 120.0F) - (patient ? 0.75F : 1.0F);
   } else {
     if (comboSize_ > 1) {
       comboPoints_ += comboPoints(comboSize_);

@@ -24,9 +24,11 @@
 #include "RoomId.hpp"
 #include "Sauna.hpp"
 #include "Sound.hpp"
+#include "Station.hpp"
 #include "Story.hpp"
 #include "Telephone.hpp"
 #include "Van.hpp"
+#include "Wardrobe.hpp"
 #include "Water.hpp"
 
 #include <types/types.h>
@@ -324,8 +326,8 @@ struct WalkRoomState {
   std::vector<Bullet> bullets;
   std::vector<WaterDrop> water;
   std::vector<bool> brokenGlass;
-  // Steps since the aquarium burst.
-  std::optional<i32> aquariumBurst;
+  // Steps since each of the aquariums burst.
+  std::vector<std::optional<i32>> aquariumBursts;
   // Empty while the room has its first walls.
   std::shared_ptr<const OpenedGeometry> opened;
   // Tests and trials always play with the same luck.
@@ -354,6 +356,10 @@ struct WalkRoomState {
   // Empty until the van breaks in.
   std::optional<VanState> van;
   std::optional<ClubOwnerState> owner;
+  // The steps that each metal detector still rings.
+  std::vector<i32> alarms;
+  std::optional<PrisonState> prison;
+  std::optional<WardrobeState> wardrobe;
   bool clubTaken = false;
   std::vector<SpotlightState> spotlights;
   std::optional<DelusionState> delusion;
@@ -408,7 +414,7 @@ struct WalkRoom {
   std::optional<Street> street;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
-  std::optional<Aquarium> aquarium;
+  std::vector<Aquarium> aquariums;
   std::vector<WeaponDrop> weapons;
   // Places of weapons that are different in every session.
   std::vector<RandomWeapon> randomWeapons;
@@ -433,6 +439,9 @@ struct WalkRoom {
   std::array<std::vector<SpriteDraw>, weaponSlots> executions;
   // The other barrel of the double-barrelled shotgun.
   std::vector<SpriteDraw> secondBarrel;
+  // The player with somebody from the police below him. Only fists and the drill have the victim in their pictures.
+  std::vector<SpriteDraw> policeBash;
+  std::vector<SpriteDraw> policeDrill;
   // By weapon slot. Only guns for one hand have them.
   std::array<ShieldArt, weaponSlots> shields;
   // The player kills somebody on his feet, and somebody who crawls.
@@ -471,6 +480,9 @@ struct WalkRoom {
   std::optional<Steam> steam;
   std::optional<VanArt> van;
   std::optional<ClubOwnerArt> owner;
+  std::vector<MetalDetector> detectors;
+  std::optional<Prison> prison;
+  std::optional<Wardrobe> wardrobe;
   std::optional<KitchenCorpse> kitchenCorpse;
   std::optional<DeadTable> deadTable;
   std::optional<Murderer> murderer;

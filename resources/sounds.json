@@ -1,5 +1,6 @@
 {
   "sounds": [
+    {"name": "sndAlarm", "volume": 0.87},
     {"name": "sndBigExplosion", "volume": 1.0},
     {"name": "sndBoilingWater", "volume": 1.0},
     {"name": "sndBonesBreak", "volume": 0.86},
@@ -21,6 +22,7 @@
     {"name": "sndDrawKnife", "volume": 0.87},
     {"name": "sndDrill", "volume": 0.93},
     {"name": "sndEM16", "volume": 1.0},
+    {"name": "sndElectric", "volume": 1.0},
     {"name": "sndGlass1", "volume": 0.83},
     {"name": "sndGlass2", "volume": 0.79},
     {"name": "sndHit", "volume": 0.89},

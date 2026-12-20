@@ -6,6 +6,7 @@
 #include <types/types.h>
 
 #include <array>
+#include <optional>
 #include <random>
 #include <vector>
 
@@ -14,7 +15,7 @@ namespace openhotline {
 enum class EnemySprite;
 
 enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Debris,
-  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Helmet, BrokenCleaver, CellPhone, Glasses, WallDebris, LargeFlame, SmallFlame, TinyFlame, Scorch, Count };
+  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Helmet, BrokenCleaver, CellPhone, Glasses, WallDebris, LargeFlame, SmallFlame, TinyFlame, Scorch, PoliceHat, InspectorHat, Spark, SparkDust, SparkLight, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -107,6 +108,10 @@ void sprinkleBlood(EffectState& effects, glm::vec2 position, f32 size);
 void addBloodCloud(EffectState& effects, glm::vec2 position, f32 direction, f32 speed, f32 angle, f32 scale);
 // The mask flies off the head of a player who was hit in this direction.
 void dropMask(EffectState& effects, glm::vec2 position, f32 direction, i32 mask);
+// The hat of somebody from the police station. Without a speed it flies off his head in about this direction.
+void dropHat(EffectState& effects, bool inspector, glm::vec2 position, f32 direction, std::optional<f32> speed = {});
+// A ring of sparks and a flash from an electric shocker.
+void addSparks(EffectState& effects, glm::vec2 position);
 void addVomit(EffectState& effects, glm::vec2 position, f32 angle);
 void ejectShell(EffectState& effects, EffectSprite shell, glm::vec2 position, f32 direction);
 // Draws something that the player can take: it floats over its shadow and a white glow passes over it.

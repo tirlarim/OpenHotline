@@ -55,6 +55,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.sounds.clear();
     state_.clearedFloors.clear();
     for (auto& elevator : state_.elevators) elevator.wait = ElevatorState::arrivalWait;
+    std::ranges::fill(state_.alarms, 0);
     auto enemyCount = room.enemies.size();
     if (state_.train && !room.train) throw RuntimeError("Saved train does not match the room");
     if (state_.train && state_.train->enemiesSpawned()) {
@@ -81,7 +82,14 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon), kinds.empty(), depth});
     }
     state_.brokenGlass.resize(room.glass.size());
+    state_.aquariumBursts.resize(room.aquariums.size());
     state_.elevators.resize(room.elevators.size());
+    state_.alarms.resize(room.detectors.size());
+    if (room.prison) state_.prison = PrisonState{.prisoner = room.prison->prisoner};
+    if (room.wardrobe) {
+      // He comes in from the street only when the day begins.
+      state_.wardrobe = WardrobeState{.arrived = !inHomeHall(room.id) || spawn != room.spawn};
+    }
     if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
     if (room.owner) state_.owner = ClubOwnerState{.position = room.owner->position, .previous = room.owner->position, .direction = room.owner->direction};
     if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
@@ -95,8 +103,8 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       state_.story.emplace();
       if (room.id == RoomId::Tutorial) state_.story->wait = 30;
       state_.story->lights.resize(room.lights.size());
-      // The phone is silent after the murder.
-      state_.story->machineOn = room.id != RoomId::FifteenthHome;
+      // Nobody calls any more after the murder.
+      state_.story->machineOn = !room.wardrobe && room.id != RoomId::FifteenthHome;
       if (room.shop && !room.shop->gang.empty()) {
         // objVictimWall removes itself and the others in one case of four.
         if (std::uniform_int_distribution<i32>(0, 3)(state_.random) > 0) state_.story->threat = StoryState::Threat::Present;
@@ -244,7 +252,7 @@ void WalkSession::step(const WalkInput& input) {
   if (trainPasses(state_.effects)) state_.sounds.push_back(Sound::Train);
   stepWorld(input);
   for (const auto& [points, position] : score_.takeAwards()) hud_.addPoints(points, position - glm::vec2(0, 12));
-  if (const auto combo = score_.advanceCombo(); combo > 1) {
+  if (const auto combo = score_.advanceCombo(masked_ && mask_ == zackMask); combo > 1) {
     flashBackground(state_.effects, 10 + combo * 5, true);
     if (!dead()) hud_.addCombo(combo, MissionScore::comboPoints(combo), position_ - glm::vec2(0, 32));
   }
@@ -252,7 +260,9 @@ void WalkSession::step(const WalkInput& input) {
 }
 
 void WalkSession::stepWorld(const WalkInput& requestedInput) {
-  if (state_.aquariumBurst) ++*state_.aquariumBurst;
+  for (auto& burst : state_.aquariumBursts) {
+    if (burst) ++*burst;
+  }
   if (muzzleLight_ > 3) muzzleLight_ -= 3;
   else muzzleLight_ = 0;
   // Bullets pass a player who holds somebody by the throat.
@@ -294,6 +304,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   openAxeCase();
   stepTelephone();
   stepVan();
+  stepStation();
   if (stepHatch()) {
     stepEnemies(*room_, std::nullopt, state_, score_);
     camera_.center = glm::mix(camera_.center, position_, 0.1F);
@@ -318,9 +329,9 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepConversation(requestedInput);
   stepStory(requestedInput);
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || heldByOwner() || finishesOwner() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || heldByOwner() || finishesOwner() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || stationHoldsPlayer() || wardrobeHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || heldByOwner()) && !depositLocked);
+  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || heldByOwner() || stationHoldsPlayer() || wardrobeHoldsPlayer()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
@@ -334,7 +345,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   stepLock(input);
 
-  const f32 walkSpeed = carriesGirl() ? 1.5F : state_.coma && state_.coma->patient() ? 2.0F : masked_ && mask_ == grahamMask ? 3.5F : 3.0F;
+  const f32 walkSpeed = carriesGirl() ? 1.5F : wearsGown() || (state_.coma && state_.coma->patient()) ? 2.0F : masked_ && mask_ == grahamMask ? 3.5F : 3.0F;
   constexpr f32 acceleration = 0.5F;
   auto direction = input.movement;
   if (glm::length(direction) > 1) direction = glm::normalize(direction);
@@ -360,7 +371,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   const auto aim = aimOffset(input.look).value_or(direction);
   if (requestedInput.look) crosshair_ = position_ + *aimOffset(requestedInput.look);
-  if (!executing() && !finishesProducer() && !finishesOwner() && !(state_.biker && state_.biker->holdsPlayer()) && !(state_.coma && state_.coma->ends()) && glm::length(aim) > 0.5F) {
+  if (!executing() && !finishesProducer() && !finishesOwner() && !(state_.biker && state_.biker->holdsPlayer()) && !(state_.coma && state_.coma->ends()) && !stranglesPrisoner() && !(state_.prison && state_.prison->unlocking) && glm::length(aim) > 0.5F) {
     const auto target = directionOf(aim);
     // The body slows every turn.
     facing_ = shield_ ? facing_ + std::clamp(std::remainder(target - facing_, 360.0F), -6.0F, 6.0F) : target;
@@ -625,11 +636,15 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
   appendVanDraws(draws);
   appendClubOwnerDraws(draws);
+  appendStationDraws(draws);
+  appendWardrobeDraws(draws);
   appendShopDraws(draws);
   appendDeadTableDraws(draws);
   appendHomecomingDraws(draws);
   appendHospitalDraws(draws);
-  if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
+  // The arrows of a flat are hidden, but the dressed player has to know that he can go now.
+  const bool dressed = room_->wardrobe && room_->wardrobe->hasClothes() && inventory_.order;
+  if (dead() || leaving || !stairsOpen() || (peaceful(room_->id) && !dressed)) return;
   for (const auto& stairs : room_->stairs) {
     const bool sideways = stairs.direction.x != 0;
     const auto phase = glm::radians(arrowPhase_);
@@ -677,14 +692,15 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     }
     draws.push_back(state_.brokenGlass[index] ? panel.broken : panel.intact);
   }
-  if (room_->aquarium) {
-    const auto& tank = *room_->aquarium;
+  for (usize index = 0; index < room_->aquariums.size(); ++index) {
+    const auto& tank = room_->aquariums[index];
+    const auto& burst = state_.aquariumBursts[index];
     const auto frameAt = [](const std::vector<SpriteDraw>& frames, i32 steps) {
       return frames[std::min(static_cast<usize>(steps / 5), frames.size() - 1)];
     };
-    if (state_.aquariumBurst) {
-      draws.push_back(frameAt(tank.water, *state_.aquariumBurst));
-      draws.push_back(frameAt(tank.broken, *state_.aquariumBurst));
+    if (burst) {
+      draws.push_back(frameAt(tank.water, *burst));
+      draws.push_back(frameAt(tank.broken, *burst));
     } else {
       draws.push_back(tank.intact[static_cast<usize>(state_.effects.ticks / 5) % tank.intact.size()]);
     }
@@ -760,8 +776,8 @@ void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec
     draws.push_back({.texture = texture, .source = {0, 0, 1, 1}, .position = camera_.center - size * 0.5F, .scale = size,
                      .color = pack(top), .gradient = Gradient{pack(bottom), false}});
   };
-  if (room_->brightGradient || (state_.coma && state_.coma->patient())) {
-    // objBackgroundColorClear, behind the hospital: pale yellow, pink and blue.
+  // objBackgroundColorClear, behind the hospital: pale yellow, pink and blue. The colors come back when the player has his own clothes again.
+  if (wearsGown() || (room_->brightGradient && !room_->wardrobe) || (state_.coma && state_.coma->patient())) {
     constexpr glm::vec3 white{1, 1, 1};
     const auto tint = glm::mix(glm::mix(yellow, pink, 0.5F + 0.5F * sine(phase * 3.12F + 90)), aqua, 0.125F - 0.125F * sine(phase * 1.73F));
     fill(solidTexture, glm::mix(white, tint, 0.75F - 0.25F * sine(phase * 1.73F)), glm::mix(white, yellow, 0.5F + 0.5F * sine(phase * 2.1245F + 90)));
@@ -785,7 +801,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
   for (const auto& enemy : state_.enemies) {
     if (!enemy.active || enemy.executing) continue;
     const auto& art = assets.art(enemy.sprite());
-    const bool guest = isGuest(enemy.kind);
+    const bool guest = isGuest(enemy.kind) || enemy.kind == EnemyKind::Chief;
     const bool glows = enemy.mode != EnemyMode::Eat && enemy.mode != EnemyMode::Surrender && enemy.kind != EnemyKind::Waiter && !guest;
     if (!enemy.corpse && !enemy.knockedOut && glows) {
       appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1, enemy.light);
@@ -794,7 +810,8 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
       const auto& legFrames = enemy.kind == EnemyKind::Briefcase ? room_->legs :
                               enemy.kind == EnemyKind::Hobo ? assets.hoboLegs :
                               enemy.kind == EnemyKind::Waiter ? assets.waiterLegs :
-                              enemy.kind == EnemyKind::Brute ? assets.bruteLegs : assets.legs;
+                              enemy.kind == EnemyKind::Brute ? assets.bruteLegs :
+                              enemy.police ? assets.policeLegs : assets.legs;
       const auto index = static_cast<usize>(enemy.frame * 2) % legFrames.size();
       auto legs = legFrames[index];
       legs.position = enemy.position;

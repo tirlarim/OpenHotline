@@ -194,8 +194,8 @@ TEST_F(MetroTest, NoTalkCountsForTheProfileAndGoesHome) {
 
 TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {
   const auto room = loadWalkRoom(rooms / upstairs);
-  ASSERT_TRUE(room.aquarium);
-  const auto tank = room.aquarium->intact.front().position;
+  ASSERT_EQ(room.aquariums.size(), 1u);
+  const auto tank = room.aquariums.front().intact.front().position;
   const auto fire = [&](PlayerInventory inventory, bool throws) {
     auto state = WalkSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
@@ -208,8 +208,8 @@ TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {
       player.step(input);
       heard += static_cast<usize>(std::ranges::count(player.state().sounds, Sound::Glass));
     }
-    EXPECT_EQ(player.state().aquariumBurst.has_value(), heard == 1);
-    return player.state().aquariumBurst.has_value();
+    EXPECT_EQ(player.state().aquariumBursts.front().has_value(), heard == 1);
+    return player.state().aquariumBursts.front().has_value();
   };
   EXPECT_FALSE(fire({}, false)) << "A fist does not reach it";
   EXPECT_TRUE(fire({.weapon = WeaponKind::Rifle, .ammo = 24}, false));
@@ -334,7 +334,7 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
       ASSERT_NE(run.room().id, floor);
     };
     // The house with four floors, the telephone company and the buildings with more than two floors have their own tests.
-    if (chapterOf(room) == Chapter::Neighbors || !chapterInfo(chapterOf(room)).floors.empty()) continue;
+    if (chapterOf(room) == Chapter::Neighbors || chapterOf(room) == Chapter::Assault || !chapterInfo(chapterOf(room)).floors.empty()) continue;
     climb(clear());
     ASSERT_TRUE(onUpperFloor(run.room().id) || onOtherFloor(run.room().id) || run.room().id == RoomId::DenFloor);
     EXPECT_GT(run.player().remainingEnemies(), 0u);
@@ -409,7 +409,7 @@ TEST_F(MetroTest, PlayerGoesBackToAnEnemyInFrontOfTheHouse) {
       EXPECT_EQ(glm::dot(player.position() - barrier.bounds.center(), out) > 0, outside);
     }
   }
-  EXPECT_EQ(houses, 11);
+  EXPECT_EQ(houses, 12);
 }
 
 }

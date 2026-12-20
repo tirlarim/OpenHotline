@@ -34,6 +34,7 @@ const Gun* playerGun(WeaponKind weapon) {
   static constexpr Gun pistol{1, 3, 16, 16, 10, 12, 2, Sound::Silencer};
   static constexpr Gun uzi{1, 5, 16, 16, 1, 12, 3, Sound::Uzi, 20, 16, 1};
   static constexpr Gun submachineGun{1, 5, 16, 16, 2, 12, 3, Sound::SubmachineGun, 20, 16, 1};
+  static constexpr Gun silencedUzi{1, 5, 16, 16, 2, 12, 3, Sound::Silencer, 20, 16, 1};
   switch (weapon) {
     case WeaponKind::Rifle: return &rifle;
     case WeaponKind::Shotgun: return &shotgun;
@@ -41,6 +42,7 @@ const Gun* playerGun(WeaponKind weapon) {
     case WeaponKind::Pistol: return &pistol;
     case WeaponKind::Uzi: return &uzi;
     case WeaponKind::SubmachineGun: return &submachineGun;
+    case WeaponKind::SilencedUzi: return &silencedUzi;
     default: return nullptr;
   }
 }
@@ -81,12 +83,14 @@ bool breakGlass(const WalkRoom& room, WalkRoomState& state, const CollisionShape
 }
 
 void burstAquarium(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape) {
-  if (!room.aquarium || state.aquariumBurst || !overlaps(shape, room.aquarium->bounds)) return;
-  state.aquariumBurst = 0;
-  state.sounds.push_back(Sound::Glass);
-  shakeCamera(state.effects, 2);
-  const auto& tank = room.aquarium->intact.front();
-  spillAquarium(state.effects, tank.position, tank.rotation);
+  for (usize index = 0; index < room.aquariums.size(); ++index) {
+    if (state.aquariumBursts[index] || !overlaps(shape, room.aquariums[index].bounds)) continue;
+    state.aquariumBursts[index] = 0;
+    state.sounds.push_back(Sound::Glass);
+    shakeCamera(state.effects, 2);
+    const auto& tank = room.aquariums[index].intact.front();
+    spillAquarium(state.effects, tank.position, tank.rotation);
+  }
 }
 
 void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, WalkRoomState& state,

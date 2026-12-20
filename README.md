@@ -35,7 +35,7 @@ CMake bakes the JSON into FlatBuffers. At runtime the loader verifies them and r
 The app opens the title screen. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
 
 - **Start game** begins with the tutorial. The title of the first part, the dream, the apartment and The Metro follow.
-- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, or the morning before the other chapters. A chapter opens when the one before it is cleared. The chapters after Deadline stay locked, because they are not ported yet.
+- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, the murder before Trauma, or the morning before the other chapters. A chapter opens when the one before it is cleared. The chapters after Vengeance stay locked, because they are not ported yet.
 - **Options** has the volume, the language and the controls. The game speaks English and Russian, and begins with the first of them in the language settings of macOS. Hold **A** or **D** to change the volume of the music or the sounds. The controls have a page for each action. Press **Enter** on the pages for walking, finishing, looking, locking and restarting, then press the new keys. A key that is already in use changes places with the old one, and **Esc** cancels. The arrow keys, **Esc**, **Enter** and the mouse buttons stay as they are. Hints in the game name the new keys, and the app remembers everything.
 - **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
 
@@ -212,7 +212,23 @@ A doctor and a policeman talk at the bed on July 21st, 1989. When they are gone,
 - The keycard lies in the office with the arrow. Click to take it. It opens the locked door across the corridor, so the player can go through the rooms of the staff instead of the long corridor.
 - The letter lies in the toilet near the elevator. The elevator is at the right end of the corridor.
 
-On the lower floor the glass doors on the left side lead out. The player walks home with heavy eyelids, and the next chapter opens. The title screen follows, because the next chapters are not ported yet.
+On the lower floor the glass doors on the left side lead out. The player walks home with heavy eyelids, and the fourteenth chapter begins.
+
+### Assault
+
+The fourteenth chapter starts on July 22nd, 1989. The player comes home from the hospital in a gown and walks into the hall by himself. Nobody has called. Go up the stairs, walk against the yellow tape of the police until it tears, and go to the bathroom. Click at the laundry basket, and then at the jacket that falls out of it. In his own clothes the player knows where to go. Walk back down and drive to West 25th Street.
+
+The police station has three floors. Kill everybody on a floor, step into the elevator, and wait until the door closes. The elevator goes up floor by floor, and from the third floor it goes back to the entrance. The letter lies in the washroom of the first floor, beside the toilet.
+
+- The police carry rifles, shotguns and night sticks. They can be knocked out and finished on the floor. Nobody gets behind them to cut a throat, and they are no use as a shield.
+- The black gates are metal detectors. A gun, a knife or a drill sets off an alarm, and the closest officers come to look. Bare hands, a bat, a billiard cue and a night stick pass.
+- An inspector in a brown coat kills with an electric shocker. Blows and slammed doors do nothing to him, so bring a gun. Three of them are on the second floor.
+- On the third floor the chief speaks to his men before the elevator opens. He has a gun in each hand, and his office has no door: shoot through the windows. It takes about seven bullets.
+- The mask of Richter lies in the laboratory at the top of the third floor, on the right end of the table with the files.
+
+When everybody is dead, take the keys from the table in the upper left room of the third floor. Walk up to the cell at the right side and click to unlock its door. The murderer of the girl sits inside. He talks when the player comes in, and he tells what he knows only after a blow or a shot. Then the files on the table of the laboratory get an arrow. Step on the man on the floor to kill him, or leave him there. Take the files with a click, and the mission is done. The elevator goes back to the entrance and the car. **R** starts the floor again.
+
+A good result unlocks the mask of Zack. Nobody waits in a shop any more, so the next chapter follows the results at once.
 
 ### Vengeance
 
@@ -226,7 +242,7 @@ A good result unlocks the mask of Oscar. No shop follows. The title screen comes
 
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Dogs do not attack Ted, the reward of Neighbors, unless they hear a shot. Rufus, the reward of Push It, survives one single bullet. Rami, the reward of Crackdown, finds a third more ammunition in every gun. Willem, the reward of Hot & Heavy, keeps the weapon of an enemy whose throat he cuts. Only guards within 100 pixels hear the shots of Peter, the reward of Deadline. Oscar, the reward of Vengeance, sees almost nothing: only a dim red light in the middle of the view comes and goes. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. Carl, the mask from the club, starts with a drill. It knocks enemies out like a fist, and **Space** kills with it. With Jake, the mask from the sauna, every thrown weapon kills. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Dogs do not attack Ted, the reward of Neighbors, unless they hear a shot. Rufus, the reward of Push It, survives one single bullet. Rami, the reward of Crackdown, finds a third more ammunition in every gun. Willem, the reward of Hot & Heavy, keeps the weapon of an enemy whose throat he cuts. Only guards within 100 pixels hear the shots of Peter, the reward of Deadline. Oscar, the reward of Vengeance, sees almost nothing: only a dim red light in the middle of the view comes and goes. Zack, the reward of Assault, has a third more time for the next kill of a combo. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. Carl, the mask from the club, starts with a drill. It knocks enemies out like a fist, and **Space** kills with it. With Jake, the mask from the sauna, every thrown weapon kills. Richter, the mask from the police station, starts with a silenced Uzi. At the police station Dennis takes a night stick instead of his knife. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 
@@ -401,6 +417,8 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Hospital.cpp`](src/scene/Hospital.cpp) | Trauma: the dizzy patient, the doctors and the policemen, the window, the keycard and the way out |
 | [`src/scene/WalkHome.cpp`](src/scene/WalkHome.cpp) | The walk home from the hospital |
 | [`src/scene/Raid.cpp`](src/scene/Raid.cpp) | The police in Crackdown: the kicked door, the officers and the sniper |
+| [`src/scene/Station.cpp`](src/scene/Station.cpp) | The police station in Assault: the metal detectors, the chief, the cell and the files |
+| [`src/scene/Wardrobe.cpp`](src/scene/Wardrobe.cpp) | The morning after the hospital: the gown, the tape and the clothes |
 | [`src/scene/Sauna.cpp`](src/scene/Sauna.cpp) | The steam in the sauna |
 | [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel and of the office |
 | [`src/scene/Corpses.cpp`](src/scene/Corpses.cpp) | The dead who talk in the kitchen, at the pizza shop and in the bar |

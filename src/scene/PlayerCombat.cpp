@@ -23,7 +23,8 @@ struct AttackTiming {
   i32 reload;
 };
 
-// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, two submachine guns, two cues, axe, crowbar, drill, pan and two pots.
+// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, two submachine guns, two cues, axe, night stick, crowbar, drill, pan, two pots
+// and the silenced Uzi.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
 
 // What Rami makes of a number of shots, from scrPatchAmmo_ExtraPerk.
@@ -33,7 +34,7 @@ i32 moreAmmo(i32 ammo) {
 // The frame of the execution in which the water comes out of the pot.
 constexpr f32 pourFrame = 4;
 constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
-    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {0, 1, 1}, {0, 1, 2}, {1, 0.7F, 20}, {1, 0.7F, 20}, {1, 0.35F, 30}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 25}, {1, 0.5F, 25}
+    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {0, 1, 1}, {0, 1, 2}, {1, 0.7F, 20}, {1, 0.7F, 20}, {1, 0.35F, 30}, {1, 0.7F, 15}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 25}, {1, 0.5F, 25}, {0, 1, 2}
 }};
 
 }
@@ -74,9 +75,11 @@ void WalkSession::stepCombat(const WalkInput& input) {
   }
   if (reload_ > 0) --reload_;
   if (input.attackPressed && openWindow()) return;
+  if ((input.attackPressed || input.secondaryPressed || input.executePressed) && unlockCell()) return;
+  if (input.attackPressed) takeKeys();
   if ((input.attackHeld || input.attackPressed) && tryDepositBriefcase()) return;
   // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
-  if (input.secondaryReleased && secondaryHold_ < dropHoldSteps && (takeLetter() || takeMask() || takeClub())) {
+  if (input.secondaryReleased && secondaryHold_ < dropHoldSteps && (takeLetter() || takeMask() || takeClub() || takeKeys())) {
     secondaryHold_ = 0;
     return;
   }
@@ -226,7 +229,8 @@ void WalkSession::startExecution() {
     const auto shape = collisionShape(room_->enemyAssets.art(enemy.sprite()).mask,
                                       enemy.position, enemy.direction, glm::vec2(hobo ? 2 : 3));
     if (!overlaps(playerShape, shape) || !combatLineClear(*room_, state_, position_, enemy.position)) continue;
-    if (oneHanded(inventory_.weapon) && inventory_.ammo > 0 && !hobo) {
+    // The police are no use as a shield. The source does nothing at all then, so the man would only get up again.
+    if (oneHanded(inventory_.weapon) && inventory_.ammo > 0 && !hobo && !enemy.police) {
       takeShield(index);
       return;
     }
@@ -246,6 +250,7 @@ void WalkSession::startExecution() {
     execution_ = Execution{index, punch ? 3.0F : 0.0F, 0, 0,
                            punch && !strongFists() ? std::uniform_int_distribution<i32>(1, 4)(state_.random) : 0, previous};
     if (inventory_.weapon == WeaponKind::Drill) state_.sounds.push_back(Sound::Drill);
+    if (enemy.police) dropHat(state_.effects, false, position_ + 22.0F * directionVector(facing_), facing_);
     return;
   }
   snapNeckOfCrawler();
@@ -429,6 +434,29 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     appendMasked(call[frame], MaskPose::Walk, frame, scaleY_);
     return;
   }
+  if (stranglesPrisoner()) {
+    const auto& frames = room_->prison->strangle;
+    const auto frame = std::min(static_cast<usize>(state_.prison->frame), frames.size() - 1);
+    appendMasked(frames[frame], MaskPose::Strangle, frame, 1);
+    return;
+  }
+  if (state_.prison && state_.prison->unlocking) {
+    const auto& frames = room_->prison->unlock;
+    const auto frame = std::min(static_cast<usize>(*state_.prison->unlocking), frames.size() - 1);
+    append(room_->legs.front(), strideDirection_, 1);
+    appendMasked(frames[frame], MaskPose::Still, frame, 1);
+    return;
+  }
+  if (state_.wardrobe && state_.wardrobe->tearing) {
+    const auto& frames = room_->wardrobe->tape->tear;
+    auto pose = frames[std::min(static_cast<usize>(*state_.wardrobe->tearing), frames.size() - 1)];
+    auto shade = pose;
+    shade.position += glm::vec2(1, 1);
+    shade.color = 0x80000000;
+    draws.push_back(std::move(shade));
+    draws.push_back(std::move(pose));
+    return;
+  }
   if (finishesProducer()) {
     const auto& frames = room_->producer->finish;
     const auto frame = std::min(static_cast<usize>(state_.producer->frame), frames.size() - 1);
@@ -469,14 +497,17 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   }
   if (execution_) {
     const bool hobo = state_.enemies[execution_->target].kind == EnemyKind::Hobo;
-    const auto& executionFrames = hobo && inventory_.unarmed() ? room_->enemyAssets.hoboBash :
+    const bool police = state_.enemies[execution_->target].police;
+    const auto& executionFrames = police && inventory_.unarmed() ? room_->policeBash :
+                                  police && inventory_.weapon == WeaponKind::Drill ? room_->policeDrill : hobo && inventory_.unarmed() ? room_->enemyAssets.hoboBash :
                                   inventory_.briefcase ? room_->bagExecution : room_->executions[slot];
     if (!inventory_.unarmed() && inventory_.weapon != WeaponKind::Knife && inventory_.weapon != WeaponKind::Drill) {
       const auto& frames = room_->enemyAssets.art(hobo ? EnemySprite::HoboGround :
                                                   inventory_.weapon == WeaponKind::BoilingPot ? EnemySprite::GroundScalded :
                                                   inventory_.weapon == WeaponKind::Cue ? EnemySprite::GroundPierced :
                                                   inventory_.weapon == WeaponKind::Axe ? EnemySprite::Hewn :
-                                                  inventory_.weapon == WeaponKind::BrokenCue ? EnemySprite::GroundImpaled : EnemySprite::BluntKill).frames;
+                                                  inventory_.weapon == WeaponKind::BrokenCue ? EnemySprite::GroundImpaled :
+                                                  police ? EnemySprite::PoliceBluntKill : EnemySprite::BluntKill).frames;
       auto bottom = frames[std::min(static_cast<usize>(execution_->hurt), frames.size() - 1)];
       bottom.depth = executionFrames.front().depth;
       append(std::move(bottom), facing_, 1);
@@ -493,6 +524,17 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     return;
   }
   appendLight(draws, position_, room_->body.front().depth, 0, muzzleLight_);
+  if (wearsGown()) {
+    // The gown has fewer pictures of a stride.
+    const auto& gown = *room_->wardrobe;
+    const auto share = stride_ / static_cast<f32>(room_->legs.size());
+    const auto pick = [&](const std::vector<SpriteDraw>& frames) {
+      return frames[static_cast<usize>(share * static_cast<f32>(frames.size())) % frames.size()];
+    };
+    append(pick(gown.legs), strideDirection_, 1);
+    append(pick(gown.gown), facing_, scaleY_);
+    return;
+  }
   append(room_->legs[static_cast<usize>(stride_)], strideDirection_, 1);
   if (maskSlip_) {
     const auto frame = static_cast<usize>(*maskSlip_);
@@ -521,8 +563,8 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   const auto frame = attacking_ ? static_cast<usize>(attackFrame_) : static_cast<usize>(stride_ * 0.5F);
   const auto attack = inventory_.briefcase ? MaskPose::Walk : inventory_.weapon == WeaponKind::None ? MaskPose::Punch :
                       inventory_.weapon == WeaponKind::Knife ? MaskPose::Stab :
-                      inventory_.weapon == WeaponKind::Uzi ? MaskPose::Aim :
-                      !enemiesUse(inventory_.weapon) && inventory_.weapon != WeaponKind::Crowbar ? MaskPose::Walk :
+                      inventory_.weapon == WeaponKind::Uzi || inventory_.weapon == WeaponKind::SilencedUzi ? MaskPose::Aim :
+                      !enemiesUse(inventory_.weapon) && inventory_.weapon != WeaponKind::Crowbar && inventory_.weapon != WeaponKind::NightStick ? MaskPose::Walk :
                       inventory_.weapon == WeaponKind::Rifle ? MaskPose::Burst :
                       inventory_.weapon == WeaponKind::Pistol ? MaskPose::Aim :
                       isGun(inventory_.weapon) ? MaskPose::Shoot : MaskPose::Swing;

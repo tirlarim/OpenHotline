@@ -31,6 +31,7 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
     });
   }
   if (hospital && hospital->exit) open.push_back(hospital->exit->bounds);
+  if (wardrobe && wardrobe->tape && state.wardrobe && state.wardrobe->tapeTorn) open.push_back(wardrobe->tape->bounds);
   // Nobody runs into a man who is not there yet.
   if (delusion && state.delusion && !state.delusion->vanished()) open.push_back(delusion->strangerBounds);
   auto next = std::make_shared<OpenedGeometry>();

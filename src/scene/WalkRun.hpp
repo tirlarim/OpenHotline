@@ -49,6 +49,8 @@ public:
   f32 musicVolume() const;
   // The sound of the noise lasts longer than its picture.
   bool noisy() const { return !showsScene() && player_.noisy(); }
+  // The alarm of a metal detector ends before its sound does.
+  bool ringing() const { return !showsScene() && player_.ringing(); }
   // The siren of the police goes on until the player drives away.
   f32 sirenVolume() const;
   // The last chapter of this port has ended with the drive home.

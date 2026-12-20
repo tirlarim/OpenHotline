@@ -27,7 +27,7 @@ struct HudArt {
   std::vector<SpriteDraw> masks;
   SpriteDraw phoneLine;
   // Talking heads, by Face.
-  std::array<std::vector<SpriteDraw>, 32> faces;
+  std::array<std::vector<SpriteDraw>, 35> faces;
 };
 
 // What the rest of the interface needs to know about the game in one step.

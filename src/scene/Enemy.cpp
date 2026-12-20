@@ -29,6 +29,16 @@ bool armed(const EnemyState& enemy) {
   return isIdle(enemy) || enemy.kind == EnemyKind::Brute || enemy.weapon != WeaponKind::None;
 }
 
+// scrPoliceGetWeapon knows only the weapons of the station.
+bool takes(const EnemyState& enemy, WeaponKind weapon) {
+  if (enemy.police) return weapon == WeaponKind::Rifle || weapon == WeaponKind::Shotgun || weapon == WeaponKind::NightStick;
+  return enemiesUse(weapon);
+}
+
+WeaponKind randomPoliceGun(std::mt19937& random) {
+  return randomInt(random, 0, 1) == 0 ? WeaponKind::Rifle : WeaponKind::Shotgun;
+}
+
 WeaponKind randomGun(std::mt19937& random) {
   constexpr std::array guns{WeaponKind::Rifle, WeaponKind::Shotgun, WeaponKind::DoubleBarrel};
   return guns[static_cast<usize>(randomInt(random, 0, 2))];
@@ -226,11 +236,11 @@ void startAttack(EnemyState& enemy) {
 }
 
 void advanceAttack(const WalkRoom& room, EnemyState& enemy) {
-  enemy.frame += enemy.kind == EnemyKind::Brute ? 0.5F : enemy.speed > 0 ? enemy.speed * 0.1F : 1.0F;
+  enemy.frame += enemy.kind == EnemyKind::Brute && !enemy.police ? 0.5F : enemy.speed > 0 ? enemy.speed * 0.1F : 1.0F;
   if (enemy.frame >= static_cast<f32>(room.enemyAssets.art(enemy.sprite()).frames.size())) {
     enemy.attacking = false;
     enemy.frame = 0;
-    enemy.scaleY = -enemy.scaleY;
+    if (enemy.kind != EnemyKind::Brute || !enemy.police) enemy.scaleY = -enemy.scaleY;
   }
 }
 
@@ -316,7 +326,15 @@ void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<g
   }
 }
 
-// A bullet does not stop a brute, but he loses blood and staggers. Returns false while he does not move.
+}
+
+i32 bruteFrame(const EnemyState& brute, std::mt19937& random) {
+  const auto variant = randomInt(random, 0, 1);
+  // The source takes a picture that does not exist for an inspector who was shot standing, and shows a torn body.
+  if (brute.police) return brute.blasted ? variant : 2;
+  return variant + (brute.blasted ? 0 : 2);
+}
+
 bool bleed(EnemyState& brute, WalkRoomState& state, MissionScore& score) {
   constexpr i32 mostHits = 6;
   if (brute.hits == 0) return true;
@@ -328,12 +346,16 @@ bool bleed(EnemyState& brute, WalkRoomState& state, MissionScore& score) {
   brute.blood -= 1 + static_cast<f32>(brute.hits) * 0.25F;
   if (chance(state.effects, 4)) sprinkleBlood(state.effects, brute.position, 16);
   if (brute.blood > 0 && brute.hits <= mostHits) return true;
-  score.record(CombatAward::BruteShot, brute.position, exposureFactor(state), brute.hits);
-  const auto frame = randomInt(state.random, 0, 1) + (brute.blasted ? 0 : 2);
-  if (brute.speed > 0) killEnemy(brute, EnemySprite::BruteDead, frame, brute.direction, brute.speed);
+  const bool chief = brute.kind == EnemyKind::Chief;
+  score.record(chief ? CombatAward::ChiefShot : CombatAward::BruteShot, brute.position, exposureFactor(state), brute.hits);
+  if (chief) dropEnemyWeapon(brute, state.weapons, state.random, 0, 0);
+  if (brute.speed > 0 && brute.police) dropHat(state.effects, true, brute.position, brute.direction, brute.speed * 0.5F);
+  if (brute.speed > 0) killEnemy(brute, EnemySprite::BruteDead, bruteFrame(brute, state.random), brute.direction, brute.speed);
   else killEnemy(brute, EnemySprite::BruteDying, 1, brute.direction, 0);
   return false;
 }
+
+namespace {
 
 // scrGoGetWeapon looks past furniture but not through a window, because nobody gets through its frame.
 bool behindWindow(const WalkRoom& room, const EnemyState& enemy, glm::vec2 target) {
@@ -371,7 +393,7 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
   auto nearest = weapons.end();
   f32 nearestDistance = hobo ? std::numeric_limits<f32>::infinity() : 220;
   for (auto it = weapons.begin(); it != weapons.end(); ++it) {
-    if (it->speed > 0 || !enemiesUse(it->kind) || (hobo && it->kind != WeaponKind::Bat)) continue;
+    if (it->speed > 0 || !takes(enemy, it->kind) || (hobo && it->kind != WeaponKind::Bat)) continue;
     const auto distance = glm::distance(enemy.position, it->position);
     if (distance < nearestDistance && clearSight(world, enemy, it->position, 4) && !behindWindow(room, enemy, it->position)) {
       nearest = it;
@@ -477,7 +499,7 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
         if (!combatTarget(enemy) || enemy.kind == EnemyKind::Dog || enemy.mode == EnemyMode::Surrender ||
             !overlaps(shape, enemyShape(room, enemy, enemy.position)) ||
             !lineClear(world, weapon.position, enemy.position)) continue;
-        if (enemy.kind == EnemyKind::Brute) {
+        if (enemy.kind == EnemyKind::Brute || enemy.kind == EnemyKind::Chief) {
           weapon.direction = directionOf(weapon.position - enemy.position);
           weapon.speed *= 0.8F;
           impacted = true;
@@ -490,9 +512,13 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
         const auto idleWeapon = state.deadlyThrows ? static_cast<WeaponKind>(randomInt(random, 2, 5)) : WeaponKind::Knife;
         dropEnemyWeapon(enemy, drops, random, dropDirection, randomBetween(random, 2, 4), idleWeapon);
         shakeCamera(state.effects, 3);
+        const auto loseHat = [&] {
+          if (enemy.police) dropHat(state.effects, false, enemy.position, weapon.direction);
+        };
         if (weapon.kind == WeaponKind::Knife && std::round(randomBetween(random, 0, 5)) < 4) {
           score.record(armedVictim ? CombatAward::KnifeThrowKillArmedEnemy : CombatAward::KnifeThrowKillUnarmedEnemy,
                        enemy.position, exposure);
+          loseHat();
           killEnemy(enemy, EnemySprite::BackCut, randomInt(random, 5, 6), weapon.direction,
                     randomBetween(random, 1.5F, 2.5F));
           spillBlood(state.effects, enemy.position, weapon.direction, {.sprays = 2, .drops = 1, .clouds = 1});
@@ -505,6 +531,7 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
           // The weapon flies on and can hit others.
           const auto direction = directionOf(enemy.position - weapon.position);
           score.record(CombatAward::ThrowKill, enemy.position, exposure);
+          loseHat();
           spillBlood(state.effects, enemy.position, direction);
           shakeCamera(state.effects, 7);
           state.sounds.insert(state.sounds.end(), {Sound::Hit, Sound::Punch});
@@ -532,6 +559,16 @@ void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionSco
 
 void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::mt19937& random,
                      f32 direction, f32 speed, WeaponKind idleWeapon) {
+  if (enemy.kind == EnemyKind::Chief) {
+    // Each hand lets go of a gun.
+    for (const f32 side : {-1.0F, 1.0F}) {
+      weapons.push_back(spawnWeaponDrop(enemy.weapon, enemy.position + 8.0F * directionVector(enemy.direction + side * 90),
+                                        enemy.direction + side * randomBetween(random, 80, 100), randomBetween(random, 0, 3), enemy.ammo, random));
+    }
+    enemy.weapon = WeaponKind::None;
+    enemy.ammo = 0;
+    return;
+  }
   if (isIdle(enemy) && enemy.weapon == WeaponKind::None) {
     enemy.weapon = idleWeapon;
     enemy.ammo = isGun(idleWeapon) ? magazine(idleWeapon) : idleWeapon == WeaponKind::Bat ? 0 : 24;
@@ -544,11 +581,34 @@ void dropEnemyWeapon(EnemyState& enemy, std::vector<WeaponDrop>& weapons, std::m
   enemy.ammo = 0;
 }
 
+namespace {
+
+// The same death in another uniform. The police have fewer pictures than the gang, so every other blow leaves the same body.
+EnemySprite uniformed(const EnemyState& enemy, EnemySprite sprite) {
+  if (enemy.kind == EnemyKind::Chief) return sprite == EnemySprite::BruteDying ? EnemySprite::ChiefDying : EnemySprite::ChiefDead;
+  if (!enemy.police) return sprite;
+  switch (sprite) {
+    case EnemySprite::FrontBlunt: return EnemySprite::PoliceFrontBlunt;
+    case EnemySprite::BackShotgun: return EnemySprite::PoliceBackShotgun;
+    case EnemySprite::FrontShotgun: return EnemySprite::PoliceFrontShotgun;
+    case EnemySprite::BackRifle: return EnemySprite::PoliceBackRifle;
+    case EnemySprite::FrontRifle: return EnemySprite::PoliceFrontRifle;
+    case EnemySprite::BluntKill: return EnemySprite::PoliceBluntKill;
+    case EnemySprite::BackBashed: return EnemySprite::PoliceBashed;
+    case EnemySprite::BackDrilled: return EnemySprite::PoliceDrilled;
+    case EnemySprite::BruteDying: return EnemySprite::InspectorDying;
+    case EnemySprite::BruteDead: return EnemySprite::InspectorDead;
+    default: return EnemySprite::PoliceBackBlunt;
+  }
+}
+
+}
+
 void killEnemy(EnemyState& enemy, EnemySprite sprite, i32 frame, f32 direction, f32 speed) {
   stopCombat(enemy);
   enemy.knockedOut = false;
   enemy.executing = false;
-  enemy.corpse = sprite;
+  enemy.corpse = uniformed(enemy, sprite);
   enemy.frame = static_cast<f32>(frame);
   enemy.direction = direction;
   enemy.speed = speed;
@@ -573,8 +633,26 @@ i32 exposureFactor(const WalkRoomState& state) {
   }));
 }
 
+namespace {
+
+EnemySprite policeSprite(const EnemyState& enemy) {
+  const bool searches = enemy.mode == EnemyMode::Search;
+  if (enemy.knockedOut) return EnemySprite::PoliceDown;
+  if (enemy.kind == EnemyKind::Brute) {
+    return enemy.attacking ? EnemySprite::InspectorAttack : searches ? EnemySprite::InspectorSearch : EnemySprite::Inspector;
+  }
+  if (enemy.weapon == WeaponKind::Rifle) return searches ? EnemySprite::PoliceSearchRifle : EnemySprite::PoliceRifle;
+  if (enemy.weapon == WeaponKind::Shotgun) return searches ? EnemySprite::PoliceSearchShotgun : EnemySprite::PoliceShotgun;
+  if (enemy.weapon != WeaponKind::NightStick) return EnemySprite::PoliceUnarmed;
+  return enemy.attacking ? EnemySprite::PoliceAttack : searches ? EnemySprite::PoliceSearchStick : EnemySprite::PoliceStick;
+}
+
+}
+
 EnemySprite EnemyState::sprite() const {
   if (corpse) return *corpse;
+  if (police) return policeSprite(*this);
+  if (kind == EnemyKind::Chief) return mode == EnemyMode::Idle ? EnemySprite::ChiefTalk : mode == EnemyMode::Rise ? EnemySprite::ChiefArm : EnemySprite::ChiefShoot;
   if (kind == EnemyKind::Hobo) {
     if (knockedOut) return EnemySprite::HoboKnockedOut;
     if (attacking) return EnemySprite::HoboAttack;
@@ -616,11 +694,13 @@ EnemySprite EnemyState::sprite() const {
     case WeaponKind::Cue:
     case WeaponKind::BrokenCue:
     case WeaponKind::Axe:
+    case WeaponKind::NightStick:
     case WeaponKind::Crowbar:
     case WeaponKind::Drill:
     case WeaponKind::Pan:
     case WeaponKind::BoilingPot:
     case WeaponKind::Pot:
+    case WeaponKind::SilencedUzi:
     case WeaponKind::None: return EnemySprite::Unarmed;
   }
   return EnemySprite::Unarmed;
@@ -700,7 +780,8 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
     const bool dog = enemy.kind == EnemyKind::Dog;
     // The drill only knocks somebody out, like a fist.
     const bool lethal = (weapon != WeaponKind::None && weapon != WeaponKind::Drill) || (lethalFists && inventory.unarmed());
-    if ((dog || enemy.mode == EnemyMode::Surrender) && !lethal) continue;
+    const bool chief = enemy.kind == EnemyKind::Chief;
+    if ((dog || chief || enemy.mode == EnemyMode::Surrender) && !lethal) continue;
     const bool armedVictim = armed(enemy) || dog;
     const i32 exposure = exposureFactor(state);
     const auto impactDirection = directionOf(enemy.position - player);
@@ -717,6 +798,7 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
       if (armedVictim && exposure > 1) flashBackground(state.effects, 12 + exposure * 4, false);
       spillBlood(state.effects, enemy.position, impactDirection);
       shakeCamera(state.effects, 7);
+      if (enemy.police) dropHat(state.effects, false, enemy.position, impactDirection);
       if (dog) {
         const bool cut = weapon == WeaponKind::Knife || weapon == WeaponKind::BrokenCue || weapon == WeaponKind::Axe;
         if (cut) state.sounds.push_back(Sound::Cut);
@@ -743,12 +825,19 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
       const bool knife = weapon == WeaponKind::Knife;
       if (knife) state.sounds.push_back(Sound::Cut);
       else state.sounds.insert(state.sounds.end(), {Sound::Hit, Sound::Punch});
+      if (chief) {
+        // The source leaves the body of a gangster here.
+        killEnemy(enemy, EnemySprite::ChiefDead, 0, impactDirection, randomBetween(random, 1.5F, 2.5F));
+        continue;
+      }
       auto sprite = knife ? EnemySprite::BackCut :
           (randomInt(random, 0, 2) == 2 ? EnemySprite::FrontBlunt : EnemySprite::BackBlunt);
-      const auto frame = knife ? randomInt(random, 2, 4) : randomInt(random, 4, 14);
+      const auto frame = knife ? randomInt(random, 2, 4) : enemy.police ? randomInt(random, 0, 12) : randomInt(random, 4, 14);
       const auto speed = randomBetween(random, 1.5F, 2.5F);
-      const auto rare = rareDeath(sprite, random);
-      spillGore(state.effects, sprite, frame, enemy.position, impactDirection);
+      const auto rare = enemy.police ? sprite : rareDeath(sprite, random);
+      // The head is open in other pictures of the police.
+      const bool open = sprite == EnemySprite::BackBlunt ? frame == 2 || frame == 6 : frame >= 2 && frame <= 4;
+      spillGore(state.effects, sprite, !enemy.police || knife ? frame : open ? 6 : 0, enemy.position, impactDirection);
       killEnemy(enemy, rare, rare == sprite ? frame : 0, impactDirection, rare == EnemySprite::Crawl ? 0 : speed);
       // Nobody crawls out of a wall.
       if (rare == EnemySprite::Crawl && !freePosition(world, enemyShape(room, enemy, enemy.position))) {
@@ -780,8 +869,8 @@ void hearShot(const WalkRoom& room, glm::vec2 player, WalkRoomState& state) {
   std::vector<Listener> heard;
   for (auto& enemy : state.enemies) {
     const bool deaf = enemy.weapon == WeaponKind::None && enemy.kind != EnemyKind::Dog && enemy.kind != EnemyKind::Brute;
-    // A sentry keeps his place whatever he hears.
-    if (!combatTarget(enemy) || isIdle(enemy) || enemy.kind == EnemyKind::Sentry || deaf || enemy.alerted() ||
+    // A sentry keeps his place whatever he hears, but not at the police station.
+    if (!combatTarget(enemy) || isIdle(enemy) || (enemy.kind == EnemyKind::Sentry && !enemy.police) || enemy.kind == EnemyKind::Chief || deaf || enemy.alerted() ||
         glm::distance(enemy.position, player) > range) continue;
     // scrHearPlayer sends everyone to another place near the player, with no wall between.
     auto goal = player;
@@ -818,7 +907,7 @@ void alarmWitnesses(const WalkRoom& room, WalkRoomState& state, glm::vec2 victim
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   for (auto& enemy : state.enemies) {
     const bool dog = enemy.kind == EnemyKind::Dog;
-    if (!combatTarget(enemy) || isIdle(enemy) || (enemy.weapon == WeaponKind::None && !dog && enemy.kind != EnemyKind::Brute) || !lineClear(world, enemy.position, victim)) continue;
+    if (!combatTarget(enemy) || isIdle(enemy) || enemy.kind == EnemyKind::Chief || (enemy.weapon == WeaponKind::None && !dog && enemy.kind != EnemyKind::Brute) || !lineClear(world, enemy.position, victim)) continue;
     if (dog) {
       alarmDog(world, enemy, player);
       continue;
@@ -876,6 +965,7 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         addBloodCloud(state.effects, enemy.position, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);
         return true;
       }
+      if (!bullet.hostile && hitPrisoner(room, state, shape, bullet.direction)) return true;
       if (!bullet.hostile && hitOfficer(room, state, shape, bullet)) return true;
       for (usize index = 0; index < state.doors.size(); ++index) {
         auto& door = state.doors[index];
@@ -907,7 +997,7 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         if (player) alarmWitnesses(room, state, enemy.position, *player);
       }
       if (farShot) score.record(CombatAward::LongShot, enemy.position);
-      if (enemy.kind == EnemyKind::Brute) {
+      if (enemy.kind == EnemyKind::Brute || enemy.kind == EnemyKind::Chief) {
         enemy.hits += pellets;
         enemy.blasted |= pellets > 3;
         enemy.speed = std::max(0.0F, enemy.speed - 0.2F);
@@ -958,7 +1048,8 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
                                       : (front ? EnemySprite::FrontRifle : EnemySprite::BackRifle);
       const auto frame = randomInt(random, 0, 3);
       const auto speed = 1.5F + randomBetween(random, 0, 1) + static_cast<f32>(pellets) * 0.15F;
-      const auto rare = rareDeath(sprite, random);
+      const auto rare = enemy.police ? sprite : rareDeath(sprite, random);
+      if (enemy.police) dropHat(state.effects, false, enemy.position, direction);
       // A hit in the head throws him down where he stands.
       const bool headshot = rare == EnemySprite::BackHeadshot;
       spillGore(state.effects, headshot ? rare : sprite, frame, enemy.position, direction);
@@ -1018,6 +1109,7 @@ void finishEnemy(EnemyState& enemy, PlayerInventory inventory, WalkRoomState& st
 
 EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
   EnemyState enemy{spawn.kind, spawn.position, spawn.position};
+  enemy.police = spawn.police;
   if (spawn.direction) enemy.direction = *spawn.direction;
   else if (spawn.kind == EnemyKind::Briefcase || spawn.kind == EnemyKind::Hobo) {
     enemy.direction = randomBetween(random, 260, 280);
@@ -1027,13 +1119,13 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
   }
   enemy.startDirection = enemy.direction;
   if (spawn.kind == EnemyKind::Mobile) {
-    enemy.weapon = static_cast<WeaponKind>(randomInt(random, 2, 5));
-    enemy.ammo = 24;
+    enemy.weapon = spawn.police ? WeaponKind::NightStick : static_cast<WeaponKind>(randomInt(random, 2, 5));
+    enemy.ammo = spawn.police ? 0 : 24;
     enemy.speed = 1;
     enemy.mode = EnemyMode::Patrol;
   } else if (spawn.kind == EnemyKind::Stationary) {
     // The Room Start event of objEnemyMeleeStationary chooses a melee weapon and clears ammo.
-    enemy.weapon = static_cast<WeaponKind>(randomInt(random, 2, 5));
+    enemy.weapon = spawn.police ? WeaponKind::NightStick : static_cast<WeaponKind>(randomInt(random, 2, 5));
     enemy.ammo = 0;
     enemy.mode = EnemyMode::Standby;
   } else if (spawn.kind == EnemyKind::Hobo) {
@@ -1042,7 +1134,7 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     enemy.attackReload = 13;
   }
   else if (spawn.kind == EnemyKind::Gunman) {
-    enemy.weapon = randomGun(random);
+    enemy.weapon = !spawn.police ? randomGun(random) : spawn.weapon == WeaponKind::Shotgun ? spawn.weapon : randomPoliceGun(random);
     enemy.ammo = magazine(enemy.weapon);
     enemy.direction = randomBetween(random, 0, 360);
     enemy.speed = static_cast<f32>(randomInt(random, 0, 1));
@@ -1056,7 +1148,7 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     enemy.attackReload = 13;
     enemy.mode = EnemyMode::Patrol;
   } else if (spawn.kind == EnemyKind::Sentry) {
-    enemy.weapon = spawn.weapon;
+    enemy.weapon = spawn.police ? randomPoliceGun(random) : spawn.weapon;
     enemy.ammo = magazine(enemy.weapon);
     if (!spawn.direction) enemy.direction = randomBetween(random, 0, 360);
     enemy.attackReload = 13;
@@ -1087,6 +1179,11 @@ EnemyState spawnEnemy(const EnemySpawn& spawn, std::mt19937& random) {
     enemy.mode = EnemyMode::Aim;
     // The first bullet kills him.
     enemy.wounded = true;
+  }
+  else if (spawn.kind == EnemyKind::Chief) {
+    enemy.weapon = WeaponKind::SubmachineGun;
+    // What is left for the player in each of the two guns. He himself never runs out.
+    enemy.ammo = 10;
   }
   else if (spawn.kind == EnemyKind::Brute) {
     enemy.speed = 1;
@@ -1165,6 +1262,10 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
       stepGuest(world, enemy, player);
       continue;
     }
+    if (enemy.kind == EnemyKind::Chief) {
+      stepChief(world, enemy, player, state, score);
+      continue;
+    }
     const bool brute = enemy.kind == EnemyKind::Brute;
     if (brute && !bleed(enemy, state, score)) continue;
     const bool hobo = enemy.kind == EnemyKind::Hobo;
@@ -1207,6 +1308,11 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
         overlaps(enemyShape(room, enemy, enemy.position + 16.0F * directionVector(enemy.direction)), collisionShape(room.playerMask, *player)) &&
         lineClear(world, enemy.position, *player)) {
       if (!hit) hit = EnemyHit{WeaponKind::None, enemy.position};
+      if (lethal && enemy.police) {
+        // An inspector has an electric shocker.
+        addSparks(state.effects, enemy.position + 16.0F * directionVector(enemy.direction - 35 * enemy.scaleY));
+        state.sounds.push_back(Sound::Electric);
+      }
       if (lethal) player.reset();
     }
 
@@ -1224,6 +1330,7 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
         knockOut(enemy, room.doors[index], state.doors[index], state.weapons, state.random);
         if (state.lethalDoors) {
           const auto sprite = randomInt(state.random, 0, 2) == 2 ? EnemySprite::FrontBlunt : EnemySprite::BackBlunt;
+          if (enemy.police) dropHat(state.effects, false, enemy.position, enemy.direction);
           killEnemy(enemy, sprite, randomInt(state.random, 4, 14), enemy.direction, enemy.speed);
         }
         shakeCamera(state.effects, 6);

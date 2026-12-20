@@ -1,0 +1,106 @@
+#include "Wardrobe.hpp"
+
+#include "Palette.hpp"
+#include "WalkSession.hpp"
+
+#include <glm/common.hpp>
+
+#include <cmath>
+
+namespace openhotline {
+namespace {
+
+// objPlayerMouseHouse walks up to this line in the hall.
+constexpr f32 arrivalLine = 224;
+constexpr f32 arrivalSpeed = 2;
+
+constexpr f32 tearSpeed = 0.2F;
+constexpr f32 tearSound = 11;
+
+constexpr i32 dressingNoise = 10;
+
+}
+
+bool WalkSession::wearsGown() const {
+  return room_->wardrobe && !inventory_.order;
+}
+
+bool WalkSession::wardrobeHoldsPlayer() const {
+  return state_.wardrobe && (!state_.wardrobe->arrived || state_.wardrobe->tearing);
+}
+
+void WalkSession::stepWardrobe(const WalkInput& input, bool acts) {
+  if (!state_.wardrobe || (dateSteps_ && *dateFade() >= 1)) return;
+  auto& wardrobe = *state_.wardrobe;
+  const auto& art = *room_->wardrobe;
+  if (!wardrobe.arrived) {
+    position_.y -= arrivalSpeed;
+    strideDirection_ = 90;
+    stride_ = std::fmod(stride_ + 0.4F, static_cast<f32>(room_->legs.size()));
+    wardrobe.arrived = position_.y <= arrivalLine;
+    return;
+  }
+  if (art.tape && !wardrobe.tapeTorn) {
+    const auto& tape = *art.tape;
+    if (wardrobe.tearing) {
+      const bool heard = *wardrobe.tearing > tearSound;
+      *wardrobe.tearing += tearSpeed;
+      if (!heard && *wardrobe.tearing > tearSound) state_.sounds.push_back(Sound::Box);
+      if (*wardrobe.tearing < static_cast<f32>(tape.tear.size())) return;
+      wardrobe.tearing.reset();
+      wardrobe.tapeTorn = true;
+      position_ = tape.whole.position + glm::vec2(16, -6);
+      room_->updateGeometry(state_);
+      return;
+    }
+    // The source waits until the player stands exactly in the middle. Here it is enough that he walks against it.
+    const auto touch = collisionShape(room_->playerMask, position_ + glm::vec2(0, 2));
+    if (input.movement.y <= 0 || position_.y > tape.bounds.top || !overlaps(touch, tape.bounds)) return;
+    wardrobe.tearing = 1;
+    velocity_ = {0, 0};
+    return;
+  }
+  if (!art.hasClothes() || inventory_.order) return;
+  if (wardrobe.emptied && wardrobe.wait > 0) --wardrobe.wait;
+  if (!acts) return;
+  if (!wardrobe.emptied) {
+    wardrobe.emptied = overlaps(reach(), art.basket);
+    return;
+  }
+  // The source takes a click at any place of the room.
+  if (wardrobe.wait > 0 || (!overlaps(reach(), art.jacketBounds) && !overlaps(collisionShape(room_->playerMask, position_), art.jacketBounds))) return;
+  // Nobody has called. He knows himself where to go.
+  inventory_.order = true;
+  startNoise(dressingNoise);
+}
+
+void WalkSession::appendWardrobeDraws(std::vector<SpriteDraw>& draws) const {
+  if (!state_.wardrobe) return;
+  const auto& art = *room_->wardrobe;
+  const auto& wardrobe = *state_.wardrobe;
+  const auto append = [&](SpriteDraw pose, glm::vec2 shift) {
+    auto shade = pose;
+    shade.position += shift;
+    shade.color = 0x80000000;
+    draws.push_back(std::move(shade));
+    draws.push_back(std::move(pose));
+  };
+  if (art.tape && wardrobe.tapeTorn) draws.push_back(art.tape->torn);
+  else if (art.tape && !wardrobe.tearing) append(art.tape->whole, {2, 3});
+  if (!art.hasClothes() || inventory_.order) return;
+  const auto slide = 3 * gm::cosine(static_cast<f32>(state_.effects.ticks) * 4) - 12;
+  auto arrow = art.arrow;
+  const auto point = [&](glm::vec2 place) {
+    arrow.position = place + glm::vec2(slide, 0);
+    draws.push_back(arrow);
+  };
+  if (!wardrobe.emptied) {
+    point(art.arrow.position);
+    return;
+  }
+  append(art.trousers, {1, 1});
+  append(art.jacket, {1, 1});
+  point(art.jacket.position);
+}
+
+}

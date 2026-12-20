@@ -70,6 +70,8 @@ public:
   bool besieged() const { return state_.van && !state_.van->over; }
   // The biker sits at his computer and has not seen the player.
   bool bikerWaits() const { return state_.biker && state_.biker->phase == BikerPhase::Computer; }
+  // A metal detector of this floor rings.
+  bool ringing() const;
   // The player is outside of the window, where nobody sees him.
   bool onLedge() const { return ledgeWalk_.has_value(); }
   // The stairs that he takes.
@@ -264,6 +266,21 @@ private:
   bool heldByOwner() const;
   bool finishesOwner() const;
   void appendClubOwnerDraws(std::vector<SpriteDraw>& draws) const;
+  // The police station.
+  void stepStation();
+  void stepDetectors();
+  void stepSpeechOfChief();
+  void stepPrisoner();
+  bool takeKeys();
+  bool unlockCell();
+  bool stationHoldsPlayer() const;
+  bool stranglesPrisoner() const;
+  void appendStationDraws(std::vector<SpriteDraw>& draws) const;
+  // The flat after the hospital.
+  bool wearsGown() const;
+  bool wardrobeHoldsPlayer() const;
+  void stepWardrobe(const WalkInput& input, bool acts);
+  void appendWardrobeDraws(std::vector<SpriteDraw>& draws) const;
   void appendFireDraws(std::vector<SpriteDraw>& draws) const;
   // Closes or opens all doors of the room.
   void barDoors(bool barred);
