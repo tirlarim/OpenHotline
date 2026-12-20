@@ -62,7 +62,7 @@ public:
   Trace(const char* path, i32 input) : file_(path, std::ios::binary), input_(input) {
     file_ << columns << '\n';
     for (const auto room : walkRooms) file_ << static_cast<i32>(room) << '=' << recordOf(room).name << ' ';
-    file_ << '\n';
+    file_ << std::endl;
   }
 
   // 0 leaves the input of the test alone. 1 moves the mouse, 2 also locks the aim and looks further, and 3 also protects the player.
@@ -104,6 +104,8 @@ public:
         drawn([&] { session.appendRoomDraws(draws, false); session.appendEnemyDraws(draws); session.appendPlayerDraws(draws); }),
         (Hash() << std::string_view(random.view())).value()};
     file_.write(reinterpret_cast<const char*>(row.data()), sizeof(row));
+    // A test may crash with another input, and its last steps have to be there.
+    file_.flush();
   }
 
 private:
