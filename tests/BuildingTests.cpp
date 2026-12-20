@@ -1,5 +1,6 @@
 #include "TestSupport.hpp"
 
+#include "scene/Alley.hpp"
 #include "scene/Angles.hpp"
 #include "scene/Subway.hpp"
 
@@ -352,7 +353,7 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
 TEST_F(MetroTest, NobodyLeavesAHouseBehindThePlayer) {
   for (const auto id : walkRooms) {
     const auto room = loadWalkRoom(roomPath(rooms, id));
-    if (room.dumpster || room.enemies.empty() || findArt<SubwayArt>(room.scenes)) continue;
+    if (findArt<AlleyArt>(room.scenes) || room.enemies.empty() || findArt<SubwayArt>(room.scenes)) continue;
     const auto leaves = [&](const CollisionBox& end, glm::vec2 out, glm::vec2 place, bool falls) {
       auto state = WalkSession(room, room.spawn).state();
       for (auto& enemy : state.enemies) enemy.active = false;
@@ -386,7 +387,7 @@ TEST_F(MetroTest, PlayerGoesBackToAnEnemyInFrontOfTheHouse) {
   i32 houses = 0;
   for (const auto id : walkRooms) {
     const auto room = loadWalkRoom(roomPath(rooms, id));
-    if (room.dumpster || room.enemies.empty() || room.exitBarriers.empty()) continue;
+    if (findArt<AlleyArt>(room.scenes) || room.enemies.empty() || room.exitBarriers.empty()) continue;
     SCOPED_TRACE(room.file);
     ++houses;
     ASSERT_TRUE(room.street);

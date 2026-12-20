@@ -274,7 +274,7 @@ std::string GameLoop::title() const {
   if (run_.results()) return "OpenHotline — " + words.results;
   auto title = fmt::format("OpenHotline — {}", run_.room().title());
   if (player.dead()) return title + " — " + withKeys(words.retry, settings_);
-  if (player.alleyCleared()) title += " — " + words.alley_cleared;
+  if (run_.room().id == RoomId::Alley && player.missionDone()) title += " — " + words.alley_cleared;
   if (player.carReady() && player.car().phase == CarPhase::Parked) title += " — " + words.enter_car;
   return title;
 }

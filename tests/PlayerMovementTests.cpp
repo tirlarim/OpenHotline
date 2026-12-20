@@ -1,4 +1,5 @@
 #include "TestSupport.hpp"
+#include "scene/Alley.hpp"
 #include "scene/PlayerCombat.hpp"
 #include "scene/PlayerMovement.hpp"
 
@@ -10,7 +11,7 @@ namespace {
 TEST_F(MetroTest, CarOpensForAPlayerAsSoonAsTheHoboIsDead) {
   const auto room = loadWalkRoom(rooms / "rmAlley.room");
   auto state = WalkSession(room, room.spawn).state();
-  state.alley = AlleyEncounter{15};
+  findScene<AlleyScene>(state.scenes)->encounter = AlleyEncounter{15};
   state.enemies.push_back(spawnEnemy({EnemyKind::Hobo, {52, 304}, std::nullopt}, state.random));
   const Player player{.position = room.car->doorway.center()};
   const Ground ground{room, state};

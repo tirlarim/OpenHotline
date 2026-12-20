@@ -80,8 +80,6 @@ public:
   bool storyEnds() const { return state_.balcony && state_.balcony->over(); }
   // The stairs that he takes.
   const Stairway& stairway() const { return room_->stairs.at(stairway_); }
-  bool depositingBriefcase() const { return state_.alley && state_.alley->depositing(); }
-  bool alleyCleared() const { return oh::alleyCleared(state_); }
   bool missionDone() const { return oh::missionDone(state_); }
   // The bullets that the player has survived since he put on his mask. They go with him to another floor.
   i32 wounds() const { return player_.wounds; }
@@ -204,10 +202,6 @@ private:
   // Empty when no scene shows him in its own way.
   std::optional<PlayerPose> scenePose() const;
   PlayerPose executionPose() const;
-  // The body and the mask on it, whose place depends on the frame of this animation.
-  void addMasked(PlayerPose& pose, const SpriteDraw& body, MaskPose maskPose, usize frame, f32 side = 1) const;
-  void addStandingLegs(PlayerPose& pose) const;
-  void addSickness(PlayerPose& pose) const;
   void addGown(PlayerPose& pose) const;
   void addWalk(PlayerPose& pose) const;
   const std::vector<SpriteDraw>& attackFrames() const;
@@ -260,8 +254,6 @@ private:
   bool stepScenesAt(SceneStage stage, const WalkInput& input);
   void maskMenuHolds(SceneHold& hold) const;
   void dateHolds(SceneHold& hold) const;
-  // The briefcase at the dumpster, and the sickness after the fight.
-  void alleyHolds(SceneHold& hold) const;
   // The player can look around but not act at the end of a story.
   void storyHolds(SceneHold& hold) const;
   // The murder and the dream after it.
@@ -472,7 +464,6 @@ private:
   std::optional<glm::vec2> speakerPosition() const;
   std::optional<glm::vec3> panelColor() const;
   void appendStoryDraws(std::vector<SpriteDraw>& draws) const;
-  void stepSickness();
   bool objectiveDone() const;
   std::string_view hint() const;
   // These stairs do not lead to the next thing to do.
@@ -481,11 +472,8 @@ private:
   void stepCarRide();
   void appendCarDraws(std::vector<SpriteDraw>& draws) const;
   void stepBriefcase();
-  void stepDumpster();
   void pickUpBriefcase();
   void appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const;
-  bool tryDepositBriefcase();
-  void appendDumpsterDraws(std::vector<SpriteDraw>& draws) const;
   void appendShieldDraws(std::vector<SpriteDraw>& draws) const;
 
   struct Climb {

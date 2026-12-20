@@ -146,12 +146,9 @@ std::optional<Music> WalkRun::music() const {
 std::optional<Music> WalkRun::roomMusic() const {
   // The scenes that change the track of their room.
   for (const auto& scene : player_.state().scenes) {
-    if (const auto track = scene->music()) return track;
+    if (const auto track = scene->music(player_.state())) return track;
   }
   switch (room_.id) {
-    case RoomId::Alley:
-      if (player_.state().alley && !player_.alleyCleared()) return Music::Release;
-      break;
     case RoomId::VillaEntrance: {
       const auto& producer = player_.state().producer;
       if (player_.missionDone() && producer && producer->phase != ProducerPhase::Arrival) return Music::Release;
@@ -331,7 +328,6 @@ bool WalkRun::stepRoom(const WalkInput& input) {
   }
 
   fade_ = std::max(0, fade_ - 5);
-  const bool depositing = player_.depositingBriefcase();
   const bool alone = player_.bikerWaits();
   const bool undisturbed = !player_.intruderCame();
   player_.step(input);
@@ -351,8 +347,6 @@ bool WalkRun::stepRoom(const WalkInput& input) {
   }
   if (player_.reachedCheckpoint()) saveCheckpoint();
   if (floorsClear() && !player_.missionDone()) player_.completeMission();
-  // objHobo replaces the alley-entry checkpoint once the encounter begins.
-  if (depositing && !player_.depositingBriefcase()) saveCheckpoint();
   // The biker has seen the player. From here on he starts again in front of him.
   if (alone && !player_.bikerWaits()) saveCheckpoint();
   // objPlayerBoss does the same.

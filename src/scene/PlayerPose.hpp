@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GmxScene.hpp"
+#include "Mask.hpp"
 
 #include <types/types.h>
 
@@ -10,6 +11,9 @@
 #include <vector>
 
 namespace oh {
+
+struct Player;
+struct WalkRoom;
 
 // What the player looks like at one moment, and nothing about how it gets to the screen.
 struct PlayerPose {
@@ -41,5 +45,15 @@ struct PlayerPose {
   // Another depth for it than the one of the body of this room.
   std::optional<i32> lightDepth;
 };
+
+// The body of the player and the mask on it, whose place depends on the frame of this animation.
+void addMasked(PlayerPose& pose, const WalkRoom& room, const Player& player, const SpriteDraw& body, MaskPose maskPose, usize frame, f32 side = 1);
+// A player who stands still and does something with his hands.
+void addStandingLegs(PlayerPose& pose, const WalkRoom& room, const Player& player);
+// Runs once and then stays at its last frame.
+void play(PlayerPose& pose, const WalkRoom& room, const Player& player, const std::vector<SpriteDraw>& frames, f32 time, MaskPose maskPose, f32 side = 1);
+// The telephone calls of the story all have the same speed.
+usize callFrame(i32 steps);
+void call(PlayerPose& pose, const WalkRoom& room, const Player& player, const std::vector<SpriteDraw>& frames, i32 steps);
 
 }

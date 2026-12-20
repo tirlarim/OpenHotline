@@ -448,8 +448,7 @@ std::optional<glm::vec2> WalkSession::speakerPosition() const {
     }
     return room_->speaker ? std::optional(room_->speaker->position) : std::nullopt;
   }
-  const auto hobo = std::ranges::find(state_.enemies, EnemyKind::Hobo, &EnemyState::kind);
-  return hobo == state_.enemies.end() ? std::nullopt : std::optional(hobo->position);
+  return std::nullopt;
 }
 
 std::optional<glm::vec3> WalkSession::panelColor() const {

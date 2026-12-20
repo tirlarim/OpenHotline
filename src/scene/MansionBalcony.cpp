@@ -201,9 +201,9 @@ bool WalkSession::addBalconyPose(PlayerPose& pose) const {
   const auto frame = static_cast<usize>(balcony.frame);
   const auto at = [&](const std::vector<SpriteDraw>& frames) -> const SpriteDraw& { return frames[std::min(frame, frames.size() - 1)]; };
   if (balcony.phase != BalconyPhase::Aim && balcony.phase != BalconyPhase::Mask && balcony.phase != BalconyPhase::Smoke) return false;
-  addStandingLegs(pose);
+  addStandingLegs(pose, *room_, player_);
   if (balcony.phase == BalconyPhase::Aim) {
-    addMasked(pose, at(art.shot), MaskPose::Walk, frame);
+    addMasked(pose, *room_, player_, at(art.shot), MaskPose::Walk, frame);
     return true;
   }
   if (balcony.phase == BalconyPhase::Smoke) {

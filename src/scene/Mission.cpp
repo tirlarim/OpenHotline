@@ -20,11 +20,9 @@ Progress progressOf(const WalkRoomState& state) {
   return progress;
 }
 
-bool alleyCleared(const WalkRoomState& state) { return state.alley && remainingEnemies(state) == 0; }
-
 bool carriesGirl(const WalkRoomState& state) { return state.producer && state.producer->girl == GirlPhase::Carried; }
 
-bool missionDone(const WalkRoomState& state) { return state.missionDone || alleyCleared(state) || progressOf(state).missionDone; }
+bool missionDone(const WalkRoomState& state) { return state.missionDone || progressOf(state).missionDone; }
 
 bool stairsOpen(const WalkRoom& room, const WalkRoomState& state) {
   // The police drive the player out of the den, whoever is left there. In the source the stairs also open when everybody
@@ -46,14 +44,13 @@ bool carReady(const WalkRoom& room, const WalkRoomState& state, const PlayerInve
   if (state.ritual && (!state.ritual->over() || talks)) return false;
   if (!room.car || room.car->destination.empty()) return false;
   if (const auto ready = progressOf(state).carReady) return *ready;
-  return alleyCleared(state) || (inHomeHall(room.id) && inventory.order) ||
+  return (inHomeHall(room.id) && inventory.order) ||
          (inEntrance(room.id) && (room.producer ? carriesGirl(state) : missionDone(state))) || inShop(room.id);
 }
 
 bool WalkSession::stageClear() const {
   // A dead player has not won, even if his last throw still kills somebody. scrCheckMissionComplete waits for objPlayer.
   if (state_.story || dead()) return false;
-  if (state_.alley) return alleyCleared();
   if (const auto clear = progressOf(state_).stageClear) return *clear;
   // The end of the last fight has a banner of its own.
   if (state_.hall || state_.balcony) return false;
@@ -70,7 +67,6 @@ bool WalkSession::stageClear() const {
 bool WalkSession::objectiveDone() const {
   if (state_.story) return false;
   if (const auto done = progressOf(state_).objectiveDone) return *done;
-  if (room_->dumpster) return alleyCleared();
   if (room_->producer) return carriesGirl();
   if (inBuilding(room_->id)) return missionDone();
   return player_.inventory.briefcase;
@@ -86,7 +82,7 @@ void WalkSession::stepOutcome() {
   const bool clear = stageClear();
   if (clear && !wasClear_ && !state_.missionDone) {
     using Banner = Progress::Banner;
-    auto banner = progressOf(state_).banner.value_or(state_.prison ? Banner::Mission : room_->dumpster ? Banner::Chapter : state_.owner ? Banner::None : Banner::Stage);
+    auto banner = progressOf(state_).banner.value_or(state_.prison ? Banner::Mission : state_.owner ? Banner::None : Banner::Stage);
     if (onUpperFloor(room_->id) || onOnlyFloor(room_->id)) banner = Banner::Mission;
     if (banner == Banner::Mission) completeMission();
     if (banner == Banner::Chapter) hud_.showChapterClear();

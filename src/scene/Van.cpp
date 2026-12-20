@@ -94,7 +94,7 @@ CollisionBox VanArt::parkedBounds(const VanState& van) const {
 }
 
 xyz::polymorphic<Scene> VanArt::start() const {
-  return xyz::polymorphic<Scene>(std::in_place_type<VanScene>, std::static_pointer_cast<const VanArt>(shared_from_this()));
+  return makeScene<VanScene>(*this);
 }
 
 void VanArt::depths(std::vector<i32>& depths) const {
@@ -144,7 +144,7 @@ void VanScene::blend(const Scene&, f32 amount) {
   blend(attack->leaves);
 }
 
-std::optional<Music> VanScene::music() const {
+std::optional<Music> VanScene::music(const WalkRoomState&) const {
   if (!attack) return std::nullopt;
   return attack->fights() ? Music::Release : Music::Static;
 }

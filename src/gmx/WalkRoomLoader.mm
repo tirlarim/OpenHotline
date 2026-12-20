@@ -25,13 +25,6 @@ namespace {
 
 using namespace gmx;
 
-struct ActorArt {
-  EnemySprite actor;
-  std::string_view object;
-  std::string_view sprite;
-  bool legs;
-};
-
 constexpr std::array enemyArt{
     ActorArt{EnemySprite::Pee, "objEnemyIdlePee", "sprEIdlePee", false},
     ActorArt{EnemySprite::Smoke, "objEnemyIdleSmoke", "sprEIdleSmoke", false},
@@ -119,15 +112,6 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::Drinking, "objEnemySitDrink", "sprEDrinking", false},
     ActorArt{EnemySprite::Phoning, "objEnemyPhone", "sprEnemyCellPhone", false},
     ActorArt{EnemySprite::BackDrilled, "objDeadBody", "sprEBackDrill", false},
-};
-
-constexpr std::array hoboArt{
-    ActorArt{EnemySprite::HoboBat, "objHobo", "sprHoboWalkBat", true},
-    ActorArt{EnemySprite::HoboUnarmed, "objHobo", "sprHoboWalk", true},
-    ActorArt{EnemySprite::HoboAttack, "objHobo", "sprHoboAttack", true},
-    ActorArt{EnemySprite::HoboKnockedOut, "objHoboKnockedOut", "sprHoboGetUp", false},
-    ActorArt{EnemySprite::HoboBashed, "objDeadBody", "sprHoboBashed", false},
-    ActorArt{EnemySprite::HoboGround, "objDeadBody", "sprHoboGround", false},
 };
 
 constexpr std::array raidArt{
@@ -278,12 +262,13 @@ public:
   void placeRailPosts(const roomdata::Room& room);
   void loadArt();
   void finishScenes();
+  const std::optional<CollisionBox>& walker() const { return walker_; }
 
 private:
   bool placeTransition(RoomInstance& instance);
   bool placePlayer(const RoomInstance& instance);
   bool placeEnemy(const RoomInstance& instance);
-  bool placeAlley(const RoomInstance& instance);
+  bool placeBarrier(const RoomInstance& instance);
   bool placeVilla(const RoomInstance& instance);
   bool placeBomb(const RoomInstance& instance);
   bool placeSewer(const RoomInstance& instance);
@@ -316,14 +301,13 @@ private:
   bool placeDecoration(const RoomInstance& instance);
 
   void closeHouse();
-  void loadActors(std::span<const ActorArt> actors);
   void loadBriefcaseArt();
   void loadPlayerArt();
   void loadRiderArt();
   void loadEffectArt();
   void loadHudArt();
 
-  RoomDraft draft() { return {room_, resources_, AtlasIndex::of(directory_.parent_path()), static_cast<f32>(bounds_.width)}; }
+  RoomDraft draft() { return {room_, resources_, AtlasIndex::of(directory_.parent_path()), static_cast<f32>(bounds_.width), walker_}; }
   CollisionBox maskBounds(const RoomInstance& instance) { return draft().maskBounds(instance); }
 
   WalkRoom& room_;
@@ -336,12 +320,13 @@ private:
   std::pair<glm::vec2, CollisionBox> desk_;
   // The floor of glass looks the same on every visit.
   std::mt19937 sparkle_;
+  std::optional<CollisionBox> walker_;
   std::vector<std::unique_ptr<SceneArtLoader>> scenes_ = sceneArtLoaders();
 };
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeBarrier(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -407,26 +392,13 @@ bool WalkRoomBuilder::placeEnemy(const RoomInstance& instance) {
   return true;
 }
 
-bool WalkRoomBuilder::placeAlley(const RoomInstance& instance) {
-  const auto& draw = instance.draw;
+bool WalkRoomBuilder::placeBarrier(const RoomInstance& instance) {
   const bool sideways = instance.name == "objVertBarrier";
   if ((sideways || instance.name == "objHorBarrier") && instance.placement.exit_barrier()) {
     room_.exitBarriers.push_back({maskBounds(instance), instance.placement.exit_barrier(), sideways});
     return true;
   }
-  if (instance.name != "objDumpster") return false;
-  auto frames = resources_.animation(instance.sprite, draw.depth);
-  for (auto& frame : frames) frame.position = draw.position;
-  const auto bounds = maskBounds(instance);
-  auto arrow = resources_.animation("sprArrow", draw.depth).front();
-  arrow.position = draw.position + glm::vec2(32, 60);
-  arrow.rotation = 180;
-  auto deposit = resources_.animation("sprPLeaveBag", resources_.object("objPlayerMouse").depth);
-  if (frames.size() != 4 || deposit.size() != 6) throw RuntimeError("Missing GMX dumpster or deposit frames");
-  room_.dumpster = Dumpster{std::move(frames), bounds, std::move(arrow), std::move(deposit),
-                            resources_.animation("sprPVomit", resources_.object("objPVomit").depth)};
-  room_.obstacles.push_back(bounds);
-  return true;
+  return false;
 }
 
 bool WalkRoomBuilder::placeVilla(const RoomInstance& instance) {
@@ -1669,14 +1641,6 @@ void WalkRoomBuilder::closeHouse() {
   }
 }
 
-void WalkRoomBuilder::loadActors(std::span<const ActorArt> actors) {
-  for (const auto& actor : actors) {
-    const auto& object = resources_.object(actor.object);
-    const auto& mask = resources_.sprite(object.mask.empty() ? actor.sprite : std::string_view(object.mask)).mask;
-    room_.enemyAssets.actors[static_cast<usize>(actor.actor)] = {resources_.animation(actor.sprite, object.depth), mask, actor.legs};
-  }
-}
-
 void WalkRoomBuilder::loadBriefcaseArt() {
   const auto& object = resources_.object("objBriefcase");
   room_.briefcaseArt = BriefcaseArt{resources_.animation(object.sprite, object.depth).front(),
@@ -1770,7 +1734,7 @@ void WalkRoomBuilder::loadRiderArt() {
   for (usize index = 0; index < deaths.size(); ++index) room_.deathFrames[index] = resources_.animation(deaths[index], deadDepth);
   if (room_.enemies.empty()) return;
   // His boot and his cleaver leave these bodies instead of the ones from an axe and a club.
-  loadActors(std::array{ActorArt{EnemySprite::Hewn, "objDeadBody", "sprEHeadStomp", false}, ActorArt{EnemySprite::BluntKill, "objDeadBody", "sprEChopKill", false}});
+  loadActors(draft(), std::array{ActorArt{EnemySprite::Hewn, "objDeadBody", "sprEHeadStomp", false}, ActorArt{EnemySprite::BluntKill, "objDeadBody", "sprEChopKill", false}});
 }
 
 void WalkRoomBuilder::loadEffectArt() {
@@ -1894,7 +1858,7 @@ void WalkRoomBuilder::loadArt() {
   if (std::ranges::contains(room_.enemies, EnemyKind::Briefcase, &EnemySpawn::kind)) loadBriefcaseArt();
   auto& assets = room_.enemyAssets;
   if (!room_.enemies.empty()) {
-    loadActors(enemyArt);
+    loadActors(draft(), enemyArt);
     assets.legs = resources_.animation("sprELegs", resources_.object("objEnemyMelee").depth);
     assets.bruteLegs = resources_.animation("sprEFatLegs", resources_.object("objEnemyFat").depth);
     assets.waiterLegs = resources_.animation("sprWaiterLegs", resources_.object("objWaiter").depth);
@@ -1902,7 +1866,7 @@ void WalkRoomBuilder::loadArt() {
     assets.drinkingLegs = resources_.animation("sprEDrinkingLegs", resources_.object("objEnemySitDrink").depth);
   }
   if (std::ranges::contains(room_.enemies, true, &EnemySpawn::police)) {
-    loadActors(stationArt);
+    loadActors(draft(), stationArt);
     // The pistols in his hands are no part of the chief.
     for (const auto pose : {EnemySprite::ChiefArm, EnemySprite::ChiefShoot}) {
       assets.actors[static_cast<usize>(pose)].mask = assets.art(EnemySprite::ChiefTalk).mask;
@@ -1912,15 +1876,10 @@ void WalkRoomBuilder::loadArt() {
     room_.policeDrill = resources_.animation("sprPDrillKillPolice", resources_.object("objPDrillKill").depth);
   }
   if (room_.raid) {
-    loadActors(raidArt);
+    loadActors(draft(), raidArt);
     const auto depth = resources_.object("objSwat").depth;
     room_.raid->legs = resources_.animation("sprSwatLegs", depth);
     room_.raid->stumble = resources_.animation("sprSwatStumble", depth);
-  }
-  if (room_.dumpster) {
-    loadActors(hoboArt);
-    assets.hoboLegs = resources_.animation("sprHoboLegs", resources_.object("objHobo").depth);
-    assets.hoboBash = resources_.animation("sprPBashHobo", resources_.object("objPHoboBash").depth);
   }
   if (!room_.body.empty()) {
     loadPlayerArt();
@@ -1966,14 +1925,14 @@ void placeLadder(WalkRoom& room) {
   if (room.hatch && !room.hatch->down) room.hatch->arrival = room.spawn;
 }
 
-void buildNavigation(WalkRoom& room) {
-  if (room.enemies.empty() && !room.dumpster && !room.hall && !room.phoneRaid) return;
-  const auto& mask = room.hall || room.phoneRaid ? room.playerMask : room.enemyAssets.art(room.dumpster ? EnemySprite::HoboBat : EnemySprite::Club).mask;
+void buildNavigation(WalkRoom& room, const std::optional<CollisionBox>& walker) {
+  if (room.enemies.empty() && !walker && !room.hall && !room.phoneRaid) return;
+  const auto& mask = room.hall || room.phoneRaid ? room.playerMask : walker ? *walker : room.enemyAssets.art(EnemySprite::Club).mask;
   const auto clearance = std::max({std::abs(mask.left), std::abs(mask.right), std::abs(mask.top), std::abs(mask.bottom)});
   const auto& bounds = room.scenery.camera;
   room.clearance = clearance;
   room.navigation = NavigationGrid(bounds.width, bounds.height, room.obstacles, clearance);
-  if (room.exitBarriers.empty() || room.dumpster) return;
+  if (room.exitBarriers.empty() || room.id == RoomId::Alley) return;
   auto closed = room.obstacles;
   std::ranges::transform(room.exitBarriers, std::back_inserter(closed), &ExitBarrier::bounds);
   // A wall is missing behind the stairs of the mafia club. Nobody gets there, so it is no way around the house.
@@ -2004,7 +1963,7 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
     keepOuterScenery(room, AtlasIndex::of(path.parent_path().parent_path()));
     builder.finishScenes();
     placeLadder(room);
-    buildNavigation(room);
+    buildNavigation(room, builder.walker());
 
     if (room.body.empty() || room.legs.empty()) {
       throw RuntimeError("The room has no supported player spawn and walking frames: {}", path.string());

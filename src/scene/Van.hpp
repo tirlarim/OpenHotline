@@ -153,7 +153,7 @@ public:
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
-  std::optional<Music> music() const override;
+  std::optional<Music> music(const WalkRoomState& state) const override;
 
   const VanArt& art() const { return *art_; }
 

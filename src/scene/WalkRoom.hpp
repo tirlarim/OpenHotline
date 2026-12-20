@@ -131,24 +131,6 @@ struct BriefcaseArt {
   CollisionBox mask;
 };
 
-struct Dumpster {
-  std::vector<SpriteDraw> frames;
-  CollisionBox bounds;
-  SpriteDraw arrow;
-  std::vector<SpriteDraw> depositFrames;
-  std::vector<SpriteDraw> vomitFrames;
-};
-
-struct AlleyEncounter {
-  i32 ticks = 0;
-  // He was still busy at the dumpster when this step began, so the last step of the pose belongs to it.
-  bool deposits = false;
-
-  // The deposit pose starts at frame 1 and advances by 0.5; the lid advances by 0.2.
-  bool depositing() const { return ticks < 10; }
-  usize lidFrame() const { return static_cast<usize>(ticks / 5); }
-};
-
 // Scenery that moves in place, such as fire and laundry.
 struct Decoration {
   std::vector<SpriteDraw> frames;
@@ -321,7 +303,6 @@ struct WalkRoomState {
   static constexpr u32 fixedSeed = 0x4d657472U;
   std::mt19937 random{fixedSeed};
   std::optional<BriefcaseDrop> briefcase;
-  std::optional<AlleyEncounter> alley;
   // The hidden letter is no longer in the room.
   bool letterTaken = false;
   // The hidden masks that are no longer in the room.
@@ -479,7 +460,6 @@ struct WalkRoom {
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;
   std::optional<BriefcaseArt> briefcaseArt;
-  std::optional<Dumpster> dumpster;
   std::vector<Decoration> decorations;
   std::optional<HiddenToken> token;
   std::vector<HiddenMask> hiddenMasks;

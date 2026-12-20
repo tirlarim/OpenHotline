@@ -43,7 +43,7 @@ usize SubwayTrainState::doorFrame() const {
 }
 
 xyz::polymorphic<Scene> SubwayArt::start() const {
-  return xyz::polymorphic<Scene>(std::in_place_type<SubwayScene>, std::static_pointer_cast<const SubwayArt>(shared_from_this()));
+  return makeScene<SubwayScene>(*this);
 }
 
 void SubwayArt::depths(std::vector<i32>& depths) const {

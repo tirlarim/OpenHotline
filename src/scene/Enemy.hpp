@@ -108,6 +108,7 @@ struct EnemyAssets {
   std::vector<SpriteDraw> drinkingLegs;
   std::vector<SpriteDraw> policeLegs;
   std::vector<SpriteDraw> hoboBash;
+  SpriteDraw hoboArrow;
   std::vector<SpriteDraw> weapons;
   CollisionBox weaponMask{};
   CollisionBox bulletMask{};

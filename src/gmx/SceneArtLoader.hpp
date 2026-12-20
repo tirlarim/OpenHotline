@@ -5,6 +5,9 @@
 #include "scene/WalkRoom.hpp"
 
 #include <memory>
+#include <optional>
+#include <span>
+#include <string_view>
 #include <vector>
 
 namespace oh::gmx {
@@ -16,9 +19,21 @@ struct RoomDraft {
   const AtlasIndex& atlas;
   // Of the whole room, not of the camera.
   f32 width;
+  // The mask of somebody who walks around in a room without enemies. The ways keep its distance from the walls.
+  std::optional<CollisionBox>& walker;
 
   CollisionBox maskBounds(const RoomInstance& instance) const { return placedMask(resources.sprite(instance.mask).mask, instance.draw); }
 };
+
+// The pictures of an enemy in one state, and whether he has legs of his own there.
+struct ActorArt {
+  EnemySprite actor;
+  std::string_view object;
+  std::string_view sprite;
+  bool legs;
+};
+
+void loadActors(const RoomDraft& draft, std::span<const ActorArt> actors);
 
 // Takes the objects of one scene out of a room.
 class SceneArtLoader {

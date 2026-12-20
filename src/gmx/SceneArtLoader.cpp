@@ -1,14 +1,24 @@
 #include "SceneArtLoader.hpp"
 
+#include "AlleyLoader.hpp"
 #include "HospitalLoader.hpp"
 #include "SubwayLoader.hpp"
 #include "VanLoader.hpp"
 
 namespace oh::gmx {
 
+void loadActors(const RoomDraft& draft, std::span<const ActorArt> actors) {
+  for (const auto& actor : actors) {
+    const auto& object = draft.resources.object(actor.object);
+    const auto& mask = draft.resources.sprite(object.mask.empty() ? actor.sprite : std::string_view(object.mask)).mask;
+    draft.room.enemyAssets.actors[static_cast<usize>(actor.actor)] = {draft.resources.animation(actor.sprite, object.depth), mask, actor.legs};
+  }
+}
+
 std::vector<std::unique_ptr<SceneArtLoader>> sceneArtLoaders() {
   std::vector<std::unique_ptr<SceneArtLoader>> loaders;
   loaders.push_back(std::make_unique<SubwayLoader>());
+  loaders.push_back(std::make_unique<AlleyLoader>());
   loaders.push_back(std::make_unique<HospitalLoader>());
   loaders.push_back(std::make_unique<VanLoader>());
   return loaders;

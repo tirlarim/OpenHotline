@@ -1,7 +1,14 @@
 #include "TestSupport.hpp"
 
+#include "scene/Alley.hpp"
+
 namespace oh::test {
 namespace {
+
+bool depositing(const WalkSession& player) {
+  const auto& encounter = findScene<AlleyScene>(player.state().scenes)->encounter;
+  return encounter && encounter->depositing();
+}
 
 TEST_F(MetroTest, ResultsCountStationKillsAndTheActualAlleyExecutionOnce) {
   WalkRun run(rooms / "rmTrainstationEntrance.room");
@@ -18,8 +25,8 @@ TEST_F(MetroTest, ResultsCountStationKillsAndTheActualAlleyExecutionOnce) {
   ASSERT_GT(stationKills, 0);
   run.setTrial(WalkSession(run.room(), run.player().position(), std::move(station),
                            {.briefcase = true}, 270, std::move(score)));
-  for (i32 tick = 0; tick < 150 && !run.room().dumpster; ++tick) run.step({.movement = {0, 1}});
-  ASSERT_TRUE(run.room().dumpster);
+  for (i32 tick = 0; tick < 150 && !findArt<AlleyArt>(run.room().scenes); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(findArt<AlleyArt>(run.room().scenes));
 
   walkTo(run, {0, 1}, 205);
   walkTo(run, {-1, 0}, 52);
@@ -348,7 +355,7 @@ TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   walkTo(run, {1, 0}, 420);
   walkTo(run, {0, -1}, 288);
   run.step({.attackPressed = true});
-  ASSERT_TRUE(run.player().depositingBriefcase());
+  ASSERT_TRUE(depositing(run.player()));
   for (i32 tick = 0; tick < 15; ++tick) run.step({});
   finishConversation(run);
   walkTo(run, {0, 1}, 388);
@@ -365,7 +372,7 @@ TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   }
   ASSERT_TRUE(run.player().executing());
   for (i32 tick = 0; tick < 65 && run.player().executing(); ++tick) run.step({.attackPressed = true});
-  ASSERT_TRUE(run.player().alleyCleared());
+  ASSERT_TRUE(run.player().missionDone());
 
   walkTo(run, {0, -1}, 214);
   walkTo(run, {1, 0}, 145);
@@ -390,7 +397,7 @@ TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   run.retry();
   EXPECT_EQ(run.progress(), complete);
   EXPECT_FALSE(run.results());
-  EXPECT_FALSE(run.player().state().alley) << "A saved mission must not replay from its last checkpoint";
+  EXPECT_FALSE(findScene<AlleyScene>(run.player().state().scenes)->encounter) << "A saved mission must not replay from its last checkpoint";
   EXPECT_EQ(run.player().position(), run.room().spawn);
   EXPECT_TRUE(run.player().inventory().briefcase);
 }
@@ -408,8 +415,8 @@ TEST_F(MetroTest, ResetOutsideTheFirstRoomKeepsResultsAsAPreview) {
   // Skip the station with the car trial, then reset in the alley.
   WalkRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Car);
-  for (i32 tick = 0; tick < 400 && !run.room().dumpster; ++tick) run.step({.movement = {0, 1}});
-  ASSERT_TRUE(run.room().dumpster);
+  for (i32 tick = 0; tick < 400 && !findArt<AlleyArt>(run.room().scenes); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(findArt<AlleyArt>(run.room().scenes));
   EXPECT_TRUE(run.trial());
   run.resetRoom();
   EXPECT_TRUE(run.trial()) << "A partial mission must not reach the saved profile";

@@ -14,6 +14,7 @@
 #include <concepts>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 // A scene is something that a few rooms have and all others do not: the van, the hospital. It lies in files of its own and
@@ -39,6 +40,10 @@ enum class SceneStage : u8 {
   Surroundings,
   // Goes on when the player is dead.
   Fixtures,
+  // Before the player loses or gets the control.
+  Talks,
+  // His hands are free, and he can use something. Taken: the press belongs to the scene, so he does not strike.
+  Use,
   // After the enemies, also when the player is dead.
   Opponents,
   // No step at all: the player has come in from another floor, and the room starts to move with the next step.
@@ -115,7 +120,7 @@ public:
   virtual std::optional<PlayerPose> playerPose(const SceneFacts&) const { return std::nullopt; }
   // Moves this state back towards the previous one, which is always of the same type. An amount of 1 changes nothing.
   virtual void blend(const Scene& /*previous*/, f32 /*amount*/) {}
-  virtual std::optional<Music> music() const { return std::nullopt; }
+  virtual std::optional<Music> music(const WalkRoomState&) const { return std::nullopt; }
 };
 
 using Scenes = std::vector<xyz::polymorphic<Scene>>;
@@ -129,6 +134,12 @@ public:
   // The layers of everything that the scene draws.
   virtual void depths(std::vector<i32>& depths) const = 0;
 };
+
+// A scene at its beginning. All it needs are its pictures.
+template <std::derived_from<Scene> Made, std::derived_from<SceneArt> Art>
+xyz::polymorphic<Scene> makeScene(const Art& art) {
+  return xyz::polymorphic<Scene>(std::in_place_type<Made>, std::static_pointer_cast<const Art>(art.shared_from_this()));
+}
 
 // For the rare places that know which scene they want, such as tests.
 template <std::derived_from<Scene> Wanted>

@@ -53,7 +53,6 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.clearedFloors.clear();
     for (auto& elevator : state_.elevators) elevator.wait = ElevatorState::arrivalWait;
     std::ranges::fill(state_.alarms, 0);
-    if (state_.alley && !room.dumpster) throw RuntimeError("Saved alley encounter does not match the room");
     // Some rooms get more enemies later, but nobody leaves the list.
     if (state_.elevators.size() != room.elevators.size() || state_.doors.size() != room.doors.size() || state_.scenes.size() != room.scenes.size() ||
         state_.enemies.size() < room.enemies.size()) {
@@ -195,7 +194,6 @@ SceneHold WalkSession::sceneHold() const {
   for (const auto& scene : state_.scenes) scene->hold(hold, facts);
   maskMenuHolds(hold);
   dateHolds(hold);
-  alleyHolds(hold);
   storyHolds(hold);
   homecomingHolds(hold);
   wardrobeHolds(hold);
@@ -245,7 +243,6 @@ void WalkSession::stepWorld(const WalkInput& input) {
   }
 
   stepMask(input);
-  stepSickness();
   stepHelmet();
   // The click that ends the conversation belongs to it, so the player stays locked for that step.
   const bool listening = talking();
@@ -288,8 +285,7 @@ void WalkSession::stepGunfire() {
 void WalkSession::stepSurroundings(const WalkInput& input) {
   stepScenesAt(SceneStage::Surroundings, input);
   stepBriefcase();
-  stepDumpster();
-  if (stairsOpen() || room_->dumpster) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
+  if (stairsOpen() || !room_->enemyAssets.hoboLegs.empty()) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
   stepBomb();
   quietJanitor();
   watchExits(player_, *room_, state_);
@@ -321,6 +317,7 @@ void WalkSession::stepAfterDeath(const WalkInput& input) {
 
 void WalkSession::stepScenes(const WalkInput& input) {
   talk_.step(player_, input);
+  stepScenesAt(SceneStage::Talks, input);
   stepStory(input);
   stepBar();
   stepHideout();
@@ -401,10 +398,10 @@ void WalkSession::stepCombat(const WalkInput& input) {
 }
 
 bool WalkSession::useRoom(const WalkInput& input) {
+  if (stepScenesAt(SceneStage::Use, input)) return true;
   if (input.attackPressed && openWindow()) return true;
   if ((input.attackPressed || input.secondaryPressed || input.executePressed) && unlockCell()) return true;
   if (input.attackPressed) takeKeys();
-  if ((input.attackHeld || input.attackPressed) && tryDepositBriefcase()) return true;
   // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
   if (input.secondaryReleased && player_.secondaryHold < Player::dropHoldSteps && (takeHiddenLetter(player_, world()) || takeHiddenMask(player_, world()) || takeClub() || takeKeys())) {
     player_.secondaryHold = 0;
@@ -499,7 +496,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendDecorationDraws(draws);
   appendBriefcaseDraws(draws);
   appendCarDraws(draws);
-  appendDumpsterDraws(draws);
   appendStoryDraws(draws);
   appendHomeDraws(draws);
   appendProducerDraws(draws);
@@ -716,7 +712,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     if (guest) draws.push_back(std::move(body));
     else appendWithShadow(std::move(body));
     if (enemy.kind == EnemyKind::Hobo && enemy.knockedOut) {
-      auto arrow = room_->dumpster->arrow;
+      auto arrow = assets.hoboArrow;
       arrow.position = enemy.position - glm::vec2(0, 8 - 3 * std::cos(glm::radians(arrowPhase_)));
       arrow.depth = art.frames.front().depth;
       draws.push_back(std::move(arrow));

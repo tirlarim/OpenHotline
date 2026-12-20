@@ -16,9 +16,6 @@ namespace {
 
 const SpriteDraw& at(const std::vector<SpriteDraw>& frames, usize frame) { return frames[std::min(frame, frames.size() - 1)]; }
 
-// The telephone calls of the story all have the same speed.
-usize callFrame(i32 steps) { return static_cast<usize>(static_cast<f32>(steps) * 0.15F); }
-
 }
 
 void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
@@ -68,69 +65,38 @@ PlayerPose WalkSession::playerPose() const {
   return pose;
 }
 
-void WalkSession::addMasked(PlayerPose& pose, const SpriteDraw& body, MaskPose maskPose, usize frame, f32 side) const {
-  pose.parts.push_back({.sprite = &body, .direction = player_.facing, .side = side});
-  if (!player_.masked) return;
-  pose.parts.push_back({.sprite = &room_->masks.at(static_cast<usize>(player_.mask)), .direction = player_.facing, .side = side, .head = maskOffset(maskPose, frame),
-                        .depth = body.depth, .shadow = PlayerPose::maskShadow});
-}
-
-// A player who stands still and does something with his hands.
-void WalkSession::addStandingLegs(PlayerPose& pose) const { pose.parts.push_back({.sprite = &room_->legs.front(), .direction = player_.strideDirection}); }
-
 // The scenes that show the player themselves, in the order in which one of them wins.
 std::optional<PlayerPose> WalkSession::scenePose() const {
   PlayerPose pose;
-  // Runs once and then stays at its last frame.
-  const auto play = [&](const std::vector<SpriteDraw>& frames, f32 time, MaskPose maskPose, f32 side = 1) {
-    const auto frame = std::min(static_cast<usize>(time), frames.size() - 1);
-    addMasked(pose, frames[frame], maskPose, frame, side);
-  };
-  const auto call = [&](const std::vector<SpriteDraw>& frames, i32 steps) {
-    addStandingLegs(pose);
-    play(frames, static_cast<f32>(callFrame(steps)), MaskPose::Walk, player_.scaleY);
-  };
   if (climb_) {
-    play(room_->hatch->climb, climb_->frame, room_->hatch->down ? MaskPose::ClimbDown : MaskPose::ClimbUp);
+    play(pose, *room_, player_, room_->hatch->climb, climb_->frame, room_->hatch->down ? MaskPose::ClimbDown : MaskPose::ClimbUp);
   } else if (state_.hatch.opening) {
-    play(room_->hatch->open, *state_.hatch.opening, MaskPose::Still);
+    play(pose, *room_, player_, room_->hatch->open, *state_.hatch.opening, MaskPose::Still);
   } else if (finishesBiker()) {
-    play(room_->biker->finish, state_.biker->frame, MaskPose::BikerFinish);
+    play(pose, *room_, player_, room_->biker->finish, state_.biker->frame, MaskPose::BikerFinish);
   } else if (hiddenInHall()) {
     const bool chokes = state_.hall->phase == HallPhase::Choke;
     pose.light = 0;
-    play(chokes ? room_->hall->choke : room_->hall->bash, state_.hall->guard.frame, chokes ? MaskPose::Choke : MaskPose::FistExecution);
+    play(pose, *room_, player_, chokes ? room_->hall->choke : room_->hall->bash, state_.hall->guard.frame, chokes ? MaskPose::Choke : MaskPose::FistExecution);
   } else if (state_.hall && state_.hall->phase == HallPhase::Call) {
-    call(room_->hall->call, state_.hall->callSteps);
+    call(pose, *room_, player_, room_->hall->call, state_.hall->callSteps);
   } else if (state_.telephone.call) {
-    call(room_->telephone->call, *state_.telephone.call);
+    call(pose, *room_, player_, room_->telephone->call, *state_.telephone.call);
   } else if (stranglesPrisoner()) {
-    play(room_->prison->strangle, state_.prison->frame, MaskPose::Strangle);
+    play(pose, *room_, player_, room_->prison->strangle, state_.prison->frame, MaskPose::Strangle);
   } else if (state_.prison && state_.prison->unlocking) {
-    addStandingLegs(pose);
-    play(room_->prison->unlock, *state_.prison->unlocking, MaskPose::Still);
+    addStandingLegs(pose, *room_, player_);
+    play(pose, *room_, player_, room_->prison->unlock, *state_.prison->unlocking, MaskPose::Still);
   } else if (state_.wardrobe && state_.wardrobe->tearing) {
     pose.parts.push_back({.sprite = &at(room_->wardrobe->tape->tear, static_cast<usize>(*state_.wardrobe->tearing)), .placed = true});
   } else if (finishesProducer()) {
-    play(room_->producer->finish, state_.producer->frame, MaskPose::ProducerFinish);
+    play(pose, *room_, player_, room_->producer->finish, state_.producer->frame, MaskPose::ProducerFinish);
   } else if (finishesOwner()) {
-    play(room_->owner->finish, state_.owner->frame, MaskPose::OwnerFinish);
-  } else if (depositingBriefcase()) {
-    play(room_->dumpster->depositFrames, static_cast<f32>(1 + state_.alley->ticks / 2), MaskPose::Walk);
-  } else if (player_.vomitFrame) {
-    addSickness(pose);
+    play(pose, *room_, player_, room_->owner->finish, state_.owner->frame, MaskPose::OwnerFinish);
   } else {
     return std::nullopt;
   }
   return pose;
-}
-
-void WalkSession::addSickness(PlayerPose& pose) const {
-  const auto& frames = room_->dumpster->vomitFrames;
-  pose.parts.push_back({.sprite = &at(frames, static_cast<usize>(*player_.vomitFrame)), .direction = player_.facing});
-  if (*player_.vomitFrame >= 3 || !player_.masked) return;
-  // The player pulls the mask off with the frames of putting it on in reverse.
-  pose.parts.push_back({.sprite = &maskCovers(player_, *room_).at(static_cast<usize>(3 - *player_.vomitFrame)), .direction = player_.facing, .depth = frames.front().depth, .shadow = std::nullopt});
 }
 
 PlayerPose WalkSession::executionPose() const {
@@ -139,7 +105,7 @@ PlayerPose WalkSession::executionPose() const {
     const bool throat = player_.execution->style == Player::ExecutionStyle::Throat;
     const auto& frames = throat ? room_->throat : room_->snap;
     const auto frame = std::min(static_cast<usize>(player_.execution->frame), frames.size() - 1);
-    addMasked(pose, frames[frame], throat ? MaskPose::Throat : MaskPose::Snap, frame);
+    addMasked(pose, *room_, player_, frames[frame], throat ? MaskPose::Throat : MaskPose::Snap, frame);
     return pose;
   }
   const auto weapon = player_.inventory.weapon;
@@ -167,7 +133,7 @@ PlayerPose WalkSession::executionPose() const {
                         weapon == WeaponKind::BrokenCue ? MaskPose::SplinterExecution :
                         hobo || player_.inventory.briefcase ? MaskPose::Walk : MaskPose::BluntExecution;
   const auto frame = static_cast<usize>(player_.execution->frame);
-  addMasked(pose, at(frames, frame), maskPose, frame);
+  addMasked(pose, *room_, player_, at(frames, frame), maskPose, frame);
   return pose;
 }
 
@@ -197,7 +163,7 @@ void WalkSession::addWalk(PlayerPose& pose) const {
   const bool holdsKnife = !player_.attacking && player_.inventory.weapon == WeaponKind::ThrowingKnife;
   const auto& frames = player_.attacking ? attackFrames() : walkFrames();
   const auto frame = static_cast<usize>(player_.attacking ? player_.attackFrame : player_.stride * 0.5F);
-  addMasked(pose, frames[frame % frames.size()], player_.attacking ? attackMaskPose() : holdsKnife ? MaskPose::KnifeWalk : MaskPose::Walk, frame % frames.size(), player_.scaleY);
+  addMasked(pose, *room_, player_, frames[frame % frames.size()], player_.attacking ? attackMaskPose() : holdsKnife ? MaskPose::KnifeWalk : MaskPose::Walk, frame % frames.size(), player_.scaleY);
   if (!holdsKnife) return;
   // scrInitThrowPos: the knife moves with the hand.
   constexpr std::array<f32, 8> back{6, 7, 8, 7, 6, 5, 4, 5};

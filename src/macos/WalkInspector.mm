@@ -2,6 +2,7 @@
 
 #include "errors/RuntimeError.hpp"
 #include "render/FramesInFlight.hpp"
+#include "scene/Alley.hpp"
 #include "scene/Subway.hpp"
 
 #include <imgui.h>
@@ -200,7 +201,8 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       ImGui::Checkbox("Show paths", &showPaths_);
       if (player.dead()) ImGui::TextColored(ImVec4(1, 0.4F, 0.3F, 1), "Player killed. R to retry.");
 
-      if (!room.stairs.empty() || room.dumpster) {
+      const auto alley = findScene<AlleyScene>(player.state().scenes);
+      if (!room.stairs.empty() || alley) {
         if (ImGui::Button("Score preview")) request_.runTrial = RunTrial::Score;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Count up to 13,808 points and inspect grade C-.");
         ImGui::SameLine();
@@ -260,7 +262,6 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
       }
       if (room.car && !room.car->destination.empty()) {
         ImGui::SeparatorText("Car");
-        const bool alley = room.dumpster.has_value();
         if (ImGui::Button(alley ? "Alley departure" : "Car departure")) {
           if (alley) request_.runTrial = RunTrial::AlleyDeparture;
           else request_.runTrial = RunTrial::Car;
@@ -276,7 +277,7 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         else if (player.carReady()) ImGui::TextUnformatted("Ready to board");
         else ImGui::TextUnformatted(alley ? "Locked until the hobo is defeated" : "Locked until the wave is cleared");
       }
-      if (room.dumpster) {
+      if (alley) {
         ImGui::SeparatorText("Alley");
         if (ImGui::Button("Dumpster ambush")) {
           request_.runTrial = RunTrial::Alley;
@@ -286,9 +287,9 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
         if (ImGui::IsItemHovered()) {
           ImGui::SetTooltip("Close the inspector. Aim up and click. Go south, then west around the building.");
         }
-        if (player.depositingBriefcase()) ImGui::TextUnformatted("Depositing briefcase");
-        else if (player.alleyCleared()) ImGui::TextUnformatted("Alley cleared");
-        else if (player.state().alley) ImGui::TextUnformatted("Defeat the hobo");
+        if (alley->encounter && alley->encounter->depositing()) ImGui::TextUnformatted("Depositing briefcase");
+        else if (player.missionDone()) ImGui::TextUnformatted("Alley cleared");
+        else if (alley->encounter) ImGui::TextUnformatted("Defeat the hobo");
       }
       if (entrance || room.id == RoomId::StationDownstairs) {
         ImGui::SeparatorText("AI trials");

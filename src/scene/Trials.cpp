@@ -1,5 +1,6 @@
 #include "Trials.hpp"
 
+#include "Alley.hpp"
 #include "Angles.hpp"
 #include "Subway.hpp"
 #include "errors/RuntimeError.hpp"
@@ -131,18 +132,18 @@ void WalkTrials::car(WalkRun& run) {
 }
 
 void WalkTrials::alley(WalkRun& run) {
-  if (!run.room_.dumpster) return;
-  const auto approach = run.room_.dumpster->frames.front().position + glm::vec2(32, 57);
+  if (!findArt<AlleyArt>(run.room_.scenes)) return;
+  const auto approach = findArt<AlleyArt>(run.room_.scenes)->frames.front().position + glm::vec2(32, 57);
   run.elapsedSteps_ = 0;
   run.setTrial(WalkSession(run.room_, approach, std::nullopt, {.briefcase = true}, 90));
 }
 
 void WalkTrials::alleyDeparture(WalkRun& run) {
-  if (!run.room_.dumpster || !run.room_.car) return;
+  if (!findArt<AlleyArt>(run.room_.scenes) || !run.room_.car) return;
   const auto& car = *run.room_.car;
   const auto approach = car.frames.front().position - car.boardingDirection * 96.0F;
   auto state = WalkSession(run.room_, approach).state();
-  state.alley = AlleyEncounter{15};
+  findScene<AlleyScene>(state.scenes)->encounter = AlleyEncounter{15};
   auto hobo = spawnEnemy({EnemyKind::Hobo, {52, 304}, std::nullopt}, state.random);
   MissionScore score;
   finishEnemy(hobo, {.weapon = WeaponKind::Bat}, state, score);

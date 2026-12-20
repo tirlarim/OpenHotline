@@ -1,6 +1,7 @@
 #include "TestSupport.hpp"
 #include "audio/MusicDecoder.hpp"
 #include "gmx/SoundSources.hpp"
+#include "scene/Alley.hpp"
 
 namespace oh::test {
 namespace {
@@ -17,7 +18,7 @@ TEST_F(MetroTest, MusicFollowsTheMission) {
   startTrial(run, RunTrial::Alley);
   EXPECT_EQ(run.music(), Music::Static);
   run.step({.attackPressed = true});
-  ASSERT_TRUE(run.player().state().alley);
+  ASSERT_TRUE(findScene<AlleyScene>(run.player().state().scenes)->encounter);
   EXPECT_EQ(run.music(), Music::Release);
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
   run.retry();
