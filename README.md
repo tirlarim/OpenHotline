@@ -1,6 +1,6 @@
 # OpenHotline
 
-OpenHotline is a native macOS port of Hotline Miami. The [macOS migration roadmap](ROADMAP.md) tracks the remaining work.
+OpenHotline is a native macOS port of Hotline Miami. The [checklist](metro-features-todo.md) tracks the remaining work.
 
 ## Build the macOS target
 
