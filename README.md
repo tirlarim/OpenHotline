@@ -35,7 +35,7 @@ CMake bakes the JSON into FlatBuffers. At runtime the loader verifies them and r
 The app opens the title screen. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
 
 - **Start game** begins with the tutorial. The title of the first part, the dream, the apartment and The Metro follow.
-- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, the murder before Trauma, the bar before Safehouse, or the morning before the other chapters. A chapter opens when the one before it is cleared. Every chapter of the first player and of the biker is here.
+- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, the murder before Trauma, the bar before Safehouse, or the morning before the other chapters. A chapter opens when the one before it is cleared. Highball and Exposed, the two bonus chapters at the end of the list, open together with Showdown and start at once.
 - **Options** has the volume, the language and the controls. The game speaks English and Russian, and begins with the first of them in the language settings of macOS. Hold **A** or **D** to change the volume of the music or the sounds. The game falls silent while you use another app, unless **Sound in background** is on. As in the original, a boss repeats all his words after each death of the player. Turn **Less talk** on, and every boss says them only once in a chapter. The controls have a page for each action. Press **Enter** on the pages for walking, finishing, looking, locking and restarting, then press the new keys. A key that is already in use changes places with the old one, and **Esc** cancels. The arrow keys, **Esc**, **Enter** and the mouse buttons stay as they are. Hints in the game name the new keys, and the app remembers everything.
 - **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
 
@@ -313,6 +313,16 @@ The whole mission happens on one large floor: a bowling alley with a bar, an arc
 Two men chant at a pentagram in the middle, behind a door that never opens. When everybody else is dead and the banner is gone, the view goes to them and they talk. Click through their words. The car waits until they are done. If the player holds a hostage, they wait until he lets go of him.
 
 Walk into the car to end the chapter. There are no results, no reward and no hidden letter. The title screen follows.
+
+### Exposed
+
+This special chapter belongs to no story. It is open from the beginning, at the end of the list of chapters, and starts at once with its title. The first player is back with his masks. He stands at a games fair, next to his car.
+
+The fair is one wide hall with 17 people, stands full of screens, and a hundred pieces of fence. Nobody climbs over a fence, but everybody sees and shoots over it. A yellow line on the floor marks the way into a stand. The stands with the screens stop bullets.
+
+Five weapons lie around, and so do a few people from the other chapters. Three of the dead still have their masks: Carl between the first stands, Earl at the arcade machines, and Jake beside the logo of the fair. Whoever does not have them yet can take them here with **RMB**.
+
+When everybody is dead, go back to the car. Nobody counts the points here, so the title screen follows without results.
 
 ### Masks
 

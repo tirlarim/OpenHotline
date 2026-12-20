@@ -661,16 +661,16 @@ TEST_F(StationTest, MasksBringTheRightWeaponToTheStation) {
 
 TEST_F(StationTest, RichterLiesInTheLaboratory) {
   WalkRun run(rooms / "rmPoliceHQFloor3.room");
-  ASSERT_TRUE(run.room().hiddenMask);
-  EXPECT_EQ(run.room().hiddenMask->mask, richterMask);
+  ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
+  EXPECT_EQ(run.room().hiddenMasks.front().mask, richterMask);
   EXPECT_FALSE(run.room().maskSlipCovers[richterMask].empty());
-  const auto mask = run.room().hiddenMask->head.position;
+  const auto mask = run.room().hiddenMasks.front().head.position;
   // As close as the table lets him.
   WalkSession player(run.room(), mask + glm::vec2(0, 60), quiet(run.room()));
   for (i32 tick = 0; tick < 60; ++tick) player.step({.movement = {0, -1}, .look = glm::vec2(0, -30)});
   player.step({.look = glm::vec2(0, -30), .secondaryPressed = true, .secondaryHeld = true});
   player.step({.look = glm::vec2(0, -30), .secondaryReleased = true});
-  EXPECT_TRUE(player.state().maskTaken);
+  EXPECT_TRUE(player.state().masksTaken.test(richterMask));
 }
 
 TEST_F(MetroTest, SilencedUziIsQuiet) {

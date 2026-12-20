@@ -345,7 +345,8 @@ struct WalkRoomState {
   std::optional<AlleyEncounter> alley;
   // The hidden letter is no longer in the room.
   bool letterTaken = false;
-  bool maskTaken = false;
+  // The hidden masks that are no longer in the room.
+  UnlockedMasks masksTaken;
   // The player has left this room by its stairs before.
   bool stairsUsed = false;
   // The other floors of the building where nobody is left.
@@ -495,7 +496,7 @@ struct WalkRoom {
   std::optional<Dumpster> dumpster;
   std::vector<Decoration> decorations;
   std::optional<HiddenToken> token;
-  std::optional<HiddenMask> hiddenMask;
+  std::vector<HiddenMask> hiddenMasks;
   std::vector<RoomLight> lights;
   std::optional<Speaker> speaker;
   std::optional<Home> home;
@@ -543,7 +544,7 @@ struct WalkRoom {
   bool low(const CollisionBox& obstacle) const;
   // The room with the cabins of its elevators, which can lie past its edge.
   CollisionBox area() const;
-  // Where the player can walk. It reaches past the edge of the room to a car that is parked outside.
+  // Where people can walk and shoot. It reaches past the edge of the room to a car that is parked outside.
   CollisionBox ground() const;
   // The landing of the stairs that lead back to the previous room, next to the place where the player left it.
   glm::vec2 arrivalFrom(const std::filesystem::path& previous, glm::vec2 left = {0, 0}) const;

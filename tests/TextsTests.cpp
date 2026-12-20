@@ -52,7 +52,7 @@ TEST_F(LanguageTest, PlayableChaptersHaveAllTheirWords) {
     for (usize index = 0; index < playableChapters; ++index) {
       const auto& words = chapterText(static_cast<Chapter>(index));
       EXPECT_FALSE(words.opening.empty()) << language << " " << words.title;
-      // The story does not tell where and when the end of the first player happens.
+      // The story does not tell where and when the end of the first player happens, and the bonus chapters have no story.
       const auto chapter = static_cast<Chapter>(index);
       if (chapter == Chapter::Showdown || chapterInfo(chapter).bonus) continue;
       // Nobody tells the player the address of the hospital.

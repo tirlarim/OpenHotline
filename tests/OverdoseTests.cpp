@@ -341,8 +341,8 @@ TEST_F(PotTest, UnarmedEnemyLeavesAPotOnTheFloor) {
 
 TEST_F(OverdoseTest, DeadManInTheLivingRoomHasTheMaskOfEarl) {
   WalkRun run(rooms / upstairs);
-  ASSERT_TRUE(run.room().hiddenMask);
-  EXPECT_EQ(run.room().hiddenMask->mask, earlMask);
+  ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
+  EXPECT_EQ(run.room().hiddenMasks.front().mask, earlMask);
   const auto heads = [](const WalkSession& player) {
     std::vector<SpriteDraw> draws;
     player.appendRoomDraws(draws, false);
@@ -358,7 +358,7 @@ TEST_F(OverdoseTest, DeadManInTheLivingRoomHasTheMaskOfEarl) {
   run.step({.look = glm::vec2(0, -60), .secondaryPressed = true, .secondaryHeld = true});
   run.step({.look = glm::vec2(0, -60), .secondaryReleased = true});
   EXPECT_TRUE(std::ranges::contains(run.sounds(), Sound::Letter));
-  EXPECT_TRUE(run.player().state().maskTaken);
+  EXPECT_TRUE(run.player().state().masksTaken.test(earlMask));
   EXPECT_EQ(heads(run.player()), 0);
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
   std::vector<SpriteDraw> hud;
@@ -366,7 +366,7 @@ TEST_F(OverdoseTest, DeadManInTheLivingRoomHasTheMaskOfEarl) {
   EXPECT_GT(std::ranges::count(hud, std::filesystem::path("fntCheckpoint"), &SpriteDraw::texture), 6) << "The name of the mask with quotes";
   EXPECT_TRUE(run.progress().masks.test(earlMask));
   run.retry();
-  EXPECT_TRUE(run.player().state().maskTaken);
+  EXPECT_TRUE(run.player().state().masksTaken.test(earlMask));
 }
 
 TEST_F(OverdoseTest, EarlSurvivesTwoBullets) {

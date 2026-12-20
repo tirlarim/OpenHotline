@@ -39,7 +39,7 @@ namespace {
 bool clearOf(const EnemyEnvironment& world, const CollisionShape& shape, bool overFurniture) {
   const auto bounds = enclosingBox(shape);
   const auto& room = world.room;
-  const auto area = room.area();
+  const auto area = room.ground();
   if (bounds.left < area.left || bounds.top < area.top || bounds.right > area.right || bounds.bottom > area.bottom) return false;
   for (const auto& obstacle : world.geometry.obstacles) {
     if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||

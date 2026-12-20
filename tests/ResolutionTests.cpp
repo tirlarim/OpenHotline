@@ -303,15 +303,15 @@ TEST_F(ResolutionTest, RetryRepeatsTheTalk) {
 
 TEST_F(ResolutionTest, MaskOfPhilLiesBehindTheJanitors) {
   WalkRun run(sewer(), {.masks = 1});
-  ASSERT_TRUE(run.room().hiddenMask);
-  EXPECT_EQ(run.room().hiddenMask->mask, philMask);
+  ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
+  EXPECT_EQ(run.room().hiddenMasks.front().mask, philMask);
   follow(run, {{610, 216}, {390, 216}, {346, 200}});
   for (i32 tick = 0; tick < 100 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
   listen(run);
   follow(run, {{328, 130}, {300, 84}});
   for (i32 tick = 0; tick < 30; ++tick) run.step({.look = glm::vec2(-4, -40)});
   run.step({.look = glm::vec2(-4, -40), .secondaryPressed = true});
-  EXPECT_TRUE(run.player().state().maskTaken);
+  EXPECT_TRUE(run.player().state().masksTaken.test(philMask));
   EXPECT_TRUE(run.progress().masks.test(philMask));
 }
 

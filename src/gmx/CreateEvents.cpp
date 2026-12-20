@@ -34,7 +34,8 @@ constexpr std::array varieties{
     Variety{"objGoldenBarBooth", 9}, Variety{"objSmallTable", 5},
     Variety{"objShittyBarTable", 7}, Variety{"objNoodleTable", 3}, Variety{"objBlackTub", 2},
     Variety{"objClubRegister", 7}, Variety{"objToolTable", 9},
-    Variety{"objBowlingEnd", 3}, Variety{"objLaneStart", 3}, Variety{"objHighballBooth", 4}, Variety{"objHighballBoothBlack", 4}, Variety{"objSquareTable", 5}, Variety{"objEuroFenceH", 3}};
+    Variety{"objBowlingEnd", 3}, Variety{"objLaneStart", 3}, Variety{"objHighballBooth", 4}, Variety{"objHighballBoothBlack", 4}, Variety{"objSquareTable", 5}, Variety{"objEuroFenceH", 3},
+    Variety{"objEuroFenceV", 3}, Variety{"objEuroIce", 2}, Variety{"objEuroTrash", 2}};
 
 // Small things that lie on the floor in every direction.
 constexpr std::array litter{
@@ -99,6 +100,8 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objFatCorpseEat") return {.frameSpeed = 0.125F};
   if (object == "objBuddha") return {.frameSpeed = 0.15F};
   if (object == "objArcadeCabinet") return {.frame = below(3), .frameSpeed = 0.5F};
+  // The screens of the fair flicker with every step.
+  if (object == "objEuroPodH" || object == "objEuroPodV") return {.frame = below(3), .frameSpeed = 1};
   if (object == "objAndersDesk") return {.frameSpeed = 0.25F};
   if (object == "objCeoTable") return {.frameSpeed = 0.35F};
   if (object == "objPhoneHomSafe") return {.frameSpeed = 0.2F};

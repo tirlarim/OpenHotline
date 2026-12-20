@@ -196,9 +196,9 @@ TEST_F(ClubTest, ManWithThePhoneDropsItAndDrawsAGun) {
 
 TEST_F(ClubTest, DeadManOnTheDanceFloorHasTheMaskOfCarl) {
   WalkRun run(rooms / "rmHouse3Downstairs.room");
-  ASSERT_TRUE(run.room().hiddenMask);
-  EXPECT_EQ(run.room().hiddenMask->mask, carlMask);
-  const auto place = run.room().hiddenMask->head.position;
+  ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
+  EXPECT_EQ(run.room().hiddenMasks.front().mask, carlMask);
+  const auto place = run.room().hiddenMasks.front().head.position;
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.active = false;
   state.weapons.clear();
@@ -210,11 +210,11 @@ TEST_F(ClubTest, DeadManOnTheDanceFloorHasTheMaskOfCarl) {
   };
   EXPECT_EQ(heads(), 1u);
   take();
-  EXPECT_FALSE(run.player().state().maskTaken) << "He is too far away";
+  EXPECT_FALSE(run.player().state().masksTaken.test(carlMask)) << "He is too far away";
   walkTo(run, {0, -1}, place.y + 10);
   EXPECT_GT(heads(), 1u) << "It floats over its shadow for a player who is near";
   take();
-  EXPECT_TRUE(run.player().state().maskTaken);
+  EXPECT_TRUE(run.player().state().masksTaken.test(carlMask));
   EXPECT_EQ(heads(), 0u);
   EXPECT_EQ(roomDraws(run.player(), "sprLocustDead_0").size(), 1u);
 }

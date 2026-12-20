@@ -148,7 +148,7 @@ public:
   // Leaves the room without its hidden letter, because the player has it already.
   void removeLetter() { state_.letterTaken = true; }
   // The same for the mask that the player has found already.
-  void removeHiddenMask() { state_.maskTaken = true; }
+  void removeHiddenMasks(const UnlockedMasks& found) { state_.masksTaken |= found; }
 
   void wearMask(i32 mask);
   void removeMask() { masked_ = false; }

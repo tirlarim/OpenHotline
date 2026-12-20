@@ -17,7 +17,7 @@ namespace oh {
 // In their order in the game.
 enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence, Tension, FullHouse, CleanHit, Neighbors, PushIt, Crackdown, HotAndHeavy, Deadline, Trauma, Assault, Vengeance, Showdown, Safehouse, FunAndGames, PrankCall, Resolution, Highball, Exposed };
 // The chapters that the player can choose, from the first one on.
-inline constexpr usize playableChapters = 21;
+inline constexpr usize playableChapters = 22;
 
 struct ChapterInfo {
   // The fixed name for the command line. The title is for the screen.

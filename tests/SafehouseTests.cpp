@@ -272,11 +272,11 @@ TEST_F(RiderTest, HideoutOpensAfterTheFight) {
 
 TEST_F(RiderTest, MaskOfCharlieLiesInTheKitchen) {
   WalkRun run(shop(), {.masks = 1});
-  ASSERT_TRUE(run.room().hiddenMask);
-  EXPECT_EQ(run.room().hiddenMask->mask, charlieMask);
-  place(run, run.room().hiddenMask->head.position + glm::vec2(0, 10), 90, [](WalkRoomState&) {});
+  ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
+  EXPECT_EQ(run.room().hiddenMasks.front().mask, charlieMask);
+  place(run, run.room().hiddenMasks.front().head.position + glm::vec2(0, 10), 90, [](WalkRoomState&) {});
   run.step({.look = glm::vec2(0, -40), .secondaryHeld = true});
-  EXPECT_TRUE(run.player().state().maskTaken);
+  EXPECT_TRUE(run.player().state().masksTaken.test(charlieMask));
   EXPECT_EQ(run.player().inventory().knives, 3) << "The same click throws nothing";
 }
 
