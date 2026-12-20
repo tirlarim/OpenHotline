@@ -385,8 +385,10 @@ struct WalkRoomState {
   bool tameDogs = false;
   // With a third one every thrown weapon kills.
   bool deadlyThrows = false;
-  // And a fourth one makes his shots quiet.
+  // A fourth one makes his shots quiet.
   bool quietShots = false;
+  // And with a fifth one nobody survives a bullet.
+  bool sureShots = false;
   EffectState effects;
   // Steps that noise still covers the view.
   i32 noise = 0;

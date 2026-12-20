@@ -1024,7 +1024,7 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         continue;
       }
       // One enemy in two has the energy for a single bullet, and even then every other bullet is enough.
-      if (pellets == 1 && !enemy.wounded && randomInt(random, 0, 3) == 0) {
+      if (pellets == 1 && !enemy.wounded && !state.sureShots && randomInt(random, 0, 3) == 0) {
         enemy.wounded = true;
         spillBlood(state.effects, enemy.position, direction, {.sprays = 2, .drops = 1, .clouds = 1});
         continue;

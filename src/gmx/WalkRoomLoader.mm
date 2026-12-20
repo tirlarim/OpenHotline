@@ -1755,7 +1755,8 @@ void WalkRoomBuilder::loadPlayerArt() {
                               std::pair{grahamMask, "sprRabbitMask"}, std::pair{dennisMask, "sprWolfMask"}, std::pair{georgeMask, "sprGiraffeMask"}, std::pair{tedMask, "sprCollieMask"},
                               std::pair{rufusMask, "sprElephantMask"}, std::pair{ramiMask, "sprCamelMask"}, std::pair{willemMask, "sprMonkeyMask"}, std::pair{peterMask, "sprUnicornMask"}, std::pair{oscarMask, "sprMoleMask"},
                               std::pair{earlMask, "sprWalrusMask"}, std::pair{jonesMask, "sprCrocodileMask"}, std::pair{carlMask, "sprLocustMask"}, std::pair{jakeMask, "sprCobraMask"},
-                              std::pair{zackMask, "sprFrogMask"}, std::pair{richterMask, "sprRatMask"}};
+                              std::pair{zackMask, "sprFrogMask"}, std::pair{rickMask, "sprFoxMask"}, std::pair{brandonMask, "sprPantherMask"}, std::pair{charlieMask, "sprOctopusMask"},
+                              std::pair{richterMask, "sprRatMask"}};
   for (const auto& [mask, sprite] : covers) room_.maskSlipCovers[static_cast<usize>(mask)] = resources_.animation(sprite, depth);
   room_.bagWalk = resources_.animation("sprPWalkBag", depth);
   room_.bagAttack = resources_.animation("sprPAttackBag", depth);

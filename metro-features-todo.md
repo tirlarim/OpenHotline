@@ -453,6 +453,7 @@ The player is the biker now. The chapter opens part five with a date that runs b
 - [x] Get on the motorcycle. See [objMCBike](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objMCBike.object.gmx>).
 - [x] Swing the curtains of the restaurant. See [objBannerV](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBannerV.object.gmx>).
 - [x] Show the title of the chapter in its own colors, with tips for the biker. See [objMCLevelTitle](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objMCLevelTitle.object.gmx>).
+- [x] Add the masks of Rick and Charlie with their powers.
 
 ## Seventeenth chapter · Fun & Games
 
@@ -460,4 +461,5 @@ The chapter starts in the flat of the biker and has two floors of an arcade. See
 
 - [x] Let the telephone in his flat open the way to the motorcycle, and let him put on his helmet there. See [objPimpPhone](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPimpPhone.object.gmx>) and [objPlayerBikerHouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerBikerHouse.object.gmx>).
 - [x] Light both floors of the arcade in changing colors. See [objArcadeLight1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objArcadeLight1.object.gmx>).
+- [x] Add the mask of Brandon.
 - [ ] Add the last two chapters of the biker: Prank Call and Resolution.

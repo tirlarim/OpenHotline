@@ -73,13 +73,16 @@ void WalkSession::wearMask(i32 mask) {
   state_.tameDogs = mask == tedMask;
   state_.deadlyThrows = mask == jakeMask;
   state_.quietShots = mask == peterMask;
+  state_.sureShots = mask == rickMask;
   state_.effects.gore = mask == jonesMask;
-  if (mask != aubreyMask) return;
-  // Aubrey finds only guns. A room that he has seen before keeps them.
-  constexpr std::array guns{WeaponKind::Rifle, WeaponKind::Shotgun, WeaponKind::DoubleBarrel};
+  if (mask != aubreyMask && mask != charlieMask) return;
+  // Aubrey finds only guns, and Charlie only what does not fire. A room that the player has seen before keeps them.
+  static constexpr std::array guns{WeaponKind::Rifle, WeaponKind::Shotgun, WeaponKind::DoubleBarrel};
+  static constexpr std::array blunt{WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife};
+  const auto choices = mask == aubreyMask ? std::span<const WeaponKind>(guns) : std::span<const WeaponKind>(blunt);
   for (auto& weapon : state_.weapons) {
-    if (!weapon.untouched || std::ranges::contains(guns, weapon.kind)) continue;
-    weapon.kind = guns[std::uniform_int_distribution<usize>(0, guns.size() - 1)(state_.random)];
+    if (!weapon.untouched || std::ranges::contains(choices, weapon.kind)) continue;
+    weapon.kind = choices[std::uniform_int_distribution<usize>(0, choices.size() - 1)(state_.random)];
     weapon.ammo = magazine(weapon.kind);
   }
 }

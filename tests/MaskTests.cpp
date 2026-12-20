@@ -303,7 +303,7 @@ TEST_F(MetroTest, TonyKillsWithOneBlow) {
   }
 }
 
-TEST_F(MetroTest, GrahamWalksFaster) {
+TEST_F(MetroTest, GrahamAndBrandonWalkFaster) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   const auto walked = [&](i32 mask) {
     auto player = movementSession(room, room.spawn);
@@ -316,6 +316,45 @@ TEST_F(MetroTest, GrahamWalksFaster) {
   };
   EXPECT_FLOAT_EQ(walked(richardMask), 30);
   EXPECT_FLOAT_EQ(walked(grahamMask), 35);
+  EXPECT_FLOAT_EQ(walked(brandonMask), 40);
+  for (const auto mask : {rickMask, brandonMask, charlieMask}) EXPECT_FALSE(room.maskSlipCovers[static_cast<usize>(mask)].empty());
+}
+
+// One bullet in four leaves an armed enemy standing, but not with the mask of Rick.
+TEST_F(MetroTest, NobodySurvivesABulletOfRick) {
+  const auto room = loadWalkRoom(rooms / "rmApartment2Upstairs.room");
+  const auto survivors = [&](i32 mask) {
+    i32 count = 0;
+    for (u32 seed = 0; seed < 60; ++seed) {
+      auto state = WalkSession(room, room.spawn).state();
+      for (auto& enemy : state.enemies) enemy.active = false;
+      const auto place = room.enemies.front().position;
+      state.enemies.front() = spawnEnemy({EnemyKind::Stationary, place, 0}, state.random);
+      state.random.seed(seed);
+      state.bullets.push_back({place - glm::vec2(2, 0), place - glm::vec2(2, 0), place, 0, 2});
+      WalkSession player(room, room.spawn, std::move(state));
+      player.wearMask(mask);
+      for (i32 tick = 0; tick < 3; ++tick) player.step({});
+      count += !player.state().enemies.front().corpse.has_value();
+    }
+    return count;
+  };
+  EXPECT_GT(survivors(richardMask), 0);
+  EXPECT_EQ(survivors(rickMask), 0);
+}
+
+TEST_F(MetroTest, CharlieFindsNoGuns) {
+  const auto room = loadWalkRoom(rooms / "rmApartment2Upstairs.room");
+  for (u32 visit = 0; visit < 20; ++visit) {
+    auto state = WalkSession(room, room.spawn).state();
+    for (auto& weapon : state.weapons) {
+      if (weapon.untouched) weapon.kind = static_cast<WeaponKind>(visit % 7);
+    }
+    state.random.seed(visit);
+    WalkSession player(room, room.spawn, std::move(state));
+    player.wearMask(charlieMask);
+    EXPECT_TRUE(std::ranges::none_of(player.state().weapons, [](const WeaponDrop& weapon) { return weapon.untouched && isGun(weapon.kind); }));
+  }
 }
 
 TEST_F(MetroTest, DennisStartsWithAKnife) {
