@@ -53,4 +53,6 @@ std::vector<CollisionBox> solidParts(const RoomInstance& instance, const Collisi
 
 bool becomesSolid(std::string_view name) { return name == "objSaunaCurtain" || name == "objEnormousFountain"; }
 
+bool isCar(std::string_view name) { return name == "objCopCar" || name == "objBossCar1" || name == "objBossCar2"; }
+
 }

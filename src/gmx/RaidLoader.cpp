@@ -52,6 +52,7 @@ bool RaidLoader::place(RoomInstance& instance, const RoomDraft& draft) {
     const auto bounds = draft.maskBounds(instance);
     raid.vehicles.push_back({placed(instance.sprite), bounds, instance.name == "objCopCar"});
     draft.room.lowObstacles.push_back(bounds);
+    draft.addCarBody(draft.resources.sprite(instance.mask).mask, draw);
   } else if (draft.room.id == RoomId::DenFloor && instance.name == "objWindowH") {
     raid.windows.push_back({placed(instance.sprite), placed("sprBrokenWindow"), draft.maskBounds(instance)});
     draft.room.obstacles.push_back(raid.windows.back().bounds);

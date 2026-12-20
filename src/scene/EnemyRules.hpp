@@ -29,7 +29,8 @@ f32 turnToward(f32 direction, f32 target, f32 amount);
 
 CollisionShape enemyShape(const Room& room, const EnemyState& enemy, glm::vec2 position);
 bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape);
-// Like freePosition, but over the furniture. GMX looks only for objSolid on the way of shots, throws and glances.
+// Like freePosition, but over the furniture. GMX looks only for objSolid on the way of shots, throws and glances, and here
+// cars are in the way too.
 bool clearOfWalls(const EnemyEnvironment& world, const CollisionShape& shape);
 // A piece of a body, a shell or a hat stops at a wall. A piece falls where nothing is between it and the body.
 void stopPieces(const EnemyEnvironment& world, EffectState& effects);

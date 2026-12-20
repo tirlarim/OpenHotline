@@ -81,6 +81,7 @@ bool placeCar(const RoomInstance& instance, const RoomDraft& draft) {
                            CollisionBox{doorway.left, doorway.bottom, doorway.right, whole.bottom}, doorway}) {
     draft.room.obstacles.push_back(placedMask(part, draw));
     draft.room.lowObstacles.push_back(placedMask(part, draw));
+    draft.addCarBody(part, draw);
   }
   return true;
 }

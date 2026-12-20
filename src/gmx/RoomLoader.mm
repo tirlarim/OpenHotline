@@ -148,6 +148,7 @@ bool RoomBuilder::placeSolid(RoomInstance& instance) {
     if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(part);
   }
 
+  if (isCar(instance.name)) draft().addCarBody(resources_.sprite(instance.mask).mask, instance.draw);
   if (instance.name.starts_with("objRail")) rails_.push_back(bounds);
 
   const bool card = instance.name == "objLockedDoor";

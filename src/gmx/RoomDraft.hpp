@@ -23,6 +23,11 @@ struct RoomDraft {
   std::optional<CollisionBox>& walker;
 
   CollisionBox maskBounds(const RoomInstance& instance) const { return placedMask(resources.sprite(instance.mask).mask, instance.draw); }
+  // Bullets and thrown weapons stop at this car.
+  void addCarBody(CollisionBox mask, const SpriteDraw& draw) const {
+    const auto shape = collisionShape(mask, draw.position, draw.rotation, draw.scale);
+    room.carBodies.push_back({enclosingBox(shape), shape});
+  }
   // An animation at the place of this instance. Without an angle it also turns like it.
   std::vector<SpriteDraw> placed(const RoomInstance& instance, std::string_view sprite, i32 depth, std::optional<f32> angle = {}) const;
 };
