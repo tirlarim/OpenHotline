@@ -477,6 +477,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/MaskMenu.cpp`](src/scene/MaskMenu.cpp) | Mask selection at the start of the mission |
 | [`src/scene/SceneHold.hpp`](src/scene/SceneHold.hpp) | What a scene takes from the player and from his view: every scene sets these flags beside its own code |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
+| [`src/scene/GameLoop.cpp`](src/scene/GameLoop.cpp) | The main loop without the system: the menus, the pause, the 60 Hz steps, and what to show and to play |
 | [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, retry, and the luck of each session |
 | [`src/scene/Results.cpp`](src/scene/Results.cpp) | Combat awards, combo timing, bonus totals, and grade thresholds |
 | [`src/scene/ResultsPresentation.cpp`](src/scene/ResultsPresentation.cpp) | Animated score, detailed results, and mask and weapon reveal screens |

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "scene/Trials.hpp"
+#include "scene/GameLoop.hpp"
 
 #include <types/types.h>
 
@@ -10,17 +10,6 @@
 #include <utility>
 
 namespace oh {
-
-struct InspectorRequest {
-  bool reset = false;
-  bool step = false;
-  std::optional<RunTrial> runTrial;
-  std::optional<std::pair<usize, DoorTrial>> doorTrial;
-  std::optional<AiTrial> aiTrial;
-  std::optional<std::pair<CombatTrial, WeaponKind>> combatTrial;
-
-  bool restarts() const { return reset || runTrial || doorTrial || aiTrial || combatTrial; }
-};
 
 class WalkInspector {
 public:

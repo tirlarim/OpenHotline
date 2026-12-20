@@ -1,0 +1,416 @@
+#include "TestSupport.hpp"
+#include "scene/GameLoop.hpp"
+
+namespace oh::test {
+namespace {
+
+// A window, a GPU, speakers and a clock that the test controls.
+class FakeHost : public GameHost {
+public:
+  u64 time = 0;
+  bool focus = true;
+  WalkInput held{.look = glm::vec2(40, 0)};
+  InspectorState inspected;
+  InspectorRequest request;
+  bool scenes = false;
+  std::optional<RoomId> room;
+  // How many times the renderer had to load something.
+  i32 loads = 0;
+  std::vector<Sound> played;
+  f32 playedVolume = 0;
+  std::vector<Sound> stopped;
+  std::optional<Settings> saved;
+
+  u64 now() const override { return time; }
+  bool focused() const override { return focus; }
+  WalkInput heldInput(PixelRect, const Settings&) const override { return focus ? held : WalkInput{}; }
+  InspectorState inspector() const override { return inspected; }
+  InspectorRequest takeInspectorRequest() override { return std::exchange(request, {}); }
+  void toggleInspector() override { visible_ = !visible_; if (!visible_) inspected = {}; }
+  void hideInspector() override { visible_ = false; inspected = {}; }
+  bool inspectorVisible() const { return visible_; }
+  void showScenes() override { scenes = true; room.reset(); ++loads; }
+  void showRoom(const WalkRoom& shown) override { scenes = false; room = shown.id; ++loads; }
+  void play(std::span<const Sound> sounds, f32 volume) override {
+    played.insert(played.end(), sounds.begin(), sounds.end());
+    if (!sounds.empty()) playedVolume = volume;
+  }
+  void stop(Sound sound) override { stopped.push_back(sound); }
+  void changeSettings(const Settings& settings) override { saved = settings; }
+
+private:
+  bool visible_ = false;
+};
+
+const Key enter{40, "Return"};
+const Key escape{41, "Escape"};
+const Key restartKey{21, "R"};
+const Key inspectorKey{58, "F1"};
+
+class GameLoopTest : public MetroTest {
+protected:
+  FakeHost host;
+  std::unique_ptr<GameLoop> loop;
+
+  void begin(std::optional<RoomId> start = {}, GameProgress progress = {}, Settings settings = {}) {
+    loop = std::make_unique<GameLoop>(host, rooms, start, progress, std::move(settings));
+    loop->begin();
+    expectPreparedRenderer();
+  }
+
+  // The renderer holds either the pictures of one room or those of the scenes. With the wrong ones the game crashes.
+  void expectPreparedRenderer() {
+    const auto frame = loop->frame();
+    ASSERT_NE(frame.scene != nullptr, frame.walk.has_value());
+    ASSERT_EQ(host.scenes, frame.scene != nullptr);
+    if (frame.walk) ASSERT_EQ(host.room, loop->run().room().id);
+  }
+
+  // One frame of a 60 Hz display. Returns false when the player quits.
+  bool frame(u64 duration = GameLoop::stepTime) {
+    host.time += duration;
+    const bool goesOn = loop->advance();
+    if (goesOn) expectPreparedRenderer();
+    return goesOn;
+  }
+
+  void frames(i32 count) {
+    for (i32 index = 0; index < count && !HasFatalFailure(); ++index) ASSERT_TRUE(frame());
+  }
+
+  template <typename Condition>
+  void framesUntil(Condition condition, i32 limit = 600) {
+    for (i32 index = 0; index < limit && !condition() && !HasFatalFailure(); ++index) ASSERT_TRUE(frame());
+    ASSERT_TRUE(condition()) << "Nothing happened in " << limit << " frames";
+  }
+
+  void tap(const Key& key) {
+    loop->press(key);
+    ASSERT_TRUE(frame());
+  }
+
+  // A direction that the player holds for some frames and then releases.
+  void hold(glm::vec2 direction, i32 count = 1) {
+    host.held.movement = direction;
+    frames(count);
+    host.held.movement = {0, 0};
+    frames(1);
+  }
+
+  // Starts in a room, without the choice of a mask before the mission.
+  void play(RoomId start) {
+    begin(start);
+    if (loop->run().player().choosingMask()) tap(enter);
+    framesUntil([&] { return !loop->run().player().choosingMask(); });
+  }
+
+  void pause() {
+    tap(escape);
+    ASSERT_EQ(loop->mode(), GameLoop::Mode::Pause);
+    frames(30);
+  }
+
+  void choose(PauseChoice choice) {
+    for (i32 tries = 0; tries < 4 && loop->pause()->selected() != choice; ++tries) hold({0, 1});
+    ASSERT_EQ(loop->pause()->selected(), choice);
+    tap(enter);
+  }
+
+  // Starts a chapter from the list of the main menu.
+  void openChapter(Chapter chapter, bool intro = false) {
+    GameProgress progress;
+    for (auto& record : progress.chapters) record.cleared = true;
+    begin({}, progress);
+    frames(30);
+    hold({0, 1});
+    tap(enter);
+    framesUntil([&] { return loop->menu()->chapters() != nullptr; });
+    frames(30);
+    for (usize tries = 0; tries < playableChapters && loop->menu()->chapter() != chapter; ++tries) hold({1, 0});
+    ASSERT_EQ(loop->menu()->chapter(), chapter);
+    tap(enter);
+    frames(1);
+    if (loop->menu()->chapters()->intro() != intro) hold({1, 0});
+    ASSERT_EQ(loop->menu()->chapters()->intro(), intro);
+    tap(enter);
+    framesUntil([&] { return loop->mode() == GameLoop::Mode::Game; });
+  }
+};
+
+TEST_F(GameLoopTest, MenuSavesTheSettings) {
+  begin();
+  EXPECT_EQ(loop->mode(), GameLoop::Mode::Menu);
+  EXPECT_EQ(loop->music(), Music::HorseSteppin);
+  EXPECT_EQ(loop->title(), "OpenHotline");
+  EXPECT_TRUE(loop->showsSystemCursor());
+  frames(30);
+  EXPECT_FALSE(host.saved) << "Nothing has changed yet";
+  hold({0, 1});
+  hold({0, 1});
+  tap(enter);
+  ASSERT_EQ(loop->menu()->title()->menu(), TitleScreen::Menu::Options);
+  hold({0, 1});
+  tap(enter);
+  ASSERT_EQ(loop->menu()->title()->menu(), TitleScreen::Menu::Volume);
+  hold({-1, 0}, 100);
+  ASSERT_TRUE(host.saved);
+  EXPECT_NEAR(host.saved->music, 50, 1);
+  EXPECT_NEAR(loop->musicVolume(), 0.5F, 0.01F) << "The player hears it at once";
+
+  // The game starts again with what it has saved, and another chapter uses it too.
+  const auto settings = *host.saved;
+  begin(RoomId::StationEntrance, {}, settings);
+  EXPECT_EQ(loop->settings(), settings);
+  frames(1);
+  EXPECT_NEAR(loop->musicVolume(), loop->run().musicVolume() * 0.5F, 0.01F);
+}
+
+TEST_F(GameLoopTest, ExitLeavesTheGame) {
+  begin();
+  frames(30);
+  tap(escape);
+  framesUntil([&] { return loop->menu()->credits() != nullptr; });
+  frames(30);
+  bool open = true;
+  for (i32 tick = 0; tick < 1'000 && open; ++tick) {
+    loop->press(enter);
+    open = frame();
+  }
+  EXPECT_FALSE(open);
+}
+
+TEST_F(GameLoopTest, ChapterBeginsWithItsTitleAndThenTheRoom) {
+  openChapter(Chapter::Metro);
+  ASSERT_TRUE(loop->run().chapterTitle());
+  framesUntil([&] { return !loop->run().showsScene(); });
+  EXPECT_EQ(host.room, RoomId::StationEntrance);
+  EXPECT_TRUE(loop->run().player().choosingMask());
+  EXPECT_TRUE(loop->title().starts_with("OpenHotline — "));
+}
+
+TEST_F(GameLoopTest, PauseGoesOnFromTheSameMoment) {
+  play(RoomId::StationEntrance);
+  host.held.movement = {0, -1};
+  frames(10);
+  // Stops between two steps.
+  ASSERT_TRUE(frame(GameLoop::stepTime * 3 / 2));
+  const auto before = loop->frame().walk->position();
+  const auto elapsed = loop->run().elapsedSteps();
+  ASSERT_NE(before, loop->run().player().position()) << "The picture is between two steps";
+  loop->press(escape);
+  ASSERT_TRUE(frame(0));
+  ASSERT_EQ(loop->mode(), GameLoop::Mode::Pause);
+  host.held.movement = {0, 0};
+  for (i32 tick = 0; tick < 60; ++tick) {
+    frames(1);
+    ASSERT_EQ(loop->frame().walk->position(), before);
+    ASSERT_TRUE(loop->frame().pause);
+  }
+  EXPECT_EQ(loop->run().elapsedSteps(), elapsed) << "The clock of the mission stands still";
+  EXPECT_LT(loop->musicVolume(), loop->run().musicVolume());
+  EXPECT_FALSE(loop->confinesMouse());
+
+  tap(escape);
+  framesUntil([&] { return loop->mode() == GameLoop::Mode::Game; });
+  EXPECT_EQ(loop->run().elapsedSteps(), elapsed);
+  EXPECT_LT(glm::distance(loop->frame().walk->position(), before), 0.01F) << "The player must not jump";
+  EXPECT_FALSE(loop->frame().pause);
+  frames(1);
+  EXPECT_EQ(loop->run().elapsedSteps(), elapsed + 1);
+}
+
+TEST_F(GameLoopTest, QuittingThePauseOpensTheMenu) {
+  play(RoomId::StationEntrance);
+  pause();
+  choose(PauseChoice::Quit);
+  framesUntil([&] { return loop->mode() == GameLoop::Mode::Menu; });
+  EXPECT_FALSE(loop->pause());
+  EXPECT_EQ(loop->music(), Music::HorseSteppin);
+  EXPECT_EQ(loop->sirenVolume(), 0);
+}
+
+TEST_F(GameLoopTest, PauseRestartsTheMissionFromItsFirstRoom) {
+  play(RoomId::StationEntrance);
+  host.request.runTrial = RunTrial::Briefcase;
+  frames(1);
+  ASSERT_EQ(host.room, RoomId::StationDownstairs);
+  pause();
+  choose(PauseChoice::Restart);
+  EXPECT_EQ(loop->mode(), GameLoop::Mode::Game);
+  EXPECT_EQ(host.room, RoomId::StationEntrance);
+  EXPECT_LE(loop->run().elapsedSteps(), 1);
+}
+
+// Task 1 of the architecture review: the renderer got the room here, and the next frame crashed.
+TEST_F(GameLoopTest, PauseRestartsATitle) {
+  openChapter(Chapter::Metro);
+  ASSERT_TRUE(loop->run().chapterTitle());
+  frames(60);
+  pause();
+  choose(PauseChoice::Restart);
+  EXPECT_TRUE(loop->run().chapterTitle());
+  frames(60);
+
+  openChapter(Chapter::Safehouse, true);
+  ASSERT_TRUE(loop->run().rewind());
+  frames(60);
+  pause();
+  choose(PauseChoice::Restart);
+  EXPECT_TRUE(loop->run().rewind());
+  frames(60);
+}
+
+TEST_F(GameLoopTest, RestartKeyGivesADeadPlayerAnotherTry) {
+  play(RoomId::StationEntrance);
+  const auto loads = host.loads;
+  host.request.aiTrial = AiTrial::MeleeAttack;
+  framesUntil([&] { return loop->run().player().dead(); });
+  EXPECT_NE(loop->title().find("R"), std::string::npos);
+  tap(restartKey);
+  EXPECT_FALSE(loop->run().player().dead());
+  EXPECT_EQ(host.loads, loads) << "The pictures of the room are still there";
+
+  // The key belongs to the pause menu and to the inspector while they are open.
+  framesUntil([&] { return loop->run().player().dead(); });
+  pause();
+  tap(restartKey);
+  EXPECT_TRUE(loop->run().player().dead());
+  tap(escape);
+  framesUntil([&] { return loop->mode() == GameLoop::Mode::Game; });
+  host.inspected.keyboard = true;
+  tap(restartKey);
+  EXPECT_TRUE(loop->run().player().dead());
+}
+
+TEST_F(GameLoopTest, ResultsLeadToTheNextChapter) {
+  play(RoomId::BuildingEntrance);
+  host.request.runTrial = RunTrial::Score;
+  frames(1);
+  ASSERT_TRUE(loop->run().results());
+  EXPECT_EQ(loop->title(), "OpenHotline — " + std::string(texts().window->results));
+  host.held.attackHeld = true;
+  for (i32 tick = 0; tick < 4'000 && loop->run().results(); ++tick) {
+    if (tick % 7 == 0) loop->press(GameLoop::Button::Left);
+    ASSERT_TRUE(frame());
+  }
+  host.held.attackHeld = false;
+  ASSERT_EQ(host.room, RoomId::PizzaShop);
+  host.held.movement = {0, 1};
+  framesUntil([&] { return loop->run().drive().has_value(); });
+  host.held.movement = {0, 0};
+  framesUntil([&] { return !loop->run().drive(); });
+  EXPECT_EQ(chapterOf(loop->run().room().id), static_cast<Chapter>(static_cast<i32>(chapterOf(RoomId::BuildingEntrance)) + 1));
+}
+
+TEST_F(GameLoopTest, GameFallsSilentBehindAnotherApp) {
+  play(RoomId::StationEntrance);
+  frames(30);
+  const auto volume = loop->musicVolume();
+  ASSERT_GT(volume, 0);
+  EXPECT_FALSE(loop->showsSystemCursor());
+  EXPECT_TRUE(loop->confinesMouse());
+
+  host.focus = false;
+  host.held.movement = {0, -1};
+  host.stopped.clear();
+  frames(6);
+  EXPECT_LT(loop->musicVolume(), volume);
+  EXPECT_GT(loop->musicVolume(), 0) << "It fades and does not stop at once";
+  EXPECT_TRUE(std::ranges::contains(host.stopped, Sound::Alarm));
+  frames(15);
+  EXPECT_EQ(loop->musicVolume(), 0);
+  EXPECT_TRUE(loop->showsSystemCursor()) << "The other app needs the cursor";
+  EXPECT_FALSE(loop->confinesMouse());
+  const auto place = loop->run().player().position();
+  frames(10);
+  EXPECT_EQ(loop->run().player().position(), place) << "The keys are for the other app";
+
+  host.focus = true;
+  frames(20);
+  EXPECT_NEAR(loop->musicVolume(), volume, 0.001F);
+  EXPECT_NE(loop->run().player().position(), place);
+  EXPECT_FALSE(loop->showsSystemCursor());
+  EXPECT_TRUE(loop->confinesMouse());
+}
+
+TEST_F(GameLoopTest, GameStaysAudibleBehindAnotherAppIfThePlayerWants) {
+  begin(RoomId::StationEntrance, {}, {.backgroundSound = true});
+  frames(30);
+  const auto volume = loop->musicVolume();
+  host.focus = false;
+  frames(30);
+  EXPECT_EQ(loop->musicVolume(), volume);
+}
+
+TEST_F(GameLoopTest, InspectorStopsTheRoomAndMakesSingleSteps) {
+  play(RoomId::StationEntrance);
+  tap(inspectorKey);
+  ASSERT_TRUE(host.inspectorVisible());
+  host.inspected.paused = true;
+  host.held.movement = {0, -1};
+  const auto elapsed = loop->run().elapsedSteps();
+  frames(30);
+  EXPECT_EQ(loop->run().elapsedSteps(), elapsed);
+  EXPECT_EQ(loop->frame().walk->position(), loop->run().player().position()) << "The last step, not a moment before it";
+  for (i32 step = 1; step <= 3; ++step) {
+    host.request.step = true;
+    frames(1);
+    EXPECT_EQ(loop->run().elapsedSteps(), elapsed + step);
+    frames(5);
+    EXPECT_EQ(loop->run().elapsedSteps(), elapsed + step);
+  }
+  // A press during the stop does nothing later.
+  loop->press(GameLoop::Button::Left);
+  frames(2);
+  host.inspected.paused = false;
+  frames(1);
+  EXPECT_FALSE(loop->run().player().attacking());
+  EXPECT_EQ(loop->run().elapsedSteps(), elapsed + 4);
+
+  tap(inspectorKey);
+  EXPECT_FALSE(host.inspectorVisible());
+  tap(inspectorKey);
+  pause();
+  choose(PauseChoice::Quit);
+  framesUntil([&] { return loop->mode() == GameLoop::Mode::Menu; });
+  EXPECT_FALSE(host.inspectorVisible()) << "The menu has nothing to inspect";
+}
+
+TEST_F(GameLoopTest, InspectorTakesTheKeysAndTheMouse) {
+  play(RoomId::StationEntrance);
+  frames(30);
+  host.inspected.keyboard = host.inspected.mouse = true;
+  host.held.movement = {0, -1};
+  const auto place = loop->run().player().position();
+  loop->press(GameLoop::Button::Left);
+  frames(10);
+  EXPECT_EQ(loop->run().player().position(), place);
+  EXPECT_FALSE(loop->run().player().attacking());
+  EXPECT_TRUE(loop->showsSystemCursor());
+}
+
+TEST_F(GameLoopTest, StepsDoNotDependOnTheDisplay) {
+  for (const u64 rate : {30, 60, 144}) {
+    SCOPED_TRACE(rate);
+    play(RoomId::StationEntrance);
+    const auto before = loop->steps();
+    for (u64 index = 0; index < 2 * rate; ++index) ASSERT_TRUE(frame(1'000'000'000 / rate));
+    EXPECT_NEAR(static_cast<f32>(loop->steps() - before), 120, 1);
+  }
+  const auto before = loop->steps();
+  ASSERT_TRUE(frame(5'000'000'000));
+  EXPECT_LE(loop->steps() - before, GameLoop::maxSteps + 1) << "The game must not jump after a long stop";
+}
+
+TEST_F(GameLoopTest, PressBetweenTwoStepsIsNotLost) {
+  play(RoomId::StationEntrance);
+  frames(60);
+  loop->press(GameLoop::Button::Left);
+  ASSERT_TRUE(frame(GameLoop::stepTime / 4));
+  EXPECT_FALSE(loop->run().player().attacking()) << "No step is due yet";
+  ASSERT_TRUE(frame());
+  EXPECT_TRUE(loop->run().player().attacking());
+}
+
+}
+}

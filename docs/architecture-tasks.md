@@ -236,7 +236,7 @@ Result: commits `148310f` and `0faf239`.
 
 ### 5. The main loop
 
-Medium risk: no automatic test covers this code. Review: ["The main loop"](architecture-review.md#the-main-loop).
+Medium risk: no automatic test covered this code before this task. Review: ["The main loop"](architecture-review.md#the-main-loop).
 
 `runWalkApp` in `src/macos/MacApp.mm` is one function of almost 300 lines.
 
@@ -253,13 +253,13 @@ Done when:
 
 - [x] Every method of the class fits the guideline for the length.
 - [x] The tests pass.
-- [ ] Checked in the game: the main menu and the settings.
-- [ ] Checked in the game: the start of a chapter, the pause, a restart from the pause menu and with the **R** key.
-- [ ] Checked in the game: the results screen and the way to the next chapter.
-- [ ] Checked in the game: the window loses the focus and gets it back.
-- [ ] Checked in the game: the inspector on **F1**, its pause and its single steps.
+- [x] Tested: the main menu and the settings (`MenuSavesTheSettings`, `ExitLeavesTheGame`, `StorageTest`).
+- [x] Tested: the start of a chapter, the pause, a restart from the pause menu and with the **R** key (`ChapterBeginsWithItsTitleAndThenTheRoom`, `PauseGoesOnFromTheSameMoment`, `PauseRestartsTheMissionFromItsFirstRoom`, `PauseRestartsATitle`, `RestartKeyGivesADeadPlayerAnotherTry`).
+- [x] Tested: the results screen and the way to the next chapter (`ResultsLeadToTheNextChapter`).
+- [x] Tested: the window loses the focus and gets it back (`GameFallsSilentBehindAnotherApp`).
+- [x] Tested: the inspector on **F1**, its pause and its single steps (`InspectorStopsTheRoomAndMakesSingleSteps`, `InspectorTakesTheKeysAndTheMouse`).
 
-The checks in the game need the focus of the window. If you cannot do them, leave the items empty and write in "Result" that the maintainer checks them.
+These items asked for checks by hand at first. The maintainer decided that they have to be tests, so that everybody can repeat them.
 
 Result: commit `8730e76`. **Not closed yet: the maintainer does the checks in the game.**
 
