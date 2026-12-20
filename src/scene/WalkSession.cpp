@@ -102,6 +102,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     if (room.balcony) state_.balcony.emplace();
     if (room.bar) state_.bar.emplace();
     if (room.hideout) state_.hideout = HideoutState{.position = room.hideout->position};
+    if (room.ritual) state_.ritual.emplace();
     state_.banners.resize(room.banners.size(), 3);
     if (room.raid) {
       state_.raid.emplace();
@@ -349,10 +350,11 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepStory(requestedInput);
   stepBar();
   stepHideout();
+  stepRitual();
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || heldByOwner() || finishesOwner() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || riderHeld() || (dateSteps_ && *dateSteps_ < dateHold);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || heldByOwner() || finishesOwner() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || riderHeld() || ritualHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || heldByOwner() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || riderHeld()) && !depositLocked);
+  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || heldByOwner() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || riderHeld() || ritualHoldsPlayer()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
@@ -431,7 +433,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const auto lookAhead = input.lookFurther && input.look ? viewReach * *input.look : 24.0F * directionVector(facing_);
   const auto roomCenter = glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
   const auto panelFraming = glm::vec2(88, 0);
-  const auto speaker = listening || (state_.hall && state_.hall->looksAtPhone()) ? speakerPosition() : std::nullopt;
+  const auto speaker = listening || (state_.hall && state_.hall->looksAtPhone()) || ritualHoldsPlayer() ? speakerPosition() : std::nullopt;
   const bool framed = trainLocked || speaker;
   const auto subject = trainLocked ? room_->train->draw.position : framed ? *speaker : position_;
   const auto offset = subject - (framed ? roomCenter - panelFraming : roomCenter);

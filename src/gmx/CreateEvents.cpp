@@ -32,7 +32,8 @@ constexpr std::array varieties{
     Variety{"objPoliceDesk", 6}, Variety{"objPoliceDeskPuter", 6}, Variety{"objInterrogationTable", 6}, Variety{"objPoliceSofa", 2}, Variety{"objFileCabinet", 100},
     Variety{"objPhone2", 3}, Variety{"objPoliceFrontDesk", 9}, Variety{"objPoliceEntryDesk", 9}, Variety{"objCellBed", 9}, Variety{"objCellToilet", 2},
     Variety{"objGoldenBarBooth", 9}, Variety{"objSmallTable", 5},
-    Variety{"objShittyBarTable", 7}, Variety{"objNoodleTable", 3}, Variety{"objBlackTub", 2}};
+    Variety{"objShittyBarTable", 7}, Variety{"objNoodleTable", 3}, Variety{"objBlackTub", 2},
+    Variety{"objBowlingEnd", 3}, Variety{"objLaneStart", 3}, Variety{"objHighballBooth", 4}, Variety{"objHighballBoothBlack", 4}, Variety{"objSquareTable", 5}, Variety{"objEuroFenceH", 3}};
 
 // Small things that lie on the floor in every direction.
 constexpr std::array litter{
@@ -131,6 +132,22 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objCoconuts") return {.frameSpeed = 0.1F, .pause = 600};
   if (object == "objPerturbator" || object == "objJasper") return {.frameSpeed = 0.1F, .pause = 1'100};
   if (object == "objElliott") return {.frameSpeed = 0.125F, .pause = 175};
+  // The bowling alley. Its candles do not burn in step, and its laptops flicker like the other computers.
+  if (object == "objVenusCandle") {
+    const auto frame = below(6);
+    return {.frame = frame, .frameSpeed = 0.2F + below(0.1F)};
+  }
+  if (object == "objKaraokeMachine") return {.frameSpeed = 1};
+  if (object == "objLaptopTable") {
+    const auto rotation = 180 * pick(2);
+    const auto mirror = [&] { return 1 - 2 * pick(2); };
+    const auto across = mirror();
+    return {.frameSpeed = 1, .rotation = rotation, .scale = {across, mirror()}};
+  }
+  // He takes a puff now and then.
+  if (object == "objBrandon") return {.frameSpeed = 0.1F, .pause = 980};
+  // It is only a drawing on the floor. In the source it covers the dead and the weapons that lie there.
+  if (object == "objVenuspatrolChalk") return {.depth = 999};
   if (object == "objDogPetCorpse") return {.frameSpeed = 0.085F};
   if (object == "objDrugSafe") return {.frameSpeed = 0.2F};
   if (object == "objDrugTable") return {.frameSpeed = 0.5F};
@@ -170,6 +187,7 @@ std::optional<glm::vec2> shadowOffset(std::string_view object, bool furniture) {
   if (object == "objJanitorClean" || object == "objJanitorVacuum" || object == "objStroller" || object == "objHatRack" ||
       object == "objDogPetCorpse" || object == "objLaundryBasket" || object == "objGirlfriendDead" || object == "objFancyBar" || object == "objTruck" || object == "objClawMachine" || object == "objShittyBar" || object == "objShittyBarShelf" || object.starts_with("objGoldenBar")) return glm::vec2(1, 1);
   if (object == "objPeterCloset") return std::nullopt;
+  if (object == "objSacrifice" || object == "objWileyWiggins") return glm::vec2(1, 1);
   if (object == "objFatCorpseEat") return glm::vec2(1, 1);
   if (object == "objWindowH" || object == "objWallSoftH") return glm::vec2(0, 3);
   if (object == "objJukebox") return glm::vec2(1, 2);

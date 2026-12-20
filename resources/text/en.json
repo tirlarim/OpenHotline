@@ -1179,6 +1179,16 @@
       "PLEASE DROP IT OFF AT\nSW 107TH PLACE.",
       "OUR CLIENTS WILL NOT\nTOLERATE FURTHER DELAYS!",
       "...\n*CLICK*"
+    ],
+    "brandon_chants": [
+      "...Oh dark lord, grant\nus your eternal power..."
+    ],
+    "wiley_asks": [
+      "Hey Brandon?\n...",
+      "Did you hear something\njust now?"
+    ],
+    "brandon_scolds": [
+      "Shut up, Wiley!\nNot while I'm chanting!"
     ]
   },
   "window": {

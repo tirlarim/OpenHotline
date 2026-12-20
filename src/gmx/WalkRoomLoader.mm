@@ -1262,6 +1262,7 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
+  if (instance.name == "objSacrifice") room_.ritual = Ritual{instance.draw.position};
   if (instance.mask.empty()) return false;
   const bool solid = instance.placement.solid().value_or(instance.object.solid);
   const auto bounds = maskBounds(instance);
@@ -1269,6 +1270,15 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   if (const auto halves = cornerCouch(instance.name); !halves.empty()) {
     parts.clear();
     for (const auto& half : halves) parts.push_back(placedMask(half, instance.draw));
+  }
+  // The tables of the bowling alley. The square ones stand at an angle of 45 degrees, where they are almost round, and a box
+  // around them would close the ways between them. The others are as large in every direction that they can look in, so the
+  // path behind them stays open.
+  if (const bool square = instance.name == "objSquareTable"; square || instance.name == "objLaptopTable") {
+    const auto reach = square ? glm::vec2(21) : glm::vec2(11, 24);
+    const auto low = instance.draw.position - reach;
+    const auto high = instance.draw.position + reach;
+    parts = {{low.x, low.y, high.x, high.y}};
   }
   for (const auto& part : parts) {
     if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(part);
@@ -1654,6 +1664,7 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
     }
   }
   room_.decorations.push_back({std::move(frames), instance.frame, instance.frameSpeed, instance.shadow, instance.pause});
+  if (instance.name == "objBrandon") room_.decorations.back().smokes = true;
   if (instance.name == "objPizzaDisplay") {
     auto glass = room_.decorations.back().frames.front();
     resources_.setSprite(glass, "sprPizzaGlass", 0);
@@ -1893,7 +1904,8 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprFilesBig", 0), resources_.animation("sprClubOwnerFace", 0), resources_.animation("sprClubOwnerScaredFace", 0),
                             resources_.animation("sprBoss4Face", 0), resources_.animation("sprBoss4CrazyFace", 0),
                             resources_.animation("sprBodyguardFace", 0), resources_.animation("sprOldmanFace", 0),
-                            resources_.animation("sprBartenderFace", 0), resources_.animation("sprSushiGuyFace", 0)}};
+                            resources_.animation("sprBartenderFace", 0), resources_.animation("sprSushiGuyFace", 0),
+                            resources_.animation("sprBrandonFace", 0), resources_.animation("sprWileyFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }

@@ -448,6 +448,7 @@ std::optional<glm::vec2> WalkSession::speakerPosition() const {
   if (const auto& producer = state_.producer) {
     return producer->phase == ProducerPhase::Dead ? room_->producer->girl.front().position : producer->position - glm::vec2(0, 32);
   }
+  if (state_.ritual) return room_->ritual->victim;
   if (state_.owner) return state_.owner->position - glm::vec2(0, 32);
   if (room_->deadTable && state_.story->corpseMet) return room_->deadTable->frames.front().position;
   if (state_.van) return state_.van->driver;

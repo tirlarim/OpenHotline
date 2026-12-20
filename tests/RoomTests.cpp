@@ -46,6 +46,8 @@ TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
       if (ready && state.train) state.train->cleared = true;
       // The van would come first.
       if (ready && room.van) state.van = VanState{.phase = VanPhase::Burning, .crushed = std::vector<bool>(room.glass.size()), .over = true};
+      // The two men at the pentagram would speak first.
+      if (ready && state.ritual) state.ritual->phase = RitualPhase::Over;
       PlayerInventory inventory;
       inventory.order = ready;
       WalkSession player(room, place, std::move(state), inventory);
@@ -79,7 +81,8 @@ TEST_F(MetroTest, EveryRoomIsPacked) {
     EXPECT_EQ(roomIdOf(path), id);
     const auto room = loadWalkRoom(path);
     for (const auto& stairs : room.stairs) EXPECT_NE(roomIdOf(stairs.destination), RoomId::Other);
-    if (room.car) EXPECT_NE(roomIdOf(room.car->destination), RoomId::Other);
+    // Only the menu follows a bonus chapter.
+    if (room.car && !chapterInfo(chapterOf(id)).bonus) EXPECT_NE(roomIdOf(room.car->destination), RoomId::Other);
   }
 }
 
