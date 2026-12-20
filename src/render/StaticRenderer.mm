@@ -994,9 +994,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (room.coma) {
     for (const auto* frames : {&room.coma->speaker, &room.coma->walk}) layers.try_emplace(frames->front().depth);
   }
-  if (room.owner) {
-    for (const auto* draw : {&room.owner->fall.front(), &room.owner->finish.front(), &room.owner->corpse}) layers.try_emplace(draw->depth);
-  }
   if (!room.detectors.empty()) layers.try_emplace(room.detectors.front().gate.depth);
   if (room.prison) {
     const auto& art = *room.prison;

@@ -2,6 +2,7 @@
 
 #include "scene/Angles.hpp"
 #include "scene/ChapterScreen.hpp"
+#include "scene/ClubOwner.hpp"
 #include "scene/FrontEnd.hpp"
 #include "scene/Mask.hpp"
 
@@ -141,7 +142,7 @@ protected:
   }
 
   const WalkSession& player() const { return run->player(); }
-  const ClubOwnerState& owner() const { return *player().state().owner; }
+  const ClubOwnerState& owner() const { return findScene<ClubOwnerScene>(player().state().scenes)->owner; }
 
   void stepUntil(ClubOwnerPhase phase, const WalkInput& input = {}, i32 limit = 400) {
     for (i32 tick = 0; tick < limit && owner().phase != phase; ++tick) {
@@ -430,15 +431,15 @@ TEST_F(MetroTest, VengeanceLeadsOverThreeFloorsAndBackToTheCar) {
   EXPECT_EQ(arrows(), Arrows(0, 0)) << "The stairs are closed until the owner is dead";
 
   bot.go({512, 130});
-  const auto& owner = run.player().state().owner;
-  for (i32 tick = 0; tick < 1'500 && owner->phase < ClubOwnerPhase::Begging; ++tick) {
-    run.step({.movement = owner->phase == ClubOwnerPhase::Waiting ? glm::vec2(0, -1) : glm::vec2(0), .attackPressed = run.player().talking() && tick % 15 == 0});
+  const auto& owner = findScene<ClubOwnerScene>(run.player().state().scenes)->owner;
+  for (i32 tick = 0; tick < 1'500 && owner.phase < ClubOwnerPhase::Begging; ++tick) {
+    run.step({.movement = owner.phase == ClubOwnerPhase::Waiting ? glm::vec2(0, -1) : glm::vec2(0), .attackPressed = run.player().talking() && tick % 15 == 0});
   }
-  ASSERT_EQ(owner->phase, ClubOwnerPhase::Begging);
-  for (i32 tick = 0; tick < 1'000 && owner->phase != ClubOwnerPhase::Dead; ++tick) {
-    run.step({.movement = bot.toward(owner->position - 14.0F * directionVector(owner->direction))});
+  ASSERT_EQ(owner.phase, ClubOwnerPhase::Begging);
+  for (i32 tick = 0; tick < 1'000 && owner.phase != ClubOwnerPhase::Dead; ++tick) {
+    run.step({.movement = bot.toward(owner.position - 14.0F * directionVector(owner.direction))});
   }
-  ASSERT_EQ(owner->phase, ClubOwnerPhase::Dead);
+  ASSERT_EQ(owner.phase, ClubOwnerPhase::Dead);
   ++kills;
   EXPECT_TRUE(run.player().missionDone());
   EXPECT_EQ(run.music(), Music::Static);

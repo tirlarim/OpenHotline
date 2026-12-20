@@ -277,7 +277,6 @@ private:
   bool placeSauna(const RoomInstance& instance);
   bool placeScene(RoomInstance& instance);
   bool placeHomecoming(const RoomInstance& instance);
-  bool placeClubOwner(const RoomInstance& instance);
   bool placeStation(const RoomInstance& instance);
   bool placeWardrobe(const RoomInstance& instance);
   bool placeMansion(const RoomInstance& instance);
@@ -324,7 +323,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
-         placeBarrier(instance) || placeVilla(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeBarrier(instance) || placeVilla(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -655,16 +654,6 @@ bool WalkRoomBuilder::placeHomecoming(const RoomInstance& instance) {
   for (auto& frame : art.speaker) frame.position = draw.position;
   room_.coma = std::move(art);
   room_.noise = resources_.animation("sprNoise", 0);
-  return true;
-}
-
-bool WalkRoomBuilder::placeClubOwner(const RoomInstance& instance) {
-  if (instance.name != "objClubOwner") return false;
-  const auto depth = instance.draw.depth;
-  // The source turns him to the door in his room, but draws him in another direction.
-  room_.owner = ClubOwnerArt{.position = instance.draw.position, .direction = instance.draw.rotation, .talk = resources_.animation("sprClubOwnerTalk", depth),
-                             .fall = resources_.animation(instance.sprite, depth), .finish = resources_.animation("sprClubOwnerDie", resources_.object("objPKillOwner").depth),
-                             .corpse = resources_.animation("sprOwnerDead", resources_.object("objDeadBody").depth).front()};
   return true;
 }
 

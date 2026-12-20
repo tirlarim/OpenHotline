@@ -82,7 +82,6 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       state_.wardrobe = WardrobeState{.arrived = !inHomeHall(room.id) || spawn != room.spawn};
     }
     if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
-    if (room.owner) state_.owner = ClubOwnerState{.position = room.owner->position, .previous = room.owner->position, .direction = room.owner->direction};
     if (room.hall) {
       state_.hall = HallState{.boss = room.hall->boss, .previousBoss = room.hall->boss, .panthers = {}, .guard = {.position = room.hall->bodyguard, .previous = room.hall->bodyguard}, .knives = {}};
       for (const auto place : room.hall->panthers) {
@@ -197,7 +196,6 @@ SceneHold WalkSession::sceneHold() const {
   homecomingHolds(hold);
   wardrobeHolds(hold);
   producerHolds(hold);
-  ownerHolds(hold);
   stationHolds(hold);
   hallHolds(hold);
   balconyHolds(hold);
@@ -403,7 +401,6 @@ bool WalkSession::stepOpponents(const WalkInput& input) {
   if (const auto blow = stepProducer(); !blow_) blow_ = blow;
   stepOfficeWorkers();
   if (const auto blow = stepIntruder(); !blow_) blow_ = blow;
-  stepClubOwner();
   stepScenesAt(SceneStage::Opponents, input);
   if (!blow_ || player_.invulnerable) return true;
   die(player_, world(), *blow_);
@@ -491,7 +488,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendDelusionDraws(draws);
   appendRaidDraws(draws);
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
-  appendClubOwnerDraws(draws);
   appendStationDraws(draws);
   appendWardrobeDraws(draws);
   appendHallDraws(draws);

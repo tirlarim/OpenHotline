@@ -30,7 +30,7 @@ bool stairsOpen(const WalkRoom& room, const WalkRoomState& state) {
   if (room.id == RoomId::DenFloor) return !state.raid->officers.empty();
   if (room.stairs.empty()) return false;
   if (const auto open = progressOf(state).stairsOpen) return *open;
-  return !state.producer && (!state.owner || state.owner->phase == ClubOwnerPhase::Dead) && remainingEnemies(state) == 0;
+  return !state.producer && remainingEnemies(state) == 0;
 }
 
 // These stairs stop the player and the briefcase like walls until everybody is dead.
@@ -91,7 +91,7 @@ void WalkSession::stepOutcome() {
   const bool clear = stageClear();
   if (clear && !wasClear_ && !state_.missionDone) {
     using Banner = Progress::Banner;
-    auto banner = progressOf(state_).banner.value_or(state_.prison ? Banner::Mission : state_.owner ? Banner::None : Banner::Stage);
+    auto banner = progressOf(state_).banner.value_or(state_.prison ? Banner::Mission : Banner::Stage);
     if (onUpperFloor(room_->id) || onOnlyFloor(room_->id)) banner = Banner::Mission;
     if (banner == Banner::Mission) completeMission();
     if (banner == Banner::Chapter) hud_.showChapterClear();

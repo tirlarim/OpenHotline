@@ -1,11 +1,16 @@
 #include "ClubOwner.hpp"
 
 #include "Angles.hpp"
+#include "Blend.hpp"
 #include "EnemyRules.hpp"
+#include "Hud.hpp"
+#include "Mission.hpp"
+#include "Player.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
+#include "Results.hpp"
+#include "Talk.hpp"
 #include "Texts.hpp"
-#include "WalkSession.hpp"
 
 #include <glm/geometric.hpp>
 
@@ -58,55 +63,73 @@ void bleedFace(EffectState& effects, glm::vec2 face, const Blow& blow) {
 
 }
 
-void WalkSession::ownerHolds(SceneHold& hold) const {
-  if (!state_.owner) return;
-  if (state_.owner->holdsPlayer()) hold.locked = hold.looks = hold.safe = hold.storyHud = hold.lit = true;
-  if (finishesOwner()) hold.locked = hold.pinned = hold.safe = hold.turned = hold.keepsFacing = true;
+xyz::polymorphic<Scene> ClubOwnerArt::start() const {
+  auto scene = makeScene<ClubOwnerScene>(*this);
+  dynamic_cast<ClubOwnerScene&>(*scene).owner = {.position = position, .previous = position, .direction = direction};
+  return scene;
 }
 
-bool WalkSession::finishesOwner() const {
-  return state_.owner && state_.owner->phase == ClubOwnerPhase::Finish;
+void ClubOwnerArt::depths(std::vector<i32>& depths) const {
+  for (const auto* draw : {&fall.front(), &finish.front(), &corpse}) depths.push_back(draw->depth);
 }
 
-// The source opens these doors without a sign, and also destroys the banner for the clear stage.
-void WalkSession::openOffice() {
-  if (remainingEnemies() > 0 || player_.shield) return;
-  bool opens = false;
-  for (usize index = 0; index < state_.doors.size(); ++index) {
-    if (!state_.doors[index].locked(room_->doors[index])) continue;
-    state_.doors[index].unlocked = opens = true;
-  }
-  if (opens) room_->updateGeometry(state_);
+void ClubOwnerScene::hold(SceneHold& hold, const SceneFacts&) const {
+  hold.speaker = owner.position - glm::vec2(0, 32);
+  if (owner.holdsPlayer()) hold.locked = hold.looks = hold.safe = hold.storyHud = hold.lit = true;
+  if (owner.phase == ClubOwnerPhase::Finish) hold.locked = hold.pinned = hold.safe = hold.turned = hold.keepsFacing = true;
 }
 
-void WalkSession::stepClubOwner() {
-  if (!state_.owner) return;
-  auto& owner = *state_.owner;
+void ClubOwnerScene::report(Progress& progress, const WalkRoomState&) const {
+  // The way into the office opens without a word.
+  progress.banner = Progress::Banner::None;
+  if (owner.phase != ClubOwnerPhase::Dead) progress.stairsOpen = false;
+}
+
+void ClubOwnerScene::blend(const Scene&, f32 amount) { owner.position = blendPosition(owner.previous, owner.position, amount); }
+
+std::optional<PlayerPose> ClubOwnerScene::playerPose(const SceneFacts& facts) const {
+  if (owner.phase != ClubOwnerPhase::Finish) return std::nullopt;
+  PlayerPose pose;
+  play(pose, facts.room, facts.player, art_->finish, owner.frame, MaskPose::OwnerFinish);
+  return pose;
+}
+
+Turn ClubOwnerScene::step(SceneStage stage, const SceneWorld& world) {
+  if (stage == SceneStage::Opponents) act(world);
+  return Turn::Open;
+}
+
+void ClubOwnerScene::openOffice(const SceneWorld& world) const {
+  if (remainingEnemies(world.state) > 0 || world.player.shield) return;
+  world.room.unlockDoors(world.state);
+}
+
+void ClubOwnerScene::act(const SceneWorld& world) {
   owner.previous = owner.position;
-  if (dead()) return;
-  const auto turnToPlayer = [&] { owner.direction = turnToward(owner.direction, directionOf(player_.position - owner.position), 10); };
+  if (world.player.death) return;
+  const auto turnToPlayer = [&] { owner.direction = turnToward(owner.direction, directionOf(world.player.position - owner.position), 10); };
   const auto beg = [&] { owner.frame = owner.frame < begsAgain ? owner.frame + fallSpeed : begs; };
   switch (owner.phase) {
     case ClubOwnerPhase::Waiting:
-      openOffice();
-      if (executing() || player_.shield || player_.position.y >= office.bottom || player_.position.x <= office.left || player_.position.x >= office.right) break;
+      openOffice(world);
+      if (world.player.execution || world.player.shield || world.player.position.y >= office.bottom || world.player.position.x <= office.left || world.player.position.x >= office.right) break;
       owner.phase = ClubOwnerPhase::Notice;
       owner.wait = pauseBeforeTalk;
-      player_.velocity = {0, 0};
-      player_.attacking = false;
-      player_.secondaryHold = 0;
-      player_.lock.reset();
+      world.player.velocity = {0, 0};
+      world.player.attacking = false;
+      world.player.secondaryHold = 0;
+      world.player.lock.reset();
       break;
     case ClubOwnerPhase::Notice:
       turnToPlayer();
       if (--owner.wait > 0) break;
-      talk_.say(player_, {texts().speeches->club_owner_denies, Face::ClubOwner});
+      world.talk.say(world.player, {texts().speeches->club_owner_denies, Face::ClubOwner});
       owner.phase = ClubOwnerPhase::Talk;
       owner.frame = 0;
       break;
     case ClubOwnerPhase::Talk:
       owner.frame += talkSpeed;
-      if (talking()) break;
+      if (world.talk.talking()) break;
       owner.phase = ClubOwnerPhase::Fall;
       owner.frame = 0;
       break;
@@ -117,65 +140,62 @@ void WalkSession::stepClubOwner() {
         turnToPlayer();
       }
       if (owner.frame < lies) break;
-      talk_.say(player_, {texts().speeches->club_owner_pleads, Face::ClubOwnerScared});
+      world.talk.say(world.player, {texts().speeches->club_owner_pleads, Face::ClubOwnerScared});
       owner.phase = ClubOwnerPhase::Plea;
       break;
     case ClubOwnerPhase::Plea:
       beg();
-      if (!talking()) owner.phase = ClubOwnerPhase::Begging;
+      if (!world.talk.talking()) owner.phase = ClubOwnerPhase::Begging;
       break;
     case ClubOwnerPhase::Begging: {
       beg();
       // The source takes the wrong coordinate for the height of this place, and the angle of the room for the last picture.
       // The man would turn around while the player grabs him.
       const auto place = owner.position - chest * directionVector(owner.direction);
-      if (glm::distance(place, player_.position) >= finishDistance) break;
-      if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(player_, state_, 1);
+      if (glm::distance(place, world.player.position) >= finishDistance) break;
+      if (world.player.inventory.weapon != WeaponKind::None) letGoOfWeapon(world.player, world.state, 1);
       owner.phase = ClubOwnerPhase::Finish;
       owner.frame = 0;
-      player_.position = owner.position;
-      player_.facing = owner.direction - 180;
-      player_.velocity = {0, 0};
-      player_.attacking = false;
-      player_.secondaryHold = 0;
-      player_.wounds = 0;
+      world.player.position = owner.position;
+      world.player.facing = owner.direction - 180;
+      world.player.velocity = {0, 0};
+      world.player.attacking = false;
+      world.player.secondaryHold = 0;
+      world.player.wounds = 0;
       break;
     }
-    case ClubOwnerPhase::Finish: finishOwner(); break;
+    case ClubOwnerPhase::Finish: die(world); break;
     case ClubOwnerPhase::Dead: break;
   }
 }
 
-void WalkSession::finishOwner() {
-  auto& owner = *state_.owner;
-  auto& effects = state_.effects;
+void ClubOwnerScene::die(const SceneWorld& world) {
+  auto& effects = world.state.effects;
   const auto before = std::exchange(owner.frame, owner.frame + finishSpeed);
   const auto passes = [&](f32 frame) { return before < frame && owner.frame >= frame; };
   for (const auto& blow : blows) {
     if (!passes(blow.frame)) continue;
     if (blow.squirts == 0) {
-      state_.sounds.push_back(random(effects, 0, 1) < 0.5F ? Sound::DoorHit : Sound::Punch);
+      world.state.sounds.push_back(random(effects, 0, 1) < 0.5F ? Sound::DoorHit : Sound::Punch);
       continue;
     }
-    state_.sounds.insert(state_.sounds.end(), {Sound::Hit, Sound::Punch});
+    world.state.sounds.insert(world.state.sounds.end(), {Sound::Hit, Sound::Punch});
     shakeCamera(effects, 5);
-    bleedFace(effects, owner.position + 21.0F * directionVector(player_.facing), blow);
-    if (&blow == &blows.back()) completeMission();
+    bleedFace(effects, owner.position + 21.0F * directionVector(world.player.facing), blow);
+    if (&blow == &blows.back()) completeMission(world.state, world.hud);
   }
-  if (passes(glassesFly)) dropGlasses(effects, owner.position + 34.0F * directionVector(player_.facing - 8), player_.facing - random(effects, 70, 110));
+  if (passes(glassesFly)) dropGlasses(effects, owner.position + 34.0F * directionVector(world.player.facing - 8), world.player.facing - random(effects, 70, 110));
   if (owner.frame < finishFrames) return;
 
-  addBloodPool(effects, owner.position + 24.0F * directionVector(player_.facing));
-  score_.record(CombatAward::WeaponExecution, owner.position, exposureFactor(state_));
+  addBloodPool(effects, owner.position + 24.0F * directionVector(world.player.facing));
+  world.score.record(CombatAward::WeaponExecution, owner.position, exposureFactor(world.state));
   owner.phase = ClubOwnerPhase::Dead;
-  player_.reload = 30;
-  for (i32 pixel = 0; pixel < 16 && !placeFree(player_, ground(), player_.position); ++pixel) player_.position -= directionVector(player_.facing);
+  world.player.reload = 30;
+  for (i32 pixel = 0; pixel < 16 && !placeFree(world.player, world.players().ground(), world.player.position); ++pixel) world.player.position -= directionVector(world.player.facing);
 }
 
-void WalkSession::appendClubOwnerDraws(std::vector<SpriteDraw>& draws) const {
-  if (!state_.owner) return;
-  const auto& owner = *state_.owner;
-  const auto& art = *room_->owner;
+void ClubOwnerScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts&) const {
+  const auto& art = *art_;
   const auto append = [&](SpriteDraw pose, f32 rotation) {
     pose.position = owner.position;
     pose.rotation = rotation;

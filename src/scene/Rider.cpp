@@ -295,7 +295,7 @@ void WalkSession::stepHideout() {
   auto& man = *state_.hideout;
   const auto& art = *room_->hideout;
   using Phase = HideoutState::Phase;
-  if (man.phase == Phase::Hidden) openOffice();
+  if (man.phase == Phase::Hidden && remainingEnemies() == 0 && !player_.shield) room_->unlockDoors(state_);
   const auto turn = [&] { man.direction = turnToward(man.direction, directionOf(player_.position - man.position), 10); };
   switch (man.phase) {
     case Phase::Hidden:

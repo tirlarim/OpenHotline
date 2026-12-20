@@ -3,6 +3,7 @@
 #include "AlleyLoader.hpp"
 #include "BikerLoader.hpp"
 #include "BombLoader.hpp"
+#include "ClubOwnerLoader.hpp"
 #include "HospitalLoader.hpp"
 #include "HotelLoader.hpp"
 #include "SubwayLoader.hpp"
@@ -29,6 +30,7 @@ std::vector<std::unique_ptr<SceneArtLoader>> sceneArtLoaders() {
   loaders.push_back(std::make_unique<BikerLoader>());
   loaders.push_back(std::make_unique<HospitalLoader>());
   loaders.push_back(std::make_unique<VanLoader>());
+  loaders.push_back(std::make_unique<ClubOwnerLoader>());
   return loaders;
 }
 

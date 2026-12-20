@@ -95,7 +95,6 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
   }
   if (auto& cleaner = view.state_.cleaner) cleaner->position = blendPosition(cleaner->previous, cleaner->position, amount);
   if (auto& janitors = view.state_.janitors; janitors && janitors->body) janitors->body->position = glm::mix(janitors->body->previous, janitors->body->position, amount);
-  if (auto& owner = view.state_.owner) owner->position = blendPosition(owner->previous, owner->position, amount);
   if (auto& hall = view.state_.hall) {
     hall->boss = glm::mix(hall->previousBoss, hall->boss, amount);
     hall->guard.position = blendPosition(hall->guard.previous, hall->guard.position, amount);

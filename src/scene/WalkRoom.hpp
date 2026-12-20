@@ -1,6 +1,5 @@
 #pragma once
 
-#include "ClubOwner.hpp"
 #include "GmxScene.hpp"
 #include "Hatch.hpp"
 #include "Homecoming.hpp"
@@ -316,7 +315,6 @@ struct WalkRoomState {
   HatchState hatch;
   std::vector<ElevatorState> elevators;
   std::optional<RaidState> raid;
-  std::optional<ClubOwnerState> owner;
   // The steps that each metal detector still rings.
   std::vector<i32> alarms;
   std::optional<PrisonState> prison;
@@ -464,7 +462,6 @@ struct WalkRoom {
   std::optional<Delusion> delusion;
   std::optional<RaidArt> raid;
   std::optional<Steam> steam;
-  std::optional<ClubOwnerArt> owner;
   std::vector<MetalDetector> detectors;
   std::optional<Prison> prison;
   std::optional<Wardrobe> wardrobe;
@@ -490,6 +487,8 @@ struct WalkRoom {
   WalkGeometry geometry(const WalkRoomState& state) const;
   // Call this after a door was unlocked or locked, or after a gate was opened.
   void updateGeometry(WalkRoomState& state) const;
+  // Opens every door that is still locked.
+  void unlockDoors(WalkRoomState& state) const;
   // Closes or opens all doors.
   void barDoors(WalkRoomState& state, bool barred) const;
   bool low(const CollisionBox& obstacle) const;

@@ -61,6 +61,15 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   state.opened = std::move(next);
 }
 
+void WalkRoom::unlockDoors(WalkRoomState& state) const {
+  bool opens = false;
+  for (usize index = 0; index < state.doors.size(); ++index) {
+    if (!state.doors[index].locked(doors[index])) continue;
+    state.doors[index].unlocked = opens = true;
+  }
+  if (opens) updateGeometry(state);
+}
+
 void WalkRoom::barDoors(WalkRoomState& state, bool barred) const {
   for (auto& door : state.doors) {
     if (barred) door = {};

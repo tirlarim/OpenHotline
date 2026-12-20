@@ -86,8 +86,6 @@ std::optional<PlayerPose> WalkSession::scenePose() const {
     pose.parts.push_back({.sprite = &at(room_->wardrobe->tape->tear, static_cast<usize>(*state_.wardrobe->tearing)), .placed = true});
   } else if (finishesProducer()) {
     play(pose, *room_, player_, room_->producer->finish, state_.producer->frame, MaskPose::ProducerFinish);
-  } else if (finishesOwner()) {
-    play(pose, *room_, player_, room_->owner->finish, state_.owner->frame, MaskPose::OwnerFinish);
   } else {
     return std::nullopt;
   }

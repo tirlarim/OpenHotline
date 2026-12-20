@@ -257,7 +257,6 @@ private:
   void homecomingHolds(SceneHold& hold) const;
   void wardrobeHolds(SceneHold& hold) const;
   void producerHolds(SceneHold& hold) const;
-  void ownerHolds(SceneHold& hold) const;
   void stationHolds(SceneHold& hold) const;
   void hallHolds(SceneHold& hold) const;
   void balconyHolds(SceneHold& hold) const;
@@ -342,12 +341,6 @@ private:
   bool ritualHoldsPlayer() const { return state_.ritual && state_.ritual->holdsPlayer(); }
   void appendRiderDraws(std::vector<SpriteDraw>& draws) const;
   void appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const;
-  // The man who runs the mafia club speaks to the player, falls and dies.
-  void stepClubOwner();
-  void openOffice();
-  void finishOwner();
-  bool finishesOwner() const;
-  void appendClubOwnerDraws(std::vector<SpriteDraw>& draws) const;
   // The police station.
   void stepStation();
   void stepDetectors();
