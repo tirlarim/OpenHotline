@@ -1,5 +1,6 @@
 #include "EndCredits.hpp"
 
+#include "Angles.hpp"
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "ScreenFade.hpp"
@@ -69,7 +70,8 @@ EndCredits::EndCredits(EndCreditsArt art)
 f32 EndCredits::below(f32 limit) { return std::uniform_real_distribution<f32>(0, limit)(random_); }
 
 EndCredits::Blot EndCredits::makeBlot() {
-  return {.position = {below(1), below(1)}, .angle = below(360), .scale = 0.7F + below(0.4F), .growth = below(0.02F), .frame = 0, .speed = 0.2F + below(0.1F)};
+  return {.position = {below(1), below(1)}, .angle = below(360), .scale = 0.7F + below(0.4F), .growth = below(0.02F), .frame = 0, .speed = 0.2F + below(0.1F),
+          .drift = 0.2F * directionVector(below(360)), .yellow = below(1)};
 }
 
 bool EndCredits::rolledOut() const { return rolled_ >= listHeight_ + restingPlace; }
@@ -86,6 +88,8 @@ void EndCredits::step(bool pressed) {
     blot.angle += 0.1F - below(0.2F);
     blot.scale += blot.growth;
     blot.frame += blot.speed;
+    blot.position += blot.drift / glm::vec2(480, 270);
+    blot.yellow = below(1);
     if (blot.frame >= lastBlotFrame) blot = makeBlot();
   }
 
@@ -134,6 +138,7 @@ GmxScene EndCredits::scene(f32 amount, f32 visibleWidth) const {
     pose.position = blot.position * glm::vec2(trailSize);
     pose.rotation = blot.angle;
     pose.scale = glm::vec2(blot.scale * trailScale);
+    pose.color = pack(glm::mix(white, yellow, blot.yellow));
     scene.trail->draws.push_back(std::move(pose));
   }
 

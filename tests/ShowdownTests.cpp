@@ -501,6 +501,10 @@ TEST_F(ShowdownTest, CreditsShowAllNamesAndWaitForAClick) {
   const auto scene = credits.scene(1, 480);
   ASSERT_TRUE(scene.trail);
   EXPECT_EQ(scene.trail->draws.size(), 24u);
+  std::set<u32> colors;
+  for (const auto& blot : scene.trail->draws) colors.insert(blot.color);
+  EXPECT_GT(colors.size(), 12u) << "Each blot is between white and yellow";
+  for (const auto color : colors) EXPECT_EQ(color & 0xff00ffff, 0xff00ffff);
   credits.step(true);
   for (i32 tick = 0; tick < 40; ++tick) credits.step(false);
   EXPECT_TRUE(credits.finished());

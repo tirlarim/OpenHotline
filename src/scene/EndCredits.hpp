@@ -47,6 +47,10 @@ private:
     f32 growth;
     f32 frame;
     f32 speed;
+    // In GMX pixels per step.
+    glm::vec2 drift;
+    // How yellow it is in this step.
+    f32 yellow;
   };
   Blot makeBlot();
   f32 below(f32 limit);
