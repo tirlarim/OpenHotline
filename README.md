@@ -496,7 +496,13 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/PlayerCombat.cpp`](src/scene/PlayerCombat.cpp) | Player attack timings, inventory transfer and executions |
 | [`src/scene/PlayerDraws.cpp`](src/scene/PlayerDraws.cpp) | The pose of the player in each moment, and how to draw it |
 | [`src/scene/Door.cpp`](src/scene/Door.cpp) | Door rotation, player contact, and furniture rebounds |
-| [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | Enemy states, navigation, melee attacks, sight, door slams, recovery, and dropped weapons |
+| [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | How the enemies behave: idle, melee, unarmed and knocked out, and what they hear |
+| [`src/scene/EnemyRules.cpp`](src/scene/EnemyRules.cpp) | What all enemies share: sight, movement, paths and the search for the player |
+| [`src/scene/EnemySpawn.cpp`](src/scene/EnemySpawn.cpp) | How every kind of enemy begins |
+| [`src/scene/EnemySprites.cpp`](src/scene/EnemySprites.cpp) | The picture of an enemy in each of his states |
+| [`src/scene/EnemyDamage.cpp`](src/scene/EnemyDamage.cpp) | The blows of the player, and how an enemy falls, dies and loses his weapon |
+| [`src/scene/Bullets.cpp`](src/scene/Bullets.cpp) | What every bullet hits on its way |
+| [`src/scene/ThrownWeapons.cpp`](src/scene/ThrownWeapons.cpp) | Weapons that fly through the room, and whom they hit |
 | [`src/scene/Collision.cpp`](src/scene/Collision.cpp) | Shared rotated collision shapes |
 | [`src/scene/NavigationGrid.cpp`](src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
 | [`src/scene/Gunman.cpp`](src/scene/Gunman.cpp) | Enemies with guns: wandering, attack, aiming over furniture, ambushes |

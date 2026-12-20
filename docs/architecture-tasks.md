@@ -311,11 +311,11 @@ Low risk.
 
 Steps:
 
-- [ ] Move the bullets (`stepBullets`) to their own file.
-- [ ] Move the hits and the damage (`playerMelee`, `finishEnemy`, `killEnemy`) to their own file.
-- [ ] Move the choice of the sprite (`EnemyState::sprite`) to its own file.
+- [x] Move the bullets (`stepBullets`) to their own file.
+- [x] Move the hits and the damage (`playerMelee`, `finishEnemy`, `killEnemy`) to their own file.
+- [x] Move the choice of the sprite (`EnemyState::sprite`) to its own file.
 - [ ] In a separate commit, split `stepEnemies` into the common handling of states (corpse, knocked out) and one function for each behavior.
-- [ ] Update the project map in the README.
+- [x] Update the project map in the README.
 
 Do not change: the data model. `EnemyState` stays a flat structure, and `EnemyKind` picks the behavior.
 

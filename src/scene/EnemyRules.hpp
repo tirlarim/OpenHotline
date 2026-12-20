@@ -69,6 +69,19 @@ void stepGuest(const EnemyEnvironment& world, EnemyState& guest, std::optional<g
 void stepWaiter(const EnemyEnvironment& world, EnemyState& waiter, std::optional<glm::vec2> player, WalkRoomState& state);
 // One step of the chief of the police after his speech.
 void stepChief(const EnemyEnvironment& world, EnemyState& chief, std::optional<glm::vec2> player, WalkRoomState& state, MissionScore& score);
+// He does something else until he notices the player.
+bool isIdle(const EnemyState& enemy);
+bool isWaiter(const EnemyState& enemy);
+// He has a weapon, or will have one as soon as he notices the player.
+bool armed(const EnemyState& enemy);
+// No wall and no door is between these places.
+bool lineClear(const EnemyEnvironment& world, glm::vec2 from, glm::vec2 to);
+WeaponKind randomGun(std::mt19937& random);
+WeaponKind randomPoliceGun(std::mt19937& random);
+// Throws an enemy to the floor. He gets up again.
+void stunEnemy(EnemyState& enemy, f32 direction, f32 speed, std::mt19937& random);
+// One step of everything that somebody has thrown or dropped.
+void stepWeapons(const EnemyEnvironment& world, WalkRoomState& state, MissionScore& score);
 // A brute loses blood from his wounds and staggers. Returns false while he does not move.
 bool bleed(EnemyState& brute, WalkRoomState& state, MissionScore& score);
 // The picture of his body.

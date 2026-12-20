@@ -351,4 +351,63 @@ void patrol(const EnemyEnvironment& world, EnemyState& enemy) {
   moveEnemy(world, enemy, directionVector(enemy.direction));
 }
 
+bool isIdle(const EnemyState& enemy) {
+  return enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Smoke || enemy.kind == EnemyKind::Sitting ||
+         enemy.kind == EnemyKind::Doorman || enemy.kind == EnemyKind::Drinking || enemy.kind == EnemyKind::Phoning;
+}
+
+bool isWaiter(const EnemyState& enemy) {
+  return enemy.kind == EnemyKind::Waiter;
+}
+
+bool armed(const EnemyState& enemy) {
+  return isIdle(enemy) || enemy.kind == EnemyKind::Brute || enemy.weapon != WeaponKind::None;
+}
+
+bool combatTarget(const EnemyState& enemy) {
+  return enemy.active && !enemy.corpse && !enemy.knockedOut &&
+         enemy.kind != EnemyKind::Briefcase && enemy.kind != EnemyKind::Hobo && enemy.kind != EnemyKind::Ambusher &&
+         !isWaiter(enemy) && !isGuest(enemy.kind);
+}
+
+bool lockTarget(const EnemyState& enemy) {
+  return combatTarget(enemy) || ((enemy.kind == EnemyKind::Ambusher || isWaiter(enemy)) && enemy.active && !enemy.corpse);
+}
+
+i32 exposureFactor(const WalkRoomState& state) {
+  // scrGetFactor counts alert objEnemy instances, including an armed victim until it is replaced.
+  return static_cast<i32>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
+    return combatTarget(enemy) && armed(enemy) && enemy.alerted();
+  }));
+}
+
+WeaponKind randomPoliceGun(std::mt19937& random) {
+  return randomInt(random, 0, 1) == 0 ? WeaponKind::Rifle : WeaponKind::Shotgun;
+}
+
+WeaponKind randomGun(std::mt19937& random) {
+  constexpr std::array guns{WeaponKind::Rifle, WeaponKind::Shotgun, WeaponKind::DoubleBarrel};
+  return guns[static_cast<usize>(randomInt(random, 0, 2))];
+}
+
+bool lineClear(const EnemyEnvironment& world, glm::vec2 from, glm::vec2 to) {
+  const auto& room = world.room;
+  const auto& doors = world.doors;
+  const auto delta = to - from;
+  const i32 steps = std::max(1, static_cast<i32>(std::ceil(glm::length(delta) / 4)));
+  for (i32 index = 0; index <= steps; ++index) {
+    const f32 progress = static_cast<f32>(index) / static_cast<f32>(steps);
+    const auto shape = collisionShape(room.enemyAssets.weaponMask, from + delta * progress);
+    if (!clearOfWalls(world, shape)) return false;
+    for (usize door = 0; door < doors.size(); ++door) {
+      if (overlaps(shape, doors[door].shape(room.doors[door]))) return false;
+    }
+  }
+  return true;
+}
+
+bool combatLineClear(const WalkRoom& room, const WalkRoomState& state, glm::vec2 from, glm::vec2 to) {
+  return lineClear({room, room.geometry(state), state.doors}, from, to);
+}
+
 }
