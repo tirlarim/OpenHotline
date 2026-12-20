@@ -4,6 +4,7 @@
 #include "catalog_generated.h"
 #include "errors/RuntimeError.hpp"
 #include "gmx/BinaryFile.hpp"
+#include "gmx/DataChecks.hpp"
 #include "gmx/RoomFile.hpp"
 #include "render/KtxFile.hpp"
 #include <logger/Logger.hpp>
@@ -188,9 +189,7 @@ Media findMedia(const fs::path& resources, const std::vector<fs::path>& baked) {
     const auto bytes = gmx::readBinaryFile(file);
     // Files with another schema are no catalogs. Read as one, they can seem to have billions of sprites.
     if (bytes.size() >= 2 * sizeof(flatbuffers::uoffset_t) && !catalogdata::CatalogBufferHasIdentifier(bytes.data())) continue;
-    flatbuffers::Verifier verifier(bytes.data(), bytes.size());
-    if (!catalogdata::VerifyCatalogBuffer(verifier)) throw RuntimeError("Invalid game catalog: {}", file.string());
-    const auto& catalog = *catalogdata::GetCatalog(bytes.data());
+    const auto& catalog = gmx::checkedCatalog(bytes, file);
     if (catalog.sprites()) {
       for (const auto* sprite : *catalog.sprites()) {
         for (u32 frame = 0; frame < sprite->frames(); ++frame) {

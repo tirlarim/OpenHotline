@@ -12,6 +12,7 @@
 #include "errors/RuntimeError.hpp"
 #include "scene/Room.hpp"
 #include <glm/trigonometric.hpp>
+#include <magic_enum/magic_enum.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -44,6 +45,7 @@ CollisionBox stairTrigger(const Stairway& stairs, std::span<const CollisionBox> 
   });
   while (hasWall && std::ranges::none_of(obstacles, overlapsProbe)) {
     stretch += 0.25F;
+    if (stretch > 10'000) throw RuntimeError("The stairs at {}, {} reach no wall", position.x, position.y);
     bounds = widened(probe);
   }
   return widened(position);
@@ -196,7 +198,11 @@ bool RoomBuilder::placeWeapon(const RoomInstance& instance) {
   if (const auto* choices = instance.placement.frame_choices()) {
     auto& place = room_.randomWeapons.emplace_back(instance.draw.position);
     place.depth = instance.draw.depth;
-    for (const auto frame : *choices) place.kinds.push_back(static_cast<WeaponKind>(frame));
+    for (const auto frame : *choices) {
+      const auto kind = magic_enum::enum_cast<WeaponKind>(frame);
+      if (!kind || *kind == WeaponKind::None) throw RuntimeError("Unsupported random weapon: {}", frame);
+      place.kinds.push_back(*kind);
+    }
     return true;
   }
   const auto kind = static_cast<WeaponKind>(instance.frame);

@@ -1,15 +1,13 @@
 #include "RoomFile.hpp"
 #include "BinaryFile.hpp"
+#include "DataChecks.hpp"
 #include "errors/RuntimeError.hpp"
 
 namespace oh::gmx {
 
 RoomFile::RoomFile(const std::filesystem::path& path) : bytes_(readBinaryFile(path)) {
-  flatbuffers::Verifier verifier(bytes_.data(), bytes_.size());
-  if (!roomdata::VerifyRoomBuffer(verifier)) throw RuntimeError("Invalid packed room: {}", path.string());
-  if (data().version() != roomVersion) {
-    throw RuntimeError("Room version {} is not {}: {}", data().version(), roomVersion, path.string());
-  }
+  const auto version = checkedRoom(bytes_, path).version();
+  if (version != roomVersion) throw RuntimeError("Room version {} is not {}: {}", version, roomVersion, path.string());
 }
 
 PixelRect roomRect(const roomdata::Rect& rect) {

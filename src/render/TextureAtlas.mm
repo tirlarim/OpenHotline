@@ -45,6 +45,8 @@ id<MTL4ArgumentTable> makeSpriteArguments(id<MTLDevice> device, id<MTLTexture> t
 TextureAtlas::TextureAtlas(id<MTLDevice> device, id<MTL4CommandQueue> queue, const std::filesystem::path& root)
     : device_(device), queue_(queue), index_(gmx::AtlasIndex::of(root)) {
   const auto pages = readKtx(root / "atlas.ktx2");
+  index_.expectInside({static_cast<i32>(pages.width), static_cast<i32>(pages.height)}, pages.layers);
+  if (std::min(pages.width, pages.height) < static_cast<u32>(lightTextureSize + 4)) throw RuntimeError("The pages of the atlas are too small for the light");
   auto* descriptor = [MTLTextureDescriptor new];
   descriptor.textureType = MTLTextureType2DArray;
   descriptor.pixelFormat = MTLPixelFormatRGBA8Unorm;

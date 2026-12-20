@@ -11,6 +11,9 @@ namespace {
 
 // More sounds at once would only be noise. The oldest voice makes room for a new one.
 constexpr usize voiceLimit = 24;
+// A sound is in memory as a whole. The longest one has less than ten seconds.
+constexpr f64 secondsLimit = 60;
+constexpr AVAudioFramePosition frameLimit = 12'000'000;
 
 RuntimeError clipError(const SoundSource& source, NSError* error) {
   return RuntimeError("Could not load the sound {}: {}", source.file.string(), error ? error.localizedDescription.UTF8String : "it is empty");
@@ -23,6 +26,9 @@ AVAudioPCMBuffer* loadClip(const SoundSource& source) {
   auto* url = [NSURL fileURLWithFileSystemRepresentation:source.file.c_str() isDirectory:NO relativeToURL:nil];
   auto* file = [[AVAudioFile alloc] initForReading:url error:&error];
   if (!file || file.length == 0) throw clipError(source, error);
+  if (file.length > frameLimit || static_cast<f64>(file.length) > secondsLimit * file.processingFormat.sampleRate) {
+    throw RuntimeError("The sound {} is too long", source.file.string());
+  }
   auto* recording = [[AVAudioPCMBuffer alloc] initWithPCMFormat:file.processingFormat frameCapacity:static_cast<AVAudioFrameCount>(file.length)];
   if (![file readIntoBuffer:recording error:&error]) throw clipError(source, error);
 

@@ -1,5 +1,6 @@
 #include "Catalog.hpp"
 #include "BinaryFile.hpp"
+#include "DataChecks.hpp"
 #include "catalog_generated.h"
 #include "errors/RuntimeError.hpp"
 #include <concepts>
@@ -43,8 +44,7 @@ Catalog::Catalog(std::filesystem::path root)
 
 std::vector<u8> Catalog::read(std::string_view file) const {
   auto bytes = readBinaryFile(root_ / file);
-  flatbuffers::Verifier verifier(bytes.data(), bytes.size());
-  if (!packed::VerifyCatalogBuffer(verifier)) throw RuntimeError("Invalid game catalog: {}", (root_ / file).string());
+  checkedCatalog(bytes, root_ / file);
   return bytes;
 }
 

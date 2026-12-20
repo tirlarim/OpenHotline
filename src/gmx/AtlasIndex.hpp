@@ -26,6 +26,8 @@ public:
   static const AtlasIndex& of(const std::filesystem::path& root);
 
   const AtlasImage& image(const std::filesystem::path& name) const;
+  // Throws if the pixels of an image are not in a texture with pages of this size, because the GPU must not read outside of it.
+  void expectInside(glm::ivec2 page, u32 layers) const;
   bool contains(const std::filesystem::path& name) const { return images_.contains(name.native()); }
 
 private:

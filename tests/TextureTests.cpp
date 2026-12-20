@@ -6,6 +6,7 @@
 #include <types/types.h>
 #include <gtest/gtest.h>
 #include <algorithm>
+#include <cstring>
 #include <filesystem>
 #include <vector>
 
@@ -78,6 +79,13 @@ TEST(KtxFileTest, RejectsDamagedFiles) {
   EXPECT_THROW(read(changed), RuntimeError);
   changed = bytes;
   changed[20] += 4; // The width no longer matches the pixels.
+  EXPECT_THROW(read(changed), RuntimeError);
+  // A size that fits together but needs one gigabyte.
+  changed = bytes;
+  const auto put = [&](usize offset, u64 value, usize size) { std::memcpy(changed.data() + offset, &value, size); };
+  put(20, 16'384, 4);
+  put(24, 16'384, 4);
+  put(96, 16'384ULL * 16'384 * 4, 8);
   EXPECT_THROW(read(changed), RuntimeError);
 }
 

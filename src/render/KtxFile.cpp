@@ -85,7 +85,9 @@ PixelLayers readKtx(const std::filesystem::path& path) {
   // Metal does not accept larger textures.
   constexpr u32 sizeLimit = 16'384;
   constexpr u32 layerLimit = 2'048;
-  if (header.width == 0 || header.height == 0 || header.width > sizeLimit || header.height > sizeLimit || header.layers > layerLimit ||
+  // The atlas has 64 MB now. A wrong header must not take all the memory.
+  constexpr u64 pixelLimit = 512 << 20;
+  if (header.width == 0 || header.height == 0 || header.width > sizeLimit || header.height > sizeLimit || header.layers > layerLimit || header.pixelSize > pixelLimit ||
       header.pixelSize != static_cast<u64>(header.width) * header.height * header.layers * 4 ||
       header.size <= zlibHeader.size() + zlibChecksum) {
     throw RuntimeError("Invalid KTX2 texture size: {}", path.string());

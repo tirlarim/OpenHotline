@@ -16,6 +16,9 @@ PngImage readPng(const std::filesystem::path& path) {
 
   const auto width = CGImageGetWidth(picture.get());
   const auto height = CGImageGetHeight(picture.get());
+  // The atlas has no room for a larger image.
+  constexpr usize sizeLimit = 4'096;
+  if (width > sizeLimit || height > sizeLimit) throw RuntimeError("The image {} is too large: {}x{}", path.string(), width, height);
   PngImage image{static_cast<i32>(width), static_cast<i32>(height), std::vector<u8>(width * height * 4)};
   const Reference<CGColorSpaceRef> space(CGColorSpaceCreateWithName(kCGColorSpaceSRGB));
   const Reference<CGContextRef> context(CGBitmapContextCreate(image.pixels.data(), width, height, 8, width * 4, space.get(),
