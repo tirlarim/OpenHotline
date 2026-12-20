@@ -142,6 +142,7 @@ TEST_F(HighballTest, TwoMenSpeakAfterTheBanner) {
   }
   EXPECT_EQ(run.player().position(), walked);
   EXPECT_LT(glm::distance(viewOffset(run.player(), run.room().ritual->victim), offset), 10);
+  EXPECT_NE(run.player().hud().prompt(), texts().hud->go_to_car) << "The bars would cut the sign in half";
   run.step({});
   EXPECT_TRUE(run.player().talking());
   EXPECT_EQ(phase(run), RitualPhase::Question);
@@ -163,6 +164,7 @@ TEST_F(HighballTest, TwoMenSpeakAfterTheBanner) {
   for (i32 tick = 0; tick < 400; ++tick) run.step({});
   EXPECT_EQ(phase(run), RitualPhase::Over) << "They speak only once";
   EXPECT_FALSE(run.player().talking());
+  EXPECT_EQ(run.player().hud().prompt(), texts().hud->go_to_car);
 }
 
 // He must not drive away with the last face still in the view.

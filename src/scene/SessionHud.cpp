@@ -152,7 +152,8 @@ void WalkSession::stepHud() {
     else if (!state_.owner) hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .quiet = state_.murder.has_value(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value() || heldByOwner() || state_.hall.has_value() || state_.balcony.has_value() || ritualHoldsPlayer(), .hint = hint(),
+  // Nobody sends the player to the car while the men at the pentagram speak. The sign rises again after that.
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone() && !ritualHoldsPlayer(), .quiet = state_.murder.has_value(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value() || heldByOwner() || state_.hall.has_value() || state_.balcony.has_value() || ritualHoldsPlayer(), .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt,
              .knives = room_->rider ? std::optional(inventory_.knives) : std::nullopt});
 }
