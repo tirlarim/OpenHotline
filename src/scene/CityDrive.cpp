@@ -31,7 +31,7 @@ void CityStreet::append(std::vector<SpriteDraw>& draws, const CityArt& art, glm:
     auto pose = art.houses[static_cast<usize>(frame)];
     // In a tall window they grow, so their roofs stay behind the upper bar and they still reach the lower one.
     pose.position = {x, 80 - house.scale * 32};
-    pose.scale = {house.scale, house.scale * view.y / 270};
+    pose.scale = {house.scale, house.scale + (view.y - 270) / static_cast<f32>(pose.source.height)};
     pose.color = pack(black);
     draws.push_back(std::move(pose));
   }

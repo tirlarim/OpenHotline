@@ -129,7 +129,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Set
       const auto frame = std::clamp(static_cast<i32>(std::lround(9 - x * 9 / width)), 0, 9);
       auto building = art_.scoreBuildings[static_cast<usize>(frame)];
       building.position = {x, 80 - scale * 32};
-      building.scale = {scale, height / 270};
+      building.scale = {scale, 1 + (height - 270) / static_cast<f32>(building.source.height)};
       building.color = 0xff000000;
       scene.draws.push_back(std::move(building));
     }
