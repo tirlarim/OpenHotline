@@ -1,20 +1,12 @@
 #include "PngImage.hpp"
 
+#include "CoreFoundationReference.hpp"
 #include "errors/RuntimeError.hpp"
 
 #include <CoreGraphics/CoreGraphics.h>
 #include <ImageIO/ImageIO.h>
 
-#include <memory>
-#include <type_traits>
-
 namespace oh {
-namespace {
-
-template<typename T>
-using Reference = std::unique_ptr<std::remove_pointer_t<T>, decltype([](T object) { CFRelease(object); })>;
-
-}
 
 PngImage readPng(const std::filesystem::path& path) {
   const auto& name = path.native();
