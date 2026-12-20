@@ -2,6 +2,7 @@
 
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
+#include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "errors/RuntimeError.hpp"
 
@@ -191,7 +192,7 @@ void WalkSession::step(const WalkInput& requested) {
 
 Ground WalkSession::ground() const { return {*room_, state_, conversation_.has_value()}; }
 
-PlayerWorld WalkSession::world() { return {*room_, state_, score_, conversation_.has_value()}; }
+PlayerWorld WalkSession::world() { return {*room_, state_, score_, hud_, conversation_.has_value()}; }
 
 SceneHold WalkSession::sceneHold() const {
   SceneHold hold;
@@ -269,15 +270,15 @@ void WalkSession::stepGunfire() {
   if (player_.muzzleLight > 3) player_.muzzleLight -= 3;
   else player_.muzzleLight = 0;
   // Bullets pass a player who holds somebody by the throat.
-  const bool ambush = player_.execution && player_.execution->style != Player::ExecutionStyle::Finish;
+  const bool ambush = player_.ambushes();
   const auto hold = sceneHold();
   const bool exposed = !player_.death && (!player_.invulnerable || hold.mortal) && !ambush && !hold.safe;
   if (const auto hit = stepBullets(*room_, exposed ? std::optional(player_.position) : std::nullopt, state_, score_)) {
-    if (player_.shield) takeBulletsWithShield(*hit);
-    else takeBullets(*hit);
+    if (player_.shield) takeBulletsWithShield(player_, world(), *hit);
+    else takeBullets(player_, world(), *hit);
   }
   stepWater(*room_, state_);
-  steamPots();
+  steamPots(player_, state_);
   for (usize index = 0; index < state_.doors.size(); ++index) {
     state_.doors[index].step(room_->doors[index], room_->furniture);
   }
@@ -305,7 +306,7 @@ void WalkSession::stepFixtures() {
 
 void WalkSession::stepAfterDeath() {
   slideBody(player_, world());
-  feedDogs();
+  feedDogs(player_, state_);
   stepEnemies(*room_, std::nullopt, state_, score_);
   stepProducer();
   stepBiker();
@@ -338,7 +339,7 @@ WalkSession::Control WalkSession::takeControl(const WalkInput& requested, bool l
   // The player looks around during the menu and the conversation but does nothing else.
   const bool onlyLooks = (hold.looks || listening) && !hold.blind;
   auto input = onlyLooks ? WalkInput{.look = requested.look} : locked ? WalkInput{} : requested;
-  if (reversed()) input.movement = -input.movement;
+  if (player_.reversed()) input.movement = -input.movement;
   if (locked) {
     player_.velocity = {0, 0};
     player_.attacking = false;
@@ -356,7 +357,7 @@ void WalkSession::stepWalk(const Control& control) {
   const auto previousPosition = player_.position;
   const auto scripted = mansionStep();
   if (scripted) player_.position += scripted->move;
-  if (player_.shield) moveWithShield(control.input.movement);
+  if (player_.shield) moveWithShield(player_, ground(), control.input.movement);
   if (!executing() && !hold.pinned) {
     if (!player_.shield) walk(player_, ground(), control.direction, walkSpeed);
     for (usize index = 0; index < state_.doors.size(); ++index) {
@@ -383,11 +384,74 @@ void WalkSession::turnPlayer(const Control& control) {
 void WalkSession::stepActions(const Control& control) {
   const auto& input = control.input;
   if (player_.shield) {
-    stepShield(input);
+    stepShield(player_, world(), input);
     return;
   }
   if (control.locked || player_.maskSlip || (peaceful(room_->id) && !riderArmed()) || sceneHold().noCombat) return;
   if (!takeGirl(input) && !answerTelephone(input) && !takeLastGun(input)) stepCombat(input);
+}
+
+void WalkSession::stepCombat(const WalkInput& input) {
+  if (room_->rider) {
+    stepRider(input);
+    return;
+  }
+  // The revolver is only for the old man.
+  if (player_.inventory.lastGun) return;
+  if (player_.execution) {
+    stepExecution(player_, world(), input.attackPressed);
+    return;
+  }
+  if (player_.reload > 0) --player_.reload;
+  if (!useRoom(input)) fight(player_, world(), input);
+}
+
+bool WalkSession::useRoom(const WalkInput& input) {
+  if (input.attackPressed && openWindow()) return true;
+  if ((input.attackPressed || input.secondaryPressed || input.executePressed) && unlockCell()) return true;
+  if (input.attackPressed) takeKeys();
+  if ((input.attackHeld || input.attackPressed) && tryDepositBriefcase()) return true;
+  // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
+  if (input.secondaryReleased && player_.secondaryHold < Player::dropHoldSteps && (takeHiddenLetter(player_, world()) || takeHiddenMask(player_, world()) || takeClub() || takeKeys())) {
+    player_.secondaryHold = 0;
+    return true;
+  }
+  if (input.secondaryPressed) pickUpBriefcase();
+  return false;
+}
+
+void WalkSession::stepLock(const WalkInput& input) {
+  if (player_.lock && !(state_.hall ? hallTarget(*player_.lock).has_value() : lockTarget(state_.enemies[*player_.lock]))) {
+    player_.lock.reset();
+    state_.sounds.push_back(Sound::Release);
+  }
+  if (!input.lockPressed || player_.shield) return;
+  if (player_.lock) {
+    player_.lock.reset();
+    state_.sounds.push_back(Sound::Release);
+    return;
+  }
+  if (!input.look) return;
+  // The player's mask at twice its size makes it easy to catch somebody. The closest enemy in it counts.
+  const auto cursor = player_.position + cursorOffset(*input.look);
+  const auto reach = collisionShape(room_->playerMask, cursor, 0, glm::vec2(2));
+  f32 nearest = std::numeric_limits<f32>::infinity();
+  for (usize index = 0; index < state_.enemies.size(); ++index) {
+    const auto& enemy = state_.enemies[index];
+    if (!lockTarget(enemy)) continue;
+    const auto distance = glm::distance(enemy.position, cursor);
+    const auto& mask = room_->enemyAssets.art(enemy.sprite()).mask;
+    if (distance >= nearest || !overlaps(reach, collisionShape(mask, enemy.position, enemy.direction, {1, enemy.scaleY}))) continue;
+    player_.lock = index;
+    nearest = distance;
+  }
+  for (usize index = 0; state_.hall && index < hallTargets(); ++index) {
+    const auto target = hallTarget(index);
+    if (!target || glm::distance(*target, cursor) >= nearest || !overlaps(reach, collisionShape(room_->playerMask, *target))) continue;
+    player_.lock = index;
+    nearest = glm::distance(*target, cursor);
+  }
+  if (player_.lock) state_.sounds.push_back(Sound::Lock);
 }
 
 bool WalkSession::stepOpponents() {
@@ -400,7 +464,7 @@ bool WalkSession::stepOpponents() {
   stepClubOwner();
   updateTrain();
   if (!hit || player_.invulnerable) return true;
-  die(*hit);
+  die(player_, world(), *hit);
   return false;
 }
 
@@ -450,121 +514,6 @@ void WalkSession::centerCamera() {
   view_.camera.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
 }
 
-void WalkSession::dieOfBite(const EnemyHit& hit) {
-  auto& random = state_.random;
-  const auto between = [&](f32 minimum, f32 maximum) { return std::uniform_real_distribution<f32>(minimum, maximum)(random); };
-  const auto direction = directionOf(player_.position - hit.attacker);
-  if (player_.shield) {
-    // The enemy in the arms only falls down again.
-    auto& body = state_.enemies[player_.shield->enemy];
-    dropShield(EnemySprite::BackBlunt, 0, player_.facing, between(2, 3));
-    body.corpse.reset();
-    body.knockedOut = true;
-    body.frame = 1;
-    body.recovery = between(100, 220);
-  }
-  fall(5, 0, direction, between(2.5F, 3.5F), 1);
-  if (player_.inventory.weapon != WeaponKind::None) {
-    const auto dropDirection = direction + between(-25, 25);
-    state_.weapons.push_back(spawnWeaponDrop(player_.inventory.weapon, player_.position, dropDirection, between(2, 3), player_.inventory.ammo, random));
-    player_.inventory = {};
-  }
-  spillBlood(state_.effects, player_.position, direction);
-  if (player_.masked) dropMask(state_.effects, player_.position, direction, player_.mask);
-  else if (room_->rider) dropHelmet(state_.effects, player_.position, direction);
-  state_.sounds.push_back(Sound::DogBite);
-  auto& dog = state_.enemies[*hit.dog];
-  dog.mode = EnemyMode::Eat;
-  dog.path.clear();
-  dog.speed = 0;
-  dog.frame = 0;
-  dog.recovery = 1;
-}
-
-void WalkSession::feedDogs() {
-  for (auto& dog : state_.enemies) {
-    if (dog.mode != EnemyMode::Eat || dog.recovery == 0) continue;
-    dog.direction = player_.death->direction;
-    dog.position = player_.position + 2.0F * directionVector(dog.direction);
-    if (player_.death->speed > 0) continue;
-    dog.recovery = 0;
-    state_.sounds.insert(state_.sounds.end(), {Sound::Bones, Sound::DogTear, Sound::Hit});
-  }
-}
-
-void WalkSession::die(const EnemyHit& hit) {
-  if (hit.dog) {
-    dieOfBite(hit);
-    return;
-  }
-  // scrPlayerDieMelee uses a cut frame for knives, or a front/back blunt frame for other melee weapons.
-  const bool cut = hit.weapon == WeaponKind::Knife;
-  const auto sprite = cut ? usize{2} :
-      (std::uniform_int_distribution<i32>(0, 2)(state_.random) == 2 ? usize{1} : usize{0});
-  const auto frame = cut ? std::uniform_int_distribution<i32>(2, 4)(state_.random)
-                         : std::uniform_int_distribution<i32>(4, 14)(state_.random);
-  const auto delta = player_.position - hit.attacker;
-  const auto direction = directionOf(delta);
-  const auto speed = std::uniform_real_distribution<f32>(1.5F, 2.5F)(state_.random);
-  const auto side = std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F;
-  if (player_.shield) {
-    // The enemy in the arms falls with the player.
-    const auto turn = std::uniform_real_distribution<f32>(-8, 8)(state_.random);
-    dropShield(EnemySprite::BackBlunt, std::uniform_int_distribution<i32>(4, 9)(state_.random), direction + turn, speed);
-  }
-  fall(sprite, static_cast<usize>(frame), direction, speed, side);
-  if (player_.inventory.weapon != WeaponKind::None) {
-    // scrPlayerDieMelee releases the held weapon at the player, in the direction of the hit.
-    const auto dropDirection = direction + std::uniform_real_distribution<f32>(-25, 25)(state_.random);
-    const auto dropSpeed = std::uniform_real_distribution<f32>(2, 3)(state_.random);
-    state_.weapons.push_back(spawnWeaponDrop(player_.inventory.weapon, player_.position, dropDirection, dropSpeed,
-                                             player_.inventory.ammo, state_.random));
-    player_.inventory = {};
-  }
-  spillBlood(state_.effects, player_.position, direction);
-  if (player_.masked) dropMask(state_.effects, player_.position, direction, player_.mask);
-  else if (room_->rider && !cut) dropHelmet(state_.effects, player_.position, direction);
-  shakeCamera(state_.effects, 10);
-  state_.sounds.push_back(cut ? Sound::Cut : Sound::Hit);
-}
-
-void WalkSession::fall(usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY) {
-  player_.lock.reset();
-  player_.death = Player::Death{sprite, frame % room_->deathFrames[sprite].size(), direction, speed, scaleY};
-  if (player_.execution) {
-    state_.enemies[player_.execution->target].executing = false;
-    player_.execution.reset();
-  }
-  player_.attacking = false;
-  player_.velocity = {0, 0};
-}
-
-void WalkSession::takeBullets(const BulletHit& hit) {
-  shakeCamera(state_.effects, 10);
-  spillBlood(state_.effects, player_.position, hit.direction, {.sprays = 2 * hit.bullets, .drops = 1 + hit.bullets / 2, .clouds = hit.bullets});
-  // Everybody else survives one single bullet every other time. Rufus always does.
-  const bool earl = player_.masked && player_.mask == earlMask;
-  const bool rufus = player_.masked && player_.mask == rufusMask;
-  const bool survives = earl ? player_.wounds < Player::maxWounds : player_.wounds == 0 && (rufus || std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0);
-  if (hit.bullets == 1 && survives) {
-    ++player_.wounds;
-    return;
-  }
-  // The frame, the speed and the side come from objPlayerMouse and objPlayerDead. The gun is gone with the player.
-  const auto frame = std::uniform_int_distribution<usize>(1, 4)(state_.random);
-  const auto speed = std::uniform_real_distribution<f32>(1.5F, 2.5F)(state_.random) + static_cast<f32>(hit.bullets) * 0.15F;
-  const auto side = std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F;
-  fall(hit.bullets > 1 ? 3 : 4, frame, hit.direction, speed, side);
-  player_.death->shot = true;
-  player_.inventory = {};
-  if (player_.masked) dropMask(state_.effects, player_.position, hit.direction, player_.mask);
-  if (state_.murder) {
-    // He falls like this in the dream, too.
-    player_.death->sprite = 4;
-    player_.death->frame = 0;
-  }
-}
-
 std::optional<usize> WalkSession::stairsContact() const {
   if (dead() || executing() || player_.shield || !stairsOpen()) return std::nullopt;
   const auto shape = collisionShape(room_->playerMask, player_.position);
@@ -600,7 +549,7 @@ void WalkSession::stepStairs() {
     // The persistent GMX player walks along addy * 3 while the room fades out.
     const auto direction = stairway().direction;
     player_.velocity = direction * 3.0F;
-    step({reversed() ? -direction : direction});
+    step({player_.reversed() ? -direction : direction});
   }
   player_.invulnerable = trial;
 }

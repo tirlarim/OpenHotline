@@ -1,5 +1,6 @@
 #include "WalkSession.hpp"
 
+#include "PlayerCombat.hpp"
 #include "Texts.hpp"
 
 #include <glm/common.hpp>
@@ -43,7 +44,7 @@ void WalkSession::stepHud() {
   stepOutcome();
   const auto hold = sceneHold();
   hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone() && !hold.hidesWay, .quiet = hold.quietHud, .story = hold.storyHud, .hint = hint(),
-             .ammo = isGun(player_.inventory.weapon) && !player_.shield ? std::optional(std::pair(player_.inventory.ammo, capacity(player_.inventory.weapon))) : std::nullopt,
+             .ammo = isGun(player_.inventory.weapon) && !player_.shield ? std::optional(std::pair(player_.inventory.ammo, capacity(player_, player_.inventory.weapon))) : std::nullopt,
              .knives = room_->rider ? std::optional(player_.inventory.knives) : std::nullopt,
              .armed = hold.showsArms && riderArmed() && !talking() && !missionDone()});
 }

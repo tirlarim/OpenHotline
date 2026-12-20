@@ -2,6 +2,8 @@
 
 #include "Angles.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -29,7 +31,7 @@ constexpr f32 janitorSight = 80;
 bool WalkSession::openWindow() {
   const auto& ledge = room_->ledge;
   if (!ledge || state_.hotel.windowSteps || !overlaps(collisionShape(room_->playerMask, player_.position), ledge->touch)) return false;
-  letGoOfWeapon(-1);
+  letGoOfWeapon(player_, state_, -1);
   state_.hotel.windowSteps = 0;
   player_.position = ledge->start;
   player_.velocity = {0, 0};

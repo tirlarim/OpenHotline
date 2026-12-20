@@ -347,7 +347,7 @@ Steps:
 - [x] List the fields of `WalkSession` that describe the player: position, speed, direction, step, inventory, mask, wounds, death, execution, human shield. Write in "Result" what goes to `Player` and what stays.
 - [x] Move these fields to a structure `Player`.
 - [x] Turn movement and collision into functions that get `Player`, the room and the state of the room explicitly.
-- [ ] Do the same for combat and executions.
+- [x] Do the same for combat and executions.
 - [ ] Do the same for the camera, the crosshair and the target lock.
 
 Do not change: `WalkSession` still owns the state of the room and the order of the step. The tests may follow a change of its public API, but their checks stay as strict as they are (decision of the maintainer, 2026-12-20).

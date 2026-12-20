@@ -2,6 +2,7 @@
 
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
+#include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
@@ -129,7 +130,7 @@ void WalkSession::stepClubOwner() {
       // The man would turn around while the player grabs him.
       const auto place = owner.position - chest * directionVector(owner.direction);
       if (glm::distance(place, player_.position) >= finishDistance) break;
-      if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(1);
+      if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(player_, state_, 1);
       owner.phase = ClubOwnerPhase::Finish;
       owner.frame = 0;
       player_.position = owner.position;

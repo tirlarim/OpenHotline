@@ -240,6 +240,10 @@ private:
   void stepWalk(const Control& control);
   void turnPlayer(const Control& control);
   void stepActions(const Control& control);
+  void stepCombat(const WalkInput& input);
+  // Returns true when the press belongs to something in the room.
+  bool useRoom(const WalkInput& input);
+  void stepLock(const WalkInput& input);
   // Returns false when one of them has killed the player.
   bool stepOpponents();
   // Returns false while a scene has the view, so the player cannot leave.
@@ -284,7 +288,6 @@ private:
   void stepHud();
   void stepMask(const WalkInput& input);
   bool seesDarkness() const;
-  void stepLock(const WalkInput& input);
   // The vector from the player to whatever he aims at, if there is a target or a cursor.
   std::optional<glm::vec2> aimOffset(std::optional<glm::vec2> look) const;
   // Converts a position in the room to the view, with the origin in its top-left corner.
@@ -350,8 +353,6 @@ private:
   // The player is the biker himself.
   bool riderArmed() const;
   void stepRider(const WalkInput& input);
-  void tossKnife();
-  bool knifeHits(const RiderKnife& knife);
   void stepKnives();
   bool bikeReady() const;
   void stepBike();
@@ -534,26 +535,8 @@ private:
   glm::vec2 cursorOffset(glm::vec2 look) const;
   // These stairs do not lead to the next thing to do.
   bool wrongWay(const Stairway& stairs) const;
-  void die(const EnemyHit& hit);
-  void dieOfBite(const EnemyHit& hit);
-  // The dog follows the body until it lies still, and then it eats.
-  void feedDogs();
-  // One bullet kills every other time, and the next one always does.
-  void takeBullets(const BulletHit& hit);
-  void fall(usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY);
-  void stepCombat(const WalkInput& input);
-  void changeWeapon(bool drop);
-  void throwKnife(f32 speed, f32 spread);
-  // The most shots that a gun has for this player.
-  i32 capacity(WeaponKind weapon) const;
-  bool takeLetter();
-  bool takeMask();
   // The frames of the mask that the player pulls on.
   const std::vector<SpriteDraw>& maskCovers() const;
-  // Tony kills with one punch and finishes with one blow.
-  bool strongFists() const { return player_.masked && player_.mask == tonyMask; }
-  // Nigel walks to the wrong side.
-  bool reversed() const { return player_.masked && player_.mask == nigelMask; }
   void stepParkedCar();
   void stepCarRide();
   void appendCarDraws(std::vector<SpriteDraw>& draws) const;
@@ -566,23 +549,6 @@ private:
   void appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const;
   bool tryDepositBriefcase();
   void appendDumpsterDraws(std::vector<SpriteDraw>& draws) const;
-  void stepExecution(bool attackPressed);
-  // Lets go of the weapon in the hands. It falls to the left for a positive side.
-  void letGoOfWeapon(f32 side);
-  void beginAmbush(usize target, Player::ExecutionStyle style, glm::vec2 place, f32 facing);
-  bool cutThroatOfEnemy();
-  bool snapNeckOfCrawler();
-  // Returns true when the victim is dead.
-  bool stepAmbush();
-  void startExecution();
-  // Steam rises from every pot of boiling water.
-  void steamPots();
-  void takeShield(usize enemy);
-  const ShieldArt& shieldArt() const;
-  void dropShield(EnemySprite sprite, i32 frame, f32 direction, f32 speed);
-  void stepShield(const WalkInput& input);
-  void moveWithShield(glm::vec2 direction);
-  void takeBulletsWithShield(const BulletHit& hit);
   void appendShieldDraws(std::vector<SpriteDraw>& draws) const;
 
   struct Climb {

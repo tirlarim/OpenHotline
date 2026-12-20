@@ -5,6 +5,7 @@
 #include "Gunfire.hpp"
 #include "Mask.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
@@ -189,9 +190,9 @@ void WalkSession::stepAsideOfVan() {
 
 void WalkSession::runOverPlayer() {
   const auto direction = directionOf(player_.position - state_.van->position);
-  if (player_.shield) dropShield(EnemySprite::BackBlunt, 4, direction, 3);
+  if (player_.shield) dropShield(player_, world(), EnemySprite::BackBlunt, 4, direction, 3);
   const auto side = std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F;
-  fall(7, 0, direction, 3, side);
+  fall(player_, *room_, state_, 7, 0, direction, 3, side);
   player_.death->shot = true;
   player_.inventory = {};
 }
@@ -308,7 +309,7 @@ void WalkSession::stepFires() {
   }
   if (!dead() && !player_.invulnerable && !executing() && !player_.shield && touches(player_.position)) {
     ignite(player_.position, player_.facing);
-    fall(7, 0, player_.facing, 0, 1);
+    fall(player_, *room_, state_, 7, 0, player_.facing, 0, 1);
     player_.death->burning = true;
     player_.inventory = {};
   }

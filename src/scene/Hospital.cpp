@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
@@ -208,7 +209,7 @@ void WalkSession::reachOut() {
     player_.stride = 0;
     return;
   }
-  if (takeLetter()) return;
+  if (takeHiddenLetter(player_, world())) return;
   if (art.keycard && !ward.hasCard && overlaps(body, art.keycard->bounds)) {
     ward.hasCard = true;
     ward.checkpointWait = 1;

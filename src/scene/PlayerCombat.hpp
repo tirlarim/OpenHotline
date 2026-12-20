@@ -1,0 +1,49 @@
+#pragma once
+
+#include "Player.hpp"
+#include "WalkInput.hpp"
+
+#include <types/types.h>
+
+#include <glm/vec2.hpp>
+
+namespace oh {
+
+struct Ground;
+struct PlayerWorld;
+
+// What the player can do to others, and what they do to him. Nothing here knows a scene.
+
+// One step of his hands: he takes, throws and uses his weapon, or begins to finish somebody.
+void fight(Player& player, const PlayerWorld& world, const WalkInput& input);
+// The most shots that a gun has for this player.
+i32 capacity(const Player& player, WeaponKind weapon);
+// Lets go of the weapon in the hands. It falls to the left for a positive side.
+void letGoOfWeapon(Player& player, WalkRoomState& state, f32 side);
+bool takeHiddenLetter(const Player& player, const PlayerWorld& world);
+bool takeHiddenMask(const Player& player, const PlayerWorld& world);
+// Steam rises from every pot of boiling water.
+void steamPots(const Player& player, WalkRoomState& state);
+
+void startExecution(Player& player, const PlayerWorld& world);
+void stepExecution(Player& player, const PlayerWorld& world, bool attackPressed);
+// An enemy on his feet, from behind, and one who crawls away. Both return false if nobody is there.
+bool cutThroatOfEnemy(Player& player, const PlayerWorld& world);
+bool snapNeckOfCrawler(Player& player, const PlayerWorld& world);
+// One step of these two. Returns true when the victim is dead.
+bool stepAmbush(Player& player, const PlayerWorld& world);
+
+void takeShield(Player& player, const PlayerWorld& world, usize enemy);
+void dropShield(Player& player, const PlayerWorld& world, EnemySprite sprite, i32 frame, f32 direction, f32 speed);
+void stepShield(Player& player, const PlayerWorld& world, const WalkInput& input);
+void moveWithShield(Player& player, const Ground& ground, glm::vec2 direction);
+void takeBulletsWithShield(Player& player, const PlayerWorld& world, const BulletHit& hit);
+
+// One bullet kills every other time, and the next one always does.
+void takeBullets(Player& player, const PlayerWorld& world, const BulletHit& hit);
+void die(Player& player, const PlayerWorld& world, const EnemyHit& hit);
+void fall(Player& player, const WalkRoom& room, WalkRoomState& state, usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY);
+// The dog follows the body until it lies still, and then it eats.
+void feedDogs(const Player& player, WalkRoomState& state);
+
+}

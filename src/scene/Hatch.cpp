@@ -2,6 +2,8 @@
 
 #include "Angles.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -123,7 +125,7 @@ void WalkSession::stepSewer(const WalkInput& input) {
       break;
     default: story.pose = std::min(static_cast<f32>(art.die.size() - 1), story.pose + 0.2F); break;
   }
-  if ((input.secondaryPressed || input.attackPressed || input.executePressed) && !conversation_) takeMask();
+  if ((input.secondaryPressed || input.attackPressed || input.executePressed) && !conversation_) takeHiddenMask(player_, world());
 }
 
 void WalkSession::appendHatchDraws(std::vector<SpriteDraw>& draws) const {

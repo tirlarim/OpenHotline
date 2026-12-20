@@ -68,7 +68,9 @@ struct Player {
   bool throwsKnife = false;
   f32 attackFrame = 0;
   f32 scaleY = 1;
+  // How long he holds the secondary button. After so many steps he drops his weapon.
   i32 secondaryHold = 0;
+  static constexpr i32 dropHoldSteps = 20;
   // Brightens the light around him after a shot.
   f32 muzzleLight = 0;
   // The index of the enemy that he aims at without the mouse.
@@ -88,6 +90,13 @@ struct Player {
   // The first murder by hand makes him sick. Steps until then, and the animation frame after that.
   std::optional<i32> sicknessDelay;
   std::optional<f32> vomitFrame;
+
+  // Tony kills with one punch and finishes with one blow.
+  bool strongFists() const { return masked && mask == tonyMask; }
+  // Nigel walks to the wrong side.
+  bool reversed() const { return masked && mask == nigelMask; }
+  // He holds somebody by the throat or by the neck, and bullets pass him.
+  bool ambushes() const { return execution && execution->style != ExecutionStyle::Finish; }
 };
 
 }

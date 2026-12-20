@@ -1,6 +1,8 @@
 #include "Telephone.hpp"
 
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -34,7 +36,7 @@ void WalkSession::stepTelephone() {
 bool WalkSession::answerTelephone(const WalkInput& input) {
   if (!room_->telephone || !state_.telephone.rings() || executing() || player_.shield) return false;
   if (!(input.attackPressed || input.secondaryPressed || input.executePressed) || !overlaps(reach(), room_->telephone->bounds)) return false;
-  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(1);
+  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(player_, state_, 1);
   state_.telephone.answered = true;
   state_.telephone.call = 0;
   player_.attacking = false;

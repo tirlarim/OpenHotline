@@ -2,7 +2,9 @@
 
 #include "Angles.hpp"
 #include "Gunfire.hpp"
+#include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
+#include "Results.hpp"
 
 #include <glm/geometric.hpp>
 
@@ -21,97 +23,97 @@ constexpr i32 lightestDeadWeight = 8;
 constexpr f32 snapSpeed = 0.2F;
 constexpr f32 snapSound = 3;
 
+const ShieldArt& shieldArt(const Player& player, const WalkRoom& room) {
+  return room.shields[weaponSlot(player.inventory.weapon)];
 }
 
-const ShieldArt& WalkSession::shieldArt() const {
-  return room_->shields[weaponSlot(player_.inventory.weapon)];
 }
 
-void WalkSession::takeShield(usize enemy) {
-  state_.enemies[enemy].active = false;
-  player_.shield = Player::Shield{.enemy = enemy, .strength = freshBody};
-  player_.velocity = {0, 0};
-  player_.attacking = false;
-  player_.secondaryHold = 0;
-  player_.reload = 0;
-  player_.lock.reset();
+void takeShield(Player& player, const PlayerWorld& world, usize enemy) {
+  world.state.enemies[enemy].active = false;
+  player.shield = Player::Shield{.enemy = enemy, .strength = freshBody};
+  player.velocity = {0, 0};
+  player.attacking = false;
+  player.secondaryHold = 0;
+  player.reload = 0;
+  player.lock.reset();
 }
 
-void WalkSession::dropShield(EnemySprite sprite, i32 frame, f32 direction, f32 speed) {
-  auto& body = state_.enemies[player_.shield->enemy];
+void dropShield(Player& player, const PlayerWorld& world, EnemySprite sprite, i32 frame, f32 direction, f32 speed) {
+  auto& body = world.state.enemies[player.shield->enemy];
   body.active = true;
   // The body slides out of the arms to the right, up to the next wall.
-  const auto aside = directionVector(player_.facing - 45);
-  body.position = player_.position;
-  for (i32 pixel = 0; pixel < 12 && placeFree(player_, ground(), body.position + aside); ++pixel) body.position += aside;
+  const auto aside = directionVector(player.facing - 45);
+  body.position = player.position;
+  for (i32 pixel = 0; pixel < 12 && placeFree(player, world.ground(), body.position + aside); ++pixel) body.position += aside;
   killEnemy(body, sprite, frame, direction, speed);
   // The source loses the gun here unless the player breaks the neck, because it sets the wrong variable.
-  player_.shield.reset();
+  player.shield.reset();
   // The press that let him go does not throw or take a weapon.
-  player_.secondaryHold = std::numeric_limits<i32>::max();
-  player_.wounds = 0;
-  player_.reload = 20;
+  player.secondaryHold = std::numeric_limits<i32>::max();
+  player.wounds = 0;
+  player.reload = 20;
 }
 
-void WalkSession::stepShield(const WalkInput& input) {
-  auto& shield = *player_.shield;
-  auto& random = state_.random;
+void stepShield(Player& player, const PlayerWorld& world, const WalkInput& input) {
+  auto& shield = *player.shield;
+  auto& random = world.state.random;
   const auto between = [&](f32 minimum, f32 maximum) { return std::uniform_real_distribution<f32>(minimum, maximum)(random); };
   const auto choose = [&](i32 last) { return std::uniform_int_distribution<i32>(0, last)(random); };
-  if (player_.reload > 0) --player_.reload;
+  if (player.reload > 0) --player.reload;
 
   if (shield.fallDelay && --*shield.fallDelay <= 0) {
     const bool front = choose(2) == 2;
     const auto sprite = shield.blasted ? (front ? EnemySprite::FrontShotgun : EnemySprite::BackShotgun)
                                        : (front ? EnemySprite::FrontRifle : EnemySprite::BackRifle);
-    dropShield(sprite, choose(shield.blasted ? 1 : 2), player_.facing - 180, between(0, 1) + static_cast<f32>(shield.lastBullets) * 0.15F);
+    dropShield(player, world, sprite, choose(shield.blasted ? 1 : 2), player.facing - 180, between(0, 1) + static_cast<f32>(shield.lastBullets) * 0.15F);
     return;
   }
 
   if (shield.snap) {
     const auto before = *shield.snap;
     *shield.snap += snapSpeed;
-    if (before < snapSound && *shield.snap >= snapSound) state_.sounds.push_back(Sound::Neck);
-    if (*shield.snap >= static_cast<f32>(shieldArt().snap.size())) {
-      dropShield(EnemySprite::BackSnapped, 0, player_.facing, between(2, 3));
+    if (before < snapSound && *shield.snap >= snapSound) world.state.sounds.push_back(Sound::Neck);
+    if (*shield.snap >= static_cast<f32>(shieldArt(player, world.room).snap.size())) {
+      dropShield(player, world, EnemySprite::BackSnapped, 0, player.facing, between(2, 3));
     }
     return;
   }
 
   if (shield.shot) {
-    *shield.shot += playerGun(player_.inventory.weapon)->frameSpeed;
-    if (*shield.shot >= static_cast<f32>(shieldArt().firstShot.size())) shield.shot.reset();
+    *shield.shot += playerGun(player.inventory.weapon)->frameSpeed;
+    if (*shield.shot >= static_cast<f32>(shieldArt(player, world.room).firstShot.size())) shield.shot.reset();
   }
-  if ((input.attackHeld || input.attackPressed) && player_.reload == 0 && !shield.shot && player_.inventory.ammo > 0) {
-    --player_.inventory.ammo;
-    const auto& gun = *playerGun(player_.inventory.weapon);
-    player_.reload = gun.reload;
-    player_.muzzleLight = gun.light;
+  if ((input.attackHeld || input.attackPressed) && player.reload == 0 && !shield.shot && player.inventory.ammo > 0) {
+    --player.inventory.ammo;
+    const auto& gun = *playerGun(player.inventory.weapon);
+    player.reload = gun.reload;
+    player.muzzleLight = gun.light;
     shield.shot = 0.0F;
-    if (isLoud(player_.inventory.weapon)) hearShot(*room_, player_.position, state_);
-    fireGun(*room_, player_.inventory.weapon, player_.position, player_.facing, 1, state_, true);
+    if (isLoud(player.inventory.weapon)) hearShot(world.room, player.position, world.state);
+    fireGun(world.room, player.inventory.weapon, player.position, player.facing, 1, world.state, true);
   }
   if (!input.secondaryPressed) return;
-  if (shield.strength < lightestDeadWeight) dropShield(EnemySprite::BackRifle, choose(3), player_.facing, between(2, 3));
+  if (shield.strength < lightestDeadWeight) dropShield(player, world, EnemySprite::BackRifle, choose(3), player.facing, between(2, 3));
   else shield.snap = 0.0F;
 }
 
-void WalkSession::moveWithShield(glm::vec2 direction) {
-  auto& shield = *player_.shield;
+void moveWithShield(Player& player, const Ground& ground, glm::vec2 direction) {
+  auto& shield = *player.shield;
   // Two hits are enough to turn the enemy into dead weight.
   if (shield.strength < freshBody - 1 || shield.snap) return;
   constexpr f32 speed = 2;
-  player_.velocity = speed * glm::sign(direction);
-  moveAxis(player_, ground(), true, speed);
-  moveAxis(player_, ground(), false, speed);
-  player_.velocity = {0, 0};
+  player.velocity = speed * glm::sign(direction);
+  moveAxis(player, ground, true, speed);
+  moveAxis(player, ground, false, speed);
+  player.velocity = {0, 0};
   if (direction == glm::vec2(0)) return;
-  player_.strideDirection = directionOf(direction);
+  player.strideDirection = directionOf(direction);
   shield.stride += 0.25F * (std::abs(glm::sign(direction.x)) + std::abs(glm::sign(direction.y)));
 }
 
-void WalkSession::takeBulletsWithShield(const BulletHit& hit) {
-  auto& shield = *player_.shield;
+void takeBulletsWithShield(Player& player, const PlayerWorld& world, const BulletHit& hit) {
+  auto& shield = *player.shield;
   shield.lastBullets = hit.bullets;
   if (--shield.strength == 0) shield.fallDelay = 5;
   // A whole load of shot tears the body out of the arms.
@@ -120,24 +122,24 @@ void WalkSession::takeBulletsWithShield(const BulletHit& hit) {
     shield.fallDelay = 1;
   }
   // The body stops everything that comes from within 60 degrees of the front.
-  if (std::abs(std::remainder(hit.direction - (player_.facing - 180), 360.0F)) <= 60) return;
-  const bool wounded = hit.bullets == 1 && std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0;
+  if (std::abs(std::remainder(hit.direction - (player.facing - 180), 360.0F)) <= 60) return;
+  const bool wounded = hit.bullets == 1 && std::uniform_int_distribution<i32>(0, 1)(world.state.random) == 0;
   if (wounded) {
-    spillBlood(state_.effects, player_.position, hit.direction, {.sprays = 2, .drops = 1, .clouds = 1});
+    spillBlood(world.state.effects, player.position, hit.direction, {.sprays = 2, .drops = 1, .clouds = 1});
     return;
   }
-  const auto turn = std::uniform_real_distribution<f32>(-8, 8)(state_.random);
-  const auto speed = std::uniform_real_distribution<f32>(1.5F, 2.5F)(state_.random) + static_cast<f32>(hit.bullets) * 0.15F;
-  dropShield(hit.bullets > 1 ? EnemySprite::BackShotgun : EnemySprite::BackRifle, std::uniform_int_distribution<i32>(0, 3)(state_.random),
+  const auto turn = std::uniform_real_distribution<f32>(-8, 8)(world.state.random);
+  const auto speed = std::uniform_real_distribution<f32>(1.5F, 2.5F)(world.state.random) + static_cast<f32>(hit.bullets) * 0.15F;
+  dropShield(player, world, hit.bullets > 1 ? EnemySprite::BackShotgun : EnemySprite::BackRifle, std::uniform_int_distribution<i32>(0, 3)(world.state.random),
              hit.direction + turn, speed);
   // Nothing protects him any more.
-  player_.wounds = Player::maxWounds;
-  takeBullets(hit);
+  player.wounds = Player::maxWounds;
+  takeBullets(player, world, hit);
 }
 
 void WalkSession::appendShieldDraws(std::vector<SpriteDraw>& draws) const {
   const auto& shield = *player_.shield;
-  const auto& art = shieldArt();
+  const auto& art = shieldArt(player_, *room_);
   const auto depth = art.walk.front().depth;
   appendLight(draws, player_.position, depth, 0, player_.muzzleLight);
   const auto stride = static_cast<usize>(shield.stride);

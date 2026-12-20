@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
@@ -166,7 +167,7 @@ void WalkSession::stepHideoutTalk(const WalkInput& input) {
     }
   }
   // The mask lies on the table behind them.
-  if (!riderArmed() && !janitorsHoldPlayer() && (input.attackPressed || input.secondaryPressed || input.executePressed)) takeMask();
+  if (!riderArmed() && !janitorsHoldPlayer() && (input.attackPressed || input.secondaryPressed || input.executePressed)) takeHiddenMask(player_, world());
 }
 
 void WalkSession::strikeJanitors() {

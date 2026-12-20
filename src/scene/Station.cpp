@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
@@ -247,7 +248,7 @@ void WalkSession::stepPrisoner() {
       break;
     case PrisonerPhase::Lying:
       if (dead() || executing() || glm::distance(prison.prisoner, player_.position) >= grasp) break;
-      letGoOfWeapon(1);
+      letGoOfWeapon(player_, state_, 1);
       prison.phase = PrisonerPhase::Strangled;
       prison.frame = 0;
       player_.position = prison.prisoner;
@@ -290,7 +291,7 @@ bool WalkSession::unlockCell() {
   if (state_.doors[index].unlocked || !overlaps(collisionShape(room_->playerMask, player_.position), bounds)) return false;
   state_.doors[index].unlocked = true;
   room_->updateGeometry(state_);
-  letGoOfWeapon(1);
+  letGoOfWeapon(player_, state_, 1);
   state_.prison->unlocking = 0;
   player_.facing = 90;
   // He steps back, so his hand reaches the lock and not through the bars.

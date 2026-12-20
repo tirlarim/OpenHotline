@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
+#include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
@@ -40,6 +41,67 @@ SpriteDraw placed(SpriteDraw pose, glm::vec2 position, f32 direction) {
   return pose;
 }
 
+void tossKnife(Player& player, const PlayerWorld& world) {
+  --player.inventory.knives;
+  auto position = player.position;
+  const auto along = directionVector(player.facing);
+  for (i32 pixel = 0; pixel < 12; ++pixel) {
+    if (!combatLineClear(world.room, world.state, position, position + along)) break;
+    position += along;
+  }
+  world.state.knives.push_back({.position = position, .previous = position, .direction = player.facing, .speed = knifeSpeed, .angle = player.facing,
+                           .spin = randomInt(world.state.random, 0, 1) == 0 ? -1.0F : 1.0F});
+  world.state.sounds.push_back(Sound::Throw);
+}
+
+// The cleaver, the boot and the knives.
+void fightAsRider(Player& player, const PlayerWorld& world, const WalkInput& input) {
+  const auto& art = *world.room.rider;
+  if (player.attacking) {
+    player.attackFrame += attackSpeed;
+    if (player.attackFrame >= static_cast<f32>(player.throwsKnife ? art.toss.size() : art.swing.size())) player.attacking = false;
+  }
+  if (input.executePressed && player.reload == 0) startExecution(player, world);
+  if (player.execution) return;
+  const auto start = [&](bool toss) {
+    player.attacking = true;
+    player.throwsKnife = toss;
+    player.attackFrame = 0;
+    player.reload = toss ? tossReload : swingReload;
+  };
+  if (player.reload == 0 && (input.attackHeld || input.attackPressed)) {
+    start(false);
+    world.state.sounds.push_back(Sound::Swing);
+  } else if (player.reload == 0 && (input.secondaryHeld || input.secondaryPressed) && !takeHiddenMask(player, world) && player.inventory.knives > 0) {
+    start(true);
+    tossKnife(player, world);
+  }
+  if (!player.attacking || player.throwsKnife) return;
+  const auto ahead = directionVector(player.facing);
+  if (breakGlass(world.room, world.state, collisionShape(world.room.playerMask, player.position + 12.0F * ahead), ahead)) shakeCamera(world.state.effects, 4);
+  // The cleaver cuts like an axe.
+  playerMelee(world.room, player.position, player.facing, {.weapon = WeaponKind::Axe}, world.state, world.score);
+}
+
+// scrKnifeThrowHits. The knife stays in the body.
+bool knifeHits(const PlayerWorld& world, const RiderKnife& knife) {
+  const auto blade = collisionShape(world.room.rider->knifeMask, knife.position, knife.angle);
+  for (auto& enemy : world.state.enemies) {
+    if (!combatTarget(enemy) || enemy.kind == EnemyKind::Dog || enemy.kind == EnemyKind::Brute ||
+        !overlaps(blade, enemyShape(world.room, enemy, enemy.position))) continue;
+    auto& random = world.state.random;
+    const bool armed = enemy.weapon != WeaponKind::None || enemy.kind == EnemyKind::Smoke || enemy.kind == EnemyKind::Pee;
+    world.score.record(armed ? CombatAward::KnifeThrowKillArmedEnemy : CombatAward::KnifeThrowKillUnarmedEnemy, enemy.position, exposureFactor(world.state));
+    dropEnemyWeapon(enemy, world.state.weapons, random, knife.direction + randomBetween(random, -70, -30), randomBetween(random, 2, 4));
+    killEnemy(enemy, EnemySprite::BackCut, randomInt(random, 11, 12), knife.direction, randomBetween(random, 1.5F, 2.5F));
+    spillBlood(world.state.effects, enemy.position, knife.direction, {.sprays = 2, .drops = 1, .clouds = 1});
+    shakeCamera(world.state.effects, 3);
+    world.state.sounds.push_back(Sound::Cut);
+    return true;
+  }
+  return false;
+}
+
 }
 
 // objPlayerBikerHouse takes his place wherever nobody is left to fight.
@@ -59,7 +121,7 @@ void WalkSession::riderHolds(SceneHold& hold) const {
 
 void WalkSession::stepRider(const WalkInput& input) {
   if (player_.execution) {
-    stepExecution(input.attackPressed);
+    stepExecution(player_, world(), input.attackPressed);
     return;
   }
   // The next click takes the cleaver out again.
@@ -70,68 +132,13 @@ void WalkSession::stepRider(const WalkInput& input) {
     return;
   }
   if (player_.reload > 0) --player_.reload;
-  const auto& art = *room_->rider;
-  if (player_.attacking) {
-    player_.attackFrame += attackSpeed;
-    if (player_.attackFrame >= static_cast<f32>(player_.throwsKnife ? art.toss.size() : art.swing.size())) player_.attacking = false;
-  }
-  if (input.executePressed && player_.reload == 0) startExecution();
-  if (player_.execution) return;
-  const auto start = [&](bool toss) {
-    player_.attacking = true;
-    player_.throwsKnife = toss;
-    player_.attackFrame = 0;
-    player_.reload = toss ? tossReload : swingReload;
-  };
-  if (player_.reload == 0 && (input.attackHeld || input.attackPressed)) {
-    start(false);
-    state_.sounds.push_back(Sound::Swing);
-  } else if (player_.reload == 0 && (input.secondaryHeld || input.secondaryPressed) && !takeMask() && player_.inventory.knives > 0) {
-    start(true);
-    tossKnife();
-  }
-  if (!player_.attacking || player_.throwsKnife) return;
-  const auto ahead = directionVector(player_.facing);
-  if (breakGlass(*room_, state_, collisionShape(room_->playerMask, player_.position + 12.0F * ahead), ahead)) shakeCamera(state_.effects, 4);
-  // The cleaver cuts like an axe.
-  playerMelee(*room_, player_.position, player_.facing, {.weapon = WeaponKind::Axe}, state_, score_);
-}
-
-void WalkSession::tossKnife() {
-  --player_.inventory.knives;
-  auto position = player_.position;
-  const auto along = directionVector(player_.facing);
-  for (i32 pixel = 0; pixel < 12; ++pixel) {
-    if (!combatLineClear(*room_, state_, position, position + along)) break;
-    position += along;
-  }
-  state_.knives.push_back({.position = position, .previous = position, .direction = player_.facing, .speed = knifeSpeed, .angle = player_.facing,
-                           .spin = randomInt(state_.random, 0, 1) == 0 ? -1.0F : 1.0F});
-  state_.sounds.push_back(Sound::Throw);
-}
-
-// scrKnifeThrowHits. The knife stays in the body.
-bool WalkSession::knifeHits(const RiderKnife& knife) {
-  const auto blade = collisionShape(room_->rider->knifeMask, knife.position, knife.angle);
-  for (auto& enemy : state_.enemies) {
-    if (!combatTarget(enemy) || enemy.kind == EnemyKind::Dog || enemy.kind == EnemyKind::Brute ||
-        !overlaps(blade, enemyShape(*room_, enemy, enemy.position))) continue;
-    auto& random = state_.random;
-    const bool armed = enemy.weapon != WeaponKind::None || enemy.kind == EnemyKind::Smoke || enemy.kind == EnemyKind::Pee;
-    score_.record(armed ? CombatAward::KnifeThrowKillArmedEnemy : CombatAward::KnifeThrowKillUnarmedEnemy, enemy.position, exposureFactor(state_));
-    dropEnemyWeapon(enemy, state_.weapons, random, knife.direction + randomBetween(random, -70, -30), randomBetween(random, 2, 4));
-    killEnemy(enemy, EnemySprite::BackCut, randomInt(random, 11, 12), knife.direction, randomBetween(random, 1.5F, 2.5F));
-    spillBlood(state_.effects, enemy.position, knife.direction, {.sprays = 2, .drops = 1, .clouds = 1});
-    shakeCamera(state_.effects, 3);
-    state_.sounds.push_back(Sound::Cut);
-    return true;
-  }
-  return knifeHitsOffice(knife);
+  fightAsRider(player_, world(), input);
 }
 
 void WalkSession::stepKnives() {
   if (!room_->rider) return;
   const auto& blade = room_->enemyAssets.weaponMask;
+  const auto rules = world();
   std::erase_if(state_.knives, [&](RiderKnife& knife) {
     knife.previous = knife.position;
     if (knife.speed <= 0) {
@@ -175,7 +182,7 @@ void WalkSession::stepKnives() {
       const auto edge = collisionShape(blade, next);
       breakGlass(*room_, state_, edge, delta);
       burstAquarium(*room_, state_, edge);
-      if (knifeHits(knife)) return true;
+      if (knifeHits(rules, knife) || knifeHitsOffice(knife)) return true;
     }
     return false;
   });

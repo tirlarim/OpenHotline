@@ -4,6 +4,8 @@
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
+#include "PlayerMovement.hpp"
 #include "WalkSession.hpp"
 
 #include <glm/common.hpp>
@@ -333,7 +335,7 @@ void WalkSession::stepSniper() {
   };
   while (!blocked(raid.beam.y - 1)) raid.beam.y -= 4;
   // Bullets pass a player who holds somebody by the throat.
-  const bool ambush = player_.execution && player_.execution->style != Player::ExecutionStyle::Finish;
+  const bool ambush = player_.ambushes();
   if (dead() || player_.invulnerable || ambush || player_.position.y <= raid.beam.y || std::abs(player_.position.x - raid.beam.x) >= beamWidth) return;
   raid.fired = true;
   for (usize index = 0; index < windows.size(); ++index) {
@@ -346,12 +348,12 @@ void WalkSession::stepSniper() {
   constexpr f32 upwards = 90;
   addBloodCloud(state_.effects, player_.position, upwards - 170, 1, upwards - 170, 0.9F);
   if (player_.shield) {
-    takeBulletsWithShield({1, upwards});
+    takeBulletsWithShield(player_, world(), {1, upwards});
     return;
   }
   // No mask and no luck help against him.
   player_.wounds = Player::maxWounds;
-  takeBullets({1, upwards});
+  takeBullets(player_, world(), {1, upwards});
 }
 
 void WalkSession::strikeOfficers() {

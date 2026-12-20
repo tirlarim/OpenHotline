@@ -24,6 +24,7 @@ struct PlayerWorld {
   const WalkRoom& room;
   WalkRoomState& state;
   MissionScore& score;
+  Hud& hud;
   bool talks = false;
 
   Ground ground() const { return {room, state, talks}; }

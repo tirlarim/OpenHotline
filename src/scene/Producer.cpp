@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
@@ -64,7 +65,7 @@ bool WalkSession::finishesProducer() const {
 
 void WalkSession::finishProducer() {
   auto& producer = *state_.producer;
-  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(1);
+  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(player_, state_, 1);
   producer.phase = ProducerPhase::Finish;
   producer.frame = 0;
   player_.position = producer.position;
@@ -134,7 +135,7 @@ std::optional<EnemyHit> WalkSession::stepProducer() {
           return EnemyHit{WeaponKind::Club, producer.position};
         }
         state_.sounds.push_back(Sound::Parry);
-        letGoOfWeapon(1);
+        letGoOfWeapon(player_, state_, 1);
         player_.attacking = false;
         if (producer.taunts < 2) {
           producer.phase = ProducerPhase::Taunt;
@@ -247,7 +248,7 @@ bool WalkSession::takeGirl(const WalkInput& input) {
   if (state_.producer->girl != GirlPhase::Ready || conversation_) return true;
   if (!(input.attackHeld || input.attackPressed || input.secondaryPressed || input.executePressed)) return true;
   if (!overlaps(reach(), room_->producer->girlBounds)) return true;
-  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(-1);
+  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(player_, state_, -1);
   state_.producer->girl = GirlPhase::Carried;
   for (auto& door : state_.doors) door.barred = false;
   room_->updateGeometry(state_);

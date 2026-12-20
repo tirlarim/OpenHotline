@@ -2,6 +2,8 @@
 
 #include "Angles.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
+#include "PlayerMovement.hpp"
 #include "WalkSession.hpp"
 
 #include <glm/common.hpp>
@@ -107,8 +109,8 @@ void WalkSession::explode() {
 
 void WalkSession::dieOfBlast() {
   const auto direction = directionOf(player_.position - room_->bomb->position - glm::vec2(85));
-  if (player_.shield) dropShield(EnemySprite::BackShotgun, 3, direction, 4);
-  fall(6, 0, direction, 5, 1);
+  if (player_.shield) dropShield(player_, world(), EnemySprite::BackShotgun, 3, direction, 4);
+  fall(player_, *room_, state_, 6, 0, direction, 5, 1);
   player_.death->shot = true;
   player_.inventory.weapon = WeaponKind::None;
   player_.inventory.ammo = 0;

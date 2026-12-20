@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
@@ -104,7 +105,7 @@ void WalkSession::returnHallWeapons() {
 }
 
 void WalkSession::letGoForScene() {
-  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(1);
+  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(player_, state_, 1);
   player_.inventory = {};
   player_.velocity = {0, 0};
   player_.attacking = false;
@@ -323,7 +324,7 @@ void WalkSession::stepPanthers() {
         panther.frame = 0;
       } else if (panther.frame > 8 && !player_.invulnerable &&
                  overlaps(collisionShape(mask, panther.position + 8.0F * directionVector(panther.direction)), collisionShape(mask, player_.position))) {
-        die({WeaponKind::Knife, panther.position});
+        die(player_, world(), {WeaponKind::Knife, panther.position});
       }
       continue;
     }
@@ -371,7 +372,7 @@ void WalkSession::stepPanthers() {
 void WalkSession::dieOfPanther(Panther& panther) {
   const auto direction = directionOf(player_.position - panther.position);
   const auto between = [&](f32 minimum, f32 maximum) { return randomBetween(state_.random, minimum, maximum); };
-  fall(5, 0, direction, between(2.5F, 3.5F), 1);
+  fall(player_, *room_, state_, 5, 0, direction, between(2.5F, 3.5F), 1);
   if (player_.inventory.weapon != WeaponKind::None) {
     state_.weapons.push_back(spawnWeaponDrop(player_.inventory.weapon, player_.position, direction + between(-25, 25), between(2, 3), player_.inventory.ammo, state_.random));
   }
@@ -412,7 +413,7 @@ void WalkSession::stepThrownKnives() {
       }
       knife.position = next;
       if (dead() || player_.invulnerable || safeInMansion() || !overlaps(shape, collisionShape(room_->playerMask, player_.position))) continue;
-      fall(8, 0, knife.direction, 1, 1);
+      fall(player_, *room_, state_, 8, 0, knife.direction, 1, 1);
       player_.inventory = {};
       if (player_.masked) dropMask(state_.effects, player_.position, knife.direction, player_.mask);
       state_.sounds.push_back(Sound::Cut);
@@ -508,7 +509,7 @@ void WalkSession::stepBodyguard() {
     guard.pose = GuardPose::Strike;
     guard.frame = 0.25F;
     guard.speed = 0;
-    die({WeaponKind::Knife, guard.position});
+    die(player_, world(), {WeaponKind::Knife, guard.position});
     return;
   }
   guard.speed = std::min(4.0F, distance);

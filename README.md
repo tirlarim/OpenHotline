@@ -495,7 +495,9 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Alley.cpp`](src/scene/Alley.cpp) | Dumpster interaction, lid and marker sprites, hobo spawn, and the sickness after the fight |
 | [`src/scene/Player.hpp`](src/scene/Player.hpp) | The state of the player himself |
 | [`src/scene/PlayerMovement.cpp`](src/scene/PlayerMovement.cpp) | How the player walks, and what stands in his way |
-| [`src/scene/PlayerCombat.cpp`](src/scene/PlayerCombat.cpp) | Player attack timings, inventory transfer and executions |
+| [`src/scene/PlayerCombat.cpp`](src/scene/PlayerCombat.cpp) | The hands of the player: attacks, weapons and hidden things |
+| [`src/scene/PlayerExecution.cpp`](src/scene/PlayerExecution.cpp) | Finishing somebody who lies on the floor |
+| [`src/scene/PlayerDeath.cpp`](src/scene/PlayerDeath.cpp) | How the player is hit and dies |
 | [`src/scene/PlayerDraws.cpp`](src/scene/PlayerDraws.cpp) | The pose of the player in each moment, and how to draw it |
 | [`src/scene/Door.cpp`](src/scene/Door.cpp) | Door rotation, player contact, and furniture rebounds |
 | [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | How the enemies behave: idle, melee, unarmed and knocked out, and what they hear |

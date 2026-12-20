@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
@@ -360,7 +361,7 @@ bool WalkSession::offersClub() const {
 
 bool WalkSession::takeClub() {
   if (!offersClub() || !overlaps(collisionShape(room_->playerMask, player_.position), room_->golfBag->bounds)) return false;
-  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(1);
+  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(player_, state_, 1);
   state_.clubTaken = true;
   player_.inventory = {WeaponKind::Club, 0};
   player_.reload = 10;
