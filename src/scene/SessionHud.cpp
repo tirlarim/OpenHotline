@@ -208,7 +208,7 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
     if (cursor) hud_.appendCursor(draws, room_->hudArt, viewSize * 0.5F + *cursor, CursorAction::None, false);
     return;
   }
-  if (cursor && showsCrosshair() && !(state_.balcony && state_.balcony->holdsPlayer())) {
+  if (cursor && showsCrosshair()) {
     const auto target = lockedPlace();
     const auto place = target ? *target :
                        dead() && crosshair_ ? *crosshair_ : position_ + cursorOffset(*cursor);

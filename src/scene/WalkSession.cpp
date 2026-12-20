@@ -449,7 +449,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   // objPVomit replaces the player, so nothing moves the camera. The end of the dream holds it as well.
   if (vomitFrame_ || (state_.coma && state_.coma->ends())) return;
 
-  if (followPhoto() || followIntruder() || followCleaner()) return;
+  viewAway_ = followPhoto() || followIntruder() || followCleaner();
+  if (viewAway_) return;
 
   // Use the GMX camera's look-ahead distance and per-step easing.
   // Looking further moves the view to the mouse, also while the aim is locked.
@@ -464,8 +465,15 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const bool centered = (shield_ || (state_.van && state_.van->calm()) || (state_.hall && state_.hall->calm()) || (state_.balcony && state_.balcony->holdsPlayer())) && !input.lookFurther;
   const auto target = framed ? subject - offset * 0.2F + panelFraming : centered ? position_ - offset * 0.2F : position_ + lookAhead;
   // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
-  if (!framed && (depositLocked || depositingBriefcase() || menu_)) camera_.center = position_ - offset * 0.2F;
-  else camera_.center = glm::mix(camera_.center, target, 0.1F);
+  const bool still = !framed && (depositLocked || depositingBriefcase() || menu_);
+  viewAway_ = framed;
+  if (still) {
+    cursorLean_ = offset * -0.2F;
+    camera_.center = position_ + cursorLean_;
+  } else {
+    leanCursor(!framed && centered ? offset * -0.2F : glm::vec2(0));
+    camera_.center = glm::mix(camera_.center, target, 0.1F);
+  }
   camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
   stepParkedCar();
 }
@@ -473,6 +481,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 void WalkSession::centerCamera() {
   const auto offset = position_ - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
   camera_.center = glm::mix(camera_.center, position_ - offset * 0.2F, 0.1F);
+  leanCursor(offset * -0.2F);
   camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
 }
 

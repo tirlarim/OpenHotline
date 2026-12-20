@@ -422,6 +422,7 @@ private:
   glm::vec2 framedCenter() const;
   void frameSpeaker(glm::vec2 speaker);
   bool patientTurns() const;
+  bool mayAim() const;
   bool showsCrosshair() const;
   void appendHospitalDraws(std::vector<SpriteDraw>& draws) const;
   void appendPatientDraws(std::vector<SpriteDraw>& draws) const;
@@ -459,6 +460,7 @@ private:
   std::string_view hint() const;
   // The vector from the player to the crosshair. The mouse position is relative to the center of the view.
   void reachFurther(f32 reach);
+  void leanCursor(glm::vec2 lean);
   glm::vec2 cursorOffset(glm::vec2 look) const;
   // These stairs stop the player and the briefcase like walls until everybody is dead.
   std::span<const Stairway> blockedStairs() const;
@@ -610,6 +612,10 @@ private:
   std::optional<usize> lock_;
   // Holding Shift moves the crosshair further away.
   f32 cursorReach_ = 1;
+  // How far the view rests from the player, if it stays near the middle of the room instead of looking ahead.
+  glm::vec2 cursorLean_{0, 0};
+  // The view has left the player for a speaker, a train or somebody else.
+  bool viewAway_ = false;
   // Its place in the room after the last step. It stays there when the player dies.
   std::optional<glm::vec2> crosshair_;
   static const Settings& defaultSettings();

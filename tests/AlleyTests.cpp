@@ -365,11 +365,18 @@ TEST_F(MetroTest, HoboSpeaksBeforeTheFight) {
     return std::ranges::count_if(draws, [&](const SpriteDraw& draw) { return draw.texture == font && draw.position.y > 200; });
   };
   EXPECT_GE(letters(), 2 * 38) << "Both lines in two layers";
+  const auto crosshair = [&] {
+    std::vector<SpriteDraw> draws;
+    run.player().appendHudDraws(draws, {480, 270}, glm::vec2(60, 0));
+    return std::ranges::any_of(draws, [](const SpriteDraw& draw) { return draw.texture.filename().string().starts_with("sprCursor_"); });
+  };
+  EXPECT_FALSE(crosshair()) << "There is nothing to aim at";
 
   run.step({.attackHeld = true, .attackPressed = true});
   EXPECT_FALSE(run.player().talking());
   run.step({.attackHeld = true});
   EXPECT_FALSE(run.player().attacking()) << "The click that ends the conversation is not a punch";
+  EXPECT_TRUE(crosshair());
   EXPECT_TRUE(run.player().conversation()) << "The picture slides out";
   for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {0, 1}});
   EXPECT_FALSE(run.player().conversation());

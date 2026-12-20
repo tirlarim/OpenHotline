@@ -104,7 +104,8 @@ private:
         break;
       case HallPhase::Ringing:
         input.movement = toward({244, 204});
-        aim({240, 180});
+        // The view rests near the middle of the hall, and the crosshair is under the mouse.
+        input.look = glm::vec2(240, 180) - player.camera().center;
         input.attackPressed = tick_ % 20 == 0;
         break;
       case HallPhase::GunLeft:

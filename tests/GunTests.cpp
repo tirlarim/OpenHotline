@@ -394,8 +394,9 @@ TEST_F(ShieldTest, PlayerWalksSlowlyTurnsSlowlyAndFires) {
   const auto start = player.position();
   for (i32 tick = 0; tick < 10; ++tick) player.step({.movement = {1, 0}, .look = ahead});
   EXPECT_FLOAT_EQ(player.position().x - start.x, 20);
+  const auto facing = player.facing();
   player.step({.look = glm::vec2(0, -60)});
-  EXPECT_NEAR(player.facing(), 6, 0.01F);
+  EXPECT_NEAR(player.facing(), facing + 6, 0.01F);
   for (i32 tick = 0; tick < 20; ++tick) player.step({.look = ahead});
   player.step({.look = ahead, .attackPressed = true});
   EXPECT_EQ(player.inventory().ammo, 1);

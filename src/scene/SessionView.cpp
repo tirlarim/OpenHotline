@@ -75,6 +75,7 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
   for (auto& drop : view.state_.water) drop.position = glm::mix(drop.previous, drop.position, amount);
   view.camera_.angle = glm::mix(previous.camera_.angle, camera_.angle, amount);
   view.cursorReach_ = glm::mix(previous.cursorReach_, cursorReach_, amount);
+  view.cursorLean_ = glm::mix(previous.cursorLean_, cursorLean_, amount);
   view.car_.departureSteps = glm::mix(previous.car_.departureSteps, car_.departureSteps, amount);
 
   blendEnemies(view.state_.enemies, previous.state_.enemies, amount);
@@ -158,9 +159,15 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
   return view;
 }
 
-bool WalkSession::showsCrosshair() const {
+bool WalkSession::mayAim() const {
   // Nobody plays beside the hospital bed, and the end of the dream is out of the hands of the player.
   return !(room_->hospital && room_->hospital->talk) && !(state_.coma && state_.coma->ends());
+}
+
+bool WalkSession::showsCrosshair() const {
+  // There is nothing to aim at while somebody speaks or the view is away from the player. The crosshair belongs to him, so it
+  // could not even reach all of the picture. The source hides it too, but only during the talks of peaceful rooms.
+  return mayAim() && !talking() && !viewAway_ && !ritualHoldsPlayer() && !(state_.balcony && state_.balcony->holdsPlayer());
 }
 
 // The source moves the crosshair at once. It jumped out and came back with the view, and each touch of Shift shook it.
@@ -169,10 +176,14 @@ void WalkSession::reachFurther(f32 reach) {
   cursorReach_ = glm::mix(cursorReach_, reach, 0.1F);
 }
 
+// The source forgets that the view leans to the middle of the room. On one side the crosshair did not reach the edge of the
+// picture, and on the other side it left the picture.
+void WalkSession::leanCursor(glm::vec2 lean) { cursorLean_ = glm::mix(cursorLean_, lean, 0.1F); }
+
 glm::vec2 WalkSession::cursorOffset(glm::vec2 look) const {
   // objEffector adds the distance of the mouse from the middle of the screen to the player, not to the view.
   // The crosshair therefore runs along with him, and neither the lag nor the tilt of the camera changes the aim.
-  return look * cursorReach_;
+  return look * cursorReach_ + cursorLean_;
 }
 
 glm::mat2 FollowCamera::rotation() const {
@@ -192,7 +203,7 @@ std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) c
 
 void WalkSession::aimAt(glm::vec2 look) {
   const bool trainLocked = state_.train && state_.train->controlsLocked();
-  if (!showsCrosshair() || (state_.hospital && !patientTurns())) return;
+  if (!mayAim() || (state_.hospital && !patientTurns())) return;
   if (dead() || executing() || finishesProducer() || finishesOwner() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || raidTurnsPlayer() || hiddenByVan() || hiddenInHall() || janitorsHoldAim() || (state_.balcony && state_.balcony->holdsPlayer()) || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
   const auto aim = *aimOffset(look);
   if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);

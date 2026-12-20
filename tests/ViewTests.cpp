@@ -160,6 +160,24 @@ TEST_F(MetroTest, CrosshairRunsAlongWithThePlayer) {
   EXPECT_FLOAT_EQ(player.facing(), facing);
 }
 
+// The view stays near the middle of the room then, so the player is not in the middle of the picture.
+TEST_F(MetroTest, CrosshairIsUnderTheMouseWhileTheViewRests) {
+  const auto room = loadWalkRoom(rooms / "rmMansionMainHall.room");
+  auto state = WalkSession(room, room.spawn).state();
+  state.hall->phase = HallPhase::Ringing;
+  state.hall->wait = 0;
+  constexpr glm::vec2 view{480, 270};
+  for (const glm::vec2 mouse : {glm::vec2(238, 0), {-238, 0}, {0, 133}, {0, -133}}) {
+    WalkSession player(room, {300, 450}, state);
+    for (i32 tick = 0; tick < 120; ++tick) player.step({.look = mouse});
+    ASSERT_GT(glm::distance(player.camera().center, player.position()), 20);
+    std::vector<SpriteDraw> draws;
+    player.appendHudDraws(draws, view, mouse);
+    ASSERT_TRUE(draws.back().texture.filename().string().starts_with("sprCursor_"));
+    EXPECT_LT(glm::distance(draws.back().position - view * 0.5F, player.camera().rotation() * mouse), 0.5F);
+  }
+}
+
 // GameMaker turns the picture of a view counterclockwise for a positive angle.
 TEST(FollowCameraTest, PositiveAngleLiftsTheRightSideOfThePicture) {
   const auto right = FollowCamera{.center = {0, 0}, .angle = 90}.rotation() * glm::vec2(1, 0);
