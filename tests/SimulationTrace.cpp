@@ -71,7 +71,7 @@ public:
 
   // 0 leaves the input of the test alone. 1 moves the mouse, 2 also locks the aim and looks further, and 3 also protects the player.
   // Tests fail like this, but their steps are still the same in two versions that play the same.
-  void before(RoomSession& session, WalkInput& input) override {
+  void before(RoomSession& session, PlayerInput& input) override {
     ++ticks_;
     if (input_ == 0) return;
     const auto time = static_cast<f32>(ticks_);

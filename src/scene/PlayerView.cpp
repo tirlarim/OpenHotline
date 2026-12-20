@@ -68,7 +68,7 @@ void turnTo(Player& player, glm::vec2 aim) {
   player.facing = player.shield ? player.facing + std::clamp(std::remainder(target - player.facing, 360.0F), -6.0F, 6.0F) : target;
 }
 
-void stepLock(Player& player, const PlayerView& view, const Room& room, RoomState& state, const WalkInput& input) {
+void stepLock(Player& player, const PlayerView& view, const Room& room, RoomState& state, const PlayerInput& input) {
   if (player.lock && !(*player.lock < state.enemies.size() ? lockTarget(state.enemies[*player.lock]) : lockedPlace(player, state).has_value())) {
     player.lock.reset();
     state.sounds.push_back(Sound::Release);

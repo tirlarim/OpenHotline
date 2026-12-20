@@ -5,7 +5,7 @@
 
 namespace oh {
 
-struct WalkInput {
+struct PlayerInput {
   glm::vec2 movement{0, 0};
   std::optional<glm::vec2> look;
   bool lookFurther = false;

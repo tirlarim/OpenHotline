@@ -41,7 +41,7 @@ public:
   // The window has the keyboard.
   virtual bool focused() const = 0;
   // The keys and the buttons that are down, and the place of the mouse in this view.
-  virtual WalkInput heldInput(PixelRect view, const Settings& settings) const = 0;
+  virtual PlayerInput heldInput(PixelRect view, const Settings& settings) const = 0;
 
   virtual InspectorState inspector() const = 0;
   virtual InspectorRequest takeInspectorRequest() = 0;
@@ -176,8 +176,8 @@ private:
   f32 loudness_ = 1;
 
   // The presses since the last step, and the input of this frame.
-  WalkInput pending_;
-  WalkInput input_;
+  PlayerInput pending_;
+  PlayerInput input_;
   std::optional<glm::vec2> look_;
   bool retry_ = false;
   bool back_ = false;

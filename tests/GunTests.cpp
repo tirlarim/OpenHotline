@@ -4,7 +4,7 @@
 namespace oh::test {
 namespace {
 
-constexpr WalkInput fire{.attackHeld = true, .attackPressed = true};
+constexpr PlayerInput fire{.attackHeld = true, .attackPressed = true};
 
 class GunTest : public MetroTest {
 protected:

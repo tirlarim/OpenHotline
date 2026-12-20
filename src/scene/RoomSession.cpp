@@ -66,7 +66,7 @@ const Settings& RoomSession::defaultSettings() {
   return settings;
 }
 
-void RoomSession::step(const WalkInput& requested) {
+void RoomSession::step(const PlayerInput& requested) {
   auto input = requested;
   if (stepProbe) stepProbe->before(*this, input);
   state_.sounds.clear();
@@ -95,9 +95,9 @@ PlayerWorld RoomSession::world() { return {*room_, state_, score_, hud_, talk_.c
 
 SceneFacts RoomSession::sceneFacts() const { return {*room_, state_, player_, view_, talk_}; }
 
-SceneWorld RoomSession::sceneWorld(const WalkInput& input) { return {*room_, state_, player_, view_, score_, hud_, talk_, date_, ride_, input, blow_, script_}; }
+SceneWorld RoomSession::sceneWorld(const PlayerInput& input) { return {*room_, state_, player_, view_, score_, hud_, talk_, date_, ride_, input, blow_, script_}; }
 
-bool RoomSession::stepScenesAt(SceneStage stage, const WalkInput& input) {
+bool RoomSession::stepScenesAt(SceneStage stage, const PlayerInput& input) {
   const auto world = sceneWorld(input);
   return std::ranges::any_of(state_.scenes, [&](auto& scene) { return scene->step(stage, world) == Turn::Taken; });
 }
@@ -121,7 +121,7 @@ void RoomSession::forgive() {
   date_.clear();
 }
 
-void RoomSession::stepWorld(const WalkInput& input) {
+void RoomSession::stepWorld(const PlayerInput& input) {
   stepGunfire();
   // Nobody is left in the room when the player drives away.
   if (stepScenesAt(SceneStage::Opening, input) || stepDeparture()) return;
@@ -145,7 +145,7 @@ void RoomSession::stepWorld(const WalkInput& input) {
   stepActions(control);
   if (!stepOpponents(input)) return;
   // The click that ends the words of somebody starts nothing else.
-  stepScenesAt(SceneStage::Finale, listening ? WalkInput{} : input);
+  stepScenesAt(SceneStage::Finale, listening ? PlayerInput{} : input);
   if (!dead() && stepCamera(control)) stepParkedCar();
 }
 
@@ -170,7 +170,7 @@ void RoomSession::stepGunfire() {
   }
 }
 
-bool RoomSession::stepSurroundings(const WalkInput& input) {
+bool RoomSession::stepSurroundings(const PlayerInput& input) {
   stepBriefcase();
   if (stairsOpen() || !room_->enemyAssets.hoboLegs.empty()) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
   if (stepScenesAt(SceneStage::Surroundings, input)) return true;
@@ -178,14 +178,14 @@ bool RoomSession::stepSurroundings(const WalkInput& input) {
   return false;
 }
 
-bool RoomSession::stepFixtures(const WalkInput& input) {
+bool RoomSession::stepFixtures(const PlayerInput& input) {
   stepElevators();
   stepKnives();
   stepBanners();
   return stepScenesAt(SceneStage::Fixtures, input);
 }
 
-void RoomSession::stepAfterDeath(const WalkInput& input) {
+void RoomSession::stepAfterDeath(const PlayerInput& input) {
   slideBody(player_, world());
   feedDogs(player_, state_);
   stepEnemies(*room_, std::nullopt, state_, score_);
@@ -193,20 +193,20 @@ void RoomSession::stepAfterDeath(const WalkInput& input) {
   stepScenesAt(SceneStage::Opponents, input);
 }
 
-void RoomSession::stepScenes(const WalkInput& input) {
+void RoomSession::stepScenes(const PlayerInput& input) {
   talk_.step(player_, input);
   stepLights();
   if (!storyOver()) stepScenesAt(SceneStage::Talks, input);
   date_.step();
 }
 
-RoomSession::Control RoomSession::takeControl(const WalkInput& requested, bool listening) {
+RoomSession::Control RoomSession::takeControl(const PlayerInput& requested, bool listening) {
   auto hold = sceneHold().player;
   if (listening) hold.limitTo(PlayerControl::Look);
   const bool locked = hold.control != PlayerControl::Full;
   // The player looks around during the menu and the conversation but does nothing else.
   const bool onlyLooks = hold.control == PlayerControl::Look;
-  auto input = onlyLooks ? WalkInput{.look = requested.look} : locked ? WalkInput{} : requested;
+  auto input = onlyLooks ? PlayerInput{.look = requested.look} : locked ? PlayerInput{} : requested;
   if (player_.reversed()) input.movement = -input.movement;
   if (locked) {
     player_.velocity = {0, 0};
@@ -257,7 +257,7 @@ void RoomSession::stepActions(const Control& control) {
   if (!stepScenesAt(SceneStage::Press, input)) stepCombat(input);
 }
 
-void RoomSession::stepCombat(const WalkInput& input) {
+void RoomSession::stepCombat(const PlayerInput& input) {
   if (room_->rider) {
     stepRider(input);
     return;
@@ -272,7 +272,7 @@ void RoomSession::stepCombat(const WalkInput& input) {
   if (!useRoom(input)) fight(player_, world(), input);
 }
 
-bool RoomSession::useRoom(const WalkInput& input) {
+bool RoomSession::useRoom(const PlayerInput& input) {
   if (stepScenesAt(SceneStage::Use, input)) return true;
   // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
   if (input.secondaryReleased && player_.secondaryHold < Player::dropHoldSteps && (takeHiddenLetter(player_, world()) || takeHiddenMask(player_, world()))) {
@@ -283,7 +283,7 @@ bool RoomSession::useRoom(const WalkInput& input) {
   return false;
 }
 
-bool RoomSession::stepOpponents(const WalkInput& input) {
+bool RoomSession::stepOpponents(const PlayerInput& input) {
   blow_ = sceneHold().player.enemiesWait ? std::nullopt : stepEnemies(*room_, player_.position, state_, score_, !player_.invulnerable);
   stepScenesAt(SceneStage::Opponents, input);
   if (!blow_ || player_.invulnerable) return true;

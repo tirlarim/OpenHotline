@@ -209,7 +209,7 @@ TEST_F(PrankCallTest, CleaverAndKnivesKillEverybody) {
         leave(state, role, {knife ? 320.0F : 264.0F, 200});
         findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Doomed;
       });
-      WalkInput input{.look = glm::vec2(40, 0), .attackPressed = !knife, .secondaryPressed = knife};
+      PlayerInput input{.look = glm::vec2(40, 0), .attackPressed = !knife, .secondaryPressed = knife};
       bool cut = false;
       for (i32 tick = 0; tick < 20; ++tick) {
         run.step(input);

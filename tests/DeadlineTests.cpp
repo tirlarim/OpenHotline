@@ -39,7 +39,7 @@ protected:
         bot.clearFloor();
         continue;
       }
-      WalkInput input;
+      PlayerInput input;
       if (run.player().talking()) input.attackPressed = tick % 15 == 0;
       else if (van.phase == VanPhase::Kneel) input.movement = bot.toward(van.driver - glm::vec2(0, 4));
       else if (van.fights() && glm::distance(run.player().position(), field) > 5) input.movement = bot.toward(field);

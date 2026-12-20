@@ -12,7 +12,7 @@ bool depositing(const RoomSession& player) {
 TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   GameRun run(rooms / "rmAlley.room");
   ASSERT_TRUE(findArt<AlleyArt>(run.room().scenes));
-  const WalkInput attack{.attackPressed = true};
+  const PlayerInput attack{.attackPressed = true};
   run.step(attack);
   EXPECT_FALSE(findScene<AlleyScene>(run.player().state().scenes)->encounter);
   startTrial(run, RunTrial::Alley);
@@ -34,7 +34,7 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
 
   EXPECT_EQ(bodySprite(run.player()), "sprPLeaveBag_1");
   for (i32 tick = 1; tick <= 15; ++tick) {
-    const auto input = tick <= 10 ? WalkInput{.movement = {-1, 0}, .attackHeld = true} : WalkInput{};
+    const auto input = tick <= 10 ? PlayerInput{.movement = {-1, 0}, .attackHeld = true} : PlayerInput{};
     run.step(input);
     EXPECT_EQ(run.player().position(), approach);
     EXPECT_EQ(findScene<AlleyScene>(run.player().state().scenes)->encounter->lidFrame(), static_cast<usize>(tick / 5));
@@ -94,7 +94,7 @@ TEST_F(MetroTest, HoboDropsOnlyOneBatAndFistsNeedMultipleExecutionClicks) {
   const auto& room = run.room();
   const auto& state = run.player().state();
   const auto approach = state.enemies.front().position + glm::vec2(0, 21);
-  const WalkInput attack{.attackPressed = true};
+  const PlayerInput attack{.attackPressed = true};
   RoomSession withKnife(room, approach, state, {.weapon = WeaponKind::Knife}, 90);
   withKnife.step(attack);
   EXPECT_FALSE(withKnife.state().enemies.front().knockedOut);
@@ -198,7 +198,7 @@ TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
   ASSERT_TRUE(run.player().carReady());
   const auto& car = run.player().car();
   EXPECT_GT(run.player().position().y, 52);
-  constexpr WalkInput north{.movement = {0, -1}};
+  constexpr PlayerInput north{.movement = {0, -1}};
   for (i32 tick = 0; tick < 32 && car.phase == CarPhase::Parked; ++tick) EXPECT_FALSE(run.step(north));
   ASSERT_EQ(car.phase, CarPhase::Boarding);
   EXPECT_GT(run.player().position().y, 0);
@@ -207,7 +207,7 @@ TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
 
   const auto seat = run.player().position().x;
   EXPECT_NEAR(seat, 145.5F, 5.5F) << "The door is left of the middle of the car";
-  constexpr WalkInput ignored{.movement = {1, 1}, .attackHeld = true};
+  constexpr PlayerInput ignored{.movement = {1, 1}, .attackHeld = true};
   for (i32 tick = 0; tick < 90 && car.phase == CarPhase::Boarding; ++tick) {
     EXPECT_FALSE(run.step(ignored));
     EXPECT_EQ(run.player().position().x, seat);

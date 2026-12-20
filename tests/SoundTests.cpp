@@ -12,7 +12,7 @@ Sounds sorted(Sounds sounds) {
 }
 
 // Steps with one input until something is heard.
-Sounds firstSounds(RoomSession& player, const WalkInput& input, i32 limit) {
+Sounds firstSounds(RoomSession& player, const PlayerInput& input, i32 limit) {
   for (i32 tick = 0; tick < limit; ++tick) {
     player.step(input);
     if (!player.state().sounds.empty()) return player.state().sounds;
@@ -34,7 +34,7 @@ TEST_F(MetroTest, EverySoundHasARecording) {
 
 TEST_F(MetroTest, StrikesSoundLikeTheirWeapon) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
-  const WalkInput strike{.look = glm::vec2(60, 0), .attackPressed = true};
+  const PlayerInput strike{.look = glm::vec2(60, 0), .attackPressed = true};
   const auto heard = [&](WeaponKind weapon) {
     auto player = makeCombatTrial(room, CombatTrial::Strike, weapon);
     player.step(strike);
@@ -83,7 +83,7 @@ TEST_F(MetroTest, WeaponsAndDoorsAreHeard) {
     if (room.doors[index].solid) continue;
     SCOPED_TRACE(index);
     auto slam = makeDoorTrial(room, index, DoorTrial::PlayerSlam);
-    const WalkInput push{.movement = room.doors[index].horizontal ? glm::vec2(0, -1) : glm::vec2(1, 0)};
+    const PlayerInput push{.movement = room.doors[index].horizontal ? glm::vec2(0, -1) : glm::vec2(1, 0)};
     EXPECT_EQ(firstSounds(slam, push, 20), Sounds{Sound::DoorOpen});
     EXPECT_EQ(firstSounds(slam, push, 20), Sounds{Sound::DoorHit});
   }

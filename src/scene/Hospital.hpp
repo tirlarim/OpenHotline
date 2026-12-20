@@ -158,7 +158,7 @@ private:
   void walkDizzily(const SceneWorld& world, glm::vec2 direction);
   void reachOut(const SceneWorld& world);
   void stepUnlocking(const SceneWorld& world);
-  void stepOutside(const SceneWorld& world, const WalkInput& input);
+  void stepOutside(const SceneWorld& world, const PlayerInput& input);
   void stepElevators(const SceneWorld& world);
   void stepExit(const SceneWorld& world);
   void stepBedsideTalk(const SceneWorld& world);

@@ -35,7 +35,7 @@ private:
   }
 
   // Walks to a weapon of this kind and takes it.
-  void take(WalkInput& input, WeaponKind kind) const {
+  void take(PlayerInput& input, WeaponKind kind) const {
     const auto& player = run_.player();
     const WeaponDrop* nearest = nullptr;
     for (const auto& weapon : player.state().weapons) {
@@ -47,9 +47,9 @@ private:
     else input.movement = toward(nearest->position);
   }
 
-  WalkInput think() const {
+  PlayerInput think() const {
     const auto& player = run_.player();
-    WalkInput input;
+    PlayerInput input;
     if (player.talking()) {
       input.attackPressed = tick_ % 12 == 0;
       return input;

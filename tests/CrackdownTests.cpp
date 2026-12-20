@@ -233,7 +233,7 @@ TEST_F(CrackdownTest, OnlyAWeaponKillsSomebodyWhoHasGivenUp) {
     return RoomSession(upstairs, place, std::move(state), inventory, 180);
   };
   const auto captive = [](const RoomSession& session) -> const EnemyState& { return session.state().enemies.front(); };
-  const WalkInput strike{.look = glm::vec2(-40, 0), .attackPressed = true};
+  const PlayerInput strike{.look = glm::vec2(-40, 0), .attackPressed = true};
 
   auto fists = meet({});
   for (i32 tick = 0; tick < 10; ++tick) fists.step(strike);

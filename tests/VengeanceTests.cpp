@@ -144,7 +144,7 @@ protected:
   const RoomSession& player() const { return run->player(); }
   const ClubOwnerState& owner() const { return findScene<ClubOwnerScene>(player().state().scenes)->owner; }
 
-  void stepUntil(ClubOwnerPhase phase, const WalkInput& input = {}, i32 limit = 400) {
+  void stepUntil(ClubOwnerPhase phase, const PlayerInput& input = {}, i32 limit = 400) {
     for (i32 tick = 0; tick < limit && owner().phase != phase; ++tick) {
       run->step(input);
       heard.insert(heard.end(), run->sounds().begin(), run->sounds().end());
@@ -223,7 +223,7 @@ TEST_F(ClubOwnerTest, HoldsThePlayerWhileHeSpeaks) {
   for (i32 tick = 0; tick < 15; ++tick) run->step({});
   EXPECT_EQ(owner().phase, ClubOwnerPhase::Notice);
   EXPECT_EQ(bars(), 0);
-  const WalkInput everything{.movement = {1, 1}, .look = glm::vec2(60, 0), .attackHeld = true, .secondaryReleased = true, .executePressed = true};
+  const PlayerInput everything{.movement = {1, 1}, .look = glm::vec2(60, 0), .attackHeld = true, .secondaryReleased = true, .executePressed = true};
   stepUntil(ClubOwnerPhase::Talk, everything);
   ASSERT_TRUE(player().talking());
   for (i32 tick = 0; tick < 60; ++tick) run->step({.movement = {1, 1}});

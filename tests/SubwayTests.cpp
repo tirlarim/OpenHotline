@@ -43,7 +43,7 @@ TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
   for (i32 step = 0; step < 39; ++step) EXPECT_FALSE(run.step({}));
   EXPECT_FALSE(subway.controlsLocked());
   const auto position = run.player().position();
-  const WalkInput moveAndStrike{.movement = {1, 0}, .attackPressed = true};
+  const PlayerInput moveAndStrike{.movement = {1, 0}, .attackPressed = true};
   EXPECT_FALSE(run.step(moveAndStrike));
   EXPECT_TRUE(subway.controlsLocked());
   EXPECT_EQ(run.player().position(), position);
@@ -124,7 +124,7 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
   state.enemies[room.enemies.size()].corpse = EnemySprite::BackBlunt;
   run.setTrial(RoomSession(room, room.spawn, std::move(state), {.briefcase = true}));
 
-  constexpr WalkInput intoCar{.movement = {0, 1}};
+  constexpr PlayerInput intoCar{.movement = {0, 1}};
   for (i32 tick = 125; tick < 248; ++tick) EXPECT_FALSE(run.step(intoCar));
   EXPECT_FALSE(findScene<SubwayScene>(run.player().state().scenes)->train->cleared);
   EXPECT_EQ(run.player().remainingEnemies(), 1u);
@@ -203,14 +203,14 @@ TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
   EXPECT_EQ(parked[1].texture.filename(), "sprPlayerCar_2");
   EXPECT_EQ(parked[1].depth, -3);
 
-  constexpr WalkInput intoCar{.movement = {0, 1}};
+  constexpr PlayerInput intoCar{.movement = {0, 1}};
   for (i32 tick = 0; tick < 20 && car.phase == CarPhase::Parked; ++tick) EXPECT_FALSE(run.step(intoCar));
   ASSERT_EQ(car.phase, CarPhase::Boarding);
   EXPECT_EQ(run.fade(), 0);
   const auto contact = run.player().position();
 
   std::array<bool, 13> frames{};
-  const WalkInput otherControls{.movement = {-1, -1}, .attackHeld = true, .secondaryPressed = true};
+  const PlayerInput otherControls{.movement = {-1, -1}, .attackHeld = true, .secondaryPressed = true};
   for (i32 tick = 0; tick < 90 && car.phase == CarPhase::Boarding; ++tick) {
     EXPECT_FALSE(run.step(otherControls));
     EXPECT_EQ(run.player().position().x, contact.x);

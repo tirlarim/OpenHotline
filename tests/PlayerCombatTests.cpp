@@ -8,7 +8,7 @@ constexpr std::array meleeWeapons{WeaponKind::None, WeaponKind::Club, WeaponKind
 
 TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
-  constexpr WalkInput attack{.attackPressed = true};
+  constexpr PlayerInput attack{.attackPressed = true};
   constexpr std::array reloadSteps{20, 19, 22, 25, 10};
   for (usize index = 0; index < meleeWeapons.size(); ++index) {
     const auto weapon = meleeWeapons[index];
@@ -45,7 +45,7 @@ TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
 
 TEST_F(MetroTest, PlayerExecutesKnockedOutEnemies) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
-  constexpr WalkInput execute{.executePressed = true};
+  constexpr PlayerInput execute{.executePressed = true};
   for (const auto weapon : meleeWeapons) {
     SCOPED_TRACE(static_cast<i32>(weapon));
     auto finish = makeCombatTrial(room, CombatTrial::Execution, weapon);
@@ -54,7 +54,7 @@ TEST_F(MetroTest, PlayerExecutesKnockedOutEnemies) {
     const auto position = finish.position();
     EXPECT_FALSE(finish.stairsContact()) << "Room travel was available during an execution";
     for (i32 tick = 0; tick < 150 && finish.executing(); ++tick) {
-      WalkInput input;
+      PlayerInput input;
       input.movement = {0, 1};
       input.attackPressed = tick % 16 == 0;
       finish.step(input);
@@ -75,8 +75,8 @@ TEST_F(MetroTest, PlayerExecutesKnockedOutEnemies) {
 
 TEST_F(MetroTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
-  WalkInput attack{.attackPressed = true};
-  constexpr WalkInput execute{.executePressed = true};
+  PlayerInput attack{.attackPressed = true};
+  constexpr PlayerInput execute{.executePressed = true};
   auto miss = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   attack.look = glm::vec2(-80, 0);
   miss.step(attack);
@@ -95,7 +95,7 @@ TEST_F(MetroTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
 
 TEST_F(MetroTest, PlayerPicksUpExchangesAndDropsWeapons) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
-  constexpr WalkInput use{.secondaryReleased = true};
+  constexpr PlayerInput use{.secondaryReleased = true};
   auto pickup = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Pipe);
   pickup.step(use);
   EXPECT_TRUE(pickup.inventory().weapon == WeaponKind::Pipe && pickup.inventory().ammo == 24 &&
@@ -115,7 +115,7 @@ TEST_F(MetroTest, PlayerPicksUpExchangesAndDropsWeapons) {
       << "Swapping weapons lost an item or ammo";
 
   auto drop = makeCombatTrial(room, CombatTrial::Throw, WeaponKind::Bat);
-  WalkInput hold;
+  PlayerInput hold;
   hold.secondaryHeld = true;
   for (i32 i = 0; i < 19; ++i) drop.step(hold);
   EXPECT_EQ(drop.inventory().weapon, WeaponKind::Bat) << "Long press dropped too early";
@@ -129,7 +129,7 @@ TEST_F(MetroTest, PlayerPicksUpExchangesAndDropsWeapons) {
 
 TEST_F(MetroTest, ThrownWeaponsHitEnemiesAndBounceOffWalls) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
-  constexpr WalkInput use{.secondaryReleased = true};
+  constexpr PlayerInput use{.secondaryReleased = true};
   auto thrown = makeCombatTrial(room, CombatTrial::Throw, WeaponKind::Bat);
   thrown.step(use);
   for (i32 i = 0; i < 15 && !thrown.state().enemies.front().knockedOut; ++i) thrown.step({});

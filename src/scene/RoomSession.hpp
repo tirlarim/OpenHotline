@@ -9,7 +9,7 @@
 #include "Scene.hpp"
 #include "Settings.hpp"
 #include "Talk.hpp"
-#include "WalkInput.hpp"
+#include "PlayerInput.hpp"
 #include "WornMask.hpp"
 #include <types/types.h>
 
@@ -26,7 +26,7 @@ class StepProbe {
 public:
   virtual ~StepProbe() = default;
   // May change the input, so the same tests reach more moments.
-  virtual void before(RoomSession& session, WalkInput& input) = 0;
+  virtual void before(RoomSession& session, PlayerInput& input) = 0;
   virtual void after(const RoomSession& session) = 0;
 };
 
@@ -37,7 +37,7 @@ public:
   RoomSession(const Room& room, glm::vec2 spawn, std::optional<RoomState> saved = std::nullopt,
               PlayerInventory inventory = {}, f32 facing = 0, MissionScore score = {}, u32 seed = RoomState::fixedSeed);
 
-  void step(const WalkInput& input);
+  void step(const PlayerInput& input);
 
   // A copy for drawing between two steps. An amount of 0 shows the previous step and 1 shows this one.
   // Only positions and angles blend; animation frames change on whole steps, as in GMX.
@@ -195,7 +195,7 @@ private:
   void appendDecorationDraws(std::vector<SpriteDraw>& draws) const;
   // What the player does in this step, after the scenes have taken their part.
   struct Control {
-    WalkInput input;
+    PlayerInput input;
     // The movement, not longer than one.
     glm::vec2 direction;
     bool locked;
@@ -204,27 +204,27 @@ private:
     bool listening;
   };
   // The stages of a step, in their order. It repeats the order of the events of the source.
-  void stepWorld(const WalkInput& input);
+  void stepWorld(const PlayerInput& input);
   // The bullets, the water and the doors.
   void stepGunfire();
   // Returns true when the player is on his way out by car or motorcycle.
   bool stepDeparture();
   // Returns true when a scene has taken the rest of the step.
-  bool stepSurroundings(const WalkInput& input);
+  bool stepSurroundings(const PlayerInput& input);
   // Whatever goes on without the player, also when he is dead. Returns true when a scene has taken the rest of the step.
-  bool stepFixtures(const WalkInput& input);
-  void stepAfterDeath(const WalkInput& input);
+  bool stepFixtures(const PlayerInput& input);
+  void stepAfterDeath(const PlayerInput& input);
   // The talks and the scenes that lock the player before he moves.
-  void stepScenes(const WalkInput& input);
-  Control takeControl(const WalkInput& requested, bool listening);
+  void stepScenes(const PlayerInput& input);
+  Control takeControl(const PlayerInput& requested, bool listening);
   void stepWalk(const Control& control);
   void turnPlayer(const Control& control);
   void stepActions(const Control& control);
-  void stepCombat(const WalkInput& input);
+  void stepCombat(const PlayerInput& input);
   // Returns true when the press belongs to something in the room.
-  bool useRoom(const WalkInput& input);
+  bool useRoom(const PlayerInput& input);
   // Returns false when one of them has killed the player.
-  bool stepOpponents(const WalkInput& input);
+  bool stepOpponents(const PlayerInput& input);
   // Returns false while a scene has the view, so the player cannot leave.
   bool stepCamera(const Control& control);
   // What all scenes of this room take from the player now. It changes within a step, so ask again after a scene has moved on.
@@ -233,9 +233,9 @@ private:
   Ground ground() const;
   PlayerWorld world();
   SceneFacts sceneFacts() const;
-  SceneWorld sceneWorld(const WalkInput& input);
+  SceneWorld sceneWorld(const PlayerInput& input);
   // Gives every scene of the room its turn. Returns true when one of them has taken the rest of the step.
-  bool stepScenesAt(SceneStage stage, const WalkInput& input);
+  bool stepScenesAt(SceneStage stage, const PlayerInput& input);
   void maskMenuHolds(SceneHold& hold) const;
   void dateHolds(SceneHold& hold) const;
   // The player can look around but not act at the end of a story.
@@ -246,7 +246,7 @@ private:
   // Ends the mission or the stage when everybody is dead.
   void stepOutcome();
   void stepHud();
-  void stepMask(const WalkInput& input);
+  void stepMask(const PlayerInput& input);
   bool seesDarkness() const;
   void stepLights();
   bool elevatorsRun() const;
@@ -254,7 +254,7 @@ private:
   void appendElevatorDraws(std::vector<SpriteDraw>& draws) const;
   // The player is the biker himself.
   bool riderArmed() const;
-  void stepRider(const WalkInput& input);
+  void stepRider(const PlayerInput& input);
   void stepKnives();
   bool bikeReady() const;
   void stepBike();

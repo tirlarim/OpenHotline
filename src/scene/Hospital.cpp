@@ -164,7 +164,7 @@ void HospitalScene::stepPlay(const SceneWorld& world) {
   if (ward.shake > 0) shakeCamera(world.state.effects, ward.shake + 0.5F);
 
   if (ward.outside()) {
-    stepOutside(world, held ? WalkInput{} : input);
+    stepOutside(world, held ? PlayerInput{} : input);
   } else if (ward.unlocking) {
     stepUnlocking(world);
   } else {
@@ -280,7 +280,7 @@ void HospitalScene::stepUnlocking(const SceneWorld& world) {
   world.room.updateGeometry(world.state);
 }
 
-void HospitalScene::stepOutside(const SceneWorld& world, const WalkInput& input) {
+void HospitalScene::stepOutside(const SceneWorld& world, const PlayerInput& input) {
   using Phase = HospitalState::WindowPhase;
   ++ward.windowSteps;
   world.player.facing = 180;

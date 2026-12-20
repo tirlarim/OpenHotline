@@ -28,7 +28,7 @@ struct PlayerView;
 struct PlayerWorld;
 struct RiderKnife;
 struct Talk;
-struct WalkInput;
+struct PlayerInput;
 struct Room;
 struct RoomState;
 
@@ -91,7 +91,7 @@ struct SceneWorld {
   DateTitle& date;
   // The elevator that takes the player away.
   std::optional<usize>& ride;
-  const WalkInput& input;
+  const PlayerInput& input;
   // The first blow that hits the player in this step. He falls when everybody has had his turn.
   std::optional<EnemyHit>& blow;
   std::optional<ScriptedStep>& script;

@@ -94,8 +94,8 @@ TEST_F(MetroTest, MaskFliesOffOnDeathAndReturnsOnRetry) {
   EXPECT_FALSE(playerDraws(run.player()).empty());
 }
 
-constexpr WalkInput confirm{.executePressed = true};
-constexpr WalkInput nextMask{.movement = {0, 1}};
+constexpr PlayerInput confirm{.executePressed = true};
+constexpr PlayerInput nextMask{.movement = {0, 1}};
 
 // Opens the menu, waits for it and returns to a neutral input.
 void settle(GameRun& run, i32 steps = 60) {
@@ -203,8 +203,8 @@ TEST_F(MetroTest, RasmusSeesTheHiddenLetter) {
 
 TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
   const auto path = rooms / "rmTrainstationEntrance.room";
-  constexpr WalkInput press{.secondaryPressed = true, .secondaryHeld = true};
-  constexpr WalkInput release{.secondaryReleased = true};
+  constexpr PlayerInput press{.secondaryPressed = true, .secondaryHeld = true};
+  constexpr PlayerInput release{.secondaryReleased = true};
   const auto room = loadRoom(path);
   ASSERT_TRUE(room.token);
   EXPECT_EQ(letterMessage(room.token->letter), "\"U\"");

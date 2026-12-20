@@ -60,7 +60,7 @@ void RoomSession::maskMenuHolds(SceneHold& hold) const {
   }
 }
 
-void RoomSession::stepMask(const WalkInput& input) {
+void RoomSession::stepMask(const PlayerInput& input) {
   if (player_.maskSlip) {
     *player_.maskSlip += 0.15F;
     if (*player_.maskSlip >= static_cast<f32>(room_->maskSlip.size())) wearMask(player_.mask);

@@ -117,8 +117,8 @@ public:
     return CGSizeMake(width, height);
   }
 
-  WalkInput walkInput(PixelRect view, CGSize pixels, const Settings& settings) const {
-    WalkInput input;
+  PlayerInput playerInput(PixelRect view, CGSize pixels, const Settings& settings) const {
+    PlayerInput input;
     if (SDL_GetKeyboardFocus() != window_) return input;
     const auto keys = SDL_GetKeyboardState(nullptr);
     const auto held = [&](Control control) { return keys[settings.key(control).code]; };
@@ -561,7 +561,7 @@ public:
 
   u64 now() const override { return SDL_GetTicksNS(); }
   bool focused() const override { return SDL_GetKeyboardFocus() == window_.handle(); }
-  WalkInput heldInput(PixelRect view, const Settings& settings) const override { return window_.walkInput(view, window_.pixelSize(), settings); }
+  PlayerInput heldInput(PixelRect view, const Settings& settings) const override { return window_.playerInput(view, window_.pixelSize(), settings); }
 
   InspectorState inspector() const override {
     return {inspector_.paused(), inspector_.invulnerable(), inspector_.captureKeyboard(), inspector_.captureMouse()};

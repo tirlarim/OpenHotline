@@ -62,7 +62,7 @@ void Talk::sayAsBoss(const Player& player, BossTalk talk, const Speech& speech) 
   bossSpeaks = true;
 }
 
-void Talk::step(Player& player, const WalkInput& input) {
+void Talk::step(Player& player, const PlayerInput& input) {
   if (!conversation) return;
   const bool talked = conversation->talking();
   conversation->step(input.attackPressed || input.executePressed, input.secondaryHeld);

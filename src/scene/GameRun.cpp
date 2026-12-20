@@ -68,7 +68,7 @@ void GameRun::showTitle() {
   if (room_.id == chapterInfo(chapter).mission) player_.showTitle(chapterText(chapter).street);
 }
 
-bool GameRun::step(const WalkInput& input) {
+bool GameRun::step(const PlayerInput& input) {
   if (!results()) previous_ = player_;
   previousFade_ = fade_;
   previousResultsLeaving_ = resultsLeaving_;
@@ -192,7 +192,7 @@ void GameRun::cutView() {
   previousResultsLeaving_ = resultsLeaving_;
 }
 
-bool GameRun::advance(const WalkInput& input) {
+bool GameRun::advance(const PlayerInput& input) {
   const bool pressed = input.attackPressed || input.executePressed;
   // What follows a scene replaces it, so nothing may use the old one after that.
   return std::visit(Overloaded{
@@ -237,7 +237,7 @@ bool GameRun::advance(const WalkInput& input) {
   }, screen_);
 }
 
-bool GameRun::stepRoom(const WalkInput& input) {
+bool GameRun::stepRoom(const PlayerInput& input) {
   if (player_.storyEnds()) {
     // The music goes on, so this takes longer than any other way out.
     player_.step({});
@@ -481,7 +481,7 @@ void GameRun::showResults(const std::filesystem::path& path, MissionResults summ
   resultsLeaving_ = false;
 }
 
-bool GameRun::stepResults(ResultsScreen& results, const WalkInput& input) {
+bool GameRun::stepResults(ResultsScreen& results, const PlayerInput& input) {
   if (resultsLeaving_) {
     results.step(false, false);
     fade_ = std::min(fadeLimit, fade_ + 5);

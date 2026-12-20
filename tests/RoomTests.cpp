@@ -241,8 +241,8 @@ TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Stairs);
   ASSERT_FALSE(run.room().stairs.empty());
-  constexpr WalkInput up{.movement = {0, -1}};
-  constexpr WalkInput down{.movement = {0, 1}};
+  constexpr PlayerInput up{.movement = {0, -1}};
+  constexpr PlayerInput down{.movement = {0, 1}};
   EXPECT_FALSE(run.player().stairsOpen());
   EXPECT_EQ(run.player().remainingEnemies(), 1u);
 

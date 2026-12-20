@@ -423,7 +423,7 @@ TEST_F(SaunaTest, DeadManHasTheMaskOfJake) {
   for (auto& enemy : state.enemies) enemy.active = false;
   state.weapons.clear();
   run.setTrial(RoomSession(run.room(), {400, left.hiddenMasks.front().bounds.bottom + 14}, std::move(state)));
-  const WalkInput look{.look = glm::vec2(0, -24)};
+  const PlayerInput look{.look = glm::vec2(0, -24)};
   run.step({.look = look.look, .secondaryPressed = true, .secondaryHeld = true});
   run.step({.look = look.look, .secondaryReleased = true});
   EXPECT_FALSE(run.player().state().masksTaken.test(jakeMask)) << "The player has to stand on the body";

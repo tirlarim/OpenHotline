@@ -110,7 +110,7 @@ protected:
       run.setInvulnerable(true);
       const auto& player = run.player();
       const auto& boss = biker(run);
-      WalkInput input;
+      PlayerInput input;
       if (!findScene<BikerScene>(player.state().scenes)->clubTaken) {
         input.movement = bag - player.position();
         input.secondaryPressed = input.secondaryHeld = tick % 10 == 0;

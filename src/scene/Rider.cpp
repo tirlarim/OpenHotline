@@ -38,7 +38,7 @@ void tossKnife(Player& player, const PlayerWorld& world) {
 }
 
 // The cleaver, the boot and the knives.
-void fightAsRider(Player& player, const PlayerWorld& world, const WalkInput& input) {
+void fightAsRider(Player& player, const PlayerWorld& world, const PlayerInput& input) {
   const auto& art = *world.room.rider;
   if (player.attacking) {
     player.attackFrame += attackSpeed;
@@ -100,7 +100,7 @@ void RoomSession::riderHolds(SceneHold& hold) const {
   }
 }
 
-void RoomSession::stepRider(const WalkInput& input) {
+void RoomSession::stepRider(const PlayerInput& input) {
   if (player_.execution) {
     stepExecution(player_, world(), input.attackPressed);
     return;

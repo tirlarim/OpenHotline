@@ -51,7 +51,7 @@ public:
   i32 elapsedSteps() const { return elapsedSteps_; }
 
   // Returns true when the renderer needs to load a different room or the results screen.
-  bool step(const WalkInput& input);
+  bool step(const PlayerInput& input);
   // Results of a trial are a preview. They never reach the saved profile.
   bool trial() const { return trial_; }
   // What the last step made audible.
@@ -108,8 +108,8 @@ private:
   }
 
   // Steps the scene or the room. Returns the same as step.
-  bool advance(const WalkInput& input);
-  bool stepRoom(const WalkInput& input);
+  bool advance(const PlayerInput& input);
+  bool stepRoom(const PlayerInput& input);
   std::optional<Music> roomMusic() const;
   f32 roomMusicVolume() const;
   void beginMission();
@@ -121,7 +121,7 @@ private:
   void travel(std::filesystem::path nextPath);
   void showResults(const std::filesystem::path& path, MissionResults summary, std::optional<GameProgress> preview = {});
   // Returns true when the results end and the store opens.
-  bool stepResults(ResultsScreen& results, const WalkInput& input);
+  bool stepResults(ResultsScreen& results, const PlayerInput& input);
   void closeScenes();
   // The story is over.
   void showCredits();

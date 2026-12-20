@@ -11,7 +11,7 @@ namespace {
 // a scene to its end shows best what appears in it.
 class LayerProbe final : public StepProbe {
 public:
-  void before(RoomSession&, WalkInput&) override {}
+  void before(RoomSession&, PlayerInput&) override {}
 
   void after(const RoomSession& session) override {
     const auto& room = session.room();

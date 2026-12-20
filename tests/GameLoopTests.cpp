@@ -9,7 +9,7 @@ class FakeHost : public GameHost {
 public:
   u64 time = 0;
   bool focus = true;
-  WalkInput held{.look = glm::vec2(40, 0)};
+  PlayerInput held{.look = glm::vec2(40, 0)};
   InspectorState inspected;
   InspectorRequest request;
   bool scenes = false;
@@ -23,7 +23,7 @@ public:
 
   u64 now() const override { return time; }
   bool focused() const override { return focus; }
-  WalkInput heldInput(PixelRect, const Settings&) const override { return focus ? held : WalkInput{}; }
+  PlayerInput heldInput(PixelRect, const Settings&) const override { return focus ? held : PlayerInput{}; }
   InspectorState inspector() const override { return inspected; }
   InspectorRequest takeInspectorRequest() override { return std::exchange(request, {}); }
   void toggleInspector() override { visible_ = !visible_; if (!visible_) inspected = {}; }

@@ -266,7 +266,7 @@ protected:
   }
 
   static constexpr glm::vec2 cook{270, 416};
-  static constexpr WalkInput pour{.look = glm::vec2(-60, 0), .attackHeld = true, .attackPressed = true};
+  static constexpr PlayerInput pour{.look = glm::vec2(-60, 0), .attackHeld = true, .attackPressed = true};
   Room room;
 };
 

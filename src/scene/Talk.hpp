@@ -2,7 +2,7 @@
 #include "Conversation.hpp"
 #include "Interrogation.hpp"
 #include "Player.hpp"
-#include "WalkInput.hpp"
+#include "PlayerInput.hpp"
 #include <types/types.h>
 #include <optional>
 
@@ -25,7 +25,7 @@ struct Talk {
   void say(const Player& player, const Speech& speech);
   // Says nothing if the player has heard it and does not want to hear it again.
   void sayAsBoss(const Player& player, BossTalk talk, const Speech& speech);
-  void step(Player& player, const WalkInput& input);
+  void step(Player& player, const PlayerInput& input);
   // Ends the words of a boss that a checkpoint has kept.
   void cutBoss();
 };

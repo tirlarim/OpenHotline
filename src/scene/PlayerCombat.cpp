@@ -89,7 +89,7 @@ void changeWeapon(Player& player, const PlayerWorld& world, bool drop) {
 }
 
 // The secondary button takes the weapon at his feet and throws the one in his hands. He drops it when he holds the button.
-void exchangeWeapon(Player& player, const PlayerWorld& world, const WalkInput& input) {
+void exchangeWeapon(Player& player, const PlayerWorld& world, const PlayerInput& input) {
   if (input.secondaryReleased) {
     if (player.secondaryHold < Player::dropHoldSteps && player.reload == 0) changeWeapon(player, world, false);
     player.secondaryHold = 0;
@@ -104,7 +104,7 @@ void exchangeWeapon(Player& player, const PlayerWorld& world, const WalkInput& i
   }
 }
 
-void attack(Player& player, const PlayerWorld& world, const WalkInput& input) {
+void attack(Player& player, const PlayerWorld& world, const PlayerInput& input) {
   const auto slot = weaponSlot(player.throwsKnife ? WeaponKind::ThrowingKnife : player.inventory.weapon);
   const auto& timing = player.inventory.briefcase ? bagTiming : attackTimings[slot];
   const auto& frames = player.inventory.briefcase ? world.room.bagAttack : world.room.attacks[slot];
@@ -156,7 +156,7 @@ void attack(Player& player, const PlayerWorld& world, const WalkInput& input) {
 
 }
 
-void fight(Player& player, const PlayerWorld& world, const WalkInput& input) {
+void fight(Player& player, const PlayerWorld& world, const PlayerInput& input) {
   if (!player.inventory.briefcase) exchangeWeapon(player, world, input);
   if (input.executePressed) {
     startExecution(player, world);

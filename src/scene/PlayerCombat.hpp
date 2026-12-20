@@ -1,6 +1,6 @@
 #pragma once
 #include "Player.hpp"
-#include "WalkInput.hpp"
+#include "PlayerInput.hpp"
 #include <types/types.h>
 #include <glm/vec2.hpp>
 
@@ -12,7 +12,7 @@ struct PlayerWorld;
 // What the player can do to others, and what they do to him. Nothing here knows a scene.
 
 // One step of his hands: he takes, throws and uses his weapon, or begins to finish somebody.
-void fight(Player& player, const PlayerWorld& world, const WalkInput& input);
+void fight(Player& player, const PlayerWorld& world, const PlayerInput& input);
 // The most shots that a gun has for this player.
 i32 capacity(const Player& player, WeaponKind weapon);
 // Lets go of the weapon in the hands. It falls to the left for a positive side.
@@ -32,7 +32,7 @@ bool stepAmbush(Player& player, const PlayerWorld& world);
 
 void takeShield(Player& player, const PlayerWorld& world, usize enemy);
 void dropShield(Player& player, const PlayerWorld& world, EnemySprite sprite, i32 frame, f32 direction, f32 speed);
-void stepShield(Player& player, const PlayerWorld& world, const WalkInput& input);
+void stepShield(Player& player, const PlayerWorld& world, const PlayerInput& input);
 void moveWithShield(Player& player, const Ground& ground, glm::vec2 direction);
 void takeBulletsWithShield(Player& player, const PlayerWorld& world, const BulletHit& hit);
 

@@ -2,8 +2,8 @@
 #include "DateTitle.hpp"
 #include "Palette.hpp"
 #include "Player.hpp"
+#include "PlayerInput.hpp"
 #include "PlayerMovement.hpp"
-#include "WalkInput.hpp"
 #include <cmath>
 
 namespace oh {

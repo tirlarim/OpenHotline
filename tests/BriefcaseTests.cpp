@@ -116,7 +116,7 @@ TEST_F(MetroTest, ReturningUpstairsWithTheBriefcaseStartsTheTrain) {
   EXPECT_FALSE(run.step({.attackPressed = true}));
   EXPECT_TRUE(bodySprite(run.player()).starts_with("sprPAttackBag_"));
 
-  constexpr WalkInput down{.movement = {0, 1}};
+  constexpr PlayerInput down{.movement = {0, 1}};
   bool upstairs = false;
   for (i32 tick = 0; tick < 60 && !upstairs; ++tick) upstairs = run.step(down);
   ASSERT_TRUE(upstairs);

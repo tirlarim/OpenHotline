@@ -204,7 +204,7 @@ TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {
     RoomSession player(room, tank + glm::vec2(50, 0), std::move(state), inventory, 180);
     usize heard = 0;
     for (i32 tick = 0; tick < 60; ++tick) {
-      WalkInput input{.look = glm::vec2(-50, 0)};
+      PlayerInput input{.look = glm::vec2(-50, 0)};
       if (throws) input.secondaryPressed = input.secondaryHeld = tick == 0, input.secondaryReleased = tick == 1;
       else input.attackPressed = tick == 0;
       player.step(input);

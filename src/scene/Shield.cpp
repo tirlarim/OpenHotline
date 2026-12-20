@@ -52,7 +52,7 @@ void dropShield(Player& player, const PlayerWorld& world, EnemySprite sprite, i3
   player.reload = 20;
 }
 
-void stepShield(Player& player, const PlayerWorld& world, const WalkInput& input) {
+void stepShield(Player& player, const PlayerWorld& world, const PlayerInput& input) {
   auto& shield = *player.shield;
   auto& random = world.state.random;
   const auto between = [&](f32 minimum, f32 maximum) { return std::uniform_real_distribution<f32>(minimum, maximum)(random); };

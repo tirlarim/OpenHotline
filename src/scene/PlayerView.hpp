@@ -1,6 +1,6 @@
 #pragma once
 #include "Player.hpp"
-#include "WalkInput.hpp"
+#include "PlayerInput.hpp"
 #include <types/types.h>
 #include <glm/mat2x2.hpp>
 #include <glm/vec2.hpp>
@@ -47,7 +47,7 @@ std::optional<glm::vec2> lockedPlace(const Player& player, const RoomState& stat
 // The vector from the player to whatever he aims at, if there is a target or a cursor.
 std::optional<glm::vec2> aimOffset(const Player& player, const PlayerView& view, const RoomState& state, std::optional<glm::vec2> look);
 // Locks the aim on somebody, or releases it.
-void stepLock(Player& player, const PlayerView& view, const Room& room, RoomState& state, const WalkInput& input);
+void stepLock(Player& player, const PlayerView& view, const Room& room, RoomState& state, const PlayerInput& input);
 void turnTo(Player& player, glm::vec2 aim);
 
 // One step of the camera. It goes to a place that has nothing to do with the player,
