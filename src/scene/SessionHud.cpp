@@ -55,6 +55,8 @@ CursorAction WalkSession::cursorAction() const {
     const auto& mask = room_->enemyAssets.art(enemy.sprite()).mask;
     if (overlaps(shape, collisionShape(mask, enemy.position, enemy.direction))) return CursorAction::Execute;
   }
+  // The biker leaves the weapons of others alone. In the source the crosshair offers them to him.
+  if (room_->rider) return CursorAction::None;
   if (reachesLastGun()) return CursorAction::PickUp;
   if (hallHoldsPlayer()) return CursorAction::None;
   if (offersClub() && overlaps(shape, room_->golfBag->bounds)) return CursorAction::PickUp;
@@ -148,7 +150,8 @@ void WalkSession::stepHud() {
   }
   wasClear_ = clear;
   hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .quiet = state_.murder.has_value(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value() || heldByOwner() || state_.hall.has_value() || state_.balcony.has_value(), .hint = hint(),
-             .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt});
+             .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt,
+             .knives = room_->rider ? std::optional(inventory_.knives) : std::nullopt});
 }
 
 void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {

@@ -43,6 +43,7 @@ constexpr std::array recordings{
     Recording{Sound::Molotov, "sndMolotov"}, Recording{Sound::Lighter, "sndLighter"},
     Recording{Sound::Tinnitus, "sndTinnitusHospital"}, Recording{Sound::Keycard, "sndKeycard"},
     Recording{Sound::Alarm, "sndAlarm"}, Recording{Sound::Electric, "sndElectric"}, Recording{Sound::Magnum, "sndMagnum"},
+    Recording{Sound::BikeStart, "sndBikeStart"}, Recording{Sound::Rewind, "sndRewind"},
 };
 
 }
@@ -63,7 +64,7 @@ MusicFiles findGmxMusic(const std::filesystem::path& rooms) {
   MusicFiles files;
   // In the order of Music.
   constexpr std::array<std::string_view, files.size()> tracks{"Paris2", "Static", "Release", "Miami2", "Daisuke", "HorseSteppin",
-                                                              "SilverLights", "DeepCover", "Crystals", "Hotline", "Hydrogen", "Perturbator", "TurfIntro", "Flatline", "Knock", "InnerAnimal", "TurfMain", "ElectricDreams"};
+                                                              "SilverLights", "DeepCover", "Crystals", "Hotline", "Hydrogen", "Perturbator", "TurfIntro", "Flatline", "Knock", "InnerAnimal", "TurfMain", "ElectricDreams", "ItsSafeNow", "ToTheTop", "Musikk2"};
   std::ranges::transform(tracks, files.begin(), [&](auto track) { return catalog.music(track); });
   return files;
 }

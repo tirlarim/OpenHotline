@@ -100,6 +100,9 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       }
     }
     if (room.balcony) state_.balcony.emplace();
+    if (room.bar) state_.bar.emplace();
+    if (room.hideout) state_.hideout = HideoutState{.position = room.hideout->position};
+    state_.banners.resize(room.banners.size(), 3);
     if (room.raid) {
       state_.raid.emplace();
       state_.raid->leader = room.raid->leader;
@@ -134,6 +137,10 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
         }
       }
     }
+  }
+  if (room.rider) {
+    masked_ = false;
+    bareheaded_ = room.id == RoomId::BikerHome || room.id == RoomId::BikerHomeHall;
   }
   hud_ = Hud(score_.points());
   wasClear_ = stageClear();
@@ -274,7 +281,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   else muzzleLight_ = 0;
   // Bullets pass a player who holds somebody by the throat.
   const bool ambush = execution_ && execution_->style != ExecutionStyle::Finish;
-  const bool exposed = !death_ && (!invulnerable_ || state_.murder) && !ambush && !ledgeWalk_ && !heldByOwner() && !finishesOwner() && !safeInMansion() && car_.phase == CarPhase::Parked;
+  const bool exposed = !death_ && (!invulnerable_ || state_.murder) && !ambush && !ledgeWalk_ && !heldByOwner() && !finishesOwner() && !safeInMansion() && !(state_.hideout && state_.hideout->held()) && car_.phase == CarPhase::Parked;
   if (const auto hit = stepBullets(*room_, exposed ? std::optional(position_) : std::nullopt, state_, score_)) {
     if (shield_) takeBulletsWithShield(*hit);
     else takeBullets(*hit);
@@ -312,6 +319,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepTelephone();
   stepVan();
   stepStation();
+  stepKnives();
+  stepBanners();
   if (stepHatch()) {
     stepEnemies(*room_, std::nullopt, state_, score_);
     camera_.center = glm::mix(camera_.center, position_, 0.1F);
@@ -333,14 +342,17 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const bool trainLocked = state_.train && state_.train->controlsLocked();
   stepMask(requestedInput);
   stepSickness();
+  stepHelmet();
   // The click that ends the conversation belongs to it, so the player stays locked for that step.
   const bool listening = talking();
   stepConversation(requestedInput);
   stepStory(requestedInput);
+  stepBar();
+  stepHideout();
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || heldByOwner() || finishesOwner() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || heldByOwner() || finishesOwner() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || riderHeld() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || heldByOwner() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer()) && !depositLocked);
+  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || heldByOwner() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || riderHeld()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
@@ -354,7 +366,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   stepLock(input);
 
-  const f32 walkSpeed = carriesGirl() ? 1.5F : wearsGown() || (state_.coma && state_.coma->patient()) ? 2.0F : masked_ && mask_ == grahamMask ? 3.5F : 3.0F;
+  const f32 walkSpeed = carriesGirl() ? 1.5F : wearsGown() || (state_.coma && state_.coma->patient()) ? 2.0F : (masked_ && mask_ == grahamMask) || (room_->rider && riderArmed()) ? 3.5F : 3.0F;
   constexpr f32 acceleration = 0.5F;
   auto direction = input.movement;
   if (glm::length(direction) > 1) direction = glm::normalize(direction);
@@ -460,6 +472,7 @@ void WalkSession::dieOfBite(const EnemyHit& hit) {
   }
   spillBlood(state_.effects, position_, direction);
   if (masked_) dropMask(state_.effects, position_, direction, mask_);
+  else if (room_->rider) dropHelmet(state_.effects, position_, direction);
   state_.sounds.push_back(Sound::DogBite);
   auto& dog = state_.enemies[*hit.dog];
   dog.mode = EnemyMode::Eat;
@@ -511,6 +524,7 @@ void WalkSession::die(const EnemyHit& hit) {
   }
   spillBlood(state_.effects, position_, direction);
   if (masked_) dropMask(state_.effects, position_, direction, mask_);
+  else if (room_->rider && !cut) dropHelmet(state_.effects, position_, direction);
   shakeCamera(state_.effects, 10);
   state_.sounds.push_back(cut ? Sound::Cut : Sound::Hit);
 }
@@ -656,6 +670,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendWardrobeDraws(draws);
   appendHallDraws(draws);
   appendBalconyDraws(draws);
+  appendRiderSceneDraws(draws);
   appendShopDraws(draws);
   appendDeadTableDraws(draws);
   appendHomecomingDraws(draws);

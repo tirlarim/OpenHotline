@@ -31,6 +31,15 @@ inline constexpr glm::vec3 teal{0, 0.5F, 0.5F};
 inline f32 sine(f32 degrees) { return std::sin(glm::radians(degrees)); }
 inline f32 cosine(f32 degrees) { return std::cos(glm::radians(degrees)); }
 
+// make_color_hsv with full brightness. One turn of the hue is 1.
+inline glm::vec3 hue(f32 turn, f32 saturation = 1) {
+  const auto channel = [&](f32 shift) {
+    const auto pure = std::clamp(std::abs(std::fmod(turn + shift, 1.0F) * 6 - 3) - 1, 0.0F, 1.0F);
+    return 1 + (pure - 1) * saturation;
+  };
+  return {channel(1), channel(2.0F / 3), channel(1.0F / 3)};
+}
+
 // Packs a color for SpriteDraw.
 inline u32 pack(glm::vec3 rgb, f32 alpha = 1) {
   const auto channel = [](f32 value) { return static_cast<u32>(std::lround(std::clamp(value, 0.0F, 1.0F) * 255)); };

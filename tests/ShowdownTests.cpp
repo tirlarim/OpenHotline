@@ -49,7 +49,7 @@ TEST_F(MetroTest, BruteOfTheMansionLeavesTheCornerOfTheCouch) {
   EXPECT_TRUE(strikes);
 }
 
-TEST_F(ShowdownTest, LastChapterPlaysFromItsTitleToTheTitleOfTheGame) {
+TEST_F(ShowdownTest, LastChapterPlaysFromItsTitleToTheCredits) {
   WalkRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   run.startChapter(Chapter::Showdown);
@@ -108,8 +108,8 @@ TEST_F(ShowdownTest, LastChapterPlaysFromItsTitleToTheTitleOfTheGame) {
   run.retry();
   EXPECT_TRUE(run.credits()) << "Nothing starts again here";
   run.leaveCredits();
-  for (i32 tick = 0; tick < 60 && !run.finished(); ++tick) run.step({});
-  EXPECT_TRUE(run.finished());
+  for (i32 tick = 0; tick < 60 && !run.partTitle(); ++tick) run.step({});
+  EXPECT_TRUE(run.partTitle()) << "The story of the biker follows";
 }
 
 // Only a game that began with the chapter saves it.
@@ -592,8 +592,10 @@ TEST_F(ShowdownTest, ChapterOpensWithItsTitleInBothCases) {
     front.step({.confirm = true});
     wait();
     ASSERT_TRUE(front.chapters());
-    front.step({.direction = {-1, 0}});
-    front.step({});
+    for (i32 page = 0; page < 3; ++page) {
+      front.step({.direction = {-1, 0}});
+      front.step({});
+    }
     ASSERT_EQ(front.chapters()->chapter(), 15u);
     front.step({.confirm = true});
     if (front.chapters()->intro() != intro) front.step({.direction = {1, 0}});
@@ -610,7 +612,10 @@ TEST_F(ShowdownTest, ListOfChaptersShowsNoMaskAndNoPoints) {
   for (auto& record : progress.chapters) record.cleared = true;
   ChapterScreen screen(progress);
   screen.step({});
-  screen.step({.direction = {-1, 0}});
+  for (i32 page = 0; page < 3; ++page) {
+    screen.step({.direction = {-1, 0}});
+    screen.step({});
+  }
   ASSERT_EQ(screen.chapter(), 15u);
   EXPECT_FALSE(screen.locked());
   screen.step({});

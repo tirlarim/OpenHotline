@@ -70,6 +70,8 @@ struct PlayerInventory {
   bool order = false;
   // The player carries the revolver of the last boss.
   bool lastGun = false;
+  // What the biker has left to throw.
+  i32 knives = 0;
 
   bool unarmed() const { return weapon == WeaponKind::None && !briefcase && !lastGun; }
 };

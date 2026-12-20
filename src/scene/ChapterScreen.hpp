@@ -10,7 +10,7 @@
 
 namespace oh {
 
-inline constexpr usize chapterCount = 16;
+inline constexpr usize chapterCount = 18;
 
 struct ChapterArt {
   Font menu;

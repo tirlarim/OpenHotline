@@ -832,9 +832,9 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
             if (choice == FrontEndChoice::Chapter) {
               run.startChapter(chapter);
             } else {
-              const auto first = choice == FrontEndChoice::NewGame ? RoomId::Tutorial : oh::chapterInfo(chapter).intro;
-              run.startMission(oh::roomPath(rooms, first));
-              renderer.showWalkRoom(room);
+              if (choice == FrontEndChoice::NewGame) run.startMission(oh::roomPath(rooms, RoomId::Tutorial));
+              else run.startStory(chapter);
+              if (!run.showsScene()) renderer.showWalkRoom(room);
             }
             elapsed = 0;
             break;

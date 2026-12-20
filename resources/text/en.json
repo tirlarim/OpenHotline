@@ -225,6 +225,20 @@
       "number": "FINAL CHAPTER",
       "title": "SHOWDOWN",
       "opening": "FINAL CHAPTER"
+    },
+    {
+      "number": "CHAPTER SIXTEEN",
+      "title": "SAFEHOUSE",
+      "opening": "SIXTEENTH CHAPTER",
+      "street": "North East 56th St",
+      "date": "May 13th, 1989"
+    },
+    {
+      "number": "CHAPTER SEVENTEEN",
+      "title": "FUN&GAMES",
+      "opening": "SEVENTEENTH CHAPTER",
+      "street": "South West 107th Place",
+      "date": "May 16th, 1989"
     }
   ],
   "city": "Miami - Florida",
@@ -244,6 +258,10 @@
     "PART FOUR.",
     "CONNECTIONS."
   ],
+  "part_five": [
+    "PART FIVE.",
+    "ANSWERS."
+  ],
   "tips": [
     "TIP: MELEE WEAPONS ARE SILENT",
     "TIP: GUNS ATTRACT ATTENTION",
@@ -260,6 +278,20 @@
     "TIP: YOU CAN SHOOT THROUGH SOME WALLS",
     "TIP: FINISH OFF FALLEN ENEMIES"
   ],
+  "rewind": {
+    "date": "{month} {day}{ending}, 1989",
+    "months": [
+      "May",
+      "June",
+      "July"
+    ],
+    "endings": [
+      "st",
+      "nd",
+      "rd",
+      "th"
+    ]
+  },
   "trauma_tips": [
     "TIP: YOU'VE DONE ENOUGH",
     "TIP: WAKE UP",
@@ -273,6 +305,19 @@
     "TIP: YOU'RE ALL ALONE NOW",
     "TIP: NO MORE PAIN"
   ],
+  "biker_tips": [
+    "TIP: YOU HAVE THREE THROWING KNIVES",
+    "TIP: USE YOUR SPEED TO YOUR ADVANTAGE",
+    "TIP: DON'T BE AFRAID OF DYING",
+    "TIP: RECKLESSNESS IS REWARDED",
+    "TIP: ENEMIES ARE PREDICTABLE",
+    "TIP: USE DOORS STRATEGICALLY",
+    "TIP: HIGH SCORES STILL UNLOCK MASKS",
+    "TIP: FOLLOW THE RED ARROWS",
+    "TIP: PAY ATTENTION TO DETAILS",
+    "TIP: YOUR MEAT CLEAVER IS THERE TO STAY",
+    "TIP: FINISH OFF FALLEN ENEMIES"
+  ],
   "hud": {
     "points": "{points}pts",
     "award": "+{points}pts",
@@ -284,6 +329,9 @@
     "chapter_done": "CHAPTER DONE!",
     "final_points": "YOU GOT {points}pts",
     "go_to_car": "GO TO CAR!",
+    "go_to_bike": "GO TO BIKE",
+    "knives": "{count} KNIVES",
+    "no_knives": "NO KNIVES!",
     "stage_clear": "STAGE CLEAR",
     "chapter_clear": "CHAPTER CLEAR",
     "hint_execute": "[{execute}] FOR GROUND KILLS",
@@ -1061,6 +1109,52 @@
       "NOTHING SEEMS TO REALLY\nMATTER ANYMORE, DOES IT?",
       "I'M NOT GOING ANYWHERE,\nAS YOU CAN SEE...",
       "JUST GO AHEAD AND DO\nWHATEVER YOU CAME HERE TO DO."
+    ],
+    "biker_wants_out": [
+      "YOU THINK I'M STUPID?\nHUH? I LOOK STUPID TO YOU?",
+      "I KNOW YOU AREN'T TELLING\nME EVERYTHING...",
+      "YOU HELPED ME GET INTO\nTHIS MESS!",
+      "YOU TOLD ME IT WOULD BE\nEXCITING, DIDN'T YOU?",
+      "WELL, I'M FUCKING BORED!\nI'M DONE MAN, I'VE HAD IT!",
+      "I WANT OUT! AND YOU'RE\nGONNA TELL ME HOW!",
+      "THIS STUPID GAME'S GONNA\nEND NOW, YOU HEAR ME?!?"
+    ],
+    "bar_keeper_talks": [
+      "ALRIGHT, ALRIGHT!\nCALM DOWN, MAN!",
+      "YOU DON'T REALIZE HOW\nMUCH TROUBLE I'LL BE IN!",
+      "*SIGH*\n...",
+      "THERE'S A GUY HIDING OUT\nAT 'THE BLUE DRAGON'...",
+      "A TINY CHINESE RESTAURANT\nDOWN TOWN. HE KNOWS MORE.",
+      "JUST DON'T MENTION MY NAME\nTO ANYONE, OK?",
+      "I'M AS GOOD AS DEAD ANYWAY!\n..."
+    ],
+    "biker_asks": [
+      "LOOK HERE, PUNK! I'VE GOT\nSOME THINGS I NEED TO KNOW.",
+      "SO YOU BETTER ANSWER\nMY QUESTIONS, OKAY?",
+      "WHO ARE THE PEOPLE WHO\nKEEP LEAVING ME MESSAGES?",
+      "AND DON'T EVEN THINK ABOUT\nBULLSHITTING ME, OKAY?",
+      "I WON'T HESITATE TO PULL\nYOU APART IF I HAVE TO!"
+    ],
+    "hideout_man_talks": [
+      "I'LL TELL YOU WHAT I KNOW!\nJUST DON'T HURT ME!",
+      "I CAN'T TELL YOU WHO'S\nCALLING THE SHOTS...",
+      "BUT THEY'RE USING PHONEHOM\nTO SWEEP UP THEIR TRAILS.",
+      "I ONLY HELPED THEM SET IT\nUP AT THE STATION.",
+      "YOU'LL HAVE TO HACK INTO\nTHEIR SYSTEM TO TRACE THEM.",
+      "I WENT INTO HIDING AS SOON\nAS THE JOB WAS FINISHED.",
+      "THEY SEEM TO HAVE SOME FORM\nOF POLITICAL AGENDA...",
+      "SCARED THE SHIT OUT OF ME!\n...",
+      "I SPENT ALL MY SAVINGS ON\nGETTING THIS RATHOLE!",
+      "THAT'S ALL I HAVE!\n..."
+    ],
+    "phone_parcel": [
+      "YOU HAVE ONE NEW MESSAGE!\n*BEEP*",
+      "HELLO, IT'S 'MARK' FROM\nMIAMI DROP OFF...",
+      "IT LOOKS LIKE YOU MISSED\nYOUR DELIVERY LAST NIGHT.",
+      "WE'VE GOT ANOTHER PARCEL\nFOR YOU TODAY...",
+      "PLEASE DROP IT OFF AT\nSW 107TH PLACE.",
+      "OUR CLIENTS WILL NOT\nTOLERATE FURTHER DELAYS!",
+      "...\n*CLICK*"
     ]
   },
   "window": {
@@ -1119,7 +1213,13 @@
       "mafia_club_3": "Vengeance — Floor 3",
       "mansion_entrance": "Showdown — Entrance",
       "mansion_hall": "Showdown — Hall",
-      "mansion_balcony": "Showdown — Balcony"
+      "mansion_balcony": "Showdown — Balcony",
+      "biker_bar": "Safehouse — Bar",
+      "noodle_shop": "Safehouse — Restaurant",
+      "biker_apartment": "Fun & Games — Apartment",
+      "biker_apartment_downstairs": "Fun & Games — Downstairs",
+      "arcade_entrance": "Fun & Games — Entrance",
+      "arcade_upstairs": "Fun & Games — Upstairs"
     },
     "results": "Results",
     "retry": "{restart}: Retry",

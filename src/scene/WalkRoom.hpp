@@ -22,6 +22,7 @@
 #include "NavigationGrid.hpp"
 #include "Producer.hpp"
 #include "Raid.hpp"
+#include "Rider.hpp"
 #include "RoomId.hpp"
 #include "Sauna.hpp"
 #include "Sound.hpp"
@@ -282,6 +283,8 @@ struct Home {
   std::vector<SpriteDraw> machine;
   SpriteDraw machineOff;
   CollisionBox machineBounds;
+  // The biker has to stand behind the desk with his telephone.
+  std::optional<CollisionBox> phoneSpot;
   SpriteDraw box;
   std::vector<SpriteDraw> openBox;
   CollisionBox boxBounds;
@@ -363,6 +366,11 @@ struct WalkRoomState {
   std::optional<WardrobeState> wardrobe;
   std::optional<HallState> hall;
   std::optional<BalconyState> balcony;
+  std::vector<RiderKnife> knives;
+  std::optional<BarState> bar;
+  std::optional<HideoutState> hideout;
+  // The frame of each banner.
+  std::vector<f32> banners;
   bool clubTaken = false;
   std::vector<SpotlightState> spotlights;
   std::optional<DelusionState> delusion;
@@ -457,6 +465,12 @@ struct WalkRoom {
   // Blunt from behind and from the front, cut, shotgun, rifle, eaten by a dog, torn by a bomb, run over by a van, and with a knife.
   std::array<std::vector<SpriteDraw>, 9> deathFrames;
   std::optional<Car> car;
+  // Only where the biker is the player.
+  std::optional<RiderArt> rider;
+  std::optional<Bike> bike;
+  std::optional<BarArt> bar;
+  std::optional<HideoutArt> hideout;
+  std::vector<Banner> banners;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;
   std::optional<BriefcaseArt> briefcaseArt;

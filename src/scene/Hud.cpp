@@ -64,7 +64,7 @@ void Hud::step(const HudStatus& status) {
   if (status.done) doneSteps_ = doneSteps_ > 0 ? doneSteps_ - 1 : doneCycle;
   else doneSteps_ = 0;
   if (status.done || status.dead) promptHeight_ = std::min(20.0F, promptHeight_ + 1);
-  else if (status.ammo && !status.story) promptHeight_ = promptHeight_ < 16 ? promptHeight_ + 4 : 20;
+  else if ((status.ammo || (status.knives && *status.knives > 0)) && !status.story) promptHeight_ = promptHeight_ < 16 ? promptHeight_ + 4 : 20;
   // The sign of an empty hand sinks while there is somebody left to shoot at.
   else if (status.story || status.enemies) promptHeight_ = std::max(-32.0F, promptHeight_ - 1);
   titleSteps_ = std::max(0, titleSteps_ - 1);
@@ -126,8 +126,9 @@ std::string Hud::scoreText() const {
 
 std::string Hud::prompt() const {
   if (status_.dead) return texts().hud->restart;
-  if (status_.done) return texts().hud->go_to_car;
+  if (status_.done) return status_.knives ? texts().hud->go_to_bike : texts().hud->go_to_car;
   if (status_.story || promptHeight_ <= -32) return "";
+  if (status_.knives) return *status_.knives > 0 ? withValue(texts().hud->knives, "count", *status_.knives) : texts().hud->no_knives;
   return status_.ammo ? ammoText() : texts().hud->no_gun;
 }
 

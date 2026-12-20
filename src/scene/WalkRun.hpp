@@ -6,6 +6,7 @@
 #include "EndCredits.hpp"
 #include "PartTitle.hpp"
 #include "Results.hpp"
+#include "Rewind.hpp"
 #include "WalkHome.hpp"
 
 #include <types/types.h>
@@ -32,10 +33,11 @@ public:
   const std::optional<CityDrive>& drive() const { return drive_; }
   const std::optional<WalkHome>& walkHome() const { return walkHome_; }
   const std::optional<EndCredits>& credits() const { return credits_; }
+  const std::optional<Rewind>& rewind() const { return rewind_; }
   // The player does not want to see all names.
   void leaveCredits();
   // The results, the titles, the drive home and the credits fill the view instead of the room.
-  bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_ || walkHome_ || credits_; }
+  bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_ || walkHome_ || credits_ || rewind_; }
   GmxScene scene(f32 amount, f32 visibleWidth) const;
   const GameProgress& progress() const { return progress_; }
   // The mission time. Menus and conversations do not count.
@@ -75,6 +77,8 @@ public:
   void startMission(std::filesystem::path path);
   // Shows the title of the chapter and then starts its mission.
   void startChapter(Chapter chapter);
+  // Starts the story before a chapter, without the title of its part.
+  void startStory(Chapter chapter);
   // Starts the mission again from its first room and forgets everything since then.
   void restartMission();
   void resetRoom();
@@ -134,6 +138,7 @@ private:
   // How the murderer has left the player.
   std::optional<Fallen> fallen_;
   std::optional<EndCredits> credits_;
+  std::optional<Rewind> rewind_;
   GameProgress progress_;
   Settings settings_;
   // A chapter that starts with its title forgets them.

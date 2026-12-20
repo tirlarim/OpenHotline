@@ -12,7 +12,7 @@ FrontEndArt loadFrontEndArt(const std::filesystem::path& directory) {
     // objLevelSelect lists them in the order of the chapters.
     constexpr std::array<std::string_view, chapterCount> maps{
         "sprTrainstation", "sprApartment1", "sprApartment2", "sprHouse1", "sprHouse5", "sprHouse2", "sprHotel", "sprBuilding",
-        "sprHouse3", "sprSwatLevel", "sprHouse4", "sprOffice", "sprHospital", "sprPoliceHQ", "sprBossClub", "sprMansion"};
+        "sprHouse3", "sprSwatLevel", "sprHouse4", "sprOffice", "sprHospital", "sprPoliceHQ", "sprBossClub", "sprMansion", "sprNoodleShop", "sprArcade"};
     const auto palms = resources.animation("sprPalmTrees", 0);
     const auto menu = gmx::loadFont(root, "fntMenu");
     FrontEndArt art{

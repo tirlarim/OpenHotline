@@ -258,6 +258,22 @@ private:
   void strikeBiker();
   void resumeBikerFight();
   bool finishesBiker() const;
+  // The player is the biker himself.
+  bool riderArmed() const;
+  bool riderHeld() const;
+  void stepRider(const WalkInput& input);
+  void tossKnife();
+  bool knifeHits(const RiderKnife& knife);
+  void stepKnives();
+  bool bikeReady() const;
+  void stepBike();
+  void stepBikeRide();
+  void stepHelmet();
+  void stepBar();
+  void stepHideout();
+  void stepBanners();
+  void appendRiderDraws(std::vector<SpriteDraw>& draws) const;
+  void appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const;
   // The van comes for a player who is on his way to the car.
   void stepVan();
   void driveVan();
@@ -474,6 +490,8 @@ private:
     ExecutionStyle style = ExecutionStyle::Finish;
     // The weapon that Willem takes from the victim.
     PlayerInventory loot = {};
+    // How the biker does it.
+    WeaponKind blow = WeaponKind::None;
   };
 
   // An enemy whom the player holds in front of himself.
@@ -574,6 +592,10 @@ private:
   std::optional<Climb> climb_;
   std::optional<LedgeWalk> ledgeWalk_;
   std::optional<usize> ride_;
+  // The biker at home, and the frame in which he puts on his helmet.
+  bool bareheaded_ = false;
+  std::optional<f32> helmetFrame_;
+  MountState mount_;
   f32 janitorVolume_ = 1;
 };
 

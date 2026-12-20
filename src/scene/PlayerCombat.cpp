@@ -75,6 +75,10 @@ void WalkSession::stepLock(const WalkInput& input) {
 
 void WalkSession::stepCombat(const WalkInput& input) {
   constexpr i32 dropHoldSteps = 20;
+  if (room_->rider) {
+    stepRider(input);
+    return;
+  }
   // The revolver is only for the old man.
   if (inventory_.lastGun) return;
   if (execution_) {
@@ -253,7 +257,7 @@ void WalkSession::steamPots() {
 }
 
 void WalkSession::startExecution() {
-  if (cutThroatOfEnemy()) return;
+  if (!room_->rider && cutThroatOfEnemy()) return;
   const auto playerShape = collisionShape(room_->playerMask, position_);
   for (usize index = 0; index < state_.enemies.size(); ++index) {
     auto& enemy = state_.enemies[index];
@@ -280,6 +284,12 @@ void WalkSession::startExecution() {
     attacking_ = false;
     secondaryHold_ = 0;
     enemy.executing = true;
+    if (room_->rider) {
+      constexpr std::array blows{WeaponKind::Axe, WeaponKind::Bat, WeaponKind::Knife};
+      execution_ = Execution{.target = index, .frame = 0, .previousPosition = previous,
+                             .blow = blows[std::uniform_int_distribution<usize>(0, blows.size() - 1)(state_.random)]};
+      return;
+    }
     const bool punch = inventory_.unarmed();
     execution_ = Execution{index, punch ? 3.0F : 0.0F, 0, 0,
                            punch && !strongFists() ? std::uniform_int_distribution<i32>(1, 4)(state_.random) : 0, previous};
@@ -287,16 +297,18 @@ void WalkSession::startExecution() {
     if (enemy.police) dropHat(state_.effects, false, position_ + 22.0F * directionVector(facing_), facing_);
     return;
   }
-  snapNeckOfCrawler();
+  if (!room_->rider) snapNeckOfCrawler();
 }
 
 void WalkSession::stepExecution(bool attackPressed) {
   auto& execution = *execution_;
+  // The biker uses his boot, his cleaver or a knife like these weapons.
+  const auto held = room_->rider ? PlayerInventory{.weapon = execution.blow} : inventory_;
   const bool ambush = execution.style != ExecutionStyle::Finish;
   bool finished = false;
   if (ambush) {
     finished = stepAmbush();
-  } else if (inventory_.unarmed()) {
+  } else if (held.unarmed()) {
     // objEnemyBash waits at frame 3 for each new left mouse press.
     if (execution.frame < 3) execution.frame = std::min(3.0F, execution.frame + 0.25F);
     else if (attackPressed) {
@@ -311,7 +323,7 @@ void WalkSession::stepExecution(bool attackPressed) {
         execution.frame = 0;
       }
     }
-  } else if (inventory_.weapon == WeaponKind::Knife) {
+  } else if (held.weapon == WeaponKind::Knife) {
     if (execution.frame < 4 && execution.frame + 0.15F >= 4) {
       cutThroat(state_.effects, position_, facing_);
       state_.sounds.insert(state_.sounds.end(), {Sound::Cut, Sound::Hit});
@@ -319,13 +331,13 @@ void WalkSession::stepExecution(bool attackPressed) {
     execution.frame += 0.15F;
     finished = execution.frame >= 7;
     if (finished) addBloodPool(state_.effects, position_ + directionVector(facing_) * 24.0F);
-  } else if (inventory_.weapon == WeaponKind::Drill) {
+  } else if (held.weapon == WeaponKind::Drill) {
     const auto head = position_ + directionVector(facing_) * 24.0F;
     execution.frame += 0.2F;
     if (execution.frame > 3 && execution.frame < 17) drillBody(state_.effects, head, facing_, execution.frame < 4);
     finished = execution.frame >= 19;
     if (finished) addBloodPool(state_.effects, head);
-  } else if (inventory_.weapon == WeaponKind::BoilingPot) {
+  } else if (held.weapon == WeaponKind::BoilingPot) {
     const auto face = position_ + directionVector(facing_) * 20.0F;
     if (execution.frame < pourFrame && execution.frame + 0.15F >= pourFrame) {
       state_.sounds.push_back(Sound::Scald);
@@ -338,14 +350,14 @@ void WalkSession::stepExecution(bool attackPressed) {
       execution.hurt = execution.hurt < 13 ? execution.hurt + 0.2F : 6;
     }
     finished = execution.frame >= 13;
-  } else if (inventory_.weapon == WeaponKind::Cue || inventory_.weapon == WeaponKind::BrokenCue || inventory_.weapon == WeaponKind::Axe) {
-    const bool whole = inventory_.weapon != WeaponKind::BrokenCue;
+  } else if (held.weapon == WeaponKind::Cue || held.weapon == WeaponKind::BrokenCue || held.weapon == WeaponKind::Axe) {
+    const bool whole = held.weapon != WeaponKind::BrokenCue;
     const auto stab = whole ? 5.0F : 16.0F;
     const auto before = execution.frame;
     execution.frame += 0.15F;
     if (before < stab && execution.frame >= stab) {
       pierceBody(state_.effects, position_ + (whole ? 24.0F * directionVector(facing_) : 13.0F * directionVector(facing_ - 5)), 3);
-      shakeCamera(state_.effects, inventory_.weapon == WeaponKind::Axe ? 8 : whole ? 5 : 2);
+      shakeCamera(state_.effects, held.weapon == WeaponKind::Axe ? 8 : whole ? 5 : 2);
       state_.sounds.insert(state_.sounds.end(), {Sound::Cut, Sound::Hit});
       if (whole) state_.sounds.push_back(Sound::Punch);
     }
@@ -371,14 +383,18 @@ void WalkSession::stepExecution(bool attackPressed) {
   }
   if (!finished) return;
 
-  if (!ambush) finishEnemy(state_.enemies[execution.target], inventory_, state_, score_);
+  if (!ambush) finishEnemy(state_.enemies[execution.target], held, state_, score_);
+  // The cleaver and the boot have pictures of their own, and the last one shows the body.
+  if (auto& victim = state_.enemies[execution.target]; room_->rider && execution.blow != WeaponKind::Knife) {
+    victim.frame = static_cast<f32>(room_->enemyAssets.art(victim.sprite()).frames.size() - 1);
+  }
   // GMX creates a new player after an execution.
   wounds_ = 0;
   // objPHoboBash and objPHoboBlunt set alarm 2 of the new player.
   if (!ambush && state_.enemies[execution.target].kind == EnemyKind::Hobo) sicknessDelay_ = inventory_.unarmed() ? 180 : 160;
   if (!ambush) {
-    const bool blunt = !inventory_.unarmed() && inventory_.weapon != WeaponKind::Knife && inventory_.weapon != WeaponKind::BoilingPot &&
-                       inventory_.weapon != WeaponKind::Cue && inventory_.weapon != WeaponKind::BrokenCue && inventory_.weapon != WeaponKind::Drill;
+    const bool blunt = !held.unarmed() && held.weapon != WeaponKind::Knife && held.weapon != WeaponKind::BoilingPot &&
+                       held.weapon != WeaponKind::Cue && held.weapon != WeaponKind::BrokenCue && held.weapon != WeaponKind::Drill;
     reload_ = blunt ? 10 : 30;
     if (inventory_.weapon == WeaponKind::BoilingPot) inventory_.weapon = WeaponKind::Pot;
     else if (inventory_.weapon == WeaponKind::Cue) inventory_.weapon = WeaponKind::BrokenCue;
@@ -413,6 +429,10 @@ void WalkSession::stepExecution(bool attackPressed) {
 
 void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   if (dead() || car_.phase == CarPhase::Departing || hiddenByVan()) return;
+  if (room_->rider) {
+    appendRiderDraws(draws);
+    return;
+  }
   if (shield_) {
     appendShieldDraws(draws);
     return;

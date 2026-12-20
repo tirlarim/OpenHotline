@@ -6,6 +6,7 @@
 
 #include <types/types.h>
 
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -14,9 +15,9 @@
 namespace oh {
 
 // In their order in the game.
-enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence, Tension, FullHouse, CleanHit, Neighbors, PushIt, Crackdown, HotAndHeavy, Deadline, Trauma, Assault, Vengeance, Showdown };
+enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence, Tension, FullHouse, CleanHit, Neighbors, PushIt, Crackdown, HotAndHeavy, Deadline, Trauma, Assault, Vengeance, Showdown, Safehouse, FunAndGames };
 // The chapters that the player can choose, from the first one on.
-inline constexpr usize playableChapters = 16;
+inline constexpr usize playableChapters = 18;
 
 struct ChapterInfo {
   // The fixed name for the command line. The title is for the screen.
@@ -29,9 +30,9 @@ struct ChapterInfo {
   Music music;
   // The score that counts as perfect, from scrGetMaxpoints.
   i32 maxPoints;
-  // The reward for a good result, if there is one, and the letter that is hidden in the mission.
+  // The reward for a good result, if there is one, and the letter that is hidden in the mission. The biker finds none.
   i32 mask;
-  usize letter;
+  std::optional<usize> letter;
   // The title of the part that the chapter opens.
   std::vector<std::string> textdata::TextsT::*part = nullptr;
   // A mission with a list of floors ends when all of them are clear. Other missions have an end of their own.

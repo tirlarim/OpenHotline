@@ -981,6 +981,17 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* draw : {&art.top, &art.floor, &art.bottle.front(), &art.burst.front(), &art.burningWalk.front(), &art.burnt.front(), &art.leaf.front(),
                              &art.crushedGlass, &art.pillars.front(), &art.walk.front(), &art.kneel.front(), &art.corpse}) layers.try_emplace(draw->depth);
   }
+  if (room.rider) {
+    const auto& art = *room.rider;
+    for (const auto* draw : {&art.slit.front(), &art.chop.front(), &art.stomp.front(), &art.knife}) layers.try_emplace(draw->depth);
+  }
+  if (room.bike) layers.try_emplace(room.bike->pose.depth);
+  if (room.bar) {
+    layers.try_emplace(room.bar->shake.front().depth);
+    layers.try_emplace(room.bar->keeper.front().depth);
+  }
+  if (room.hideout) layers.try_emplace(room.hideout->calm.front().depth);
+  if (!room.banners.empty()) layers.try_emplace(room.banners.front().frames.front().depth);
   if (room.murderer) layers.try_emplace(room.murderer->sitting.depth);
   if (room.coma) {
     for (const auto* frames : {&room.coma->speaker, &room.coma->walk}) layers.try_emplace(frames->front().depth);

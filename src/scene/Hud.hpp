@@ -27,7 +27,7 @@ struct HudArt {
   std::vector<SpriteDraw> masks;
   SpriteDraw phoneLine;
   // Talking heads, by Face.
-  std::array<std::vector<SpriteDraw>, 39> faces;
+  std::array<std::vector<SpriteDraw>, 41> faces;
 };
 
 // What the rest of the interface needs to know about the game in one step.
@@ -44,6 +44,8 @@ struct HudStatus {
   std::string_view hint;
   // Rounds left in the gun and its capacity.
   std::optional<std::pair<i32, i32>> ammo;
+  // The knives of the biker. He leaves by motorcycle.
+  std::optional<i32> knives = {};
 };
 
 // Points that rise from a hit in the room. The second line is empty for a single award.

@@ -317,7 +317,8 @@ TEST_F(MetroTest, PlayerCanTurnBackOnTheStairsAtOnce) {
 
 TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
   for (const auto room : walkRooms) {
-    if (!inEntrance(room)) continue;
+    // The restaurant has only one floor.
+    if (!inEntrance(room) || room == RoomId::NoodleShop) continue;
     SCOPED_TRACE(roomName(room));
     WalkRun run(roomPath(rooms, room));
     const auto clear = [&] {
@@ -409,7 +410,7 @@ TEST_F(MetroTest, PlayerGoesBackToAnEnemyInFrontOfTheHouse) {
       EXPECT_EQ(glm::dot(player.position() - barrier.bounds.center(), out) > 0, outside);
     }
   }
-  EXPECT_EQ(houses, 13);
+  EXPECT_EQ(houses, 15);
 }
 
 }

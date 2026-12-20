@@ -440,4 +440,24 @@ The chapter starts with its title, has three rooms of a mansion, and ends with t
 - [x] Let the telephone ring, and open the elevator when the player has the revolver. See [objBossPhone](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBossPhone.object.gmx>) and [objBossgun](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBossgun.object.gmx>).
 - [x] Play the last scene with the old man and the photograph. See [objOldman](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objOldman.object.gmx>) and [objPicture](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPicture.object.gmx>).
 - [x] Roll the credits over a picture that is drawn into itself again and again. See [objCredits](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCredits.object.gmx>) and [objSpread](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSpread.object.gmx>).
-- [ ] Add part five, where the biker finds the answers.
+
+## Sixteenth chapter · Safehouse
+
+The player is the biker now. The chapter opens part five with a date that runs back, and has a bar and a restaurant. See [objDateRewind](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDateRewind.object.gmx>), [rmMCBar](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmMCBar.room.gmx>) and [rmNoodleShop](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmNoodleShop.room.gmx>).
+
+- [x] Go on from the credits to the title of part five, and run the date back from July 23rd to May 13th. June has 30 days here and 31 in GMX.
+- [x] Let the biker walk, strike with his cleaver, throw three knives and pick them up again. See [objPlayerBiker](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerBiker.object.gmx>) and [objThrowingKnife](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objThrowingKnife.object.gmx>).
+- [x] Finish people on the floor with his boot, his cleaver or a knife. See [scrMCKill](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrMCKill.gml>).
+- [x] Give him his own pictures of death, a helmet that flies off, and the signs for his knives and his motorcycle.
+- [x] Let him ask the man in the bar and the one who hides in the restaurant. See [objMCBartender](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objMCBartender.object.gmx>), [objSushiGuy](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSushiGuy.object.gmx>) and [objBikerSushi](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBikerSushi.object.gmx>).
+- [x] Get on the motorcycle. See [objMCBike](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objMCBike.object.gmx>).
+- [x] Swing the curtains of the restaurant. See [objBannerV](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBannerV.object.gmx>).
+- [x] Show the title of the chapter in its own colors, with tips for the biker. See [objMCLevelTitle](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objMCLevelTitle.object.gmx>).
+
+## Seventeenth chapter · Fun & Games
+
+The chapter starts in the flat of the biker and has two floors of an arcade. See [rmMCSequence2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmMCSequence2.room.gmx>), [rmArcadeDownstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmArcadeDownstairs.room.gmx>) and [rmArcadeUpstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmArcadeUpstairs.room.gmx>).
+
+- [x] Let the telephone in his flat open the way to the motorcycle, and let him put on his helmet there. See [objPimpPhone](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPimpPhone.object.gmx>) and [objPlayerBikerHouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerBikerHouse.object.gmx>).
+- [x] Light both floors of the arcade in changing colors. See [objArcadeLight1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objArcadeLight1.object.gmx>).
+- [ ] Add the last two chapters of the biker: Prank Call and Resolution.

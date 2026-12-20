@@ -58,6 +58,8 @@ void appendInstance(std::vector<SpriteDraw>& draws, RoomInstance& instance, Reso
     if (instance.sprite.empty()) return;
     draw.subtract = instance.name == "objSecretSewerShadow" || instance.name == "objSwatFade";
     if (instance.name == "objEnemyIdlePee") draw.rotation = placement.direction().value_or(draw.rotation);
+    // The lamps of the arcade. Only the game changes their colors.
+    if (instance.name.starts_with("objArcadeLight")) draw.additive = true;
     if (instance.name == "objSaunaSteam") {
       // Its Draw event adds it to the picture in a light gray, so the room below it stays visible.
       draw.additive = true;

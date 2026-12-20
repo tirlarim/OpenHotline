@@ -35,7 +35,7 @@ CMake bakes the JSON into FlatBuffers. At runtime the loader verifies them and r
 The app opens the title screen. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
 
 - **Start game** begins with the tutorial. The title of the first part, the dream, the apartment and The Metro follow.
-- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, the murder before Trauma, or the morning before the other chapters. A chapter opens when the one before it is cleared. Every chapter of the first player is here. The part of the biker is not ported yet.
+- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, the murder before Trauma, the bar before Safehouse, or the morning before the other chapters. A chapter opens when the one before it is cleared. Every chapter of the first player is here, and the first two of the biker. His other two are not ported yet.
 - **Options** has the volume, the language and the controls. The game speaks English and Russian, and begins with the first of them in the language settings of macOS. Hold **A** or **D** to change the volume of the music or the sounds. The game falls silent while you use another app, unless **Sound in background** is on. As in the original, a boss repeats all his words after each death of the player. Turn **Less talk** on, and every boss says them only once in a chapter. The controls have a page for each action. Press **Enter** on the pages for walking, finishing, looking, locking and restarting, then press the new keys. A key that is already in use changes places with the old one, and **Esc** cancels. The arrow keys, **Esc**, **Enter** and the mouse buttons stay as they are. Hints in the game name the new keys, and the app remembers everything.
 - **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
 
@@ -254,7 +254,28 @@ The boss of the mafia sits behind a desk in the hall. The player walks up to him
 
 The lock works on the panthers, the bodyguard and the boss. A weapon that falls into the pool drifts back to its edge. When the boss has lost, the telephone on his desk rings. Answer it with a click. Then take his revolver, and step into the elevator in the upper left corner.
 
-An old man waits upstairs in front of his balcony. Walk into his room and listen. The rest happens without the player: a shot, a walk to the railing, a cigarette, and a photograph that flies away. The credits follow. **Esc** ends them, and so does a click when the whole list has passed. Then the title screen appears. The list of chapters shows no points and no mask for this chapter. In every room of it, the inspector has buttons for the bodyguard, the boss and the old man.
+An old man waits upstairs in front of his balcony. Walk into his room and listen. The rest happens without the player: a shot, a walk to the railing, a cigarette, and a photograph that flies away. The credits follow. **Esc** ends them, and so does a click when the whole list has passed. Then the story of the biker begins. The list of chapters shows no points and no mask for this chapter. In every room of it, the inspector has buttons for the bodyguard, the boss and the old man.
+
+### Safehouse
+
+The fifth part tells the story of the biker, two months earlier. A tape runs back from July 23rd to May 13th, 1989, and then he stands in a bar and shakes the man who brought him into all this. Click through their words, leave through the door at the bottom, and walk into the motorcycle.
+
+The biker plays by his own rules:
+
+- He runs faster and never lets go of his cleaver. **LMB** kills at once, but not a brute.
+- **RMB** throws one of his three knives. They kill too, but fly past dogs. A knife that hits somebody is gone. Walk over the others to have them back.
+- He takes no other weapons and no hostages. **Space** finishes somebody on the floor in one of three ways. One of them waits for clicks.
+- He wears a helmet, so there is no choice of mask and no power.
+
+The restaurant has one floor with ten people. When they are dead, the door of the room in the lower right corner opens. Somebody hides there. Walk up to him, listen, and go back to the motorcycle. A mask lies in the kitchen. Touch it with **RMB**.
+
+A good result unlocks the mask of Rick. The biker finds no letters.
+
+### Fun & Games
+
+The chapter starts in the flat of the biker on May 16th, 1989. Stand behind the desk with the telephone in the living room and press **LMB** or **RMB** to hear the message. The newsletter lies on the glass table. Go down the stairs and out to the motorcycle. He puts on his helmet there.
+
+The arcade has two floors in all colors. Kill everybody below, take the stairs at the top, kill everybody there, and ride away. A good result unlocks the mask of Brandon. This is the last chapter of this port so far, so the title screen follows the results.
 
 ### Masks
 
@@ -433,7 +454,9 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Hospital.cpp`](src/scene/Hospital.cpp) | Trauma: the dizzy patient, the doctors and the policemen, the window, the keycard and the way out |
 | [`src/scene/WalkHome.cpp`](src/scene/WalkHome.cpp) | The walk home from the hospital |
 | [`src/scene/MansionHall.cpp`](src/scene/MansionHall.cpp), [`MansionBalcony.cpp`](src/scene/MansionBalcony.cpp) | The fights and the scenes at the end of the story |
-| [`src/scene/EndCredits.cpp`](src/scene/EndCredits.cpp) | The credits after the last chapter |
+| [`src/scene/EndCredits.cpp`](src/scene/EndCredits.cpp) | The credits at the end of the first story |
+| [`src/scene/Rider.cpp`](src/scene/Rider.cpp) | The biker as the player, his motorcycle, and the people whom he asks |
+| [`src/scene/Rewind.cpp`](src/scene/Rewind.cpp) | The date that runs back before his story |
 | [`src/scene/Raid.cpp`](src/scene/Raid.cpp) | The police in Crackdown: the kicked door, the officers and the sniper |
 | [`src/scene/Station.cpp`](src/scene/Station.cpp) | The police station in Assault: the metal detectors, the chief, the cell and the files |
 | [`src/scene/Wardrobe.cpp`](src/scene/Wardrobe.cpp) | The morning after the hospital: the gown, the tape and the clothes |

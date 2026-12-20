@@ -31,7 +31,8 @@ constexpr std::array varieties{
     Variety{"objHospitalStaffTable", 9}, Variety{"objHospitalStaffMicro", 9},
     Variety{"objPoliceDesk", 6}, Variety{"objPoliceDeskPuter", 6}, Variety{"objInterrogationTable", 6}, Variety{"objPoliceSofa", 2}, Variety{"objFileCabinet", 100},
     Variety{"objPhone2", 3}, Variety{"objPoliceFrontDesk", 9}, Variety{"objPoliceEntryDesk", 9}, Variety{"objCellBed", 9}, Variety{"objCellToilet", 2},
-    Variety{"objGoldenBarBooth", 9}, Variety{"objSmallTable", 5}};
+    Variety{"objGoldenBarBooth", 9}, Variety{"objSmallTable", 5},
+    Variety{"objShittyBarTable", 7}, Variety{"objNoodleTable", 3}, Variety{"objBlackTub", 2}};
 
 // Small things that lie on the floor in every direction.
 constexpr std::array litter{
@@ -39,7 +40,7 @@ constexpr std::array litter{
     Variety{"objPlant", 1}, Variety{"objBarPlant", 1}, Variety{"objBarStool", 1}, Variety{"objToyBall", 8}, Variety{"objToyLego", 8}, Variety{"objToyBear", 8},
     Variety{"objToyTurtle", 8}, Variety{"objToyM16", 1}, Variety{"objToyMP5", 1}, Variety{"objVHSTape", 12}, Variety{"objPelletPlant", 2}, Variety{"objShoes", 12},
     Variety{"objUnderwear", 12}, Variety{"objEmployeeDead", 1}, Variety{"objEmployeeDeadPiece", 1}, Variety{"objCeoDead", 12}, Variety{"objPhoneHomPainting", 12}, Variety{"objTowels", 12}, Variety{"objLaundryBasket", 1}, Variety{"objShell", 1},
-    Variety{"objWhiteBarStool", 1}, Variety{"objCouchCushion", 1}};
+    Variety{"objWhiteBarStool", 1}, Variety{"objCouchCushion", 1}, Variety{"objMCSkateboard", 2}};
 
 }
 
@@ -113,6 +114,10 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objEnormousFountain") return {.frameSpeed = 0.125F};
   if (object == "objCandleTableBurning" || object == "objChineseFishtank") return {.frameSpeed = 0.2F};
   if (object == "objChineseLight") return {.frameSpeed = 0.5F};
+  if (object == "objFryingKitchen") return {.frameSpeed = 0.2F};
+  if (object == "objWokKitchen" || object == "objGoldenCat" || object == "objMCAquarium" || object == "objClawMachine") return {.frameSpeed = 0.15F};
+  if (object == "objChineseLightBlue" || object == "objCarcade") return {.frameSpeed = 0.5F};
+  if (object == "objMCComputer") return {.frameSpeed = 0.35F};
   if (object == "objHeater" || object == "objSolarium") return {.frameSpeed = 0.1F};
   // Half of the lockers are closed, and one in four of the others.
   if (object == "objGymLocker") {
@@ -163,7 +168,7 @@ std::optional<glm::vec2> shadowOffset(std::string_view object, bool furniture) {
   if (object == "objPizzaDisplay" || object == "objPlayerLivingRoomTable" || object == "objSunChair") return glm::vec2(1, 2);
   if (object.starts_with("objPellets")) return std::nullopt;
   if (object == "objJanitorClean" || object == "objJanitorVacuum" || object == "objStroller" || object == "objHatRack" ||
-      object == "objDogPetCorpse" || object == "objLaundryBasket" || object == "objGirlfriendDead" || object == "objFancyBar" || object == "objTruck" || object.starts_with("objGoldenBar")) return glm::vec2(1, 1);
+      object == "objDogPetCorpse" || object == "objLaundryBasket" || object == "objGirlfriendDead" || object == "objFancyBar" || object == "objTruck" || object == "objClawMachine" || object == "objShittyBar" || object == "objShittyBarShelf" || object.starts_with("objGoldenBar")) return glm::vec2(1, 1);
   if (object == "objPeterCloset") return std::nullopt;
   if (object == "objFatCorpseEat") return glm::vec2(1, 1);
   if (object == "objWindowH" || object == "objWallSoftH") return glm::vec2(0, 3);

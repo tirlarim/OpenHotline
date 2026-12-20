@@ -10,7 +10,7 @@ const ChapterInfo& chapterInfo(Chapter chapter) {
   static constexpr std::array club{RoomId::ClubEntrance, RoomId::ClubBasement, RoomId::ClubUpstairs};
   static constexpr std::array sauna{RoomId::SaunaEntrance, RoomId::SaunaLeft, RoomId::SaunaRight, RoomId::SaunaUpstairs};
   static constexpr std::array office{RoomId::OfficeEntrance, RoomId::OfficeFloor2, RoomId::OfficeFloor3};
-  static constexpr std::array<ChapterInfo, static_cast<usize>(Chapter::Showdown) + 1> chapters{{
+  static constexpr std::array<ChapterInfo, static_cast<usize>(Chapter::FunAndGames) + 1> chapters{{
       {.name = "the-metro", .intro = RoomId::Dream, .mission = RoomId::StationEntrance, .shop = RoomId::Store, .music = Music::Paris2, .maxPoints = 28'000, .mask = rasmusMask, .letter = 13, .part = &textdata::TextsT::part_one},
       {.name = "no-talk", .intro = RoomId::SecondHome, .mission = RoomId::BuildingEntrance, .shop = RoomId::PizzaShop, .music = Music::Crystals, .maxPoints = 18'000, .mask = tonyMask, .letter = 10},
       {.name = "overdose", .intro = RoomId::ThirdHome, .mission = RoomId::ClinicEntrance, .shop = RoomId::VideoStore, .music = Music::Hotline, .maxPoints = 38'000, .mask = aubreyMask, .letter = 2},
@@ -27,8 +27,10 @@ const ChapterInfo& chapterInfo(Chapter chapter) {
       {.name = "trauma", .intro = RoomId::HomecomingHall, .mission = RoomId::HospitalTalk, .shop = RoomId::Other, .music = Music::Flatline, .maxPoints = 0, .mask = noMask, .letter = 1, .part = &textdata::TextsT::part_four},
       {.name = "assault", .intro = RoomId::FourteenthHomeHall, .mission = RoomId::PoliceEntrance, .shop = RoomId::Other, .music = Music::Knock, .maxPoints = 100'000, .mask = zackMask, .letter = 3},
       {.name = "vengeance", .intro = RoomId::FifteenthHome, .mission = RoomId::MafiaClubEntrance, .shop = RoomId::Other, .music = Music::InnerAnimal, .maxPoints = 74'000, .mask = oscarMask, .letter = 4},
-      // The last chapter has no morning and ends with the credits.
-      {.name = "showdown", .intro = RoomId::MansionEntrance, .mission = RoomId::MansionEntrance, .shop = RoomId::Other, .music = Music::TurfMain, .maxPoints = 0, .mask = noMask, .letter = 11}}};
+      // This chapter has no morning and ends with the credits.
+      {.name = "showdown", .intro = RoomId::MansionEntrance, .mission = RoomId::MansionEntrance, .shop = RoomId::Other, .music = Music::TurfMain, .maxPoints = 0, .mask = noMask, .letter = 11},
+      {.name = "safehouse", .intro = RoomId::BikerBar, .mission = RoomId::NoodleShop, .shop = RoomId::Other, .music = Music::ToTheTop, .maxPoints = 18'000, .mask = rickMask, .letter = {}, .part = &textdata::TextsT::part_five},
+      {.name = "fun-and-games", .intro = RoomId::BikerHome, .mission = RoomId::ArcadeEntrance, .shop = RoomId::Other, .music = Music::Musikk2, .maxPoints = 50'000, .mask = brandonMask, .letter = {}}}};
   return chapters.at(static_cast<usize>(chapter));
 }
 
@@ -123,6 +125,12 @@ Chapter chapterOf(RoomId room) {
     case RoomId::MansionEntrance:
     case RoomId::MansionHall:
     case RoomId::MansionBalcony: return Chapter::Showdown;
+    case RoomId::BikerBar:
+    case RoomId::NoodleShop: return Chapter::Safehouse;
+    case RoomId::BikerHome:
+    case RoomId::BikerHomeHall:
+    case RoomId::ArcadeEntrance:
+    case RoomId::ArcadeFloor: return Chapter::FunAndGames;
     // Without a default, the compiler asks for the chapter of every new room.
     case RoomId::Other:
     case RoomId::Tutorial:

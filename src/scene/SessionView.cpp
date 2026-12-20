@@ -71,6 +71,7 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
     for (auto& effect : *list) effect.position = glm::mix(effect.previous, effect.position, amount);
   }
   for (auto& bullet : view.state_.bullets) bullet.position = glm::mix(bullet.previous, bullet.position, amount);
+  for (auto& knife : view.state_.knives) knife.position = glm::mix(knife.previous, knife.position, amount);
   for (auto& drop : view.state_.water) drop.position = glm::mix(drop.previous, drop.position, amount);
   view.camera_.angle = glm::mix(previous.camera_.angle, camera_.angle, amount);
   view.cursorReach_ = glm::mix(previous.cursorReach_, cursorReach_, amount);

@@ -88,6 +88,16 @@ table Chapter {
   date:string;
 }
 
+// The date runs back before the story of the biker.
+table Rewind {
+  // {ending} is one of the endings below, such as "rd" in 23rd. Other languages can leave them empty.
+  date:string (required);
+  // May, June and July.
+  months:[string] (required);
+  // After 1, 2 and 3, and after all the other numbers.
+  endings:[string] (required);
+}
+
 table Hud {
   points:string (required);
   award:string (required);
@@ -99,6 +109,9 @@ table Hud {
   chapter_done:string (required);
   final_points:string (required);
   go_to_car:string (required);
+  go_to_bike:string (required);
+  knives:string (required);
+  no_knives:string (required);
   stage_clear:string (required);
   chapter_clear:string (required);
   // The hints at the bottom of the first chapter.
@@ -284,6 +297,12 @@ table Speeches {
   boss_gives_up:[string] (required);
   phone_sleepless:[string] (required);
   old_man:[string] (required);
+  // The chapters of the biker.
+  biker_wants_out:[string] (required);
+  bar_keeper_talks:[string] (required);
+  biker_asks:[string] (required);
+  hideout_man_talks:[string] (required);
+  phone_parcel:[string] (required);
 }
 
 // The names of the rooms in the title of the window.
@@ -343,6 +362,12 @@ table Rooms {
   mansion_entrance:string (required);
   mansion_hall:string (required);
   mansion_balcony:string (required);
+  biker_bar:string (required);
+  noodle_shop:string (required);
+  biker_apartment:string (required);
+  biker_apartment_downstairs:string (required);
+  arcade_entrance:string (required);
+  arcade_upstairs:string (required);
 }
 
 table Window {
@@ -369,10 +394,13 @@ table Texts {
   part_two:[string] (required);
   part_three:[string] (required);
   part_four:[string] (required);
+  part_five:[string] (required);
   // One of them stands under the title of a chapter.
   tips:[string] (required);
   // Trauma has its own ones.
+  rewind:Rewind (required);
   trauma_tips:[string] (required);
+  biker_tips:[string] (required);
   hud:Hud (required);
   // By mask number.
   masks:[Mask] (required);

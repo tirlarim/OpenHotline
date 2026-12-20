@@ -43,6 +43,8 @@ void checkLists(const textdata::TextsT& words, const std::filesystem::path& path
   expect("masks", words.masks.size(), static_cast<usize>(maskCount));
   expect("weapons", words.weapons.size(), static_cast<usize>(weaponLimit));
   expect("names of controls", words.controls->names.size(), controlCount);
+  expect("months", words.rewind->months.size(), 3);
+  expect("endings", words.rewind->endings.size(), 4);
   if (words.tips.empty() || words.part_one.empty()) throw RuntimeError("{} has no tips or no words for the first part", path.string());
 }
 

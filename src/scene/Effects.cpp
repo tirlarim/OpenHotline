@@ -497,6 +497,29 @@ void dropSword(EffectState& effects, glm::vec2 position, f32 direction) {
   effects.stains.push_back(sword);
 }
 
+void dropHelmet(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  auto helmet = effectAt(EffectSprite::RiderHelmet, position + directionVector(direction) * 24.0F);
+  helmet.direction = direction + dice.between(-40, 40);
+  helmet.speed = dice.between(1.5F, 2.5F);
+  helmet.friction = 0.1F;
+  helmet.frame = std::floor(dice.below(2));
+  helmet.angle = dice.below(360);
+  helmet.spin = dice.between(-8, 8);
+  effects.stains.push_back(helmet);
+}
+
+void slideMask(EffectState& effects, glm::vec2 position, f32 speed, i32 number) {
+  const Dice dice{effects.random};
+  auto mask = effectAt(EffectSprite::MaskFront, position);
+  mask.speed = speed;
+  mask.friction = 0.1F;
+  mask.frame = static_cast<f32>(number);
+  mask.angle = dice.below(360);
+  mask.spin = dice.between(-8, 8);
+  effects.stains.push_back(mask);
+}
+
 void throwMask(EffectState& effects, glm::vec2 position, i32 number) {
   const Dice dice{effects.random};
   auto mask = effectAt(EffectSprite::MaskBack, position);
@@ -866,7 +889,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
     draws.push_back(std::move(pose));
   };
   for (const auto& stain : effects.stains) {
-    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::Helmet ||
+    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::Helmet || stain.sprite == EffectSprite::RiderHelmet ||
                   stain.sprite == EffectSprite::BrokenCleaver || stain.sprite == EffectSprite::CellPhone || stain.sprite == EffectSprite::Glasses || stain.sprite == EffectSprite::WallDebris || stain.sprite == EffectSprite::PoliceHat || stain.sprite == EffectSprite::InspectorHat ||
                   bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }

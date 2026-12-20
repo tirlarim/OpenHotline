@@ -101,7 +101,7 @@ TEST(RoomChoiceTest, AcceptsNumbersNamesAndLevels) {
 }
 
 TEST(RoomChoiceTest, RejectsEverythingElse) {
-  for (const auto* choice : {"", "0", "-1", "99", "2x", "rooms/rmAlley.room", "score"}) EXPECT_FALSE(findRoom(choice)) << choice;
+  for (const auto* choice : {"", "0", "-1", "999", "2x", "rooms/rmAlley.room", "score"}) EXPECT_FALSE(findRoom(choice)) << choice;
 }
 
 // The picture of a rail ends with a red post.

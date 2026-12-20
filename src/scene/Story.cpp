@@ -29,6 +29,7 @@ const std::vector<std::string>& phoneMessage(RoomId home) {
     case RoomId::TenthHome: return texts().speeches->phone_open_house;
     case RoomId::EleventhHome: return texts().speeches->phone_sauna;
     case RoomId::TwelfthHome: return texts().speeches->phone_office;
+    case RoomId::BikerHome: return texts().speeches->phone_parcel;
     case RoomId::Apartment: return texts().speeches->phone_bakery;
     default: throw RuntimeError("The answering machine in {} has no message", roomName(home));
   }
@@ -248,7 +249,8 @@ void WalkSession::stepHome(const WalkInput& input) {
   meetKitchenCorpse();
   if (!acts(input) || conversation_ || dateSteps_) return;
   const auto& home = *room_->home;
-  if (story.machineOn && overlaps(reach(), home.machineBounds)) {
+  const bool atPhone = home.phoneSpot ? overlaps(collisionShape(room_->playerMask, position_), *home.phoneSpot) : overlaps(reach(), home.machineBounds);
+  if (story.machineOn && atPhone) {
     const bool first = room_->id == RoomId::Apartment;
     say({phoneMessage(room_->id), Face::Phone});
     // Only the first order comes with the mail. Later the message itself opens the car.

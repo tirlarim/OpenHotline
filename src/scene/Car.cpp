@@ -30,6 +30,10 @@ bool WalkSession::carReady() const {
 }
 
 void WalkSession::stepParkedCar() {
+  if (room_->bike) {
+    stepBike();
+    return;
+  }
   if (!carReady() || executing() || shield_) return;
   const auto& car = *room_->car;
   const auto position = car.frames.front().position;
@@ -48,6 +52,10 @@ void WalkSession::stepParkedCar() {
 }
 
 void WalkSession::stepCarRide() {
+  if (room_->bike) {
+    stepBikeRide();
+    return;
+  }
   if (car_.phase == CarPhase::Departing) {
     ++car_.departureSteps;
     return;
