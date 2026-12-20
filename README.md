@@ -40,14 +40,14 @@ CMake bakes the JSON into FlatBuffers. At runtime the loader verifies them and r
 
 ## Walk through The Metro
 
-The app opens the title screen. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
+The app shows the logos of Devolver Digital and Dennaton Games and then opens the title screen. **Enter**, **Space**, **Esc** or **LMB** skips a logo. The way back from a game to the title has no logos. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
 
 - **Start game** begins with the tutorial. The title of the first part, the dream, the apartment and The Metro follow.
 - **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, the murder before Trauma, the bar before Safehouse, or the morning before the other chapters. A chapter opens when the one before it is cleared. Highball and Exposed, the two bonus chapters at the end of the list, open together with Showdown and start at once.
 - **Options** has the volume, the language and the controls. The game speaks English and Russian, and begins with the first of them in the language settings of macOS. Hold **A** or **D** to change the volume of the music or the sounds. The game falls silent while you use another app, unless **Sound in background** is on. As in the original, a boss repeats all his words after each death of the player. Turn **Less talk** on, and every boss says them only once in a chapter. The controls have a page for each action. Press **Enter** on the pages for walking, finishing, looking, locking and restarting, then press the new keys. A key that is already in use changes places with the old one, and **Esc** cancels. The arrow keys, **Esc**, **Enter** and the mouse buttons stay as they are. Hints in the game name the new keys, and the app remembers everything.
 - **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
 
-With `--room ROOM` the app skips the title and starts in that room. `ROOM` is a number such as `7`, a name such as `alley`, or a level such as `no-talk`. `--help` lists them all. `--language ru` chooses the language for this run.
+With `--room ROOM` the app skips the logos and the title and starts in that room. `ROOM` is a number such as `7`, a name such as `alley`, or a level such as `no-talk`. `--help` lists them all. `--language ru` chooses the language for this run.
 
 `--skip-boss-talk` and `--repeat-boss-talk` turn the line **Less talk** of the options on and off. The game remembers the choice.
 
@@ -494,7 +494,8 @@ This is what each file is for. How they work together is in [the architecture](d
 | [`src/scene/Talk.cpp`](src/scene/Talk.cpp) | Who speaks to the player now, the words in French, and what he has heard from the bosses |
 | [`src/scene/DateTitle.cpp`](src/scene/DateTitle.cpp) | The date on a black screen when a day begins |
 | [`src/scene/LetterPuzzle.cpp`](src/scene/LetterPuzzle.cpp) | The puzzle of the hidden letters in the pause menu |
-| [`src/scene/FrontEnd.cpp`](src/scene/FrontEnd.cpp) | The way through the title, the chapter list and the exit credits |
+| [`src/scene/SplashScreen.cpp`](src/scene/SplashScreen.cpp) | The logos of the publisher and the studio when the program starts |
+| [`src/scene/FrontEnd.cpp`](src/scene/FrontEnd.cpp) | The way through the logos, the title, the chapter list and the exit credits |
 | [`src/scene/TitleScreen.cpp`](src/scene/TitleScreen.cpp), [`ChapterScreen.cpp`](src/scene/ChapterScreen.cpp), [`CreditsScreen.cpp`](src/scene/CreditsScreen.cpp) | The three pages of the front end |
 | [`src/scene/Settings.cpp`](src/scene/Settings.cpp), [`ControlsScreen.cpp`](src/scene/ControlsScreen.cpp) | Volume and keys, and the page that changes the keys |
 | [`src/scene/PauseMenu.cpp`](src/scene/PauseMenu.cpp) | Pause menu over the frozen game |

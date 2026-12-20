@@ -44,6 +44,8 @@ struct SpriteDraw {
   bool surface = false;
   // Uses BlendMode::Subtract: the picture loses the colors of the image and of the draw.
   bool subtract = false;
+  // Blends neighboring pixels, for a picture that is no pixel art. Its source must leave out the edge of the image.
+  bool smooth = false;
 };
 
 // Images that the renderer generates.

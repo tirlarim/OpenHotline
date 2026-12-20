@@ -4,10 +4,13 @@
 
 namespace oh {
 
-FrontEnd::FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings)
-    : art_(&art), progress_(progress), settings_(std::move(settings)) {}
+FrontEnd::FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings, Start start)
+    : art_(&art), progress_(progress), settings_(std::move(settings)) {
+  if (start == Start::Splash) screen_.emplace<SplashScreen>();
+}
 
 std::span<const Sound> FrontEnd::sounds() const {
+  if (splash()) return splash()->sounds();
   static constexpr Sound test[]{Sound::Hit};
   return title() && title()->testsSound() ? std::span(test) : std::span<const Sound>{};
 }
@@ -18,6 +21,11 @@ void FrontEnd::leaveFor(Target target) {
 }
 
 std::optional<FrontEndChoice> FrontEnd::step(const MenuInput& input) {
+  // The logos have their own fades, and the title comes out of black after them.
+  if (auto* splash = std::get_if<SplashScreen>(&screen_)) {
+    if (splash->step(input)) screen_.emplace<TitleScreen>();
+    return std::nullopt;
+  }
   previousFade_ = fade_;
   const bool leaving = target_ != Target::None;
   fade_ = leaving ? std::min(1.0F, fade_ + 1.0F / 36) : std::max(0.0F, fade_ - 1.0F / 18);
@@ -69,6 +77,10 @@ f32 FrontEnd::volume() const {
 GmxScene FrontEnd::scene(f32 amount, f32 visibleWidth) const {
   GmxScene scene{.camera = {0, 0, std::max(480, static_cast<i32>(std::ceil(visibleWidth - 0.01F))), 270}, .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
+  if (splash()) {
+    splash()->append(scene.draws, art_->splash, view, amount);
+    return scene;
+  }
   if (const auto* shownTitle = title()) shownTitle->append(scene.draws, art_->title, settings_, view, amount);
   if (const auto* shownChapters = chapters()) shownChapters->append(scene.draws, art_->chapters, view, amount);
   if (const auto* shownCredits = credits()) shownCredits->append(scene.draws, art_->credits, view, amount);

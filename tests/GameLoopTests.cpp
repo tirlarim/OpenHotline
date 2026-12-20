@@ -56,6 +56,13 @@ protected:
     loop = std::make_unique<GameLoop>(host, rooms, start, progress, std::move(settings));
     loop->begin();
     expectPreparedRenderer();
+    skipLogos();
+  }
+
+  void skipLogos() {
+    for (i32 tries = 0; tries < 60 && loop->menu() && loop->menu()->splash(); ++tries) tap(enter);
+    host.played.clear();
+    host.stopped.clear();
   }
 
   // The renderer holds either the pictures of one room or those of the scenes. With the wrong ones the game crashes.
@@ -163,6 +170,27 @@ TEST_F(GameLoopTest, MenuSavesTheSettings) {
   EXPECT_EQ(loop->settings(), settings);
   frames(1);
   EXPECT_NEAR(loop->musicVolume(), loop->run().musicVolume() * 0.5F, 0.01F);
+}
+
+TEST_F(GameLoopTest, LogosComeOnlyWhenTheProgramStarts) {
+  loop = std::make_unique<GameLoop>(host, rooms, std::nullopt, GameProgress{}, Settings{});
+  loop->begin();
+  expectPreparedRenderer();
+  ASSERT_TRUE(loop->menu()->splash());
+  EXPECT_FALSE(loop->music()) << "The music waits for the title";
+  framesUntil([&] { return std::ranges::contains(host.played, Sound::Noise); });
+  EXPECT_FALSE(std::ranges::contains(host.stopped, Sound::Noise));
+  framesUntil([&] { return loop->menu()->title() != nullptr; });
+  EXPECT_TRUE(std::ranges::contains(host.stopped, Sound::Noise)) << "The recording is longer than the picture";
+  EXPECT_EQ(loop->music(), Music::HorseSteppin);
+
+  frames(30);
+  tap(enter);
+  framesUntil([&] { return loop->mode() == GameLoop::Mode::Game; });
+  pause();
+  choose(PauseChoice::Quit);
+  framesUntil([&] { return loop->mode() == GameLoop::Mode::Menu; });
+  EXPECT_TRUE(loop->menu()->title()) << "The way back from the game has no logos";
 }
 
 TEST_F(GameLoopTest, ExitLeavesTheGame) {

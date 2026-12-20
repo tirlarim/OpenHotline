@@ -82,7 +82,8 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm
         draw.additive ? 0.0F : 1.0F,
         image.layer,
         draw.white ? 1.0F : 0.0F,
-        draw.surface || (draw.subtract && !draw.texture.empty()) ? 1.0F : 0.0F
+        draw.surface || (draw.subtract && !draw.texture.empty()) ? 1.0F : 0.0F,
+        draw.smooth ? 1.0F : 0.0F
     });
   }
 }

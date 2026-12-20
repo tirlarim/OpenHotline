@@ -4,6 +4,7 @@
 #include "CreditsScreen.hpp"
 #include "Results.hpp"
 #include "Sound.hpp"
+#include "SplashScreen.hpp"
 #include "TitleScreen.hpp"
 #include <types/types.h>
 #include <optional>
@@ -16,17 +17,20 @@ struct FrontEndArt {
   ChapterArt chapters;
   CreditsArt credits;
   ControlsArt controls;
+  SplashArt splash;
 };
 
 FrontEndArt loadFrontEndArt(const std::filesystem::path& directory);
 
 enum class FrontEndChoice { NewGame, Chapter, ChapterWithIntro, Quit };
 
-// Everything before and after the game: the title, the list of chapters and the credits at the exit.
+// Everything before and after the game: the logos, the title, the list of chapters and the credits at the exit.
 class FrontEnd {
 public:
+  enum class Start { Title, Splash };
+
   // The art must outlive the front end.
-  FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings = {});
+  FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings = {}, Start start = Start::Title);
 
   // Returns the choice in the step in which the picture has faded out.
   std::optional<FrontEndChoice> step(const MenuInput& input);
@@ -37,9 +41,10 @@ public:
   f32 volume() const;
   // The options change them at once.
   const Settings& settings() const { return settings_; }
-  // The player hears the new volume.
+  // The player hears the logos and the new volume.
   std::span<const Sound> sounds() const;
 
+  const SplashScreen* splash() const { return std::get_if<SplashScreen>(&screen_); }
   const TitleScreen* title() const { return std::get_if<TitleScreen>(&screen_); }
   const ChapterScreen* chapters() const { return std::get_if<ChapterScreen>(&screen_); }
   // The chapter that the player has chosen in the list.
@@ -58,7 +63,7 @@ private:
   const FrontEndArt* art_;
   GameProgress progress_;
   Settings settings_;
-  std::variant<TitleScreen, ChapterScreen, CreditsScreen, ControlsScreen> screen_;
+  std::variant<TitleScreen, ChapterScreen, CreditsScreen, ControlsScreen, SplashScreen> screen_;
   Target target_ = Target::None;
   // From 1 for black to 0 for a clear picture.
   f32 fade_ = 1;

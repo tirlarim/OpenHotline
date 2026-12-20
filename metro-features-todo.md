@@ -209,6 +209,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Let the three closest guards within 300 pixels come to look where a shot was fired.
 - [x] Add the assault rifle and the double-barrelled shotgun. No room of the Metro has them; they are for the next chapter. A single bullet leaves one armed enemy in four standing.
 - [x] Open the app with the GMX title screen. Start a game, continue from the list of chapters, or leave through the credits of the musicians. The pause menu and the drive home from the store return to the title.
+- [x] Show the logos of the publisher and the studio before the title screen, with their sounds. They come only when the program starts, and a key skips each of them. See [objDevolver](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDevolver.object.gmx>) and [objSplash](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSplash.object.gmx>).
 - [x] Add the options of the title screen: the volume of music and sounds, and new keys for every action on the keyboard. Hints name the bound keys.
 - [x] Let the bosses leave out what the player has already heard in this chapter. In GMX the checkpoint comes before their words, so they repeat them after each death. A line in **Options** changes it, as well as `--skip-boss-talk` and `--repeat-boss-talk`. The original behavior is the default.
 - [x] Start a new game with the GMX tutorial, the title of part one and the first dream. The rooms are dark except around people and under the spotlights of the story.

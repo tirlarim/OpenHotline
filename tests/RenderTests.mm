@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <filesystem>
+#include <set>
 #include <vector>
 
 namespace oh {
@@ -63,6 +64,18 @@ TEST_F(RenderTest, RectangleWithoutAnImageHasItsColor) {
   EXPECT_EQ(pixel({.source = {0, 0, 16, 16}, .color = 0xff0080ff}, 3, 12), orange);
   EXPECT_EQ(pixel({.source = {0, 0, 1, 1}, .scale = {16, 16}, .color = 0xff0080ff}, 15, 0), orange);
   EXPECT_EQ(pixel({.texture = solidTexture, .source = {0, 0, 1, 1}, .scale = {16, 16}, .color = 0xff0080ff}, 0, 15), orange);
+}
+
+// The logo of the publisher is no pixel art.
+TEST_F(RenderTest, SmoothPictureBlendsItsPixels) {
+  const auto colors = [&](bool smooth) {
+    std::set<std::array<i32, 4>> found;
+    // The edge of a letter, eight times as large.
+    for (NSUInteger x = 0; x < 16; ++x) found.insert(pixel({.texture = "sprDevolver_0", .source = {83, 60, 2, 2}, .scale = {8, 8}, .smooth = smooth}, x, 4));
+    return found.size();
+  };
+  EXPECT_LE(colors(false), 2u);
+  EXPECT_GT(colors(true), 4u);
 }
 
 TEST_F(RenderTest, GradientBlendsAcrossARectangleWithoutAnImage) {

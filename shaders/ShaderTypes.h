@@ -28,6 +28,8 @@ struct SpriteVertex {
   float white;
   // 1 draws the sprite as one layer of a GMX surface. A shadow has the picture of its texture with 1, and one color with 0.
   float surface;
+  // 1 blends neighboring pixels, and 0 keeps them sharp.
+  float smoothness;
 };
 
 struct ScanlineUniforms {

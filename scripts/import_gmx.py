@@ -398,7 +398,7 @@ class Importer:
             self.sources.music.add(name.removesuffix(".ogg"))
             self.sources.changed.add("sounds")
             return
-        prefixes = {"rm": self.add_room, "obj": self.add_object, "spr": self.add_sprite, "fnt": self.add_font, "snd": self.add_sound}
+        prefixes = {"rm": self.add_room, "obj": self.add_object, "spr": self.add_sprite, "spl": self.add_sprite, "fnt": self.add_font, "snd": self.add_sound}
         for prefix, action in prefixes.items():
             if name.startswith(prefix):
                 action(name)

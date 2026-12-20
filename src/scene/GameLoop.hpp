@@ -92,7 +92,7 @@ public:
   GameLoop(const GameLoop&) = delete;
   GameLoop& operator=(const GameLoop&) = delete;
 
-  // Opens the title screen, or the room of the start. Call it when the host is ready.
+  // Opens the logos before the title screen, or the room of the start. Call it when the host is ready.
   void begin();
   void press(const Key& key);
   void press(Button button);
@@ -113,7 +113,7 @@ public:
   bool takeRedraw() { return std::exchange(redraws_, false); }
   // In seconds.
   f64 untilNextStep() const { return static_cast<f64>(stepTime - std::min(elapsed_, stepTime)) / 1e9; }
-  std::optional<Music> music() const { return front_ ? std::optional(Music::HorseSteppin) : run_.music(); }
+  std::optional<Music> music() const;
   f32 musicVolume() const;
   f32 sirenVolume() const;
   std::string title() const;
@@ -137,7 +137,7 @@ private:
   // Prepares the renderer for what the next frames draw. Call it after everything that may change the room or open
   // or close a scene. Nothing else picks the mode of the renderer.
   void showCurrent();
-  void showTitle();
+  void showTitle(FrontEnd::Start start = FrontEnd::Start::Title);
   bool confirms() const;
   void goBack();
   void restart(const InspectorRequest& request);

@@ -23,7 +23,12 @@ FrontEndArt loadFrontEndArt(const std::filesystem::path& directory) {
                      .letter = resources.animation("sprToken", 0).front()},
         .credits = {.heading = gmx::loadFont(root, "fntCredits"), .names = gmx::loadFont(root, "fntBands"),
                     .wave = resources.animation("sprWave", 0)},
-        .controls = {.menu = menu, .palms = palms, .poses = {}, .items = {}}};
+        .controls = {.menu = menu, .palms = palms, .poses = {}, .items = {}},
+        .splash = {.publisher = resources.animation("sprDevolver", 0).front(), .halves = resources.animation("splDennatonPieces", 0),
+                   .face = resources.animation("splDennatonFlash", 0), .bullet = resources.animation("splBullet", 0),
+                   .wave = resources.animation("splWaveComing", 0), .spray = resources.animation("splSplashShift", 0),
+                   .speaker = resources.animation("splSpeaker", 0).front(), .name = resources.animation("splDennatonTitle", 0),
+                   .games = resources.animation("splGames", 0), .noise = resources.animation("sprNoise", 0)}};
     constexpr std::array<std::string_view, ControlsArt::PoseCount> poses{
         "sprPWalkUnarmed", "sprPAttackPunch", "sprPWalkBat", "sprPAttackBat", "sprPAttackShotgun", "sprPWalkKnife", "sprPAttackBash", "sprPTakePhone"};
     for (usize pose = 0; pose < poses.size(); ++pose) art.controls.poses[pose] = resources.animation(poses[pose], 0);

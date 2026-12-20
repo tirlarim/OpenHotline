@@ -42,6 +42,7 @@ constexpr std::array recordings{
     Recording{Sound::Tinnitus, "sndTinnitusHospital"}, Recording{Sound::Keycard, "sndKeycard"},
     Recording{Sound::Alarm, "sndAlarm"}, Recording{Sound::Electric, "sndElectric"}, Recording{Sound::Magnum, "sndMagnum"},
     Recording{Sound::BikeStart, "sndBikeStart"}, Recording{Sound::Rewind, "sndRewind"},
+    Recording{Sound::IntroShells, "sndSplashAmmo"}, Recording{Sound::IntroWave, "sndSplashWave"}, Recording{Sound::IntroLogo, "sndSplashLogo"},
 };
 
 }

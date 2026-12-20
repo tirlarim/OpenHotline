@@ -25,7 +25,7 @@ GameLoop::GameLoop(GameHost& host, const std::filesystem::path& rooms, std::opti
 
 void GameLoop::begin() {
   if (start_) showCurrent();
-  else showTitle();
+  else showTitle(FrontEnd::Start::Splash);
   previous_ = host_.now();
 }
 
@@ -34,9 +34,9 @@ void GameLoop::showCurrent() {
   else host_.showRoom(run_.room());
 }
 
-void GameLoop::showTitle() {
+void GameLoop::showTitle(FrontEnd::Start start) {
   host_.hideInspector();
-  front_.emplace(frontArt_, run_.progress(), settings_);
+  front_.emplace(frontArt_, run_.progress(), settings_, start);
   showCurrent();
 }
 
@@ -177,12 +177,16 @@ bool GameLoop::stepAll() {
 }
 
 GameLoop::Next GameLoop::stepMenu() {
+  const bool splash = front_->splash();
   const auto choice = front_->step({.direction = input_.movement,
                                     .confirm = pending_.attackPressed || pending_.executePressed,
                                     .back = std::exchange(frontBack_, false),
                                     .key = std::exchange(frontKey_, std::nullopt)});
   pending_ = {};
   if (heard_) host_.play(front_->sounds(), static_cast<f32>(front_->settings().sound) / 100);
+  if (splash && !front_->splash()) {
+    for (const auto sound : SplashScreen::allSounds()) host_.stop(sound);
+  }
   if (front_->settings() != settings_) {
     settings_ = front_->settings();
     host_.changeSettings(settings_);
@@ -252,6 +256,11 @@ void GameLoop::stepRoom() {
   pending_ = {};
   elapsed_ = 0;
   previous_ = host_.now();
+}
+
+std::optional<Music> GameLoop::music() const {
+  if (!front_) return run_.music();
+  return front_->splash() ? std::nullopt : std::optional(Music::HorseSteppin);
 }
 
 f32 GameLoop::musicVolume() const {

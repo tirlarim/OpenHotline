@@ -27,6 +27,62 @@ protected:
   FrontEndArt art;
 };
 
+TEST_F(FrontEndTest, LogosLeadToTheTitle) {
+  FrontEnd front(art, {}, {}, FrontEnd::Start::Splash);
+  ASSERT_TRUE(front.splash());
+  i32 publisher = 0;
+  for (; front.splash()->logo() == SplashScreen::Logo::Publisher && publisher < 1'000; ++publisher) {
+    front.step({});
+    EXPECT_TRUE(front.sounds().empty());
+  }
+  // objDevolver: alarm[0]=110, 18 steps until the picture is black, and one to change the room.
+  EXPECT_EQ(publisher, 128);
+
+  std::vector<std::pair<i32, Sound>> heard;
+  i32 studio = 0;
+  while (front.splash() && studio < 1'000) {
+    EXPECT_FALSE(front.step({}));
+    ++studio;
+    for (const auto sound : front.sounds()) heard.emplace_back(studio, sound);
+  }
+  EXPECT_EQ(studio, 185);
+  const std::vector<std::pair<i32, Sound>> expected{
+      {16, Sound::Splash}, {16, Sound::IntroShells}, {45, Sound::IntroWave}, {51, Sound::IntroLogo}, {164, Sound::Noise}};
+  EXPECT_EQ(heard, expected);
+  ASSERT_TRUE(front.title());
+  EXPECT_EQ(front.title()->line(), 0u);
+}
+
+TEST_F(FrontEndTest, EachPressSkipsOneLogo) {
+  for (const auto& press : {confirm, back}) {
+    FrontEnd front(art, {}, {}, FrontEnd::Start::Splash);
+    settle(front, 50);
+    front.step(press);
+    settle(front, 20);
+    ASSERT_TRUE(front.splash());
+    EXPECT_EQ(front.splash()->logo(), SplashScreen::Logo::Studio);
+    front.step(press);
+    ASSERT_TRUE(front.title()) << "The press does not reach the menu";
+    settle(front);
+    EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Main);
+    EXPECT_TRUE(front.title());
+  }
+}
+
+TEST_F(FrontEndTest, LogosFillEveryWindow) {
+  for (const f32 width : {480.0F, 900.5F}) {
+    FrontEnd front(art, {}, {}, FrontEnd::Start::Splash);
+    while (front.splash()) {
+      const auto scene = front.scene(0.5F, width);
+      ASSERT_FALSE(scene.draws.empty());
+      const auto& backdrop = scene.draws.front();
+      EXPECT_EQ(backdrop.position, glm::vec2(0, 0));
+      EXPECT_EQ(backdrop.scale, glm::vec2(scene.camera.width, scene.camera.height));
+      front.step({});
+    }
+  }
+}
+
 TEST_F(FrontEndTest, StartGameFadesOutWithTheMusic) {
   FrontEnd front(art, {});
   EXPECT_FALSE(settle(front));
