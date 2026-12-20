@@ -177,7 +177,17 @@ PathProgress followPath(const EnemyEnvironment& world, EnemyState& enemy, f32 sp
   enemy.direction = directionOf(delta);
   enemy.speed = speed;
   const auto movement = delta / distance * std::min(speed, distance);
-  if (moveEnemy(world, enemy, movement)) return PathProgress::Moving;
+  const auto before = enemy.position;
+  moveEnemy(world, enemy, movement);
+  if (glm::dot(enemy.position - before, delta) / distance > 0.25F * glm::length(movement)) return PathProgress::Moving;
+  // A body that turns can touch the furniture beside it. Then he walked on the spot, or slid to and fro by a hair. In the
+  // source nothing stops anybody on a path, and the grid has already kept the path away from everything solid.
+  constexpr CollisionBox middle{-1, -1, 1, 1};
+  if (freePosition(world, collisionShape(middle, before + movement))) {
+    enemy.position = before + movement;
+    return PathProgress::Moving;
+  }
+  if (enemy.position != before) return PathProgress::Moving;
   // A diagonal body rotation can be wider than the grid margin at a door jamb.
   // Try a cardinal correction with its matching body orientation before replanning.
   for (const auto axis : {glm::vec2(movement.x, 0), glm::vec2(0, movement.y)}) {

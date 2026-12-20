@@ -268,6 +268,25 @@ TEST_F(SaunaTest, NobodyGetsStuckOnHisRound) {
   }
 }
 
+// A body that turns at the edge of the pool touches it. He stood there for ever and moved his legs.
+TEST_F(SaunaTest, EnemyLeavesTheEdgeOfThePool) {
+  for (const f32 x : {408.0F, 424.0F, 440.0F, 456.0F}) {
+    auto state = WalkSession(right, right.spawn).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    auto& enemy = state.enemies.front();
+    enemy = spawnEnemy({EnemyKind::Mobile, {x + 0.008F, 150.57F}, 180}, state.random);
+    enemy.mode = EnemyMode::Navigate;
+    enemy.checkDelay = 20;
+    enemy.speed = 2;
+    enemy.pathGoal = {133, 207};
+    enemy.path = {{x, 168}, {496, 216}, {496, 248}};
+    WalkSession player(right, enemy.pathGoal, std::move(state));
+    player.setInvulnerable(true);
+    for (i32 tick = 0; tick < 60; ++tick) player.step({});
+    EXPECT_GT(player.state().enemies.front().position.y, 165) << x;
+  }
+}
+
 // Windows and pools stand between the weapons and whoever gets up without one.
 TEST_F(SaunaTest, UnarmedEnemyDoesNotWalkOnTheSpot) {
   const auto seek = [&](glm::vec2 place, glm::vec2 weapon) {
@@ -284,12 +303,11 @@ TEST_F(SaunaTest, UnarmedEnemyDoesNotWalkOnTheSpot) {
   }
 
   auto pool = seek({490, 110}, {435, 110});
-  i32 still = 0;
   for (i32 tick = 0; tick < 300; ++tick) {
     const auto before = pool.state().enemies.front().position;
     pool.step({});
-    still = glm::distance(pool.state().enemies.front().position, before) < 0.5F ? still + 1 : 0;
-    ASSERT_LT(still, 5) << "He turns back from the edge of the pool and tries again";
+    const auto& enemy = pool.state().enemies.front();
+    if (tick > 1 && enemy.speed > 0) ASSERT_GT(glm::distance(enemy.position, before), 0.1F) << "Nobody gets a bat out of the pool";
   }
 
   auto wall = seek({106, 200}, {150, 260});

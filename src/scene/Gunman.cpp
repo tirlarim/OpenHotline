@@ -158,6 +158,7 @@ void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<
   }
   if (player && (enemy.mode == EnemyMode::Patrol || enemy.mode == EnemyMode::Return)) notice(world, enemy, *player);
   if (enemy.mode == EnemyMode::Navigate || enemy.mode == EnemyMode::Return) leaveWall(world, enemy);
+  if (enemy.mode == EnemyMode::Patrol && enemy.kind == EnemyKind::Gunman && enemy.speed > 0) leaveWall(world, enemy);
   if (enemy.mode == EnemyMode::Patrol && enemy.police && enemy.kind != EnemyKind::Gunman) {
     // Two of the police stand with their masks in a wall and in a cabinet. In the source one of them never sees the player.
     const auto before = enemy.position;
