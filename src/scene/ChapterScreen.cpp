@@ -114,15 +114,17 @@ void ChapterScreen::append(std::vector<SpriteDraw>& draws, const ChapterArt& art
   appendOutlined(draws, std::move(sprites));
 
   if (slide_ < 0) {
-    // The mask and the letter of the chapter stay black until the player has them.
+    // The mask and the letter of the chapter stay black until the player has them. Two chapters have no mask.
+    const auto& info = chapterInfo(static_cast<Chapter>(chapter_));
     const auto find = [&](SpriteDraw pose, glm::vec2 offset, f32 angle, bool found) {
       pose.position = column + offset;
       pose.rotation = angle;
       pose.color = pack(found ? white : black);
       draws.push_back(std::move(pose));
     };
-    find(art.masks.at(chapter_ + 1), {6.5F, 32}, -90, !locked() && progress_.masks.test(chapter_ + 1));
-    find(art.letter, {17.5F, 32}, 0, !locked() && progress_.letters.test(chapterInfo(static_cast<Chapter>(chapter_)).letter));
+    if (info.mask == noMask) find(art.noMask, {6.5F, 32}, 0, true);
+    else find(art.masks.at(static_cast<usize>(info.mask)), {6.5F, 32}, -90, !locked() && progress_.masks.test(static_cast<usize>(info.mask)));
+    find(art.letter, {17.5F, 32}, 0, !locked() && progress_.letters.test(info.letter));
   }
   appendBars(draws, view, 44);
 }

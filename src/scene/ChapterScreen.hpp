@@ -20,6 +20,8 @@ struct ChapterArt {
   // The building of each chapter as a stack of layers.
   std::array<std::vector<SpriteDraw>, chapterCount> maps;
   std::vector<SpriteDraw> masks;
+  // For a chapter without a reward.
+  SpriteDraw noMask;
   SpriteDraw letter;
 };
 

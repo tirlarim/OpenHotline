@@ -19,6 +19,7 @@ FrontEndArt loadFrontEndArt(const std::filesystem::path& directory) {
         .title = {.menu = menu, .logo = resources.animation("sprTitle", 0), .palms = palms},
         .chapters = {.menu = menu, .date = gmx::loadFont(root, "fntDate"), .grade = gmx::loadFont(root, "fntGradeSmall"), .palms = palms,
                      .maps = {}, .masks = resources.animation("sprMaskDropFront", 0),
+                     .noMask = resources.animation("sprNoMask", 0).front(),
                      .letter = resources.animation("sprToken", 0).front()},
         .credits = {.heading = gmx::loadFont(root, "fntCredits"), .names = gmx::loadFont(root, "fntBands"),
                     .wave = resources.animation("sprWave", 0)},
