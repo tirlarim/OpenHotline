@@ -491,7 +491,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/WornMask.cpp`](src/scene/WornMask.cpp) | Choosing and pulling on a mask, and what it changes in the game |
 | [`src/scene/MaskMenu.cpp`](src/scene/MaskMenu.cpp) | Mask selection at the start of the mission |
 | [`src/scene/Scene.hpp`](src/scene/Scene.hpp) | The questions that every scene of a room answers, such as the van: its turn in the step, its pictures, its music, and what it takes from the player |
-| [`src/scene/SceneHold.hpp`](src/scene/SceneHold.hpp) | What a scene takes from the player and from his view: every scene sets these flags beside its own code |
+| [`src/scene/SceneHold.hpp`](src/scene/SceneHold.hpp) | What a scene takes from the player, from his view and from the picture: every scene sets its part beside its own code |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
 | [`src/scene/GameLoop.cpp`](src/scene/GameLoop.cpp) | The main loop without the system: the menus, the pause, the 60 Hz steps, and what to show and to play |
 | [`src/scene/WalkRun.cpp`](src/scene/WalkRun.cpp) | Floor transitions, persistent room snapshots, retry, and the luck of each session |

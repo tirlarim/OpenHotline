@@ -19,7 +19,7 @@ xyz::polymorphic<Scene> BarArt::start(WalkRoomState&) const { return makeScene<B
 
 void BarScene::hold(SceneHold& hold, const SceneFacts&) const {
   // objMCBartender holds the view at him, like objDumpster.
-  if (bar.phase != BarState::Phase::Over) hold.locked = hold.looks = hold.viewFixed = hold.viewReturns = true;
+  if (bar.phase != BarState::Phase::Over) hold.player.locked = hold.player.looks = hold.camera.fixed = hold.camera.returns = true;
 }
 
 void BarScene::report(Progress& progress, const WalkRoomState&) const { progress.carReady = bar.phase == BarState::Phase::Over; }

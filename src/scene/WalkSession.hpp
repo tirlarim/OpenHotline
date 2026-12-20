@@ -176,7 +176,7 @@ public:
   // The player has come back to a checkpoint. He gets a moment to hide, and the date does not appear again.
   void forgive();
   // The player sees everything twice.
-  std::optional<DizzyView> dizzyView() const { return sceneHold().vision; }
+  std::optional<DizzyView> dizzyView() const { return sceneHold().picture.vision; }
   // How much of the picture fades in one step at the end of the story of this room.
   i32 fadeSpeed() const { return progressOf(state_).fadeSpeed.value_or(5); }
   // Noise covers the view, as on a broken television.

@@ -91,15 +91,15 @@ xyz::polymorphic<Scene> HospitalArt::start(WalkRoomState&) const {
 }
 
 void HospitalScene::hold(SceneHold& hold, const SceneFacts&) const {
-  if (!patientTurns()) hold.keepsFacing = true;
+  if (!patientTurns()) hold.player.keepsFacing = true;
   // Nothing shows the patient the way to the elevator.
-  hold.hidesWay = true;
+  hold.picture.hidesWay = true;
   // Nobody plays beside the hospital bed.
   if (art_->talk) {
-    hold.hidesCrosshair = true;
+    hold.picture.hidesCrosshair = true;
     return;
   }
-  auto& vision = hold.vision.emplace(DizzyView{.ghosts = {}, .dizziness = ward.vision.dizziness});
+  auto& vision = hold.picture.vision.emplace(DizzyView{.ghosts = {}, .dizziness = ward.vision.dizziness});
   for (usize index = 0; index < vision.ghosts.size(); ++index) {
     const auto& ghost = ward.vision.ghosts[index];
     vision.ghosts[index] = {ghost.offset, glm::rgbColor(glm::vec3(ghost.hue * 360 / 255, 1, 1))};

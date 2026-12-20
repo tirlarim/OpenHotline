@@ -22,12 +22,12 @@ constexpr i32 breath = 100;
 xyz::polymorphic<Scene> RitualArt::start(WalkRoomState&) const { return makeScene<RitualScene>(*this); }
 
 void RitualScene::hold(SceneHold& hold, const SceneFacts&) const {
-  hold.speaker = art_->victim;
+  hold.camera.speaker = art_->victim;
   if (!ritual.holdsPlayer()) return;
-  hold.locked = hold.looks = hold.lit = hold.showsBars = true;
-  hold.showsSpeaker = hold.hidesCrosshair = true;
+  hold.player.locked = hold.player.looks = hold.picture.lit = hold.picture.showsBars = true;
+  hold.camera.showsSpeaker = hold.picture.hidesCrosshair = true;
   // Nobody sends the player to the car while the men at the pentagram speak. The sign rises again after that.
-  hold.hidesWay = true;
+  hold.picture.hidesWay = true;
 }
 
 void RitualScene::report(Progress& progress, const WalkRoomState&) const {

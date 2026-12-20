@@ -20,12 +20,12 @@ xyz::polymorphic<Scene> AlleyArt::start(WalkRoomState&) const { return makeScene
 bool AlleyScene::cleared(const WalkRoomState& state) const { return encounter && remainingEnemies(state) == 0; }
 
 void AlleyScene::hold(SceneHold& hold, const SceneFacts& facts) const {
-  if (facts.player.vomitFrame) hold.locked = hold.keepsFacing = hold.cameraStops = true;
+  if (facts.player.vomitFrame) hold.player.locked = hold.player.keepsFacing = hold.camera.stops = true;
   if (!encounter) return;
   const auto hobo = std::ranges::find(facts.state.enemies, EnemyKind::Hobo, &EnemyState::kind);
-  if (hobo != facts.state.enemies.end()) hold.speaker = hobo->position;
-  if (encounter->depositing()) hold.keepsFacing = true;
-  if (encounter->deposits || encounter->depositing()) hold.locked = hold.blind = hold.viewFixed = hold.enemiesWait = true;
+  if (hobo != facts.state.enemies.end()) hold.camera.speaker = hobo->position;
+  if (encounter->depositing()) hold.player.keepsFacing = true;
+  if (encounter->deposits || encounter->depositing()) hold.player.locked = hold.player.blind = hold.camera.fixed = hold.player.enemiesWait = true;
 }
 
 void AlleyScene::report(Progress& progress, const WalkRoomState& state) const {

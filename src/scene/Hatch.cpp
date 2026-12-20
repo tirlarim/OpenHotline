@@ -33,7 +33,7 @@ bool HatchScene::ready(const SceneFacts& facts) const {
 }
 
 void HatchScene::hold(SceneHold& hold, const SceneFacts&) const {
-  if (climb || hatch.opening) hold.keepsFacing = true;
+  if (climb || hatch.opening) hold.player.keepsFacing = true;
 }
 
 void HatchScene::report(Progress& progress, const WalkRoomState&) const {

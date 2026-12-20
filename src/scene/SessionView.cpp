@@ -87,11 +87,11 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
 bool WalkSession::showsCrosshair() const {
   // There is nothing to aim at while somebody speaks, the view is away from the player, or he drives off. The crosshair belongs to him, so it
   // could not even reach all of the picture. The source hides it too, but only during the talks of peaceful rooms.
-  return !talking() && !view_.away && !sceneHold().hidesCrosshair;
+  return !talking() && !view_.away && !sceneHold().picture.hidesCrosshair;
 }
 
 void WalkSession::aimAt(glm::vec2 look) {
-  if (dead() || executing() || player_.shield || sceneHold().keepsFacing) return;
+  if (dead() || executing() || player_.shield || sceneHold().player.keepsFacing) return;
   turnTo(player_, *aimOffset(player_, view_, state_, look));
 }
 

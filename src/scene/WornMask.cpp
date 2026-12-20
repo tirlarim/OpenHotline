@@ -57,7 +57,7 @@ void WalkSession::chooseMask(UnlockedMasks unlocked, i32 selected) {
 }
 
 void WalkSession::maskMenuHolds(SceneHold& hold) const {
-  if (menu_) hold.locked = hold.looks = hold.viewFixed = true;
+  if (menu_) hold.player.locked = hold.player.looks = hold.camera.fixed = true;
 }
 
 void WalkSession::stepMask(const WalkInput& input) {
@@ -75,7 +75,7 @@ void WalkSession::stepMask(const WalkInput& input) {
 
 // objEffectorHouse, which takes over during talks and in the last fights, does not know this mask.
 bool WalkSession::seesDarkness() const {
-  return player_.masked && player_.mask == oscarMask && !sceneHold().lit;
+  return player_.masked && player_.mask == oscarMask && !sceneHold().picture.lit;
 }
 
 std::optional<SceneVignette> WalkSession::gloom() const {

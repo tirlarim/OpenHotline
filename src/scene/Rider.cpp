@@ -92,12 +92,12 @@ bool knifeHits(const PlayerWorld& world, const RiderKnife& knife) {
 
 // objPlayerBikerHouse takes his place wherever nobody is left to fight.
 bool WalkSession::riderArmed() const {
-  return sceneHold().armed.value_or(!peaceful(room_->id));
+  return sceneHold().player.armed.value_or(!peaceful(room_->id));
 }
 
 // The source takes the biker out of the room while a scene shows him with somebody else, and then nobody moves the view.
 void WalkSession::riderHolds(SceneHold& hold) const {
-  if (helmetFrame_) hold.locked = hold.looks = hold.viewStands = true;
+  if (helmetFrame_) hold.player.locked = hold.player.looks = hold.camera.stands = true;
 }
 
 void WalkSession::stepRider(const WalkInput& input) {

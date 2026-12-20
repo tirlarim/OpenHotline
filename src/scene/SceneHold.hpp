@@ -15,10 +15,8 @@ namespace oh {
 
 enum class CursorAction : u8;
 
-// What the scenes of the room take from the player at this moment, and what they want from the rest of the game. Every scene
-// sets its own flags in one function beside its code, and WalkSession::sceneHold asks all of them. Flags with different
-// meanings stay apart, even if the same scenes set them today.
-struct SceneHold {
+// What the player cannot do, and what others cannot do to him.
+struct PlayerHold {
   // The player does nothing.
   bool locked = false;
   // A locked player still looks around with the mouse.
@@ -37,29 +35,40 @@ struct SceneHold {
   bool mortal = false;
   // The enemies wait for the end of the scene.
   bool enemiesWait = false;
+  // The biker has his cleaver in his hand, or has put it away. Otherwise, the room decides.
+  std::optional<bool> armed;
 
   // A step does not turn him to the cursor, because the scene turns him itself.
   bool turned = false;
   // The same for a frame between two steps.
   bool keepsFacing = false;
 
+  // The slowest pace counts.
+  void slowTo(f32 speed) { pace = std::min(pace.value_or(speed), speed); }
+};
+
+// Where the view goes.
+struct CameraHold {
   // Nothing moves the camera, not even a scene that shows somebody else.
-  bool cameraStops = false;
+  bool stops = false;
   // The view has left the player and stands still.
-  bool viewStands = false;
+  bool stands = false;
   // It comes back to him, also while somebody speaks.
-  bool viewReturns = false;
+  bool returns = false;
   // It rests at the player and does not look ahead.
   bool centered = false;
   // The same without easing.
-  bool viewFixed = false;
+  bool fixed = false;
   // It goes to the speaker, also between his words.
   bool showsSpeaker = false;
   // Where that is.
   std::optional<glm::vec2> speaker;
   // It goes to this place, whoever speaks.
   std::optional<glm::vec2> subject;
+};
 
+// What the picture shows and what it hides.
+struct PictureHold {
   bool hidesCrosshair = false;
   // What a click would do here.
   std::optional<CursorAction> cursor;
@@ -71,6 +80,15 @@ struct SceneHold {
   bool hidesWay = false;
   // The arrows show the way out, also where nobody fights.
   bool showsWay = false;
+  // The knives of the biker have a sign although nobody counts points.
+  bool showsArms = false;
+  // The black bars stay between the words of two people.
+  bool showsBars = false;
+  // The black bars stay while noise covers the view.
+  bool keepsBars = false;
+
+  // Oscar sees like everybody else.
+  bool lit = false;
   // The pale sky of the hospital shines behind the room.
   bool paleSky = false;
   // Somebody who is no enemy glows here in the dark.
@@ -79,21 +97,17 @@ struct SceneHold {
   bool gone = false;
   // The player walks on other legs. They outlive the step.
   const std::vector<SpriteDraw>* legs = nullptr;
-  // The biker has his cleaver in his hand, or has put it away. Otherwise, the room decides.
-  std::optional<bool> armed;
-  // The knives of the biker have a sign although nobody counts points.
-  bool showsArms = false;
-  // Oscar sees like everybody else.
-  bool lit = false;
-  // The black bars stay between the words of two people.
-  bool showsBars = false;
-  // The black bars stay while noise covers the view.
-  bool keepsBars = false;
   // The player sees everything twice.
   std::optional<DizzyView> vision;
+};
 
-  // The slowest pace counts.
-  void slowTo(f32 speed) { pace = std::min(pace.value_or(speed), speed); }
+// What the scenes of the room take from the player at this moment, and what they want from the view and the picture. Every
+// scene sets its own part in one function beside its code, and WalkSession::sceneHold asks all of them. Flags with different
+// meanings stay apart, even if the same scenes set them today.
+struct SceneHold {
+  PlayerHold player;
+  CameraHold camera;
+  PictureHold picture;
 };
 
 }

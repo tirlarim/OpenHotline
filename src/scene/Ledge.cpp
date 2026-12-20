@@ -31,7 +31,7 @@ constexpr f32 janitorSight = 80;
 xyz::polymorphic<Scene> HotelArt::start(WalkRoomState&) const { return makeScene<HotelScene>(*this); }
 
 void HotelScene::hold(SceneHold& hold, const SceneFacts&) const {
-  if (walk) hold.safe = hold.keepsFacing = true;
+  if (walk) hold.player.safe = hold.player.keepsFacing = true;
 }
 
 Turn HotelScene::step(SceneStage stage, const SceneWorld& world) {

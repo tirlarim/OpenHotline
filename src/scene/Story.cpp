@@ -25,8 +25,8 @@ void WalkSession::stepLights() {
 
 void WalkSession::storyHolds(SceneHold& hold) const {
   if (!state_.story) return;
-  hold.storyHud = hold.lit = true;
-  if (state_.story->over) hold.locked = hold.looks = true;
+  hold.picture.storyHud = hold.picture.lit = true;
+  if (state_.story->over) hold.player.locked = hold.player.looks = true;
 }
 
 std::optional<glm::vec3> WalkSession::panelColor() const {
@@ -50,8 +50,8 @@ std::vector<ViewLight> WalkSession::viewLights(glm::vec2 viewSize) const {
   }
   constexpr f32 personRadius = 32;
   const auto hold = sceneHold();
-  if (!dead() && !hold.gone) add(player_.position, personRadius, gm::gray, true);
-  if (hold.glow) add(*hold.glow, personRadius, gm::gray, true);
+  if (!dead() && !hold.picture.gone) add(player_.position, personRadius, gm::gray, true);
+  if (hold.picture.glow) add(*hold.picture.glow, personRadius, gm::gray, true);
   for (const auto& enemy : state_.enemies) {
     if (enemy.active && !enemy.corpse && !enemy.knockedOut) add(enemy.position, personRadius, gm::gray, true);
   }

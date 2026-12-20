@@ -62,7 +62,7 @@ xyz::polymorphic<Scene> ShopArt::start(WalkRoomState& state) const {
   return scene;
 }
 
-void ShopScene::hold(SceneHold& hold, const SceneFacts& facts) const { hold.speaker = shop.tableMet ? art_->deadTable.front().position : facts.player.position; }
+void ShopScene::hold(SceneHold& hold, const SceneFacts& facts) const { hold.camera.speaker = shop.tableMet ? art_->deadTable.front().position : facts.player.position; }
 
 void ShopScene::reshape(RoomShape& shape) const {
   if (shop.threat == ShopState::Threat::Present) return;

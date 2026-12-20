@@ -43,10 +43,10 @@ xyz::polymorphic<Scene> ProducerArt::start(WalkRoomState&) const { return makeSc
 
 void ProducerScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (!producer) return;
-  hold.storyHud = hold.lit = true;
-  hold.speaker = producer->phase == ProducerPhase::Dead ? art_->girl.front().position : producer->position - glm::vec2(0, 32);
-  if (producer->phase == ProducerPhase::Finish) hold.locked = hold.pinned = hold.turned = hold.keepsFacing = true;
-  if (carriesGirl()) hold.slowTo(1.5F);
+  hold.picture.storyHud = hold.picture.lit = true;
+  hold.camera.speaker = producer->phase == ProducerPhase::Dead ? art_->girl.front().position : producer->position - glm::vec2(0, 32);
+  if (producer->phase == ProducerPhase::Finish) hold.player.locked = hold.player.pinned = hold.player.turned = hold.player.keepsFacing = true;
+  if (carriesGirl()) hold.player.slowTo(1.5F);
 }
 
 void ProducerScene::report(Progress& progress, const WalkRoomState&) const {

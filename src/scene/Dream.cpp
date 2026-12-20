@@ -39,8 +39,8 @@ constexpr i32 skipDelay = 30;
 xyz::polymorphic<Scene> DreamArt::start(WalkRoomState&) const { return makeScene<DreamScene>(*this); }
 
 void DreamScene::hold(SceneHold& hold, const SceneFacts& facts) const {
-  hold.speaker = brightLight(facts.room, facts.state);
-  if (stage > 0) hold.locked = hold.looks = true;
+  hold.camera.speaker = brightLight(facts.room, facts.state);
+  if (stage > 0) hold.player.locked = hold.player.looks = true;
 }
 
 Turn DreamScene::step(SceneStage at, const SceneWorld& world) {

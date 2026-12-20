@@ -61,11 +61,11 @@ void StationScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (!prison) return;
   const auto chief = std::ranges::find(facts.state.enemies, EnemyKind::Chief, &EnemyState::kind);
   const bool speech = prison->chief == PrisonState::Chief::Speech && chief != facts.state.enemies.end();
-  hold.speaker = speech ? chief->position : prison->prisoner;
+  hold.camera.speaker = speech ? chief->position : prison->prisoner;
   using enum PrisonerPhase;
   if (prison->chief == PrisonState::Chief::Speech || prison->unlocking || prison->phase == Excuses || prison->phase == Falling ||
-      prison->phase == Confession || prison->phase == Strangled) hold.locked = hold.looks = hold.lit = true;
-  if (prison->phase == Strangled || prison->unlocking) hold.turned = hold.keepsFacing = true;
+      prison->phase == Confession || prison->phase == Strangled) hold.player.locked = hold.player.looks = hold.picture.lit = true;
+  if (prison->phase == Strangled || prison->unlocking) hold.player.turned = hold.player.keepsFacing = true;
 }
 
 void StationScene::report(Progress& progress, const WalkRoomState&) const {

@@ -161,7 +161,7 @@ void WalkSession::stepGunfire() {
   // Bullets pass a player who holds somebody by the throat.
   const bool ambush = player_.ambushes();
   const auto hold = sceneHold();
-  const bool exposed = !player_.death && (!player_.invulnerable || hold.mortal) && !ambush && !hold.safe;
+  const bool exposed = !player_.death && (!player_.invulnerable || hold.player.mortal) && !ambush && !hold.player.safe;
   if (const auto hit = stepBullets(*room_, exposed ? std::optional(player_.position) : std::nullopt, state_, score_)) {
     if (player_.shield) takeBulletsWithShield(player_, world(), *hit);
     else takeBullets(player_, world(), *hit);
@@ -205,9 +205,9 @@ void WalkSession::stepScenes(const WalkInput& input) {
 
 WalkSession::Control WalkSession::takeControl(const WalkInput& requested, bool listening) {
   const auto hold = sceneHold();
-  const bool locked = hold.locked || listening;
+  const bool locked = hold.player.locked || listening;
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = (hold.looks || listening) && !hold.blind;
+  const bool onlyLooks = (hold.player.looks || listening) && !hold.player.blind;
   auto input = onlyLooks ? WalkInput{.look = requested.look} : locked ? WalkInput{} : requested;
   if (player_.reversed()) input.movement = -input.movement;
   if (locked) {
@@ -223,13 +223,13 @@ WalkSession::Control WalkSession::takeControl(const WalkInput& requested, bool l
 
 void WalkSession::stepWalk(const Control& control) {
   const auto hold = sceneHold();
-  const f32 walkSpeed = hold.pace ? *hold.pace : room_->rider && riderArmed() ? 3.5F : player_.walkSpeed();
+  const f32 walkSpeed = hold.player.pace ? *hold.player.pace : room_->rider && riderArmed() ? 3.5F : player_.walkSpeed();
   const auto previousPosition = player_.position;
   script_.reset();
   stepScenesAt(SceneStage::Walk, control.input);
   if (script_) player_.position += script_->move;
   if (player_.shield) moveWithShield(player_, ground(), control.input.movement);
-  if (!executing() && !hold.pinned) {
+  if (!executing() && !hold.player.pinned) {
     if (!player_.shield) walk(player_, ground(), control.direction, walkSpeed);
     for (usize index = 0; index < state_.doors.size(); ++index) {
       auto& door = state_.doors[index];
@@ -241,11 +241,11 @@ void WalkSession::stepWalk(const Control& control) {
   const auto movement = player_.position - previousPosition;
   const f32 travel = glm::length(movement);
   if (travel > 0 && !player_.shield) player_.strideDirection = directionOf(movement);
-  player_.stride = travel > 0 ? std::fmod(player_.stride + (script_ ? script_->stride : travel * 0.12F), static_cast<f32>((hold.legs ? *hold.legs : room_->legs).size())) : 0;
+  player_.stride = travel > 0 ? std::fmod(player_.stride + (script_ ? script_->stride : travel * 0.12F), static_cast<f32>((hold.picture.legs ? *hold.picture.legs : room_->legs).size())) : 0;
 }
 
 void WalkSession::turnPlayer(const Control& control) {
-  if (executing() || sceneHold().turned) return;
+  if (executing() || sceneHold().player.turned) return;
   turnTo(player_, aimOffset(player_, view_, state_, control.input.look).value_or(control.direction));
 }
 
@@ -255,7 +255,7 @@ void WalkSession::stepActions(const Control& control) {
     stepShield(player_, world(), input);
     return;
   }
-  if (control.locked || player_.maskSlip || (peaceful(room_->id) && !riderArmed()) || sceneHold().noCombat) return;
+  if (control.locked || player_.maskSlip || (peaceful(room_->id) && !riderArmed()) || sceneHold().player.noCombat) return;
   if (!stepScenesAt(SceneStage::Press, input)) stepCombat(input);
 }
 
@@ -286,7 +286,7 @@ bool WalkSession::useRoom(const WalkInput& input) {
 }
 
 bool WalkSession::stepOpponents(const WalkInput& input) {
-  blow_ = sceneHold().enemiesWait ? std::nullopt : stepEnemies(*room_, player_.position, state_, score_, !player_.invulnerable);
+  blow_ = sceneHold().player.enemiesWait ? std::nullopt : stepEnemies(*room_, player_.position, state_, score_, !player_.invulnerable);
   stepScenesAt(SceneStage::Opponents, input);
   if (!blow_ || player_.invulnerable) return true;
   die(player_, world(), *blow_);
@@ -337,21 +337,21 @@ bool WalkSession::stepCamera(const Control& control) {
   const auto& input = control.input;
   const auto hold = sceneHold();
   // objPVomit replaces the player, so nothing moves the camera. The end of the dream holds it as well.
-  if (hold.cameraStops) return false;
+  if (hold.camera.stops) return false;
 
   view_.away = stepScenesAt(SceneStage::Camera, input);
   // Words take the biker out of the room as well.
-  const bool viewStands = room_->rider && !hold.viewReturns && (hold.viewStands || control.listening);
+  const bool viewStands = room_->rider && !hold.camera.returns && (hold.camera.stands || control.listening);
   if (view_.away || viewStands) return false;
 
-  const auto speaker = control.listening || hold.showsSpeaker ? hold.speaker : std::nullopt;
+  const auto speaker = control.listening || hold.camera.showsSpeaker ? hold.camera.speaker : std::nullopt;
   // Nothing leads the view in peaceful rooms and in scenes, so the mouse does not move it there. In the source it still did
   // in two talks of the biker at the telephone company.
-  const bool rests = player_.shield || control.onlyLooks || (peaceful(room_->id) && !room_->rider) || hold.centered;
-  view_.away = hold.subject || speaker;
-  if (view_.away) frameSubject(view_, *room_, hold.subject ? *hold.subject : *speaker);
+  const bool rests = player_.shield || control.onlyLooks || (peaceful(room_->id) && !room_->rider) || hold.camera.centered;
+  view_.away = hold.camera.subject || speaker;
+  if (view_.away) frameSubject(view_, *room_, hold.camera.subject ? *hold.camera.subject : *speaker);
   // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
-  else if (hold.viewFixed) holdAt(view_, *room_, player_.position);
+  else if (hold.camera.fixed) holdAt(view_, *room_, player_.position);
   else if (rests && !input.lookFurther) restAt(view_, *room_, player_.position);
   // Use the GMX camera's look-ahead distance and per-step easing.
   // Looking further moves the view to the mouse, also while the aim is locked.
@@ -369,7 +369,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendDanceFloorDraws(draws);
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
   appendRiderSceneDraws(draws);
-  if (dead() || leaving || !stairsOpen() || (peaceful(room_->id) && !sceneHold().showsWay)) return;
+  if (dead() || leaving || !stairsOpen() || (peaceful(room_->id) && !sceneHold().picture.showsWay)) return;
   for (const auto& stairs : room_->stairs) {
     const bool sideways = stairs.direction.x != 0;
     const auto phase = glm::radians(arrowPhase_);
@@ -464,7 +464,7 @@ void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec
                      .color = pack(top), .gradient = Gradient{pack(bottom), false}});
   };
   // objBackgroundColorClear, behind the hospital: pale yellow, pink and blue. The colors come back when the player has his own clothes again.
-  if (room_->brightGradient || sceneHold().paleSky) {
+  if (room_->brightGradient || sceneHold().picture.paleSky) {
     constexpr glm::vec3 white{1, 1, 1};
     const auto tint = glm::mix(glm::mix(yellow, pink, 0.5F + 0.5F * sine(phase * 3.12F + 90)), aqua, 0.125F - 0.125F * sine(phase * 1.73F));
     fill(solidTexture, glm::mix(white, tint, 0.75F - 0.25F * sine(phase * 1.73F)), glm::mix(white, yellow, 0.5F + 0.5F * sine(phase * 2.1245F + 90)));
@@ -561,7 +561,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
 }
 
 void WalkSession::dateHolds(SceneHold& hold) const {
-  if (date_.black()) hold.locked = true;
+  if (date_.black()) hold.player.locked = true;
 }
 
 }

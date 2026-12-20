@@ -21,7 +21,7 @@ xyz::polymorphic<Scene> DelusionArt::start(WalkRoomState&) const { return makeSc
 
 void DelusionScene::hold(SceneHold& hold, const SceneFacts&) const {
   // The clerk talks to a player in the picture.
-  if (delusion.phase == DelusionState::Phase::Gurgle) hold.speaker = art_->corpse.front().position;
+  if (delusion.phase == DelusionState::Phase::Gurgle) hold.camera.speaker = art_->corpse.front().position;
 }
 
 void DelusionScene::reshape(RoomShape& shape) const {

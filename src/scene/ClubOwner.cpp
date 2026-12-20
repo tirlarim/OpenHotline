@@ -64,9 +64,9 @@ xyz::polymorphic<Scene> ClubOwnerArt::start(WalkRoomState&) const {
 }
 
 void ClubOwnerScene::hold(SceneHold& hold, const SceneFacts&) const {
-  hold.speaker = owner.position - glm::vec2(0, 32);
-  if (owner.holdsPlayer()) hold.locked = hold.looks = hold.safe = hold.storyHud = hold.lit = true;
-  if (owner.phase == ClubOwnerPhase::Finish) hold.locked = hold.pinned = hold.safe = hold.turned = hold.keepsFacing = true;
+  hold.camera.speaker = owner.position - glm::vec2(0, 32);
+  if (owner.holdsPlayer()) hold.player.locked = hold.player.looks = hold.player.safe = hold.picture.storyHud = hold.picture.lit = true;
+  if (owner.phase == ClubOwnerPhase::Finish) hold.player.locked = hold.player.pinned = hold.player.safe = hold.player.turned = hold.player.keepsFacing = true;
 }
 
 void ClubOwnerScene::report(Progress& progress, const WalkRoomState&) const {

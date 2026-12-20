@@ -28,13 +28,13 @@ xyz::polymorphic<Scene> WardrobeArt::start(WalkRoomState&) const { return makeSc
 bool WardrobeScene::wearsGown(const Player& player) const { return !player.inventory.order; }
 
 void WardrobeScene::hold(SceneHold& hold, const SceneFacts& facts) const {
-  if (wardrobe.arrived == false || wardrobe.tearing) hold.locked = hold.looks = true;
+  if (wardrobe.arrived == false || wardrobe.tearing) hold.player.locked = hold.player.looks = true;
   if (wearsGown(facts.player)) {
-    hold.slowTo(2);
-    hold.paleSky = true;
+    hold.player.slowTo(2);
+    hold.picture.paleSky = true;
   }
   // The arrows of a flat are hidden, but the dressed player has to know that he can go now.
-  if (art_->hasClothes() && facts.player.inventory.order) hold.showsWay = true;
+  if (art_->hasClothes() && facts.player.inventory.order) hold.picture.showsWay = true;
 }
 
 void WardrobeScene::reshape(RoomShape& shape) const {

@@ -17,7 +17,7 @@ constexpr i32 ringInterval = 200;
 xyz::polymorphic<Scene> TelephoneArt::start(WalkRoomState&) const { return makeScene<TelephoneScene>(*this); }
 
 void TelephoneScene::hold(SceneHold& hold, const SceneFacts&) const {
-  if (phone.call) hold.lit = true;
+  if (phone.call) hold.picture.lit = true;
 }
 
 std::optional<PlayerPose> TelephoneScene::playerPose(const SceneFacts& facts) const {

@@ -63,9 +63,9 @@ xyz::polymorphic<Scene> BikerArt::start(WalkRoomState&) const {
 }
 
 void BikerScene::hold(SceneHold& hold, const SceneFacts& facts) const {
-  if (biker.holdsPlayer()) hold.locked = hold.turned = hold.keepsFacing = true;
-  if (biker.phase == BikerPhase::Finish) hold.pinned = true;
-  if (offersClub(facts.player) && overlaps(collisionShape(facts.room.playerMask, facts.player.position), art_->bag.bounds)) hold.cursor = CursorAction::PickUp;
+  if (biker.holdsPlayer()) hold.player.locked = hold.player.turned = hold.player.keepsFacing = true;
+  if (biker.phase == BikerPhase::Finish) hold.player.pinned = true;
+  if (offersClub(facts.player) && overlaps(collisionShape(facts.room.playerMask, facts.player.position), art_->bag.bounds)) hold.picture.cursor = CursorAction::PickUp;
 }
 
 // He does not let the player leave before his fight is over.

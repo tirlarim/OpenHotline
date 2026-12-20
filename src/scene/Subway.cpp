@@ -54,8 +54,8 @@ Turn SubwayScene::step(SceneStage stage, const SceneWorld& world) {
 
 void SubwayScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (!train || !train->controlsLocked()) return;
-  hold.locked = hold.keepsFacing = true;
-  hold.subject = art_->draw.position;
+  hold.player.locked = hold.player.keepsFacing = true;
+  hold.camera.subject = art_->draw.position;
 }
 
 void SubwayScene::report(Progress& progress, const WalkRoomState&) const {

@@ -23,8 +23,8 @@ constexpr i32 tutorialPause = 30;
 xyz::polymorphic<Scene> TutorialArt::start(WalkRoomState&) const { return makeScene<TutorialScene>(*this); }
 
 void TutorialScene::hold(SceneHold& hold, const SceneFacts& facts) const {
-  hold.glow = art_->position;
-  hold.speaker = brightLight(facts.room, facts.state).value_or(art_->position);
+  hold.picture.glow = art_->position;
+  hold.camera.speaker = brightLight(facts.room, facts.state).value_or(art_->position);
 }
 
 Turn TutorialScene::step(SceneStage at, const SceneWorld& world) {

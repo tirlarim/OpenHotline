@@ -32,7 +32,7 @@ CursorAction WalkSession::cursorAction() const {
   }
   // The biker leaves the weapons of others alone. In the source the crosshair offers them to him.
   if (room_->rider) return CursorAction::None;
-  if (const auto action = sceneHold().cursor) return *action;
+  if (const auto action = sceneHold().picture.cursor) return *action;
   const auto near = [&](const WeaponDrop& weapon) { return weapon.speed == 0 && glm::distance(player_.position, weapon.position) < 32; };
   return std::ranges::any_of(state_.weapons, near) ? CursorAction::PickUp : CursorAction::None;
 }
@@ -41,10 +41,10 @@ void WalkSession::stepHud() {
   gloom_ = seesDarkness() ? std::min(1.0F, gloom_ + 0.05F) : 0.0F;
   stepOutcome();
   const auto hold = sceneHold();
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone() && !hold.hidesWay, .quiet = hold.quietHud, .story = hold.storyHud, .hint = hint(),
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone() && !hold.picture.hidesWay, .quiet = hold.picture.quietHud, .story = hold.picture.storyHud, .hint = hint(),
              .ammo = isGun(player_.inventory.weapon) && !player_.shield ? std::optional(std::pair(player_.inventory.ammo, capacity(player_, player_.inventory.weapon))) : std::nullopt,
              .knives = room_->rider ? std::optional(player_.inventory.knives) : std::nullopt,
-             .armed = hold.showsArms && riderArmed() && !talking() && !missionDone()});
+             .armed = hold.picture.showsArms && riderArmed() && !talking() && !missionDone()});
 }
 
 void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
@@ -55,7 +55,7 @@ void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
 void WalkSession::appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
   if (!noisy()) return;
   appendTiles(draws, room_->noise[static_cast<usize>(state_.effects.ticks / 2) % room_->noise.size()], viewSize);
-  if (sceneHold().keepsBars) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
+  if (sceneHold().picture.keepsBars) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
   else if (talk_.conversation) Conversation::appendBars(draws, viewSize, talk_.conversation->bars());
 }
 
@@ -69,7 +69,7 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   if (!gloom()) appendBannerDraws(draws, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   // The bars stay between the words of the two men.
-  if (sceneHold().showsBars) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
+  if (sceneHold().picture.showsBars) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
   if (talk_.conversation) talk_.conversation->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
   if (talk_.interrogation) {
     // The mouse chooses a question, so the crosshair is where the mouse is.

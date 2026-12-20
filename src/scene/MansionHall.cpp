@@ -67,20 +67,20 @@ std::vector<std::optional<glm::vec2>> HallScene::targets() const {
 }
 
 void HallScene::hold(SceneHold& hold, const SceneFacts& facts) const {
-  hold.storyHud = hold.lit = true;
+  hold.picture.storyHud = hold.picture.lit = true;
   if (hall.phase != HallPhase::Call) {
-    hold.speaker = hall.looksAtPhone() ? art_->phone.front().position : hall.phase == HallPhase::Challenge ? hall.guard.position : hall.boss;
+    hold.camera.speaker = hall.looksAtPhone() ? art_->phone.front().position : hall.phase == HallPhase::Challenge ? hall.guard.position : hall.boss;
   }
   if (hall.holdsPlayer()) {
-    hold.locked = hold.looks = true;
-    hold.cursor = CursorAction::None;
+    hold.player.locked = hold.player.looks = true;
+    hold.picture.cursor = CursorAction::None;
   }
-  if (reachesGun(facts.player)) hold.cursor = CursorAction::PickUp;
+  if (reachesGun(facts.player)) hold.picture.cursor = CursorAction::PickUp;
   // Nothing hurts a player who watches a scene, and neither does the bullet that the boss keeps for himself.
-  if (hall.holdsPlayer() || hall.shotHimself) hold.safe = true;
-  if (hall.calm()) hold.noCombat = hold.centered = true;
-  if (hall.hidesPlayer()) hold.turned = hold.keepsFacing = true;
-  if (hall.looksAtPhone()) hold.showsSpeaker = true;
+  if (hall.holdsPlayer() || hall.shotHimself) hold.player.safe = true;
+  if (hall.calm()) hold.player.noCombat = hold.camera.centered = true;
+  if (hall.hidesPlayer()) hold.player.turned = hold.player.keepsFacing = true;
+  if (hall.looksAtPhone()) hold.camera.showsSpeaker = true;
 }
 
 void HallScene::report(Progress& progress, const WalkRoomState&) const {

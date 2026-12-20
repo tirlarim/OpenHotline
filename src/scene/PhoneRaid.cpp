@@ -84,15 +84,15 @@ xyz::polymorphic<Scene> PhoneRaidArt::start(WalkRoomState& state) const {
 }
 
 void PhoneRaidScene::hold(SceneHold& hold, const SceneFacts&) const {
-  if (art_->office) hold.storyHud = hold.showsArms = true;
-  if (raid.handsFree) hold.armed = false;
+  if (art_->office) hold.picture.storyHud = hold.picture.showsArms = true;
+  if (raid.handsFree) hold.player.armed = false;
   const bool sits = raid.sits();
   if (sits || raid.phase == PhoneRaidPhase::Warning || (raid.phase == PhoneRaidPhase::Beaten && raid.frame < kneelEnd) || raid.kicks()) {
-    hold.locked = hold.looks = hold.viewStands = true;
+    hold.player.locked = hold.player.looks = hold.camera.stands = true;
   }
   // Here he stays, and the view comes back to him.
-  if (raid.phase == PhoneRaidPhase::Plea || raid.phase == PhoneRaidPhase::Warning) hold.viewReturns = true;
-  if (sits || raid.kicks()) hold.turned = hold.keepsFacing = true;
+  if (raid.phase == PhoneRaidPhase::Plea || raid.phase == PhoneRaidPhase::Warning) hold.camera.returns = true;
+  if (sits || raid.kicks()) hold.player.turned = hold.player.keepsFacing = true;
 }
 
 void PhoneRaidScene::report(Progress& progress, const WalkRoomState&) const { progress.shutsElevators = raid.phase != PhoneRaidPhase::Open; }
