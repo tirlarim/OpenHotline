@@ -197,7 +197,7 @@ struct LastGunArt {
 // At night a room is black and full of dust. At dusk it is half as bright. In a coma the darkness lets some light through.
 enum class Darkness : u8 { Night, Dusk, Coma };
 
-struct WalkGeometry {
+struct RoomGeometry {
   std::span<const CollisionBox> obstacles;
   const NavigationGrid& navigation;
 };
@@ -374,7 +374,7 @@ struct Room {
   // The player can see everything twice here.
   bool dizzy = false;
 
-  WalkGeometry geometry(const RoomState& state) const;
+  RoomGeometry geometry(const RoomState& state) const;
   // Call this after a door was unlocked or locked, or after a gate was opened.
   void updateGeometry(RoomState& state) const;
   // Opens every door that is still locked.

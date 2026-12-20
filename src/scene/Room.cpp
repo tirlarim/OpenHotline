@@ -10,7 +10,7 @@ void RoomState::startNoise(i32 steps) {
   noise = std::max(noise, steps);
 }
 
-WalkGeometry Room::geometry(const RoomState& state) const {
+RoomGeometry Room::geometry(const RoomState& state) const {
   if (state.opened) return {state.opened->obstacles, state.opened->navigation};
   return {obstacles, navigation};
 }

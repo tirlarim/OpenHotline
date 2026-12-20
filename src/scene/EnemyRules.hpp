@@ -14,7 +14,7 @@ namespace oh {
 
 struct EnemyEnvironment {
   const Room& room;
-  WalkGeometry geometry;
+  RoomGeometry geometry;
   const std::vector<DoorState>& doors;
   // Dogs run over the stairs, because they always come back.
   bool fences = true;
