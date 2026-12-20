@@ -22,7 +22,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 - [x] 9. [The scene interface and two pilot scenes](#9-the-scene-interface-and-two-pilot-scenes) — `23d90fb`, `8e34869`, `4b995aa`, `2376d22`, `4a67c07`, `8896595`, `6142697`
 - [x] 10. [The other scenes](#10-the-other-scenes) — `214456e`, `aaf1e60`, `2f6cfa5`, `fe38b0a`, `f5d6630`, `0f3356c`, `6a55354`, `4741e4d`, `abcb6e2`, `1992b67`, `4c681da`, `5a41f04`, `2b2ef8e`, `d2ce156`, `12df7e0`, `d9c21de`, `f74b034`, `779f466`, `b5aaf84`, `1ea0989`, `d83a9cc`, `df1d8ea`
 - [x] 11. [Render layers without a list of scenes](#11-render-layers-without-a-list-of-scenes) — `2f43a37`
-- [ ] 12. [A loader split by scene](#12-a-loader-split-by-scene)
+- [x] 12. [A loader split by scene](#12-a-loader-split-by-scene) — `3ff91ac`, `6459edc`
 - [ ] 13. [One file for each renderer](#13-one-file-for-each-renderer)
 - [ ] 14. [Names](#14-names)
 - [ ] 15. [Description of the architecture](#15-description-of-the-architecture)
@@ -710,18 +710,41 @@ Tasks 9 and 10 have moved the scenes to loaders of their own, and 1155 lines are
 
 Steps:
 
-- [ ] Every scene knows which GMX objects are its own: move its `place*` function to a file that loads this scene, in `src/gmx/`.
-- [ ] The common parts stay in the loader of the room: walls, doors, the player, enemies, weapons, scenery.
+- [x] Every scene knows which GMX objects are its own: move its `place*` function to a file that loads this scene, in `src/gmx/`.
+- [x] The common parts stay in the loader of the room: walls, doors, the player, enemies, weapons, scenery.
 
 Do not change: the layers. `src/scene` still does not include `src/gmx`.
 
 Done when:
 
-- [ ] `WalkRoomLoader.mm` has no names of the objects of separate scenes.
-- [ ] "Result" gives the number of lines of `WalkRoomLoader.mm` before and after.
-- [ ] `--profile` passes through all rooms, and the tests pass.
+- [x] `WalkRoomLoader.mm` has no names of the objects of separate scenes.
+- [x] "Result" gives the number of lines of `WalkRoomLoader.mm` before and after.
+- [x] `--profile` passes through all rooms, and the tests pass.
 
-Result:
+Result: `WalkRoomLoader.mm` went from 2185 lines before task 9, and 1159 before this one, to 358, 2026-12-20.
+
+| File in `src/gmx/` | Contents |
+| --- | --- |
+| `WalkRoomLoader.mm` | The order in which an object looks for its loader, the player, walls, doors, glass, aquariums, weapons, lights, and the ways of the enemies |
+| `RoomDraft.hpp` | The room that is being loaded. Every loader gets it |
+| `EnemyLoader.cpp` | The enemies of all rooms, with the hotel and the police station, and their pictures |
+| `ExitLoader.cpp` | Stairs, elevators, the car and the motorcycle |
+| `DecorationLoader.cpp` | The dance floor, steam, banners, and the scenery that moves or glows |
+| `Furniture.cpp` | The shapes of couches, desks and tables that are no box |
+| `SecretLoader.cpp` | The hidden masks and letters |
+| `RiderLoader.cpp` | The biker as the player |
+| `PlayerArtLoader.cpp`, `EffectArtLoader.cpp`, `HudArtLoader.cpp` | The pictures that every room with a player needs |
+
+- The scenes already had loaders of their own after task 10. The waiters, the guests, the policemen, the dance floor and the biker are no scenes (see "Result" of task 10), so they went to files by what they are and not by scene.
+- `WalkRoomLoader.mm` still knows three rooms by their `RoomId`: the hall of the mansion, the alley and the sauna have a rule of their own for the start of the player, the street and the doors.
+- The biker in the bar is placed by `BarLoader` now, so the loader of the biker does not name the barkeeper.
+- The longest function, `placeDecoration` with more than 150 lines, is split into one for each kind of light. `RoomDraft::placed` replaces five copies of the same helper in the loaders of the scenes.
+
+Checked:
+
+- All 578 tests pass after both commits, and `scripts/compare_simulation.py` finds the same game as before over 3.1 million steps.
+- Two frames of every room, 214 in all, are the same in every pixel as before.
+- `--profile` passes through all rooms, and no file in `src/scene` includes `src/gmx`.
 
 ### 13. One file for each renderer
 
