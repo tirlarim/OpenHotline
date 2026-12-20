@@ -78,6 +78,7 @@ public:
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+  f32 musicVolume() const override { return volume_; }
 
 private:
   bool openWindow(const SceneWorld& world);

@@ -145,6 +145,7 @@ public:
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
   void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void report(Progress& progress, const WalkRoomState& state) const override;
   void reshape(RoomShape& shape) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   // The noise and the black bars of objDizzy lie over the room, below the words.

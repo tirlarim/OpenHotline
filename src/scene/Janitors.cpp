@@ -43,7 +43,6 @@ xyz::polymorphic<Scene> CleanerArt::start(WalkRoomState&) const {
 }
 
 void CleanerScene::hold(SceneHold& hold, const SceneFacts&) const {
-  hold.musicVolume = volume_;
   if (holdsPlayer()) hold.locked = hold.looks = hold.viewStands = true;
   // He does not turn to the cursor while he types.
   if (terminal.steps) hold.turned = hold.keepsFacing = true;
@@ -163,7 +162,6 @@ xyz::polymorphic<Scene> JanitorsArt::start(WalkRoomState&) const {
 }
 
 void JanitorsScene::hold(SceneHold& hold, const SceneFacts&) const {
-  hold.musicVolume = volume_;
   hold.armed = armed();
   // He does not turn to the cursor while the pictures show him together with somebody.
   if (talk.holdsPlayer()) hold.locked = hold.looks = hold.viewStands = hold.turned = hold.keepsFacing = true;

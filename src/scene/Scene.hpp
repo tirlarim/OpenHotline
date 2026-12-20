@@ -127,6 +127,12 @@ struct Progress {
   bool shutsHatch = false;
   // The police are near. The player hears them on all floors.
   bool siren = false;
+  // A metal detector rings in this room.
+  bool alarm = false;
+  // Somebody has caught the player and sends him back to the last checkpoint as soon as nobody speaks.
+  bool sendsBack = false;
+  // How much of the picture fades in one step when the story of this room is over.
+  std::optional<i32> fadeSpeed;
   // The story is over, and the credits follow.
   bool credits = false;
 };
@@ -162,6 +168,8 @@ public:
   // The same for a knife that the biker has thrown.
   virtual bool stopKnife(const RiderKnife&, const SceneWorld&) { return false; }
   virtual std::optional<Music> music(const WalkRoomState&) const { return std::nullopt; }
+  // How loud the music of the room is, whoever has chosen the track. The quietest scene counts.
+  virtual f32 musicVolume() const { return 1; }
 };
 
 using Scenes = std::vector<xyz::polymorphic<Scene>>;

@@ -40,11 +40,12 @@ xyz::polymorphic<Scene> MurderArt::start(WalkRoomState&) const { return makeScen
 void MurderScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   const bool waits = murder.phase == MurderState::Phase::Waiting;
   hold.mortal = hold.quietHud = true;
-  hold.fadeSpeed = 10;
   hold.speaker = waits ? facts.player.position : art_->position;
   // objPlayerMouseHouse is not active any more as soon as the murderer speaks.
   if (!waits) hold.locked = hold.looks = true;
 }
+
+void MurderScene::report(Progress& progress, const WalkRoomState&) const { progress.fadeSpeed = 10; }
 
 Turn MurderScene::step(SceneStage stage, const SceneWorld& world) {
   if (stage == SceneStage::Opening && world.player.death && !murder.over) {
@@ -117,8 +118,6 @@ xyz::polymorphic<Scene> ComaArt::start(WalkRoomState& state) const {
 void ComaScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   hold.keepsBars = !facts.talk.conversation;
   hold.speaker = art_->speaker.front().position;
-  // The dream ends slowly.
-  hold.fadeSpeed = facts.state.effects.ticks % 2;
   hold.gone = coma.phase == ComaState::Phase::Dead;
   if (coma.patient()) {
     hold.slowTo(2);
@@ -129,6 +128,11 @@ void ComaScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   // The end of the dream is out of the hands of the player.
   hold.locked = hold.looks = hold.cameraStops = true;
   hold.turned = hold.keepsFacing = hold.hidesCrosshair = true;
+}
+
+void ComaScene::report(Progress& progress, const WalkRoomState& state) const {
+  // The dream ends slowly.
+  progress.fadeSpeed = state.effects.ticks % 2;
 }
 
 Turn ComaScene::step(SceneStage stage, const SceneWorld& world) {

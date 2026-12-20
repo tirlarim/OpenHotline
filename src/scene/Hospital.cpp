@@ -90,14 +90,10 @@ xyz::polymorphic<Scene> HospitalArt::start(WalkRoomState&) const {
   return xyz::polymorphic<Scene>(std::in_place_type<HospitalScene>, std::move(scene));
 }
 
-void HospitalScene::hold(SceneHold& hold, const SceneFacts& facts) const {
+void HospitalScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (!patientTurns()) hold.keepsFacing = true;
   // Nothing shows the patient the way to the elevator.
   hold.hidesWay = true;
-  // Whoever has found him has said what he thinks of that.
-  hold.sendsBack = ward.witness && !facts.talk.talking();
-  // He walks slowly out of the hospital.
-  hold.fadeSpeed = art_->exit ? 1 : 10;
   // Nobody plays beside the hospital bed.
   if (art_->talk) {
     hold.hidesCrosshair = true;
@@ -108,6 +104,13 @@ void HospitalScene::hold(SceneHold& hold, const SceneFacts& facts) const {
     const auto& ghost = ward.vision.ghosts[index];
     vision.ghosts[index] = {ghost.offset, glm::rgbColor(glm::vec3(ghost.hue * 360 / 255, 1, 1))};
   }
+}
+
+void HospitalScene::report(Progress& progress, const WalkRoomState&) const {
+  // Whoever has found him says first what he thinks of that.
+  if (ward.witness) progress.sendsBack = true;
+  // He walks slowly out of the hospital.
+  progress.fadeSpeed = art_->exit ? 1 : 10;
 }
 
 void HospitalScene::reshape(RoomShape& shape) const {

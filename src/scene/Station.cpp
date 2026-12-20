@@ -58,7 +58,6 @@ bool StationScene::ringing() const {
 }
 
 void StationScene::hold(SceneHold& hold, const SceneFacts& facts) const {
-  hold.alarm = ringing();
   if (!prison) return;
   const auto chief = std::ranges::find(facts.state.enemies, EnemyKind::Chief, &EnemyState::kind);
   const bool speech = prison->chief == PrisonState::Chief::Speech && chief != facts.state.enemies.end();
@@ -70,6 +69,7 @@ void StationScene::hold(SceneHold& hold, const SceneFacts& facts) const {
 }
 
 void StationScene::report(Progress& progress, const WalkRoomState&) const {
+  if (ringing()) progress.alarm = true;
   if (!prison) return;
   progress.banner = Progress::Banner::Mission;
   if (prison->filesTaken) return;

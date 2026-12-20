@@ -65,7 +65,6 @@ xyz::polymorphic<Scene> BikerArt::start(WalkRoomState&) const {
 void BikerScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (biker.holdsPlayer()) hold.locked = hold.turned = hold.keepsFacing = true;
   if (biker.phase == BikerPhase::Finish) hold.pinned = true;
-  if (biker.phase == BikerPhase::Computer) hold.musicVolume = biker.volume;
   if (offersClub(facts.player) && overlaps(collisionShape(facts.room.playerMask, facts.player.position), art_->bag.bounds)) hold.cursor = CursorAction::PickUp;
 }
 

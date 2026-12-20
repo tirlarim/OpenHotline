@@ -71,9 +71,9 @@ public:
   std::optional<BombState> blast;
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
-  void hold(SceneHold& hold, const SceneFacts& facts) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
+  f32 musicVolume() const override { return blast ? blast->musicVolume() : 1; }
 
 private:
   void explode(const SceneWorld& world);

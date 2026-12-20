@@ -40,10 +40,6 @@ f32 BombState::musicVolume() const {
 
 xyz::polymorphic<Scene> BombArt::start(WalkRoomState&) const { return makeScene<BombScene>(*this); }
 
-void BombScene::hold(SceneHold& hold, const SceneFacts&) const {
-  if (blast) hold.musicVolume = blast->musicVolume();
-}
-
 void BombScene::blend(const Scene&, f32 amount) {
   if (!blast) return;
   for (auto* const body : {&blast->tinker, &blast->guard}) body->position = glm::mix(body->previous, body->position, amount);

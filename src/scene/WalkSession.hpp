@@ -69,7 +69,7 @@ public:
   // Nobody is left who keeps the player on this floor, and he does not have to come back.
   bool floorDone() const;
   // A metal detector of this floor rings.
-  bool ringing() const { return sceneHold().alarm; }
+  bool ringing() const { return progressOf(state_).alarm; }
   // The old man is dead and the photograph has flown away. The credits follow.
   bool storyEnds() const { return progressOf(state_).credits; }
   // The stairs that he takes.
@@ -170,7 +170,7 @@ public:
   // The body lies at the same place in the dream.
   void layDown(const Fallen& body) { state_.fallen = body; }
   // Somebody sends the player back to the last checkpoint.
-  bool caught() const { return sceneHold().sendsBack; }
+  bool caught() const { return progressOf(state_).sendsBack && !talking(); }
   // A retry begins here.
   bool reachedCheckpoint() const { return state_.checkpoint; }
   // The player has come back to a checkpoint. He gets a moment to hide, and the date does not appear again.
@@ -178,7 +178,7 @@ public:
   // The player sees everything twice.
   std::optional<DizzyView> dizzyView() const { return sceneHold().vision; }
   // How much of the picture fades in one step at the end of the story of this room.
-  i32 fadeSpeed() const { return sceneHold().fadeSpeed.value_or(5); }
+  i32 fadeSpeed() const { return progressOf(state_).fadeSpeed.value_or(5); }
   // Noise covers the view, as on a broken television.
   bool noisy() const { return state_.noisy(); }
   // Fills the view behind the room.

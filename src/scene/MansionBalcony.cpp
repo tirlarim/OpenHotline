@@ -40,7 +40,6 @@ xyz::polymorphic<Scene> BalconyArt::start(WalkRoomState&) const { return makeSce
 void BalconyScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.speaker = art_->oldMan;
   hold.storyHud = hold.lit = hold.noCombat = true;
-  if (balcony.phase == BalconyPhase::Railing && balcony.wait > 0) hold.musicVolume = static_cast<f32>(balcony.wait) / musicFade;
   if (!balcony.holdsPlayer()) return;
   hold.cursor = CursorAction::None;
   hold.locked = hold.looks = hold.safe = true;
@@ -65,6 +64,10 @@ void BalconyScene::blend(const Scene&, f32 amount) {
 std::optional<Music> BalconyScene::music(const WalkRoomState&) const {
   const bool changes = balcony.phase > BalconyPhase::Railing || (balcony.phase == BalconyPhase::Railing && balcony.wait == 0);
   return changes ? std::optional(Music::ElectricDreams) : std::nullopt;
+}
+
+f32 BalconyScene::musicVolume() const {
+  return balcony.phase == BalconyPhase::Railing && balcony.wait > 0 ? static_cast<f32>(balcony.wait) / musicFade : 1;
 }
 
 Turn BalconyScene::step(SceneStage stage, const SceneWorld& world) {

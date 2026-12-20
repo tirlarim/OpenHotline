@@ -71,7 +71,9 @@ Fallen WalkSession::fallen() const {
 }
 
 f32 WalkSession::musicVolume() const {
-  return sceneHold().musicVolume;
+  f32 volume = 1;
+  for (const auto& scene : state_.scenes) volume = std::min(volume, scene->musicVolume());
+  return volume;
 }
 
 void completeMission(WalkRoomState& state, Hud& hud) {

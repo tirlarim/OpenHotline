@@ -101,6 +101,7 @@ public:
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
   std::optional<Music> music(const WalkRoomState& state) const override;
+  f32 musicVolume() const override { return biker.phase == BikerPhase::Computer ? biker.volume : 1; }
 
   const BikerArt& art() const { return *art_; }
 

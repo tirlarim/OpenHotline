@@ -124,6 +124,7 @@ public:
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
+  f32 musicVolume() const override { return volume_; }
 
 private:
   bool holdsPlayer() const { return man.holdsPlayer() || terminal.steps; }
@@ -151,6 +152,7 @@ public:
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
+  f32 musicVolume() const override { return volume_; }
 
 private:
   // After the talk he takes out his cleaver again, until both of them are dead.
