@@ -18,7 +18,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 
 ### Stage 2. The main rebuild
 
-- [ ] 8. [The player as a separate entity](#8-the-player-as-a-separate-entity)
+- [x] 8. [The player as a separate entity](#8-the-player-as-a-separate-entity) — `8f2daba`, `2cacb69`, `7a15057`, `45bcb7f`, `5e404b8`
 - [ ] 9. [The scene interface and two pilot scenes](#9-the-scene-interface-and-two-pilot-scenes)
 - [ ] 10. [The other scenes](#10-the-other-scenes)
 - [ ] 11. [Render layers without a list of scenes](#11-render-layers-without-a-list-of-scenes)
@@ -354,11 +354,20 @@ Do not change: `WalkSession` still owns the state of the room and the order of t
 
 Done when:
 
-- [ ] The rules of the player are not methods of `WalkSession` and are not its friends.
-- [ ] `src/scene/WalkSession.hpp` is clearly shorter than 655 lines. "Result" gives the number of lines before and after.
-- [ ] The tests pass. "Result" lists every change in them.
+- [x] The rules of the player are not methods of `WalkSession` and are not its friends.
+- [x] `src/scene/WalkSession.hpp` is clearly shorter than 655 lines. "Result" gives the number of lines before and after.
+- [x] The tests pass. "Result" lists every change in them.
 
-Result:
+Result: commits `8f2daba` (the structure), `2cacb69` (movement), `7a15057` (combat), `45bcb7f` (executions) and `5e404b8` (camera and aim).
+
+- `WalkSession.hpp` has 582 lines. It had 655 at the review and 740 before this task.
+- The rules are functions in `PlayerMovement`, `PlayerCombat`, `PlayerExecution`, `Ambush`, `Shield`, `PlayerDeath`, `PlayerView` and `WornMask`. They get `Player` and `PlayerWorld`: the room, its state, the score and the interface.
+- `WalkSession` keeps the order of the step (`stepWalk`, `stepCombat`, `stepCamera` and so on), and what needs a scene: `useRoom` asks the window, the cell, the keys and the dumpster before the player fights.
+- The ways out of a room can open or close in the middle of a step. A hostage who falls closes the stairs, and the death of the hobo opens the car. So `Ground` keeps the state of the room and not the answer. `tests/PlayerMovementTests.cpp` checks both cases.
+- `outsiders_` was the only field of the session that the collisions needed. It is in `WalkRoomState` now, beside `shutExits`, and every step computes it anew.
+- The drawing of the player is still a part of the session, because most of his poses belong to scenes. Task 9 decides that.
+- Changes in the tests: `DeadlineTests.cpp` calls `remainingEnemies(state)` without `WalkSession::`. Three tests are new.
+- `scripts/compare_simulation.py` finds no difference to the commit before this task: 3.1 million steps.
 
 | Part | Fields |
 |---|---|
