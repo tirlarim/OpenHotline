@@ -461,6 +461,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
 | [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
 | [`src/scene/Hud.cpp`](src/scene/Hud.cpp) | Crosshair, score, banners, hints, and prompts |
+| [`src/scene/Mission.cpp`](src/scene/Mission.cpp) | When a stage, a mission and its objective are done |
 | [`src/scene/Mask.cpp`](src/scene/Mask.cpp) | Mask positions for each animation |
 | [`src/scene/Story.cpp`](src/scene/Story.cpp) | The tutorial, the dream, the apartment and the store: their words, lights and doors |
 | [`src/scene/PartTitle.cpp`](src/scene/PartTitle.cpp) | The typed title of a part |
