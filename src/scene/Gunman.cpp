@@ -104,10 +104,12 @@ void wander(const EnemyEnvironment& world, EnemyState& enemy, std::mt19937& rand
   auto velocity = directionVector(enemy.direction);
   const auto blocked = [&](glm::vec2 move) { return !freePosition(world, enemyShape(world.room, enemy, enemy.position + move * 3.0F)); };
   if (blocked(velocity)) {
-    const bool sideways = blocked({velocity.x, 0});
-    const bool upright = blocked({0, velocity.y});
-    if (sideways) velocity.x = -velocity.x;
-    if (upright) velocity.y = -velocity.y;
+    velocity = turnBack(velocity, blocked);
+    if (velocity == glm::vec2(0)) {
+      enemy.speed = 0;
+      enemy.frame = 0;
+      return;
+    }
     enemy.direction = directionOf(velocity);
   }
   moveEnemy(world, enemy, velocity);

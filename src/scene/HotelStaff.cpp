@@ -32,10 +32,13 @@ void serve(const EnemyEnvironment& world, EnemyState& waiter, std::mt19937& rand
     }
     return false;
   };
-  if (blocked({velocity.x, 0})) velocity.x = -velocity.x;
-  if (blocked({0, velocity.y})) velocity.y = -velocity.y;
+  if (blocked(velocity)) velocity = turnBack(velocity, blocked);
+  if (velocity == glm::vec2(0)) {
+    waiter.speed = 0;
+    return;
+  }
   waiter.direction = directionOf(velocity);
-  if (!blocked(velocity)) moveEnemy(world, waiter, velocity);
+  moveEnemy(world, waiter, velocity);
   animate(world.room, waiter, 0.15F);
 }
 

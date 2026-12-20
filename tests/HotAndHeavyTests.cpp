@@ -287,6 +287,27 @@ TEST_F(SaunaTest, EnemyLeavesTheEdgeOfThePool) {
   }
 }
 
+// The gap between the bath and the wall is hardly wider than he is. He turned to and fro there in every step and shook.
+TEST_F(SaunaTest, GunmanBehindTheBathDoesNotShake) {
+  for (f32 x = 270; x <= 340; x += 10) {
+    auto state = WalkSession(middle, middle.spawn).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    state.enemies.front() = spawnEnemy({EnemyKind::Gunman, {x, 244}, 70}, state.random);
+    WalkSession player(middle, {-500, -500}, std::move(state));
+    const auto enemy = [&]() -> const EnemyState& { return player.state().enemies.front(); };
+    i32 turns = 0;
+    bool out = false;
+    for (i32 tick = 0; tick < 3'000; ++tick) {
+      const auto before = enemy().direction;
+      player.step({});
+      if (!out) turns += std::abs(std::remainder(enemy().direction - before, 360.0F)) > 25;
+      out |= enemy().position.y > 262 || enemy().position.x > 352;
+    }
+    EXPECT_TRUE(out) << x;
+    EXPECT_LT(turns, 60) << x;
+  }
+}
+
 // Windows and pools stand between the weapons and whoever gets up without one.
 TEST_F(SaunaTest, UnarmedEnemyDoesNotWalkOnTheSpot) {
   const auto seek = [&](glm::vec2 place, glm::vec2 weapon) {

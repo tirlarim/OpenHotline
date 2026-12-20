@@ -7,6 +7,7 @@
 
 #include <types/types.h>
 
+#include <functional>
 #include <random>
 #include <span>
 #include <vector>
@@ -73,6 +74,8 @@ EnemySprite rareDeath(EnemySprite sprite, std::mt19937& random);
 bool stepDying(const EnemyEnvironment& world, EnemyState& enemy, WalkRoomState& state);
 // Walks along the walls.
 void patrol(const EnemyEnvironment& world, EnemyState& enemy);
+// Where somebody who walks about goes when something is in his way. Zero if he has no room at all.
+glm::vec2 turnBack(glm::vec2 velocity, const std::function<bool(glm::vec2)>& blocked);
 // One step of a dog. Returns true when it bites the player.
 bool stepDog(const EnemyEnvironment& world, EnemyState& dog, std::optional<glm::vec2> player, const WalkRoomState& state);
 // The dog has heard or seen something and runs to the player.

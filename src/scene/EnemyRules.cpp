@@ -5,6 +5,7 @@
 #include <glm/geometric.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace oh {
@@ -261,9 +262,32 @@ void navigate(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player
   }
 }
 
+glm::vec2 turnBack(glm::vec2 velocity, const std::function<bool(glm::vec2)>& blocked) {
+  // He turns back only if there is room behind him. The source also turns him between two walls that almost touch him. He
+  // turned up to 30 times in a second there and shook. Now he goes along such walls until he is out.
+  const auto roomy = [&](glm::vec2 way) {
+    constexpr std::array steps{1.0F, 2.5F, 4.0F};
+    return std::ranges::none_of(steps, [&](f32 count) { return blocked(way * count); });
+  };
+  const auto onAxis = [&](glm::vec2 axis, f32 amount) {
+    const auto ahead = amount < 0 ? -axis : axis;
+    const bool back = roomy(-ahead);
+    if (!blocked(axis * amount) && (back || roomy(ahead))) return amount;
+    return back ? -amount : 0.0F;
+  };
+  const glm::vec2 turned{onAxis({1, 0}, velocity.x), onAxis({0, 1}, velocity.y)};
+  return turned == glm::vec2(0) ? turned : glm::normalize(turned);
+}
+
 void patrol(const EnemyEnvironment& world, EnemyState& enemy) {
   enemy.speed = 1;
   enemy.direction = std::round(enemy.direction * 0.1F) * 10;
+  // Somebody who has got between two walls would turn around himself there. A guard finds the way back to his round.
+  const auto closed = [&](f32 direction) {
+    return !freePosition(world, enemyShape(world.room, enemy, enemy.position + 8.0F * directionVector(direction)));
+  };
+  if (enemy.kind == EnemyKind::Guard && closed(0) && closed(90) && closed(180) && closed(270) &&
+      glm::distance(enemy.position, enemy.spawn) > 16 && startPath(world, enemy, enemy.spawn, EnemyMode::Return)) return;
   const auto ahead = enemy.position + 8.0F * directionVector(enemy.direction);
   if (!freePosition(world, enemyShape(world.room, enemy, ahead)) ||
       std::abs(std::remainder(enemy.direction, 90.0F)) > 0.01F) enemy.direction += 10;
