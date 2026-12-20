@@ -1039,9 +1039,9 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
       }
       return frames;
     };
-    room_.aquarium = Aquarium{placed(instance.sprite, instance.draw.depth, 0xffffffff),
-                              placed("sprAquariumBreak", resources_.object("objAquariumBreak").depth, 0xffffffff),
-                              placed("sprAquariumWater", resources_.object("objAquariumWater").depth, 0x80ffffff), maskBounds(instance)};
+    room_.aquariums.push_back({placed(instance.sprite, instance.draw.depth, 0xffffffff),
+                               placed("sprAquariumBreak", resources_.object("objAquariumBreak").depth, 0xffffffff),
+                               placed("sprAquariumWater", resources_.object("objAquariumWater").depth, 0x80ffffff), maskBounds(instance)});
     return true;
   }
   if (!instance.visible) return false;

@@ -81,6 +81,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       state_.weapons.push_back({weapon, place, 0, 0, std::uniform_real_distribution<f32>(0, 360)(state_.random), 1, 1, magazine(weapon), kinds.empty(), depth});
     }
     state_.brokenGlass.resize(room.glass.size());
+    state_.aquariumBursts.resize(room.aquariums.size());
     state_.elevators.resize(room.elevators.size());
     if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
     if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
@@ -237,7 +238,9 @@ void WalkSession::step(const WalkInput& input) {
 }
 
 void WalkSession::stepWorld(const WalkInput& requestedInput) {
-  if (state_.aquariumBurst) ++*state_.aquariumBurst;
+  for (auto& burst : state_.aquariumBursts) {
+    if (burst) ++*burst;
+  }
   if (muzzleLight_ > 3) muzzleLight_ -= 3;
   else muzzleLight_ = 0;
   // Bullets pass a player who holds somebody by the throat.
@@ -649,14 +652,15 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     }
     draws.push_back(state_.brokenGlass[index] ? panel.broken : panel.intact);
   }
-  if (room_->aquarium) {
-    const auto& tank = *room_->aquarium;
+  for (usize index = 0; index < room_->aquariums.size(); ++index) {
+    const auto& tank = room_->aquariums[index];
+    const auto& burst = state_.aquariumBursts[index];
     const auto frameAt = [](const std::vector<SpriteDraw>& frames, i32 steps) {
       return frames[std::min(static_cast<usize>(steps / 5), frames.size() - 1)];
     };
-    if (state_.aquariumBurst) {
-      draws.push_back(frameAt(tank.water, *state_.aquariumBurst));
-      draws.push_back(frameAt(tank.broken, *state_.aquariumBurst));
+    if (burst) {
+      draws.push_back(frameAt(tank.water, *burst));
+      draws.push_back(frameAt(tank.broken, *burst));
     } else {
       draws.push_back(tank.intact[static_cast<usize>(state_.effects.ticks / 5) % tank.intact.size()]);
     }

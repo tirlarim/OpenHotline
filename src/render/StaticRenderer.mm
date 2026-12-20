@@ -773,8 +773,8 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (room.crocodile) layers.try_emplace(room.crocodile->talk.front().depth);
   if (room.hiddenMask) layers.try_emplace(room.hiddenMask->head.depth);
   if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
-  if (room.aquarium) {
-    for (const auto* frames : {&room.aquarium->intact, &room.aquarium->broken, &room.aquarium->water}) layers.try_emplace(frames->front().depth);
+  for (const auto& tank : room.aquariums) {
+    for (const auto* frames : {&tank.intact, &tank.broken, &tank.water}) layers.try_emplace(frames->front().depth);
   }
   if (!room.glass.empty()) layers.try_emplace(room.glass.front().intact.depth);
   if (!room.stairs.empty()) layers.try_emplace(room.stairs.front().arrow.depth);

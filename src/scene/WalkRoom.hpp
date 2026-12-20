@@ -319,8 +319,8 @@ struct WalkRoomState {
   std::vector<Bullet> bullets;
   std::vector<WaterDrop> water;
   std::vector<bool> brokenGlass;
-  // Steps since the aquarium burst.
-  std::optional<i32> aquariumBurst;
+  // Steps since each of the aquariums burst.
+  std::vector<std::optional<i32>> aquariumBursts;
   // Empty while the room has its first walls.
   std::shared_ptr<const OpenedGeometry> opened;
   // Tests and trials always play with the same luck.
@@ -399,7 +399,7 @@ struct WalkRoom {
   std::optional<Street> street;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
-  std::optional<Aquarium> aquarium;
+  std::vector<Aquarium> aquariums;
   std::vector<WeaponDrop> weapons;
   // Places of weapons that are different in every session.
   std::vector<RandomWeapon> randomWeapons;
