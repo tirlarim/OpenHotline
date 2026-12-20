@@ -178,7 +178,6 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (!gloom()) appendBannerDraws(draws, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
-  if (state_.owner && state_.owner->bars > 0) Conversation::appendBars(draws, viewSize, state_.owner->bars);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
   if (cursor) {
     const auto place = lock_ ? state_.enemies[*lock_].position :

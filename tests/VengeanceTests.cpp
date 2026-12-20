@@ -205,6 +205,15 @@ TEST_F(ClubOwnerTest, HoldsThePlayerWhileHeSpeaks) {
   stepUntil(ClubOwnerPhase::Notice, {.movement = {0, -1}});
   const auto place = player().position();
   EXPECT_LT(place.y, 96);
+  // Black bars cross the whole view only while somebody talks.
+  const auto bars = [&] {
+    std::vector<SpriteDraw> draws;
+    player().appendHudDraws(draws, {480, 270}, std::nullopt);
+    return std::ranges::count_if(draws, [](const SpriteDraw& draw) { return draw.texture == solidTexture && draw.scale.x >= 480; });
+  };
+  for (i32 tick = 0; tick < 15; ++tick) run->step({});
+  EXPECT_EQ(owner().phase, ClubOwnerPhase::Notice);
+  EXPECT_EQ(bars(), 0);
   const WalkInput everything{.movement = {1, 1}, .look = glm::vec2(60, 0), .attackHeld = true, .secondaryReleased = true, .executePressed = true};
   stepUntil(ClubOwnerPhase::Talk, everything);
   ASSERT_TRUE(player().talking());
@@ -212,6 +221,9 @@ TEST_F(ClubOwnerTest, HoldsThePlayerWhileHeSpeaks) {
   EXPECT_TRUE(player().talking());
   finishConversation(*run);
   EXPECT_EQ(owner().position, home);
+  for (i32 tick = 0; tick < 60; ++tick) run->step(everything);
+  EXPECT_EQ(owner().phase, ClubOwnerPhase::Fall);
+  EXPECT_EQ(bars(), 0);
   stepUntil(ClubOwnerPhase::Plea, everything);
   EXPECT_TRUE(player().talking());
   EXPECT_NEAR(home.y - owner().position.y, 23.5F, 0.01F) << "He steps back before he falls";

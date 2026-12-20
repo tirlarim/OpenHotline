@@ -79,7 +79,6 @@ void WalkSession::stepClubOwner() {
   if (!state_.owner) return;
   auto& owner = *state_.owner;
   owner.previous = owner.position;
-  owner.bars = owner.holdsPlayer() ? std::min(Conversation::closedBars, owner.bars + 1) : std::max(0.0F, owner.bars - 3);
   if (dead()) return;
   const auto turnToPlayer = [&] { owner.direction = turnToward(owner.direction, directionOf(position_ - owner.position), 10); };
   const auto beg = [&] { owner.frame = owner.frame < begsAgain ? owner.frame + fallSpeed : begs; };

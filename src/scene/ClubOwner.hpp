@@ -32,8 +32,6 @@ struct ClubOwnerState {
   f32 frame = 0;
   // Steps until he speaks.
   i32 wait = 20;
-  // The height of the black bars during the scene.
-  f32 bars = 0;
 
   // The player can only look around while the man speaks and falls.
   bool holdsPlayer() const { return phase >= ClubOwnerPhase::Notice && phase <= ClubOwnerPhase::Plea; }
