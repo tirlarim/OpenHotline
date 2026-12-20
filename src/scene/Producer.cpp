@@ -125,7 +125,6 @@ void ProducerScene::beginFinish(const SceneWorld& world) {
 
 std::optional<EnemyHit> ProducerScene::act(const SceneWorld& world) {
   if (!producer) return std::nullopt;
-  auto& random = world.state.random;
   producer->previous = producer->position;
   const auto bullets = std::exchange(producer->bullets, 0);
   const auto push = std::exchange(producer->push, {0, 0});
@@ -171,73 +170,8 @@ std::optional<EnemyHit> ProducerScene::act(const SceneWorld& world) {
       }
       if (!world.player.death && distance < strikeDistance) return EnemyHit{WeaponKind::Club, producer->position};
       break;
-    case ProducerPhase::Fight: {
-      if (world.player.death) break;
-      if (distance < strikeDistance) {
-        // He catches every weapon that the player swings at him.
-        if (!world.player.attacking || world.player.inventory.unarmed() || isGun(world.player.inventory.weapon)) {
-          producer->phase = ProducerPhase::Attack;
-          producer->frame = 0;
-          return EnemyHit{WeaponKind::Club, producer->position};
-        }
-        world.state.sounds.push_back(Sound::Parry);
-        letGoOfWeapon(world.player, world.state, 1);
-        world.player.attacking = false;
-        if (producer->taunts < 2) {
-          producer->phase = ProducerPhase::Taunt;
-          producer->frame = 0;
-          producer->taunts = 2;
-          break;
-        }
-      }
-      const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
-      const auto follow = [&] {
-        while (producer->waypoint < producer->path.size()) {
-          const auto way = producer->path[producer->waypoint] - producer->position;
-          const auto length = glm::length(way);
-          if (length < 0.05F) {
-            ++producer->waypoint;
-            continue;
-          }
-          producer->direction = directionOf(way);
-          producer->position += way / length * std::min(pathSpeed, length);
-          producer->frame += 0.3F;
-          return;
-        }
-      };
-      if (producer->wait > 0) {
-        --producer->wait;
-        follow();
-      } else if (openWay(around, producer->position, world.player.position)) {
-        producer->path.clear();
-        producer->direction = directionOf(world.player.position - producer->position);
-        producer->position += std::min(chargeSpeed, distance) * directionVector(producer->direction);
-        producer->frame += 0.3F;
-      } else {
-        producer->wait = 20;
-        const auto goal = world.player.position + glm::vec2(randomBetween(random, -32, 32), randomBetween(random, -32, 32));
-        producer->path = around.geometry.navigation.path(producer->position, goal);
-        producer->waypoint = 0;
-        follow();
-      }
-      break;
-    }
-    case ProducerPhase::Down: {
-      const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
-      const auto next = producer->position + producer->speed * directionVector(producer->direction);
-      if (freePosition(around, collisionShape(art_->mask, next))) producer->position = next;
-      else producer->speed = 0;
-      producer->speed = std::max(0.0F, producer->speed - 0.1F);
-      if (producer->wait > 0) --producer->wait;
-      if (!world.player.death && producer->weak && distance < finishDistance) {
-        beginFinish(world);
-      } else if (producer->speed == 0 && producer->wait == 0) {
-        producer->phase = producer->beaten ? ProducerPhase::Beg : ProducerPhase::Rise;
-        producer->frame = 0;
-        if (producer->beaten && !world.player.death) world.talk.sayAsBoss(world.player, BossTalk::ProducerPleads, {texts().speeches->producer_pleads, Face::ProducerHurt});
-      }
-      break;
-    }
+    case ProducerPhase::Fight: return fight(world);
+    case ProducerPhase::Down: slide(world); break;
     case ProducerPhase::Rise:
       producer->frame += 0.2F;
       if (producer->frame < 5) break;
@@ -250,24 +184,95 @@ std::optional<EnemyHit> ProducerScene::act(const SceneWorld& world) {
       producer->frame = producer->frame < 7.3F ? producer->frame + 0.125F : 4;
       if (!world.talk.talking() && !world.player.death && distance < finishDistance) beginFinish(world);
       break;
-    case ProducerPhase::Finish: {
-      const auto before = producer->frame;
-      const auto face = producer->position + 24.0F * directionVector(producer->direction);
-      producer->frame += 0.15F;
-      if (before <= 13 && producer->frame > 13) {
-        world.state.sounds.push_back(Sound::Hit);
-        pierceBody(world.state.effects, face, 2);
-      }
-      if (producer->frame < 29) break;
-      addBloodPool(world.state.effects, face);
-      producer->phase = ProducerPhase::Dead;
-      world.player.reload = 20;
-      for (i32 pixel = 0; pixel < 16 && !placeFree(world.player, world.players().ground(), world.player.position); ++pixel) world.player.position -= directionVector(world.player.facing);
-      break;
-    }
+    case ProducerPhase::Finish: finish(world); break;
     case ProducerPhase::Dead: stepGirl(world); break;
   }
   return std::nullopt;
+}
+
+std::optional<EnemyHit> ProducerScene::fight(const SceneWorld& world) {
+  const auto distance = glm::distance(producer->position, world.player.position);
+  if (world.player.death) return std::nullopt;
+  if (distance < strikeDistance) {
+    // He catches every weapon that the player swings at him.
+    if (!world.player.attacking || world.player.inventory.unarmed() || isGun(world.player.inventory.weapon)) {
+      producer->phase = ProducerPhase::Attack;
+      producer->frame = 0;
+      return EnemyHit{WeaponKind::Club, producer->position};
+    }
+    world.state.sounds.push_back(Sound::Parry);
+    letGoOfWeapon(world.player, world.state, 1);
+    world.player.attacking = false;
+    if (producer->taunts < 2) {
+      producer->phase = ProducerPhase::Taunt;
+      producer->frame = 0;
+      producer->taunts = 2;
+      return std::nullopt;
+    }
+  }
+  const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
+  const auto follow = [&] {
+    while (producer->waypoint < producer->path.size()) {
+      const auto way = producer->path[producer->waypoint] - producer->position;
+      const auto length = glm::length(way);
+      if (length < 0.05F) {
+        ++producer->waypoint;
+        continue;
+      }
+      producer->direction = directionOf(way);
+      producer->position += way / length * std::min(pathSpeed, length);
+      producer->frame += 0.3F;
+      return;
+    }
+  };
+  if (producer->wait > 0) {
+    --producer->wait;
+    follow();
+  } else if (openWay(around, producer->position, world.player.position)) {
+    producer->path.clear();
+    producer->direction = directionOf(world.player.position - producer->position);
+    producer->position += std::min(chargeSpeed, distance) * directionVector(producer->direction);
+    producer->frame += 0.3F;
+  } else {
+    producer->wait = 20;
+    const auto goal = world.player.position + glm::vec2(randomBetween(world.state.random, -32, 32), randomBetween(world.state.random, -32, 32));
+    producer->path = around.geometry.navigation.path(producer->position, goal);
+    producer->waypoint = 0;
+    follow();
+  }
+  return std::nullopt;
+}
+
+void ProducerScene::slide(const SceneWorld& world) {
+  const auto distance = glm::distance(producer->position, world.player.position);
+  const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
+  const auto next = producer->position + producer->speed * directionVector(producer->direction);
+  if (freePosition(around, collisionShape(art_->mask, next))) producer->position = next;
+  else producer->speed = 0;
+  producer->speed = std::max(0.0F, producer->speed - 0.1F);
+  if (producer->wait > 0) --producer->wait;
+  if (!world.player.death && producer->weak && distance < finishDistance) {
+    beginFinish(world);
+  } else if (producer->speed == 0 && producer->wait == 0) {
+    producer->phase = producer->beaten ? ProducerPhase::Beg : ProducerPhase::Rise;
+    producer->frame = 0;
+    if (producer->beaten && !world.player.death) world.talk.sayAsBoss(world.player, BossTalk::ProducerPleads, {texts().speeches->producer_pleads, Face::ProducerHurt});
+  }
+}
+
+void ProducerScene::finish(const SceneWorld& world) {
+  const auto before = producer->frame;
+  const auto face = producer->position + 24.0F * directionVector(producer->direction);
+  producer->frame += 0.15F;
+  if (before <= 13 && producer->frame > 13) {
+    world.state.sounds.push_back(Sound::Hit);
+    pierceBody(world.state.effects, face, 2);
+  }
+  if (producer->frame < 29) return;
+  addBloodPool(world.state.effects, face);
+  producer->phase = ProducerPhase::Dead;
+  world.player.reload = 20;
+  for (i32 pixel = 0; pixel < 16 && !placeFree(world.player, world.players().ground(), world.player.position); ++pixel) world.player.position -= directionVector(world.player.facing);
 }
 
 void ProducerScene::stepGirl(const SceneWorld& world) {

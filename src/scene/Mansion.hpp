@@ -211,14 +211,23 @@ private:
   // The player walks up to the desk.
   void walkIn(const SceneWorld& world);
   void stepPanthers(const SceneWorld& world);
+  bool eat(const SceneWorld& world, Panther& panther) const;
+  void lookAround(const SceneWorld& world, Panther& panther) const;
+  void strikeBack(const SceneWorld& world, Panther& panther) const;
+  bool hunt(const SceneWorld& world, Panther& panther) const;
+  void takeStrike(const SceneWorld& world, Panther& panther) const;
   void bite(const SceneWorld& world, Panther& panther) const;
   void stepBodyguard(const SceneWorld& world);
+  void stepFallenGuard(const SceneWorld& world);
+  void attack(const SceneWorld& world);
   void throwKnife(const SceneWorld& world);
   void stepKnives(const SceneWorld& world);
   void chokeBodyguard(const SceneWorld& world);
   void crawlBodyguard(const SceneWorld& world);
   void beatBodyguard(const SceneWorld& world, bool pressed);
   void stepBoss(const SceneWorld& world);
+  void pushBack(const SceneWorld& world);
+  void dropGun(const SceneWorld& world);
   void endBoss(const SceneWorld& world);
   bool reachesGun(const Player& player) const;
   bool takeGun(const SceneWorld& world);

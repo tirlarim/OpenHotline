@@ -316,68 +316,74 @@ std::optional<EnemyHit> BikerScene::act(const SceneWorld& world) {
       if (biker.wait > 0) --biker.wait;
       else if ((biker.frame += 0.25F) >= static_cast<f32>(art.rise.size() - 1)) resume(world);
       break;
-    case BikerPhase::Fall: {
-      if (biker.wait > 0) {
-        --biker.wait;
-        break;
-      }
-      biker.frame += crawlSpeed;
-      if (biker.frame <= static_cast<f32>(art.fall.size() - 1)) break;
-      // The two animations have their origins at different places.
-      const auto turned = 14.0F * directionVector(biker.direction + 135);
-      biker.position += turned;
-      biker.phase = BikerPhase::Crawl;
-      biker.frame = 0;
-      biker.wait = 70;
-      world.talk.sayAsBoss(world.player, BossTalk::BikerDespairs, {texts().speeches->biker_despairs, Face::BikerHurt});
-      break;
-    }
-    case BikerPhase::Crawl: {
-      if (world.talk.talking() || world.player.death) break;
-      const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
-      biker.frame = std::fmod(biker.frame + crawlSpeed, static_cast<f32>(art.crawl.size()));
-      const auto along = directionVector(biker.direction + 90);
-      const bool pulls = (biker.frame > 0 && biker.frame < 3) || (biker.frame > 5 && biker.frame < 9) || biker.frame > 12;
-      if (pulls) {
-        if (!freePosition(around, collisionShape(body, biker.position + 16.0F * along))) biker.direction += 10;
-        if (freePosition(around, collisionShape(body, biker.position + 0.5F * along))) biker.position += 0.5F * along;
-      }
-      if (biker.wait > 0) --biker.wait;
-      if (biker.wait > 0 || world.player.inventory.weapon != WeaponKind::Club || glm::distance(biker.position, world.player.position) >= finishDistance) break;
-      biker.phase = BikerPhase::Finish;
-      biker.frame = 0;
-      world.player.position = biker.position;
-      world.player.facing = biker.direction + 90;
-      world.player.velocity = {0, 0};
-      world.player.attacking = false;
-      world.player.secondaryHold = 0;
-      break;
-    }
-    case BikerPhase::Finish: {
-      const auto before = biker.frame;
-      const auto face = world.player.position + 18.0F * directionVector(world.player.facing);
-      biker.frame += 0.2F;
-      if (before < 11 && biker.frame >= 11) {
-        world.state.sounds.insert(world.state.sounds.end(), {Sound::Punch, Sound::DoorHit, Sound::Neck, Sound::Hit});
-        shakeCamera(world.state.effects, 5);
-        pierceBody(world.state.effects, face, 4);
-        splashBlood(world.state.effects, face, 16);
-        biker.hurt = 1;
-      }
-      if (biker.hurt > 0) biker.hurt = std::min(3.0F, biker.hurt + 0.25F);
-      if (biker.frame < static_cast<f32>(art.finish.size() - 1)) break;
-      addBloodPool(world.state.effects, face);
-      biker.phase = BikerPhase::Dead;
-      biker.direction = world.player.facing;
-      world.player.reload = 20;
-      for (i32 pixel = 0; pixel < 16 && !placeFree(world.player, world.players().ground(), world.player.position); ++pixel) world.player.position -= directionVector(world.player.facing);
-      world.room.barDoors(world.state, false);
-      completeMission(world.state, world.hud);
-      break;
-    }
+    case BikerPhase::Fall: fallDown(world); break;
+    case BikerPhase::Crawl: crawl(world); break;
+    case BikerPhase::Finish: finish(world); break;
     case BikerPhase::Dead: break;
   }
   return std::nullopt;
+}
+
+void BikerScene::fallDown(const SceneWorld& world) {
+  const auto& art = *art_;
+  if (biker.wait > 0) {
+    --biker.wait;
+    return;
+  }
+  biker.frame += crawlSpeed;
+  if (biker.frame <= static_cast<f32>(art.fall.size() - 1)) return;
+  // The two animations have their origins at different places.
+  const auto turned = 14.0F * directionVector(biker.direction + 135);
+  biker.position += turned;
+  biker.phase = BikerPhase::Crawl;
+  biker.frame = 0;
+  biker.wait = 70;
+  world.talk.sayAsBoss(world.player, BossTalk::BikerDespairs, {texts().speeches->biker_despairs, Face::BikerHurt});
+}
+
+void BikerScene::finish(const SceneWorld& world) {
+  const auto& art = *art_;
+  const auto before = biker.frame;
+  const auto face = world.player.position + 18.0F * directionVector(world.player.facing);
+  biker.frame += 0.2F;
+  if (before < 11 && biker.frame >= 11) {
+    world.state.sounds.insert(world.state.sounds.end(), {Sound::Punch, Sound::DoorHit, Sound::Neck, Sound::Hit});
+    shakeCamera(world.state.effects, 5);
+    pierceBody(world.state.effects, face, 4);
+    splashBlood(world.state.effects, face, 16);
+    biker.hurt = 1;
+  }
+  if (biker.hurt > 0) biker.hurt = std::min(3.0F, biker.hurt + 0.25F);
+  if (biker.frame < static_cast<f32>(art.finish.size() - 1)) return;
+  addBloodPool(world.state.effects, face);
+  biker.phase = BikerPhase::Dead;
+  biker.direction = world.player.facing;
+  world.player.reload = 20;
+  for (i32 pixel = 0; pixel < 16 && !placeFree(world.player, world.players().ground(), world.player.position); ++pixel) world.player.position -= directionVector(world.player.facing);
+  world.room.barDoors(world.state, false);
+  completeMission(world.state, world.hud);
+}
+
+void BikerScene::crawl(const SceneWorld& world) {
+  const auto& art = *art_;
+  if (world.talk.talking() || world.player.death) return;
+  const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
+  biker.frame = std::fmod(biker.frame + crawlSpeed, static_cast<f32>(art.crawl.size()));
+  const auto along = directionVector(biker.direction + 90);
+  const bool pulls = (biker.frame > 0 && biker.frame < 3) || (biker.frame > 5 && biker.frame < 9) || biker.frame > 12;
+  if (pulls) {
+    if (!freePosition(around, collisionShape(body, biker.position + 16.0F * along))) biker.direction += 10;
+    if (freePosition(around, collisionShape(body, biker.position + 0.5F * along))) biker.position += 0.5F * along;
+  }
+  if (biker.wait > 0) --biker.wait;
+  if (biker.wait > 0 || world.player.inventory.weapon != WeaponKind::Club || glm::distance(biker.position, world.player.position) >= finishDistance) return;
+  biker.phase = BikerPhase::Finish;
+  biker.frame = 0;
+  world.player.position = biker.position;
+  world.player.facing = biker.direction + 90;
+  world.player.velocity = {0, 0};
+  world.player.attacking = false;
+  world.player.secondaryHold = 0;
 }
 
 // The source has only one club. Thrown under the big table it is out of reach, and then nothing can end the fight.

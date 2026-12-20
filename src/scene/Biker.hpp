@@ -107,6 +107,9 @@ public:
 
 private:
   std::optional<EnemyHit> act(const SceneWorld& world);
+  void fallDown(const SceneWorld& world);
+  void finish(const SceneWorld& world);
+  void crawl(const SceneWorld& world);
   std::optional<EnemyHit> fight(const SceneWorld& world);
   // Returns true when it hits the player.
   bool moveCleaver(const SceneWorld& world);

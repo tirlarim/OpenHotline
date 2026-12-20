@@ -98,6 +98,9 @@ public:
 private:
   void meet(const SceneWorld& world);
   std::optional<EnemyHit> act(const SceneWorld& world);
+  std::optional<EnemyHit> fight(const SceneWorld& world);
+  void slide(const SceneWorld& world);
+  void finish(const SceneWorld& world);
   // The player beats him to death.
   void beginFinish(const SceneWorld& world);
   void stepGirl(const SceneWorld& world);

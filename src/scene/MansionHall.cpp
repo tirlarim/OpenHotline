@@ -297,108 +297,115 @@ void HallScene::act(const SceneWorld& world) {
 }
 
 void HallScene::stepPanthers(const SceneWorld& world) {
-  auto& effects = world.state.effects;
-  const auto& art = *art_;
-  const auto& mask = world.room.playerMask;
-  const auto advance = [](Panther& panther, const std::vector<SpriteDraw>& frames, f32 amount) {
-    panther.frame = std::fmod(panther.frame + amount, static_cast<f32>(frames.size()));
-  };
   for (auto& panther : hall.panthers) {
     panther.previous = panther.position;
     if (panther.pose == PantherPose::Dead) continue;
-    if (world.player.death) {
-      panther.speed = 0;
-      if (panther.pose == PantherPose::Bite) {
-        // It follows the body until it lies still, and then it eats.
-        panther.angle = world.player.death->direction;
-        panther.position = world.player.position + 2.0F * directionVector(panther.angle);
-        if (world.player.death->speed > 0) continue;
-        if (panther.frame == 0) world.state.sounds.insert(world.state.sounds.end(), {Sound::Bones, Sound::DogTear, Sound::Hit});
-        panther.frame += 0.15F;
-        if (panther.frame < static_cast<f32>(art.bite.size())) continue;
-        panther.pose = PantherPose::Sit;
-        panther.awake = false;
-        panther.frame = 0;
-        // This picture looks down instead of to the right. The source forgets that.
-        panther.angle = std::round(panther.angle * 0.1F) * 10 + 90;
-        continue;
-      }
-      // It sits down and only looks around now and then.
-      if (panther.pose != PantherPose::StrikeBack && std::exchange(panther.awake, false)) {
-        panther.pose = PantherPose::Sit;
-        panther.frame = 0;
-      }
-    }
-    if (!panther.awake) {
-      if (--panther.rest <= 0) {
-        panther.rest = std::uniform_int_distribution<i32>(30, 130)(effects.random);
-        panther.restless = true;
-      }
-      if (!panther.restless) continue;
-      panther.frame += 0.125F;
-      if (panther.frame < static_cast<f32>(art.sit.size())) continue;
-      panther.frame = 0;
-      panther.restless = false;
-      continue;
-    }
-    if (world.player.death) continue;
-
-    if (panther.pose == PantherPose::StrikeBack) {
-      if (panther.wait > 0) {
-        --panther.wait;
-        continue;
-      }
-      const auto before = panther.frame;
-      panther.frame += 0.5F;
-      if (passes(before, panther.frame, 7.5F)) world.state.sounds.push_back(Sound::Swing);
-      if (panther.frame >= 14) {
-        panther.pose = PantherPose::Walk;
-        panther.frame = 0;
-      } else if (panther.frame > 8 && !world.player.invulnerable &&
-                 overlaps(collisionShape(mask, panther.position + 8.0F * directionVector(panther.direction)), collisionShape(mask, world.player.position))) {
-        die(world.player, world.players(), {WeaponKind::Knife, panther.position});
-      }
-      continue;
-    }
-
-    const bool runs = panther.wait == 0;
-    if (!runs) --panther.wait;
-    if (clear(world, panther.position, world.player.position)) {
-      panther.direction = directionOf(world.player.position - panther.position);
-      panther.angle = panther.direction + 90;
-      panther.speed = runs ? 5 : std::min(1.0F, panther.speed + 0.2F);
-      if (panther.pose == PantherPose::Sit) panther.frame = 0;
-      panther.pose = runs ? PantherPose::Run : PantherPose::Walk;
-      advance(panther, runs ? art.run : art.walk, panther.speed * 0.1F);
-      const auto distance = glm::distance(panther.position, world.player.position);
-      if (distance < biteDistance && !world.player.invulnerable) {
-        bite(world, panther);
-        continue;
-      }
-      panther.position += std::min(panther.speed, distance) * directionVector(panther.direction);
-    } else {
-      panther.speed = 0;
-      panther.pose = PantherPose::Sit;
-      advance(panther, art.sit, 0.1F);
-    }
-
-    // Only a blow with the trophy hurts it. The first one makes it angry.
-    const auto body = collisionShape(mask, panther.position);
-    const auto hits = [&](f32 ahead) { return overlaps(body, collisionShape(mask, world.player.position + ahead * directionVector(world.player.facing))); };
-    if (!world.player.attacking || world.player.inventory.weapon != WeaponKind::Trophy || (!hits(8) && !hits(16))) continue;
-    spillBlood(effects, panther.position, directionOf(panther.position - world.player.position));
-    panther.speed = 0;
-    if (!std::exchange(panther.wounded, true)) {
-      panther.pose = PantherPose::StrikeBack;
-      panther.frame = 0;
-      world.state.sounds.insert(world.state.sounds.end(), {Sound::Hit, Sound::WallHit});
-      continue;
-    }
-    panther.pose = PantherPose::Dead;
-    panther.frame = static_cast<f32>(std::uniform_int_distribution<usize>(0, art.dead.size() - 1)(world.state.random));
-    shakeCamera(effects, 10);
-    world.state.sounds.insert(world.state.sounds.end(), {Sound::DoorHit, Sound::Hit});
+    if (world.player.death && eat(world, panther)) continue;
+    if (!panther.awake) lookAround(world, panther);
+    else if (world.player.death) continue;
+    else if (panther.pose == PantherPose::StrikeBack) strikeBack(world, panther);
+    else if (!hunt(world, panther)) takeStrike(world, panther);
   }
+}
+
+// What the panther does when the player is dead. Returns false if it only looks around.
+bool HallScene::eat(const SceneWorld& world, Panther& panther) const {
+  panther.speed = 0;
+  if (panther.pose == PantherPose::Bite) {
+    // It follows the body until it lies still, and then it eats.
+    panther.angle = world.player.death->direction;
+    panther.position = world.player.position + 2.0F * directionVector(panther.angle);
+    if (world.player.death->speed > 0) return true;
+    if (panther.frame == 0) world.state.sounds.insert(world.state.sounds.end(), {Sound::Bones, Sound::DogTear, Sound::Hit});
+    panther.frame += 0.15F;
+    if (panther.frame < static_cast<f32>(art_->bite.size())) return true;
+    panther.pose = PantherPose::Sit;
+    panther.awake = false;
+    panther.frame = 0;
+    // This picture looks down instead of to the right. The source forgets that.
+    panther.angle = std::round(panther.angle * 0.1F) * 10 + 90;
+    return true;
+  }
+  // It sits down and only looks around now and then.
+  if (panther.pose != PantherPose::StrikeBack && std::exchange(panther.awake, false)) {
+    panther.pose = PantherPose::Sit;
+    panther.frame = 0;
+  }
+  return false;
+}
+
+void HallScene::lookAround(const SceneWorld& world, Panther& panther) const {
+  if (--panther.rest <= 0) {
+    panther.rest = std::uniform_int_distribution<i32>(30, 130)(world.state.effects.random);
+    panther.restless = true;
+  }
+  if (!panther.restless) return;
+  panther.frame += 0.125F;
+  if (panther.frame < static_cast<f32>(art_->sit.size())) return;
+  panther.frame = 0;
+  panther.restless = false;
+}
+
+void HallScene::strikeBack(const SceneWorld& world, Panther& panther) const {
+  if (panther.wait > 0) {
+    --panther.wait;
+    return;
+  }
+  const auto before = panther.frame;
+  panther.frame += 0.5F;
+  if (passes(before, panther.frame, 7.5F)) world.state.sounds.push_back(Sound::Swing);
+  if (panther.frame >= 14) {
+    panther.pose = PantherPose::Walk;
+    panther.frame = 0;
+  } else if (panther.frame > 8 && !world.player.invulnerable &&
+             overlaps(collisionShape(world.room.playerMask, panther.position + 8.0F * directionVector(panther.direction)), collisionShape(world.room.playerMask, world.player.position))) {
+    die(world.player, world.players(), {WeaponKind::Knife, panther.position});
+  }
+}
+
+// Returns true when it has got the player.
+bool HallScene::hunt(const SceneWorld& world, Panther& panther) const {
+  const auto advance = [&](const std::vector<SpriteDraw>& frames, f32 amount) { panther.frame = std::fmod(panther.frame + amount, static_cast<f32>(frames.size())); };
+  const bool runs = panther.wait == 0;
+  if (!runs) --panther.wait;
+  if (clear(world, panther.position, world.player.position)) {
+    panther.direction = directionOf(world.player.position - panther.position);
+    panther.angle = panther.direction + 90;
+    panther.speed = runs ? 5 : std::min(1.0F, panther.speed + 0.2F);
+    if (panther.pose == PantherPose::Sit) panther.frame = 0;
+    panther.pose = runs ? PantherPose::Run : PantherPose::Walk;
+    advance(runs ? art_->run : art_->walk, panther.speed * 0.1F);
+    const auto distance = glm::distance(panther.position, world.player.position);
+    if (distance < biteDistance && !world.player.invulnerable) {
+      bite(world, panther);
+      return true;
+    }
+    panther.position += std::min(panther.speed, distance) * directionVector(panther.direction);
+  } else {
+    panther.speed = 0;
+    panther.pose = PantherPose::Sit;
+    advance(art_->sit, 0.1F);
+  }
+  return false;
+}
+
+void HallScene::takeStrike(const SceneWorld& world, Panther& panther) const {
+  // Only a blow with the trophy hurts it. The first one makes it angry.
+  const auto body = collisionShape(world.room.playerMask, panther.position);
+  const auto hits = [&](f32 ahead) { return overlaps(body, collisionShape(world.room.playerMask, world.player.position + ahead * directionVector(world.player.facing))); };
+  if (!world.player.attacking || world.player.inventory.weapon != WeaponKind::Trophy || (!hits(8) && !hits(16))) return;
+  spillBlood(world.state.effects, panther.position, directionOf(panther.position - world.player.position));
+  panther.speed = 0;
+  if (!std::exchange(panther.wounded, true)) {
+    panther.pose = PantherPose::StrikeBack;
+    panther.frame = 0;
+    world.state.sounds.insert(world.state.sounds.end(), {Sound::Hit, Sound::WallHit});
+    return;
+  }
+  panther.pose = PantherPose::Dead;
+  panther.frame = static_cast<f32>(std::uniform_int_distribution<usize>(0, art_->dead.size() - 1)(world.state.random));
+  shakeCamera(world.state.effects, 10);
+  world.state.sounds.insert(world.state.sounds.end(), {Sound::DoorHit, Sound::Hit});
 }
 
 void HallScene::bite(const SceneWorld& world, Panther& panther) const {
@@ -459,7 +466,6 @@ void HallScene::stepKnives(const SceneWorld& world) {
 
 void HallScene::stepBodyguard(const SceneWorld& world) {
   auto& guard = hall.guard;
-  auto& effects = world.state.effects;
   const auto& art = *art_;
   guard.previous = guard.position;
   if (guard.pose == GuardPose::Throw && (guard.frame += 0.5F) >= static_cast<f32>(art.guardThrow.size())) {
@@ -482,26 +488,35 @@ void HallScene::stepBodyguard(const SceneWorld& world) {
   }
   if (hall.phase != HallPhase::Bodyguard) return;
 
-  if (guard.pose == GuardPose::Down) {
-    if (guard.speed > 0) {
-      const auto next = guard.position + guard.speed * directionVector(guard.direction);
-      guard.speed = std::max(0.0F, guard.speed - 0.1F);
-      // In the source she slides into walls, where the player cannot get to her any more.
-      if (placeFree(world.player, world.players().ground(), next)) guard.position = next;
-      else guard.speed = 0;
-      if (guard.speed == 0 && !world.player.death && !standNear(world.player, world.players().ground(), guard.position, touchDistance - 2)) guard.position = standNear(world.player, world.players().ground(), guard.position, 200).value_or(guard.position);
-    }
-    if (world.player.death || glm::distance(guard.position, world.player.position) >= touchDistance) return;
-    letGoForScene(world.player, world.state);
-    dropSword(effects, guard.position, guard.direction);
-    hall.place = world.player.position;
-    world.player.position = guard.position;
-    world.player.facing = guard.direction;
-    guard.speed = 0;
-    guard.frame = 0;
-    hall.phase = HallPhase::Choke;
-    return;
+  if (guard.pose == GuardPose::Down) stepFallenGuard(world);
+  else attack(world);
+}
+
+// The player throws himself at her when she lies on the floor.
+void HallScene::stepFallenGuard(const SceneWorld& world) {
+  auto& guard = hall.guard;
+  if (guard.speed > 0) {
+    const auto next = guard.position + guard.speed * directionVector(guard.direction);
+    guard.speed = std::max(0.0F, guard.speed - 0.1F);
+    // In the source she slides into walls, where the player cannot get to her any more.
+    if (placeFree(world.player, world.players().ground(), next)) guard.position = next;
+    else guard.speed = 0;
+    if (guard.speed == 0 && !world.player.death && !standNear(world.player, world.players().ground(), guard.position, touchDistance - 2)) guard.position = standNear(world.player, world.players().ground(), guard.position, 200).value_or(guard.position);
   }
+  if (world.player.death || glm::distance(guard.position, world.player.position) >= touchDistance) return;
+  letGoForScene(world.player, world.state);
+  dropSword(world.state.effects, guard.position, guard.direction);
+  hall.place = world.player.position;
+  world.player.position = guard.position;
+  world.player.facing = guard.direction;
+  guard.speed = 0;
+  guard.frame = 0;
+  hall.phase = HallPhase::Choke;
+}
+
+void HallScene::attack(const SceneWorld& world) {
+  auto& guard = hall.guard;
+  auto& effects = world.state.effects;
   if (world.player.death || guard.pose == GuardPose::Strike) {
     guard.speed = 0;
     return;
@@ -512,7 +527,7 @@ void HallScene::stepBodyguard(const SceneWorld& world) {
   }
 
   // Nothing but a thrown weapon stops her.
-  const auto body = collisionShape(art.guardMask, guard.position, guard.direction);
+  const auto body = collisionShape(art_->guardMask, guard.position, guard.direction);
   const auto hit = std::ranges::find_if(world.state.weapons, [&](const WeaponDrop& weapon) {
     return weapon.speed > 0 && weapon.used && weapon.kind != WeaponKind::ThrowingKnife &&
            overlaps(body, collisionShape(world.room.enemyAssets.weaponMask, weapon.position, weapon.angle));
@@ -637,36 +652,8 @@ void HallScene::stepBoss(const SceneWorld& world) {
     hall.pose = next;
     hall.frame = 0;
   };
-  if (hall.push > 0) {
-    hall.boss.y -= hall.push;
-    hall.chairShift -= hall.push;
-    hall.push = hall.push > 0.15F ? hall.push - 0.1F : 0;
-    if (hall.push == 0) {
-      world.room.updateGeometry(world.state);
-      // Nobody may stay inside the chair.
-      if (!placeFree(world.player, world.players().ground(), world.player.position)) world.player.position = standNear(world.player, world.players().ground(), world.player.position, 100).value_or(world.player.position);
-    }
-  }
-
-  // Only her knives reach his hands.
-  const bool twoGuns = hall.pose == BossPose::Shoot || hall.pose == BossPose::Reload;
-  const bool oneGun = hall.pose == BossPose::ShootOne || hall.pose == BossPose::ReloadOne;
-  if (twoGuns || oneGun) {
-    const auto body = collisionShape(twoGuns ? art.bothGunsMask : art.oneGunMask, hall.boss, hall.angle);
-    const auto knife = std::ranges::find_if(world.state.weapons, [&](const WeaponDrop& weapon) {
-      return weapon.speed > 0 && weapon.kind == WeaponKind::ThrowingKnife && overlaps(body, collisionShape(world.room.enemyAssets.weaponMask, weapon.position, weapon.angle));
-    });
-    if (knife != world.state.weapons.end()) {
-      const auto side = twoGuns ? -12.0F : 12.0F;
-      const auto hand = hall.boss + glm::vec2(side, 0);
-      squirtBlood(effects, hand, knife->direction, 20, 5);
-      world.state.weapons.erase(knife);
-      world.state.weapons.push_back(spawnWeaponDrop(WeaponKind::SubmachineGun, hand, twoGuns ? randomBetween(world.state.random, 160, 200) : randomBetween(world.state.random, -20, 20), 1.5F, 0, world.state.random));
-      world.state.sounds.push_back(Sound::Cut);
-      hall.angle = 0;
-      pose(twoGuns ? BossPose::Hit : BossPose::HitAgain);
-    }
-  }
+  if (hall.push > 0) pushBack(world);
+  dropGun(world);
 
   const auto shoot = [&](f32 side, f32 shellSide) {
     if (hall.ammo <= 0) return false;
@@ -727,6 +714,41 @@ void HallScene::stepBoss(const SceneWorld& world) {
       break;
     case BossPose::Idle:
     case BossPose::Die: break;
+  }
+}
+
+// He pushes himself and his chair back from the desk.
+void HallScene::pushBack(const SceneWorld& world) {
+  hall.boss.y -= hall.push;
+  hall.chairShift -= hall.push;
+  hall.push = hall.push > 0.15F ? hall.push - 0.1F : 0;
+  if (hall.push == 0) {
+    world.room.updateGeometry(world.state);
+    // Nobody may stay inside the chair.
+    if (!placeFree(world.player, world.players().ground(), world.player.position)) world.player.position = standNear(world.player, world.players().ground(), world.player.position, 100).value_or(world.player.position);
+  }
+}
+
+void HallScene::dropGun(const SceneWorld& world) {
+  // Only her knives reach his hands.
+  const bool twoGuns = hall.pose == BossPose::Shoot || hall.pose == BossPose::Reload;
+  const bool oneGun = hall.pose == BossPose::ShootOne || hall.pose == BossPose::ReloadOne;
+  if (twoGuns || oneGun) {
+    const auto body = collisionShape(twoGuns ? art_->bothGunsMask : art_->oneGunMask, hall.boss, hall.angle);
+    const auto knife = std::ranges::find_if(world.state.weapons, [&](const WeaponDrop& weapon) {
+      return weapon.speed > 0 && weapon.kind == WeaponKind::ThrowingKnife && overlaps(body, collisionShape(world.room.enemyAssets.weaponMask, weapon.position, weapon.angle));
+    });
+    if (knife != world.state.weapons.end()) {
+      const auto side = twoGuns ? -12.0F : 12.0F;
+      const auto hand = hall.boss + glm::vec2(side, 0);
+      squirtBlood(world.state.effects, hand, knife->direction, 20, 5);
+      world.state.weapons.erase(knife);
+      world.state.weapons.push_back(spawnWeaponDrop(WeaponKind::SubmachineGun, hand, twoGuns ? randomBetween(world.state.random, 160, 200) : randomBetween(world.state.random, -20, 20), 1.5F, 0, world.state.random));
+      world.state.sounds.push_back(Sound::Cut);
+      hall.angle = 0;
+      hall.pose = twoGuns ? BossPose::Hit : BossPose::HitAgain;
+      hall.frame = 0;
+    }
   }
 }
 
