@@ -43,7 +43,8 @@ public:
   }
   Hash& operator<<(const SpriteDraw& draw) {
     return *this << std::string_view(draw.texture.native()) << draw.source.x << draw.source.y << draw.source.width << draw.source.height << draw.position
-                 << draw.origin << draw.scale << draw.rotation << draw.color << draw.depth << draw.additive << draw.subtract;
+                 << draw.origin << draw.scale << draw.rotation << draw.color << draw.depth << draw.additive << draw.subtract
+                 << (draw.gradient ? std::optional(draw.gradient->endColor) : std::nullopt);
   }
   Hash& operator<<(const std::vector<SpriteDraw>& draws) {
     for (const auto& draw : draws) *this << draw;
@@ -64,7 +65,7 @@ private:
 class Trace final : public StepProbe {
 public:
   // The script reads these names. The first two columns are values, and the others are hashes.
-  static constexpr std::string_view columns = "room place player world view interface aim picture random";
+  static constexpr std::string_view columns = "room place player world view interface aim picture around random";
 
   Trace(const char* path, i32 input) : file_(path, std::ios::binary), input_(input) {
     file_ << columns << '\n';
@@ -105,7 +106,7 @@ public:
     std::ostringstream random;
     random << state.random << ' ' << state.effects.random;
 
-    const std::array<u64, 9> row{
+    const std::array<u64, 10> row{
         static_cast<u64>(session.room().id),
         std::bit_cast<u64>(session.position()),
         player(session),
@@ -118,6 +119,7 @@ public:
           session.appendEnemyDraws(draws);
           session.appendPlayerDraws(draws);
         }),
+        around(session, view),
         (Hash() << std::string_view(random.view())).value()};
     file_.write(reinterpret_cast<const char*>(row.data()), sizeof(row));
     // A test may crash with another input, and its last steps have to be there.
@@ -163,6 +165,20 @@ private:
                    << inventory.lastGun << inventory.order << inventory.files << session.reload() << session.attacking() << session.executing()
                    << session.shielded() << session.wounds() << session.dead() << session.mask() << session.masked() << session.car().phase
                    << session.talking() << session.storyOver() << session.missionDone() << session.lockedEnemy() << session.score().points()).value();
+  }
+
+  // The sky, the lights and the music of the room, and how it comes to its end.
+  static u64 around(const WalkSession& session, glm::vec2 view) {
+    std::vector<SpriteDraw> sky;
+    session.appendBackgroundDraws(sky, view);
+    Hash hash;
+    hash << sky << session.musicVolume() << session.ringing() << session.caught() << session.fadeSpeed();
+    for (const auto& light : session.viewLights(view)) hash << light.position << light.radius << light.color.r << light.color.g << light.color.b;
+    if (const auto vision = session.dizzyView()) {
+      hash << vision->dizziness;
+      for (const auto& ghost : vision->ghosts) hash << ghost.offset << ghost.color.r << ghost.color.g << ghost.color.b;
+    }
+    return hash.value();
   }
 
   static u64 world(const WalkRoomState& state) {

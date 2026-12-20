@@ -2,15 +2,17 @@
 """Check that the game still plays the same after a change of the code.
 
 Builds the code of a commit beside the working tree, plays all tests in both versions and compares every step: the player,
-the enemies, the view, the interface, the pictures and the random numbers. Run it after a change that must not change the game:
+the enemies, the view, the interface, the pictures, the lights, the music of the room and the random numbers. Run it after a
+change that must not change the game:
 
     scripts/compare_simulation.py            # the working tree and the last commit
     scripts/compare_simulation.py master~3   # the working tree and an older commit
     scripts/compare_simulation.py --tests 'ShowdownTest.*'
 
 The tests play four times: as they are, with a moving mouse, with a locked aim and a further look on top, and with a player who
-cannot die on top of that. Their own checks do not count here. The comparison does not see the full-screen scenes, the menus and the
-volume of the music: only the tests themselves check them. The exit code is 0 for the same game, 1 for another one and 2 for an error.
+cannot die on top of that. Their own checks do not count here. The comparison does not see the full-screen scenes, the menus and
+how the music fades between two rooms: only the tests themselves check them. The exit code is 0 for the same game, 1 for another
+one and 2 for an error.
 
 The other version stays in cmake-build-simulation, so the next run builds only what differs. To delete it:
 git worktree remove --force cmake-build-simulation/base
