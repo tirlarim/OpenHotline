@@ -213,6 +213,8 @@ if(BUILD_TESTING)
   add_executable(metro_walk_test ${TEST_SOURCES} resources/PngImage.cpp)
   target_include_directories(metro_walk_test PRIVATE resources)
   target_compile_options(metro_walk_test PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
+  # Clang 21 takes std::optional<T&> for the owner of its object and warns about every reference from WalkRun::results().
+  target_compile_options(metro_walk_test PRIVATE -Wno-dangling-gsl)
   target_link_libraries(metro_walk_test PRIVATE project_core GTest::gtest_main "-framework CoreGraphics" "-framework ImageIO")
   target_compile_definitions(metro_walk_test PRIVATE
     OPENHOTLINE_TEST_ROOMS="${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/rooms"

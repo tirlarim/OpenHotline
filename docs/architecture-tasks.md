@@ -89,10 +89,10 @@ Low risk. Review: ["Full-screen scenes of `WalkRun`"](architecture-review.md#ful
 
 Steps:
 
-- [ ] Check in the code that two scenes are never active at the same time. If they can be, stop and write which ones.
-- [ ] Replace the eight fields with one `std::variant` that has `std::monostate`. The field `fallen_` is not a scene and stays.
-- [ ] Rewrite `scene`, `sounds`, `music`, `musicVolume`, `showsScene`, `closeScenes`, `advance` and `restartMission` on top of this field.
-- [ ] Keep the accessors `results()`, `credits()`, `lastRide()` and the others, or replace them with equal ones: `MacApp.mm`, the renderer and the tests use them.
+- [x] Check in the code that two scenes are never active at the same time. If they can be, stop and write which ones.
+- [x] Replace the eight fields with one `std::variant` that has `std::monostate`. The field `fallen_` is not a scene and stays.
+- [x] Rewrite `scene`, `sounds`, `music`, `musicVolume`, `showsScene`, `closeScenes`, `advance` and `restartMission` on top of this field.
+- [x] Keep the accessors `results()`, `credits()`, `lastRide()` and the others, or replace them with equal ones: `MacApp.mm`, the renderer and the tests use them.
 - [ ] Put the repeated pair `retry_ = player_; retrySteps_ = elapsedSteps_;` into one function that saves the checkpoint.
 
 Do not change:

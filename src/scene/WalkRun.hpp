@@ -13,7 +13,9 @@
 #include <types/types.h>
 
 #include <map>
+#include <optional>
 #include <random>
+#include <variant>
 
 namespace oh {
 
@@ -28,20 +30,22 @@ public:
   const WalkSession& player() const { return player_; }
   // The player session to draw between the last two steps. The optional cursor position updates the aim at once.
   WalkSession view(f32 amount, std::optional<glm::vec2> look = {}) const;
-  const std::optional<ResultsScreen>& results() const { return results_; }
-  const std::optional<PartTitle>& partTitle() const { return partTitle_; }
-  const std::optional<ChapterTitle>& chapterTitle() const { return chapterTitle_; }
-  const std::optional<CityDrive>& drive() const { return drive_; }
-  const std::optional<WalkHome>& walkHome() const { return walkHome_; }
-  const std::optional<EndCredits>& credits() const { return credits_; }
-  const std::optional<Rewind>& rewind() const { return rewind_; }
-  const std::optional<LastRide>& lastRide() const { return lastRide_; }
+  // The scene that fills the view, or nothing if it is another one or the room. The next step may end it.
+  std::optional<const ResultsScreen&> results() const { return shown<ResultsScreen>(); }
+  std::optional<const PartTitle&> partTitle() const { return shown<PartTitle>(); }
+  std::optional<const ChapterTitle&> chapterTitle() const { return shown<ChapterTitle>(); }
+  std::optional<const CityDrive&> drive() const { return shown<CityDrive>(); }
+  std::optional<const WalkHome&> walkHome() const { return shown<WalkHome>(); }
+  std::optional<const EndCredits&> credits() const { return shown<EndCredits>(); }
+  std::optional<const Rewind&> rewind() const { return shown<Rewind>(); }
+  std::optional<const LastRide&> lastRide() const { return shown<LastRide>(); }
   // The player does not want to see all names, after his own story or after the one of the biker.
   void leaveCredits();
   // The letters of the secret sentence are in their places. The computer of the janitors asks for it.
   void solvePuzzle();
   // The results, the titles, the drive home and the credits fill the view instead of the room.
-  bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_ || walkHome_ || credits_ || rewind_ || lastRide_; }
+  bool showsScene() const { return !std::holds_alternative<std::monostate>(screen_); }
+  // The picture of that scene. The room has none here.
   GmxScene scene(f32 amount, f32 visibleWidth) const;
   const GameProgress& progress() const { return progress_; }
   // The mission time. Menus and conversations do not count.
@@ -93,7 +97,17 @@ public:
 private:
   friend class WalkTrials;
 
+  template <typename Scene>
+  std::optional<const Scene&> shown() const {
+    const auto* const scene = std::get_if<Scene>(&screen_);
+    return scene ? std::optional<const Scene&>(*scene) : std::nullopt;
+  }
+
+  // Steps the scene or the room. Returns the same as step.
   bool advance(const WalkInput& input);
+  bool stepRoom(const WalkInput& input);
+  std::optional<Music> roomMusic() const;
+  f32 roomMusicVolume() const;
   void beginMission();
   void showTitle();
   // Gives the player the mask of the profile and removes a letter that was found before.
@@ -103,7 +117,7 @@ private:
   void travel(std::filesystem::path nextPath);
   void showResults(const std::filesystem::path& path, MissionResults summary, std::optional<GameProgress> preview = {});
   // Returns true when the results end and the store opens.
-  bool stepResults(const WalkInput& input);
+  bool stepResults(ResultsScreen& results, const WalkInput& input);
   void closeScenes();
   // The story is over.
   void showCredits();
@@ -140,16 +154,10 @@ private:
   WalkSession player_;
   WalkSession retry_;
   std::map<std::filesystem::path, WalkRoomState> savedRooms_;
-  std::optional<ResultsScreen> results_;
-  std::optional<PartTitle> partTitle_;
-  std::optional<ChapterTitle> chapterTitle_;
-  std::optional<CityDrive> drive_;
-  std::optional<WalkHome> walkHome_;
+  // The scene that fills the view instead of the room.
+  std::variant<std::monostate, ResultsScreen, PartTitle, ChapterTitle, CityDrive, WalkHome, EndCredits, Rewind, LastRide> screen_;
   // How the murderer has left the player.
   std::optional<Fallen> fallen_;
-  std::optional<EndCredits> credits_;
-  std::optional<Rewind> rewind_;
-  std::optional<LastRide> lastRide_;
   GameProgress progress_;
   Settings settings_;
   // A chapter that starts with its title forgets them.
