@@ -261,7 +261,11 @@ Done when:
 
 The checks in the game need the focus of the window. If you cannot do them, leave the items empty and write in "Result" that the maintainer checks them.
 
-Result:
+Result: commit `8730e76`. **Not closed yet: the maintainer does the checks in the game.**
+
+- The class `MainLoop` in `src/macos/MacApp.mm` has the loop, and `runWalkApp` only runs it. The longest method is `stepPause` with 29 lines.
+- `mode()` decides between the menu, the pause and the game. `stepAll` picks the step by it. `showCurrent` is still the only place that picks the mode of the renderer.
+- A step returns what follows it: the next step, the rest of the frame, or the end of the program. These are the `continue`, `break` and `return` of the old loop.
 
 ### 6. Drawing of the player
 
