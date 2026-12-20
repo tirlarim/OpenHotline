@@ -37,6 +37,12 @@ usize SubwayTrainState::doorFrame() const {
   return static_cast<usize>(std::clamp(amount, 0, animationSteps) / 2);
 }
 
+void WalkSession::trainHolds(SceneHold& hold) const {
+  if (!state_.train || !state_.train->controlsLocked()) return;
+  hold.locked = hold.keepsFacing = true;
+  hold.subject = room_->train->draw.position;
+}
+
 void WalkSession::startTrain() {
   if (room_->train && inventory_.briefcase && !state_.train) state_.train.emplace();
 }

@@ -52,6 +52,14 @@ std::optional<WalkSession::ScriptedStep> WalkSession::balconyStep() {
   return ScriptedStep{};
 }
 
+void WalkSession::balconyHolds(SceneHold& hold) const {
+  if (!state_.balcony) return;
+  hold.storyHud = hold.lit = hold.noCombat = true;
+  if (!state_.balcony->holdsPlayer()) return;
+  hold.locked = hold.looks = hold.safe = true;
+  hold.turned = hold.keepsFacing = hold.hidesCrosshair = true;
+}
+
 void WalkSession::stepBalcony() {
   if (!state_.balcony) return;
   auto& balcony = *state_.balcony;

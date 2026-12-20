@@ -123,10 +123,10 @@ Medium risk. Review: ["Chains of conditions about scenes"](architecture-review.m
 Steps:
 
 - [x] Before any change, make a table "condition → scene → meaning" for all chains in `stepWorld`, `aimAt` and `stepHud`. Write it in "Result". Derive the set of flags from it.
-- [ ] Add a structure of flags. The expected set: the player is locked; the player can only look around; bullets cannot hurt the player; the scene turns the player itself; combat is off; the camera stands still. Do not merge conditions with different meanings, even if they are equal now.
-- [ ] Every scene reports its flags from one function beside its own code. `vanHoldsPlayer`, `stationHoldsPlayer`, `wardrobeHoldsPlayer`, `hallHoldsPlayer`, `riderHeld`, `ritualHoldsPlayer`, `heldByOwner`, `safeInMansion` and the like move there.
-- [ ] `stepWorld` combines the flags of the scenes and no longer names a scene in a condition.
-- [ ] `aimAt` and `stepHud` use the same flags.
+- [x] Add a structure of flags. The expected set: the player is locked; the player can only look around; bullets cannot hurt the player; the scene turns the player itself; combat is off; the camera stands still. Do not merge conditions with different meanings, even if they are equal now.
+- [x] Every scene reports its flags from one function beside its own code. `vanHoldsPlayer`, `stationHoldsPlayer`, `wardrobeHoldsPlayer`, `hallHoldsPlayer`, `riderHeld`, `ritualHoldsPlayer`, `heldByOwner`, `safeInMansion` and the like move there.
+- [x] `stepWorld` combines the flags of the scenes and no longer names a scene in a condition.
+- [x] `aimAt` and `stepHud` use the same flags.
 - [ ] Split `stepWorld` into named stages: private methods that are called in order.
 
 Traps:

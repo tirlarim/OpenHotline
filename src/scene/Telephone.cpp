@@ -15,6 +15,10 @@ bool WalkSession::floorDone() const {
   return missionDone() || (onUpperFloor(room_->id) && remainingEnemies() == 0);
 }
 
+void WalkSession::telephoneHolds(SceneHold& hold) const {
+  if (state_.telephone.call) hold.lit = true;
+}
+
 void WalkSession::stepTelephone() {
   if (!room_->telephone) return;
   auto& phone = state_.telephone;

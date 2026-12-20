@@ -55,6 +55,12 @@ bool WalkSession::finishesBiker() const {
   return state_.biker && state_.biker->phase == BikerPhase::Finish;
 }
 
+void WalkSession::bikerHolds(SceneHold& hold) const {
+  if (!state_.biker) return;
+  if (state_.biker->holdsPlayer()) hold.locked = hold.turned = hold.keepsFacing = true;
+  if (finishesBiker()) hold.pinned = true;
+}
+
 void WalkSession::barDoors(bool barred) {
   for (auto& door : state_.doors) {
     if (barred) door = {};

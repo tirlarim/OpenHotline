@@ -25,8 +25,10 @@ bool WalkSession::wearsGown() const {
   return room_->wardrobe && !inventory_.order;
 }
 
-bool WalkSession::wardrobeHoldsPlayer() const {
-  return state_.wardrobe && (!state_.wardrobe->arrived || state_.wardrobe->tearing);
+void WalkSession::wardrobeHolds(SceneHold& hold) const {
+  if (!state_.wardrobe) return;
+  if (!state_.wardrobe->arrived || state_.wardrobe->tearing) hold.locked = hold.looks = true;
+  if (wearsGown()) hold.slowTo(2);
 }
 
 void WalkSession::stepWardrobe(const WalkInput& input, bool acts) {

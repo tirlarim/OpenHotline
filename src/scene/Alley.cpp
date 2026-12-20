@@ -9,6 +9,19 @@
 
 namespace oh {
 
+void WalkSession::alleyHolds(SceneHold& hold) const {
+  if (vomitFrame_) hold.locked = hold.keepsFacing = hold.cameraStops = true;
+  if (!state_.alley) return;
+  if (depositingBriefcase()) hold.keepsFacing = true;
+  if (state_.alley->deposits || depositingBriefcase()) hold.locked = hold.blind = hold.viewFixed = hold.enemiesWait = true;
+}
+
+void WalkSession::stepDumpster() {
+  if (!state_.alley) return;
+  state_.alley->deposits = depositingBriefcase();
+  if (state_.alley->lidFrame() < 3) ++state_.alley->ticks;
+}
+
 bool WalkSession::tryDepositBriefcase() {
   if (!room_->dumpster || state_.alley || !inventory_.briefcase) return false;
   const auto& dumpster = *room_->dumpster;

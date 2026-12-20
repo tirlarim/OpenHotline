@@ -44,9 +44,10 @@ bool WalkSession::janitorsHoldPlayer() const {
   return (state_.cleaner && state_.cleaner->holdsPlayer()) || state_.terminal.steps || (state_.janitors && state_.janitors->holdsPlayer());
 }
 
-// He does not turn to the cursor while he types, and while the pictures show him together with somebody.
-bool WalkSession::janitorsHoldAim() const {
-  return state_.terminal.steps || (state_.janitors && state_.janitors->holdsPlayer());
+void WalkSession::janitorsHold(SceneHold& hold) const {
+  if (janitorsHoldPlayer()) hold.locked = hold.looks = hold.viewStands = true;
+  // He does not turn to the cursor while he types, and while the pictures show him together with somebody.
+  if (state_.terminal.steps || (state_.janitors && state_.janitors->holdsPlayer())) hold.turned = hold.keepsFacing = true;
 }
 
 void WalkSession::stepJanitors(const WalkInput& input) {

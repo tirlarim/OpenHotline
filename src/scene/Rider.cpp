@@ -48,8 +48,12 @@ bool WalkSession::riderArmed() const {
   return !peaceful(room_->id) && !(state_.phoneRaid && state_.phoneRaid->handsFree) && (!state_.hideout || state_.hideout->phase == HideoutState::Phase::Hidden);
 }
 
-bool WalkSession::riderHeld() const {
-  return (state_.bar && state_.bar->phase != BarState::Phase::Over) || (state_.hideout && state_.hideout->held()) || raidHoldsPlayer() || helmetFrame_ || janitorsHoldPlayer();
+// The source takes the biker out of the room while a scene shows him with somebody else, and then nobody moves the view.
+void WalkSession::riderHolds(SceneHold& hold) const {
+  if (helmetFrame_) hold.locked = hold.looks = hold.viewStands = true;
+  if (state_.hideout && state_.hideout->held()) hold.locked = hold.looks = hold.viewStands = hold.safe = true;
+  // objMCBartender holds the view at him, like objDumpster.
+  if (state_.bar && state_.bar->phase != BarState::Phase::Over) hold.locked = hold.looks = hold.viewFixed = hold.viewReturns = true;
 }
 
 void WalkSession::stepRider(const WalkInput& input) {

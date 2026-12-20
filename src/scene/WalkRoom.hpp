@@ -142,6 +142,8 @@ struct Dumpster {
 
 struct AlleyEncounter {
   i32 ticks = 0;
+  // He was still busy at the dumpster when this step began, so the last step of the pose belongs to it.
+  bool deposits = false;
 
   // The deposit pose starts at frame 1 and advances by 0.5; the lid advances by 0.2.
   bool depositing() const { return ticks < 10; }

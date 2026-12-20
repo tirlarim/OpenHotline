@@ -36,6 +36,10 @@ bool WalkSession::hatchReady() const {
   return room_->hatch->down ? missionDone() : state_.story && state_.story->stage == Dies;
 }
 
+void WalkSession::hatchHolds(SceneHold& hold) const {
+  if (climb_ || state_.hatch.opening) hold.keepsFacing = true;
+}
+
 void WalkSession::startClimb() {
   const auto& hatch = *room_->hatch;
   state_.hatch.used = true;

@@ -90,8 +90,7 @@ void WalkSession::wearMask(i32 mask) {
 
 // objEffectorHouse, which takes over during talks and in the last fights, does not know this mask.
 bool WalkSession::seesDarkness() const {
-  return masked_ && mask_ == oscarMask && !state_.story && !state_.producer && !state_.van && !state_.telephone.call && !heldByOwner() &&
-         !stationHoldsPlayer() && !state_.hall && !state_.balcony && !ritualHoldsPlayer();
+  return masked_ && mask_ == oscarMask && !sceneHold().lit;
 }
 
 std::optional<SceneVignette> WalkSession::gloom() const {
@@ -114,6 +113,10 @@ void WalkSession::takeStartWeapon() {
 const std::vector<SpriteDraw>& WalkSession::maskCovers() const {
   const auto& covers = room_->maskSlipCovers[static_cast<usize>(mask_)];
   return covers.empty() ? room_->maskSlipCovers[richardMask] : covers;
+}
+
+void WalkSession::maskMenuHolds(SceneHold& hold) const {
+  if (menu_) hold.locked = hold.looks = hold.viewFixed = true;
 }
 
 void WalkSession::chooseMask(UnlockedMasks unlocked, i32 selected) {
@@ -153,11 +156,11 @@ void WalkSession::stepHud() {
     else if (!state_.owner) hud_.showStageClear();
   }
   wasClear_ = clear;
-  // Nobody sends the player to the car while the men at the pentagram speak. The sign rises again after that.
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone() && !ritualHoldsPlayer(), .quiet = state_.murder.has_value(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value() || heldByOwner() || state_.hall.has_value() || state_.balcony.has_value() || room_->id == RoomId::PhoneRaidOffice, .hint = hint(),
+  const auto hold = sceneHold();
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone() && !hold.hidesWay, .quiet = hold.quietHud, .story = hold.storyHud, .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt,
              .knives = room_->rider ? std::optional(inventory_.knives) : std::nullopt,
-             .armed = room_->id == RoomId::PhoneRaidOffice && riderArmed() && !talking() && !missionDone()});
+             .armed = hold.showsArms && riderArmed() && !talking() && !missionDone()});
 }
 
 void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {

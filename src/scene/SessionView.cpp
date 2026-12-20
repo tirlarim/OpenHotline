@@ -159,15 +159,10 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
   return view;
 }
 
-bool WalkSession::mayAim() const {
-  // Nobody plays beside the hospital bed, and the end of the dream is out of the hands of the player.
-  return !(room_->hospital && room_->hospital->talk) && !(state_.coma && state_.coma->ends());
-}
-
 bool WalkSession::showsCrosshair() const {
   // There is nothing to aim at while somebody speaks, the view is away from the player, or he drives off. The crosshair belongs to him, so it
   // could not even reach all of the picture. The source hides it too, but only during the talks of peaceful rooms.
-  return mayAim() && !talking() && !viewAway_ && car_.phase == CarPhase::Parked && !ritualHoldsPlayer() && !(state_.balcony && state_.balcony->holdsPlayer());
+  return !talking() && !viewAway_ && !sceneHold().hidesCrosshair;
 }
 
 // The source moves the crosshair at once. It jumped out and came back with the view, and each touch of Shift shook it.
@@ -202,9 +197,7 @@ std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) c
 }
 
 void WalkSession::aimAt(glm::vec2 look) {
-  const bool trainLocked = state_.train && state_.train->controlsLocked();
-  if (!mayAim() || (state_.hospital && !patientTurns())) return;
-  if (dead() || executing() || finishesProducer() || finishesOwner() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || raidTurnsPlayer() || hiddenByVan() || hiddenInHall() || janitorsHoldAim() || (state_.balcony && state_.balcony->holdsPlayer()) || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
+  if (dead() || executing() || shield_ || sceneHold().keepsFacing) return;
   const auto aim = *aimOffset(look);
   if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 }

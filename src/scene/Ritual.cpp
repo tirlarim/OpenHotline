@@ -14,6 +14,14 @@ constexpr i32 breath = 100;
 
 }
 
+void WalkSession::ritualHolds(SceneHold& hold) const {
+  if (!ritualHoldsPlayer()) return;
+  hold.locked = hold.looks = hold.lit = true;
+  hold.showsSpeaker = hold.hidesCrosshair = true;
+  // Nobody sends the player to the car while the men at the pentagram speak. The sign rises again after that.
+  hold.hidesWay = true;
+}
+
 void WalkSession::stepRitual() {
   if (!state_.ritual) return;
   for (const auto& decoration : room_->decorations) {

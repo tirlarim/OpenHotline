@@ -43,6 +43,17 @@ bool WalkSession::safeInMansion() const {
   return hallHoldsPlayer() || (state_.hall && state_.hall->shotHimself);
 }
 
+void WalkSession::hallHolds(SceneHold& hold) const {
+  if (!state_.hall) return;
+  const auto& hall = *state_.hall;
+  hold.storyHud = hold.lit = true;
+  if (hall.holdsPlayer()) hold.locked = hold.looks = true;
+  if (safeInMansion()) hold.safe = true;
+  if (hall.calm()) hold.noCombat = hold.centered = true;
+  if (hiddenInHall()) hold.turned = hold.keepsFacing = true;
+  if (hall.looksAtPhone()) hold.showsSpeaker = true;
+}
+
 // The walls, the doors and the furniture are in the way of a glance. The pool is not.
 bool WalkSession::clearInHall(glm::vec2 from, glm::vec2 to) const {
   const auto delta = to - from;

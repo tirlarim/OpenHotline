@@ -54,8 +54,11 @@ bool WalkSession::carriesGirl() const {
   return state_.producer && state_.producer->girl == GirlPhase::Carried;
 }
 
-bool WalkSession::helpsGirl() const {
-  return state_.producer && state_.producer->girl != GirlPhase::Waiting;
+void WalkSession::producerHolds(SceneHold& hold) const {
+  if (!state_.producer) return;
+  hold.storyHud = hold.lit = true;
+  if (finishesProducer()) hold.locked = hold.pinned = hold.turned = hold.keepsFacing = true;
+  if (carriesGirl()) hold.slowTo(1.5F);
 }
 
 bool WalkSession::finishesProducer() const {
@@ -242,14 +245,16 @@ void WalkSession::stepGirl() {
   }
 }
 
-void WalkSession::takeGirl(const WalkInput& input) {
-  if (!state_.producer || state_.producer->girl != GirlPhase::Ready || conversation_) return;
-  if (!(input.attackHeld || input.attackPressed || input.secondaryPressed || input.executePressed)) return;
-  if (!overlaps(reach(), room_->producer->girlBounds)) return;
+bool WalkSession::takeGirl(const WalkInput& input) {
+  if (!state_.producer || state_.producer->girl == GirlPhase::Waiting) return false;
+  if (state_.producer->girl != GirlPhase::Ready || conversation_) return true;
+  if (!(input.attackHeld || input.attackPressed || input.secondaryPressed || input.executePressed)) return true;
+  if (!overlaps(reach(), room_->producer->girlBounds)) return true;
   if (inventory_.weapon != WeaponKind::None) letGoOfWeapon(-1);
   state_.producer->girl = GirlPhase::Carried;
   for (auto& door : state_.doors) door.barred = false;
   room_->updateGeometry(state_);
+  return true;
 }
 
 void WalkSession::appendProducerDraws(std::vector<SpriteDraw>& draws) const {

@@ -77,6 +77,13 @@ std::array<CollisionBox, 2> SlidingDoors::leaves(usize frame) const {
           CollisionBox{bounds.left, bounds.bottom + open - length, bounds.right, bounds.bottom + open}};
 }
 
+void WalkSession::hospitalHolds(SceneHold& hold) const {
+  if (!state_.hospital) return;
+  if (!patientTurns()) hold.keepsFacing = true;
+  // Nobody plays beside the hospital bed.
+  if (room_->hospital->talk) hold.hidesCrosshair = true;
+}
+
 void WalkSession::stepHospital(const WalkInput& input) {
   auto& ward = *state_.hospital;
   ward.checkpoint = false;

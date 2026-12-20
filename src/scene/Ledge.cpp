@@ -41,6 +41,10 @@ bool WalkSession::openWindow() {
   return true;
 }
 
+void WalkSession::ledgeHolds(SceneHold& hold) const {
+  if (ledgeWalk_) hold.safe = hold.keepsFacing = true;
+}
+
 bool WalkSession::stepLedge(const WalkInput& input) {
   if (state_.hotel.windowSteps) ++*state_.hotel.windowSteps;
   if (!ledgeWalk_) return false;

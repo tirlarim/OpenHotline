@@ -173,10 +173,10 @@ void WalkSession::aimLight(glm::vec3 color, f32 target) {
   }
 }
 
-bool WalkSession::storyLocked() const {
-  // objPlayerMouseHouse is not active any more as soon as the murderer speaks, nor at the end of the dream.
-  if ((state_.murder && state_.murder->phase != MurderState::Phase::Waiting) || (state_.coma && state_.coma->ends())) return true;
-  return state_.story && (state_.story->over || (inDream(room_->id) && state_.story->stage > 0));
+void WalkSession::storyHolds(SceneHold& hold) const {
+  if (!state_.story) return;
+  hold.storyHud = hold.lit = true;
+  if (state_.story->over || (inDream(room_->id) && state_.story->stage > 0)) hold.locked = hold.looks = true;
 }
 
 void WalkSession::stepStory(const WalkInput& input) {

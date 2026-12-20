@@ -32,6 +32,10 @@ bool WalkSession::carReady() const {
           (inEntrance(room_->id) && (room_->producer ? carriesGirl() : missionDone())) || inShop(room_->id));
 }
 
+void WalkSession::carHolds(SceneHold& hold) const {
+  if (car_.phase != CarPhase::Parked) hold.safe = hold.keepsFacing = hold.hidesCrosshair = true;
+}
+
 void WalkSession::stepParkedCar() {
   if (room_->bike) {
     stepBike();

@@ -155,6 +155,24 @@ i32 WalkSession::fadeSpeed() const {
   return state_.murder || state_.hospital ? 10 : 5;
 }
 
+void WalkSession::homecomingHolds(SceneHold& hold) const {
+  if (state_.murder) {
+    hold.mortal = hold.quietHud = true;
+    // objPlayerMouseHouse is not active any more as soon as the murderer speaks, nor at the end of the dream.
+    if (state_.murder->phase != MurderState::Phase::Waiting) hold.locked = hold.looks = true;
+  }
+  if (!state_.coma) return;
+  if (state_.coma->patient()) hold.slowTo(2);
+  if (!state_.coma->ends()) return;
+  // The end of the dream is out of the hands of the player.
+  hold.locked = hold.looks = hold.cameraStops = true;
+  hold.turned = hold.keepsFacing = hold.hidesCrosshair = true;
+}
+
+const std::vector<SpriteDraw>& WalkSession::walkingLegs() const {
+  return state_.coma && state_.coma->patient() ? room_->coma->legs : room_->legs;
+}
+
 Fallen WalkSession::fallen() const {
   return {position_, death_ ? death_->direction : 0, death_ ? death_->scaleY : 1};
 }

@@ -118,12 +118,13 @@ bool WalkSession::ringing() const {
   return std::ranges::any_of(state_.alarms, [](i32 rest) { return rest > 0; });
 }
 
-bool WalkSession::stationHoldsPlayer() const {
-  if (!state_.prison) return false;
+void WalkSession::stationHolds(SceneHold& hold) const {
+  if (!state_.prison) return;
   const auto& prison = *state_.prison;
   using enum PrisonerPhase;
-  return prison.chief == PrisonState::Chief::Speech || prison.unlocking || prison.phase == Excuses || prison.phase == Falling ||
-         prison.phase == Confession || prison.phase == Strangled;
+  if (prison.chief == PrisonState::Chief::Speech || prison.unlocking || prison.phase == Excuses || prison.phase == Falling ||
+      prison.phase == Confession || prison.phase == Strangled) hold.locked = hold.looks = hold.lit = true;
+  if (stranglesPrisoner() || prison.unlocking) hold.turned = true;
 }
 
 bool WalkSession::stranglesPrisoner() const {

@@ -56,8 +56,10 @@ void bleedFace(EffectState& effects, glm::vec2 face, const Blow& blow) {
 
 }
 
-bool WalkSession::heldByOwner() const {
-  return state_.owner && state_.owner->holdsPlayer();
+void WalkSession::ownerHolds(SceneHold& hold) const {
+  if (!state_.owner) return;
+  if (state_.owner->holdsPlayer()) hold.locked = hold.looks = hold.safe = hold.storyHud = hold.lit = true;
+  if (finishesOwner()) hold.locked = hold.pinned = hold.safe = hold.turned = hold.keepsFacing = true;
 }
 
 bool WalkSession::finishesOwner() const {

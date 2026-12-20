@@ -4,6 +4,7 @@
 #include "Interrogation.hpp"
 #include "WalkRoom.hpp"
 #include "Results.hpp"
+#include "SceneHold.hpp"
 #include "Settings.hpp"
 
 #include <types/types.h>
@@ -204,6 +205,36 @@ private:
   void appendDecorationDraws(std::vector<SpriteDraw>& draws) const;
   void appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source, f32 flash = 0) const;
   void stepWorld(const WalkInput& input);
+  // What all scenes of this room take from the player now. It changes within a step, so ask again after a scene has moved on.
+  SceneHold sceneHold() const;
+  void maskMenuHolds(SceneHold& hold) const;
+  void dateHolds(SceneHold& hold) const;
+  void trainHolds(SceneHold& hold) const;
+  // The briefcase at the dumpster, and the sickness after the fight.
+  void alleyHolds(SceneHold& hold) const;
+  // The player can look around but not act at the end of a story.
+  void storyHolds(SceneHold& hold) const;
+  // The murder and the dream after it.
+  void homecomingHolds(SceneHold& hold) const;
+  void wardrobeHolds(SceneHold& hold) const;
+  void hospitalHolds(SceneHold& hold) const;
+  void producerHolds(SceneHold& hold) const;
+  void bikerHolds(SceneHold& hold) const;
+  void vanHolds(SceneHold& hold) const;
+  void ownerHolds(SceneHold& hold) const;
+  void stationHolds(SceneHold& hold) const;
+  void hallHolds(SceneHold& hold) const;
+  void balconyHolds(SceneHold& hold) const;
+  // The helmet, the bar and the hideout.
+  void riderHolds(SceneHold& hold) const;
+  void phoneRaidHolds(SceneHold& hold) const;
+  // The cleaner, the terminal and the two janitors.
+  void janitorsHold(SceneHold& hold) const;
+  void ritualHolds(SceneHold& hold) const;
+  void telephoneHolds(SceneHold& hold) const;
+  void ledgeHolds(SceneHold& hold) const;
+  void hatchHolds(SceneHold& hold) const;
+  void carHolds(SceneHold& hold) const;
   void stepHud();
   void stepMask(const WalkInput& input);
   bool seesDarkness() const;
@@ -251,12 +282,12 @@ private:
   void appendHotelDraws(std::vector<SpriteDraw>& draws) const;
   // The view of somebody who does not aim.
   void centerCamera();
-  bool viewStands(bool listening) const;
   void appendHatchDraws(std::vector<SpriteDraw>& draws) const;
   void explode();
   void dieOfBlast();
   void appendBombDraws(std::vector<SpriteDraw>& draws) const;
-  void takeGirl(const WalkInput& input);
+  // Returns true when the fight with the producer is over. The player only walks then.
+  bool takeGirl(const WalkInput& input);
   void finishProducer();
   bool finishesProducer() const;
   void stepTelephone();
@@ -272,7 +303,6 @@ private:
   bool finishesBiker() const;
   // The player is the biker himself.
   bool riderArmed() const;
-  bool riderHeld() const;
   void stepRider(const WalkInput& input);
   void tossKnife();
   bool knifeHits(const RiderKnife& knife);
@@ -285,7 +315,6 @@ private:
   void stepHideout();
   // The janitors of the last chapter.
   bool janitorsHoldPlayer() const;
-  bool janitorsHoldAim() const;
   bool offersTerminal() const;
   void stepJanitors(const WalkInput& input);
   void stepCleaner();
@@ -305,7 +334,6 @@ private:
   void killOfficeWorker(OfficeWorker& person, f32 direction, bool stabbed);
   bool knifeHitsOffice(const RiderKnife& knife);
   void putCleaverAway();
-  bool raidHoldsPlayer() const;
   // The scene decides where he looks.
   bool raidTurnsPlayer() const;
   bool followIntruder();
@@ -333,7 +361,6 @@ private:
   void stepClubOwner();
   void openOffice();
   void finishOwner();
-  bool heldByOwner() const;
   bool finishesOwner() const;
   void appendClubOwnerDraws(std::vector<SpriteDraw>& draws) const;
   // The police station.
@@ -343,12 +370,10 @@ private:
   void stepPrisoner();
   bool takeKeys();
   bool unlockCell();
-  bool stationHoldsPlayer() const;
   bool stranglesPrisoner() const;
   void appendStationDraws(std::vector<SpriteDraw>& draws) const;
   // The flat after the hospital.
   bool wearsGown() const;
-  bool wardrobeHoldsPlayer() const;
   void stepWardrobe(const WalkInput& input, bool acts);
   void appendWardrobeDraws(std::vector<SpriteDraw>& draws) const;
   void appendFireDraws(std::vector<SpriteDraw>& draws) const;
@@ -405,6 +430,8 @@ private:
   void stepDelusion(bool acts);
   // The murder of the player and his dream after that.
   void stepMurder();
+  // The patient in the dream has legs of his own.
+  const std::vector<SpriteDraw>& walkingLegs() const;
   void stepComa();
   void appendHomecomingDraws(std::vector<SpriteDraw>& draws) const;
   void appendDreamerDraws(std::vector<SpriteDraw>& draws) const;
@@ -425,7 +452,6 @@ private:
   glm::vec2 framedCenter() const;
   void frameSpeaker(glm::vec2 speaker);
   bool patientTurns() const;
-  bool mayAim() const;
   bool showsCrosshair() const;
   void appendHospitalDraws(std::vector<SpriteDraw>& draws) const;
   void appendPatientDraws(std::vector<SpriteDraw>& draws) const;
@@ -447,14 +473,10 @@ private:
   // Nobody can kill the police, but a blow sends an officer to the floor for a while.
   void strikeOfficers();
   void appendRaidDraws(std::vector<SpriteDraw>& draws) const;
-  // The fight is over. The player only walks now.
-  bool helpsGirl() const;
   void appendProducerDraws(std::vector<SpriteDraw>& draws) const;
   void appendHomeDraws(std::vector<SpriteDraw>& draws) const;
   // Sets the brightness that the lights of this color change to.
   void aimLight(glm::vec3 color, f32 target);
-  // The player can look around but not act.
-  bool storyLocked() const;
   std::optional<glm::vec2> speakerPosition() const;
   std::optional<glm::vec3> panelColor() const;
   void appendStoryDraws(std::vector<SpriteDraw>& draws) const;
@@ -499,6 +521,7 @@ private:
   void stepCarRide();
   void appendCarDraws(std::vector<SpriteDraw>& draws) const;
   void stepBriefcase();
+  void stepDumpster();
   void stepTrain();
   void updateTrain();
   void appendTrainDraws(std::vector<SpriteDraw>& draws) const;

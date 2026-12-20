@@ -75,6 +75,14 @@ bool WalkSession::vanHoldsPlayer() const {
   return state_.van->phase != VanPhase::Kneel || talking() || state_.van->frame < static_cast<f32>(room_->van->kneel.size() - 1);
 }
 
+void WalkSession::vanHolds(SceneHold& hold) const {
+  if (!state_.van) return;
+  hold.storyHud = hold.lit = true;
+  if (state_.van->calm()) hold.noCombat = hold.centered = true;
+  if (vanHoldsPlayer()) hold.locked = hold.looks = true;
+  if (hiddenByVan()) hold.keepsFacing = true;
+}
+
 void WalkSession::stepVan() {
   if (!room_->van) return;
   if (!state_.van) {

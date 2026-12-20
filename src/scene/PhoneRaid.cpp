@@ -71,10 +71,16 @@ void slide(const EnemyEnvironment& world, CollisionBox mask, glm::vec2& position
 
 }
 
-bool WalkSession::raidHoldsPlayer() const {
-  if (!state_.phoneRaid) return false;
+void WalkSession::phoneRaidHolds(SceneHold& hold) const {
+  if (room_->id == RoomId::PhoneRaidOffice) hold.storyHud = hold.showsArms = true;
+  if (!state_.phoneRaid) return;
   const auto& raid = *state_.phoneRaid;
-  return raid.sits() || raid.phase == PhoneRaidPhase::Warning || (raid.phase == PhoneRaidPhase::Beaten && raid.frame < kneelEnd) || raid.kicks();
+  if (raid.sits() || raid.phase == PhoneRaidPhase::Warning || (raid.phase == PhoneRaidPhase::Beaten && raid.frame < kneelEnd) || raid.kicks()) {
+    hold.locked = hold.looks = hold.viewStands = true;
+  }
+  // Here he stays, and the view comes back to him.
+  if (raid.phase == PhoneRaidPhase::Plea || raid.phase == PhoneRaidPhase::Warning) hold.viewReturns = true;
+  if (raidTurnsPlayer()) hold.turned = hold.keepsFacing = true;
 }
 
 bool WalkSession::raidTurnsPlayer() const {
