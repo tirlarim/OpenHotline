@@ -291,6 +291,9 @@ bool WalkSession::unlockCell() {
   facing_ = 90;
   velocity_ = {0, 0};
   attacking_ = false;
+  // He steps back, so his hand reaches the lock and not through the bars.
+  constexpr glm::vec2 back{0, 5};
+  if (placeFree(position_ + back)) position_ += back;
   secondaryHold_ = 0;
   state_.sounds.push_back(Sound::PickUp);
   return true;

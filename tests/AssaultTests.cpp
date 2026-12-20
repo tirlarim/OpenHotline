@@ -458,6 +458,7 @@ TEST_F(StationTest, KeysLieOnTheTable) {
       EXPECT_EQ(player.inventory().weapon, WeaponKind::Rifle) << "The click is for the keys";
     }
     EXPECT_TRUE(player.state().prison->keysTaken);
+  EXPECT_EQ(player.position(), cellDoor + glm::vec2(0, 5)) << "His hand reaches the lock";
     EXPECT_TRUE(roomDraws(player, "sprCellKeys_").empty());
   }
 }
