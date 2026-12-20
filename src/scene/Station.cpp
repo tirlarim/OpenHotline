@@ -164,7 +164,10 @@ void WalkSession::stepSpeechOfChief() {
     chief->mode = EnemyMode::Rise;
     chief->frame = 0;
   }
-  if (--prison.wait <= 0) prison.chief = PrisonState::Chief::Over;
+  if (--prison.wait > 0) return;
+  prison.chief = PrisonState::Chief::Over;
+  // GMX creates a new player after the speech, so a mask that survives a bullet does it once more.
+  wounds_ = 0;
 }
 
 // objPrisoner, objAssassinGround and objAssassinDie.

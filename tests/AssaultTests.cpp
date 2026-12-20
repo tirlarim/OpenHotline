@@ -395,6 +395,19 @@ TEST_F(StationTest, ChiefFiresTwoGunsUntilHeIsFullOfBullets) {
   spawned.mode = EnemyMode::Patrol;
   spawned.frame = 16;
   WalkSession player(room, place, state, {WeaponKind::Rifle, 1'000});
+// The source makes a new player after the speech.
+TEST_F(StationTest, SpeechOfTheChiefHealsThePlayer) {
+  const auto room = loadWalkRoom(rooms / "rmPoliceHQFloor3.room");
+  WalkSession player(room, room.spawn);
+  player.setWounds(1);
+  for (i32 tick = 0; tick < 1'000 && player.state().prison->chief != PrisonState::Chief::Over; ++tick) {
+    EXPECT_EQ(player.wounds(), 1);
+    player.step({.attackPressed = tick % 12 == 0});
+  }
+  EXPECT_EQ(player.state().prison->chief, PrisonState::Chief::Over);
+  EXPECT_EQ(player.wounds(), 0);
+}
+
   player.setInvulnerable(true);
   i32 shots = 0;
   for (i32 tick = 0; tick < 120; ++tick) {
