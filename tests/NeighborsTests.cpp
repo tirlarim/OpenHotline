@@ -144,6 +144,21 @@ TEST_F(BikerTest, ThreatensAndLocksTheDoor) {
   EXPECT_NE(biker(run).phase, BikerPhase::Dead);
 }
 
+TEST_F(BikerTest, ThreatensOnlyOnceIfThePlayerWants) {
+  WalkRun run(rooms / "rmPhoneHomUpstairs.room");
+  Settings settings;
+  settings.skipBossTalk = true;
+  run.setSettings(settings);
+  enter(run);
+  run.retry();
+  for (i32 tick = 0; tick < 300 && biker(run).phase != BikerPhase::Fight; ++tick) {
+    run.step({});
+    EXPECT_FALSE(run.player().talking());
+  }
+  EXPECT_EQ(biker(run).phase, BikerPhase::Fight);
+  EXPECT_TRUE(std::ranges::all_of(run.player().doors(), &DoorState::barred));
+}
+
 TEST_F(BikerTest, HisCleaverKills) {
   WalkRun run(rooms / "rmPhoneHomUpstairs.room");
   enter(run);

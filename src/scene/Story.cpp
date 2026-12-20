@@ -105,6 +105,24 @@ constexpr i32 drinkStops = drinkAppears + 15;
 void WalkSession::say(const Speech& speech) {
   if (conversation_) conversation_->say(speech);
   else conversation_.emplace(speech);
+  bossSpeaks_ = false;
+}
+
+void WalkSession::sayAsBoss(BossTalk talk, const Speech& speech) {
+  const auto index = static_cast<usize>(talk);
+  if (skipsHeardTalks_ && heardTalks_.test(index)) return;
+  heardTalks_.set(index);
+  say(speech);
+  bossSpeaks_ = true;
+}
+
+void WalkSession::rememberTalks(const BossTalks& heard, bool skip) {
+  heardTalks_ = heard;
+  skipsHeardTalks_ = skip;
+}
+
+void WalkSession::cutBossTalk() {
+  if (bossSpeaks_) conversation_.reset();
 }
 
 void WalkSession::aimLight(glm::vec3 color, f32 target) {

@@ -117,7 +117,7 @@ std::optional<WalkSession::ScriptedStep> WalkSession::mansionStep() {
     if (position_.y > deskLine) return ScriptedStep{{0, -2}, 0.3F};
     barDoors(true);
     state_.hall->phase = HallPhase::Greeting;
-    say({texts().speeches->boss_greets, Face::Boss});
+    sayAsBoss(BossTalk::BossGreets, {texts().speeches->boss_greets, Face::Boss});
     return ScriptedStep{};
   }
   return balconyStep();
@@ -178,7 +178,7 @@ void WalkSession::stepHall(const WalkInput& input) {
       attacking_ = false;
       secondaryHold_ = 0;
       hall.phase = HallPhase::Challenge;
-      say({texts().speeches->bodyguard_steps_in, Face::Bodyguard});
+      sayAsBoss(BossTalk::BodyguardStepsIn, {texts().speeches->bodyguard_steps_in, Face::Bodyguard});
       break;
     }
     case HallPhase::Challenge:
@@ -586,7 +586,7 @@ void WalkSession::beatBodyguard(bool pressed) {
   facing_ = guard.direction + 180;
   returnFromScene(30);
   hall.phase = HallPhase::Impressed;
-  say({texts().speeches->boss_is_impressed, Face::Boss});
+  sayAsBoss(BossTalk::BossIsImpressed, {texts().speeches->boss_is_impressed, Face::Boss});
 }
 
 void WalkSession::stepLastBoss() {
@@ -683,7 +683,7 @@ void WalkSession::stepLastBoss() {
       if (hall.frame < static_cast<f32>(art.hitAgain.size() - 1)) break;
       letGoForScene();
       hall.phase = HallPhase::Despair;
-      say({texts().speeches->boss_gives_up, Face::BossMad});
+      sayAsBoss(BossTalk::BossGivesUp, {texts().speeches->boss_gives_up, Face::BossMad});
       break;
     case BossPose::Idle:
     case BossPose::Die: break;

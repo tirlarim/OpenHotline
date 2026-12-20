@@ -6,6 +6,7 @@
 
 #include <glm/vec3.hpp>
 
+#include <bitset>
 #include <optional>
 #include <span>
 #include <string>
@@ -21,6 +22,13 @@ struct Speech {
   // Without a frame the face moves.
   std::optional<usize> frame;
 };
+
+// What the bosses say around their fights. The player hears it again after each death.
+enum class BossTalk : u8 {
+  Hobo, ProducerGreets, ProducerPleads, BikerThreatens, BikerDespairs, ChiefOrders, DriverGivesUp,
+  BossGreets, BodyguardStepsIn, BossIsImpressed, BossGivesUp, Count
+};
+using BossTalks = std::bitset<static_cast<usize>(BossTalk::Count)>;
 
 // A talking head that slides in from the right, with its words below. The game waits until the player has read them.
 class Conversation {

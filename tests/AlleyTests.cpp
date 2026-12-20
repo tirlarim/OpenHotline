@@ -320,6 +320,30 @@ TEST_F(MetroTest, PlayerWhoReachesTheCarInTimeIsNotSick) {
   EXPECT_EQ(player.car().phase, CarPhase::Departing);
 }
 
+// His checkpoint keeps the words that he has just begun.
+TEST_F(MetroTest, HoboRepeatsHisWordsOnlyIfThePlayerWants) {
+  for (const bool skip : {false, true}) {
+    SCOPED_TRACE(skip);
+    WalkRun run(rooms / "rmAlley.room");
+    Settings settings;
+    settings.skipBossTalk = skip;
+    run.setSettings(settings);
+    startTrial(run, RunTrial::Alley);
+    run.step({.attackPressed = true});
+    ASSERT_TRUE(run.player().talking());
+    for (i32 tick = 0; tick < 120; ++tick) run.step({});
+    finishConversation(run);
+    run.retry();
+    run.step({});
+    EXPECT_EQ(run.player().talking(), !skip);
+    EXPECT_FALSE(run.player().depositingBriefcase()) << "The checkpoint is the one in front of him";
+    finishConversation(run);
+    const auto start = run.player().position();
+    for (i32 tick = 0; tick < 20; ++tick) run.step({.movement = {0, 1}});
+    EXPECT_NE(run.player().position(), start) << "The fight goes on";
+  }
+}
+
 TEST_F(MetroTest, HoboSpeaksBeforeTheFight) {
   WalkRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Alley);

@@ -19,6 +19,8 @@ struct AppOptions {
   bool fullScreen{false};
   // Only to find out whether macOS still shows purple stripes. See docs/macos-workarounds.md.
   bool compressFrames{false};
+  // Without it the game goes by its last choice.
+  std::optional<bool> skipBossTalk;
 };
 
 // Options must outlive the CLI::App that binds to them.

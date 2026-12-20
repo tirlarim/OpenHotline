@@ -155,7 +155,7 @@ void WalkSession::stepSpeechOfChief() {
     if (prison.wait > 0 || dead() || executing() || shield_) return;
     prison.chief = PrisonState::Chief::Speech;
     prison.wait = silence;
-    say({texts().speeches->chief_orders, Face::Chief});
+    sayAsBoss(BossTalk::ChiefOrders, {texts().speeches->chief_orders, Face::Chief});
     return;
   }
   if (talking()) return;

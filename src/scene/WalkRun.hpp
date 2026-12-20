@@ -103,6 +103,7 @@ private:
   void endStory();
   // Goes back to the last moment that the game remembers, as after a death.
   void sendBack();
+  void returnToCheckpoint();
   // The player leaves the hospital, which is the end of his chapter.
   void leaveHospital();
   // Shows the title of the part if the chapter opens one, and then its first room.
@@ -135,6 +136,8 @@ private:
   std::optional<EndCredits> credits_;
   GameProgress progress_;
   Settings settings_;
+  // A chapter that starts with its title forgets them.
+  BossTalks heardTalks_;
   i32 elapsedSteps_ = 0;
   i32 retrySteps_ = 0;
   // Masks from the mission that the results have not shown yet.

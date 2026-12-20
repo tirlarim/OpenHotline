@@ -161,6 +161,11 @@ public:
   std::vector<ViewLight> viewLights(glm::vec2 viewSize) const;
   std::vector<ViewBeam> viewBeams(glm::vec2 viewSize) const;
   // Somebody speaks to the player, who can only look around.
+  // What the bosses have said so far, and whether they leave it out from now on.
+  const BossTalks& heardTalks() const { return heardTalks_; }
+  void rememberTalks(const BossTalks& heard, bool skip);
+  // Ends the words of a boss that a checkpoint has kept.
+  void cutBossTalk();
   bool talking() const { return conversation_ && conversation_->talking(); }
   const std::optional<Conversation>& conversation() const { return conversation_; }
   bool vomiting() const { return vomitFrame_.has_value(); }
@@ -198,6 +203,8 @@ private:
   glm::vec2 viewPosition(glm::vec2 position, glm::vec2 viewSize) const;
   void stepConversation(const WalkInput& input);
   void say(const Speech& speech);
+  // Says nothing if the player has heard it and does not want to hear it again.
+  void sayAsBoss(BossTalk talk, const Speech& speech);
   void stepStory(const WalkInput& input);
   void stepTutorial();
   void stepDream(const WalkInput& input);
@@ -514,6 +521,9 @@ private:
   bool wasClear_ = false;
   std::optional<MaskMenu> menu_;
   std::optional<Conversation> conversation_;
+  bool bossSpeaks_ = false;
+  BossTalks heardTalks_;
+  bool skipsHeardTalks_ = false;
   usize stairway_ = 0;
   i32 mask_ = richardMask;
   bool masked_ = true;

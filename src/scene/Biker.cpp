@@ -261,7 +261,7 @@ std::optional<EnemyHit> WalkSession::stepBiker() {
         stride_ = std::fmod(stride_ + 0.25F, static_cast<f32>(room_->legs.size()));
         break;
       }
-      say({texts().speeches->biker_threatens, Face::Biker});
+      sayAsBoss(BossTalk::BikerThreatens, {texts().speeches->biker_threatens, Face::Biker});
       biker.phase = BikerPhase::Threat;
       break;
     case BikerPhase::Threat:
@@ -295,7 +295,7 @@ std::optional<EnemyHit> WalkSession::stepBiker() {
       biker.phase = BikerPhase::Crawl;
       biker.frame = 0;
       biker.wait = 70;
-      say({texts().speeches->biker_despairs, Face::BikerHurt});
+      sayAsBoss(BossTalk::BikerDespairs, {texts().speeches->biker_despairs, Face::BikerHurt});
       break;
     }
     case BikerPhase::Crawl: {

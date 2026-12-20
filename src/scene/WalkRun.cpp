@@ -62,6 +62,8 @@ bool WalkRun::step(const WalkInput& input) {
   if (!results_) previous_ = player_;
   previousFade_ = fade_;
   previousResultsLeaving_ = resultsLeaving_;
+  // A retry and a new floor replace the player, but he remembers what he has heard.
+  player_.rememberTalks(heardTalks_, settings_.skipBossTalk);
   const bool reload = advance(input);
   if (reload) cutView();
   return reload;
@@ -346,6 +348,7 @@ bool WalkRun::advance(const WalkInput& input) {
   const bool alone = player_.bikerWaits();
   const bool quiet = !player_.state().van;
   player_.step(input);
+  heardTalks_ = player_.heardTalks();
   if (const auto date = player_.dateFade()) fade_ = static_cast<i32>(*date * fadeLimit);
   // The profile keeps a letter at once, so a death does not bring it back. Trials leave the profile alone.
   if (!trial_ && room_.token && player_.state().letterTaken) {
@@ -428,10 +431,15 @@ void WalkRun::leaveHospital() {
   walkHome_.emplace(loadCityArt(path_.parent_path()));
 }
 
-void WalkRun::sendBack() {
+void WalkRun::returnToCheckpoint() {
   player_ = retry_;
   player_.forgive();
+  if (settings_.skipBossTalk) player_.cutBossTalk();
   elapsedSteps_ = retrySteps_;
+}
+
+void WalkRun::sendBack() {
+  returnToCheckpoint();
   cutView();
 }
 
@@ -478,6 +486,7 @@ void WalkRun::closeScenes() {
 void WalkRun::startChapter(Chapter chapter) {
   closeScenes();
   foundMasks_.clear();
+  heardTalks_.reset();
   chapterTitle_.emplace(loadChapterTitleArt(path_.parent_path()), chapter);
 }
 
@@ -629,9 +638,7 @@ void WalkRun::retry() {
     restartMission();
     return;
   }
-  player_ = retry_;
-  player_.forgive();
-  elapsedSteps_ = retrySteps_;
+  returnToCheckpoint();
   // The results that follow show a new mask again.
   if (results_ && !results_->preview()) foundMasks_ = results_->summary.foundMasks;
   results_.reset();

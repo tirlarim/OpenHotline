@@ -165,6 +165,53 @@ TEST_F(ShowdownTest, BossTakesTheWeaponAndShutsTheDoor) {
   EXPECT_LT(run.player().position().y, 480) << "The doors stay shut";
 }
 
+// In GMX the checkpoint comes before his words.
+TEST_F(ShowdownTest, BossRepeatsHisWordsOnlyIfThePlayerWants) {
+  const auto walksUp = [](WalkRun& run) {
+    run.setInvulnerable(true);
+    bool talked = false;
+    for (i32 tick = 0; tick < 600 && run.player().state().hall->phase != HallPhase::Panthers; ++tick) {
+      run.step({.movement = {0, -1}, .attackPressed = tick % 12 == 0});
+      talked |= run.player().talking();
+    }
+    EXPECT_EQ(run.player().state().hall->phase, HallPhase::Panthers);
+    EXPECT_FALSE(run.player().state().hall->holdsPlayer());
+    return talked;
+  };
+  for (const bool skip : {false, true}) {
+    SCOPED_TRACE(skip);
+    WalkRun run(hall());
+    Settings settings;
+    settings.skipBossTalk = skip;
+    run.setSettings(settings);
+    EXPECT_TRUE(walksUp(run)) << "The first time he always speaks";
+    run.retry();
+    EXPECT_EQ(walksUp(run), !skip);
+    run.restartMission();
+    EXPECT_EQ(walksUp(run), !skip);
+  }
+}
+
+// The words between the fights are left out as well, and all fights still follow each other.
+TEST_F(ShowdownTest, FightsGoOnWithoutTheWordsBetweenThem) {
+  WalkRun run(hall());
+  Settings settings;
+  settings.skipBossTalk = true;
+  run.setSettings(settings);
+  MansionBot(run).playTo(HallPhase::Ringing);
+  ASSERT_EQ(run.player().state().hall->phase, HallPhase::Ringing);
+  run.retry();
+  ASSERT_EQ(run.player().state().hall->phase, HallPhase::Entry);
+  MansionBot bot(run);
+  bool talked = false;
+  for (i32 tick = 0; tick < 12'000 && bot.hall().phase != HallPhase::Ringing; ++tick) {
+    bot.step();
+    talked |= run.player().talking();
+  }
+  EXPECT_EQ(bot.hall().phase, HallPhase::Ringing);
+  EXPECT_FALSE(talked);
+}
+
 TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
   WalkRun run(hall());
   const auto begin = [&](auto change) {

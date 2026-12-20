@@ -361,7 +361,7 @@ void WalkSession::finishDriver() {
       if (--van.driverWait > 0) break;
       van.phase = VanPhase::Kneel;
       van.frame = 0;
-      say({texts().speeches->driver_gives_up, Face::Driver});
+      sayAsBoss(BossTalk::DriverGivesUp, {texts().speeches->driver_gives_up, Face::Driver});
       break;
     case VanPhase::Kneel:
       van.frame = std::min(static_cast<f32>(art.kneel.size() - 1), van.frame + 0.2F);

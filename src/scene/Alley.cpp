@@ -25,7 +25,7 @@ bool WalkSession::tryDepositBriefcase() {
   facing_ = directionOf(bin + glm::vec2(20, 12) - position_);
   state_.alley.emplace();
   state_.enemies.push_back(spawnEnemy({EnemyKind::Hobo, {52, 304}, std::nullopt}, state_.random));
-  say({texts().speeches->alley_hobo, Face::Hobo});
+  sayAsBoss(BossTalk::Hobo, {texts().speeches->alley_hobo, Face::Hobo});
   return true;
 }
 

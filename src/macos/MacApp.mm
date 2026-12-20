@@ -518,6 +518,7 @@ Settings loadSettings() {
   settings.music = std::clamp([saved[@"music"] intValue], 0, 100);
   settings.sound = std::clamp([saved[@"sound"] intValue], 0, 100);
   settings.backgroundSound = [saved[@"backgroundSound"] boolValue] != NO;
+  settings.skipBossTalk = [saved[@"skipBossTalk"] boolValue] != NO;
   if (NSString* const code = saved[@"language"]) settings.language = code.UTF8String;
   const NSArray<NSNumber*>* codes = saved[@"keys"];
   if (codes.count != controlCount) return settings;
@@ -534,6 +535,7 @@ void saveSettings(const Settings& settings) {
   auto* codes = [NSMutableArray<NSNumber*> array];
   for (const auto& key : settings.keys) [codes addObject:@(key.code)];
   [NSUserDefaults.standardUserDefaults setObject:@{@"music": @(settings.music), @"sound": @(settings.sound), @"backgroundSound": @(settings.backgroundSound),
+                                                  @"skipBossTalk": @(settings.skipBossTalk),
                                                   @"keys": codes, @"language": @(settings.language.c_str())}
                                           forKey:settingsKey];
 }
@@ -640,6 +642,10 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
   @autoreleasepool {
     auto storedProgress = loadProgress();
     auto settings = loadSettings();
+    if (options.skipBossTalk) {
+      settings.skipBossTalk = *options.skipBossTalk;
+      saveSettings(settings);
+    }
     if (!options.language.empty()) settings.language = options.language;
     loadTexts(rooms.parent_path(), chosenLanguage(settings));
     const auto scanlineArt = loadGmxScanlines(rooms);

@@ -104,7 +104,7 @@ std::optional<EnemyHit> WalkSession::stepProducer() {
   switch (producer.phase) {
     case ProducerPhase::Arrival:
       if (--producer.wait > 0) break;
-      say({texts().speeches->producer_greets, Face::Producer});
+      sayAsBoss(BossTalk::ProducerGreets, {texts().speeches->producer_greets, Face::Producer});
       producer.phase = ProducerPhase::Greeting;
       break;
     case ProducerPhase::Greeting:
@@ -187,7 +187,7 @@ std::optional<EnemyHit> WalkSession::stepProducer() {
       } else if (producer.speed == 0 && producer.wait == 0) {
         producer.phase = producer.beaten ? ProducerPhase::Beg : ProducerPhase::Rise;
         producer.frame = 0;
-        if (producer.beaten && !dead()) say({texts().speeches->producer_pleads, Face::ProducerHurt});
+        if (producer.beaten && !dead()) sayAsBoss(BossTalk::ProducerPleads, {texts().speeches->producer_pleads, Face::ProducerHurt});
       }
       break;
     }

@@ -24,6 +24,8 @@ struct WalkAppOptions {
   bool fullScreen = false;
   // Turns the workaround for the purple stripes off.
   bool compressFrames = false;
+  // The game keeps this choice for the next start.
+  std::optional<bool> skipBossTalk;
 };
 // Starts with the title screen, or in the given room without one.
 i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, const WalkAppOptions& options = {});
