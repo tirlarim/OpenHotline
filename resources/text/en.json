@@ -1179,6 +1179,35 @@
       "PLEASE DROP IT OFF AT\nSW 107TH PLACE.",
       "OUR CLIENTS WILL NOT\nTOLERATE FURTHER DELAYS!",
       "...\n*CLICK*"
+    ],
+    "phone_jane": [
+      "YOU HAVE ONE NEW MESSAGE!\n*BEEP*",
+      "HI IT'S 'JANE'. IT WAS\nNICE TO SEE YOU AGAIN.",
+      "HOW ABOUT ANOTHER DATE\nTONIGHT?",
+      "PICK ME UP AT NE 158TH ST\nAROUND NINE, OK?",
+      "AND PUT ON ONE OF THOSE\nNICE SUITS YOU'VE GOT.",
+      "YOU'RE TAKING ME SOMEWHERE\nFANCY THIS EVENING!",
+      "...\n*CLICK*"
+    ],
+    "executive_pleads": [
+      "STAY AWAY FROM ME!\n...",
+      "SECURITY! SECURITY!\n...",
+      "LOOK... SIR...\nPLEASE DON'T KILL ME!",
+      "PLEASE...\nI'LL DO ANYTHING!"
+    ],
+    "biker_finds_address": [
+      "...",
+      "INTERESTING\n...",
+      "NORTH 87TH PLACE, HUH?",
+      "SO THAT'S WHERE YOU'VE\nBEEN HIDING..."
+    ],
+    "biker_warns": [
+      "GET OUT OF HERE IF YOU\nDON'T WANT TO DIE!",
+      "...",
+      "OK, HAVE IT YOUR WAY!"
+    ],
+    "biker_mocks": [
+      "YOU HAD YOUR CHANCE\n..."
     ]
   },
   "window": {

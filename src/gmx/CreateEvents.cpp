@@ -87,6 +87,10 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objETauntPipe") return {.frameSpeed = 0.15F};
   if (object == "objETauntBat" || object == "objETauntSmoke") return {.frameSpeed = 0.15F, .pause = 175};
   if (object == "objVictimWall") return {.frameSpeed = 0.15F, .pause = 350};
+  // She also keeps still for a while. The loader repeats her pictures.
+  if (object == "objMCDate") return {.frameSpeed = 0.1F, .pause = 150};
+  // The bottle floats in the aquarium: merge_color(c_white, c_aqua, 0.5).
+  if (object == "objMCBottle") return {.rotation = below(360), .color = 0xffffff80};
   if (object == "objGirlfriendBathroom") return {.frameSpeed = 0.1F};
   // The girl on the couch eats, and the dead man in the kitchen does the same.
   if (object == "objGirlfriendEat") return {.frameSpeed = 0.15F, .pause = 450};
@@ -170,6 +174,7 @@ std::optional<glm::vec2> shadowOffset(std::string_view object, bool furniture) {
   if (object == "objJanitorClean" || object == "objJanitorVacuum" || object == "objStroller" || object == "objHatRack" ||
       object == "objDogPetCorpse" || object == "objLaundryBasket" || object == "objGirlfriendDead" || object == "objFancyBar" || object == "objTruck" || object == "objClawMachine" || object == "objShittyBar" || object == "objShittyBarShelf" || object.starts_with("objGoldenBar")) return glm::vec2(1, 1);
   if (object == "objPeterCloset") return std::nullopt;
+  if (object == "objMCDate") return glm::vec2(1, 1);
   if (object == "objFatCorpseEat") return glm::vec2(1, 1);
   if (object == "objWindowH" || object == "objWallSoftH") return glm::vec2(0, 3);
   if (object == "objJukebox") return glm::vec2(1, 2);

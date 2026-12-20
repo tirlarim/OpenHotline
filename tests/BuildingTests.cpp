@@ -335,7 +335,7 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
       ASSERT_NE(run.room().id, floor);
     };
     // The house with four floors, the telephone company, the mansion and the buildings with more than two floors have their own tests.
-    if (chapterOf(room) == Chapter::Neighbors || chapterOf(room) == Chapter::Assault || chapterOf(room) == Chapter::Showdown || !chapterInfo(chapterOf(room)).floors.empty()) continue;
+    if (chapterOf(room) == Chapter::Neighbors || chapterOf(room) == Chapter::Assault || chapterOf(room) == Chapter::Showdown || chapterOf(room) == Chapter::PrankCall || !chapterInfo(chapterOf(room)).floors.empty()) continue;
     climb(clear());
     ASSERT_TRUE(onUpperFloor(run.room().id) || onOtherFloor(run.room().id) || run.room().id == RoomId::DenFloor);
     EXPECT_GT(run.player().remainingEnemies(), 0u);

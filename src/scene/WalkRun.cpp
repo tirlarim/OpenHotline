@@ -232,11 +232,11 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::ArcadeEntrance:
     case RoomId::ArcadeFloor:
     case RoomId::PhoneRaidEntrance:
-    case RoomId::PhoneRaidOffice:
     case RoomId::JanitorsHouse:
     case RoomId::Hideout:
     case RoomId::BowlingAlley:
     case RoomId::GameExpo: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::PhoneRaidOffice: return player_.missionDone() ? Music::Static : player_.intruderCame() ? Music::Release : chapterInfo(Chapter::PrankCall).music;
     case RoomId::DenEntrance:
     case RoomId::DenFloor: return player_.missionDone() ? Music::Release : chapterInfo(Chapter::Crackdown).music;
     case RoomId::OfficeEntrance: {
@@ -382,6 +382,7 @@ bool WalkRun::advance(const WalkInput& input) {
   const bool depositing = player_.depositingBriefcase();
   const bool alone = player_.bikerWaits();
   const bool quiet = !player_.state().van;
+  const bool undisturbed = !player_.intruderCame();
   player_.step(input);
   heardTalks_ = player_.heardTalks();
   if (const auto date = player_.dateFade()) fade_ = static_cast<i32>(*date * fadeLimit);
@@ -408,6 +409,11 @@ bool WalkRun::advance(const WalkInput& input) {
   }
   // The biker has seen the player. From here on he starts again in front of him.
   if (alone && !player_.bikerWaits()) {
+    retry_ = player_;
+    retrySteps_ = elapsedSteps_;
+  }
+  // objPlayerBoss does the same.
+  if (undisturbed && player_.intruderCame()) {
     retry_ = player_;
     retrySteps_ = elapsedSteps_;
   }

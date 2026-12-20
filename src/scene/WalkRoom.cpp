@@ -52,7 +52,7 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
     std::erase(next->obstacles, chair);
     next->obstacles.push_back({chair.left, chair.top + state.hall->chairShift, chair.right, chair.bottom + state.hall->chairShift});
   }
-  if (!enemies.empty() || hall) {
+  if (!enemies.empty() || hall || phoneRaid) {
     next->navigation = NavigationGrid(scenery.camera.width, scenery.camera.height, next->obstacles, clearance);
   }
   state.opened = std::move(next);

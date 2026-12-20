@@ -180,7 +180,7 @@ void stepEffects(EffectState& effects, const EffectArt& art) {
       stain.speed = 0;
       stain.frameSpeed = 0.25F;
     }
-    if ((stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head) && stain.speed == 0) bleeding.push_back(stain.position);
+    if ((stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::EmployeePiece || stain.sprite == EffectSprite::Head) && stain.speed == 0) bleeding.push_back(stain.position);
   }
   for (const auto place : bleeding) {
     addBloodPool(effects, place);
@@ -454,6 +454,20 @@ void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction) 
   limb.frame = static_cast<f32>(frame);
   limb.spin = dice.below(2) < 1 ? -1 : 1;
   effects.stains.push_back(limb);
+}
+
+void cutOffEmployee(EffectState& effects, i32 frame, glm::vec2 position, f32 direction) {
+  constexpr i32 pieces = 3;
+  if (frame >= pieces) return;
+  const Dice dice{effects.random};
+  auto piece = effectAt(EffectSprite::EmployeePiece, position);
+  // The source leaves every piece turned to the right at first.
+  piece.direction = piece.angle = direction + dice.between(-10, 10);
+  piece.speed = 2.5F;
+  piece.friction = 0.1F;
+  piece.frame = static_cast<f32>(frame);
+  piece.spin = dice.below(2) < 1 ? -1 : 1;
+  effects.stains.push_back(piece);
 }
 
 void behead(EffectState& effects, glm::vec2 position) {
@@ -889,7 +903,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
     draws.push_back(std::move(pose));
   };
   for (const auto& stain : effects.stains) {
-    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::Helmet || stain.sprite == EffectSprite::RiderHelmet ||
+    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::EmployeePiece || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::Helmet || stain.sprite == EffectSprite::RiderHelmet ||
                   stain.sprite == EffectSprite::BrokenCleaver || stain.sprite == EffectSprite::CellPhone || stain.sprite == EffectSprite::Glasses || stain.sprite == EffectSprite::WallDebris || stain.sprite == EffectSprite::PoliceHat || stain.sprite == EffectSprite::InspectorHat ||
                   bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }

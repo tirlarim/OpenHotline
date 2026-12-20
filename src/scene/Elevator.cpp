@@ -15,8 +15,10 @@ bool WalkSession::elevatorsRun() const {
   // Nobody runs away from the van either.
   if (state_.balcony) return false;
   if (state_.hall) return state_.hall->phase == HallPhase::Armed;
+  // The biker does not leave before his fight is over.
+  if (state_.phoneRaid && state_.phoneRaid->phase != PhoneRaidPhase::Open) return false;
   // The files of the police have to come along.
-  return remainingEnemies() == 0 && !(state_.prison && !state_.prison->filesTaken) && !(room_->car && missionDone()) && !state_.van && !(state_.biker && state_.biker->phase != BikerPhase::Dead);
+  return remainingEnemies() == 0 && !(state_.prison && !state_.prison->filesTaken) && !((room_->car || room_->bike) && missionDone()) && !state_.van && !(state_.biker && state_.biker->phase != BikerPhase::Dead);
 }
 
 void WalkSession::stepElevators() {

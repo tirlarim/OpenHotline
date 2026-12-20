@@ -15,7 +15,7 @@ namespace oh {
 enum class EnemySprite;
 
 enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Debris,
-  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Helmet, BrokenCleaver, CellPhone, Glasses, WallDebris, LargeFlame, SmallFlame, TinyFlame, Scorch, PoliceHat, InspectorHat, Spark, SparkDust, SparkLight, Sword, Magazine, RiderHelmet, Count };
+  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Helmet, BrokenCleaver, CellPhone, Glasses, WallDebris, LargeFlame, SmallFlame, TinyFlame, Scorch, PoliceHat, InspectorHat, Spark, SparkDust, SparkLight, Sword, Magazine, RiderHelmet, EmployeePiece, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -90,6 +90,8 @@ void pierceBody(EffectState& effects, glm::vec2 wound, i32 squirts);
 void drillBody(EffectState& effects, glm::vec2 wound, f32 direction, bool first);
 // An axe cuts a piece off the body: the head, the upper half or an arm. The number is the frame of the body.
 void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction);
+// The same for an employee of the telephone company. The fourth body is whole.
+void cutOffEmployee(EffectState& effects, i32 frame, glm::vec2 position, f32 direction);
 // The head of the guest on the toilet flies off.
 void behead(EffectState& effects, glm::vec2 position);
 // The helmet of the biker breaks and flies to a side, and he loses his cleaver.

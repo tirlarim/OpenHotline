@@ -152,9 +152,10 @@ void WalkSession::stepHud() {
     else if (!state_.owner) hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .quiet = state_.murder.has_value(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value() || heldByOwner() || state_.hall.has_value() || state_.balcony.has_value(), .hint = hint(),
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .quiet = state_.murder.has_value(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value() || heldByOwner() || state_.hall.has_value() || state_.balcony.has_value() || room_->id == RoomId::PhoneRaidOffice, .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt,
-             .knives = room_->rider ? std::optional(inventory_.knives) : std::nullopt});
+             .knives = room_->rider ? std::optional(inventory_.knives) : std::nullopt,
+             .armed = room_->id == RoomId::PhoneRaidOffice && riderArmed() && !talking() && !missionDone()});
 }
 
 void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {

@@ -226,6 +226,13 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
     appendText(draws, art.score, text, {.anchor = {9, view.y - 43}}, pack(glm::mix(gm::black, maroon, level)));
     appendText(draws, art.score, text, {.anchor = {8, view.y - 44}}, pack(glm::mix(white, red, level)));
   }
+  if (status_.armed && *status_.knives > 0 && !status_.dead) {
+    // The same for the knives of the biker.
+    const auto text = withValue(texts().hud->knives, "count", *status_.knives);
+    const auto level = 0.25F + 0.25F * cosine(static_cast<f32>(steps_) * 32);
+    appendText(draws, art.score, text, {.anchor = {9, view.y - 43}}, pack(glm::mix(gm::black, maroon, level)));
+    appendText(draws, art.score, text, {.anchor = {8, view.y - 44}}, pack(glm::mix(white, red, level)));
+  }
   if (!status_.hint.empty()) {
     constexpr f32 scale = 0.75F;
     const auto hint = named(status_.hint);

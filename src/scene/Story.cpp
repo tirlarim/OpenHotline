@@ -30,6 +30,7 @@ const std::vector<std::string>& phoneMessage(RoomId home) {
     case RoomId::EleventhHome: return texts().speeches->phone_sauna;
     case RoomId::TwelfthHome: return texts().speeches->phone_office;
     case RoomId::BikerHome: return texts().speeches->phone_parcel;
+    case RoomId::SecondBikerHome: return texts().speeches->phone_jane;
     case RoomId::Apartment: return texts().speeches->phone_bakery;
     default: throw RuntimeError("The answering machine in {} has no message", roomName(home));
   }
