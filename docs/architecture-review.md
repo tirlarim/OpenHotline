@@ -1,5 +1,7 @@
 # Architecture review of OpenHotline
 
+> This review describes a past state. All of its tasks are done since 20 December 2026, so the classes, the files and the numbers below are not those of today. What is still true has moved to [the architecture](architecture.md).
+
 This document joins two independent reviews of the code. Both describe commit `a021987` of 20 December 2026, and neither changed the code. The task about the table of rooms was done after them, in commit `0b48df8`.
 
 ## Goal
