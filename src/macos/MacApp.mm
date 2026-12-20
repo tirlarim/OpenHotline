@@ -662,7 +662,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
             const auto code = event.key.scancode;
             const auto is = [&](Control control) { return code == settings.key(control).code; };
             // Enter and Space confirm in every menu, whatever the player bound.
-            const bool menu = front || pause || run.results() || player.choosingMask() || player.talking();
+            const bool menu = front || pause || run.results() || run.credits() || player.choosingMask() || player.talking();
             if (front) frontKey = keyFor(code);
             if (code == SDL_SCANCODE_ESCAPE) back = true;
             if (!front && (event.key.scancode == SDL_SCANCODE_F1 || event.key.scancode == SDL_SCANCODE_TAB)) {

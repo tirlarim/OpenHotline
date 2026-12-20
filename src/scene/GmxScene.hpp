@@ -72,6 +72,7 @@ inline constexpr SceneVignette viewVignette{.view = {480, 270}, .radius = 288, .
 
 // A picture that is drawn into itself again in every step, a little larger and around its middle, with new sprites on top.
 struct PictureTrail {
+  // Always the same for one scene. The picture fills the whole view.
   glm::ivec2 size;
   // In pixels of the trail.
   std::vector<SpriteDraw> draws;

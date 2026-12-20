@@ -627,10 +627,10 @@ TrailRenderer::~TrailRenderer() {
 
 void TrailRenderer::advance(id<MTL4CommandBuffer> commands, const PictureTrail& trail, usize slot) {
   auto& state = *resources_;
-  const bool resized = !state.pictures[0] || state.pictures[0].width != static_cast<NSUInteger>(trail.size.x) || state.pictures[0].height != static_cast<NSUInteger>(trail.size.y);
-  if (!resized && state.step == trail.step) return;
+  const bool first = !state.pictures[0];
+  if (!first && state.step == trail.step) return;
   state.step = trail.step;
-  if (resized) {
+  if (first) {
     for (usize index = 0; index < state.pictures.size(); ++index) {
       auto* descriptor = [MTLTextureDescriptor new];
       descriptor.textureType = MTLTextureType2DArray;
@@ -641,7 +641,6 @@ void TrailRenderer::advance(id<MTL4CommandBuffer> commands, const PictureTrail& 
       descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
       id<MTLTexture> picture = [state.atlas.device() newTextureWithDescriptor:descriptor];
       if (!picture) throw RuntimeError("Could not allocate a picture trail");
-      // Frames in flight keep their pictures alive until the next commit.
       [state.residency addAllocation:picture];
       state.pictures[index] = picture;
       state.arguments[index] = makeSpriteArguments(state.atlas.device(), picture);
@@ -674,8 +673,8 @@ void TrailRenderer::advance(id<MTL4CommandBuffer> commands, const PictureTrail& 
   };
 
   // The copy keeps what the picture does not cover.
-  id<MTL4RenderCommandEncoder> copy = begin(1, resized ? MTLLoadActionClear : MTLLoadActionLoad, 0);
-  if (!resized) draw(copy, 0, state.straight, 0, 1, 0.998F);
+  id<MTL4RenderCommandEncoder> copy = begin(1, first ? MTLLoadActionClear : MTLLoadActionLoad, 0);
+  if (!first) draw(copy, 0, state.straight, 0, 1, 0.998F);
   [copy endEncoding];
 
   id<MTL4RenderCommandEncoder> next = begin(0, MTLLoadActionClear, 0.1);

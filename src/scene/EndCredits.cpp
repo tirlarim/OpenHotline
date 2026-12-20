@@ -44,8 +44,9 @@ constexpr f32 barHeight = 60;
 // The list rolls by one pixel in six steps and stops when its last line is in the middle.
 constexpr f32 rollSpeed = 1.0F / 6;
 constexpr f32 restingPlace = 128;
-// The picture of the blots is three times as fine as the view.
+// The picture of the blots is three times as fine as the view of GMX. A wider view stretches it.
 constexpr i32 trailScale = 3;
+constexpr glm::ivec2 trailSize{480 * trailScale, 270 * trailScale};
 
 void appendLines(std::vector<SpriteDraw>& draws, const Font& font, std::string_view text, glm::vec2 top, u32 color, f32 low, f32 high) {
   const auto height = lineHeight(font);
@@ -126,11 +127,11 @@ GmxScene EndCredits::scene(f32 amount, f32 visibleWidth) const {
 
   const auto angle = rolls_ && topicAlpha_ <= 0.05F ? 0.0F : 2 * cosine((rolls_ ? static_cast<f32>(pages.size()) * pageDuration * 2 : dir) * 0.2F);
   const auto tint = glm::mix(glm::mix(fuchsia, aqua, 0.5F + 0.5F * cosine(dir * 0.4F)), glm::mix(yellow, lime, 0.5F + 0.5F * cosine(dir)), 0.5F + 0.5F * cosine(dir * 0.1F));
-  scene.trail = PictureTrail{.size = {scene.camera.width * trailScale, scene.camera.height * trailScale}, .draws = {}, .step = static_cast<u64>(steps_), .place = draws.size(),
+  scene.trail = PictureTrail{.size = trailSize, .draws = {}, .step = static_cast<u64>(steps_), .place = draws.size(),
                              .angle = angle, .color = pack(tint, 0.4F)};
   for (const auto& blot : blots_) {
     auto pose = art_.blot[std::min(static_cast<usize>(blot.frame), art_.blot.size() - 1)];
-    pose.position = blot.position * glm::vec2(scene.trail->size);
+    pose.position = blot.position * glm::vec2(trailSize);
     pose.rotation = blot.angle;
     pose.scale = glm::vec2(blot.scale * trailScale);
     scene.trail->draws.push_back(std::move(pose));
