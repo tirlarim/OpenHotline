@@ -143,7 +143,7 @@ std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) c
 
 void WalkSession::aimAt(glm::vec2 look) {
   const bool trainLocked = state_.train && state_.train->controlsLocked();
-  if (dead() || executing() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || hiddenByVan() || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
+  if (dead() || executing() || finishesProducer() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || hiddenByVan() || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
   const auto aim = *aimOffset(look);
   if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 }
