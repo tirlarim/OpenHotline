@@ -20,7 +20,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 
 - [x] 8. [The player as a separate entity](#8-the-player-as-a-separate-entity) — `8f2daba`, `2cacb69`, `7a15057`, `45bcb7f`, `5e404b8`
 - [x] 9. [The scene interface and two pilot scenes](#9-the-scene-interface-and-two-pilot-scenes) — `23d90fb`, `8e34869`, `4b995aa`, `2376d22`, `4a67c07`, `8896595`, `6142697`
-- [ ] 10. [The other scenes](#10-the-other-scenes)
+- [x] 10. [The other scenes](#10-the-other-scenes) — `214456e`, `aaf1e60`, `2f6cfa5`, `fe38b0a`, `f5d6630`, `0f3356c`, `6a55354`, `4741e4d`, `abcb6e2`, `1992b67`, `4c681da`, `5a41f04`, `2b2ef8e`, `d2ce156`, `12df7e0`, `d9c21de`, `f74b034`, `779f466`, `b5aaf84`, `1ea0989`, `d83a9cc`, `df1d8ea`
 - [ ] 11. [Render layers without a list of scenes](#11-render-layers-without-a-list-of-scenes)
 - [ ] 12. [A loader split by scene](#12-a-loader-split-by-scene)
 - [ ] 13. [One file for each renderer](#13-one-file-for-each-renderer)
@@ -587,42 +587,87 @@ What the pilots showed about the work:
 - `musicVolume` asks three scenes. It becomes a field or a function like `music`.
 - No room has more than five of these scenes. The fullest are the sewer of the janitors (hatch, rider, motorcycle, cleaner, terminal) and the hotel suite (ledge, janitor, case of the axe).
 
-- [ ] Briefcase (`briefcase`)
-- [ ] Subway train (`train`)
-- [ ] Alley (`alley`)
-- [ ] Story dialogs (`story`)
-- [ ] Bar (`bar`)
-- [ ] Hideout (`hideout`)
-- [ ] Phone raid (`phoneRaid`)
-- [ ] Cleaner and janitors (`cleaner`, `janitors`, file `Janitors.cpp`)
-- [ ] Ritual (`ritual`)
-- [ ] Producer (`producer`)
-- [ ] Biker (`biker`)
-- [ ] Raid (`raid`)
-- [ ] Club owner (`owner`)
-- [ ] Station (`prison`, file `Station.cpp`)
-- [ ] Wardrobe (`wardrobe`)
-- [ ] Mansion hall (`hall`)
-- [ ] Mansion balcony (`balcony`)
-- [ ] Bomb (`bomb`)
-- [ ] Delusion (`delusion`)
-- [ ] Murder and coma (`murder`, `coma`, file `Homecoming.cpp`)
-- [ ] Scenes with their state in the fields of `WalkSession` itself: the car (`car_`), the interrogation (`interrogation_`), the climb and the ledge (`climb_`, `ledgeWalk_`), the motorcycle (`ride_`, `mount_`) and the others. Refine the list from the code and split it into items.
+- [x] Briefcase (`briefcase`): stays common, see "Result"
+- [x] Subway train (`train`)
+- [x] Alley (`alley`)
+- [x] Story dialogs (`story`)
+- [x] Bar (`bar`)
+- [x] Hideout (`hideout`)
+- [x] Phone raid (`phoneRaid`)
+- [x] Cleaner and janitors (`cleaner`, `janitors`, file `Janitors.cpp`)
+- [x] Ritual (`ritual`)
+- [x] Producer (`producer`)
+- [x] Biker (`biker`)
+- [x] Raid (`raid`)
+- [x] Club owner (`owner`)
+- [x] Station (`prison`, file `Station.cpp`)
+- [x] Wardrobe (`wardrobe`)
+- [x] Mansion hall (`hall`)
+- [x] Mansion balcony (`balcony`)
+- [x] Bomb (`bomb`)
+- [x] Delusion (`delusion`)
+- [x] Murder and coma (`murder`, `coma`, file `Homecoming.cpp`)
+- [x] The climb (`climb_`): `HatchScene`
+- [x] The ledge (`ledgeWalk_`): `HotelScene` in `Ledge.cpp`
+- [x] The interrogation (`interrogation_`): the questions belong to `Talk`, and `JanitorsScene` leads the talk
+- [x] The telephone of Neighbors and the man in the sewer: `TelephoneScene` and `SewerScene`
+- [x] The car (`car_`), the elevators (`ride_`) and the motorcycle (`mount_`): stay common, see "Result"
 
 Done when:
 
-- [ ] `WalkRoomState` and `WalkRoom` have no fields of separate scenes.
-- [ ] `stepWorld`, `between`, `appendRoomDraws` and the constructor of `WalkSession` have no names of scenes.
-- [ ] `WalkRoom.hpp` does not include the headers of scenes.
-- [ ] The tests pass. Only their access to the state of the scenes may change.
+- [x] `WalkRoomState` and `WalkRoom` have no fields of separate scenes.
+- [x] `stepWorld`, `between`, `appendRoomDraws` and the constructor of `WalkSession` have no names of scenes.
+- [x] `WalkRoom.hpp` does not include the headers of scenes.
+- [x] The tests pass. Only their access to the state of the scenes may change.
 
-Result:
+Result: every scene lies in files of its own, 2026-12-20. The list in `SceneArtLoader.cpp` has 30 entries and is also the order in which they get their turn.
+
+| File | Lines before | Lines after |
+| --- | --- | --- |
+| `WalkSession.hpp` | 537 | 315 |
+| `WalkSession.cpp` | 754 | 567 |
+| `WalkRoom.hpp` | 568 | 393 |
+| `WalkRoomLoader.mm` | 2053 | 1155 |
+
+`Story.cpp` was not one scene but several: the tutorial, the dreams, the apartment and the stores. Only the lights of a room and the end of its story stay in it. `Corpses.cpp` is gone, because each of its dead belongs to a scene.
+
+**What stays common, and why.** These are parts of the game that many rooms have or that go with the player, not scenes of a few rooms:
+
+- The briefcase is an item like a weapon: an enemy drops it, and the player carries it through the rooms.
+- The car, the motorcycle, the elevators and the stairs are the ways out.
+- The knives, the cleaver and the helmet belong to the biker as the player. His pictures are `WalkRoom::rider`.
+- The dance floor, the steam and the banners are only scenery.
+- The revolver of the last boss (`lastGun`) is shared by the hall and the balcony, and the player holds it.
+
+So the items of "Done when" are ticked for the scenes only: `appendRoomDraws` still names the briefcase, the car, the elevators, the dance floor, the steam and the biker, and `WalkRoom.hpp` still includes `Rider.hpp`, `DanceFloor.hpp`, `Sauna.hpp` and `Elevator.hpp`. The constructor of `WalkSession` still asks for the kind of the room twice: whether its lights belong to a story, and whether the biker is at home.
+
+**What the interface got.** The questions of the pilots have these answers:
+
+- `SceneWorld::blow` takes the blow of a scene that hurts the player.
+- `targets`, `stopBullet` and `stopKnife` say who can be hit here. The rules of the player and of the bullets no longer name the producer, the hall and the phone raid.
+- `report` fills `Progress`: whether the mission is done, the car is ready, the stairs are open, the credits follow and so on.
+- `reshape` opens and closes walls.
+- `music` gives the track of the room, and `SceneHold::musicVolume` how loud it is.
+
+**The weak point.** `SceneHold` grew from 31 to 39 fields, and 13 of them have only one scene that sets them: `blind`, `enemiesWait`, `mortal`, `subject`, `showsWay`, `glow`, `gone`, `legs`, `showsArms`, `showsBars`, `vision`, `alarm`, `sendsBack`. They name no scene, and the session does not know who sets them, but a new kind of scene may need a new field again.
+
+Checked:
+
+- All 571 tests pass. They differ from the old ones in their access to the state of the scenes.
+- `scripts/compare_simulation.py` found every commit the same as the one before it over 3.1 million steps, except for two. Those differ only in tests that set up what the game never does: a shooting range in the tutorial, where the beggar sits now, and a player in the middle of the hall of his house (`d2ce156`), and a test that silenced the metal detectors of the police station by loading a saved state (`2b2ef8e`).
+- The script itself changed first (`214456e`, `2f6cfa5`): it ignores the order of two pictures if nobody can see it. A comparison with an older commit shows differences in the pictures.
+- The game builds without the files of a scene and without its entry in the list. This was tried for all of them, with four exceptions. The delusion uses the pictures of the store, and the trials of the inspector start the train, the alley and the hall of the mansion by name.
+- `--profile` passes through all rooms. It does not play the fights, so nobody has looked at the scenes on the screen since the change.
+
+Functions with more than 60 lines that remain: `HallScene::act` (110) and `BalconyScene::act` (86) are a `switch` with a few lines for each phase, in the order of the story, and they read better in one piece. `HospitalLoader::place` (73), `HallScene::stepBoss` (71) and eight others with 63 to 69 lines are just above the limit.
 
 ### 11. Render layers without a list of scenes
 
 Low risk. Depends on task 10.
 
-The constructor of `WalkRenderer` in `src/render/StaticRenderer.mm` has 246 lines and lists the depths of the pictures of every scene.
+The constructor of `WalkRenderer` in `src/render/StaticRenderer.mm` had 246 lines and listed the depths of the pictures of every scene.
+
+Task 10 has done most of this: every scene gives its depths through `SceneArt::depths`, and the constructor names none of them. It still collects the depths of the common things one by one, and a missing depth is still found only when something is drawn there.
 
 Steps:
 
@@ -641,7 +686,9 @@ Result:
 
 Low risk. Depends on task 10.
 
-`WalkRoomBuilder` in `src/gmx/WalkRoomLoader.mm` takes 2185 lines: 28 `place*` functions in one chain.
+`WalkRoomBuilder` in `src/gmx/WalkRoomLoader.mm` took 2185 lines: 28 `place*` functions in one chain.
+
+Tasks 9 and 10 have moved the scenes to loaders of their own, and 1155 lines are left. What remains is to check the names of objects that are still there: the people of the hotel and of the police station, `placeHotel`, `placeClub`, `placeSauna`, `placeRider`, and the shapes of the furniture.
 
 Steps:
 

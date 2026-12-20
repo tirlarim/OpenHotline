@@ -472,7 +472,11 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Hud.cpp`](src/scene/Hud.cpp) | Crosshair, score, banners, hints, and prompts |
 | [`src/scene/Mission.cpp`](src/scene/Mission.cpp) | When a stage, a mission and its objective are done |
 | [`src/scene/Mask.cpp`](src/scene/Mask.cpp) | Mask positions for each animation |
-| [`src/scene/Story.cpp`](src/scene/Story.cpp) | The tutorial, the dream, the apartment and the store: their words, lights and doors |
+| [`src/scene/Story.cpp`](src/scene/Story.cpp) | The lights of a room where the player only follows a story, and the end of that story |
+| [`src/scene/Tutorial.cpp`](src/scene/Tutorial.cpp) | The beggar who explains the game |
+| [`src/scene/Dream.cpp`](src/scene/Dream.cpp) | The three people with masks and their words |
+| [`src/scene/Home.cpp`](src/scene/Home.cpp) | The apartment: the answering machine, the mail of the day and the papers |
+| [`src/scene/Shop.cpp`](src/scene/Shop.cpp) | The stores, the restaurant and the bar after a chapter: the man behind the counter, his gifts, and the dead in his place |
 | [`src/scene/PartTitle.cpp`](src/scene/PartTitle.cpp) | The typed title of a part |
 | [`src/scene/ChapterTitle.cpp`](src/scene/ChapterTitle.cpp) | The title of the chapter before the mission |
 | [`src/scene/CityDrive.cpp`](src/scene/CityDrive.cpp) | The city that passes the car, and the drive home |
@@ -504,6 +508,8 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/PlayerExecution.cpp`](src/scene/PlayerExecution.cpp) | Finishing somebody who lies on the floor |
 | [`src/scene/PlayerDeath.cpp`](src/scene/PlayerDeath.cpp) | How the player is hit and dies |
 | [`src/scene/PlayerDraws.cpp`](src/scene/PlayerDraws.cpp) | The pose of the player in each moment, and how to draw it |
+| [`src/scene/PlayerPose.cpp`](src/scene/PlayerPose.cpp) | The parts of a pose, from which the scenes build their own |
+| [`src/scene/SpriteDraws.cpp`](src/scene/SpriteDraws.cpp) | What the scenes draw again and again: a figure with its shadow, and the last frame of an animation |
 | [`src/scene/Door.cpp`](src/scene/Door.cpp) | Door rotation, player contact, and furniture rebounds |
 | [`src/scene/Enemy.cpp`](src/scene/Enemy.cpp) | How the enemies behave: idle, melee, unarmed and knocked out, and what they hear |
 | [`src/scene/EnemyRules.cpp`](src/scene/EnemyRules.cpp) | What all enemies share: sight, movement, paths and the search for the player |
@@ -518,7 +524,8 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Dog.cpp`](src/scene/Dog.cpp) | Dogs: walking along the walls, attack and bite |
 | [`src/scene/Gunfire.cpp`](src/scene/Gunfire.cpp) | How each gun fires, for the player and for enemies |
 | [`src/scene/Bomb.cpp`](src/scene/Bomb.cpp) | The room with the bomb: the explosion, its flames and its smoke |
-| [`src/scene/Hatch.cpp`](src/scene/Hatch.cpp) | The manhole behind the house, the climb, and the man in the sewer |
+| [`src/scene/Hatch.cpp`](src/scene/Hatch.cpp) | The manholes of Full House and of the janitors, and the climb through them |
+| [`src/scene/Sewer.cpp`](src/scene/Sewer.cpp) | The man in the secret sewer, who speaks and dies |
 | [`src/scene/Biker.cpp`](src/scene/Biker.cpp) | The fight with the biker |
 | [`src/scene/Van.cpp`](src/scene/Van.cpp) | The fight with the van at the end of Deadline |
 | [`src/scene/ClubOwner.cpp`](src/scene/ClubOwner.cpp) | The man in the office at the end of Vengeance |
@@ -532,17 +539,20 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/MansionHall.cpp`](src/scene/MansionHall.cpp), [`MansionBalcony.cpp`](src/scene/MansionBalcony.cpp) | The fights and the scenes at the end of the story |
 | [`src/scene/EndCredits.cpp`](src/scene/EndCredits.cpp) | The credits at the end of the first story |
 | [`src/scene/Rider.cpp`](src/scene/Rider.cpp) | The biker as the player, his motorcycle, and the people whom he asks |
+| [`src/scene/Bar.cpp`](src/scene/Bar.cpp) | The bar where the story of the biker begins |
+| [`src/scene/Hideout.cpp`](src/scene/Hideout.cpp) | The man who hides in the last room of the restaurant |
 | [`src/scene/PhoneRaid.cpp`](src/scene/PhoneRaid.cpp) | The people of the telephone company in Prank Call, and the fight with the first player |
 | [`src/scene/Rewind.cpp`](src/scene/Rewind.cpp) | The date that runs back before his story |
 | [`src/scene/Janitors.cpp`](src/scene/Janitors.cpp) | The two janitors of Resolution, their computer, and what the biker does to them |
 | [`src/scene/Interrogation.cpp`](src/scene/Interrogation.cpp) | The talk with them, with questions to choose from |
 | [`src/scene/LastRide.cpp`](src/scene/LastRide.cpp) | The way home of the biker, with the names of the authors |
 | [`src/scene/Raid.cpp`](src/scene/Raid.cpp) | The police in Crackdown: the kicked door, the officers and the sniper |
-| [`src/scene/Station.cpp`](src/scene/Station.cpp) | The police station in Assault: the metal detectors, the chief, the cell and the files |
+| [`src/scene/Station.cpp`](src/scene/Station.cpp) | The police station in Assault: the metal detectors, the cell and the files |
+| [`src/scene/Chief.cpp`](src/scene/Chief.cpp) | The chief of the police, who fights with two guns |
 | [`src/scene/Wardrobe.cpp`](src/scene/Wardrobe.cpp) | The morning after the hospital: the gown, the tape and the clothes |
 | [`src/scene/Sauna.cpp`](src/scene/Sauna.cpp) | The steam in the sauna |
+| [`src/scene/Decoration.cpp`](src/scene/Decoration.cpp) | Scenery that moves in place, such as fire, laundry and cameras |
 | [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel and of the office |
-| [`src/scene/Corpses.cpp`](src/scene/Corpses.cpp) | The dead who talk in the kitchen, at the pizza shop and in the bar |
 | [`src/scene/HotelStaff.cpp`](src/scene/HotelStaff.cpp) | The waiters, the guests and the guards of the hotel |
 | [`src/scene/Ledge.cpp`](src/scene/Ledge.cpp) | The way over the ledge, the janitors and the fire axe |
 | [`src/scene/Producer.cpp`](src/scene/Producer.cpp) | The fight with the producer and the rescue of the girl |
