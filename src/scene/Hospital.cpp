@@ -344,7 +344,8 @@ void WalkSession::stepHospitalElevators() {
       if (placeFree(target)) position_ = target;
       if (state_.hospital->boardingWait > 0) {
         --state_.hospital->boardingWait;
-      } else {
+      } else if (!state_.hospital->witness) {
+        // In the source the elevator cuts off the words of a doctor, and the patient cannot move any more downstairs.
         ride_ = index;
         close();
       }

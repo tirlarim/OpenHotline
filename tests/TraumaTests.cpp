@@ -529,6 +529,26 @@ TEST_F(TraumaTest, ElevatorAndGlassDoorsLetThePatientOut) {
   EXPECT_FALSE(run.walkHome());
 }
 
+// The elevator must not carry a player away from somebody who has just found him.
+TEST_F(TraumaTest, ElevatorDoesNotSaveAPatientWhoWasSeen) {
+  WalkRun run(rooms / "rmHospitalTopFloor.room");
+  for (i32 tick = 0; tick < 130; ++tick) run.step({});
+  auto state = run.player().state();
+  state.hospital->staff = {{.position = {640, 304}, .direction = 0}};
+  state.elevators.front() = {.frame = ElevatorState::openFrame, .wait = 0};
+  run.room().updateGeometry(state);
+  run.setTrial(WalkSession(run.room(), {722, 304}, std::move(state)));
+  for (i32 tick = 0; tick < 120; ++tick) run.step({});
+  ASSERT_EQ(run.room().id, RoomId::HospitalFloor);
+  ASSERT_TRUE(run.player().talking());
+  finishConversation(run);
+  EXPECT_TRUE(run.player().caught());
+  for (i32 tick = 0; tick < 20; ++tick) run.step({});
+  EXPECT_EQ(run.room().id, RoomId::HospitalFloor);
+  EXPECT_FALSE(ward(run).witness) << "He has been sent back";
+  EXPECT_GT(ward(run).mercy, 0);
+}
+
 TEST_F(TraumaTest, NewStartOfTheMissionBeginsAtTheBed) {
   WalkRun run(rooms / "rmHospitalCutscene.room");
   EXPECT_EQ(run.room().id, chapterInfo(Chapter::Trauma).mission);
