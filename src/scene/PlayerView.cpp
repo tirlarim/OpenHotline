@@ -46,9 +46,17 @@ glm::vec2 cursorOffset(const PlayerView& view, glm::vec2 look) {
   return look * view.cursorReach + view.cursorLean;
 }
 
+// Whoever the scenes add to the enemies.
+std::vector<std::optional<glm::vec2>> sceneTargets(const WalkRoomState& state) {
+  std::vector<std::optional<glm::vec2>> targets;
+  for (const auto& scene : state.scenes) targets.append_range(scene->targets());
+  return targets;
+}
+
 std::optional<glm::vec2> lockedPlace(const Player& player, const WalkRoomState& state) {
   if (!player.lock) return std::nullopt;
-  return state.hall ? hallTarget(*state.hall, *player.lock) : std::optional(state.enemies[*player.lock].position);
+  if (*player.lock < state.enemies.size()) return state.enemies[*player.lock].position;
+  return sceneTargets(state).at(*player.lock - state.enemies.size());
 }
 
 std::optional<glm::vec2> aimOffset(const Player& player, const PlayerView& view, const WalkRoomState& state, std::optional<glm::vec2> look) {
@@ -64,7 +72,7 @@ void turnTo(Player& player, glm::vec2 aim) {
 }
 
 void stepLock(Player& player, const PlayerView& view, const WalkRoom& room, WalkRoomState& state, const WalkInput& input) {
-  if (player.lock && !(state.hall ? hallTarget(*state.hall, *player.lock).has_value() : lockTarget(state.enemies[*player.lock]))) {
+  if (player.lock && !(*player.lock < state.enemies.size() ? lockTarget(state.enemies[*player.lock]) : lockedPlace(player, state).has_value())) {
     player.lock.reset();
     state.sounds.push_back(Sound::Release);
   }
@@ -88,10 +96,11 @@ void stepLock(Player& player, const PlayerView& view, const WalkRoom& room, Walk
     player.lock = index;
     nearest = distance;
   }
-  for (usize index = 0; state.hall && index < hallTargets(*state.hall); ++index) {
-    const auto target = hallTarget(*state.hall, index);
+  const auto others = sceneTargets(state);
+  for (usize index = 0; index < others.size(); ++index) {
+    const auto& target = others[index];
     if (!target || glm::distance(*target, cursor) >= nearest || !overlaps(reach, collisionShape(room.playerMask, *target))) continue;
-    player.lock = index;
+    player.lock = state.enemies.size() + index;
     nearest = glm::distance(*target, cursor);
   }
   if (player.lock) state.sounds.push_back(Sound::Lock);

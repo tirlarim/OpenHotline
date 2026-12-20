@@ -44,5 +44,12 @@ void slideBody(Player& player, const PlayerWorld& world);
 bool noticedFrom(const Player& player, const Ground& ground, glm::vec2 watcher, CollisionBox mask, f32 reach);
 // objPlayerMouseHouse reaches twelve pixels ahead with either mouse button.
 CollisionShape reach(const Player& player, const WalkRoom& room);
+// The closest place where he can stand and that he can walk to.
+std::optional<glm::vec2> standNear(const Player& player, const Ground& ground, glm::vec2 place, f32 reach);
+// A scene begins, and he stands there with empty hands.
+void letGoForScene(Player& player, WalkRoomState& state);
+// He can act again, but not with the click that ended the scene. If he cannot stand where he is, he goes to the closest place,
+// and back to the other one if there is none.
+void returnFromScene(Player& player, const Ground& ground, i32 reload = 20, std::optional<glm::vec2> otherwise = {});
 
 }

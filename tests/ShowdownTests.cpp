@@ -3,6 +3,7 @@
 #include "scene/Angles.hpp"
 #include "scene/FrontEnd.hpp"
 #include "scene/Gunfire.hpp"
+#include "scene/Mansion.hpp"
 
 namespace oh::test {
 namespace {
@@ -93,7 +94,7 @@ TEST_F(ShowdownTest, LastChapterPlaysFromItsTitleToTheCredits) {
   EXPECT_EQ(run.music(), Music::Static);
 
   run.setInvulnerable(false);
-  for (i32 tick = 0; tick < 600 && run.player().state().balcony->phase == BalconyPhase::Entry; ++tick) run.step({.movement = {0, -1}});
+  for (i32 tick = 0; tick < 600 && findScene<BalconyScene>(run.player().state().scenes)->balcony.phase == BalconyPhase::Entry; ++tick) run.step({.movement = {0, -1}});
   std::set<Sound> heard;
   for (i32 tick = 0; tick < 6'000 && !run.credits(); ++tick) {
     run.step({.attackPressed = tick % 12 == 0});
@@ -151,7 +152,7 @@ TEST_F(ShowdownTest, BossTakesTheWeaponAndShutsTheDoor) {
   place(run, {224, 500}, {WeaponKind::Shotgun, 6}, [](auto&) {});
   for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {0, -1}});
   const auto& state = run.player().state();
-  EXPECT_EQ(state.hall->phase, HallPhase::Walk);
+  EXPECT_EQ(findScene<HallScene>(state.scenes)->hall.phase, HallPhase::Walk);
   EXPECT_TRUE(run.player().inventory().unarmed());
   ASSERT_EQ(lying(run, WeaponKind::Shotgun), 1u);
   for (i32 tick = 0; tick < 200 && !run.player().talking(); ++tick) run.step({.movement = {1, 1}, .attackPressed = true});
@@ -171,12 +172,12 @@ TEST_F(ShowdownTest, BossRepeatsHisWordsOnlyIfThePlayerWants) {
   const auto walksUp = [](WalkRun& run) {
     run.setInvulnerable(true);
     bool talked = false;
-    for (i32 tick = 0; tick < 600 && run.player().state().hall->phase != HallPhase::Panthers; ++tick) {
+    for (i32 tick = 0; tick < 600 && findScene<HallScene>(run.player().state().scenes)->hall.phase != HallPhase::Panthers; ++tick) {
       run.step({.movement = {0, -1}, .attackPressed = tick % 12 == 0});
       talked |= run.player().talking();
     }
-    EXPECT_EQ(run.player().state().hall->phase, HallPhase::Panthers);
-    EXPECT_FALSE(run.player().state().hall->holdsPlayer());
+    EXPECT_EQ(findScene<HallScene>(run.player().state().scenes)->hall.phase, HallPhase::Panthers);
+    EXPECT_FALSE(findScene<HallScene>(run.player().state().scenes)->hall.holdsPlayer());
     return talked;
   };
   for (const bool skip : {false, true}) {
@@ -200,9 +201,9 @@ TEST_F(ShowdownTest, FightsGoOnWithoutTheWordsBetweenThem) {
   settings.skipBossTalk = true;
   run.setSettings(settings);
   MansionBot(run).playTo(HallPhase::Ringing);
-  ASSERT_EQ(run.player().state().hall->phase, HallPhase::Ringing);
+  ASSERT_EQ(findScene<HallScene>(run.player().state().scenes)->hall.phase, HallPhase::Ringing);
   run.retry();
-  ASSERT_EQ(run.player().state().hall->phase, HallPhase::Entry);
+  ASSERT_EQ(findScene<HallScene>(run.player().state().scenes)->hall.phase, HallPhase::Entry);
   MansionBot bot(run);
   bool talked = false;
   for (i32 tick = 0; tick < 12'000 && bot.hall().phase != HallPhase::Ringing; ++tick) {
@@ -218,20 +219,21 @@ TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
   const auto begin = [&](auto change) {
     place(run, {224, 330}, {WeaponKind::Trophy, 0}, [&](WalkRoomState& state) {
       barDoors(run, state);
-      state.hall->phase = HallPhase::Panthers;
-      change(*state.hall);
+      findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
+      change(findScene<HallScene>(state.scenes)->hall);
     });
   };
   begin([](HallState&) {});
   for (i32 tick = 0; tick < 100; ++tick) run.step({});
-  const auto& cats = run.player().state().hall->panthers;
-  ASSERT_EQ(cats.size(), 2u);
-  EXPECT_EQ(cats[0].pose, PantherPose::Walk);
-  EXPECT_FALSE(cats[1].awake);
+  // A new trial replaces the scene, so nothing may keep it.
+  const auto cats = [&]() -> const std::vector<Panther>& { return findScene<HallScene>(run.player().state().scenes)->hall.panthers; };
+  ASSERT_EQ(cats().size(), 2u);
+  EXPECT_EQ(cats()[0].pose, PantherPose::Walk);
+  EXPECT_FALSE(cats()[1].awake);
   for (i32 tick = 0; tick < 400 && !run.player().dead(); ++tick) run.step({});
   ASSERT_TRUE(run.player().dead());
-  EXPECT_FALSE(cats[1].awake);
-  EXPECT_EQ(cats[0].pose, PantherPose::Bite);
+  EXPECT_FALSE(cats()[1].awake);
+  EXPECT_EQ(cats()[0].pose, PantherPose::Bite);
   EXPECT_EQ(lying(run, WeaponKind::Trophy), 2u) << "His own one and the one in the cabinet";
   bool eats = false;
   for (i32 tick = 0; tick < 200; ++tick) {
@@ -239,17 +241,17 @@ TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
     eats |= hears(run, Sound::Bones);
   }
   EXPECT_TRUE(eats);
-  EXPECT_EQ(cats[0].pose, PantherPose::Sit);
+  EXPECT_EQ(cats()[0].pose, PantherPose::Sit);
   i32 moves = 0;
   for (i32 tick = 0; tick < 1'000; ++tick) {
     run.step({});
-    moves += cats[0].frame > 0 ? 1 : 0;
+    moves += cats()[0].frame > 0 ? 1 : 0;
   }
   EXPECT_GT(moves, 100);
-  EXPECT_EQ(cats[0].position, cats[0].previous);
+  EXPECT_EQ(cats()[0].position, cats()[0].previous);
   run.retry();
   EXPECT_FALSE(run.player().dead());
-  EXPECT_FALSE(run.player().state().hall->panthers[0].awake);
+  EXPECT_FALSE(findScene<HallScene>(run.player().state().scenes)->hall.panthers[0].awake);
 
   // The first blow only makes it angry, and it strikes back.
   begin([](HallState& state) {
@@ -258,18 +260,18 @@ TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
     state.panthers[0].wait = 0;
   });
   run.step({.look = glm::vec2(0, -20), .attackPressed = true});
-  EXPECT_EQ(cats[0].pose, PantherPose::StrikeBack);
+  EXPECT_EQ(cats()[0].pose, PantherPose::StrikeBack);
   for (i32 tick = 0; tick < 60 && !run.player().dead(); ++tick) run.step({.look = glm::vec2(0, -20)});
   EXPECT_TRUE(run.player().dead()) << "Nobody stands still in front of its claws";
 
   // Other weapons do nothing to it.
   place(run, {224, 330}, {WeaponKind::Bat, 0}, [&](WalkRoomState& state) {
-    state.hall->phase = HallPhase::Panthers;
-    state.hall->panthers[0] = {.position = {224, 306}, .previous = {224, 306}, .awake = true};
+    findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
+    findScene<HallScene>(state.scenes)->hall.panthers[0] = {.position = {224, 306}, .previous = {224, 306}, .awake = true};
   });
   run.setInvulnerable(true);
   for (i32 tick = 0; tick < 100; ++tick) run.step({.look = glm::vec2(0, -20), .attackHeld = true});
-  EXPECT_FALSE(cats[0].wounded);
+  EXPECT_FALSE(cats()[0].wounded);
 }
 
 // The panthers, the bodyguard and the boss are no ordinary enemies, but the lock works on all of them.
@@ -277,18 +279,19 @@ TEST_F(ShowdownTest, LockKeepsTheAimInTheHall) {
   WalkRun run(hall());
   place(run, {300, 330}, {}, [&](WalkRoomState& state) {
     barDoors(run, state);
-    state.hall->phase = HallPhase::Panthers;
-    state.hall->wait = 10'000;
-    state.hall->guard.wait = 10'000;
+    findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
+    findScene<HallScene>(state.scenes)->hall.wait = 10'000;
+    findScene<HallScene>(state.scenes)->hall.guard.wait = 10'000;
   });
   const auto& player = run.player();
-  const auto& state = *player.state().hall;
+  // A new trial replaces the scene, so nothing may keep it.
+  const auto state = [&]() -> const HallState& { return findScene<HallScene>(player.state().scenes)->hall; };
   const auto lock = [&](glm::vec2 target) {
     run.step({.look = cursorOver(player, target), .lockPressed = true});
     for (i32 tick = 0; tick < 5; ++tick) run.step({.movement = {-1, 0}, .look = glm::vec2(0, 60)});
     return std::abs(std::remainder(player.facing() - directionOf(target - player.position()), 360.0F)) < 1;
   };
-  for (const auto target : {state.panthers[0].position, state.guard.position, state.boss}) {
+  for (const auto target : {state().panthers[0].position, state().guard.position, state().boss}) {
     EXPECT_TRUE(lock(target)) << target.x;
     run.step({.look = glm::vec2(0, 60), .lockPressed = true});
     EXPECT_FALSE(player.lockedEnemy());
@@ -296,7 +299,7 @@ TEST_F(ShowdownTest, LockKeepsTheAimInTheHall) {
 
   // It ends with its target.
   place(run, {224, 330}, {WeaponKind::Trophy, 0}, [](WalkRoomState& next) {
-    next.hall->panthers[0] = {.position = {224, 290}, .previous = {224, 290}, .awake = true, .wounded = true};
+    findScene<HallScene>(next.scenes)->hall.panthers[0] = {.position = {224, 290}, .previous = {224, 290}, .awake = true, .wounded = true};
   });
   run.step({.look = cursorOver(player, {224, 290}), .lockPressed = true});
   ASSERT_EQ(player.lockedEnemy(), 0u);
@@ -305,7 +308,7 @@ TEST_F(ShowdownTest, LockKeepsTheAimInTheHall) {
     run.step({.look = glm::vec2(0, 60), .attackHeld = true});
     released += hears(run, Sound::Release) ? 1 : 0;
   }
-  EXPECT_EQ(state.panthers[0].pose, PantherPose::Dead) << "The locked blows hit although the mouse points away";
+  EXPECT_EQ(state().panthers[0].pose, PantherPose::Dead) << "The locked blows hit although the mouse points away";
   EXPECT_FALSE(player.lockedEnemy());
   EXPECT_EQ(released, 1);
 }
@@ -322,7 +325,7 @@ TEST_F(ShowdownTest, BodyguardKillsWhoComesTooNear) {
   WalkRun run(hall());
   place(run, {330, 205}, {}, [&](WalkRoomState& state) {
     barDoors(run, state);
-    state.hall->phase = HallPhase::Panthers;
+    findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
   });
   for (i32 tick = 0; tick < 60 && !run.player().dead(); ++tick) run.step({.movement = {0, -1}});
   ASSERT_TRUE(run.player().dead());
@@ -336,12 +339,12 @@ TEST_F(ShowdownTest, OnlyAThrownWeaponStopsTheBodyguard) {
   const auto begin = [&](PlayerInventory inventory) {
     place(run, {300, 330}, inventory, [&](WalkRoomState& state) {
       barDoors(run, state);
-      for (auto& cat : state.hall->panthers) cat.pose = PantherPose::Dead;
-      state.hall->phase = HallPhase::Bodyguard;
-      state.hall->guard = {.position = {300, 176}, .previous = {300, 176}, .wait = 0};
+      for (auto& cat : findScene<HallScene>(state.scenes)->hall.panthers) cat.pose = PantherPose::Dead;
+      findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Bodyguard;
+      findScene<HallScene>(state.scenes)->hall.guard = {.position = {300, 176}, .previous = {300, 176}, .wait = 0};
     });
   };
-  const auto& guard = [&]() -> const Bodyguard& { return run.player().state().hall->guard; };
+  const auto& guard = [&]() -> const Bodyguard& { return findScene<HallScene>(run.player().state().scenes)->hall.guard; };
   begin({WeaponKind::Trophy, 0});
   for (i32 tick = 0; tick < 100 && !run.player().dead(); ++tick) run.step({.look = glm::vec2(0, -20), .attackHeld = true});
   EXPECT_TRUE(run.player().dead()) << "Her sword is longer than the trophy";
@@ -364,12 +367,12 @@ TEST_F(ShowdownTest, FallenBodyguardIsAlwaysInReach) {
     for (f32 direction = 0; direction < 360; direction += 45) {
       auto state = WalkSession(room, {224, 260}).state();
       for (usize door = 0; door < state.doors.size(); ++door) state.doors[door].barred = room.doors[door].horizontal;
-      for (auto& cat : state.hall->panthers) cat.pose = PantherPose::Dead;
-      state.hall->phase = HallPhase::Bodyguard;
-      state.hall->guard = {.position = place, .previous = place, .pose = GuardPose::Down, .direction = direction, .speed = 1.5F, .wait = 0};
+      for (auto& cat : findScene<HallScene>(state.scenes)->hall.panthers) cat.pose = PantherPose::Dead;
+      findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Bodyguard;
+      findScene<HallScene>(state.scenes)->hall.guard = {.position = place, .previous = place, .pose = GuardPose::Down, .direction = direction, .speed = 1.5F, .wait = 0};
       room.updateGeometry(state);
       WalkSession player(room, {224, 260}, std::move(state));
-      const auto& hall = *player.state().hall;
+      const auto& hall = findScene<HallScene>(player.state().scenes)->hall;
       const auto phase = [&](HallPhase next) {
         for (i32 tick = 0; tick < 1'500 && hall.phase != next; ++tick) {
           const auto path = room.geometry(player.state()).navigation.path(player.position(), hall.guard.position);
@@ -394,8 +397,8 @@ TEST_F(ShowdownTest, LostWeaponsComeBack) {
     for (const auto place : {glm::vec2(66, 412), glm::vec2(20, 460), glm::vec2(224, 540), glm::vec2(-10, 200)}) {
       auto state = WalkSession(room, {224, 260}).state();
       for (usize door = 0; door < state.doors.size(); ++door) state.doors[door].barred = room.doors[door].horizontal;
-      state.hall->phase = HallPhase::Panthers;
-      state.hall->wait = 10'000;
+      findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
+      findScene<HallScene>(state.scenes)->hall.wait = 10'000;
       state.weapons = {{kind, place, 0, 0, 0, 1, 1, 0}};
       room.updateGeometry(state);
       WalkSession player(room, {224, 260}, std::move(state));
@@ -415,37 +418,37 @@ TEST_F(ShowdownTest, KnivesDisarmTheBoss) {
   EXPECT_TRUE(startTrial(run, RunTrial::LastBoss));
   ASSERT_EQ(run.room().id, RoomId::MansionHall);
   const auto& state = run.player().state();
-  for (i32 tick = 0; tick < 200 && state.hall->phase == HallPhase::Impressed; ++tick) run.step({.attackPressed = tick % 12 == 0});
-  ASSERT_EQ(state.hall->phase, HallPhase::Boss);
+  for (i32 tick = 0; tick < 200 && findScene<HallScene>(state.scenes)->hall.phase == HallPhase::Impressed; ++tick) run.step({.attackPressed = tick % 12 == 0});
+  ASSERT_EQ(findScene<HallScene>(state.scenes)->hall.phase, HallPhase::Boss);
   ASSERT_EQ(lying(run, WeaponKind::ThrowingKnife), 3u);
   // Sixty shots, and then he needs new magazines.
   run.setInvulnerable(true);
   i32 shots = 0;
-  for (i32 tick = 0; tick < 600 && state.hall->pose != BossPose::Reload; ++tick) {
+  for (i32 tick = 0; tick < 600 && findScene<HallScene>(state.scenes)->hall.pose != BossPose::Reload; ++tick) {
     run.step({});
     shots += hears(run, Sound::SubmachineGun) ? 1 : 0;
   }
   EXPECT_EQ(shots, 60);
-  EXPECT_LT(state.hall->boss.y, 152) << "He has pushed himself back from the desk";
+  EXPECT_LT(findScene<HallScene>(state.scenes)->hall.boss.y, 152) << "He has pushed himself back from the desk";
   const auto hit = [&](BossPose pose) {
     place(run, {224, 230}, {WeaponKind::ThrowingKnife, 0}, [](auto&) {});
     run.setInvulnerable(true);
     run.step({.look = glm::vec2(0, -60), .attackPressed = true});
     EXPECT_TRUE(run.player().inventory().unarmed());
     EXPECT_EQ(bodySprite(run.player()), "sprPAttackThrow_1");
-    for (i32 tick = 0; tick < 12 && state.hall->pose != pose; ++tick) run.step({.look = glm::vec2(0, -60)});
-    EXPECT_EQ(state.hall->pose, pose);
+    for (i32 tick = 0; tick < 12 && findScene<HallScene>(state.scenes)->hall.pose != pose; ++tick) run.step({.look = glm::vec2(0, -60)});
+    EXPECT_EQ(findScene<HallScene>(state.scenes)->hall.pose, pose);
   };
   hit(BossPose::Hit);
   EXPECT_EQ(lying(run, WeaponKind::ThrowingKnife), 3u) << "The fourth one is gone";
   ASSERT_EQ(lying(run, WeaponKind::SubmachineGun), 1u);
   EXPECT_EQ(std::ranges::find(state.weapons, WeaponKind::SubmachineGun, &WeaponDrop::kind)->ammo, 0);
-  for (i32 tick = 0; tick < 100 && state.hall->pose != BossPose::ShootOne; ++tick) run.step({});
-  ASSERT_EQ(state.hall->pose, BossPose::ShootOne);
+  for (i32 tick = 0; tick < 100 && findScene<HallScene>(state.scenes)->hall.pose != BossPose::ShootOne; ++tick) run.step({});
+  ASSERT_EQ(findScene<HallScene>(state.scenes)->hall.pose, BossPose::ShootOne);
   hit(BossPose::HitAgain);
   for (i32 tick = 0; tick < 100 && !run.player().talking(); ++tick) run.step({});
   ASSERT_TRUE(run.player().talking());
-  EXPECT_EQ(state.hall->phase, HallPhase::Despair);
+  EXPECT_EQ(findScene<HallScene>(state.scenes)->hall.phase, HallPhase::Despair);
 }
 
 TEST_F(ShowdownTest, BossKillsAPlayerInTheOpen) {
@@ -464,13 +467,13 @@ TEST_F(ShowdownTest, FountainsShelterFromTheBoss) {
       SCOPED_TRACE(testing::Message() << position.x << (oneGun ? " one gun" : " two guns"));
       WalkRun run(hall());
       startTrial(run, RunTrial::LastBoss);
-      for (i32 tick = 0; tick < 200 && run.player().state().hall->phase != HallPhase::Boss; ++tick) run.step({.attackPressed = tick % 12 == 0});
-      ASSERT_EQ(run.player().state().hall->phase, HallPhase::Boss);
+      for (i32 tick = 0; tick < 200 && findScene<HallScene>(run.player().state().scenes)->hall.phase != HallPhase::Boss; ++tick) run.step({.attackPressed = tick % 12 == 0});
+      ASSERT_EQ(findScene<HallScene>(run.player().state().scenes)->hall.phase, HallPhase::Boss);
       EXPECT_FALSE(stopsBullet(run.room(), run.player().state(), collisionShape(run.room().enemyAssets.bulletMask, {68, 412}))) << "Over the pool";
       place(run, position, {}, [&](WalkRoomState& state) {
         if (!oneGun) return;
-        state.hall->pose = BossPose::ShootOne;
-        state.hall->ammo = 20;
+        findScene<HallScene>(state.scenes)->hall.pose = BossPose::ShootOne;
+        findScene<HallScene>(state.scenes)->hall.ammo = 20;
       });
       i32 shots = 0;
       for (i32 tick = 0; tick < 900 && !run.player().dead(); ++tick) {
@@ -488,10 +491,10 @@ TEST_F(ShowdownTest, SuicideHurtsNobodyElse) {
   WalkRun run(hall());
   place(run, {300, 148}, {}, [&](WalkRoomState& state) {
     barDoors(run, state);
-    for (auto& cat : state.hall->panthers) cat.pose = PantherPose::Dead;
-    state.hall->guard.position = {100, 300};
-    state.hall->phase = HallPhase::Suicide;
-    state.hall->pose = BossPose::Die;
+    for (auto& cat : findScene<HallScene>(state.scenes)->hall.panthers) cat.pose = PantherPose::Dead;
+    findScene<HallScene>(state.scenes)->hall.guard.position = {100, 300};
+    findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Suicide;
+    findScene<HallScene>(state.scenes)->hall.pose = BossPose::Die;
   });
   i32 banners = 0;
   for (i32 tick = 0; tick < 200; ++tick) {
@@ -500,7 +503,7 @@ TEST_F(ShowdownTest, SuicideHurtsNobodyElse) {
   }
   EXPECT_FALSE(run.player().dead());
   EXPECT_EQ(banners, 1);
-  EXPECT_EQ(run.player().state().hall->phase, HallPhase::Silence);
+  EXPECT_EQ(findScene<HallScene>(run.player().state().scenes)->hall.phase, HallPhase::Silence);
   EXPECT_EQ(run.music(), Music::Static);
 }
 
@@ -508,11 +511,11 @@ TEST_F(ShowdownTest, ElevatorWaitsForTheRevolver) {
   WalkRun run(hall());
   place(run, {160, 130}, {}, [&](WalkRoomState& state) {
     barDoors(run, state);
-    for (auto& cat : state.hall->panthers) cat.pose = PantherPose::Dead;
-    state.hall->guard.position = {100, 300};
-    state.hall->phase = HallPhase::Suicide;
-    state.hall->pose = BossPose::Die;
-    state.hall->boss = {224, 148};
+    for (auto& cat : findScene<HallScene>(state.scenes)->hall.panthers) cat.pose = PantherPose::Dead;
+    findScene<HallScene>(state.scenes)->hall.guard.position = {100, 300};
+    findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Suicide;
+    findScene<HallScene>(state.scenes)->hall.pose = BossPose::Die;
+    findScene<HallScene>(state.scenes)->hall.boss = {224, 148};
   });
   MansionBot bot(run, true);
   ASSERT_TRUE(bot.playTo(HallPhase::Ringing));
@@ -548,28 +551,28 @@ TEST_F(ShowdownTest, OldManWaitsAtTheBalcony) {
   for (i32 tick = 0; tick < 200; ++tick) run.step({});
   EXPECT_EQ(run.room().id, RoomId::MansionBalcony) << "This elevator does not go down again";
   const auto& state = run.player().state();
-  for (i32 tick = 0; tick < 400 && state.balcony->phase == BalconyPhase::Entry; ++tick) run.step({.movement = {0, -1}});
-  ASSERT_EQ(state.balcony->phase, BalconyPhase::Approach);
+  for (i32 tick = 0; tick < 400 && findScene<BalconyScene>(state.scenes)->balcony.phase == BalconyPhase::Entry; ++tick) run.step({.movement = {0, -1}});
+  ASSERT_EQ(findScene<BalconyScene>(state.scenes)->balcony.phase, BalconyPhase::Approach);
   for (i32 tick = 0; tick < 200 && !run.player().talking(); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(run.player().talking());
   EXPECT_EQ(run.player().position(), glm::vec2(240, 144));
-  EXPECT_FALSE(state.balcony->death);
+  EXPECT_FALSE(findScene<BalconyScene>(state.scenes)->balcony.death);
   finishConversation(run);
-  for (i32 tick = 0; tick < 300 && !state.balcony->death; ++tick) run.step({});
-  ASSERT_TRUE(state.balcony->death);
+  for (i32 tick = 0; tick < 300 && !findScene<BalconyScene>(state.scenes)->balcony.death; ++tick) run.step({});
+  ASSERT_TRUE(findScene<BalconyScene>(state.scenes)->balcony.death);
   EXPECT_TRUE(run.player().masked());
   EXPECT_EQ(run.music(), Music::Static);
   for (i32 tick = 0; tick < 400 && run.music() == Music::Static; ++tick) run.step({});
   EXPECT_EQ(run.music(), Music::ElectricDreams);
   EXPECT_FALSE(run.player().inventory().lastGun);
-  for (i32 tick = 0; tick < 600 && !state.balcony->maskThrown; ++tick) run.step({});
+  for (i32 tick = 0; tick < 600 && !findScene<BalconyScene>(state.scenes)->balcony.maskThrown; ++tick) run.step({});
   EXPECT_FALSE(run.player().masked());
   EXPECT_EQ(run.player().position(), glm::vec2(224, 28));
-  for (i32 tick = 0; tick < 1'200 && !state.balcony->photo; ++tick) run.step({});
-  ASSERT_TRUE(state.balcony->photo);
+  for (i32 tick = 0; tick < 1'200 && !findScene<BalconyScene>(state.scenes)->balcony.photo; ++tick) run.step({});
+  ASSERT_TRUE(findScene<BalconyScene>(state.scenes)->balcony.photo);
   for (i32 tick = 0; tick < 440; ++tick) run.step({});
-  EXPECT_LT(glm::distance(run.player().camera().center, state.balcony->photo->position), 20) << "The view follows the photograph";
-  EXPECT_LT(state.balcony->photo->position.y, -200);
+  EXPECT_LT(glm::distance(run.player().camera().center, findScene<BalconyScene>(state.scenes)->balcony.photo->position), 20) << "The view follows the photograph";
+  EXPECT_LT(findScene<BalconyScene>(state.scenes)->balcony.photo->position.y, -200);
   // It leaves the view behind while the picture fades.
   for (i32 tick = 0; tick < 80 && !run.credits(); ++tick) run.step({});
   ASSERT_FALSE(run.credits());

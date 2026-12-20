@@ -2,6 +2,7 @@
 
 #include "scene/Angles.hpp"
 #include "scene/FrontEnd.hpp"
+#include "scene/Mansion.hpp"
 
 namespace oh::test {
 namespace {
@@ -40,7 +41,7 @@ protected:
 
 TEST_F(RiderTest, StoryGoesOnAfterTheCredits) {
   WalkRun run(rooms / "rmMansionBalcony.room");
-  for (i32 tick = 0; tick < 600 && run.player().state().balcony->phase == BalconyPhase::Entry; ++tick) run.step({.movement = {0, -1}});
+  for (i32 tick = 0; tick < 600 && findScene<BalconyScene>(run.player().state().scenes)->balcony.phase == BalconyPhase::Entry; ++tick) run.step({.movement = {0, -1}});
   for (i32 tick = 0; tick < 6'000 && !run.credits(); ++tick) run.step({.attackPressed = tick % 12 == 0});
   ASSERT_TRUE(run.credits());
   run.leaveCredits();

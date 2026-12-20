@@ -11,7 +11,6 @@
 #include "Enemy.hpp"
 #include "Hud.hpp"
 #include "Letters.hpp"
-#include "Mansion.hpp"
 #include "MaskMenu.hpp"
 #include "NavigationGrid.hpp"
 #include "PhoneRaid.hpp"
@@ -194,6 +193,13 @@ struct OpenedGeometry {
 };
 
 // The man who explains the game.
+// The revolver of the last boss in the hands of the player, who cannot do anything else with them.
+struct LastGunArt {
+  std::vector<SpriteDraw> walk;
+  SpriteDraw gun;
+  CollisionBox mask{};
+};
+
 enum class Darkness : u8 { Night, Dusk, Coma };
 
 struct WalkGeometry {
@@ -237,8 +243,6 @@ struct WalkRoomState {
   std::optional<Fallen> fallen;
   HatchState hatch;
   std::vector<ElevatorState> elevators;
-  std::optional<HallState> hall;
-  std::optional<BalconyState> balcony;
   std::vector<RiderKnife> knives;
   std::optional<BarState> bar;
   std::optional<HideoutState> hideout;
@@ -300,6 +304,8 @@ struct WalkRoom {
   std::vector<CollisionBox> furniture;
   // Obstacles that nobody can walk through but that stop no shot, throw, strike or glance.
   std::vector<CollisionBox> lowObstacles;
+  // Some of them can be pushed up or down.
+  std::vector<CollisionBox> slidingFurniture;
   // Obstacles that only bullets go through.
   std::vector<CollisionBox> thinWalls;
   std::vector<ExitBarrier> exitBarriers;
@@ -371,8 +377,6 @@ struct WalkRoom {
   std::vector<Elevator> elevators;
   std::optional<DanceFloor> danceFloor;
   std::optional<Steam> steam;
-  std::optional<HallArt> hall;
-  std::optional<BalconyArt> balcony;
   std::optional<LastGunArt> lastGun;
   // Covers the whole view now and then in the store and at the end of Deadline.
   std::vector<SpriteDraw> noise;

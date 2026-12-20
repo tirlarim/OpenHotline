@@ -49,13 +49,6 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.aquariumBursts.resize(room.aquariums.size());
     state_.elevators.resize(room.elevators.size());
     if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
-    if (room.hall) {
-      state_.hall = HallState{.boss = room.hall->boss, .previousBoss = room.hall->boss, .panthers = {}, .guard = {.position = room.hall->bodyguard, .previous = room.hall->bodyguard}, .knives = {}};
-      for (const auto place : room.hall->panthers) {
-        state_.hall->panthers.push_back({.position = place, .previous = place, .rest = std::uniform_int_distribution<i32>(30, 130)(state_.effects.random)});
-      }
-    }
-    if (room.balcony) state_.balcony.emplace();
     if (room.bar) state_.bar.emplace();
     if (room.phoneRaid) {
       auto& raid = state_.phoneRaid.emplace();
@@ -124,7 +117,7 @@ PlayerWorld WalkSession::world() { return {*room_, state_, score_, hud_, talk_.c
 
 SceneFacts WalkSession::sceneFacts() const { return {*room_, state_, player_, view_, talk_}; }
 
-SceneWorld WalkSession::sceneWorld(const WalkInput& input) { return {*room_, state_, player_, view_, score_, hud_, talk_, date_, ride_, input, blow_}; }
+SceneWorld WalkSession::sceneWorld(const WalkInput& input) { return {*room_, state_, player_, view_, score_, hud_, talk_, date_, ride_, input, blow_, script_}; }
 
 bool WalkSession::stepScenesAt(SceneStage stage, const WalkInput& input) {
   const auto world = sceneWorld(input);
@@ -138,8 +131,6 @@ SceneHold WalkSession::sceneHold() const {
   maskMenuHolds(hold);
   dateHolds(hold);
   storyHolds(hold);
-  hallHolds(hold);
-  balconyHolds(hold);
   riderHolds(hold);
   phoneRaidHolds(hold);
   janitorsHold(hold);
@@ -186,8 +177,6 @@ void WalkSession::stepWorld(const WalkInput& input) {
   if (!stepOpponents(input)) return;
   // The click that ends the words of somebody starts nothing else.
   stepScenesAt(SceneStage::Finale, listening ? WalkInput{} : input);
-  stepHall(listening ? WalkInput{} : input);
-  stepBalcony();
   if (!dead() && stepCamera(control)) stepParkedCar();
 }
 
@@ -234,8 +223,6 @@ void WalkSession::stepAfterDeath(const WalkInput& input) {
   stepOfficeWorkers();
   stepIntruder();
   stepScenesAt(SceneStage::Finale, {});
-  stepHall({});
-  stepBalcony();
   stepScenesAt(SceneStage::Opponents, input);
 }
 
@@ -273,8 +260,9 @@ void WalkSession::stepWalk(const Control& control) {
   const auto hold = sceneHold();
   const f32 walkSpeed = hold.pace ? *hold.pace : room_->rider && riderArmed() ? 3.5F : player_.walkSpeed();
   const auto previousPosition = player_.position;
-  const auto scripted = mansionStep();
-  if (scripted) player_.position += scripted->move;
+  script_.reset();
+  stepScenesAt(SceneStage::Walk, control.input);
+  if (script_) player_.position += script_->move;
   if (player_.shield) moveWithShield(player_, ground(), control.input.movement);
   if (!executing() && !hold.pinned) {
     if (!player_.shield) walk(player_, ground(), control.direction, walkSpeed);
@@ -288,7 +276,7 @@ void WalkSession::stepWalk(const Control& control) {
   const auto movement = player_.position - previousPosition;
   const f32 travel = glm::length(movement);
   if (travel > 0 && !player_.shield) player_.strideDirection = directionOf(movement);
-  player_.stride = travel > 0 ? std::fmod(player_.stride + (scripted ? scripted->stride : travel * 0.12F), static_cast<f32>((hold.legs ? *hold.legs : room_->legs).size())) : 0;
+  player_.stride = travel > 0 ? std::fmod(player_.stride + (script_ ? script_->stride : travel * 0.12F), static_cast<f32>((hold.legs ? *hold.legs : room_->legs).size())) : 0;
 }
 
 void WalkSession::turnPlayer(const Control& control) {
@@ -303,7 +291,7 @@ void WalkSession::stepActions(const Control& control) {
     return;
   }
   if (control.locked || player_.maskSlip || (peaceful(room_->id) && !riderArmed()) || sceneHold().noCombat) return;
-  if (!stepScenesAt(SceneStage::Press, input) && !takeLastGun(input)) stepCombat(input);
+  if (!stepScenesAt(SceneStage::Press, input)) stepCombat(input);
 }
 
 void WalkSession::stepCombat(const WalkInput& input) {
@@ -389,7 +377,7 @@ bool WalkSession::stepCamera(const Control& control) {
   // objPVomit replaces the player, so nothing moves the camera. The end of the dream holds it as well.
   if (hold.cameraStops) return false;
 
-  view_.away = followPhoto() || followIntruder() || followCleaner();
+  view_.away = stepScenesAt(SceneStage::Camera, input) || followIntruder() || followCleaner();
   // Words take the biker out of the room as well.
   const bool viewStands = room_->rider && !hold.viewReturns && (hold.viewStands || control.listening);
   if (view_.away || viewStands) return false;
@@ -419,8 +407,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   for (const auto& scene : state_.scenes) scene->draw(draws, sceneFacts());
   appendDanceFloorDraws(draws);
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
-  appendHallDraws(draws);
-  appendBalconyDraws(draws);
   appendRiderSceneDraws(draws);
   appendPhoneRaidDraws(draws);
   appendJanitorDraws(draws);

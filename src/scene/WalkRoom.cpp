@@ -39,12 +39,7 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
     if (state.doors[index].barred) next->obstacles.push_back(doors[index].bounds);
   }
   next->obstacles.append_range(shape.closed);
-  if (hall && state.hall && state.hall->chairShift != 0) {
-    const auto& chair = hall->chairBounds;
-    std::erase(next->obstacles, chair);
-    next->obstacles.push_back({chair.left, chair.top + state.hall->chairShift, chair.right, chair.bottom + state.hall->chairShift});
-  }
-  if (!enemies.empty() || hall || phoneRaid) {
+  if (clearance > 0) {
     next->navigation = NavigationGrid(scenery.camera.width, scenery.camera.height, next->obstacles, clearance);
   }
   state.opened = std::move(next);
@@ -69,7 +64,7 @@ void WalkRoom::barDoors(WalkRoomState& state, bool barred) const {
 
 bool WalkRoom::low(const CollisionBox& obstacle) const {
   // The boss has pushed his chair back, so it is not in the list any more.
-  if (hall && obstacle.left == hall->chairBounds.left && obstacle.right == hall->chairBounds.right) return true;
+  if (std::ranges::any_of(slidingFurniture, [&](const CollisionBox& box) { return box.left == obstacle.left && box.right == obstacle.right; })) return true;
   return std::ranges::contains(lowObstacles, obstacle);
 }
 

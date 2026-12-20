@@ -1,5 +1,6 @@
 #include "Ritual.hpp"
 
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -55,7 +56,7 @@ void WalkSession::stepRitual() {
     case RitualPhase::Scolding:
       if (talking()) break;
       ritual.phase = RitualPhase::Over;
-      returnFromScene();
+      returnFromScene(player_, ground());
       break;
     case RitualPhase::Over: break;
   }

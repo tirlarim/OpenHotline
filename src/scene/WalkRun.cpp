@@ -149,14 +149,6 @@ std::optional<Music> WalkRun::roomMusic() const {
     if (const auto track = scene->music(player_.state())) return track;
   }
   switch (room_.id) {
-    case RoomId::MansionHall:
-      if (player_.state().hall->shotHimself) return Music::Static;
-      break;
-    case RoomId::MansionBalcony: {
-      const auto& balcony = *player_.state().balcony;
-      if (balcony.phase > BalconyPhase::Railing || (balcony.phase == BalconyPhase::Railing && balcony.wait == 0)) return Music::ElectricDreams;
-      break;
-    }
     case RoomId::PhoneRaidOffice:
       if (!player_.missionDone() && player_.intruderCame()) return Music::Release;
       break;

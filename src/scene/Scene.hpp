@@ -44,12 +44,16 @@ enum class SceneStage : u8 {
   Fixtures,
   // Before the player loses or gets the control.
   Talks,
+  // Before the player walks by himself. A scene can make him walk instead.
+  Walk,
   // Before the player fights. Taken: the press belongs to the scene.
   Press,
   // His hands are free, and he can use something. Taken: the press belongs to the scene, so he does not strike.
   Use,
   // After the enemies, also when the player is dead.
   Opponents,
+  // Before the view follows the player. Taken: the scene has moved it.
+  Camera,
   // After everybody else, also when the player is dead or on his way out.
   Finale,
   // No step at all: the dead player wants to try again. Taken: the story goes on in another way.
@@ -60,6 +64,13 @@ enum class SceneStage : u8 {
 
 // Taken: the scene has done everything that was left of the step.
 enum class Turn : u8 { Open, Taken };
+
+// What the player does in a step without any keys.
+struct ScriptedStep {
+  glm::vec2 move{0, 0};
+  // How fast his legs move.
+  f32 stride = 0;
+};
 
 // What a scene can read while somebody asks it.
 struct SceneFacts {
@@ -85,6 +96,7 @@ struct SceneWorld {
   const WalkInput& input;
   // The first blow that hits the player in this step. He falls when everybody has had his turn.
   std::optional<EnemyHit>& blow;
+  std::optional<ScriptedStep>& script;
 
   // For the rules of the player.
   PlayerWorld players() const;
@@ -108,6 +120,8 @@ struct Progress {
   bool shutsHatch = false;
   // The police are near. The player hears them on all floors.
   bool siren = false;
+  // The story is over, and the credits follow.
+  bool credits = false;
 };
 
 // Obstacles of the room that are gone, and those that have come.
@@ -134,6 +148,8 @@ public:
   virtual std::optional<PlayerPose> playerPose(const SceneFacts&) const { return std::nullopt; }
   // Moves this state back towards the previous one, which is always of the same type. An amount of 1 changes nothing.
   virtual void blend(const Scene& /*previous*/, f32 /*amount*/) {}
+  // The places of everybody that the player can aim at. Whoever is out of the game keeps his place in the list, but it is empty.
+  virtual std::vector<std::optional<glm::vec2>> targets() const { return {}; }
   // A bullet of the player touches something at this place. Returns true if it goes no further.
   virtual bool stopBullet(const Bullet&, const CollisionShape&, const WalkRoom&, WalkRoomState&) { return false; }
   virtual std::optional<Music> music(const WalkRoomState&) const { return std::nullopt; }

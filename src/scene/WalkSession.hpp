@@ -73,7 +73,7 @@ public:
   // A metal detector of this floor rings.
   bool ringing() const { return sceneHold().alarm; }
   // The old man is dead and the photograph has flown away. The credits follow.
-  bool storyEnds() const { return state_.balcony && state_.balcony->over(); }
+  bool storyEnds() const { return progressOf(state_).credits; }
   // The stairs that he takes.
   const Stairway& stairway() const { return room_->stairs.at(stairway_); }
   bool missionDone() const { return oh::missionDone(state_); }
@@ -97,7 +97,7 @@ public:
   // The place of the crosshair from the player while the mouse is in the middle of the view.
   glm::vec2 cursorLean() const { return view_.cursorLean; }
   const Hud& hud() const { return hud_; }
-  // The index of the enemy that the player aims at without the mouse. In the hall of the mansion, it is the index of a hallTarget.
+  // The index of the enemy that the player aims at without the mouse. The targets of the scenes follow after the last enemy.
   std::optional<usize> lockedEnemy() const { return player_.lock; }
   // What a click or Space would do here.
   CursorAction cursorAction() const;
@@ -246,8 +246,6 @@ private:
   void dateHolds(SceneHold& hold) const;
   // The player can look around but not act at the end of a story.
   void storyHolds(SceneHold& hold) const;
-  void hallHolds(SceneHold& hold) const;
-  void balconyHolds(SceneHold& hold) const;
   // The helmet, the bar and the hideout.
   void riderHolds(SceneHold& hold) const;
   void phoneRaidHolds(SceneHold& hold) const;
@@ -312,43 +310,6 @@ private:
   bool ritualHoldsPlayer() const { return state_.ritual && state_.ritual->holdsPlayer(); }
   void appendRiderDraws(std::vector<SpriteDraw>& draws) const;
   void appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const;
-  // The fights and the scenes in the mansion.
-  struct ScriptedStep {
-    glm::vec2 move{0, 0};
-    f32 stride = 0;
-  };
-  bool hallHoldsPlayer() const;
-  bool safeInMansion() const;
-  std::optional<ScriptedStep> mansionStep();
-  std::optional<ScriptedStep> balconyStep();
-  void stepHall(const WalkInput& input);
-  void stepPanthers();
-  void dieOfPanther(Panther& panther);
-  void stepBodyguard();
-  void throwGuardKnife();
-  void stepThrownKnives();
-  void chokeBodyguard();
-  void crawlBodyguard();
-  void beatBodyguard(bool pressed);
-  void stepLastBoss();
-  void endLastBoss();
-  void slideRevolver(Revolver& gun) const;
-  bool reachesLastGun() const;
-  bool takeLastGun(const WalkInput& input);
-  bool clearInHall(glm::vec2 from, glm::vec2 to) const;
-  std::optional<glm::vec2> standNear(glm::vec2 place, f32 reach) const;
-  void returnHallWeapons();
-  void letGoForScene();
-  void returnFromScene(i32 reload = 20);
-  bool hiddenInHall() const { return state_.hall && state_.hall->hidesPlayer(); }
-  void appendHallDraws(std::vector<SpriteDraw>& draws) const;
-  void stepBalcony();
-  void stepPhoto();
-  bool followPhoto();
-  f32 balconyVolume() const;
-  f32 randomAngle();
-  void appendBalconyDraws(std::vector<SpriteDraw>& draws) const;
-  bool addBalconyPose(PlayerPose& pose) const;
   void appendDanceFloorDraws(std::vector<SpriteDraw>& draws) const;
   bool showsCrosshair() const;
   void appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
@@ -398,6 +359,7 @@ private:
   std::optional<usize> ride_;
   // Of this step.
   std::optional<EnemyHit> blow_;
+  std::optional<ScriptedStep> script_;
   // The biker at home, and the frame in which he puts on his helmet.
   bool bareheaded_ = false;
   std::optional<f32> helmetFrame_;

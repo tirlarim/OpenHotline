@@ -1,12 +1,14 @@
 #include "SceneArtLoader.hpp"
 
 #include "AlleyLoader.hpp"
+#include "BalconyLoader.hpp"
 #include "BikerLoader.hpp"
 #include "BombLoader.hpp"
 #include "ClubOwnerLoader.hpp"
 #include "ComaLoader.hpp"
 #include "DelusionLoader.hpp"
 #include "DreamLoader.hpp"
+#include "HallLoader.hpp"
 #include "HomeLoader.hpp"
 #include "HospitalLoader.hpp"
 #include "HotelLoader.hpp"
@@ -23,6 +25,13 @@
 #include "WardrobeLoader.hpp"
 
 namespace oh::gmx {
+
+void loadLastGun(const RoomDraft& draft) {
+  if (draft.room.lastGun) return;
+  const auto& gun = draft.resources.object("objBossgun");
+  draft.room.lastGun = LastGunArt{draft.resources.animation("sprPWalkBossgun", draft.resources.object("objPlayerMouse").depth),
+                                  draft.resources.animation(gun.sprite, gun.depth).front(), draft.resources.sprite(gun.sprite).mask};
+}
 
 void loadActors(const RoomDraft& draft, std::span<const ActorArt> actors) {
   for (const auto& actor : actors) {
@@ -55,6 +64,8 @@ std::vector<std::unique_ptr<SceneArtLoader>> sceneArtLoaders() {
   loaders.push_back(std::make_unique<VanLoader>());
   loaders.push_back(std::make_unique<ClubOwnerLoader>());
   loaders.push_back(std::make_unique<StationLoader>());
+  loaders.push_back(std::make_unique<HallLoader>());
+  loaders.push_back(std::make_unique<BalconyLoader>());
   return loaders;
 }
 

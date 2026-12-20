@@ -257,9 +257,6 @@ private:
   bool placeClub(const RoomInstance& instance);
   bool placeSauna(const RoomInstance& instance);
   bool placeScene(RoomInstance& instance);
-  bool placeMansion(const RoomInstance& instance);
-  bool placeHall(const RoomInstance& instance);
-  bool placeOldMan(const RoomInstance& instance);
   bool placeRider(const RoomInstance& instance);
   bool placePhoneRaid(const RoomInstance& instance);
   bool placeJanitors(const RoomInstance& instance);
@@ -296,7 +293,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
-         placeBarrier(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeSauna(instance) || placeScene(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeLight(instance) || placeWeapon(instance) ||
+         placeBarrier(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeSauna(instance) || placeScene(instance) || placeRider(instance) || placeCar(instance) || placeLight(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -503,99 +500,6 @@ bool WalkRoomBuilder::placeSauna(const RoomInstance& instance) {
 }
 
 // The flat of the fourteenth chapter and the hall below it.
-bool WalkRoomBuilder::placeMansion(const RoomInstance& instance) {
-  if (room_.id != RoomId::MansionHall && room_.id != RoomId::MansionBalcony) return false;
-  if (!room_.lastGun) {
-    const auto& gun = resources_.object("objBossgun");
-    room_.lastGun = LastGunArt{resources_.animation("sprPWalkBossgun", resources_.object("objPlayerMouse").depth),
-                               resources_.animation(gun.sprite, gun.depth).front(), resources_.sprite(gun.sprite).mask};
-  }
-  return room_.id == RoomId::MansionHall ? placeHall(instance) : placeOldMan(instance);
-}
-
-bool WalkRoomBuilder::placeHall(const RoomInstance& instance) {
-  const auto& draw = instance.draw;
-  if (!room_.hall) {
-    const auto art = [&](std::string_view sprite, std::string_view object) { return resources_.animation(sprite, resources_.object(object).depth); };
-    const auto mask = [&](std::string_view sprite) { return resources_.sprite(sprite).mask; };
-    constexpr std::string_view boss = "objBoss4";
-    room_.hall = HallArt{
-        .idle = art("sprBoss4Idle", boss), .draw = art("sprBoss4GetGuns", boss), .shoot = art("sprBoss4Shoot1", boss), .reload = art("sprBoss4Reload1", boss),
-        .hit = art("sprBoss4Hit1", boss), .shootOne = art("sprBoss4Shoot2", boss), .reloadOne = art("sprBoss4Reload2", boss), .hitAgain = art("sprBoss4Hit2", boss),
-        .die = art("sprBoss4Die", boss), .bothGunsMask = mask("sprBoss4Shoot1"), .oneGunMask = mask("sprBoss4Shoot2"), .chair = {}, .chairBounds = {}, .panthers = {},
-        // A panther gets up from the floor when it attacks.
-        .sit = art("sprPantherSit", "objPanther"), .walk = resources_.animation("sprPantherWalk", 0), .run = resources_.animation("sprPantherRun", 0),
-        .strikeBack = resources_.animation("sprPantherHitback", 0), .bite = art("sprPantherBite", "objPantherBite"), .dead = art("sprPantherDead", "objDeadBody"),
-        .guard = art("sprBodyguardAttack", "objBodyguard"), .guardThrow = art("sprBodyguardThrow", "objBodyguard"), .guardLegs = art("sprBodyguardLegs", "objBodyguard"),
-        .guardDown = art("sprBodyguardKnockedOut", "objBodyguard").front(), .guardTurn = art("sprBodyguardTurn", "objBodyguardCrawl"),
-        .guardCrawl = art("sprBodyguardCrawl", "objBodyguardCrawl"), .choke = art("sprBodyguardFinish1", "objPKillBodyguard"),
-        .bash = art("sprBodyguardFinish2", "objPBodyguardBash"), .guardDead = art("sprBodyguardDead", "objDeadBody").front(),
-        .guardMask = mask("sprBodyguardAttack"), .knife = art("sprNinjaKnife", "objBodyguardKnife").front(), .knifeMask = mask("sprNinjaKnife"), .walls = {},
-        .phone = {}, .phoneBounds = {}, .call = art("sprPTakePhone", "objPlayerMouse"),
-        .arrow = art("sprArrow", "objEffectorHouse").front(), .pool = {}, .glimmer = art("sprGlimmer", "objGlimmer"), .glimmers = {}};
-    // The player comes from the stairs of the entrance, which lie below this room.
-    room_.spawn = {224, 552};
-  }
-  auto& hall = *room_.hall;
-  if (instance.name == "objPanther") {
-    hall.panthers.push_back(draw.position);
-  } else if (instance.name == "objBoss4") {
-    hall.boss = draw.position;
-  } else if (instance.name == "objBodyguard") {
-    hall.bodyguard = draw.position;
-  } else if (instance.name == "objBoss4Chair") {
-    hall.chair = draw;
-    resources_.setSprite(hall.chair, instance.sprite, 0);
-    hall.chairBounds = maskBounds(instance);
-    for (auto* const list : {&room_.obstacles, &room_.lowObstacles, &room_.furniture}) list->push_back(hall.chairBounds);
-  } else if (instance.name == "objBossPhone") {
-    hall.phone = resources_.animation(instance.sprite, draw.depth);
-    for (auto& frame : hall.phone) frame.position = draw.position;
-    hall.phoneBounds = maskBounds(instance);
-  } else if (instance.name == "objBoss4Pool") {
-    hall.pool = maskBounds(instance);
-    return false;
-  } else if (instance.name == "objFloatingBottle") {
-    // It floats in the free water below the table.
-    auto bottle = draw;
-    resources_.setSprite(bottle, instance.sprite, 0);
-    bottle.rotation = 20;
-    room_.decorations.push_back({.frames = {std::move(bottle)}, .firstFrame = 0, .frameSpeed = 0,
-                                 .drift = Decoration::Drift{0.05F * directionVector(130), {hall.pool.left + 14, hall.pool.top + 76, hall.pool.right - 14, hall.pool.bottom - 12}}});
-  } else {
-    if (instance.name.starts_with("objWallHeavy")) hall.walls.push_back(maskBounds(instance));
-    if (instance.name == "objGlassFloor" || instance.name == "objGlassCross") {
-      const bool cross = instance.name == "objGlassCross";
-      const auto below = [&](f32 limit) { return std::uniform_real_distribution<f32>(0, limit)(sparkle_); };
-      const auto count = std::lround(below(cross ? 7 : 3));
-      const auto side = cross ? 96.0F : 32.0F;
-      for (i32 index = 0; index < count; ++index) hall.glimmers.push_back({draw.position + glm::vec2(below(side), below(side)), below(360), below(1'000)});
-    }
-    return false;
-  }
-  return true;
-}
-
-bool WalkRoomBuilder::placeOldMan(const RoomInstance& instance) {
-  // Whoever starts here has been in the hall before.
-  room_.spawnInventory.lastGun = true;
-  if (instance.name != "objOldman") return false;
-  const auto player = resources_.object("objPlayerMouse").depth;
-  const auto& picture = resources_.object("objPicture");
-  BalconyArt art{.oldMan = instance.draw.position, .talk = resources_.animation(instance.sprite, instance.draw.depth), .death = resources_.animation("sprOldmanDeath", instance.draw.depth),
-                 .mask = resources_.sprite(instance.sprite).mask, .shot = resources_.animation("sprPAttackBossgun", player), .throwMask = resources_.animation("sprPThrowMask", player),
-                 .masks = resources_.animation("sprMaskDropBack", player), .ending = resources_.animation("sprPEnding", player), .smoke = resources_.animation("sprSmokeHit", -3),
-                 .photo = {resources_.animation("sprPhotoFlip1", picture.depth), resources_.animation("sprPhotoFlip2", picture.depth), resources_.animation("sprPhotoFlip3", picture.depth)}};
-  for (auto* const frames : {&art.talk, &art.death}) {
-    for (auto& frame : *frames) {
-      frame.position = instance.draw.position;
-      frame.rotation = instance.draw.rotation;
-    }
-  }
-  room_.balcony = std::move(art);
-  return true;
-}
-
 // The rooms of the biker: his motorcycle, the people whom he asks, and the curtains of the restaurant.
 bool WalkRoomBuilder::placeRider(const RoomInstance& instance) {
   if (!withBiker(room_.id)) return false;
@@ -1276,7 +1180,7 @@ void WalkRoomBuilder::loadArt() {
   if (room_.body.empty() && (!room_.stairs.empty() || !room_.elevators.empty())) {
     // The second floor has no player instance. The player comes by the stairs or by the elevator.
     const auto& player = resources_.object(withBiker(room_.id) ? "objPlayerBiker" : "objPlayerMouse");
-    if (!room_.hall) room_.spawn = room_.stairs.empty() ? room_.elevators.front().floor.position : room_.stairs.front().arrival;
+    if (room_.id != RoomId::MansionHall) room_.spawn = room_.stairs.empty() ? room_.elevators.front().floor.position : room_.stairs.front().arrival;
     room_.body = resources_.animation(player.sprite, player.depth);
     room_.playerMask = resources_.sprite(player.mask).mask;
   }
@@ -1338,8 +1242,8 @@ void placeLadder(WalkRoom& room) {
 }
 
 void buildNavigation(WalkRoom& room, const std::optional<CollisionBox>& walker) {
-  if (room.enemies.empty() && !walker && !room.hall && !room.phoneRaid) return;
-  const auto& mask = room.hall || room.phoneRaid ? room.playerMask : walker ? *walker : room.enemyAssets.art(EnemySprite::Club).mask;
+  if (room.enemies.empty() && !walker && !room.phoneRaid) return;
+  const auto& mask = room.phoneRaid ? room.playerMask : walker ? *walker : room.enemyAssets.art(EnemySprite::Club).mask;
   const auto clearance = std::max({std::abs(mask.left), std::abs(mask.right), std::abs(mask.top), std::abs(mask.bottom)});
   const auto& bounds = room.scenery.camera;
   room.clearance = clearance;

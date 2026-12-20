@@ -967,13 +967,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* frames : {&room.janitors->walk, &room.janitors->fall, &room.janitors->finish}) layers.try_emplace(frames->front().depth);
   }
   if (!room.banners.empty()) layers.try_emplace(room.banners.front().frames.front().depth);
-  if (const auto& art = room.hall) {
-    for (const auto* draw : {&art->idle.front(), &art->chair, &art->sit.front(), &art->walk.front(), &art->bite.front(), &art->dead.front(), &art->guard.front(), &art->guardCrawl.front(),
-                             &art->choke.front(), &art->bash.front(), &art->knife, &art->phone.front(), &art->arrow, &art->glimmer.front()}) layers.try_emplace(draw->depth);
-  }
-  if (const auto& art = room.balcony) {
-    for (const auto* draw : {&art->talk.front(), &art->smoke.front(), &art->photo.front().front()}) layers.try_emplace(draw->depth);
-  }
   if (room.lastGun) layers.try_emplace(room.lastGun->gun.depth);
   for (const auto& find : room.hiddenMasks) layers.try_emplace(find.head.depth);
   for (const auto& tank : room.aquariums) {

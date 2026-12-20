@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MissionBot.hpp"
+#include "scene/Mansion.hpp"
 
 namespace oh::test {
 
@@ -9,11 +10,11 @@ class MansionBot {
 public:
   explicit MansionBot(WalkRun& run, bool mortal = false) : run_(run), mortal_(mortal) {}
 
-  const HallState& hall() const { return *run_.player().state().hall; }
+  const HallState& hall() const { return findScene<HallScene>(run_.player().state().scenes)->hall; }
 
   // Plays until the hall has this phase or the player dies.
   bool playTo(HallPhase phase, i32 steps = 12'000) {
-    for (i32 tick = 0; tick < steps && run_.player().state().hall; ++tick) {
+    for (i32 tick = 0; tick < steps && findScene<HallScene>(run_.player().state().scenes); ++tick) {
       if (hall().phase == phase) return true;
       if (run_.player().dead()) return false;
       step();

@@ -33,6 +33,8 @@ struct ActorArt {
   bool legs;
 };
 
+// The revolver that the player carries from the hall of the mansion to its balcony.
+void loadLastGun(const RoomDraft& draft);
 void loadActors(const RoomDraft& draft, std::span<const ActorArt> actors);
 
 // Takes the objects of one scene out of a room.

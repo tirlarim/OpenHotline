@@ -33,8 +33,6 @@ CursorAction WalkSession::cursorAction() const {
   }
   // The biker leaves the weapons of others alone. In the source the crosshair offers them to him.
   if (room_->rider) return CursorAction::None;
-  if (reachesLastGun()) return CursorAction::PickUp;
-  if (hallHoldsPlayer()) return CursorAction::None;
   if (const auto action = sceneHold().cursor) return *action;
   const auto near = [&](const WeaponDrop& weapon) { return weapon.speed == 0 && glm::distance(player_.position, weapon.position) < 32; };
   return std::ranges::any_of(state_.weapons, near) ? CursorAction::PickUp : CursorAction::None;

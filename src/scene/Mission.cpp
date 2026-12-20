@@ -47,8 +47,6 @@ bool WalkSession::stageClear() const {
   // A dead player has not won, even if his last throw still kills somebody. scrCheckMissionComplete waits for objPlayer.
   if (state_.story || dead()) return false;
   if (const auto clear = progressOf(state_).stageClear) return *clear;
-  // The end of the last fight has a banner of its own.
-  if (state_.hall || state_.balcony) return false;
   // On the lower floor of a building this tells the player that the stairs are open. They can be out of sight.
   if (inBuilding(room_->id)) {
     return remainingEnemies() == 0 && std::ranges::none_of(state_.bullets, &Bullet::hostile);
@@ -74,7 +72,6 @@ Fallen WalkSession::fallen() const {
 }
 
 f32 WalkSession::musicVolume() const {
-  if (state_.balcony) return balconyVolume();
   return janitorVolume_ * sceneHold().musicVolume;
 }
 

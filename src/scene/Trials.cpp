@@ -2,6 +2,7 @@
 
 #include "Alley.hpp"
 #include "Angles.hpp"
+#include "Mansion.hpp"
 #include "Subway.hpp"
 #include "errors/RuntimeError.hpp"
 
@@ -197,7 +198,7 @@ bool WalkTrials::mansion(WalkRun& run, RunTrial trial) {
   if (!upstairs) {
     const auto barred = [&](usize door) { return run.room_.doors[door].horizontal; };
     for (usize door = 0; door < state.doors.size(); ++door) state.doors[door].barred = barred(door);
-    auto& hall = *state.hall;
+    auto& hall = findScene<HallScene>(state.scenes)->hall;
     for (auto& panther : hall.panthers) panther.pose = PantherPose::Dead;
     state.weapons.clear();
     hall.phase = HallPhase::Panthers;

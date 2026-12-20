@@ -2,23 +2,19 @@
 
 #include "Collision.hpp"
 #include "GmxScene.hpp"
+#include "Scene.hpp"
 
 #include <types/types.h>
 
 #include <array>
+#include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 // The end of the story. The boss waits in the hall of his mansion with two panthers and a bodyguard, and his father
 // sits upstairs in front of the balcony.
 namespace oh {
-
-// The revolver of the boss in the hands of the player, who cannot do anything else with them.
-struct LastGunArt {
-  std::vector<SpriteDraw> walk;
-  SpriteDraw gun;
-  CollisionBox mask{};
-};
 
 // The floor of glass sparkles while the view moves over it.
 struct Glimmer {
@@ -27,7 +23,7 @@ struct Glimmer {
   f32 frame;
 };
 
-struct HallArt {
+struct HallArt final : SceneArt {
   glm::vec2 boss{0, 0};
   std::vector<SpriteDraw> idle;
   std::vector<SpriteDraw> draw;
@@ -77,6 +73,9 @@ struct HallArt {
   CollisionBox pool{};
   std::vector<SpriteDraw> glimmer;
   std::vector<Glimmer> glimmers;
+
+  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  void depths(std::vector<i32>& depths) const override;
 };
 
 // The story of the hall, in its order.
@@ -187,11 +186,50 @@ struct HallState {
   bool calm() const { return holdsPlayer() || phase == HallPhase::Ringing; }
 };
 
-// The panthers, the bodyguard and the boss, in this order. Empty when the player cannot aim at this one any more.
-std::optional<glm::vec2> hallTarget(const HallState& hall, usize index);
-usize hallTargets(const HallState& hall);
+// The revolver of the boss slides until a wall stops it.
+void slideRevolver(Revolver& gun, const WalkRoom& room, const WalkRoomState& state);
 
-struct BalconyArt {
+class HallScene final : public Scene {
+public:
+  explicit HallScene(std::shared_ptr<const HallArt> pictures) : art_(std::move(pictures)) {}
+
+  HallState hall;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void report(Progress& progress, const WalkRoomState& state) const override;
+  void reshape(RoomShape& shape) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+  void blend(const Scene& previous, f32 amount) override;
+  std::optional<Music> music(const WalkRoomState& state) const override;
+  // The panthers, the bodyguard and the boss, in this order.
+  std::vector<std::optional<glm::vec2>> targets() const override;
+
+private:
+  void act(const SceneWorld& world);
+  // The player walks up to the desk.
+  void walkIn(const SceneWorld& world);
+  void stepPanthers(const SceneWorld& world);
+  void bite(const SceneWorld& world, Panther& panther) const;
+  void stepBodyguard(const SceneWorld& world);
+  void throwKnife(const SceneWorld& world);
+  void stepKnives(const SceneWorld& world);
+  void chokeBodyguard(const SceneWorld& world);
+  void crawlBodyguard(const SceneWorld& world);
+  void beatBodyguard(const SceneWorld& world, bool pressed);
+  void stepBoss(const SceneWorld& world);
+  void endBoss(const SceneWorld& world);
+  bool reachesGun(const Player& player) const;
+  bool takeGun(const SceneWorld& world);
+  bool clear(const SceneWorld& world, glm::vec2 from, glm::vec2 to) const;
+  void returnWeapons(const SceneWorld& world);
+  void goOn(const SceneWorld& world) const;
+
+  std::shared_ptr<const HallArt> art_;
+};
+
+struct BalconyArt final : SceneArt {
   glm::vec2 oldMan{0, 0};
   std::vector<SpriteDraw> talk;
   std::vector<SpriteDraw> death;
@@ -203,6 +241,9 @@ struct BalconyArt {
   std::vector<SpriteDraw> ending;
   std::vector<SpriteDraw> smoke;
   std::array<std::vector<SpriteDraw>, 3> photo;
+
+  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  void depths(std::vector<i32>& depths) const override;
 };
 
 enum class BalconyPhase : u8 { Entry, Approach, Talk, Aim, Railing, Mask, Smoke };
@@ -237,6 +278,30 @@ struct BalconyState {
   bool holdsPlayer() const { return phase != BalconyPhase::Entry; }
   // The picture fades to the credits.
   bool over() const { return photo && photo->steps >= 450; }
+};
+
+class BalconyScene final : public Scene {
+public:
+  explicit BalconyScene(std::shared_ptr<const BalconyArt> pictures) : art_(std::move(pictures)) {}
+
+  BalconyState balcony;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void report(Progress& progress, const WalkRoomState& state) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+  void blend(const Scene& previous, f32 amount) override;
+  std::optional<Music> music(const WalkRoomState& state) const override;
+
+private:
+  void act(const SceneWorld& world);
+  // The player walks up to the old man and later to the railing.
+  void walk(const SceneWorld& world);
+  void flyBullet(const SceneWorld& world);
+  void flyPhoto(const SceneWorld& world);
+
+  std::shared_ptr<const BalconyArt> art_;
 };
 
 }

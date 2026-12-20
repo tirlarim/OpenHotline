@@ -1,4 +1,5 @@
 #include "TestSupport.hpp"
+#include "scene/Mansion.hpp"
 #include "scene/ScreenFade.hpp"
 #include "scene/Subway.hpp"
 
@@ -185,8 +186,8 @@ TEST_F(MetroTest, MouseMovesTheViewOnlyWhereThereIsSomethingToAimAt) {
 TEST_F(MetroTest, CrosshairIsUnderTheMouseWhileTheViewRests) {
   const auto room = loadWalkRoom(rooms / "rmMansionMainHall.room");
   auto state = WalkSession(room, room.spawn).state();
-  state.hall->phase = HallPhase::Ringing;
-  state.hall->wait = 0;
+  findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Ringing;
+  findScene<HallScene>(state.scenes)->hall.wait = 0;
   constexpr glm::vec2 view{480, 270};
   for (const glm::vec2 mouse : {glm::vec2(238, 0), {-238, 0}, {0, 133}, {0, -133}}) {
     WalkSession player(room, {300, 450}, state);

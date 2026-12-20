@@ -1,6 +1,7 @@
 #include "PlayerMovement.hpp"
 
 #include "Angles.hpp"
+#include "PlayerCombat.hpp"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -170,6 +171,39 @@ bool noticedFrom(const Player& player, const Ground& ground, glm::vec2 watcher, 
 
 CollisionShape reach(const Player& player, const WalkRoom& room) {
   return collisionShape(room.playerMask, player.position + 12.0F * directionVector(player.facing));
+}
+
+std::optional<glm::vec2> standNear(const Player& player, const Ground& ground, glm::vec2 place, f32 reach) {
+  const auto& grid = ground.room.geometry(ground.state).navigation;
+  const auto region = grid.region(player.position);
+  const auto stands = [&](glm::vec2 spot) { return placeFree(player, ground, spot) && (region.empty() || grid.inRegion(region, spot)); };
+  if (stands(place)) return place;
+  for (f32 distance = 2; distance <= reach; distance += 2) {
+    for (f32 direction = 0; direction < 360; direction += 15) {
+      const auto spot = place + distance * directionVector(direction);
+      if (stands(spot)) return spot;
+    }
+  }
+  return std::nullopt;
+}
+
+void letGoForScene(Player& player, WalkRoomState& state) {
+  if (player.inventory.weapon != WeaponKind::None) letGoOfWeapon(player, state, 1);
+  player.inventory = {};
+  player.velocity = {0, 0};
+  player.attacking = false;
+  player.throwsKnife = false;
+  player.secondaryHold = 0;
+  player.lock.reset();
+}
+
+void returnFromScene(Player& player, const Ground& ground, i32 reload, std::optional<glm::vec2> otherwise) {
+  player.reload = reload;
+  player.velocity = {0, 0};
+  player.secondaryHold = 0;
+  if (placeFree(player, ground, player.position)) return;
+  constexpr f32 wholeHall = 200;
+  player.position = standNear(player, ground, player.position, wholeHall).value_or(otherwise.value_or(player.position));
 }
 
 }

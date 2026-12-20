@@ -58,7 +58,7 @@ PlayerPose WalkSession::playerPose() const {
   if (auto pose = scenePose()) return *std::move(pose);
   if (player_.execution) return executionPose();
   PlayerPose pose{.parts = {}, .light = player_.muzzleLight};
-  if (!addBalconyPose(pose)) addWalk(pose);
+  addWalk(pose);
   return pose;
 }
 
@@ -69,12 +69,6 @@ std::optional<PlayerPose> WalkSession::scenePose() const {
     play(pose, *room_, player_, room_->hatch->climb, climb_->frame, room_->hatch->down ? MaskPose::ClimbDown : MaskPose::ClimbUp);
   } else if (state_.hatch.opening) {
     play(pose, *room_, player_, room_->hatch->open, *state_.hatch.opening, MaskPose::Still);
-  } else if (hiddenInHall()) {
-    const bool chokes = state_.hall->phase == HallPhase::Choke;
-    pose.light = 0;
-    play(pose, *room_, player_, chokes ? room_->hall->choke : room_->hall->bash, state_.hall->guard.frame, chokes ? MaskPose::Choke : MaskPose::FistExecution);
-  } else if (state_.hall && state_.hall->phase == HallPhase::Call) {
-    call(pose, *room_, player_, room_->hall->call, state_.hall->callSteps);
   } else {
     return std::nullopt;
   }
