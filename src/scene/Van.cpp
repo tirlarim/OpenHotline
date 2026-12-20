@@ -67,6 +67,26 @@ bool burns(const VanArt& art, const VanState::Fire& fire, const CollisionBox& ma
   return glm::distance(nearest, fire.position) < art.reach[frame];
 }
 
+SpriteDraw placed(SpriteDraw pose, glm::vec2 position, f32 rotation, u32 color = 0xffffffff) {
+  pose.position = position;
+  pose.rotation = rotation;
+  pose.color = color;
+  return pose;
+}
+
+void appendShaded(std::vector<SpriteDraw>& draws, const SpriteDraw& pose, glm::vec2 position, f32 rotation) {
+  draws.push_back(placed(pose, position + glm::vec2(1, 1), rotation, 0x80000000));
+  draws.push_back(placed(pose, position, rotation));
+}
+
+const SpriteDraw& at(const std::vector<SpriteDraw>& frames, f32 frame) {
+  return frames[std::min(static_cast<usize>(std::max(frame, 0.0F)), frames.size() - 1)];
+}
+
+const SpriteDraw& looped(const std::vector<SpriteDraw>& frames, f32 frame) {
+  return frames[static_cast<usize>(std::max(frame, 0.0F)) % frames.size()];
+}
+
 }
 
 CollisionBox VanArt::parkedBounds(const VanState& van) const {
@@ -148,7 +168,10 @@ Turn VanScene::step(SceneStage stage, const SceneWorld& world) {
   van.previous = van.position;
   van.previousAngle = van.angle;
   van.previousDriver = van.driver;
+  stepLeaves(world);
+  stepBottles(world);
   stepFires(world);
+  stepBurningMen(world);
   if (van.phase >= VanPhase::FirstMen) van.doorAngle = std::min(90.0F, van.doorAngle + 3);
   switch (van.phase) {
     case VanPhase::Drive: drive(world); break;
@@ -291,21 +314,22 @@ void VanScene::defend(const SceneWorld& world) {
   }
 }
 
-void VanScene::stepFires(const SceneWorld& world) {
-  auto& van = *attack;
-  auto& effects = world.state.effects;
-  const auto& art = *art_;
-  const auto& obstacles = world.room.geometry(world.state).obstacles;
-
-  for (auto& leaf : van.leaves) {
+void VanScene::stepLeaves(const SceneWorld& world) {
+  for (auto& leaf : attack->leaves) {
     leaf.previous = leaf.position;
     leaf.speed = std::max(0.0F, leaf.speed - 0.15F);
     leaf.position += leaf.speed * directionVector(leaf.direction);
     // What it breaks depends on its frame, so this chance belongs to the rules.
     if (leaf.frame < leafLies) leaf.frame = std::min(leafLies, leaf.frame + randomBetween(world.state.random, 0.3F, 0.5F));
-    breakGlass(world.room, world.state, collisionShape(art.leafMasks[static_cast<usize>(leaf.frame)], leaf.position, leaf.angle), directionVector(leaf.direction));
+    breakGlass(world.room, world.state, collisionShape(art_->leafMasks[static_cast<usize>(leaf.frame)], leaf.position, leaf.angle), directionVector(leaf.direction));
   }
+}
 
+void VanScene::stepBottles(const SceneWorld& world) {
+  auto& van = *attack;
+  auto& effects = world.state.effects;
+  const auto& art = *art_;
+  const auto& obstacles = world.room.geometry(world.state).obstacles;
   const auto parked = van.parked() ? art.parkedBounds(van) : CollisionBox{};
   std::erase_if(van.bottles, [&](VanState::Bottle& bottle) {
     bottle.previous = bottle.position;
@@ -325,7 +349,11 @@ void VanScene::stepFires(const SceneWorld& world) {
     world.state.sounds.insert(world.state.sounds.end(), {Sound::Glass, Sound::Molotov});
     return true;
   });
+}
 
+void VanScene::stepFires(const SceneWorld& world) {
+  auto& van = *attack;
+  auto& effects = world.state.effects;
   for (auto& fire : van.fires) {
     fire.frame += fire.frame < burstFrames ? burstSpeed : 0.25F;
     if (chance(effects, 3)) {
@@ -340,7 +368,7 @@ void VanScene::stepFires(const SceneWorld& world) {
     world.state.sounds.push_back(Sound::Molotov);
   };
   const auto touches = [&](glm::vec2 position) {
-    return std::ranges::any_of(van.fires, [&](const auto& fire) { return burns(art, fire, world.room.playerMask, position); });
+    return std::ranges::any_of(van.fires, [&](const auto& fire) { return burns(*art_, fire, world.room.playerMask, position); });
   };
   for (auto& enemy : world.state.enemies) {
     if (!combatTarget(enemy) || enemy.executing || enemy.kind == EnemyKind::Brute || !touches(enemy.position)) continue;
@@ -355,13 +383,16 @@ void VanScene::stepFires(const SceneWorld& world) {
     world.player.death->burning = true;
     world.player.inventory = {};
   }
+}
 
+void VanScene::stepBurningMen(const SceneWorld& world) {
+  auto& effects = world.state.effects;
   const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
   const auto free = [&](glm::vec2 position) { return freePosition(around, collisionShape(world.room.playerMask, position)); };
-  for (auto& man : van.burning) {
+  for (auto& man : attack->burning) {
     man.previous = man.position;
     if (man.life <= 0) {
-      man.frame = std::min(static_cast<f32>(art.burnt.size() - 1), man.frame + 0.15F);
+      man.frame = std::min(static_cast<f32>(art_->burnt.size() - 1), man.frame + 0.15F);
       continue;
     }
     if (chance(effects, 20)) man.turn = random(effects, -4, 4);
@@ -371,7 +402,7 @@ void VanScene::stepFires(const SceneWorld& world) {
     man.direction = directionOf(step) + man.turn;
     const auto next = man.position + 2.0F * directionVector(man.direction);
     if (free(next)) man.position = next;
-    man.frame = std::fmod(man.frame + 0.25F, static_cast<f32>(art.burningWalk.size()));
+    man.frame = std::fmod(man.frame + 0.25F, static_cast<f32>(art_->burningWalk.size()));
     addFlame(effects, man.position, random(effects, 0, 360), random(effects, 2, 5), 0.15F);
     if (--man.life == 0) man.frame = 0;
   }
@@ -398,7 +429,6 @@ void VanScene::surrender(const SceneWorld& world) {
 
 void VanScene::finishDriver(const SceneWorld& world) {
   auto& van = *attack;
-  auto& effects = world.state.effects;
   const auto& art = *art_;
   const auto next = [&](VanPhase phase) {
     van.phase = phase;
@@ -446,21 +476,24 @@ void VanScene::finishDriver(const SceneWorld& world) {
       next(VanPhase::Burning);
       break;
     }
-    default: {
-      van.frame = std::fmod(van.frame + 0.15F, static_cast<f32>(art.burning.size()));
-      if (world.state.noisy()) break;
-      if (chance(effects, 2)) {
-        const glm::vec2 offset{random(effects, -16, 16), random(effects, -16, 16)};
-        addFlame(effects, van.driver + offset, directionOf(offset), random(effects, 0, 1.5F), 0);
-      }
-      if (van.over) break;
-      van.over = true;
-      world.player.reload = 20;
-      // There is no second banner. The sign at the lower edge leads to the car again.
-      world.state.missionDone = true;
-      break;
-    }
+    default: burnDriver(world); break;
   }
+}
+
+void VanScene::burnDriver(const SceneWorld& world) {
+  auto& van = *attack;
+  auto& effects = world.state.effects;
+  van.frame = std::fmod(van.frame + 0.15F, static_cast<f32>(art_->burning.size()));
+  if (world.state.noisy()) return;
+  if (chance(effects, 2)) {
+    const glm::vec2 offset{random(effects, -16, 16), random(effects, -16, 16)};
+    addFlame(effects, van.driver + offset, directionOf(offset), random(effects, 0, 1.5F), 0);
+  }
+  if (van.over) return;
+  van.over = true;
+  world.player.reload = 20;
+  // There is no second banner. The sign at the lower edge leads to the car again.
+  world.state.missionDone = true;
 }
 
 void VanScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
@@ -469,31 +502,14 @@ void VanScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) con
   if (!attack) return;
   const auto& van = *attack;
   const auto ticks = static_cast<f32>(facts.state.effects.ticks);
-  const auto placed = [](SpriteDraw pose, glm::vec2 position, f32 rotation, u32 color = 0xffffffff) {
-    pose.position = position;
-    pose.rotation = rotation;
-    pose.color = color;
-    return pose;
-  };
-  const auto shaded = [&](const SpriteDraw& pose, glm::vec2 position, f32 rotation) {
-    draws.push_back(placed(pose, position + glm::vec2(1, 1), rotation, 0x80000000));
-    draws.push_back(placed(pose, position, rotation));
-  };
-  const auto at = [](const std::vector<SpriteDraw>& frames, f32 frame) -> const SpriteDraw& {
-    return frames[std::min(static_cast<usize>(std::max(frame, 0.0F)), frames.size() - 1)];
-  };
-  const auto looped = [](const std::vector<SpriteDraw>& frames, f32 frame) -> const SpriteDraw& {
-    return frames[static_cast<usize>(std::max(frame, 0.0F)) % frames.size()];
-  };
-
   for (const auto& leaf : van.leaves) draws.push_back(placed(at(art.leaf, leaf.frame), leaf.position, leaf.angle));
   drawFires(draws, facts.state.effects.ticks);
   for (const auto& man : van.burning) {
     if (man.life > 0) {
-      shaded(looped(art.burningLegs, man.frame), man.position, man.direction);
-      shaded(looped(art.burningWalk, man.frame), man.position, man.direction);
+      appendShaded(draws, looped(art.burningLegs, man.frame), man.position, man.direction);
+      appendShaded(draws, looped(art.burningWalk, man.frame), man.position, man.direction);
     } else {
-      shaded(at(art.burnt, man.frame), man.position, man.direction);
+      appendShaded(draws, at(art.burnt, man.frame), man.position, man.direction);
     }
   }
   for (const auto& bottle : van.bottles) draws.push_back(placed(looped(art.bottle, ticks * 0.25F), bottle.position, bottle.angle));
@@ -506,7 +522,12 @@ void VanScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) con
   if (open) draws.push_back(placed(art.door, van.position + 45.65F * directionVector(van.angle + 331.2F), van.angle + van.doorAngle));
   if (works && van.frame > headFirst && van.frame < headLast) draws.push_back(placed(art.head, windowOf(van), van.headAngle + van.angle));
 
-  if (van.fights()) return;
+  if (!van.fights()) drawDriver(draws, facts);
+}
+
+void VanScene::drawDriver(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
+  const auto& art = *art_;
+  const auto& van = *attack;
   // The player wears his mask in all of these pictures.
   const auto mask = [&](glm::vec2 offset, f32 rotation) {
     auto pose = placed(facts.room.masks.at(static_cast<usize>(facts.player.mask)), van.driver + offset, rotation);
@@ -515,28 +536,28 @@ void VanScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) con
   };
   switch (van.phase) {
     case VanPhase::Surrender:
-      shaded(looped(art.legs, van.frame * 2), van.driver, 90);
-      shaded(looped(art.walk, van.frame), van.driver, 90);
+      appendShaded(draws, looped(art.legs, van.frame * 2), van.driver, 90);
+      appendShaded(draws, looped(art.walk, van.frame), van.driver, 90);
       break;
-    case VanPhase::Kneel: shaded(at(art.kneel, van.frame), van.driver, 0); break;
+    case VanPhase::Kneel: appendShaded(draws, at(art.kneel, van.frame), van.driver, 0); break;
     case VanPhase::Beating: {
       constexpr std::array lean{8.0F, 7.0F, 6.0F, 6.0F, 6.0F};
-      shaded(at(art.beating, van.frame), van.driver, 90);
+      appendShaded(draws, at(art.beating, van.frame), van.driver, 90);
       mask({0, -lean[std::min(static_cast<usize>(std::round(van.frame)), lean.size() - 1)]}, 90);
       break;
     }
     case VanPhase::Breaking:
-      shaded(at(art.breaking, van.frame), van.driver, 90);
+      appendShaded(draws, at(art.breaking, van.frame), van.driver, 90);
       mask({van.frame < 9 ? 16 : 17, -9}, 90);
       break;
     case VanPhase::Lighter:
-      shaded(art.corpse, van.driver, 90);
+      appendShaded(draws, art.corpse, van.driver, 90);
       draws.push_back(placed(at(art.lighter, van.frame), van.driver + besideDriver, 325));
       mask(besideDriver, 235);
       break;
     default:
       draws.push_back(placed(art.ash, van.driver, 90));
-      shaded(at(art.burning, van.frame), van.driver, 90);
+      appendShaded(draws, at(art.burning, van.frame), van.driver, 90);
       break;
   }
 }

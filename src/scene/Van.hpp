@@ -163,11 +163,18 @@ private:
   void runOver(const SceneWorld& world) const;
   // The driver shoots and throws bottles while his men get out.
   void defend(const SceneWorld& world);
+  void stepLeaves(const SceneWorld& world);
+  void stepBottles(const SceneWorld& world);
+  // The fires spread to whoever touches them.
   void stepFires(const SceneWorld& world);
+  void stepBurningMen(const SceneWorld& world);
   void surrender(const SceneWorld& world);
   void finishDriver(const SceneWorld& world);
+  void burnDriver(const SceneWorld& world);
   bool holdsPlayer(const Talk& talk) const;
   void drawFires(std::vector<SpriteDraw>& draws, i32 ticks) const;
+  // The driver when he has given up, and the player beside him.
+  void drawDriver(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const;
 
   std::shared_ptr<const VanArt> art_;
 };
