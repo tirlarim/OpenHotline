@@ -38,6 +38,8 @@ enum class RoomId {
   FourteenthHome, FourteenthHomeHall, PoliceEntrance, PoliceFloor2, PoliceFloor3,
   // The fifteenth chapter: the club of the mafia, with three floors.
   FifteenthHome, FifteenthHomeHall, MafiaClubEntrance, MafiaClubFloor2, MafiaClubFloor3,
+  // The last chapter: the mansion of the mafia.
+  MansionEntrance, MansionHall, MansionBalcony,
   // The game reads only the size and the view of these rooms.
   Startup, ScoreDetails, MaskUnlock, WeaponUnlock
 };
@@ -97,7 +99,7 @@ constexpr bool inEntrance(RoomId room) {
          room == RoomId::BombHouseEntrance || room == RoomId::HouseEntrance || room == RoomId::HotelEntrance ||
          room == RoomId::CondoFloor1 || room == RoomId::PhoneCompanyEntrance || room == RoomId::ClubEntrance ||
          room == RoomId::DenEntrance || room == RoomId::SaunaEntrance || room == RoomId::OfficeEntrance ||
-         room == RoomId::PoliceEntrance || room == RoomId::MafiaClubEntrance;
+         room == RoomId::PoliceEntrance || room == RoomId::MafiaClubEntrance || room == RoomId::MansionEntrance;
 }
 constexpr bool onUpperFloor(RoomId room) {
   return room == RoomId::BuildingFloor || room == RoomId::ClinicFloor || room == RoomId::VillaFloor ||
@@ -118,7 +120,8 @@ constexpr bool inCondo(RoomId room) {
 constexpr bool onOtherFloor(RoomId room) {
   return room == RoomId::ClubBasement || room == RoomId::ClubUpstairs || room == RoomId::SaunaLeft || room == RoomId::SaunaRight ||
          room == RoomId::SaunaUpstairs || room == RoomId::OfficeFloor2 || room == RoomId::OfficeFloor3 ||
-         room == RoomId::PoliceFloor2 || room == RoomId::PoliceFloor3 || room == RoomId::MafiaClubFloor2 || room == RoomId::MafiaClubFloor3;
+         room == RoomId::PoliceFloor2 || room == RoomId::PoliceFloor3 || room == RoomId::MafiaClubFloor2 || room == RoomId::MafiaClubFloor3 ||
+         room == RoomId::MansionHall || room == RoomId::MansionBalcony;
 }
 constexpr bool inSauna(RoomId room) {
   return room == RoomId::SaunaEntrance || room == RoomId::SaunaLeft || room == RoomId::SaunaRight || room == RoomId::SaunaUpstairs;

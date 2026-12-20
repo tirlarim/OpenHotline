@@ -187,7 +187,10 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::PoliceFloor3:
     case RoomId::MafiaClubEntrance:
     case RoomId::MafiaClubFloor2:
-    case RoomId::MafiaClubFloor3: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::MafiaClubFloor3:
+    case RoomId::MansionEntrance:
+    case RoomId::MansionHall:
+    case RoomId::MansionBalcony: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
     case RoomId::DenEntrance:
     case RoomId::DenFloor: return player_.missionDone() ? Music::Release : chapterInfo(Chapter::Crackdown).music;
     case RoomId::OfficeEntrance: {
@@ -362,7 +365,9 @@ bool WalkRun::openNextChapter() {
 
 void WalkRun::openChapter(Chapter chapter) {
   if (!chapterInfo(chapter).part) {
-    enterMission(chapterInfo(chapter).intro);
+    // A chapter without a morning opens with its title.
+    if (chapterInfo(chapter).intro == chapterInfo(chapter).mission) startChapter(chapter);
+    else enterMission(chapterInfo(chapter).intro);
     return;
   }
   closeScenes();

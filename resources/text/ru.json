@@ -219,7 +219,8 @@
     },
     {
       "number": "FINAL CHAPTER",
-      "title": "SHOWDOWN"
+      "title": "SHOWDOWN",
+      "opening": "FINAL CHAPTER"
     }
   ],
   "city": "Майами - Флорида",
@@ -952,7 +953,10 @@
       "police_3": "Assault — Этаж 3",
       "mafia_club_1": "Vengeance — Этаж 1",
       "mafia_club_2": "Vengeance — Этаж 2",
-      "mafia_club_3": "Vengeance — Этаж 3"
+      "mafia_club_3": "Vengeance — Этаж 3",
+      "mansion_entrance": "Showdown — Вход",
+      "mansion_hall": "Showdown — Зал",
+      "mansion_balcony": "Showdown — Балкон"
     },
     "results": "Результаты",
     "retry": "{restart}: Заново",

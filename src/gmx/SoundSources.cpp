@@ -61,7 +61,7 @@ MusicFiles findGmxMusic(const std::filesystem::path& rooms) {
   MusicFiles files;
   // In the order of Music.
   constexpr std::array<std::string_view, files.size()> tracks{"Paris2", "Static", "Release", "Miami2", "Daisuke", "HorseSteppin",
-                                                              "SilverLights", "DeepCover", "Crystals", "Hotline", "Hydrogen", "Perturbator", "TurfIntro", "Flatline", "Knock", "InnerAnimal"};
+                                                              "SilverLights", "DeepCover", "Crystals", "Hotline", "Hydrogen", "Perturbator", "TurfIntro", "Flatline", "Knock", "InnerAnimal", "TurfMain", "ElectricDreams"};
   std::ranges::transform(tracks, files.begin(), [&](auto track) { return catalog.music(track); });
   return files;
 }
