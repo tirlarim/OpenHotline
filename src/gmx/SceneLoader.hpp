@@ -8,7 +8,7 @@
 #include <functional>
 #include <string_view>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 
 // One placed object with its room overrides applied. The views are valid during the placement call.
 struct RoomInstance {

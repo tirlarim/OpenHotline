@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <span>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr glm::vec2 walk[]{{0, 0}, {0, -1}, {0, -1}, {0, -1}, {0, 0}, {0, 1}, {0, 1}, {0, 1}, {0, 0}};

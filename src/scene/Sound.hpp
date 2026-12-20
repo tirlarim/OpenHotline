@@ -2,7 +2,7 @@
 
 #include <types/types.h>
 
-namespace openhotline {
+namespace oh {
 
 // Everything that can be heard in the Metro. The simulation reports these, and the audio code picks a recording.
 enum class Sound : u8 {

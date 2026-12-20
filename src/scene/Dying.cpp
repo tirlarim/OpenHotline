@@ -5,7 +5,7 @@
 #include <cmath>
 
 // Enemies who do not lie still after the hit that kills them.
-namespace openhotline {
+namespace oh {
 namespace {
 
 // How fast an animation of this kind moves on in each step.

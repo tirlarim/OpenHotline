@@ -10,7 +10,7 @@
 
 // The end of Deadline. A van breaks through the front door of the office. Its driver shoots and throws burning bottles
 // while his men get out. When nobody is left, he gives up, and the player ends it.
-namespace openhotline {
+namespace oh {
 
 struct VanState;
 

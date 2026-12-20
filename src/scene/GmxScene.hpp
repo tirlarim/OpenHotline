@@ -9,7 +9,7 @@
 #include <optional>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 struct PixelRect {
   i32 x = 0;

@@ -1,6 +1,6 @@
 #include "TestSupport.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 constexpr auto entrance = "rmApartment2Entrance.room";

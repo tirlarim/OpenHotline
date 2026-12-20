@@ -4,7 +4,7 @@
 
 #include <fstream>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 
 std::vector<u8> readBinaryFile(const std::filesystem::path& path) {
   std::ifstream stream(path, std::ios::binary | std::ios::ate);

@@ -8,7 +8,7 @@
 #include <optional>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // The telephone on the last floor of Neighbors. It rings when everybody is dead.
 struct Telephone {

@@ -4,7 +4,7 @@
 
 #include <memory>
 
-namespace openhotline {
+namespace oh {
 
 struct AudioStreamDelete {
   void operator()(SDL_AudioStream* stream) const { SDL_DestroyAudioStream(stream); }

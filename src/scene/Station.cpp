@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr i32 alarmLength = 180;

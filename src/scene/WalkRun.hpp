@@ -13,7 +13,7 @@
 #include <map>
 #include <random>
 
-namespace openhotline {
+namespace oh {
 
 class WalkRun {
 public:

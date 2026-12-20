@@ -5,7 +5,7 @@
 #include <string>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 
 // The project's error type. It records a stack trace, which main() logs.
 class RuntimeError final : public tlr::TracedBaseError {

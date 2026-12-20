@@ -7,7 +7,7 @@
 #include <bitset>
 #include <string_view>
 
-namespace openhotline {
+namespace oh {
 
 // Masks are numbered like the frames of the GMX mask sprites. Russell, the last one, is exclusive
 // to the console versions, and GMX has no pictures of him.

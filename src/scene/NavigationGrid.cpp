@@ -9,7 +9,7 @@
 #include <queue>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr std::array neighbors{

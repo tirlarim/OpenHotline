@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 
 // Raise this together with ROOM_VERSION in scripts/import_gmx.py when every room needs a new field.
 // The build then rejects the rooms without it.

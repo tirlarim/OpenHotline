@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // objPlayerCarEnter advances the sprite by 0.2 frames per step.

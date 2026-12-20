@@ -4,7 +4,7 @@
 
 #include <fmt/format.h>
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 TEST_F(MetroTest, IdleEnemiesRequireLineOfSight) {
@@ -36,7 +36,7 @@ TEST_F(MetroTest, EntrancePursuitRoutesAroundWallAndReplans) {
     if (enemy.position.y > 205) reachedHall = true;
     const auto mask = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction);
     for (const auto obstacle : room.obstacles) {
-      EXPECT_FALSE(openhotline::overlaps(mask, obstacle)) << "A pursuing enemy entered a solid obstacle";
+      EXPECT_FALSE(oh::overlaps(mask, obstacle)) << "A pursuing enemy entered a solid obstacle";
     }
   }
   EXPECT_TRUE(usedPath && reachedHall && chase.dead()) << "Enemy could not navigate around the bathroom wall and attack";
@@ -121,7 +121,7 @@ TEST_F(MetroTest, LowerFloorPursuitAndLostTarget) {
     usedPath |= enemy.mode == EnemyMode::Navigate && !enemy.path.empty();
     const auto shape = collisionShape(room.enemyAssets.art(enemy.sprite()).mask, enemy.position, enemy.direction);
     for (const auto obstacle : room.obstacles) {
-      EXPECT_FALSE(openhotline::overlaps(shape, obstacle)) << "Downstairs enemy hit a wall or locker during pursuit";
+      EXPECT_FALSE(oh::overlaps(shape, obstacle)) << "Downstairs enemy hit a wall or locker during pursuit";
     }
   }
   EXPECT_TRUE(usedPath && chase.dead()) << "Enemy could not route around the lower-floor wall and lockers";
@@ -190,7 +190,7 @@ TEST_F(MetroTest, KnockedOutEnemiesStandUpWhereTheyFell) {
           ASSERT_FALSE(victim.knockedOut);
           const auto shape = collisionShape(room.enemyAssets.art(victim.sprite()).mask, victim.position,
                                             victim.direction, {1, victim.scaleY});
-          EXPECT_TRUE(std::ranges::none_of(room.obstacles, [&](const auto& box) { return openhotline::overlaps(shape, box); }))
+          EXPECT_TRUE(std::ranges::none_of(room.obstacles, [&](const auto& box) { return oh::overlaps(shape, box); }))
               << "The enemy stood up inside a wall";
         }
       }

@@ -5,7 +5,7 @@
 #include <algorithm>
 
 // Killing somebody who does not lie knocked out: an enemy on his feet and one who crawls away.
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr f32 ambushSpeed = 0.25F;

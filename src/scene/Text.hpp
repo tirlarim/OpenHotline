@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 struct Glyph {
   PixelRect source;

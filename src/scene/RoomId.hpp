@@ -5,7 +5,7 @@
 #include <optional>
 #include <string_view>
 
-namespace openhotline {
+namespace oh {
 
 // The GMX rooms with their own gameplay rules. Every other room is a plain walk-through.
 enum class RoomId {

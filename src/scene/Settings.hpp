@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace openhotline {
+namespace oh {
 
 // A key by its place on the keyboard, so the layout of the language does not matter. The codes come from the
 // USB keyboard table, which SDL uses for its scancodes.

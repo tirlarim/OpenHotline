@@ -2,7 +2,7 @@
 
 #include "scene/Angles.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 constexpr auto entrance = "rmApartment1Entrance.room";

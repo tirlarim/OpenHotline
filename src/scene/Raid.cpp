@@ -15,7 +15,7 @@
 #include <limits>
 
 // objSwat and everything that brings it: objSwatOpenDoor, objSwatSpawn, objSwatVan and objLaser.
-namespace openhotline {
+namespace oh {
 namespace {
 
 // The source compares with exactly ten and exactly three. A shot that killed two at once could skip the number,

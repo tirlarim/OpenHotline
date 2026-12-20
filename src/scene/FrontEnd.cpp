@@ -4,7 +4,7 @@
 
 #include <glm/common.hpp>
 
-namespace openhotline {
+namespace oh {
 
 FrontEnd::FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings)
     : art_(&art), progress_(progress), settings_(std::move(settings)) {}

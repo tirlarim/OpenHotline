@@ -9,7 +9,7 @@
 #include <vector>
 
 // The morning of Assault. The player comes home from the hospital in a gown, and the police have sealed his flat.
-namespace openhotline {
+namespace oh {
 
 // objPoliceTape between the hall and the living room.
 struct PoliceTape {

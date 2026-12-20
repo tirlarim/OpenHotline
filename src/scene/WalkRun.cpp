@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // Without a shop the next chapter follows the results at once.

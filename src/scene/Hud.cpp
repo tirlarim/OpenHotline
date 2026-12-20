@@ -11,7 +11,7 @@
 #include <array>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 using namespace gm;

@@ -11,7 +11,7 @@
 #include <limits>
 
 // objPlayerShieldMouse: the player holds an enemy in front of himself.
-namespace openhotline {
+namespace oh {
 namespace {
 
 // The number of hits that the body takes. It becomes too heavy to carry long before that.

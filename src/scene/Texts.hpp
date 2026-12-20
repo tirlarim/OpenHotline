@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace openhotline {
+namespace oh {
 
 // The words of the game in the current language, from resources/text/. Views of them stay valid until the end.
 const textdata::TextsT& texts();

@@ -12,7 +12,7 @@
 #include <optional>
 #include <variant>
 
-namespace openhotline {
+namespace oh {
 
 struct FrontEndArt {
   TitleArt title;

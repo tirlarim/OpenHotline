@@ -2,7 +2,7 @@
 
 #include <fmt/format.h>
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 class ToolTest : public MetroTest {

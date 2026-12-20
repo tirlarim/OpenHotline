@@ -1,6 +1,6 @@
 #include "TestSupport.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 usize count(const std::vector<Effect>& effects, EffectSprite sprite) {

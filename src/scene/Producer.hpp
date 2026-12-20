@@ -8,7 +8,7 @@
 #include <vector>
 
 // The end of Decadence. The producer waits downstairs in his villa, and the girl whom he held there needs help.
-namespace openhotline {
+namespace oh {
 
 struct ProducerArt {
   // Before the fight he sits in his chair behind a gate.

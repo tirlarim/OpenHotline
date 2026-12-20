@@ -2,7 +2,7 @@
 
 #include "TestSupport.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 
 // Plays a mission in a building without dying.
 class MissionBot {

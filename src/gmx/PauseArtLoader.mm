@@ -3,7 +3,7 @@
 
 #include "scene/PauseMenu.hpp"
 
-namespace openhotline {
+namespace oh {
 
 PauseArt loadPauseArt(const std::filesystem::path& directory) {
   @autoreleasepool {

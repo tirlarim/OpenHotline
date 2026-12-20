@@ -1,6 +1,6 @@
 #include "TestSupport.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 // A dog and the player stand in the hall of the station. Nobody else is there.

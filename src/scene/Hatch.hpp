@@ -9,7 +9,7 @@
 #include <optional>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // A way between two rooms that the player climbs: the manhole in the toilet of Full House, and the ladder below it.
 struct Hatch {

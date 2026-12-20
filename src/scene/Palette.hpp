@@ -9,7 +9,7 @@
 #include <cmath>
 
 // The named colors of GameMaker and the functions that its drawing code animates them with.
-namespace openhotline::gm {
+namespace oh::gm {
 
 inline constexpr glm::vec3 black{0, 0, 0};
 inline constexpr glm::vec3 white{1, 1, 1};

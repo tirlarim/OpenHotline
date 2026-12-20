@@ -6,7 +6,7 @@
 #include <span>
 #include <vector>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 
 std::vector<u8> readBinaryFile(const std::filesystem::path& path);
 void writeBinaryFile(const std::filesystem::path& path, std::span<const u8> bytes);

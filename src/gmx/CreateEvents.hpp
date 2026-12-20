@@ -8,7 +8,7 @@
 #include <random>
 #include <string_view>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 
 // What a scenery object's Create event chooses: its sprite, first frame, animation speed and angle.
 struct CreateLook {

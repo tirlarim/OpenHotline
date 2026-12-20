@@ -2,7 +2,7 @@
 #include "ShaderTypes.h"
 
 using namespace metal;
-using namespace openhotline;
+using namespace oh;
 
 // Draws the frozen game twice, with a small shift in opposite directions, on black.
 vertex FullscreenRaster pauseVertex(uint index [[vertex_id]]) {

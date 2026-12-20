@@ -1,7 +1,7 @@
 #include "TestSupport.hpp"
 #include "scene/Angles.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 // Plays the tutorial with simple rules, like a person who does what the man says.

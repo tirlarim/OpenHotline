@@ -5,7 +5,7 @@
 
 #include <types/types.h>
 
-namespace openhotline {
+namespace oh {
 
 // How one gun fires, from scrPlayerShoot and scrEnemyShoot.
 struct Gun {

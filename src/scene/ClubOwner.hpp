@@ -7,7 +7,7 @@
 #include <vector>
 
 // The end of Vengeance. The man who runs the club waits behind the last door, and it opens only for a player who has left nobody alive.
-namespace openhotline {
+namespace oh {
 
 struct ClubOwnerArt {
   // His place, and the direction that he looks in.

@@ -10,7 +10,7 @@
 #include <filesystem>
 #include <string>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 
 // An image in the atlas.
 struct AtlasImage {

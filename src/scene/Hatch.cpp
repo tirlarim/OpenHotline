@@ -12,7 +12,7 @@
 #include <cmath>
 
 // The secret of Full House: the manhole, the sewer and the man who dies there.
-namespace openhotline {
+namespace oh {
 namespace {
 
 // The player stands here while he works on the grate and while he climbs down, from the middle of the manhole.

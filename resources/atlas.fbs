@@ -1,5 +1,5 @@
 // Where the images of the game are in atlas.ktx2. resources/PackGame.cpp writes both files.
-namespace openhotline.atlasdata;
+namespace oh.atlasdata;
 
 struct Pixel {
   x:int;

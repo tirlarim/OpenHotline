@@ -1,7 +1,7 @@
 #include "TestSupport.hpp"
 #include "scene/PauseMenu.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 // Steps the menu without input and returns the first choice that it carries out.

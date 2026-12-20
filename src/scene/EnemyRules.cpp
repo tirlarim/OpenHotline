@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 
 f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum) {
   return std::uniform_real_distribution<f32>(minimum, maximum)(random);

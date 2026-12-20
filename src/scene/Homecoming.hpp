@@ -11,7 +11,7 @@
 #include <vector>
 
 // The story between Deadline and the hospital: the murderer in the apartment, and the dream of the player in his coma.
-namespace openhotline {
+namespace oh {
 
 // The murderer of the girl sits on the couch and waits for the player.
 struct Murderer {

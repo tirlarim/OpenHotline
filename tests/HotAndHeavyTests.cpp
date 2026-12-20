@@ -2,7 +2,7 @@
 
 #include "scene/Angles.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 // One enemy with this weapon stands in front of a player who wears a mask.

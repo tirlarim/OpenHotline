@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-namespace openhotline {
+namespace oh {
 
 bool WalkSession::elevatorsRun() const {
   // The player goes to his car after the mission, so the elevators on that floor only let him out.

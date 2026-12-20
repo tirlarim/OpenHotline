@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr f32 strikeDistance = 16;

@@ -18,7 +18,7 @@
 #include <ranges>
 #include <set>
 
-namespace openhotline::test {
+namespace oh::test {
 
 class MetroTest : public testing::Test {
 protected:

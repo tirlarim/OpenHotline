@@ -6,7 +6,7 @@
 #include <bitset>
 #include <string_view>
 
-namespace openhotline {
+namespace oh {
 
 // Sixteen letters are hidden in the chapters. They are numbered by their places in the secret sentence.
 inline constexpr usize letterCount = 16;

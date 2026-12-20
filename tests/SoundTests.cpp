@@ -1,7 +1,7 @@
 #include "TestSupport.hpp"
 #include "gmx/SoundSources.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 using Sounds = std::vector<Sound>;

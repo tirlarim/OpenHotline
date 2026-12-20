@@ -8,7 +8,7 @@
 #include <memory>
 #include <type_traits>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 template<typename T>

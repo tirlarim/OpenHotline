@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr auto imageLayout = kCGBitmapByteOrder32Little | static_cast<CGBitmapInfo>(kCGImageAlphaPremultipliedFirst);

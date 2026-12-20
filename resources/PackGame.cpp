@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 namespace fs = std::filesystem;
@@ -251,8 +251,8 @@ void packGame(const fs::path& resources, const fs::path& game, const fs::path& s
 }
 
 i32 main(i32 argc, char* argv[]) try {
-  if (argc < 5) throw openhotline::RuntimeError("Usage: pack_openhotline_game RESOURCES GAME STAMP BAKED_FILE...");
-  openhotline::packGame(argv[1], argv[2], argv[3], {argv + 4, argv + argc});
+  if (argc < 5) throw oh::RuntimeError("Usage: pack_openhotline_game RESOURCES GAME STAMP BAKED_FILE...");
+  oh::packGame(argv[1], argv[2], argv[3], {argv + 4, argv + argc});
   return 0;
 } catch (const std::exception& error) {
   tlr::Logger::critical("Could not pack the game: {}", error.what());

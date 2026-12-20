@@ -7,7 +7,7 @@
 
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // objPlayerMouseHouse walks up to this line in the hall.

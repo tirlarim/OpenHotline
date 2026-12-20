@@ -2,7 +2,7 @@
 #include "ShaderTypes.h"
 
 using namespace metal;
-using namespace openhotline;
+using namespace oh;
 
 // Repeats the GMX scanline tile over the whole view.
 vertex FullscreenRaster scanlineVertex(uint index [[vertex_id]]) {

@@ -10,7 +10,7 @@
 #include <array>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // Around the position of objExplosion, from the dense parts of the tenth frame of sprRoomExplosion: the room, and the

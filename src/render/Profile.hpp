@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <span>
 
-namespace openhotline {
+namespace oh {
 
 // Loads the rooms one after another in one session, plays a few seconds of each without a window, and logs
 // how long the loading and the frames take. The atlas is loaded first, as in the game.

@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 
 // The part of a window that shows a scene, in pixels, and the size of that scene in GMX units.
 struct ViewFit {

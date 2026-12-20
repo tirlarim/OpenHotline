@@ -16,7 +16,7 @@
 #include <cmath>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // objBoss3Spawn waits until the player walks up from the elevator.

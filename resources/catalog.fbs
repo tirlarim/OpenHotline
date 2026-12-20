@@ -1,7 +1,7 @@
 // What the game knows about its sprites, objects, fonts and sounds besides their pixels and samples.
 // Each of sprites.json, objects.json, fonts.json and sounds.json is one Catalog with only its own lists.
 // The images and sounds have no paths here, because their files are named after the resource.
-namespace openhotline.catalogdata;
+namespace oh.catalogdata;
 
 struct Size {
   width:int;

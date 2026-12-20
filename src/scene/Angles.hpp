@@ -7,7 +7,7 @@
 
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 
 // GMX directions are in degrees and turn counter-clockwise on a y-down screen.
 inline glm::vec2 directionVector(f32 degrees) {

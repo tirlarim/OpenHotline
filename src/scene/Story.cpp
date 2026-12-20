@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <ranges>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // The stages of objTutorialHobo.

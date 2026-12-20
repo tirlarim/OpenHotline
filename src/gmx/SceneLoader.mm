@@ -8,7 +8,7 @@
 #include <limits>
 #include <ranges>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 namespace {
 
 glm::vec2 point(const roomdata::Point& value) {
@@ -152,7 +152,7 @@ GmxScene loadScene(const roomdata::Room& room, const std::filesystem::path& room
 
 }
 
-namespace openhotline {
+namespace oh {
 
 GmxScene loadGmxScene(const std::filesystem::path& roomPath, SceneView view) {
   @autoreleasepool {

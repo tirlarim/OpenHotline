@@ -2,7 +2,7 @@
 #include "audio/MusicDecoder.hpp"
 #include "gmx/SoundSources.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 TEST_F(MetroTest, MusicFollowsTheMission) {

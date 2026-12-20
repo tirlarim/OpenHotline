@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 
 // Sets up runs from the inside, so WalkRun does not need a public setter for each trial.
 class WalkTrials {

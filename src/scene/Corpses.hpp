@@ -7,7 +7,7 @@
 #include <vector>
 
 // The dead who talk to the player in the last chapters. They sit where he left them.
-namespace openhotline {
+namespace oh {
 
 // objFatCorpseEat sits in the kitchen of the player.
 struct KitchenCorpse {

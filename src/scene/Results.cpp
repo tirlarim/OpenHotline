@@ -8,7 +8,7 @@
 #include <cmath>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 
 i32 MissionResults::gradeRank() const {
   // objScoreDetails uses strict comparisons against the unrounded score bands.

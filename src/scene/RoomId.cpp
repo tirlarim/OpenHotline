@@ -10,7 +10,7 @@
 #include <string>
 #include <system_error>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 struct RoomName {

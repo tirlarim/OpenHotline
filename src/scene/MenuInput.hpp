@@ -8,7 +8,7 @@
 
 #include <optional>
 
-namespace openhotline {
+namespace oh {
 
 struct MenuInput {
   // Held direction keys.

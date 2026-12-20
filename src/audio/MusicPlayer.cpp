@@ -9,7 +9,7 @@
 
 #include <array>
 
-namespace openhotline {
+namespace oh {
 
 // SDL asks for samples from its audio thread, so loading a room or resizing the window cannot interrupt the music.
 struct MusicPlayer::Track {

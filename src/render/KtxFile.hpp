@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // Premultiplied RGBA8 pixels without padding. The rows go from the top down, and the layers follow one another.
 struct PixelLayers {

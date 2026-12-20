@@ -11,7 +11,7 @@
 #include <array>
 #include <random>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // More sounds at once would only be noise. The oldest voice makes room for a new one.

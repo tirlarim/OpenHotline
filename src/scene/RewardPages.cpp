@@ -12,7 +12,7 @@
 #include <cmath>
 
 // objMaskUnlock and objWeaponUnlock: the pages with a new mask or a new weapon.
-namespace openhotline {
+namespace oh {
 namespace {
 
 using namespace gm;

@@ -8,7 +8,7 @@
 #include <random>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 struct CityArt {
   std::vector<SpriteDraw> houses;

@@ -9,7 +9,7 @@
 #include <memory>
 #include <optional>
 
-namespace openhotline {
+namespace oh {
 
 // Plays one looping track at a time.
 class MusicPlayer {

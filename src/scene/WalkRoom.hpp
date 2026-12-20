@@ -38,7 +38,7 @@
 #include <span>
 #include <string>
 
-namespace openhotline {
+namespace oh {
 
 struct DoorDefinition {
   SpriteDraw draw;

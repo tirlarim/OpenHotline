@@ -7,7 +7,7 @@
 #include <span>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // Metro uses the GMX 16-pixel navigation grid. Edges include body-mask clearance.
 class NavigationGrid {

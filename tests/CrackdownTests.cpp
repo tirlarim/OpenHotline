@@ -2,7 +2,7 @@
 
 #include "scene/Angles.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 // The den of Crackdown, which the police storm.

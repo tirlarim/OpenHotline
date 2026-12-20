@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 
 void Settings::bind(Control control, Key key) {
   auto& target = keys[static_cast<usize>(control)];

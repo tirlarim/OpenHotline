@@ -9,7 +9,7 @@
 #include <SDL3/SDL.h>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 
 struct InspectorRequest {
   bool reset = false;

@@ -7,7 +7,7 @@
 #include <memory>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 
 // Reports each refresh of the display that shows a view. It follows the view to another display.
 // While other windows cover the view, it reports ten times per second. A minimized window has no refreshes.

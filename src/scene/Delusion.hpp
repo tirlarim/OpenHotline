@@ -7,7 +7,7 @@
 
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // The third visit to the store. A man with a destroyed face lies in front of the counter, and the clerk says that he is
 // not there. Then he is gone, and somebody else stands in the toilet.

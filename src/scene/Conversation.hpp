@@ -10,7 +10,7 @@
 #include <span>
 #include <string>
 
-namespace openhotline {
+namespace oh {
 
 enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Cook, Cutting, VideoClerk, Producer, ProducerHurt, Girl, Barkeeper, Crocodile, Dennis, Jonatan, Biker, BikerHurt, BikerDying, Assassin, DogOwner, DeadDog, KitchenCorpse, DeadDrinker, Driver, RatMask, DeadGirl, Doctor, Police, Chief, Prisoner, PrisonerHurt, Files, ClubOwner, ClubOwnerScared, Boss, BossMad, Bodyguard, OldMan, Count };
 

@@ -12,7 +12,7 @@
 #include <cmath>
 
 // The secrets of the hotel: the way over the ledge, the two janitors and the fire axe.
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr f32 climbSpeed = 0.2F;

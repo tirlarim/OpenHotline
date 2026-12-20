@@ -7,7 +7,7 @@
 
 #include <algorithm>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr f32 dogSight = 40;

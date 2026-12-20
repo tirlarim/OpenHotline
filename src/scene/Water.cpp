@@ -6,7 +6,7 @@
 
 #include <algorithm>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr f32 waterSpeed = 8;

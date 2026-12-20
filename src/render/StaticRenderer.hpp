@@ -11,7 +11,7 @@
 #include <optional>
 #include <span>
 
-namespace openhotline {
+namespace oh {
 
 class TextureAtlas;
 class WalkSession;

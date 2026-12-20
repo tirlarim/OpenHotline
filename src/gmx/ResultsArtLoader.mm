@@ -6,7 +6,7 @@
 
 #include "scene/Results.hpp"
 
-namespace openhotline {
+namespace oh {
 
 ResultsArt loadResultsArt(const std::filesystem::path& directory) {
   @autoreleasepool {

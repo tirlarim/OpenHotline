@@ -1,7 +1,7 @@
 #include "TestSupport.hpp"
 #include "scene/FrontEnd.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 class FrontEndTest : public MetroTest {

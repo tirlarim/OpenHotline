@@ -12,7 +12,7 @@
 #include <ranges>
 #include <string_view>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 using namespace gm;

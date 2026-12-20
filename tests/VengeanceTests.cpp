@@ -5,7 +5,7 @@
 #include "scene/FrontEnd.hpp"
 #include "scene/Mask.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 // Walks straight from one point to the next one.

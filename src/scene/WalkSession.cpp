@@ -16,7 +16,7 @@
 #include <cmath>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // scrShowDate shows the date on black, and the room fades in over the next three seconds.

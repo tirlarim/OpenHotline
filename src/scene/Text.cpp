@@ -6,7 +6,7 @@
 
 #include <array>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 struct FoundGlyph {

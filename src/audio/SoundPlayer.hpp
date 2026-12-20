@@ -10,7 +10,7 @@
 #include <span>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // Mixes short recordings. Sounds overlap, as in GMX.
 class SoundPlayer {

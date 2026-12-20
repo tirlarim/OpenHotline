@@ -7,7 +7,7 @@
 #include "gmx/RoomFile.hpp"
 #include "gmx/SoundSources.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 class CatalogTest : public MetroTest {

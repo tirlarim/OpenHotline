@@ -3,7 +3,7 @@
 #include "BinaryFile.hpp"
 #include "errors/RuntimeError.hpp"
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 
 RoomFile::RoomFile(const std::filesystem::path& path) : bytes_(readBinaryFile(path)) {
   flatbuffers::Verifier verifier(bytes_.data(), bytes_.size());

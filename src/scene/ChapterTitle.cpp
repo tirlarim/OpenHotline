@@ -9,7 +9,7 @@
 
 #include <string_view>
 
-namespace openhotline {
+namespace oh {
 using namespace gm;
 namespace {
 

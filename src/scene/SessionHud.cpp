@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-namespace openhotline {
+namespace oh {
 
 bool WalkSession::stageClear() const {
   // A dead player has not won, even if his last throw still kills somebody. scrCheckMissionComplete waits for objPlayer.

@@ -12,7 +12,7 @@
 #include <random>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // The dance floor of the club and the lights above it. They only change the picture.
 struct DanceFloor {

@@ -3,7 +3,7 @@
 
 #include "scene/FrontEnd.hpp"
 
-namespace openhotline {
+namespace oh {
 
 FrontEndArt loadFrontEndArt(const std::filesystem::path& directory) {
   @autoreleasepool {

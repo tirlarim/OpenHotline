@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // objTrain alarms lock the bag carrier for 100 steps, starting at step 40.

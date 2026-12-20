@@ -14,7 +14,7 @@
 #include <cmath>
 #include <limits>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 struct AttackTiming {

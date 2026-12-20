@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // The fastest regular movement is a thrown weapon at 8 pixels per step. Anything above this limit is a jump,

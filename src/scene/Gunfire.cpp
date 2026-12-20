@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum) {

@@ -11,7 +11,7 @@
 
 // The end of the story. The boss waits in the hall of his mansion with two panthers and a bodyguard, and his father
 // sits upstairs in front of the balcony.
-namespace openhotline {
+namespace oh {
 
 // The revolver of the boss in the hands of the player, who cannot do anything else with them.
 struct LastGunArt {

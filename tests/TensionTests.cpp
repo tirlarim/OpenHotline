@@ -1,6 +1,6 @@
 #include "MissionBot.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 constexpr auto entrance = "rmHouse5Downstairs.room";

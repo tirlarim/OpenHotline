@@ -11,7 +11,7 @@
 #include <optional>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // The sixteen letters use twelve different glyphs. Equal glyphs fit into each other's places.
 inline constexpr usize glyphCount = 12;

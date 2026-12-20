@@ -11,7 +11,7 @@
 #include <cmath>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // With premultiplied blending, a pixel with color but no alpha adds to the picture.

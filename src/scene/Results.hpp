@@ -17,7 +17,7 @@
 #include <string_view>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 
 enum class WeaponKind : i32;
 

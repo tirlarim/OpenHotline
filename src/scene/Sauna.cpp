@@ -4,7 +4,7 @@
 
 #include <glm/common.hpp>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // Each cloud turns into the next one in this time.

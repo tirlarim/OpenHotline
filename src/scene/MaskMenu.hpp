@@ -8,7 +8,7 @@
 #include <bitset>
 #include <optional>
 
-namespace openhotline {
+namespace oh {
 
 
 // The column of masks at the start of a mission. It slides in, waits for a choice and slides out.

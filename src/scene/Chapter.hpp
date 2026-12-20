@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // In their order in the game.
 enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence, Tension, FullHouse, CleanHit, Neighbors, PushIt, Crackdown, HotAndHeavy, Deadline, Trauma, Assault, Vengeance, Showdown };

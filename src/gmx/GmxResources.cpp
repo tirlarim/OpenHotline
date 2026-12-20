@@ -2,7 +2,7 @@
 
 #include "errors/RuntimeError.hpp"
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 
 const Object& Resources::object(std::string_view name) {
   auto found = objects_.find(name);

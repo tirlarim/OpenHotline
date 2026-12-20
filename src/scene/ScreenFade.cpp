@@ -8,7 +8,7 @@
 #include <cmath>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 u32 pack(glm::vec3 rgb) {

@@ -2,7 +2,7 @@
 
 #include "scene/ChapterTitle.hpp"
 
-namespace openhotline {
+namespace oh {
 
 ChapterTitleArt loadChapterTitleArt(const std::filesystem::path& directory) {
   @autoreleasepool {

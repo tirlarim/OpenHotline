@@ -6,7 +6,7 @@
 
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // objSaunaSteam lies over the hot rooms of Hot & Heavy and hides whoever waits there. It changes only the picture:
 // the enemies see through it.

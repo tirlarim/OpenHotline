@@ -7,7 +7,7 @@
 #include <map>
 #include <memory>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 
 AtlasIndex::AtlasIndex(const std::filesystem::path& root) {
   const auto bytes = readBinaryFile(root / "atlas.bin");

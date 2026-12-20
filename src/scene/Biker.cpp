@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr CollisionBox body{-8, -8, 8, 8};

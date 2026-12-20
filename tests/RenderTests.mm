@@ -17,7 +17,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 const std::filesystem::path game = std::filesystem::path(OPENHOTLINE_TEST_ROOMS).parent_path();

@@ -8,7 +8,7 @@
 #include <array>
 #include <random>
 
-namespace openhotline {
+namespace oh {
 
 struct CreditsArt {
   Font heading;

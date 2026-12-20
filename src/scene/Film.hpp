@@ -8,7 +8,7 @@
 #include <vector>
 
 // Drawing steps that several full-screen scenes share.
-namespace openhotline {
+namespace oh {
 
 // A rectangle of one color, or with a gradient to another one.
 SpriteDraw filledRectangle(glm::vec2 first, glm::vec2 last, u32 color, std::optional<Gradient> gradient = {});

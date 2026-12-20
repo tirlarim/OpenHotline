@@ -6,7 +6,7 @@
 #include <array>
 #include <string_view>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 struct Recording {

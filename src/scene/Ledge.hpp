@@ -9,7 +9,7 @@
 #include <optional>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // A window of the hotel suite. The player climbs out, walks along the wall and steps onto the balcony.
 struct Ledge {

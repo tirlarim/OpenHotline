@@ -11,7 +11,7 @@
 #include <array>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // The player has come through the door of the office.

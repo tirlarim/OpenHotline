@@ -3,7 +3,7 @@
 #include "scene/Angles.hpp"
 #include "scene/FrontEnd.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 constexpr glm::vec2 couch{262, 204};

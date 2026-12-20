@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 void shoot(const EnemyEnvironment& world, EnemyState& enemy, f32 aim, WalkRoomState& state) {

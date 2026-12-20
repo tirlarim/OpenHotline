@@ -13,7 +13,7 @@
 #include <cmath>
 #include <limits>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 bool isIdle(const EnemyState& enemy) {

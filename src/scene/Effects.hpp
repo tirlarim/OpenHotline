@@ -10,7 +10,7 @@
 #include <random>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 enum class EnemySprite;
 

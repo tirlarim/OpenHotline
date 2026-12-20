@@ -34,7 +34,7 @@
 
 @end
 
-namespace openhotline {
+namespace oh {
 
 DisplayLink::DisplayLink(NSView* view) {
   auto* target = [[OpenHotlineRefreshTarget alloc] initWithFlag:refreshed_ view:view];

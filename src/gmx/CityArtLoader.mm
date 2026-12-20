@@ -2,7 +2,7 @@
 
 #include "scene/CityDrive.hpp"
 
-namespace openhotline {
+namespace oh {
 
 CityArt loadCityArt(const std::filesystem::path& directory) {
   @autoreleasepool {

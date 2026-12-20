@@ -7,7 +7,7 @@
 
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // A room with a bomb behind two doors. Whoever moves one of them sets it off.
 struct BombArt {

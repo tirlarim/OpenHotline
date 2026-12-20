@@ -7,7 +7,7 @@
 #include <algorithm>
 
 // The people of the hotel: waiters with a gun under the tray, guests who give up, and the guards at the door.
-namespace openhotline {
+namespace oh {
 namespace {
 
 // What falls out of his hands breaks after this many steps.

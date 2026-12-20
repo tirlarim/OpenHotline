@@ -2,7 +2,7 @@
 
 #include "scene/Angles.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 constexpr WalkInput fire{.attackHeld = true, .attackPressed = true};

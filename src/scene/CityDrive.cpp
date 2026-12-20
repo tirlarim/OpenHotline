@@ -6,7 +6,7 @@
 
 #include <glm/common.hpp>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 using namespace gm;

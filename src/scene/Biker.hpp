@@ -9,7 +9,7 @@
 #include <vector>
 
 // The end of Neighbors. A biker waits in the office of the telephone company and fights with a cleaver.
-namespace openhotline {
+namespace oh {
 
 struct BikerArt {
   glm::vec2 position;

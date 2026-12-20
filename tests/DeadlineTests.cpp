@@ -3,7 +3,7 @@
 #include "scene/Angles.hpp"
 #include "scene/Mask.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 class OfficeTest : public MetroTest {

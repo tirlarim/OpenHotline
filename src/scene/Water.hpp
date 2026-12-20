@@ -4,7 +4,7 @@
 
 #include <glm/vec2.hpp>
 
-namespace openhotline {
+namespace oh {
 
 struct WalkRoom;
 struct WalkRoomState;

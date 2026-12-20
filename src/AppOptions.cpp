@@ -9,13 +9,13 @@ namespace {
 
 std::string roomList() {
   std::string list = "Rooms, by number or name, with their levels:\n";
-  for (usize index = 0; index < openhotline::walkRooms.size(); ++index) {
-    const auto room = openhotline::walkRooms[index];
-    list += fmt::format("  {:>2}  {:<22}{}\n", index + 1, openhotline::roomName(room), openhotline::chapterInfo(openhotline::chapterOf(room)).name);
+  for (usize index = 0; index < oh::walkRooms.size(); ++index) {
+    const auto room = oh::walkRooms[index];
+    list += fmt::format("  {:>2}  {:<22}{}\n", index + 1, oh::roomName(room), oh::chapterInfo(oh::chapterOf(room)).name);
   }
   list += "Levels, which start at the first room of the mission:\n";
-  for (usize index = 0; index < openhotline::playableChapters; ++index) {
-    list += fmt::format("  {}\n", openhotline::chapterInfo(static_cast<openhotline::Chapter>(index)).name);
+  for (usize index = 0; index < oh::playableChapters; ++index) {
+    list += fmt::format("  {}\n", oh::chapterInfo(static_cast<oh::Chapter>(index)).name);
   }
   return list;
 }
@@ -35,11 +35,11 @@ void configureCommandLine(CLI::App& cli, AppOptions& options) {
   cli.get_formatter()->enable_footer_formatting(false);
   const CLI::Validator roomValue(
       [](const std::string& room) {
-        return openhotline::findRoom(room) ? std::string{} : fmt::format("there is no room '{}'\n{}", room, roomList());
+        return oh::findRoom(room) ? std::string{} : fmt::format("there is no room '{}'\n{}", room, roomList());
       },
       "");
   cli.add_option_function<std::string>(
-         "--room", [&options](const std::string& room) { options.room = openhotline::findRoom(room); },
+         "--room", [&options](const std::string& room) { options.room = oh::findRoom(room); },
          "Start in this room without the title screen. The list is below")
       ->check(roomValue)
       ->type_name("ROOM");

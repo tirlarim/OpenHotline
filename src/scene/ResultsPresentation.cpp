@@ -12,7 +12,7 @@
 #include <cctype>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr auto yellow = 0xff8cffffU;

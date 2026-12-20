@@ -4,7 +4,7 @@
 #include <array>
 #include <cmath>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 namespace {
 
 // Furniture that stands in one of its first frames without any other change.

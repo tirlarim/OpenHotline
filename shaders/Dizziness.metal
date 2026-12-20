@@ -2,7 +2,7 @@
 #include "ShaderTypes.h"
 
 using namespace metal;
-using namespace openhotline;
+using namespace oh;
 
 // objDizzy: the patient sees the room twice more, each time in another color and beside its place, and the edge of the
 // picture glows. Everything grows with his dizziness.

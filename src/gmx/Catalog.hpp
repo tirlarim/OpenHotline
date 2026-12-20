@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 
 struct Object {
   // Empty names stand for nothing.

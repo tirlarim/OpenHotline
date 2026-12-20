@@ -10,7 +10,7 @@
 #include <cstring>
 #include <string_view>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // The start of every KTX2 file, with the index of its only mip level. The file is little-endian, like all Macs.

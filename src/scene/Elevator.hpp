@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // objElevator: a cabin with one door that leads to the same cabin on another floor.
 struct Elevator {

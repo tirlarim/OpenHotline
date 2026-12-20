@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <iterator>
 
-namespace openhotline {
+namespace oh {
 
 WalkGeometry WalkRoom::geometry(const WalkRoomState& state) const {
   if (train && state.train && !state.train->solid) return {train->openObstacles, train->openNavigation};

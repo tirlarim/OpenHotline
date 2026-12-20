@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 // Every letter is as wide as its place in the list.

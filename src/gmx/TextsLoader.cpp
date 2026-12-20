@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 struct Current {

@@ -6,7 +6,7 @@
 
 #include <random>
 
-namespace openhotline {
+namespace oh {
 
 // objHospitalTransition: the patient walks home through the evening, and his eyes fall shut again and again.
 class WalkHome {

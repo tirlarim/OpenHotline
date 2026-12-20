@@ -9,7 +9,7 @@
 
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 const char* enemyName(EnemyKind kind) {

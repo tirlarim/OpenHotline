@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 struct SoundSource {
   Sound sound;

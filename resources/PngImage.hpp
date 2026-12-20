@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // Premultiplied RGBA8 pixels without padding, from the top row down.
 struct PngImage {

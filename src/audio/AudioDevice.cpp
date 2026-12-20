@@ -5,7 +5,7 @@
 
 #include <logger/Logger.hpp>
 
-namespace openhotline {
+namespace oh {
 
 AudioDevice::AudioDevice() {
   if (SDL_InitSubSystem(SDL_INIT_AUDIO)) {

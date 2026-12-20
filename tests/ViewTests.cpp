@@ -1,7 +1,7 @@
 #include "TestSupport.hpp"
 #include "scene/ScreenFade.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 std::vector<SpriteDraw> draws(const WalkSession& session) {

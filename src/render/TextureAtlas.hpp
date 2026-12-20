@@ -6,7 +6,7 @@
 
 #include <filesystem>
 
-namespace openhotline {
+namespace oh {
 
 // All images of the game in one array texture, and one more layer with the generated images. The game loads it once at the start.
 class TextureAtlas {

@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // The player enters the room of the old man here and walks to a place in front of him.

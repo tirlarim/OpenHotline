@@ -4,7 +4,7 @@
 
 #include <array>
 
-namespace openhotline {
+namespace oh {
 
 const ChapterInfo& chapterInfo(Chapter chapter) {
   static constexpr std::array club{RoomId::ClubEntrance, RoomId::ClubBasement, RoomId::ClubUpstairs};

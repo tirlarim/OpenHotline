@@ -11,7 +11,7 @@
 
 #include <functional>
 
-namespace openhotline {
+namespace oh {
 
 struct WalkInput {
   glm::vec2 movement{0, 0};

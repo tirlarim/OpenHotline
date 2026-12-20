@@ -3,7 +3,7 @@
 
 #include "scene/EndCredits.hpp"
 
-namespace openhotline {
+namespace oh {
 
 EndCreditsArt loadEndCreditsArt(const std::filesystem::path& directory) {
   @autoreleasepool {

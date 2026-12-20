@@ -7,7 +7,7 @@
 #include <map>
 #include <memory>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 namespace {
 
 namespace packed = catalogdata;

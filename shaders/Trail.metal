@@ -3,7 +3,7 @@
 #include "ShaderTypes.h"
 
 using namespace metal;
-using namespace openhotline;
+using namespace oh;
 
 struct TrailRaster {
   float4 position [[position]];

@@ -4,7 +4,7 @@
 
 #include <AudioToolbox/ExtendedAudioFile.h>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 void check(OSStatus status, const char* operation, const std::filesystem::path& file) {

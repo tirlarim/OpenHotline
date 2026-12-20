@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 f32 swingDirection(const DoorDefinition& door, f32 angle, glm::vec2 position) {

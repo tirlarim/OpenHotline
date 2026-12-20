@@ -2,7 +2,7 @@
 
 #include "scene/PartTitle.hpp"
 
-namespace openhotline {
+namespace oh {
 
 PartTitleArt loadPartTitleArt(const std::filesystem::path& directory) {
   @autoreleasepool {

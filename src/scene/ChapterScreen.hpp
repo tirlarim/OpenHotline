@@ -8,7 +8,7 @@
 
 #include <optional>
 
-namespace openhotline {
+namespace oh {
 
 inline constexpr usize chapterCount = 16;
 

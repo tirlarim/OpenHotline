@@ -9,7 +9,7 @@
 #include <bitset>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // objLight: a colored spotlight in a dark room. The story switches it on and off.
 struct RoomLight {

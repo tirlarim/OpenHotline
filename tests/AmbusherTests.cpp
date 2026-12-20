@@ -1,6 +1,6 @@
 #include "TestSupport.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 // One enemy kneels in the hall of the station and looks at the player.

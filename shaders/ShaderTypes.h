@@ -11,7 +11,7 @@
 #define OPENHOTLINE_CONSTANT inline constexpr
 #endif
 
-namespace openhotline {
+namespace oh {
 
 struct SpriteVertex {
   // Normalized device coordinates.

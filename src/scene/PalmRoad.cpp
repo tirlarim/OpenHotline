@@ -2,7 +2,7 @@
 
 #include "Palette.hpp"
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr f32 growth = 1.01F;

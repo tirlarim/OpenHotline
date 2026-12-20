@@ -7,7 +7,7 @@
 #include <random>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 struct EndCreditsArt {
   Font topic;

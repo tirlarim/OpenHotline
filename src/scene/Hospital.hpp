@@ -15,7 +15,7 @@
 #include <vector>
 
 // The hospital of Trauma. The player has no weapon there and must not be seen.
-namespace openhotline {
+namespace oh {
 
 // A doctor who walks along the walls, or a policeman who reads a newspaper.
 struct StaffPost {

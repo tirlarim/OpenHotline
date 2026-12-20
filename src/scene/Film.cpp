@@ -6,7 +6,7 @@
 
 #include <iterator>
 
-namespace openhotline {
+namespace oh {
 
 SpriteDraw filledRectangle(glm::vec2 first, glm::vec2 last, u32 color, std::optional<Gradient> gradient) {
   return {.texture = solidTexture, .source = {0, 0, 1, 1}, .position = first, .scale = last - first, .color = color,

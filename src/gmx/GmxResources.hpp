@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace openhotline::gmx {
+namespace oh::gmx {
 
 // Keeps the descriptions that a loader has read. Returned references stay valid.
 class Resources {

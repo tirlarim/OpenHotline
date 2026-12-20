@@ -2,7 +2,7 @@
 #include "ShaderTypes.h"
 
 using namespace metal;
-using namespace openhotline;
+using namespace oh;
 
 // objLightingEngine and objTutorialLight. They paint white on a surface, take the lights out of it, add
 // specks of dust, and subtract the result from the picture. Only the lit places stay visible.

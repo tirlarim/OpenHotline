@@ -6,7 +6,7 @@
 #include <memory>
 #include <span>
 
-namespace openhotline {
+namespace oh {
 
 // Reads a music file as an endless loop of interleaved stereo samples at 44.1 kHz.
 // Core Audio decodes it in small pieces, so a track never sits in memory as a whole.

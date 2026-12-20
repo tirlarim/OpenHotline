@@ -1,4 +1,4 @@
-namespace openhotline.roomdata;
+namespace oh.roomdata;
 
 struct Point {
   x:float;

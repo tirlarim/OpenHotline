@@ -4,7 +4,7 @@
 
 #include <fstream>
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 std::string readFile(const std::filesystem::path& path) {

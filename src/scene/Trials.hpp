@@ -4,7 +4,7 @@
 
 #include <types/types.h>
 
-namespace openhotline {
+namespace oh {
 
 // Repeatable setups for the inspector and the tests. The game itself does not use them.
 

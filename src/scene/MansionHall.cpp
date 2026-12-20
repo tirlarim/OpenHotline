@@ -13,7 +13,7 @@
 #include <cmath>
 #include <utility>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 // The player stops fighting here and walks up to the desk.

@@ -11,7 +11,7 @@
 
 #include <algorithm>
 
-namespace openhotline {
+namespace oh {
 using namespace gm;
 namespace {
 

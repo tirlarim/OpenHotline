@@ -9,7 +9,7 @@
 #include <optional>
 #include <random>
 
-namespace openhotline {
+namespace oh {
 
 // A gunman wanders about. A guard walks along the walls. A sentry keeps his place. An ambusher kneels
 // behind a barricade and rises to shoot. A doorman stands at a door. The guests of the hotel only give up. A brute

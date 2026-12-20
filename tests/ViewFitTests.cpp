@@ -1,7 +1,7 @@
 #include "TestSupport.hpp"
 #include "scene/ViewFit.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 constexpr PixelRect view{0, 0, 480, 270};

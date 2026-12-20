@@ -11,7 +11,7 @@
 #include <span>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 struct EnemyEnvironment {
   const WalkRoom& room;

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 
 void WalkSession::stepBriefcase() {
   if (!state_.briefcase) return;

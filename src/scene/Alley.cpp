@@ -7,7 +7,7 @@
 
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 
 bool WalkSession::tryDepositBriefcase() {
   if (!room_->dumpster || state_.alley || !inventory_.briefcase) return false;

@@ -7,7 +7,7 @@
 #include <array>
 #include <cmath>
 
-namespace openhotline {
+namespace oh {
 
 CollisionShape collisionShape(CollisionBox mask, glm::vec2 position, f32 angle, glm::vec2 scale) {
   const auto rotation = glm::radians(angle);

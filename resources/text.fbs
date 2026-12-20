@@ -1,7 +1,7 @@
 // The words of the game in one language. Every file in text/ has all of them: the build stops at a missing field.
 // A name in braces stands for a value, such as {points}, or for the name of a key: {move}, {look}, {execute}, {lock}
 // and {restart}. A translation can move them to another place. A new line begins with \n.
-namespace openhotline.textdata;
+namespace oh.textdata;
 
 // The title screen and its options.
 table Menu {

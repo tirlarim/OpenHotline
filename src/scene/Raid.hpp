@@ -11,7 +11,7 @@
 #include <optional>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // The police storm the den of Crackdown when the player has almost cleared its upper floor. Nothing kills them.
 struct RaidArt {

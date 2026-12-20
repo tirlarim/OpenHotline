@@ -1,6 +1,6 @@
 #include "TestSupport.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 void checkSwing(const DoorDefinition& door, CollisionBox playerMask,

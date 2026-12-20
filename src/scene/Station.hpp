@@ -11,7 +11,7 @@
 #include <vector>
 
 // The police station of Assault: the gates that find metal, the chief, and the man in the cell.
-namespace openhotline {
+namespace oh {
 
 // objMetalDetector. It rings for a while after somebody has carried metal through it.
 struct MetalDetector {

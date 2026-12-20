@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <chrono>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 using Clock = std::chrono::steady_clock;

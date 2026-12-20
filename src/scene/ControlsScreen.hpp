@@ -10,7 +10,7 @@
 #include <optional>
 #include <span>
 
-namespace openhotline {
+namespace oh {
 
 // The figure that shows each control, and the things around it.
 struct ControlsArt {

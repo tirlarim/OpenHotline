@@ -7,7 +7,7 @@
 #include <cmath>
 
 // objDogPatrol follows the walls. It is faster than the player and kills with one bite.
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr f32 walkSpeed = 1;

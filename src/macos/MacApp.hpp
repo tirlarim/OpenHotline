@@ -8,7 +8,7 @@
 #include <optional>
 #include <string>
 
-namespace openhotline {
+namespace oh {
 
 struct GmxScene;
 

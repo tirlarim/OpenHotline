@@ -2,7 +2,7 @@
 
 #include "MissionBot.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 
 // Plays the hall and the balcony of the mansion like a person. Unless told otherwise, nothing hurts him.
 class MansionBot {

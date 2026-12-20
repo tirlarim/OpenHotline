@@ -10,7 +10,7 @@
 
 #include <optional>
 
-namespace openhotline {
+namespace oh {
 
 struct PauseArt {
   Font title;

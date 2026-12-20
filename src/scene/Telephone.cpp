@@ -4,7 +4,7 @@
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 constexpr i32 ringInterval = 200;

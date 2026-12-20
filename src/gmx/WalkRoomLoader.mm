@@ -18,7 +18,7 @@
 #include <random>
 #include <span>
 
-namespace openhotline {
+namespace oh {
 namespace {
 
 using namespace gmx;

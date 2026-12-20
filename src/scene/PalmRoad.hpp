@@ -10,7 +10,7 @@
 #include <span>
 #include <vector>
 
-namespace openhotline {
+namespace oh {
 
 // objPalmTree: pairs of glowing palms that pass on both sides of an endless road.
 class PalmRoad {

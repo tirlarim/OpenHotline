@@ -3,7 +3,7 @@
 #include "errors/RuntimeError.hpp"
 #include "gmx/RoomFile.hpp"
 
-namespace openhotline::test {
+namespace oh::test {
 namespace {
 
 TEST_F(MetroTest, WeaponsOnTablesAreAboveTheTables) {
