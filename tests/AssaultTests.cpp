@@ -395,16 +395,6 @@ TEST_F(StationTest, ChiefSpeaksToHisMenBeforeTheElevatorOpens) {
   EXPECT_FALSE(run.player().talking());
 }
 
-TEST_F(StationTest, ChiefFiresTwoGunsUntilHeIsFullOfBullets) {
-  const auto room = loadWalkRoom(rooms / "rmPoliceHQFloor3.room");
-  constexpr glm::vec2 place{304, 420};
-  auto state = quiet(room);
-  auto& spawned = *std::ranges::find(state.enemies, EnemyKind::Chief, &EnemyState::kind);
-  const auto index = static_cast<usize>(&spawned - state.enemies.data());
-  spawned.active = true;
-  spawned.mode = EnemyMode::Patrol;
-  spawned.frame = 16;
-  WalkSession player(room, place, state, {WeaponKind::Rifle, 1'000});
 // The source makes a new player after the speech.
 TEST_F(StationTest, SpeechOfTheChiefHealsThePlayer) {
   const auto room = loadWalkRoom(rooms / "rmPoliceHQFloor3.room");
@@ -418,6 +408,16 @@ TEST_F(StationTest, SpeechOfTheChiefHealsThePlayer) {
   EXPECT_EQ(player.wounds(), 0);
 }
 
+TEST_F(StationTest, ChiefFiresTwoGunsUntilHeIsFullOfBullets) {
+  const auto room = loadWalkRoom(rooms / "rmPoliceHQFloor3.room");
+  constexpr glm::vec2 place{304, 420};
+  auto state = quiet(room);
+  auto& spawned = *std::ranges::find(state.enemies, EnemyKind::Chief, &EnemyState::kind);
+  const auto index = static_cast<usize>(&spawned - state.enemies.data());
+  spawned.active = true;
+  spawned.mode = EnemyMode::Patrol;
+  spawned.frame = 16;
+  WalkSession player(room, place, state, {WeaponKind::Rifle, 1'000});
   player.setInvulnerable(true);
   i32 shots = 0;
   for (i32 tick = 0; tick < 120; ++tick) {
@@ -458,6 +458,7 @@ TEST_F(StationTest, CellOpensWithTheKeysWhenEverybodyIsDead) {
   ASSERT_TRUE(player.state().prison->unlocking);
   EXPECT_TRUE(bodySprite(player).starts_with("sprPUnlockDoor_"));
   EXPECT_TRUE(player.inventory().unarmed());
+  EXPECT_EQ(player.position(), cellDoor + glm::vec2(0, 5)) << "His hand reaches the lock";
   ASSERT_EQ(player.state().weapons.size(), 1u);
   EXPECT_EQ(player.state().weapons.front().ammo, 7);
   for (i32 tick = 0; tick < 90; ++tick) player.step({.look = glm::vec2(0, -30)});
@@ -481,7 +482,6 @@ TEST_F(StationTest, KeysLieOnTheTable) {
       EXPECT_EQ(player.inventory().weapon, WeaponKind::Rifle) << "The click is for the keys";
     }
     EXPECT_TRUE(player.state().prison->keysTaken);
-  EXPECT_EQ(player.position(), cellDoor + glm::vec2(0, 5)) << "His hand reaches the lock";
     EXPECT_TRUE(roomDraws(player, "sprCellKeys_").empty());
   }
 }
@@ -608,13 +608,21 @@ TEST_F(CellTest, RetryWorksInEveryMomentOfTheScene) {
   }
 }
 
-TEST_F(CellTest, BarsAndExcusesStopBullets) {
-  auto state = run->player().state();
-  state.doors[run->room().prison->door].unlocked = false;
-  state.opened.reset();
-  WalkSession player(run->room(), {600, 230}, std::move(state), {WeaponKind::Rifle, 100});
-  for (i32 tick = 0; tick < 100; ++tick) player.step({.look = glm::vec2(0, -40), .attackHeld = true});
-  EXPECT_EQ(player.state().prison->phase, PrisonerPhase::Pacing);
+TEST_F(CellTest, BarsStopBulletsAndNothingHitsHimBeforeHisExcuses) {
+  const auto prisoner = prison().prisoner;
+  const auto phaseAfterShots = [&](glm::vec2 place, PrisonerPhase phase) {
+    auto state = run->player().state();
+    state.prison->phase = phase;
+    WalkSession player(run->room(), place, std::move(state), {WeaponKind::Rifle, 100});
+    for (i32 tick = 0; tick < 60; ++tick) player.step({.look = prisoner - place, .attackHeld = true});
+    return player.state().prison->phase;
+  };
+  constexpr glm::vec2 corridor{572, 230};
+  constexpr glm::vec2 inside{560, 152};
+  EXPECT_EQ(phaseAfterShots(corridor, PrisonerPhase::Standing), PrisonerPhase::Standing);
+  EXPECT_EQ(phaseAfterShots(corridor, PrisonerPhase::Pacing), PrisonerPhase::Pacing);
+  EXPECT_EQ(phaseAfterShots(inside, PrisonerPhase::Standing), PrisonerPhase::Falling);
+  EXPECT_EQ(phaseAfterShots(inside, PrisonerPhase::Pacing), PrisonerPhase::Excuses);
 }
 
 TEST_F(StationTest, StationHasTwoAquariums) {
