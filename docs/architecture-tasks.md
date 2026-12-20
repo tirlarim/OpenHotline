@@ -13,7 +13,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 - [x] 3. [Hold flags of scenes and stages of the step](#3-hold-flags-of-scenes-and-stages-of-the-step) — `7194f84`, `a58d432`, `a516486`
 - [x] 4. [Mission rules and masks](#4-mission-rules-and-masks) — `148310f`, `0faf239`
 - [x] 5. [The main loop](#5-the-main-loop) — `8730e76`, `100667a`, `9c77fc1`
-- [ ] 6. [Drawing of the player](#6-drawing-of-the-player)
+- [x] 6. [Drawing of the player](#6-drawing-of-the-player) — `ac5d4f2`, `563a4ba`
 - [ ] 7. [The file of the enemies](#7-the-file-of-the-enemies)
 
 ### Stage 2. The main rebuild
@@ -285,11 +285,17 @@ Do not change: the rules of combat and the order of the draws.
 
 Done when:
 
-- [ ] `PlayerCombat.cpp` has no drawing code.
-- [ ] The choice of the pose adds no sprites to the list, and the drawing does not decide the pose.
-- [ ] The tests pass, the offscreen frame test included.
+- [x] `PlayerCombat.cpp` has no drawing code.
+- [x] The choice of the pose adds no sprites to the list, and the drawing does not decide the pose.
+- [x] The tests pass, the offscreen frame test included.
 
-Result:
+Result: commits `ac5d4f2` (the move) and `563a4ba` (the split).
+
+- `WalkSession::playerPose` in `src/scene/PlayerDraws.cpp` chooses the pose and returns a `PlayerPose`: the frames with their directions, the place of the mask and the light. `appendPose` draws it and chooses nothing.
+- The biker, the human shield, the patient, the dreamer and the ledge have drawing functions of their own beside their scenes, as before. `appendPlayerDraws` only calls the right one. Task 9 asks this question for the scenes: "whether I draw the player myself".
+- The balcony adds its pose in `addBalconyPose` and needs no `std::function` any more.
+- The longest function is `scenePose`, inside the guideline for the length.
+- Checked with the temporary trace of task 3: the draws of the player are the same after each of about 3.1 million steps, and the steps reached every branch in `PlayerDraws.cpp`.
 
 ### 7. The file of the enemies
 
