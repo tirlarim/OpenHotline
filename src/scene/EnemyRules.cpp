@@ -41,7 +41,7 @@ bool clearOf(const EnemyEnvironment& world, const CollisionShape& shape, bool ov
   for (const auto& obstacle : world.geometry.obstacles) {
     if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||
         bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top) continue;
-    if (overlaps(shape, obstacle) && !(overFurniture && room.low(obstacle))) return false;
+    if (overFurniture ? room.obstructs(obstacle, shape) : overlaps(shape, obstacle)) return false;
   }
   if (overFurniture) return true;
   const auto crosses = [&](const CollisionBox& fence) { return overlaps(shape, fence); };

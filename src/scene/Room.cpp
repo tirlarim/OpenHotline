@@ -66,6 +66,12 @@ bool Room::low(const CollisionBox& obstacle) const {
   return std::ranges::contains(lowObstacles, obstacle);
 }
 
+bool Room::obstructs(const CollisionBox& obstacle, const CollisionShape& shape) const {
+  if (!overlaps(shape, obstacle)) return false;
+  const auto parked = std::ranges::find(carBodies, obstacle, &CarBody::bounds);
+  return parked != carBodies.end() ? overlaps(shape, parked->shape) : !low(obstacle);
+}
+
 CollisionBox Room::area() const {
   CollisionBox box{0, 0, static_cast<f32>(scenery.camera.width), static_cast<f32>(scenery.camera.height)};
   for (const auto& elevator : elevators) {

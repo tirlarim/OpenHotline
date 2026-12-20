@@ -2,6 +2,9 @@
 #include "errors/RuntimeError.hpp"
 #include "gmx/RoomFile.hpp"
 #include "scene/Alley.hpp"
+#include "scene/Angles.hpp"
+#include "scene/EnemyRules.hpp"
+#include "scene/Gunfire.hpp"
 #include "scene/Producer.hpp"
 #include "scene/Ritual.hpp"
 #include "scene/Subway.hpp"
@@ -71,6 +74,61 @@ TEST_F(GameTest, EveryCarIsEnteredOnlyAtItsDoor) {
     EXPECT_FALSE(boards(front + 28.0F * side, true));
     if (!inShop(id)) EXPECT_FALSE(boards(front, false));
   }
+}
+
+TEST_F(GameTest, EveryCarStopsBulletsAndThrownWeapons) {
+  for (const auto id : storyRooms) {
+    const auto room = loadRoom(roomPath(rooms, id));
+    if (!room.car) continue;
+    SCOPED_TRACE(roomName(id));
+    const auto& car = *room.car;
+    const auto forward = car.boardingDirection;
+    const glm::vec2 side{std::abs(forward.y), std::abs(forward.x)};
+    const auto middle = car.doorway.center();
+    auto state = RoomSession(room, room.spawn).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    const auto passes = [&](glm::vec2 place) { return glm::dot(place - middle, forward) > 0; };
+    i32 lanes = 0;
+    // The trunk, the door and the bonnet.
+    for (const f32 lane : {-36.0F, 0.0F, 36.0F}) {
+      const auto start = middle + lane * side - 56.0F * forward;
+      if (stopsBullet(room, state, collisionShape(room.enemyAssets.weaponMask, start))) continue;
+      ++lanes;
+      state.bullets = {{.position = start, .previous = start, .origin = start, .direction = directionOf(forward), .speed = 16}};
+      MissionScore score;
+      for (i32 tick = 0; tick < 20 && !state.bullets.empty(); ++tick) {
+        stepBullets(room, std::nullopt, state, score);
+        for (const auto& bullet : state.bullets) ASSERT_FALSE(passes(bullet.position)) << lane;
+      }
+      EXPECT_TRUE(state.bullets.empty()) << lane;
+
+      state.weapons = {{WeaponKind::Bat, start, directionOf(forward), 12, 0, 1, 1, 0}};
+      for (i32 tick = 0; tick < 120; ++tick) {
+        stepWeapons({room, room.geometry(state), state.doors}, state, score);
+        ASSERT_FALSE(passes(state.weapons.front().position)) << lane;
+      }
+      EXPECT_EQ(state.weapons.front().speed, 0);
+    }
+    EXPECT_GT(lanes, 0);
+  }
+}
+
+// The two cars in front of the mansion stand at an angle, and the box around each of them has empty corners.
+TEST_F(GameTest, ShotsPassTheCornersAroundATurnedCar) {
+  const auto room = loadRoom(roomPath(rooms, RoomId::MansionEntrance));
+  i32 turned = 0;
+  for (const auto& [bounds, shape] : room.carBodies) {
+    const auto stops = [&](glm::vec2 place) { return room.obstructs(bounds, collisionShape(room.enemyAssets.bulletMask, place)); };
+    EXPECT_TRUE(stops(shape.center));
+    if (std::abs(shape.axes[0].x * shape.axes[0].y) < 0.1F) continue;
+    ++turned;
+    EXPECT_TRUE(std::ranges::contains(room.obstacles, bounds)) << "Nobody walks through it";
+    constexpr f32 inset = 8;
+    for (const f32 x : {bounds.left + inset, bounds.right - inset}) {
+      for (const f32 y : {bounds.top + inset, bounds.bottom - inset}) EXPECT_FALSE(stops({x, y})) << x << ' ' << y;
+    }
+  }
+  EXPECT_EQ(turned, 2);
 }
 
 TEST_F(GameTest, EveryRoomIsPacked) {

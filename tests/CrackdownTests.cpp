@@ -1,5 +1,6 @@
 #include "MissionBot.hpp"
 #include "scene/Angles.hpp"
+#include "scene/Gunfire.hpp"
 #include "scene/Home.hpp"
 #include "scene/Raid.hpp"
 #include "scene/Shop.hpp"
@@ -424,7 +425,11 @@ TEST_F(CrackdownTest, PoliceWaitDownstairs) {
   EXPECT_TRUE(player.stairsOpen());
   const auto van = findArt<RaidArt>(downstairs.scenes)->vehicles.front().bounds;
   const auto blocks = [&] { return std::ranges::contains(downstairs.geometry(player.state()).obstacles, van); };
+  const auto shielded = [&] {
+    return stopsBullet(downstairs, player.state(), collisionShape(downstairs.enemyAssets.bulletMask, van.center()));
+  };
   EXPECT_FALSE(blocks());
+  EXPECT_FALSE(shielded());
 
   player.finishMission();
   player.finishMission();
@@ -433,6 +438,7 @@ TEST_F(CrackdownTest, PoliceWaitDownstairs) {
   player.arrive();
   EXPECT_EQ(raid(player).officers.size(), 4u) << "They come only once";
   EXPECT_TRUE(blocks());
+  EXPECT_TRUE(shielded()) << "The van stops bullets as soon as it is there";
   EXPECT_EQ(roomDraws(player, "sprSwatVan_").size(), 1u);
   EXPECT_EQ(roomDraws(player, "sprCopCar_").size(), 4u) << "Two cars with their shadows";
   EXPECT_TRUE(player.stairsOpen());

@@ -67,6 +67,12 @@ struct DoorState {
   CollisionShape shape(const DoorDefinition& door) const;
 };
 
+// The place that a car really takes. It can stand at an angle in the box that stops people.
+struct CarBody {
+  CollisionBox bounds;
+  CollisionShape shape;
+};
+
 struct Car {
   SpriteDraw bottom;
   std::vector<SpriteDraw> frames;
@@ -295,6 +301,9 @@ struct Room {
   std::vector<CollisionBox> furniture;
   // Obstacles that nobody can walk through but that stop no shot, throw, strike or glance.
   std::vector<CollisionBox> lowObstacles;
+  // The source has the cars among them, and bullets and thrown weapons went through. Here the body of a car stops both, and
+  // nobody shoots at a player behind it.
+  std::vector<CarBody> carBodies;
   // Some of them can be pushed up or down.
   std::vector<CollisionBox> slidingFurniture;
   // Obstacles that only bullets go through.
@@ -382,6 +391,8 @@ struct Room {
   // Closes or opens all doors.
   void barDoors(RoomState& state, bool barred) const;
   bool low(const CollisionBox& obstacle) const;
+  // Whether this obstacle is in the way of something that flies or strikes at this place.
+  bool obstructs(const CollisionBox& obstacle, const CollisionShape& shape) const;
   // The room with the cabins of its elevators, which can lie past its edge.
   CollisionBox area() const;
   // Where people can walk and shoot. It reaches past the edge of the room to a car that is parked outside.
