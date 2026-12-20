@@ -15,6 +15,8 @@ A field that is missing in JSON has the default value of the schema. The build s
 
 Git tracks the media files alongside the JSON data. The media files have the name of their resource: `sprites/sprToken_0.png` is the first frame of `sprToken`, and there are `tilesets/`, `fonts/`, `sounds/` and `music/`. [`PackGame.cpp`](PackGame.cpp) copies the sounds and puts the images into one atlas during the build.
 
+The tracks in `music/` are the Ogg Vorbis files of the original game. [`BakeMusic.mm`](BakeMusic.mm) turns each one into AAC with 256 kbit/s, because iOS (27.2, in the simulator) does not open Ogg Vorbis, and macOS cuts up to 128 frames off a track, which makes its loop shorter. The baked tracks have exactly the length of the originals. They are in `BakedResources/music/` of the build directory. Ninja encodes them on all cores, and again only after a change of the track or of `BakeMusic.mm`.
+
 The atlas is an array texture in `atlas.ktx2`. An array has independent layers of one size, so each layer is a page with many sprites. `atlas.bin` has the place of each image by its name, with the schema [`atlas.fbs`](atlas.fbs). The packer leaves out the transparent edges of an image, and images with the same pixels share one place. `ktx info` and `ktx extract` of the Khronos tools can read the file.
 
 ## App icon

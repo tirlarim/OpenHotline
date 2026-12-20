@@ -354,7 +354,7 @@ The crosshair replaces the system cursor over the game, and the cursor comes bac
 
 Combat, doors, weapons, the train and the car play the original recordings from the app bundle on the default output device. Without an output device the game runs silently and logs a warning.
 
-The music follows the mission: **Paris2** in the station, **Static** in the alley, **Release** during the fight with the hobo, **Static** after it, **Miami2** on the results and **Daisuke** after the last results page. A track fades out with the picture before it changes with the room. Core Audio decodes the bundled `.ogg` files as they play.
+The music follows the mission: **Paris2** in the station, **Static** in the alley, **Release** during the fight with the hobo, **Static** after it, **Miami2** on the results and **Daisuke** after the last results page. A track fades out with the picture before it changes with the room. The build turns the original Ogg Vorbis files into [AAC](resources/README.md), and Core Audio decodes it as it plays.
 
 ### Window size
 
@@ -572,7 +572,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/macos/Storage.mm`](src/macos/Storage.mm) | The saved settings and the saved progress |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
 | [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
-| [`resources/`](resources/README.md) | JSON, images, sounds and music of the game, the schemas, and the program that packs the app bundle |
+| [`resources/`](resources/README.md) | JSON, images, sounds and music of the game, the schemas, and the programs that bake the music and pack the app bundle |
 | [`scripts/compare_simulation.py`](scripts/compare_simulation.py) | Checks that the game plays the same after a change of the code |
 | [`scripts/import_gmx.py`](scripts/import_gmx.py) | Copies resources of the original game into `resources/` |
 | [`tests/`](tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](tests/TestSupport.hpp) has the shared fixture |

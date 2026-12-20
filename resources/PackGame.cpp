@@ -1,4 +1,4 @@
-// Puts the game data into the app bundle: the baked JSON files, the sounds, the music, and all images in one atlas.
+// Puts the game data into the app bundle: the baked JSON files and music, the sounds, and all images in one atlas.
 #include "PngImage.hpp"
 
 #include "atlas_generated.h"
@@ -167,7 +167,16 @@ void packAtlas(const std::map<std::string, fs::path>& files, const fs::path& gam
 struct Media {
   std::map<std::string, fs::path> images;
   std::vector<fs::path> sounds;
+  // Baked already, because AAC takes longer to encode than all the rest together.
+  std::vector<fs::path> music;
 };
+
+// The track among the baked files.
+fs::path bakedMusic(std::string_view name, const std::vector<fs::path>& baked) {
+  const auto track = std::ranges::find_if(baked, [&](const fs::path& file) { return file.extension() == ".m4a" && file.stem() == name; });
+  if (track == baked.end()) throw RuntimeError("resources/music/{}.ogg is missing. Run scripts/import_gmx.py.", name);
+  return *track;
+}
 
 Media findMedia(const fs::path& resources, const std::vector<fs::path>& baked) {
   Media media;
@@ -179,7 +188,7 @@ Media findMedia(const fs::path& resources, const std::vector<fs::path>& baked) {
       for (const auto* background : *room.data().backgrounds()) tilesets.insert(background->tileset()->str());
       continue;
     }
-    if (file.extension() == ".text") continue;
+    if (file.extension() == ".text" || file.extension() == ".m4a") continue;
     const auto bytes = gmx::readBinaryFile(file);
     const auto& catalog = *catalogdata::GetCatalog(bytes.data());
     if (catalog.sprites()) {
@@ -197,7 +206,7 @@ Media findMedia(const fs::path& resources, const std::vector<fs::path>& baked) {
       for (const auto* sound : *catalog.sounds()) media.sounds.push_back(fs::path("sounds") / (sound->name()->str() + ".wav"));
     }
     if (catalog.music()) {
-      for (const auto* track : *catalog.music()) media.sounds.push_back(fs::path("music") / (track->str() + ".ogg"));
+      for (const auto* track : *catalog.music()) media.music.push_back(bakedMusic(track->string_view(), baked));
     }
   }
   for (const auto& name : tilesets) media.images.emplace(name, resources / "tilesets" / (name + ".png"));
@@ -233,10 +242,12 @@ void packGame(const fs::path& resources, const fs::path& game, const fs::path& s
   fs::create_directories(pending / "music");
   packAtlas(media.images, pending);
   for (const auto& file : baked) {
+    if (file.extension() == ".m4a") continue;
     const auto* const directory = file.extension() == ".room" ? "rooms" : file.extension() == ".text" ? "text" : "";
     fs::copy_file(file, pending / directory / file.filename());
   }
   for (const auto& file : media.sounds) fs::copy_file(resources / file, pending / file);
+  for (const auto& file : media.music) fs::copy_file(file, pending / "music" / file.filename());
   fs::create_directories(game.parent_path());
   fs::remove_all(game);
   fs::rename(pending, game);
