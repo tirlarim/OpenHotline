@@ -165,6 +165,7 @@ void Hud::appendPopups(std::vector<SpriteDraw>& draws, const HudArt& art, f32 am
 }
 
 void Hud::appendBanner(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const {
+  if (!banner_) return;
   const auto& font = (banner_->chapter ? art.points : art.banner).covering(banner_->text);
   const auto growth = 0.5F - 0.5F * cosine(banner_->angle);
   const auto outline = pack(glm::vec3(0), banner_->angle > 180 ? growth : 1);
@@ -239,7 +240,6 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
     place.anchor -= glm::vec2(1, 1);
     appendText(draws, art.title, title_, place, pack(white, alpha));
   }
-  if (banner_) appendBanner(draws, art, view);
 }
 
 void Hud::appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 position, CursorAction action, bool locked) const {

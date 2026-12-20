@@ -146,12 +146,13 @@ public:
     const auto radius = (vignette.radius + radius_ * vignette.radiusVariation) * 2.0F / vignette.view;
     const auto start = rgba(vignette.edgeColor);
     const auto color = start + (rgba(vignette.maxEdgeColor) - start) * tint_;
+    const auto center = rgba(vignette.centerColor);
     const auto edge = [&](usize segment) {
       const auto angle = glm::radians(360.0F * static_cast<f32>(segment) / static_cast<f32>(segments));
       return SpriteVertex{{std::cos(angle) * radius.x, std::sin(angle) * radius.y}, {}, color, 1, 0, 0, 0};
     };
     for (usize segment = 0; segment < segments; ++segment) {
-      vertices.push_back({{}, {}, {0, 0, 0, 1}, 1, 0, 0, 0});
+      vertices.push_back({{}, {}, center, 1, 0, 0, 0});
       vertices.push_back(edge(segment));
       vertices.push_back(edge(segment + 1));
     }
@@ -651,6 +652,7 @@ struct WalkRenderer::Resources {
   id<MTLRenderPipelineState> pipeline;
   id<MTLRenderPipelineState> subtract;
   VignetteFlicker vignette;
+  VignetteFlicker gloom;
   FrameVertices vertices;
   id<MTLResidencySet> residency;
   std::vector<Layer> layers;
@@ -912,7 +914,16 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   resources.actorDraws.clear();
   player.appendDateDraws(resources.actorDraws, viewSize);
   for (const auto& draw : resources.actorDraws) appendFlat(draw);
+  // The darkness of Oscar lies over the interface, but a banner stays bright.
+  const auto darkQuads = resources.bindings.size();
+  const auto gloom = player.gloom();
+  if (gloom) {
+    resources.actorDraws.clear();
+    player.appendBannerDraws(resources.actorDraws, viewSize);
+    for (const auto& draw : resources.actorDraws) appendFlat(draw);
+  }
   const auto spriteVertices = resources.frame.size();
+  if (gloom) resources.gloom.append(resources.frame, *gloom, time.step);
   // objEffector draws this circle last. It stretches with the window, like the edges it darkens.
   resources.vignette.append(resources.frame, viewVignette, time.step);
   const auto address = resources.vertices.upload(resources.frame, time.slot);
@@ -932,9 +943,10 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   };
   encodeQuads(0, roomQuads);
   if (resources.darkness) resources.darkness->encode(encoder, player.viewLights(viewSize), player.viewBeams(viewSize), viewSize, time);
-  encodeQuads(roomQuads, resources.bindings.size());
+  encodeQuads(roomQuads, darkQuads);
   [encoder setRenderPipelineState:resources.subtract];
   [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:spriteVertices vertexCount:resources.frame.size() - spriteVertices];
+  encodeQuads(darkQuads, resources.bindings.size());
 }
 
 }

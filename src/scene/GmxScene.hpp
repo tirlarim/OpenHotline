@@ -58,6 +58,7 @@ inline const std::filesystem::path additiveTexture{"builtin:additive"};
 inline const std::filesystem::path lightTexture{"builtin:light"};
 inline constexpr i32 lightTextureSize = 128;
 
+// A circle that takes its colors out of the picture.
 struct SceneVignette {
   // The view that the radius belongs to. The circle stretches with a view of another shape.
   glm::vec2 view;
@@ -65,6 +66,8 @@ struct SceneVignette {
   f32 radiusVariation;
   u32 edgeColor;
   u32 maxEdgeColor;
+  // What the middle of the circle takes away.
+  u32 centerColor = 0xff000000;
 };
 
 // objEffector and drawVignette darken every view with this circle.

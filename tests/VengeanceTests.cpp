@@ -1,6 +1,7 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Mask.hpp"
 
 namespace openhotline::test {
 namespace {
@@ -76,6 +77,34 @@ TEST_F(MetroTest, CarOfTheFifteenthMorningWaitsForTheFiles) {
   for (i32 tick = 0; tick < 200 && run.room().id == RoomId::FifteenthHomeHall; ++tick) run.step({.movement = {1, 0}});
   EXPECT_EQ(run.room().id, RoomId::FifteenthHome);
   EXPECT_FALSE(run.player().state().story->notesRead.any());
+}
+
+TEST_F(MetroTest, NightFallsWhenOscarPutsOnHisMask) {
+  const auto room = loadWalkRoom(rooms / "rmBossClubFloor1.room");
+  EXPECT_FALSE(room.maskSlipCovers[oscarMask].empty());
+  // Blue and green are gone everywhere, and all light at the edge.
+  const auto dark = [](const WalkSession& player) {
+    const auto circle = player.gloom();
+    return circle && circle->edgeColor == 0xffffffff && circle->centerColor >> 8 == 0xffffff && (circle->centerColor & 0xff) < 0xff;
+  };
+  WalkSession player(room, room.spawn);
+  EXPECT_FALSE(player.gloom());
+  player.chooseMask(UnlockedMasks{}.set(), oscarMask);
+  for (i32 tick = 0; tick < 30; ++tick) player.step({});
+  EXPECT_FALSE(player.gloom()) << "The menu is bright";
+  player.step({.attackPressed = true});
+  for (i32 tick = 0; tick < 120 && !player.masked(); ++tick) player.step({});
+  ASSERT_TRUE(player.masked());
+  EXPECT_FALSE(dark(player)) << "It takes a moment";
+  for (i32 tick = 0; tick < 25; ++tick) player.step({});
+  EXPECT_TRUE(dark(player));
+
+  // The next floor is dark from the beginning, and nobody wears a mask at home.
+  WalkRun run(rooms / "rmBossClubFloor2.room", {.masks = 1U << oscarMask, .mask = oscarMask});
+  EXPECT_TRUE(dark(run.player()));
+  WalkRun home(rooms / "rmSequence14.room", {.masks = 1U << oscarMask, .mask = oscarMask});
+  home.step({});
+  EXPECT_FALSE(home.player().gloom());
 }
 
 TEST_F(MetroTest, OpenSafeHasThrownItsPapersOnTheFloor) {
