@@ -9,7 +9,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 ### Stage 1. Fixes and preparation
 
 - [x] 1. [Desync of the renderer](#1-desync-of-the-renderer) — `acb818d`, `21fce3f`
-- [ ] 2. [One field for the full-screen scenes](#2-one-field-for-the-full-screen-scenes)
+- [x] 2. [One field for the full-screen scenes](#2-one-field-for-the-full-screen-scenes) — `8b4e41b`, `379f367`
 - [ ] 3. [Hold flags of scenes and stages of the step](#3-hold-flags-of-scenes-and-stages-of-the-step)
 - [ ] 4. [Mission rules and masks](#4-mission-rules-and-masks)
 - [ ] 5. [The main loop](#5-the-main-loop)
@@ -102,12 +102,17 @@ Do not change:
 
 Done when:
 
-- [ ] One field in `WalkRun.hpp` holds the current full-screen scene.
-- [ ] `WalkRun.cpp` has no chains like `if (results_) … else if (partTitle_) …` over all scenes.
-- [ ] The pair `retry_ = player_` and `retrySteps_ = elapsedSteps_` is written in one place.
-- [ ] The tests pass without changes.
+- [x] One field in `WalkRun.hpp` holds the current full-screen scene.
+- [x] `WalkRun.cpp` has no chains like `if (results_) … else if (partTitle_) …` over all scenes.
+- [x] The pair `retry_ = player_` and `retrySteps_ = elapsedSteps_` is written in one place.
+- [x] The tests pass without changes.
 
-Result:
+Result: commits `8b4e41b` and `379f367`. The field is `screen_`, as in `FrontEnd`.
+
+- Two scenes are never active together in the game. A scene opens only from the room, or after `closeScenes`. `showResults` closes nothing, and the trials of the inspector call it, but the inspector is drawn only over the room. A trial that starts from code during a scene now replaces this scene.
+- The accessors return `std::optional<const T&>`, so their callers stay the same. Clang 21 wrongly reports the references from them as dangling, so `CMakeLists.txt` turns `-Wdangling-gsl` off for the tests.
+- The parts for the room are functions of their own now: `stepRoom`, `roomMusic` and `roomMusicVolume`. `stepRoom` is the old rest of `advance` and is still longer than 60 lines: its checks share one order and the values from before the step of the player.
+- `saveCheckpoint` also replaces the same pair in `travel` and `setTrial`. The constructor and the choice of a mask save only the player, as before.
 
 ### 3. Hold flags of scenes and stages of the step
 
