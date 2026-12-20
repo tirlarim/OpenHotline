@@ -107,6 +107,14 @@ TEST_F(MetroTest, NightFallsWhenOscarPutsOnHisMask) {
   WalkRun home(rooms / "rmSequence14.room", {.masks = 1U << oscarMask, .mask = oscarMask});
   home.step({});
   EXPECT_FALSE(home.player().gloom());
+  // objEffectorHouse rules in the mansion as well.
+  for (const auto id : {RoomId::MansionHall, RoomId::MansionBalcony}) {
+    const auto mansion = loadWalkRoom(roomPath(rooms, id));
+    WalkSession guest(mansion, mansion.spawn);
+    guest.wearMask(oscarMask);
+    for (i32 tick = 0; tick < 30; ++tick) guest.step({});
+    EXPECT_FALSE(guest.gloom());
+  }
 }
 
 TEST_F(MetroTest, OpenSafeHasThrownItsPapersOnTheFloor) {

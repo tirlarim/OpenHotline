@@ -84,7 +84,8 @@ void WalkSession::wearMask(i32 mask) {
 
 // objEffectorHouse, which takes over during talks and in the last fights, does not know this mask.
 bool WalkSession::seesDarkness() const {
-  return masked_ && mask_ == oscarMask && !state_.story && !state_.producer && !state_.van && !state_.telephone.call && !heldByOwner();
+  return masked_ && mask_ == oscarMask && !state_.story && !state_.producer && !state_.van && !state_.telephone.call && !heldByOwner() &&
+         !stationHoldsPlayer() && !state_.hall && !state_.balcony;
 }
 
 std::optional<SceneVignette> WalkSession::gloom() const {
