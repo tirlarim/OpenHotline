@@ -124,7 +124,7 @@ void WalkSession::stationHolds(SceneHold& hold) const {
   using enum PrisonerPhase;
   if (prison.chief == PrisonState::Chief::Speech || prison.unlocking || prison.phase == Excuses || prison.phase == Falling ||
       prison.phase == Confession || prison.phase == Strangled) hold.locked = hold.looks = hold.lit = true;
-  if (stranglesPrisoner() || prison.unlocking) hold.turned = true;
+  if (stranglesPrisoner() || prison.unlocking) hold.turned = hold.keepsFacing = true;
 }
 
 bool WalkSession::stranglesPrisoner() const {

@@ -467,6 +467,31 @@ TEST_F(StationTest, CellOpensWithTheKeysWhenEverybodyIsDead) {
   EXPECT_TRUE(player.talking()) << "The door swings open for him";
 }
 
+TEST_F(StationTest, PictureAtTheLockDoesNotTurnToTheCursor) {
+  const auto room = loadWalkRoom(rooms / "rmPoliceHQFloor3.room");
+  auto state = quiet(room);
+  state.prison->unlocking = 0;
+  WalkSession player(room, cellDoor, std::move(state), {}, 90);
+  player.step({.look = glm::vec2(60, 0)});
+  ASSERT_TRUE(player.state().prison->unlocking);
+  ASSERT_EQ(player.facing(), 90);
+  // Every frame between two steps does this.
+  player.aimAt({60, 0});
+  EXPECT_EQ(player.facing(), 90);
+}
+
+TEST_F(StationTest, PictureOfTheStrangledPrisonerDoesNotTurnToTheCursor) {
+  const auto room = loadWalkRoom(rooms / "rmPoliceHQFloor3.room");
+  auto state = quiet(room);
+  state.prison->phase = PrisonerPhase::Strangled;
+  WalkSession player(room, cellDoor, std::move(state), {}, 90);
+  player.step({.look = glm::vec2(60, 0)});
+  ASSERT_EQ(player.state().prison->phase, PrisonerPhase::Strangled);
+  const auto facing = player.facing();
+  player.aimAt(-60.0F * directionVector(facing));
+  EXPECT_EQ(player.facing(), facing);
+}
+
 TEST_F(StationTest, KeysLieOnTheTable) {
   const auto room = loadWalkRoom(rooms / "rmPoliceHQFloor3.room");
   for (const bool left : {true, false}) {

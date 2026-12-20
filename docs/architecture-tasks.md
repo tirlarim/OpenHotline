@@ -509,4 +509,4 @@ Result:
 
 Write here what you notice outside your task: a bug, a strange place, an idea. The format: the date, the file, what you noticed. The maintainer decides whether an entry becomes a task.
 
-- 2026-12-20, `src/scene/SessionView.cpp`: `stepWorld` keeps the direction of the player while he unlocks the cell or strangles the prisoner, but `aimAt` does not. So a frame between two steps turns his picture to the cursor. `aimAt` probably forgets these two scenes. The fix is one flag, `keepsFacing`, in the report of the station.
+- 2026-12-20, `src/scene/Station.cpp`: while the player unlocked the cell or strangled the prisoner, a frame between two steps turned his picture to the cursor. The long condition in `aimAt` had forgotten the police station. Fixed on the same day: the station sets `keepsFacing` too.
