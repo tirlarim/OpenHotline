@@ -1,6 +1,7 @@
 #include "WalkSession.hpp"
 
 #include "Angles.hpp"
+#include "Palette.hpp"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -148,11 +149,14 @@ glm::vec2 WalkSession::cursorOffset(glm::vec2 look) const {
   return look * cursorReach_;
 }
 
+glm::mat2 FollowCamera::rotation() const {
+  const auto c = gm::cosine(angle);
+  const auto s = gm::sine(angle);
+  return {c, -s, s, c};
+}
+
 glm::vec2 WalkSession::viewPosition(glm::vec2 position, glm::vec2 viewSize) const {
-  const auto radians = glm::radians(camera_.angle);
-  const auto c = std::cos(radians);
-  const auto s = std::sin(radians);
-  return glm::mat2(c, s, -s, c) * (position - camera_.center) + viewSize * 0.5F;
+  return camera_.rotation() * (position - camera_.center) + viewSize * 0.5F;
 }
 
 std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) const {

@@ -7,8 +7,6 @@
 #include <imgui_impl_metal4.h>
 #include <imgui_impl_sdl3.h>
 
-#include <glm/mat2x2.hpp>
-#include <glm/trigonometric.hpp>
 #include <cmath>
 
 namespace openhotline {
@@ -99,10 +97,7 @@ void drawPaths(const WalkSession& player, MTLViewport viewport, glm::vec2 viewSi
   const auto scale = ImGui::GetIO().DisplayFramebufferScale;
   if (scale.x <= 0 || scale.y <= 0) return;
   const auto& camera = player.camera();
-  const auto radians = glm::radians(camera.angle);
-  const auto c = std::cos(radians);
-  const auto s = std::sin(radians);
-  const glm::mat2 rotation(c, s, -s, c);
+  const auto rotation = camera.rotation();
   const auto project = [&](glm::vec2 world) {
     const auto logical = (rotation * (world - camera.center) + viewSize * 0.5F) / viewSize;
     return ImVec2(static_cast<f32>((viewport.originX + logical.x * viewport.width) / scale.x),

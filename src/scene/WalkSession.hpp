@@ -7,6 +7,8 @@
 
 #include <types/types.h>
 
+#include <glm/mat2x2.hpp>
+
 namespace openhotline {
 
 struct WalkInput {
@@ -26,6 +28,9 @@ struct WalkInput {
 struct FollowCamera {
   glm::vec2 center;
   f32 angle = 0;
+
+  // From the room to the view. As in GameMaker, the picture turns counterclockwise for a positive angle.
+  glm::mat2 rotation() const;
 };
 
 class WalkSession {

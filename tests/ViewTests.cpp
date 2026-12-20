@@ -152,6 +152,13 @@ TEST_F(MetroTest, CrosshairRunsAlongWithThePlayer) {
   EXPECT_FLOAT_EQ(player.facing(), facing);
 }
 
+// GameMaker turns the picture of a view counterclockwise for a positive angle.
+TEST(FollowCameraTest, PositiveAngleLiftsTheRightSideOfThePicture) {
+  const auto right = FollowCamera{.center = {0, 0}, .angle = 90}.rotation() * glm::vec2(1, 0);
+  EXPECT_NEAR(right.x, 0, 1e-5F);
+  EXPECT_NEAR(right.y, -1, 1e-5F);
+}
+
 TEST(ScreenFadeTest, GoesFromClearToBlackAndSweepsBothWays) {
   const auto channels = [](u32 color) { return std::array{color & 255U, (color >> 8) & 255U, (color >> 16) & 255U}; };
   const auto ends = [&](f32 fade) {

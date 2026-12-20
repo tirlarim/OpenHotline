@@ -82,10 +82,7 @@ void appendQuad(std::vector<SpriteVertex>& vertices, const SpriteDraw& draw, glm
   const auto cosine = std::cos(radians);
   const auto sine = std::sin(radians);
   const glm::mat2 rotation(cosine, -sine, sine, cosine);
-  const auto viewAngle = follow ? glm::radians(follow->angle) : 0;
-  const auto viewCosine = std::cos(viewAngle);
-  const auto viewSine = std::sin(viewAngle);
-  const glm::mat2 viewRotation(viewCosine, viewSine, -viewSine, viewCosine);
+  const auto viewRotation = follow ? follow->rotation() : glm::mat2(1);
   const auto tint = rgba(draw.color);
   constexpr std::array corners{glm::vec2{0, 0}, glm::vec2{1, 0}, glm::vec2{0, 1},
                                glm::vec2{0, 1}, glm::vec2{1, 0}, glm::vec2{1, 1}};

@@ -58,11 +58,7 @@ inline glm::vec2 cursorOver(const WalkSession& player, glm::vec2 target) {
 
 // Where a place in the room appears in the view, from its center.
 inline glm::vec2 viewOffset(const WalkSession& player, glm::vec2 place) {
-  const auto offset = place - player.camera().center;
-  const auto radians = glm::radians(player.camera().angle);
-  const auto c = std::cos(radians);
-  const auto s = std::sin(radians);
-  return {offset.x * c - offset.y * s, offset.x * s + offset.y * c};
+  return player.camera().rotation() * (place - player.camera().center);
 }
 
 inline WalkSession movementSession(const WalkRoom& room, glm::vec2 position) {

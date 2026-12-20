@@ -11,8 +11,7 @@
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtx/color_space.hpp>
-#include <glm/mat2x2.hpp>
-#include <glm/trigonometric.hpp>
+#include <glm/matrix.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -159,9 +158,7 @@ void WalkSession::walkDizzily(glm::vec2 direction) {
     velocity_ = {rest(velocity_.x), rest(velocity_.y)};
   } else {
     // The keys follow the screen, whatever way the picture leans.
-    const auto radians = glm::radians(camera_.angle);
-    const glm::mat2 upright(std::cos(radians), -std::sin(radians), std::sin(radians), std::cos(radians));
-    velocity_ += acceleration * (upright * glm::sign(direction));
+    velocity_ += acceleration * (glm::transpose(camera_.rotation()) * glm::sign(direction));
   }
   const auto phase = static_cast<f32>(state_.effects.ticks) * 3;
   const glm::vec2 drift{stagger * gm::cosine(phase), -stagger * gm::sine(phase)};

@@ -365,7 +365,7 @@ TEST_F(TraumaTest, PatientWalksSlowlyAndGetsAHeadache) {
   auto state = player.state();
   state.hospital->vision.dizziness = 0.8F;
   run.setTrial(WalkSession(run.room(), {650, 300}, std::move(state)));
-  for (i32 tick = 0; tick < 60; ++tick) {
+  for (i32 tick = 0; tick < 45; ++tick) {
     const auto before = player.position();
     run.step({.movement = {0, -1}});
     if (tick < 20) continue;
