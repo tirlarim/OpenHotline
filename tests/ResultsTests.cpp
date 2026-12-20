@@ -4,7 +4,7 @@
 namespace oh::test {
 namespace {
 
-bool depositing(const WalkSession& player) {
+bool depositing(const RoomSession& player) {
   const auto& encounter = findScene<AlleyScene>(player.state().scenes)->encounter;
   return encounter && encounter->depositing();
 }
@@ -22,7 +22,7 @@ TEST_F(MetroTest, ResultsCountStationKillsAndTheActualAlleyExecutionOnce) {
     ++stationKills;
   }
   ASSERT_GT(stationKills, 0);
-  run.setTrial(WalkSession(run.room(), run.player().position(), std::move(station),
+  run.setTrial(RoomSession(run.room(), run.player().position(), std::move(station),
                            {.briefcase = true}, 270, std::move(score)));
   for (i32 tick = 0; tick < 150 && !findArt<AlleyArt>(run.room().scenes); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(findArt<AlleyArt>(run.room().scenes));
@@ -40,7 +40,7 @@ TEST_F(MetroTest, ResultsCountStationKillsAndTheActualAlleyExecutionOnce) {
   EXPECT_EQ(run.player().score().summary(0).kills.defeated, stationKills);
   EXPECT_GT(run.player().score().summary(0).combos, 0);
   const auto& room = run.room();
-  WalkSession fight(room, {52, 325}, run.player().state(), {}, 90, run.player().score());
+  RoomSession fight(room, {52, 325}, run.player().state(), {}, 90, run.player().score());
   fight.step({.attackPressed = true});
   fight.step({.executePressed = true});
   ASSERT_TRUE(fight.executing());
@@ -79,7 +79,7 @@ TEST_F(MetroTest, ArmedMeleeScoresAlertedEnemiesBeforeReplacingTheVictim) {
   witness.mode = EnemyMode::Navigate;
   witness.kind = EnemyKind::Unarmed;
   witness.weapon = WeaponKind::None;
-  WalkSession player(room, trial.position(), std::move(state), trial.inventory());
+  RoomSession player(room, trial.position(), std::move(state), trial.inventory());
   player.step({.attackPressed = true});
   const auto summary = player.score().summary(0);
   EXPECT_EQ(summary.kills.defeated, 1);

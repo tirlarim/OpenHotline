@@ -17,7 +17,7 @@ public:
   void hide() { if (visible_) toggle(); }
   void render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
               id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport, glm::vec2 viewSize, const Room& room,
-              const WalkSession* walk, usize slot);
+              const RoomSession* walk, usize slot);
   InspectorRequest takeRequest() { return std::exchange(request_, {}); }
   bool paused() const { return paused_; }
   bool invulnerable() const { return invulnerable_; }

@@ -11,9 +11,9 @@ namespace {
 // a scene to its end shows best what appears in it.
 class LayerProbe final : public StepProbe {
 public:
-  void before(WalkSession&, WalkInput&) override {}
+  void before(RoomSession&, WalkInput&) override {}
 
-  void after(const WalkSession& session) override {
+  void after(const RoomSession& session) override {
     const auto& room = session.room();
     // Some tests build a room of their own, which nobody draws.
     if (room.depths.empty()) return;
@@ -34,7 +34,7 @@ private:
 const bool installed = [] {
   if (std::getenv("OPENHOTLINE_TRACE")) return false;
   static LayerProbe probe;
-  WalkSession::stepProbe = &probe;
+  RoomSession::stepProbe = &probe;
   return true;
 }();
 
@@ -42,7 +42,7 @@ TEST_F(MetroTest, EveryRoomKnowsTheLayersOfItsFirstPicture) {
   for (const auto id : storyRooms) {
     const auto room = loadRoom(roomPath(rooms, id));
     EXPECT_FALSE(room.depths.empty()) << room.title();
-    WalkSession(room, room.spawn).step({});
+    RoomSession(room, room.spawn).step({});
   }
 }
 

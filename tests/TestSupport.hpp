@@ -27,7 +27,7 @@ protected:
   }
 };
 
-inline void walk(WalkSession& player, glm::vec2 direction, i32 steps) {
+inline void walk(RoomSession& player, glm::vec2 direction, i32 steps) {
   for (i32 i = 0; i < steps; ++i) player.step({direction});
 }
 
@@ -49,20 +49,20 @@ inline void finishConversation(WalkRun& run) {
 }
 
 // The mouse position that points at a place in the room. It is relative to the player.
-inline glm::vec2 cursorOver(const WalkSession& player, glm::vec2 target) {
+inline glm::vec2 cursorOver(const RoomSession& player, glm::vec2 target) {
   return target - player.position() - player.cursorLean();
 }
 
 // Where a place in the room appears in the view, from its center.
-inline glm::vec2 viewOffset(const WalkSession& player, glm::vec2 place) {
+inline glm::vec2 viewOffset(const RoomSession& player, glm::vec2 place) {
   return player.camera().rotation() * (place - player.camera().center);
 }
 
-inline WalkSession movementSession(const Room& room, glm::vec2 position) {
-  WalkSession initial(room, position);
+inline RoomSession movementSession(const Room& room, glm::vec2 position) {
+  RoomSession initial(room, position);
   auto state = initial.state();
   for (auto& enemy : state.enemies) enemy.active = false;
-  return WalkSession(room, position, std::move(state));
+  return RoomSession(room, position, std::move(state));
 }
 
 inline bool overlaps(const Room& room, glm::vec2 player) {
@@ -82,7 +82,7 @@ inline usize doorAt(const Room& room, glm::vec2 hinge) {
 }
 
 // What the room draws from the sprites whose names start like this.
-inline std::vector<SpriteDraw> roomDraws(const WalkSession& session, std::string_view sprite) {
+inline std::vector<SpriteDraw> roomDraws(const RoomSession& session, std::string_view sprite) {
   std::vector<SpriteDraw> draws;
   session.appendRoomDraws(draws, false);
   std::erase_if(draws, [&](const SpriteDraw& draw) { return !draw.texture.filename().string().starts_with(sprite); });
@@ -90,7 +90,7 @@ inline std::vector<SpriteDraw> roomDraws(const WalkSession& session, std::string
 }
 
 // The file name of the player's body sprite, which lies under the mask.
-inline std::string bodySprite(const WalkSession& player) {
+inline std::string bodySprite(const RoomSession& player) {
   std::vector<SpriteDraw> draws;
   player.appendPlayerDraws(draws);
   for (const auto& draw : draws | std::views::reverse) {

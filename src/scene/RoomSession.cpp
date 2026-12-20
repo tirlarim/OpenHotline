@@ -1,4 +1,4 @@
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "PlayerCombat.hpp"
@@ -12,7 +12,7 @@
 #include <utility>
 
 namespace oh {
-WalkSession::WalkSession(const Room& room, glm::vec2 spawn, std::optional<RoomState> saved,
+RoomSession::RoomSession(const Room& room, glm::vec2 spawn, std::optional<RoomState> saved,
                          PlayerInventory inventory, f32 facing, MissionScore score, u32 seed)
     : room_(&room), player_{.position = spawn, .facing = facing, .inventory = inventory}, view_{.camera = {spawn}}, score_(std::move(score)) {
   if (saved) {
@@ -61,12 +61,12 @@ WalkSession::WalkSession(const Room& room, glm::vec2 spawn, std::optional<RoomSt
   wasClear_ = stageClear();
 }
 
-const Settings& WalkSession::defaultSettings() {
+const Settings& RoomSession::defaultSettings() {
   static const Settings settings;
   return settings;
 }
 
-void WalkSession::step(const WalkInput& requested) {
+void RoomSession::step(const WalkInput& requested) {
   auto input = requested;
   if (stepProbe) stepProbe->before(*this, input);
   state_.sounds.clear();
@@ -89,20 +89,20 @@ void WalkSession::step(const WalkInput& requested) {
   if (stepProbe) stepProbe->after(*this);
 }
 
-Ground WalkSession::ground() const { return {*room_, state_, talk_.conversation.has_value()}; }
+Ground RoomSession::ground() const { return {*room_, state_, talk_.conversation.has_value()}; }
 
-PlayerWorld WalkSession::world() { return {*room_, state_, score_, hud_, talk_.conversation.has_value()}; }
+PlayerWorld RoomSession::world() { return {*room_, state_, score_, hud_, talk_.conversation.has_value()}; }
 
-SceneFacts WalkSession::sceneFacts() const { return {*room_, state_, player_, view_, talk_}; }
+SceneFacts RoomSession::sceneFacts() const { return {*room_, state_, player_, view_, talk_}; }
 
-SceneWorld WalkSession::sceneWorld(const WalkInput& input) { return {*room_, state_, player_, view_, score_, hud_, talk_, date_, ride_, input, blow_, script_}; }
+SceneWorld RoomSession::sceneWorld(const WalkInput& input) { return {*room_, state_, player_, view_, score_, hud_, talk_, date_, ride_, input, blow_, script_}; }
 
-bool WalkSession::stepScenesAt(SceneStage stage, const WalkInput& input) {
+bool RoomSession::stepScenesAt(SceneStage stage, const WalkInput& input) {
   const auto world = sceneWorld(input);
   return std::ranges::any_of(state_.scenes, [&](auto& scene) { return scene->step(stage, world) == Turn::Taken; });
 }
 
-SceneHold WalkSession::sceneHold() const {
+SceneHold RoomSession::sceneHold() const {
   SceneHold hold;
   const auto facts = sceneFacts();
   for (const auto& scene : state_.scenes) scene->hold(hold, facts);
@@ -114,14 +114,14 @@ SceneHold WalkSession::sceneHold() const {
   return hold;
 }
 
-void WalkSession::forgive() {
+void RoomSession::forgive() {
   // Without this somebody who stands in front of the player would find him again before he can move.
   constexpr i32 mercy = 60;
   state_.mercy = mercy;
   date_.clear();
 }
 
-void WalkSession::stepWorld(const WalkInput& input) {
+void RoomSession::stepWorld(const WalkInput& input) {
   stepGunfire();
   // Nobody is left in the room when the player drives away.
   if (stepScenesAt(SceneStage::Opening, input) || stepDeparture()) return;
@@ -149,7 +149,7 @@ void WalkSession::stepWorld(const WalkInput& input) {
   if (!dead() && stepCamera(control)) stepParkedCar();
 }
 
-void WalkSession::stepGunfire() {
+void RoomSession::stepGunfire() {
   for (auto& burst : state_.aquariumBursts) {
     if (burst) ++*burst;
   }
@@ -170,7 +170,7 @@ void WalkSession::stepGunfire() {
   }
 }
 
-bool WalkSession::stepSurroundings(const WalkInput& input) {
+bool RoomSession::stepSurroundings(const WalkInput& input) {
   stepBriefcase();
   if (stairsOpen() || !room_->enemyAssets.hoboLegs.empty()) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
   if (stepScenesAt(SceneStage::Surroundings, input)) return true;
@@ -178,14 +178,14 @@ bool WalkSession::stepSurroundings(const WalkInput& input) {
   return false;
 }
 
-bool WalkSession::stepFixtures(const WalkInput& input) {
+bool RoomSession::stepFixtures(const WalkInput& input) {
   stepElevators();
   stepKnives();
   stepBanners();
   return stepScenesAt(SceneStage::Fixtures, input);
 }
 
-void WalkSession::stepAfterDeath(const WalkInput& input) {
+void RoomSession::stepAfterDeath(const WalkInput& input) {
   slideBody(player_, world());
   feedDogs(player_, state_);
   stepEnemies(*room_, std::nullopt, state_, score_);
@@ -193,14 +193,14 @@ void WalkSession::stepAfterDeath(const WalkInput& input) {
   stepScenesAt(SceneStage::Opponents, input);
 }
 
-void WalkSession::stepScenes(const WalkInput& input) {
+void RoomSession::stepScenes(const WalkInput& input) {
   talk_.step(player_, input);
   stepLights();
   if (!storyOver()) stepScenesAt(SceneStage::Talks, input);
   date_.step();
 }
 
-WalkSession::Control WalkSession::takeControl(const WalkInput& requested, bool listening) {
+RoomSession::Control RoomSession::takeControl(const WalkInput& requested, bool listening) {
   auto hold = sceneHold().player;
   if (listening) hold.limitTo(PlayerControl::Look);
   const bool locked = hold.control != PlayerControl::Full;
@@ -219,7 +219,7 @@ WalkSession::Control WalkSession::takeControl(const WalkInput& requested, bool l
   return {.input = input, .direction = direction, .locked = locked, .onlyLooks = onlyLooks, .listening = listening};
 }
 
-void WalkSession::stepWalk(const Control& control) {
+void RoomSession::stepWalk(const Control& control) {
   const auto hold = sceneHold();
   const f32 walkSpeed = hold.player.pace ? *hold.player.pace : room_->rider && riderArmed() ? 3.5F : player_.walkSpeed();
   const auto previousPosition = player_.position;
@@ -242,12 +242,12 @@ void WalkSession::stepWalk(const Control& control) {
   player_.stride = travel > 0 ? std::fmod(player_.stride + (script_ ? script_->stride : travel * 0.12F), static_cast<f32>((hold.picture.legs ? *hold.picture.legs : room_->legs).size())) : 0;
 }
 
-void WalkSession::turnPlayer(const Control& control) {
+void RoomSession::turnPlayer(const Control& control) {
   if (executing() || sceneHold().player.turned) return;
   turnTo(player_, aimOffset(player_, view_, state_, control.input.look).value_or(control.direction));
 }
 
-void WalkSession::stepActions(const Control& control) {
+void RoomSession::stepActions(const Control& control) {
   const auto& input = control.input;
   if (player_.shield) {
     stepShield(player_, world(), input);
@@ -257,7 +257,7 @@ void WalkSession::stepActions(const Control& control) {
   if (!stepScenesAt(SceneStage::Press, input)) stepCombat(input);
 }
 
-void WalkSession::stepCombat(const WalkInput& input) {
+void RoomSession::stepCombat(const WalkInput& input) {
   if (room_->rider) {
     stepRider(input);
     return;
@@ -272,7 +272,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
   if (!useRoom(input)) fight(player_, world(), input);
 }
 
-bool WalkSession::useRoom(const WalkInput& input) {
+bool RoomSession::useRoom(const WalkInput& input) {
   if (stepScenesAt(SceneStage::Use, input)) return true;
   // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
   if (input.secondaryReleased && player_.secondaryHold < Player::dropHoldSteps && (takeHiddenLetter(player_, world()) || takeHiddenMask(player_, world()))) {
@@ -283,7 +283,7 @@ bool WalkSession::useRoom(const WalkInput& input) {
   return false;
 }
 
-bool WalkSession::stepOpponents(const WalkInput& input) {
+bool RoomSession::stepOpponents(const WalkInput& input) {
   blow_ = sceneHold().player.enemiesWait ? std::nullopt : stepEnemies(*room_, player_.position, state_, score_, !player_.invulnerable);
   stepScenesAt(SceneStage::Opponents, input);
   if (!blow_ || player_.invulnerable) return true;
@@ -291,7 +291,7 @@ bool WalkSession::stepOpponents(const WalkInput& input) {
   return false;
 }
 
-std::optional<usize> WalkSession::stairsContact() const {
+std::optional<usize> RoomSession::stairsContact() const {
   if (dead() || executing() || player_.shield || !stairsOpen()) return std::nullopt;
   const auto shape = collisionShape(room_->playerMask, player_.position);
   for (usize index = 0; index < room_->stairs.size(); ++index) {
@@ -300,7 +300,7 @@ std::optional<usize> WalkSession::stairsContact() const {
   return std::nullopt;
 }
 
-bool WalkSession::wrongWay(const Stairway& stairs) const {
+bool RoomSession::wrongWay(const Stairway& stairs) const {
   const auto destination = roomIdOf(stairs.destination);
   // In a house with several floors a gray arrow marks the way back.
   if (inCondo(room_->id) || inDen(room_->id) || inMafiaClub(room_->id)) return destination < room_->id != missionDone();
@@ -316,7 +316,7 @@ bool WalkSession::wrongWay(const Stairway& stairs) const {
   return (missionDone() && room_->id == chapter.mission) || !std::ranges::all_of(room_->stairs, idle);
 }
 
-void WalkSession::stepStairs() {
+void RoomSession::stepStairs() {
   // Nothing hits a player who is on his way out. In the source the police can still shoot him while the picture fades,
   // and then the next room has no player.
   const bool trial = std::exchange(player_.invulnerable, true);
@@ -331,7 +331,7 @@ void WalkSession::stepStairs() {
   player_.invulnerable = trial;
 }
 
-bool WalkSession::stepCamera(const Control& control) {
+bool RoomSession::stepCamera(const Control& control) {
   const auto& input = control.input;
   const auto hold = sceneHold();
   // objPVomit replaces the player, so nothing moves the camera. The end of the dream holds it as well.
@@ -357,7 +357,7 @@ bool WalkSession::stepCamera(const Control& control) {
   return true;
 }
 
-void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const {
+void RoomSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const {
   appendEffectDraws(state_.effects, room_->effectArt, draws);
   appendDecorationDraws(draws);
   appendBriefcaseDraws(draws);
@@ -384,7 +384,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   }
 }
 
-void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
+void RoomSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
   if (room_->token && !state_.letterTaken) {
     const auto& frames = room_->token->frames;
     const bool noticed = glm::distance(player_.position, frames.front().position) < 32 || (player_.masked && player_.mask == rasmusMask);
@@ -443,7 +443,7 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
   for (const auto& decoration : room_->decorations) appendDecoration(draws, decoration, state_.effects.ticks);
 }
 
-void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
+void RoomSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
   if (!room_->gradient) return;
   // objBackgroundColor fades from a pulsing pink, blue and red at the top of the view to black at the bottom.
   const auto& effects = state_.effects;
@@ -474,7 +474,7 @@ void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec
   fill(additiveTexture, (effects.comboFlash ? yellow : red) * (1 - fade), (effects.comboFlash ? orange : maroon) * (1 - fade));
 }
 
-void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
+void RoomSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
   const auto appendWithShadow = [&](SpriteDraw pose) {
     auto shadow = pose;
     shadow.position += glm::vec2(1, 1);
@@ -558,7 +558,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
   }
 }
 
-void WalkSession::dateHolds(SceneHold& hold) const {
+void RoomSession::dateHolds(SceneHold& hold) const {
   if (date_.black()) hold.player.limitTo(PlayerControl::None);
 }
 

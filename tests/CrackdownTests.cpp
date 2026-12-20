@@ -18,14 +18,14 @@ protected:
   }
 
   // The upper floor with the first enemies of the list. The others are not there.
-  WalkSession den(usize enemies, glm::vec2 place, PlayerInventory inventory = {}) const {
-    auto state = WalkSession(upstairs, place).state();
+  RoomSession den(usize enemies, glm::vec2 place, PlayerInventory inventory = {}) const {
+    auto state = RoomSession(upstairs, place).state();
     for (usize index = enemies; index < state.enemies.size(); ++index) state.enemies[index].active = false;
     return {upstairs, place, std::move(state), inventory};
   }
 
   // An officer in front of the player, and nobody else. He has noticed nothing yet.
-  WalkSession facing(glm::vec2 officer, glm::vec2 player, PlayerInventory inventory = {}, f32 direction = 180) const {
+  RoomSession facing(glm::vec2 officer, glm::vec2 player, PlayerInventory inventory = {}, f32 direction = 180) const {
     auto session = den(0, player, inventory);
     session.setInvulnerable(true);
     for (i32 tick = 0; tick < 1'000 && findScene<RaidScene>(session.state().scenes)->raid.officers.size() < 9; ++tick) session.step({});
@@ -46,9 +46,9 @@ protected:
     return {upstairs, player, std::move(state), inventory, direction - 180};
   }
 
-  static const RaidState& raid(const WalkSession& session) { return findScene<RaidScene>(session.state().scenes)->raid; }
+  static const RaidState& raid(const RoomSession& session) { return findScene<RaidScene>(session.state().scenes)->raid; }
 
-  static void stepUntil(WalkSession& session, RaidPhase phase) {
+  static void stepUntil(RoomSession& session, RaidPhase phase) {
     for (i32 tick = 0; tick < 600 && raid(session).phase != phase; ++tick) session.step({});
     ASSERT_EQ(raid(session).phase, phase);
   }
@@ -65,7 +65,7 @@ TEST_F(MetroTest, RamiFindsAThirdMoreInEveryGun) {
     const auto trial = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Rifle);
     auto state = trial.state();
     state.weapons = {{WeaponKind::Rifle, trial.position() + glm::vec2(10, 0), 0, 0, 0, 1, 1, 24}};
-    WalkSession player(room, trial.position(), std::move(state));
+    RoomSession player(room, trial.position(), std::move(state));
     player.wearMask(mask);
     player.step({.secondaryReleased = true});
     return player;
@@ -82,7 +82,7 @@ TEST_F(MetroTest, RamiFindsAThirdMoreInEveryGun) {
   for (i32 tick = 0; tick < 200; ++tick) rami.step({});
   ASSERT_EQ(rami.state().weapons.size(), 1u);
   auto state = rami.state();
-  WalkSession again(room, state.weapons.front().position, std::move(state));
+  RoomSession again(room, state.weapons.front().position, std::move(state));
   again.wearMask(ramiMask);
   again.step({.secondaryReleased = true});
   EXPECT_EQ(again.inventory().ammo, 32);
@@ -115,12 +115,12 @@ TEST_F(CrackdownTest, EverybodyNoticesThePlayer) {
         const auto place = man + 34.0F * directionVector(angle);
         const auto shape = collisionShape(room->playerMask, place);
         if (std::ranges::any_of(room->obstacles, [&](const CollisionBox& box) { return overlaps(shape, box); })) continue;
-        auto state = WalkSession(*room, room->spawn).state();
+        auto state = RoomSession(*room, room->spawn).state();
         if (!combatLineClear(*room, state, man, place)) continue;
         ++visible;
         for (auto& enemy : state.enemies) enemy.active = false;
         state.enemies[index].active = true;
-        WalkSession player(*room, place, std::move(state));
+        RoomSession player(*room, place, std::move(state));
         player.setInvulnerable(true);
         const auto& enemy = player.state().enemies[index];
         // The police come later, and then everybody gives up.
@@ -230,9 +230,9 @@ TEST_F(CrackdownTest, OnlyAWeaponKillsSomebodyWhoHasGivenUp) {
     auto state = player.state();
     state.enemies.front() = spawnEnemy({EnemyKind::Gunman, place - glm::vec2(22, 0)}, state.random);
     surrenderOutlaws(state);
-    return WalkSession(upstairs, place, std::move(state), inventory, 180);
+    return RoomSession(upstairs, place, std::move(state), inventory, 180);
   };
-  const auto captive = [](const WalkSession& session) -> const EnemyState& { return session.state().enemies.front(); };
+  const auto captive = [](const RoomSession& session) -> const EnemyState& { return session.state().enemies.front(); };
   const WalkInput strike{.look = glm::vec2(-40, 0), .attackPressed = true};
 
   auto fists = meet({});
@@ -263,7 +263,7 @@ TEST_F(CrackdownTest, PoliceShootOutlawsWithoutPointsForThePlayer) {
   state.missionDone = true;
   state.enemies.front() = spawnEnemy({EnemyKind::Dog, {340, 400}, 0}, state.random);
   state.enemies[1] = spawnEnemy({EnemyKind::Gunman, {460, 420}}, state.random);
-  WalkSession witness(upstairs, {600, 420}, std::move(state));
+  RoomSession witness(upstairs, {600, 420}, std::move(state));
   witness.setInvulnerable(true);
   const auto dead = [&](usize index) { return witness.state().enemies[index].corpse.has_value(); };
   for (i32 tick = 0; tick < 400 && !(dead(0) && dead(1)); ++tick) {
@@ -415,9 +415,9 @@ TEST_F(CrackdownTest, BeamEndsAtTheFirstWall) {
 
 TEST_F(CrackdownTest, PoliceWaitDownstairs) {
   EXPECT_EQ(findArt<RaidArt>(downstairs.scenes)->vehicles.size(), 3u);
-  auto state = WalkSession(downstairs, downstairs.spawn).state();
+  auto state = RoomSession(downstairs, downstairs.spawn).state();
   for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
-  WalkSession player(downstairs, downstairs.stairs.front().arrival, std::move(state));
+  RoomSession player(downstairs, downstairs.stairs.front().arrival, std::move(state));
   player.step({});
   EXPECT_TRUE(raid(player).officers.empty());
   EXPECT_TRUE(roomDraws(player, "sprSwatVan_").empty());
@@ -473,7 +473,7 @@ TEST_F(CrackdownTest, RetryStartsTheFloorAgain) {
   auto state = fresh.player().state();
   for (usize index = 3; index < state.enemies.size(); ++index) state.enemies[index].active = false;
   const glm::vec2 place{300, 400};
-  fresh.setTrial(WalkSession(fresh.room(), place, std::move(state)));
+  fresh.setTrial(RoomSession(fresh.room(), place, std::move(state)));
   for (i32 tick = 0; tick < 3'000 && !fresh.player().dead(); ++tick) fresh.step({});
   ASSERT_TRUE(fresh.player().dead());
   EXPECT_EQ(fresh.sirenVolume(), 1);
@@ -493,7 +493,7 @@ TEST_F(CrackdownTest, StairsWaitForThePolice) {
   const auto clear = [&] {
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
-    run.setTrial(WalkSession(run.room(), run.room().stairs.front().arrival, std::move(state)));
+    run.setTrial(RoomSession(run.room(), run.room().stairs.front().arrival, std::move(state)));
   };
   const auto take = [&](RoomId next) {
     const auto direction = run.room().stairs.front().direction;
@@ -548,9 +548,9 @@ TEST_F(CrackdownTest, StairsWaitForThePolice) {
 TEST_F(CrackdownTest, DoorsSwingOnBehindTheCar) {
   // The officers run through them while the player gets in.
   const auto front = doorAt(downstairs, {288, 549});
-  auto state = WalkSession(downstairs, downstairs.spawn).state();
+  auto state = RoomSession(downstairs, downstairs.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = false;
-  WalkSession player(downstairs, {304, 520}, std::move(state));
+  RoomSession player(downstairs, {304, 520}, std::move(state));
   player.finishMission();
   player.finishMission();
   player.arrive();
@@ -575,7 +575,7 @@ TEST_F(CrackdownTest, NobodyDiesOnTheWayOut) {
   officers.front().body.attackReload = 0;
   officers.resize(3, officers.front());
   for (usize index = 0; index < 3; ++index) officers[index].body.position.x += 8 * static_cast<f32>(index) - 8;
-  run.setTrial(WalkSession(run.room(), stairs.arrival, std::move(state), {WeaponKind::Rifle, 24}));
+  run.setTrial(RoomSession(run.room(), stairs.arrival, std::move(state), {WeaponKind::Rifle, 24}));
   for (i32 tick = 0; tick < 20 && !run.leaving(); ++tick) {
     run.setInvulnerable(true);
     run.step({.movement = stairs.direction});

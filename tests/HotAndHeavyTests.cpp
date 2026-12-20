@@ -14,12 +14,12 @@ protected:
     if (!IsSkipped()) room = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
-  WalkSession meet(i32 mask, EnemyState enemy, PlayerInventory inventory = {}, f32 distance = 18) const {
+  RoomSession meet(i32 mask, EnemyState enemy, PlayerInventory inventory = {}, f32 distance = 18) const {
     const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
     auto state = trial.state();
     enemy.position = enemy.spawn = trial.position() + glm::vec2(distance, 0);
     state.enemies.front() = std::move(enemy);
-    WalkSession player(room, trial.position(), std::move(state), inventory);
+    RoomSession player(room, trial.position(), std::move(state), inventory);
     player.wearMask(mask);
     return player;
   }
@@ -33,7 +33,7 @@ protected:
     return enemy;
   }
 
-  static void cutThroat(WalkSession& player) {
+  static void cutThroat(RoomSession& player) {
     player.step({.executePressed = true});
     ASSERT_TRUE(player.executing());
     EXPECT_TRUE(player.inventory().unarmed()) << "Both hands are needed";
@@ -85,7 +85,7 @@ TEST_F(ThiefTest, JakeKillsWithEveryThrow) {
       state.enemies.push_back(second);
       // The room knows how many enemies it has, so the second one takes the place of another.
       state.enemies.erase(state.enemies.begin() + 1);
-      player = WalkSession(room, player.position(), std::move(state), {.weapon = WeaponKind::Pipe});
+      player = RoomSession(room, player.position(), std::move(state), {.weapon = WeaponKind::Pipe});
       player.wearMask(mask);
     }
     for (i32 tick = 0; tick < 60; ++tick) {
@@ -225,12 +225,12 @@ TEST_F(SaunaTest, EverybodyNoticesThePlayer) {
       for (f32 angle = 0; angle < 360; angle += 30) {
         const auto spot = place + 40.0F * directionVector(angle);
         if (overlaps(*room, spot)) continue;
-        auto state = WalkSession(*room, room->spawn).state();
+        auto state = RoomSession(*room, room->spawn).state();
         for (auto& enemy : state.enemies) enemy.active = false;
         state.enemies[index].active = true;
         if (!combatLineClear(*room, state, place, spot)) continue;
         ++visible;
-        WalkSession player(*room, spot, std::move(state));
+        RoomSession player(*room, spot, std::move(state));
         player.setInvulnerable(true);
         bool alerted = false;
         for (i32 tick = 0; tick < 60 && !alerted; ++tick) {
@@ -247,10 +247,10 @@ TEST_F(SaunaTest, EverybodyNoticesThePlayer) {
 
 TEST_F(SaunaTest, NobodyGetsStuckOnHisRound) {
   for (const auto* room : {&middle, &left, &right, &upstairs}) {
-    auto state = WalkSession(*room, room->spawn).state();
+    auto state = RoomSession(*room, room->spawn).state();
     // Everybody is alone, and the dogs do not mind the player.
     state.tameDogs = true;
-    WalkSession player(*room, {-500, -500}, std::move(state));
+    RoomSession player(*room, {-500, -500}, std::move(state));
     player.setInvulnerable(true);
     std::vector<glm::vec2> before;
     for (i32 tick = 0; tick <= 3'000; ++tick) {
@@ -272,7 +272,7 @@ TEST_F(SaunaTest, NobodyGetsStuckOnHisRound) {
 // A body that turns at the edge of the pool touches it. He stood there for ever and moved his legs.
 TEST_F(SaunaTest, EnemyLeavesTheEdgeOfThePool) {
   for (const f32 x : {408.0F, 424.0F, 440.0F, 456.0F}) {
-    auto state = WalkSession(right, right.spawn).state();
+    auto state = RoomSession(right, right.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     auto& enemy = state.enemies.front();
     enemy = spawnEnemy({EnemyKind::Mobile, {x + 0.008F, 150.57F}, 180}, state.random);
@@ -281,7 +281,7 @@ TEST_F(SaunaTest, EnemyLeavesTheEdgeOfThePool) {
     enemy.speed = 2;
     enemy.pathGoal = {133, 207};
     enemy.path = {{x, 168}, {496, 216}, {496, 248}};
-    WalkSession player(right, enemy.pathGoal, std::move(state));
+    RoomSession player(right, enemy.pathGoal, std::move(state));
     player.setInvulnerable(true);
     for (i32 tick = 0; tick < 60; ++tick) player.step({});
     EXPECT_GT(player.state().enemies.front().position.y, 165) << x;
@@ -291,10 +291,10 @@ TEST_F(SaunaTest, EnemyLeavesTheEdgeOfThePool) {
 // The gap between the bath and the wall is hardly wider than he is. He turned to and fro there in every step and shook.
 TEST_F(SaunaTest, GunmanBehindTheBathDoesNotShake) {
   for (f32 x = 270; x <= 340; x += 10) {
-    auto state = WalkSession(middle, middle.spawn).state();
+    auto state = RoomSession(middle, middle.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.enemies.front() = spawnEnemy({EnemyKind::Gunman, {x, 244}, 70}, state.random);
-    WalkSession player(middle, {-500, -500}, std::move(state));
+    RoomSession player(middle, {-500, -500}, std::move(state));
     const auto enemy = [&]() -> const EnemyState& { return player.state().enemies.front(); };
     i32 turns = 0;
     bool out = false;
@@ -312,11 +312,11 @@ TEST_F(SaunaTest, GunmanBehindTheBathDoesNotShake) {
 // Windows and pools stand between the weapons and whoever gets up without one.
 TEST_F(SaunaTest, UnarmedEnemyDoesNotWalkOnTheSpot) {
   const auto seek = [&](glm::vec2 place, glm::vec2 weapon) {
-    auto state = WalkSession(right, right.spawn).state();
+    auto state = RoomSession(right, right.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.enemies.front() = spawnEnemy({EnemyKind::Unarmed, place, 0}, state.random);
     state.weapons = {{WeaponKind::Bat, weapon, 0, 0, 0, 1, 1, 0}};
-    return WalkSession(right, {-500, -500}, std::move(state));
+    return RoomSession(right, {-500, -500}, std::move(state));
   };
   auto window = seek({352, 180}, {300, 180});
   for (i32 tick = 0; tick < 120; ++tick) {
@@ -339,14 +339,14 @@ TEST_F(SaunaTest, UnarmedEnemyDoesNotWalkOnTheSpot) {
 
 // An enemy without a weapon flees between a sunbed and a vending machine, where the player does not fit.
 TEST_F(SaunaTest, PlayerComesOutOfTheCornerAfterAnExecution) {
-  auto state = WalkSession(right, right.spawn).state();
+  auto state = RoomSession(right, right.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = false;
   auto& enemy = state.enemies.front();
   enemy = spawnEnemy({EnemyKind::Unarmed, {530, 434}, 45}, state.random);
   enemy.knockedOut = true;
   enemy.recovery = 1'000;
   state.weapons.clear();
-  WalkSession player(right, {512, 404}, std::move(state), {.weapon = WeaponKind::Bat});
+  RoomSession player(right, {512, 404}, std::move(state), {.weapon = WeaponKind::Bat});
   walk(player, {1, 1}, 60);
   const auto edge = player.position();
   EXPECT_LT(edge.y, 416) << "The gap is too narrow";
@@ -422,7 +422,7 @@ TEST_F(SaunaTest, DeadManHasTheMaskOfJake) {
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.active = false;
   state.weapons.clear();
-  run.setTrial(WalkSession(run.room(), {400, left.hiddenMasks.front().bounds.bottom + 14}, std::move(state)));
+  run.setTrial(RoomSession(run.room(), {400, left.hiddenMasks.front().bounds.bottom + 14}, std::move(state)));
   const WalkInput look{.look = glm::vec2(0, -24)};
   run.step({.look = look.look, .secondaryPressed = true, .secondaryHeld = true});
   run.step({.look = look.look, .secondaryReleased = true});
@@ -551,10 +551,10 @@ TEST_F(SaunaMissionTest, RetryOnTheLastFloorKeepsTheOthersClear) {
   const auto clear = [&] {
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
-    run.setTrial(WalkSession(run.room(), run.player().position(), std::move(state), run.player().inventory(), 0, run.player().score()));
+    run.setTrial(RoomSession(run.room(), run.player().position(), std::move(state), run.player().inventory(), 0, run.player().score()));
     run.step({});
   };
-  run.setTrial(WalkSession(run.room(), {176, 500}, run.player().state()));
+  run.setTrial(RoomSession(run.room(), {176, 500}, run.player().state()));
   clear();
   for (const auto floor : {RoomId::SaunaRight, RoomId::SaunaLeft}) {
     take(run, bot, floor);
@@ -599,7 +599,7 @@ TEST_F(SaunaMissionTest, DeadPlayerDoesNotClearTheMission) {
     const auto clear = [&](glm::vec2 place) {
       auto state = run.player().state();
       for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
-      run.setTrial(WalkSession(run.room(), place, std::move(state)));
+      run.setTrial(RoomSession(run.room(), place, std::move(state)));
       run.step({});
     };
     clear({176, 500});
@@ -616,7 +616,7 @@ TEST_F(SaunaMissionTest, DeadPlayerDoesNotClearTheMission) {
       state.bullets.push_back({.position = {80 + side, 425}, .previous = {80 + side, 425}, .origin = {80, 400}, .direction = 270, .speed = 16, .hostile = true});
     }
     state.weapons.push_back({WeaponKind::Bat, {80, 428}, 90, 8, 0, 1, 1, 0});
-    run.setTrial(WalkSession(run.room(), {80, 440}, std::move(state)));
+    run.setTrial(RoomSession(run.room(), {80, 440}, std::move(state)));
     run.setInvulnerable(survives);
     const auto banners = wait(run, 60);
     EXPECT_EQ(run.player().remainingEnemies(), 0u);
@@ -634,12 +634,12 @@ TEST_F(SaunaMissionTest, WeaponsStayWhereTheyFell) {
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
   state.weapons.push_back({.kind = WeaponKind::Shotgun, .position = {560, 270}, .direction = 0, .speed = 0, .angle = 0, .spin = 1, .scaleY = 1, .ammo = 5});
-  run.setTrial(WalkSession(run.room(), {600, 272}, std::move(state), {.weapon = WeaponKind::Bat}));
+  run.setTrial(RoomSession(run.room(), {600, 272}, std::move(state), {.weapon = WeaponKind::Bat}));
   take(run, bot, RoomId::SaunaRight);
   EXPECT_EQ(run.player().inventory().weapon, WeaponKind::Bat);
   auto wing = run.player().state();
   for (auto& enemy : wing.enemies) enemy.corpse = EnemySprite::BackBlunt;
-  run.setTrial(WalkSession(run.room(), run.player().position(), std::move(wing), run.player().inventory()));
+  run.setTrial(RoomSession(run.room(), run.player().position(), std::move(wing), run.player().inventory()));
   take(run, bot, RoomId::SaunaEntrance);
   const auto& weapons = run.player().state().weapons;
   const auto gun = std::ranges::find(weapons, WeaponKind::Shotgun, &WeaponDrop::kind);

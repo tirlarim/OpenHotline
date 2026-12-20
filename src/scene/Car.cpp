@@ -1,4 +1,4 @@
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include "Angles.hpp"
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -20,11 +20,11 @@ usize CarState::frame() const {
   return static_cast<usize>(animationSteps / stepsPerFrame);
 }
 
-void WalkSession::carHolds(SceneHold& hold) const {
+void RoomSession::carHolds(SceneHold& hold) const {
   if (car_.phase != CarPhase::Parked) hold.player.safe = hold.player.turned = hold.picture.hidesCrosshair = true;
 }
 
-bool WalkSession::stepDeparture() {
+bool RoomSession::stepDeparture() {
   if (car_.phase == CarPhase::Parked) return false;
   stepCarRide();
   // The police do not stop to shoot at the car.
@@ -32,7 +32,7 @@ bool WalkSession::stepDeparture() {
   return true;
 }
 
-void WalkSession::stepParkedCar() {
+void RoomSession::stepParkedCar() {
   if (room_->bike) {
     stepBike();
     return;
@@ -54,7 +54,7 @@ void WalkSession::stepParkedCar() {
   player_.facing = std::fmod(directionOf(direction) + 360.0F, 360.0F);
 }
 
-void WalkSession::stepCarRide() {
+void RoomSession::stepCarRide() {
   if (room_->bike) {
     stepBikeRide();
     return;
@@ -83,7 +83,7 @@ void WalkSession::stepCarRide() {
   view_.camera.center = glm::mix(view_.camera.center, player_.position + direction * 24.0F, 0.1F);
 }
 
-void WalkSession::appendCarDraws(std::vector<SpriteDraw>& draws) const {
+void RoomSession::appendCarDraws(std::vector<SpriteDraw>& draws) const {
   if (!room_->car) return;
   const auto& car = *room_->car;
   auto bottom = car.bottom;

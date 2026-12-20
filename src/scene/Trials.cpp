@@ -53,7 +53,7 @@ void WalkTrials::stair(WalkRun& run) {
   if (run.room_.stairs.empty() || run.room_.stairs.front().direction.y != -1) return;
   const auto& stairs = run.room_.stairs.front();
   const auto spawn = stairs.arrow.position + glm::vec2(0, 44);
-  WalkSession placement(run.room_, spawn);
+  RoomSession placement(run.room_, spawn);
   auto state = placement.state();
   for (auto& enemy : state.enemies) enemy.active = false;
   auto& target = state.enemies.front();
@@ -62,11 +62,11 @@ void WalkTrials::stair(WalkRun& run) {
   target.weapon = WeaponKind::Club;
   target.ammo = 7;
   target.checkDelay = 36'000;
-  run.setTrial(WalkSession(run.room_, spawn, std::move(state), {WeaponKind::Bat, 12}));
+  run.setTrial(RoomSession(run.room_, spawn, std::move(state), {WeaponKind::Bat, 12}));
 
   // Stage an empty lower floor so the same stair rules can be tested in both directions.
   const auto lower = loadRoom(stairs.destination);
-  WalkSession lowerTrial(lower, lower.spawn);
+  RoomSession lowerTrial(lower, lower.spawn);
   auto cleared = lowerTrial.state();
   for (auto& enemy : cleared.enemies) enemy.active = false;
   run.savedRooms_.insert_or_assign(stairs.destination, std::move(cleared));
@@ -83,16 +83,16 @@ bool WalkTrials::briefcase(WalkRun& run) {
   }
   const auto& stairs = run.room_.stairs.front();
   const auto spawn = stairs.arrow.position + glm::vec2(0, -60);
-  WalkSession initial(run.room_, spawn);
+  RoomSession initial(run.room_, spawn);
   auto state = initial.state();
   auto carrier = std::ranges::find(state.enemies, EnemyKind::Briefcase, &EnemyState::kind);
   if (carrier == state.enemies.end()) throw RuntimeError("Briefcase trial requires the Metro carrier");
   for (auto& enemy : state.enemies) enemy.active = false;
   *carrier = spawnEnemy({EnemyKind::Briefcase, spawn + glm::vec2(0, 24), 270}, state.random);
-  run.setTrial(WalkSession(run.room_, spawn, std::move(state), {WeaponKind::Bat, 12}, 270));
+  run.setTrial(RoomSession(run.room_, spawn, std::move(state), {WeaponKind::Bat, 12}, 270));
 
   const auto entrance = loadRoom(stairs.destination);
-  auto cleared = WalkSession(entrance, entrance.spawn).state();
+  auto cleared = RoomSession(entrance, entrance.spawn).state();
   for (auto& enemy : cleared.enemies) enemy.active = false;
   run.savedRooms_.clear();
   run.savedRooms_.emplace(stairs.destination, std::move(cleared));
@@ -103,9 +103,9 @@ bool WalkTrials::briefcase(WalkRun& run) {
 void WalkTrials::train(WalkRun& run) {
   if (!findArt<SubwayArt>(run.room_.scenes)) return;
   const glm::vec2 platform{176, 288};
-  auto cleared = WalkSession(run.room_, platform).state();
+  auto cleared = RoomSession(run.room_, platform).state();
   for (auto& enemy : cleared.enemies) enemy.active = false;
-  WalkSession trial(run.room_, platform, std::move(cleared), {.briefcase = true}, 180);
+  RoomSession trial(run.room_, platform, std::move(cleared), {.briefcase = true}, 180);
   trial.arrive();
   run.setTrial(std::move(trial));
   run.multiRoomTrial_ = true;
@@ -124,7 +124,7 @@ void WalkTrials::car(WalkRun& run) {
   }
 
   const auto approach = run.room_.car->frames.front().position - glm::vec2(0, 48);
-  WalkSession trial(run.room_, approach, std::move(state), {.briefcase = true}, 270);
+  RoomSession trial(run.room_, approach, std::move(state), {.briefcase = true}, 270);
   while (!trial.carReady()) trial.step({});
   run.setTrial(std::move(trial));
 }
@@ -133,21 +133,21 @@ void WalkTrials::alley(WalkRun& run) {
   if (!findArt<AlleyArt>(run.room_.scenes)) return;
   const auto approach = findArt<AlleyArt>(run.room_.scenes)->frames.front().position + glm::vec2(32, 57);
   run.elapsedSteps_ = 0;
-  run.setTrial(WalkSession(run.room_, approach, std::nullopt, {.briefcase = true}, 90));
+  run.setTrial(RoomSession(run.room_, approach, std::nullopt, {.briefcase = true}, 90));
 }
 
 void WalkTrials::alleyDeparture(WalkRun& run) {
   if (!findArt<AlleyArt>(run.room_.scenes) || !run.room_.car) return;
   const auto& car = *run.room_.car;
   const auto approach = car.frames.front().position - car.boardingDirection * 96.0F;
-  auto state = WalkSession(run.room_, approach).state();
+  auto state = RoomSession(run.room_, approach).state();
   findScene<AlleyScene>(state.scenes)->encounter = AlleyEncounter{15};
   auto hobo = spawnEnemy({EnemyKind::Hobo, {52, 304}, std::nullopt}, state.random);
   MissionScore score;
   finishEnemy(hobo, {.weapon = WeaponKind::Bat}, state, score);
   state.enemies.push_back(std::move(hobo));
   run.elapsedSteps_ = 0;
-  run.setTrial(WalkSession(run.room_, approach, std::move(state), {}, 90, std::move(score)));
+  run.setTrial(RoomSession(run.room_, approach, std::move(state), {}, 90, std::move(score)));
 }
 
 void WalkTrials::score(WalkRun& run, bool unlocks) {
@@ -190,7 +190,7 @@ bool WalkTrials::mansion(WalkRun& run, RunTrial trial) {
     run.savedRooms_.clear();
   }
   const auto place = upstairs ? glm::vec2(144, 250) : glm::vec2(224, 300);
-  auto state = WalkSession(run.room_, place).state();
+  auto state = RoomSession(run.room_, place).state();
   PlayerInventory inventory{.lastGun = upstairs};
   if (!upstairs) {
     const auto barred = [&](usize door) { return run.room_.doors[door].horizontal; };
@@ -212,11 +212,11 @@ bool WalkTrials::mansion(WalkRun& run, RunTrial trial) {
     run.room_.updateGeometry(state);
   }
   run.elapsedSteps_ = 0;
-  run.setTrial(WalkSession(run.room_, place, std::move(state), inventory, 90));
+  run.setTrial(RoomSession(run.room_, place, std::move(state), inventory, 90));
   return moves;
 }
 
-WalkSession makeDoorTrial(const Room& room, usize doorIndex, DoorTrial trial) {
+RoomSession makeDoorTrial(const Room& room, usize doorIndex, DoorTrial trial) {
   const auto& door = room.doors.at(doorIndex);
   if (door.solid || room.enemies.empty()) throw RuntimeError("The door trial needs an unlocked door and an enemy");
   const auto along = door.horizontal ? glm::vec2(door.mirrored ? -1 : 1, 0) : glm::vec2(0, door.mirrored ? -1 : 1);
@@ -224,7 +224,7 @@ WalkSession makeDoorTrial(const Room& room, usize doorIndex, DoorTrial trial) {
   const auto center = door.draw.position + along * 16.0F;
   const auto enemyPosition = center - playerSide * 18.0F;
   const auto playerPosition = center + playerSide * (trial == DoorTrial::EnemyPush ? 48.0F : 26.0F);
-  WalkSession initial(room, playerPosition);
+  RoomSession initial(room, playerPosition);
   auto state = initial.state();
   const auto nearest = std::ranges::min_element(state.enemies, {}, [&](const EnemyState& enemy) {
     return glm::distance(enemy.position, center);
@@ -235,10 +235,10 @@ WalkSession makeDoorTrial(const Room& room, usize doorIndex, DoorTrial trial) {
   *nearest = spawnEnemy({kind, enemyPosition, direction}, state.random);
   nearest->weapon = WeaponKind::Club;
   nearest->checkDelay = 30;
-  return WalkSession(room, playerPosition, std::move(state));
+  return RoomSession(room, playerPosition, std::move(state));
 }
 
-WalkSession makeAiTrial(const Room& room, AiTrial trial) {
+RoomSession makeAiTrial(const Room& room, AiTrial trial) {
   const bool downstairs = room.id == RoomId::StationDownstairs;
   const bool entrance = room.id == RoomId::StationEntrance;
   const bool available = (entrance && trial != AiTrial::LostTarget) ||
@@ -261,7 +261,7 @@ WalkSession makeAiTrial(const Room& room, AiTrial trial) {
     playerPosition = {510, 144};
     post = {448, 112};
   }
-  WalkSession initial(room, playerPosition);
+  RoomSession initial(room, playerPosition);
   auto state = initial.state();
   for (auto& enemy : state.enemies) enemy.active = false;
   auto& enemy = downstairs ? *std::ranges::min_element(state.enemies, {}, [&](const EnemyState& candidate) {
@@ -274,13 +274,13 @@ WalkSession makeAiTrial(const Room& room, AiTrial trial) {
   enemy.weapon = WeaponKind::Club;
   enemy.mode = EnemyMode::Charge;
   enemy.frame = 0;
-  return WalkSession(room, playerPosition, std::move(state));
+  return RoomSession(room, playerPosition, std::move(state));
 }
 
-WalkSession makeCombatTrial(const Room& room, CombatTrial trial, WeaponKind weapon) {
+RoomSession makeCombatTrial(const Room& room, CombatTrial trial, WeaponKind weapon) {
   if (room.id != RoomId::StationEntrance) throw RuntimeError("Combat trials require the station entrance");
   const glm::vec2 player{300, 280};
-  WalkSession initial(room, player);
+  RoomSession initial(room, player);
   auto state = initial.state();
   for (auto& enemy : state.enemies) enemy.active = false;
   PlayerInventory inventory{weapon, 0};
@@ -302,7 +302,7 @@ WalkSession makeCombatTrial(const Room& room, CombatTrial trial, WeaponKind weap
     }
   }
   if (trial == CombatTrial::Throw && weapon == WeaponKind::None) inventory.weapon = WeaponKind::Bat;
-  return WalkSession(room, player, std::move(state), inventory);
+  return RoomSession(room, player, std::move(state), inventory);
 }
 
 }

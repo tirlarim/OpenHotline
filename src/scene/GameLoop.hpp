@@ -61,7 +61,7 @@ public:
 
 // What to draw in one frame. Without a session or a scene, the view shows the static scene.
 struct Frame {
-  std::optional<WalkSession> walk;
+  std::optional<RoomSession> walk;
   const Room* room = nullptr;
   // Builds a full-screen scene, such as the title or the results, for the visible width.
   std::function<GmxScene(f32)> scene;

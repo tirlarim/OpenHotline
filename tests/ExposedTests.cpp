@@ -15,7 +15,7 @@ protected:
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.weapons.clear();
-    run.setTrial(WalkSession(run.room(), position, std::move(state)));
+    run.setTrial(RoomSession(run.room(), position, std::move(state)));
   }
 
   static void take(WalkRun& run, glm::vec2 look) {
@@ -99,7 +99,7 @@ TEST_F(ExpoTest, FoundMasksStayInTheProfile) {
 
 TEST_F(ExpoTest, PeopleSeeAndShootOverTheFencesButNotThroughTheStands) {
   const auto room = loadRoom(fair());
-  const auto state = WalkSession(room, room.spawn).state();
+  const auto state = RoomSession(room, room.spawn).state();
   EXPECT_TRUE(combatLineClear(room, state, {560, 330}, {560, 290})) << "Over the fence of the checkered stand";
   EXPECT_TRUE(combatLineClear(room, state, {940, 560}, {980, 560}));
   EXPECT_FALSE(combatLineClear(room, state, {32, 350}, {100, 350})) << "A stand with screens is in between";
@@ -124,7 +124,7 @@ TEST_F(ExpoTest, NobodyIsSafeBesideTheHall) {
     man->active = true;
     man->position = {40, 430};
     man->direction = 180;
-    run.setTrial(WalkSession(run.room(), outside, std::move(state)));
+    run.setTrial(RoomSession(run.room(), outside, std::move(state)));
     for (i32 tick = 0; tick < 300 && !run.player().dead(); ++tick) run.step({});
     return run.player().dead();
   };

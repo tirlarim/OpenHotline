@@ -122,7 +122,7 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
   survivor.speed = 0;
   survivor.recovery = 1000;
   state.enemies[room.enemies.size()].corpse = EnemySprite::BackBlunt;
-  run.setTrial(WalkSession(room, room.spawn, std::move(state), {.briefcase = true}));
+  run.setTrial(RoomSession(room, room.spawn, std::move(state), {.briefcase = true}));
 
   constexpr WalkInput intoCar{.movement = {0, 1}};
   for (i32 tick = 125; tick < 248; ++tick) EXPECT_FALSE(run.step(intoCar));
@@ -136,7 +136,7 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
   resolved.enemies.back().knockedOut = false;
   resolved.enemies.back().corpse = EnemySprite::BackBashed;
   const auto doorContact = run.player().position();
-  run.setTrial(WalkSession(room, doorContact, std::move(resolved), {.briefcase = true}));
+  run.setTrial(RoomSession(room, doorContact, std::move(resolved), {.briefcase = true}));
   EXPECT_FALSE(run.step(intoCar));
   ASSERT_TRUE(findScene<SubwayScene>(run.player().state().scenes)->train->cleared);
   EXPECT_TRUE(run.player().carReady());
@@ -152,7 +152,7 @@ TEST_F(MetroTest, TrainStaysOpenAroundAKnockedOutFighter) {
   const auto fightAtDoor = [&](glm::vec2 door) {
     const auto position = door + glm::vec2(22, 0);
     auto state = movementSession(room, position).state();
-    WalkSession player(room, position, std::move(state), {.briefcase = true}, 180);
+    RoomSession player(room, position, std::move(state), {.briefcase = true}, 180);
     player.setInvulnerable(true);
     player.arrive();
     for (i32 tick = 0; tick < 400; ++tick) {

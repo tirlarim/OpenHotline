@@ -1,5 +1,5 @@
 #include "Mission.hpp"
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include <algorithm>
 
 // When a stage, a mission and its objective are done.
@@ -40,7 +40,7 @@ bool carReady(const Room& room, const RoomState& state, const PlayerInventory& i
          (inEntrance(room.id) && missionDone(state)) || inShop(room.id);
 }
 
-bool WalkSession::stageClear() const {
+bool RoomSession::stageClear() const {
   // A dead player has not won, even if his last throw still kills somebody. scrCheckMissionComplete waits for objPlayer.
   if (state_.story || dead()) return false;
   if (const auto clear = progressOf(state_).stageClear) return *clear;
@@ -53,22 +53,22 @@ bool WalkSession::stageClear() const {
   return remainingEnemies() == 0 && !std::ranges::contains(state_.enemies, std::optional(EnemySprite::Crawl), &EnemyState::corpse);
 }
 
-bool WalkSession::objectiveDone() const {
+bool RoomSession::objectiveDone() const {
   if (state_.story) return false;
   if (const auto done = progressOf(state_).objectiveDone) return *done;
   if (inBuilding(room_->id)) return missionDone();
   return player_.inventory.briefcase;
 }
 
-bool WalkSession::floorDone() const {
+bool RoomSession::floorDone() const {
   return missionDone() || (onUpperFloor(room_->id) && remainingEnemies() == 0);
 }
 
-Fallen WalkSession::fallen() const {
+Fallen RoomSession::fallen() const {
   return {player_.position, player_.death ? player_.death->direction : 0, player_.death ? player_.death->scaleY : 1};
 }
 
-f32 WalkSession::musicVolume() const {
+f32 RoomSession::musicVolume() const {
   f32 volume = 1;
   for (const auto& scene : state_.scenes) volume = std::min(volume, scene->musicVolume());
   return volume;
@@ -80,7 +80,7 @@ void completeMission(RoomState& state, Hud& hud) {
   hud.showChapterClear();
 }
 
-void WalkSession::stepOutcome() {
+void RoomSession::stepOutcome() {
   const bool clear = stageClear();
   if (clear && !wasClear_ && !state_.missionDone) {
     using Banner = Progress::Banner;

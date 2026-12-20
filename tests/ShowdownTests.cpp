@@ -18,7 +18,7 @@ protected:
     auto state = run.player().state();
     change(state);
     run.room().updateGeometry(state);
-    run.setTrial(WalkSession(run.room(), position, std::move(state), inventory, facing));
+    run.setTrial(RoomSession(run.room(), position, std::move(state), inventory, facing));
   }
 
   static void barDoors(WalkRun& run, RoomState& state) {
@@ -35,12 +35,12 @@ protected:
 // He stands in the corner of a couch that goes around him. Its square mask held him there.
 TEST_F(MetroTest, BruteOfTheMansionLeavesTheCornerOfTheCouch) {
   const auto room = loadRoom(rooms / "rmMansionEntrance.room");
-  auto state = WalkSession(room, room.spawn).state();
+  auto state = RoomSession(room, room.spawn).state();
   const auto brute = static_cast<usize>(std::ranges::find(state.enemies, glm::vec2(52, 340), &EnemyState::position) - state.enemies.begin());
   ASSERT_LT(brute, state.enemies.size());
   ASSERT_EQ(state.enemies[brute].kind, EnemyKind::Brute);
   for (usize index = 0; index < state.enemies.size(); ++index) state.enemies[index].active = index == brute;
-  WalkSession player(room, {100, 350}, std::move(state));
+  RoomSession player(room, {100, 350}, std::move(state));
   player.setInvulnerable(true);
   bool strikes = false;
   for (i32 tick = 0; tick < 300 && !strikes; ++tick) {
@@ -135,7 +135,7 @@ TEST_F(ShowdownTest, LetterLiesInTheLeftRoomOfTheEntrance) {
   WalkRun run(rooms / "rmMansionEntrance.room");
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.active = false;
-  run.setTrial(WalkSession(run.room(), run.room().spawn, std::move(state)));
+  run.setTrial(RoomSession(run.room(), run.room().spawn, std::move(state)));
   ASSERT_TRUE(run.room().token);
   EXPECT_EQ(run.room().token->letter, chapterInfo(Chapter::Showdown).letter);
   const auto& bounds = run.room().token->bounds;
@@ -364,13 +364,13 @@ TEST_F(ShowdownTest, FallenBodyguardIsAlwaysInReach) {
   const auto room = loadRoom(hall());
   for (const auto place : {glm::vec2(20, 90), glm::vec2(432, 90), glm::vec2(140, 462), glm::vec2(205, 128), glm::vec2(410, 400), glm::vec2(60, 336)}) {
     for (f32 direction = 0; direction < 360; direction += 45) {
-      auto state = WalkSession(room, {224, 260}).state();
+      auto state = RoomSession(room, {224, 260}).state();
       for (usize door = 0; door < state.doors.size(); ++door) state.doors[door].barred = room.doors[door].horizontal;
       for (auto& cat : findScene<HallScene>(state.scenes)->hall.panthers) cat.pose = PantherPose::Dead;
       findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Bodyguard;
       findScene<HallScene>(state.scenes)->hall.guard = {.position = place, .previous = place, .pose = GuardPose::Down, .direction = direction, .speed = 1.5F, .wait = 0};
       room.updateGeometry(state);
-      WalkSession player(room, {224, 260}, std::move(state));
+      RoomSession player(room, {224, 260}, std::move(state));
       const auto& hall = findScene<HallScene>(player.state().scenes)->hall;
       const auto phase = [&](HallPhase next) {
         for (i32 tick = 0; tick < 1'500 && hall.phase != next; ++tick) {
@@ -394,13 +394,13 @@ TEST_F(ShowdownTest, LostWeaponsComeBack) {
   const auto room = loadRoom(hall());
   for (const auto kind : {WeaponKind::Trophy, WeaponKind::ThrowingKnife}) {
     for (const auto place : {glm::vec2(66, 412), glm::vec2(20, 460), glm::vec2(224, 540), glm::vec2(-10, 200)}) {
-      auto state = WalkSession(room, {224, 260}).state();
+      auto state = RoomSession(room, {224, 260}).state();
       for (usize door = 0; door < state.doors.size(); ++door) state.doors[door].barred = room.doors[door].horizontal;
       findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
       findScene<HallScene>(state.scenes)->hall.wait = 10'000;
       state.weapons = {{kind, place, 0, 0, 0, 1, 1, 0}};
       room.updateGeometry(state);
-      WalkSession player(room, {224, 260}, std::move(state));
+      RoomSession player(room, {224, 260}, std::move(state));
       for (i32 tick = 0; tick < 400; ++tick) player.step({});
       const auto target = player.state().weapons.front().position;
       for (i32 tick = 0; tick < 600 && player.inventory().weapon != kind; ++tick) {

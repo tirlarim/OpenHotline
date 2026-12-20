@@ -1,4 +1,4 @@
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include "Palette.hpp"
 #include "WornMask.hpp"
 #include <glm/common.hpp>
@@ -46,21 +46,21 @@ const std::vector<SpriteDraw>& maskCovers(const Player& player, const Room& room
   return covers.empty() ? room.maskSlipCovers[richardMask] : covers;
 }
 
-void WalkSession::chooseMask(UnlockedMasks unlocked, i32 selected) {
+void RoomSession::chooseMask(UnlockedMasks unlocked, i32 selected) {
   menu_.emplace(unlocked, selected);
   // Nothing from before the menu stays on the screen, such as the title of the chapter.
   hud_ = Hud(score_.points());
   player_.masked = false;
 }
 
-void WalkSession::maskMenuHolds(SceneHold& hold) const {
+void RoomSession::maskMenuHolds(SceneHold& hold) const {
   if (menu_) {
     hold.player.limitTo(PlayerControl::Look);
     hold.camera.limitTo(CameraMode::Fixed);
   }
 }
 
-void WalkSession::stepMask(const WalkInput& input) {
+void RoomSession::stepMask(const WalkInput& input) {
   if (player_.maskSlip) {
     *player_.maskSlip += 0.15F;
     if (*player_.maskSlip >= static_cast<f32>(room_->maskSlip.size())) wearMask(player_.mask);
@@ -74,11 +74,11 @@ void WalkSession::stepMask(const WalkInput& input) {
 }
 
 // objEffectorHouse, which takes over during talks and in the last fights, does not know this mask.
-bool WalkSession::seesDarkness() const {
+bool RoomSession::seesDarkness() const {
   return player_.masked && player_.mask == oscarMask && !sceneHold().picture.lit;
 }
 
-std::optional<SceneVignette> WalkSession::gloom() const {
+std::optional<SceneVignette> RoomSession::gloom() const {
   if (!seesDarkness() || gloom_ == 0) return std::nullopt;
   // Only the red light in the middle of the view is left, and it comes and goes.
   const auto wave = 0.6F + 0.4F * gm::cosine(static_cast<f32>(state_.effects.ticks) * 4);

@@ -5,7 +5,7 @@
 namespace oh::test {
 namespace {
 
-std::vector<SpriteDraw> playerDraws(const WalkSession& player) {
+std::vector<SpriteDraw> playerDraws(const RoomSession& player) {
   std::vector<SpriteDraw> draws;
   player.appendPlayerDraws(draws);
   return draws;
@@ -19,7 +19,7 @@ glm::vec2 centerOf(const SpriteDraw& draw, glm::vec2 center) {
 
 TEST_F(MetroTest, MaskCoversTheHeadInEveryPose) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
-  const auto check = [](const WalkSession& player) {
+  const auto check = [](const RoomSession& player) {
     const auto draws = playerDraws(player);
     ASSERT_GE(draws.size(), 4u);
     const auto& mask = draws.back();
@@ -30,8 +30,8 @@ TEST_F(MetroTest, MaskCoversTheHeadInEveryPose) {
     EXPECT_EQ(mask.rotation, player.facing());
     EXPECT_EQ(mask.depth, draws[draws.size() - 3].depth);
   };
-  check(WalkSession(room, room.spawn));
-  check(WalkSession(room, room.spawn, std::nullopt, {.briefcase = true}));
+  check(RoomSession(room, room.spawn));
+  check(RoomSession(room, room.spawn, std::nullopt, {.briefcase = true}));
   for (const auto weapon : {WeaponKind::None, WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife}) {
     SCOPED_TRACE(static_cast<i32>(weapon));
     auto strike = makeCombatTrial(room, CombatTrial::Strike, weapon);
@@ -183,7 +183,7 @@ TEST_F(MetroTest, RasmusSeesTheHiddenLetter) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(room.token);
   const auto frames = [&](i32 mask) {
-    WalkSession player(room, room.spawn);
+    RoomSession player(room, room.spawn);
     player.wearMask(mask);
     std::set<std::string> seen;
     for (i32 tick = 0; tick < 30; ++tick) {
@@ -229,7 +229,7 @@ TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
   }
 
   // A player with a weapon keeps it.
-  WalkSession armed(room, letter, movementSession(room, letter).state(), {.weapon = WeaponKind::Bat});
+  RoomSession armed(room, letter, movementSession(room, letter).state(), {.weapon = WeaponKind::Bat});
   armed.step(press);
   armed.step(release);
   EXPECT_TRUE(armed.state().letterTaken);
@@ -276,7 +276,7 @@ TEST_F(MetroTest, TonyKillsWithOneBlow) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto punch = [&](i32 mask, bool briefcase = false) {
     const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
-    WalkSession player(room, trial.position(), trial.state(), {.briefcase = briefcase}, trial.facing());
+    RoomSession player(room, trial.position(), trial.state(), {.briefcase = briefcase}, trial.facing());
     player.wearMask(mask);
     for (i32 tick = 0; tick < 10; ++tick) player.step({.attackPressed = tick == 0});
     return player.state().enemies.front();
@@ -326,13 +326,13 @@ TEST_F(MetroTest, NobodySurvivesABulletOfRick) {
   const auto survivors = [&](i32 mask) {
     i32 count = 0;
     for (u32 seed = 0; seed < 60; ++seed) {
-      auto state = WalkSession(room, room.spawn).state();
+      auto state = RoomSession(room, room.spawn).state();
       for (auto& enemy : state.enemies) enemy.active = false;
       const auto place = room.enemies.front().position;
       state.enemies.front() = spawnEnemy({EnemyKind::Stationary, place, 0}, state.random);
       state.random.seed(seed);
       state.bullets.push_back({place - glm::vec2(2, 0), place - glm::vec2(2, 0), place, 0, 2});
-      WalkSession player(room, room.spawn, std::move(state));
+      RoomSession player(room, room.spawn, std::move(state));
       player.wearMask(mask);
       for (i32 tick = 0; tick < 3; ++tick) player.step({});
       count += !player.state().enemies.front().corpse.has_value();
@@ -349,12 +349,12 @@ TEST_F(MetroTest, NobodySpotsLouieFromAfar) {
   const auto noticed = [&](i32 mask, f32 distance, EnemyKind kind) {
     for (const auto side : {glm::vec2(1, 0), glm::vec2(-1, 0), glm::vec2(0, 1), glm::vec2(0, -1)}) {
       for (const auto& spawn : room.enemies) {
-        auto state = WalkSession(room, room.spawn).state();
+        auto state = RoomSession(room, room.spawn).state();
         for (auto& enemy : state.enemies) enemy.active = false;
         state.enemies.front() = spawnEnemy({kind, spawn.position, 0}, state.random);
         const auto place = spawn.position + distance * side;
         if (overlaps(room, place)) continue;
-        WalkSession player(room, place, std::move(state));
+        RoomSession player(room, place, std::move(state));
         player.setInvulnerable(true);
         player.wearMask(mask);
         for (i32 tick = 0; tick < 60; ++tick) player.step({});
@@ -399,12 +399,12 @@ TEST_F(MetroTest, PhilHearsFrench) {
 TEST_F(MetroTest, CharlieFindsNoGuns) {
   const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");
   for (u32 visit = 0; visit < 20; ++visit) {
-    auto state = WalkSession(room, room.spawn).state();
+    auto state = RoomSession(room, room.spawn).state();
     for (auto& weapon : state.weapons) {
       if (weapon.untouched) weapon.kind = static_cast<WeaponKind>(visit % 7);
     }
     state.random.seed(visit);
-    WalkSession player(room, room.spawn, std::move(state));
+    RoomSession player(room, room.spawn, std::move(state));
     player.wearMask(charlieMask);
     EXPECT_TRUE(std::ranges::none_of(player.state().weapons, [](const WeaponDrop& weapon) { return weapon.untouched && isGun(weapon.kind); }));
   }
@@ -432,7 +432,7 @@ TEST_F(MetroTest, JonesShowsMoreGoreButChangesNothingElse) {
     for (i32 tick = 0; tick < 200; ++tick) player.step({.attackPressed = tick == 0});
     return player;
   };
-  const auto stains = [](const WalkSession& player) {
+  const auto stains = [](const RoomSession& player) {
     return std::ranges::count(player.state().effects.stains, EffectSprite::GoreDrop, &Effect::sprite);
   };
   for (const auto weapon : {WeaponKind::Bat, WeaponKind::Knife}) {

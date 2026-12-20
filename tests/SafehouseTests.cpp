@@ -18,7 +18,7 @@ protected:
     for (auto& enemy : state.enemies) enemy.active = false;
     state.knives.clear();
     change(state);
-    run.setTrial(WalkSession(run.room(), position, std::move(state), run.room().spawnInventory, facing));
+    run.setTrial(RoomSession(run.room(), position, std::move(state), run.room().spawnInventory, facing));
   }
 
   static EnemyState& stand(RoomState& state, EnemyKind kind, glm::vec2 position) {
@@ -176,7 +176,7 @@ TEST_F(RiderTest, TelephoneIsInReachOnlyBesideIt) {
                                               {{372, 151}, {0, -60}, false}, {{372, 130}, {0, 60}, false}}) {
     WalkRun run(rooms / "rmMCSequence2.room");
     for (i32 tick = 0; tick < 300; ++tick) run.step({});
-    run.setTrial(WalkSession(run.room(), position, run.player().state()));
+    run.setTrial(RoomSession(run.room(), position, run.player().state()));
     for (i32 tick = 0; tick < 60; ++tick) run.step({.look = cursorOver(run.player(), run.player().position() + look)});
     run.step({.look = look, .attackPressed = true});
     EXPECT_EQ(run.player().talking(), answers) << position.x << ' ' << position.y << " look " << look.x << ' ' << look.y;
@@ -190,7 +190,7 @@ TEST_F(RiderTest, BikeTakesHimAlongItsWholeSideAndOnlyWithTheHelmetOn) {
       WalkRun run(rooms / "rmMCSequence2Downstairs.room");
       const auto bike = run.room().bike->pose.position;
       const glm::vec2 start = bike + glm::vec2(side, below ? 45 : -38);
-      run.setTrial(WalkSession(run.room(), start, run.player().state(), {.order = true}, 0));
+      run.setTrial(RoomSession(run.room(), start, run.player().state(), {.order = true}, 0));
       std::vector<std::string> helmet;
       i32 mounted = 0;
       for (i32 tick = 0; tick < 300 && run.player().car().phase != CarPhase::Departing; ++tick) {

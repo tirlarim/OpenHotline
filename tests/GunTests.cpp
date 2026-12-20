@@ -14,8 +14,8 @@ protected:
   }
 
   // A player with a loaded shotgun who looks down from the middle room at the window.
-  WalkSession shooter(glm::vec2 position, f32 facing, i32 shells = magazine(WeaponKind::Shotgun)) const {
-    auto state = WalkSession(room, position).state();
+  RoomSession shooter(glm::vec2 position, f32 facing, i32 shells = magazine(WeaponKind::Shotgun)) const {
+    auto state = RoomSession(room, position).state();
     // Nobody interrupts the shots with a lesson.
     state.story.reset();
     return {room, position, std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = shells}, facing};
@@ -110,7 +110,7 @@ TEST_F(MetroTest, ShotPushesADoorAwayFromTheShooter) {
       // One bullet is too weak to open it.
       state.bullets.assign(3, {from, from, from, directionOf(along), 16});
       state.doors[door].swingSpeed = 0;
-      WalkSession session(station, station.spawn, std::move(state));
+      RoomSession session(station, station.spawn, std::move(state));
       for (i32 tick = 0; tick < 4; ++tick) session.step({});
       // The free end of the door follows the bullet.
       const auto angle = glm::radians(session.doors()[door].angle);
@@ -137,7 +137,7 @@ TEST_F(GunTest, EmptyGunDoesNotFire) {
 TEST_F(MetroTest, ExecutionWithAGunDropsItAndUsesTheFists) {
   const auto station = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto trial = makeCombatTrial(station, CombatTrial::Execution, WeaponKind::None);
-  WalkSession player(station, trial.position(), trial.state(), {.weapon = WeaponKind::Shotgun, .ammo = 4});
+  RoomSession player(station, trial.position(), trial.state(), {.weapon = WeaponKind::Shotgun, .ammo = 4});
   player.step({.executePressed = true});
   ASSERT_TRUE(player.executing());
   EXPECT_TRUE(player.inventory().unarmed());
@@ -150,7 +150,7 @@ TEST_F(MetroTest, ExecutionWithAGunDropsItAndUsesTheFists) {
 
 TEST_F(GunTest, RifleFiresWhileTheButtonIsHeld) {
   auto state = shooter({273, 200}, 270).state();
-  WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 270);
+  RoomSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 270);
   i32 shots = 0;
   for (i32 tick = 0; tick < 40; ++tick) {
     player.step(fire);
@@ -166,7 +166,7 @@ TEST_F(GunTest, RifleFiresWhileTheButtonIsHeld) {
 
 TEST_F(GunTest, DoubleBarrelledShotgunFiresTwice) {
   auto state = shooter({273, 200}, 270).state();
-  WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::DoubleBarrel, .ammo = 2}, 270);
+  RoomSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::DoubleBarrel, .ammo = 2}, 270);
   player.step(fire);
   EXPECT_EQ(player.state().bullets.size(), 16u);
   EXPECT_EQ(bodySprite(player), "sprPAttackDoubleBarrel1_0");
@@ -184,8 +184,8 @@ TEST_F(GunTest, DoubleBarrelledShotgunFiresTwice) {
 TEST_F(MetroTest, GuardsComeToLookWhereAShotWasFired) {
   const auto lower = loadRoom(rooms / "rmTrainstationDownstairs.room");
   const auto alerted = [&](WeaponKind weapon) {
-    auto state = WalkSession(lower, lower.spawn).state();
-    WalkSession player(lower, lower.spawn, std::move(state), {.weapon = weapon, .ammo = 24}, 90);
+    auto state = RoomSession(lower, lower.spawn).state();
+    RoomSession player(lower, lower.spawn, std::move(state), {.weapon = weapon, .ammo = 24}, 90);
     player.step(fire);
     return std::ranges::count_if(player.state().enemies, [](const EnemyState& enemy) { return enemy.mode == EnemyMode::Navigate; });
   };
@@ -202,9 +202,9 @@ protected:
     if (!IsSkipped()) room = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
-  WalkSession meet(EnemyKind kind, WeaponKind weapon, i32 ammo, f32 distance = 100, u32 seed = 1) const {
+  RoomSession meet(EnemyKind kind, WeaponKind weapon, i32 ammo, f32 distance = 100, u32 seed = 1) const {
     const glm::vec2 player{160, 230};
-    auto state = WalkSession(room, player).state();
+    auto state = RoomSession(room, player).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.random.seed(seed);
     auto& enemy = state.enemies.front();
@@ -214,7 +214,7 @@ protected:
       enemy.weapon = weapon;
       enemy.ammo = ammo;
     }
-    return WalkSession(room, player, std::move(state));
+    return RoomSession(room, player, std::move(state));
   }
 
   Room room;
@@ -267,7 +267,7 @@ TEST_F(GunmanTest, SingleBulletSometimesLeavesThePlayerAlive) {
     const glm::vec2 muzzle{190, 230};
     const Bullet bullet{muzzle, muzzle, muzzle, 180, 14, true};
     state.bullets.push_back(bullet);
-    WalkSession player(room, {160, 230}, state);
+    RoomSession player(room, {160, 230}, state);
     for (i32 tick = 0; tick < 6; ++tick) player.step({});
     if (player.dead()) continue;
     ++survived;
@@ -295,7 +295,7 @@ TEST_F(GunmanTest, SittingEnemyGetsUpWithAWeapon) {
 TEST_F(GunmanTest, UnarmedEnemyTakesAGunAndTurnsIntoAGunman) {
   auto state = meet(EnemyKind::Unarmed, WeaponKind::None, 0, 150).state();
   state.weapons.push_back({WeaponKind::Shotgun, state.enemies.front().position - glm::vec2(40, 0), 0, 0, 0, 1, 1, 3});
-  WalkSession player(room, {160, 230}, std::move(state));
+  RoomSession player(room, {160, 230}, std::move(state));
   for (i32 tick = 0; tick < 60 && player.state().enemies.front().kind == EnemyKind::Unarmed; ++tick) player.step({});
   EXPECT_EQ(player.state().enemies.front().kind, EnemyKind::Gunman);
   EXPECT_EQ(player.state().enemies.front().weapon, WeaponKind::Shotgun);
@@ -347,7 +347,7 @@ TEST_F(GunmanTest, EnemyShootsThroughAWindow) {
 class ShieldTest : public GunmanTest {
 protected:
   // The player looks to the right and holds an enemy. Somebody else can stand on the line with a gun.
-  WalkSession hold(i32 ammo = 2, std::optional<f32> threat = {}, WeaponKind weapon = WeaponKind::None, i32 threatAmmo = 0) const {
+  RoomSession hold(i32 ammo = 2, std::optional<f32> threat = {}, WeaponKind weapon = WeaponKind::None, i32 threatAmmo = 0) const {
     const glm::vec2 place{threat && *threat < 0 ? 250 : 160, 230};
     auto state = meet(EnemyKind::Gunman, WeaponKind::Rifle, 0).state();
     auto& enemy = state.enemies.front();
@@ -362,13 +362,13 @@ protected:
       other.weapon = weapon;
       other.ammo = threatAmmo;
     }
-    WalkSession player(room, place, std::move(state), {.weapon = WeaponKind::DoubleBarrel, .ammo = ammo}, 0);
+    RoomSession player(room, place, std::move(state), {.weapon = WeaponKind::DoubleBarrel, .ammo = ammo}, 0);
     player.step({.look = ahead, .executePressed = true});
     return player;
   }
 
   // Waits until the other one has no rounds left and everything has landed.
-  static void standFire(WalkSession& player) {
+  static void standFire(RoomSession& player) {
     ASSERT_TRUE(player.shielded());
     for (i32 tick = 0; tick < 200; ++tick) player.step({.look = ahead});
     ASSERT_EQ(player.state().enemies.back().ammo, 0);

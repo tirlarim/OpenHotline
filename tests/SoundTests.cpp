@@ -12,7 +12,7 @@ Sounds sorted(Sounds sounds) {
 }
 
 // Steps with one input until something is heard.
-Sounds firstSounds(WalkSession& player, const WalkInput& input, i32 limit) {
+Sounds firstSounds(RoomSession& player, const WalkInput& input, i32 limit) {
   for (i32 tick = 0; tick < limit; ++tick) {
     player.step(input);
     if (!player.state().sounds.empty()) return player.state().sounds;

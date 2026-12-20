@@ -12,7 +12,7 @@ class OfficeTest : public MetroTest {
 protected:
   // Leaves nobody alive on this floor.
   static RoomState emptied(const Room& room) {
-    auto state = WalkSession(room, room.spawn).state();
+    auto state = RoomSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     return state;
   }
@@ -24,8 +24,8 @@ protected:
   }
 
   // The van stands in the entrance, and its driver is alive.
-  static const std::optional<VanState>& attack(const WalkSession& player) { return findScene<VanScene>(player.state().scenes)->attack; }
-  static bool besieged(const WalkSession& player) { return attack(player) && !attack(player)->over; }
+  static const std::optional<VanState>& attack(const RoomSession& player) { return findScene<VanScene>(player.state().scenes)->attack; }
+  static bool besieged(const RoomSession& player) { return attack(player) && !attack(player)->over; }
 
   // Fights until the driver is dead or until he does something else. Returns the number of his men.
   static i32 fightVan(WalkRun& run, VanPhase last = VanPhase::Burning) {
@@ -144,13 +144,13 @@ TEST_F(MetroTest, ShotsOfPeterAreHeardOnlyNearby) {
   ASSERT_FALSE(room.maskSlipCovers[peterMask].empty());
   constexpr glm::vec2 place{160, 230};
   const auto comes = [&](i32 mask, f32 distance) {
-    auto state = WalkSession(room, place).state();
+    auto state = RoomSession(room, place).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     auto& guard = state.enemies.front();
     guard = spawnEnemy({EnemyKind::Guard, place + glm::vec2(distance, 0), 0}, state.random);
     // He does not look around before he hears the shot.
     guard.checkDelay = 600;
-    WalkSession player(room, place, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 180);
+    RoomSession player(room, place, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 180);
     player.wearMask(mask);
     player.step({.look = glm::vec2(-60, 0), .attackPressed = true});
     return player.state().enemies.front().alerted();
@@ -162,7 +162,7 @@ TEST_F(MetroTest, ShotsOfPeterAreHeardOnlyNearby) {
 
 TEST_F(OfficeTest, ElevatorPastTheEdgeOfTheRoomTakesThePlayerToItsMiddle) {
   WalkRun run(rooms / "rmOfficeEntrance.room");
-  run.setTrial(WalkSession(run.room(), {464, 430}, emptied(run.room())));
+  run.setTrial(RoomSession(run.room(), {464, 430}, emptied(run.room())));
   ride(run, RoomId::OfficeFloor2);
   EXPECT_LT(glm::distance(run.player().position(), cabin), 3);
   EXPECT_FALSE(run.player().ride());
@@ -170,7 +170,7 @@ TEST_F(OfficeTest, ElevatorPastTheEdgeOfTheRoomTakesThePlayerToItsMiddle) {
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.active = glm::distance(enemy.position, glm::vec2(460, 432)) < 1;
   ASSERT_EQ(remainingEnemies(state), 1u);
-  run.setTrial(WalkSession(run.room(), cabin, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 90));
+  run.setTrial(RoomSession(run.room(), cabin, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 90));
   for (i32 tick = 0; tick < 200 && run.player().remainingEnemies() > 0; ++tick) {
     run.setInvulnerable(true);
     run.step({.look = glm::vec2(-4, -56), .attackHeld = tick > 120});
@@ -185,7 +185,7 @@ TEST_F(OfficeTest, ElevatorWaitsUntilThePlayerLetsGoOfHisShield) {
   man = spawnEnemy({EnemyKind::Guard, {464, 410}, 90}, state.random);
   man.knockedOut = true;
   man.recovery = 600;
-  run.setTrial(WalkSession(run.room(), {464, 410}, std::move(state), {.weapon = WeaponKind::Pistol, .ammo = 13}, 270));
+  run.setTrial(RoomSession(run.room(), {464, 410}, std::move(state), {.weapon = WeaponKind::Pistol, .ammo = 13}, 270));
   run.step({.executePressed = true});
   ASSERT_TRUE(run.player().shielded());
   for (i32 tick = 0; tick < 300; ++tick) run.step({.movement = {0, run.player().position().y < cabin.y ? 1.0F : 0.0F}});
@@ -205,7 +205,7 @@ TEST_F(OfficeTest, LetterLiesInTheDarkRoomWithTheProjector) {
   EXPECT_EQ(room.token->letter, chapterInfo(Chapter::Deadline).letter);
   const auto place = room.token->frames.front().position;
   ASSERT_FALSE(room.navigation.path({464, 430}, place + glm::vec2(4, 14)).empty());
-  WalkSession player(room, place + glm::vec2(4, 14), emptied(room));
+  RoomSession player(room, place + glm::vec2(4, 14), emptied(room));
   const auto shade = roomDraws(player, "sprProjectorLight_");
   ASSERT_EQ(shade.size(), 1u);
   EXPECT_TRUE(shade.front().subtract);
@@ -223,11 +223,11 @@ protected:
     if (!IsSkipped()) run = std::make_unique<WalkRun>(rooms / "rmOfficeEntrance.room");
   }
 
-  const WalkSession& player() const { return run->player(); }
+  const RoomSession& player() const { return run->player(); }
   const VanState& van() const { return *attack(player()); }
 
   void put(glm::vec2 place, RoomState state, PlayerInventory inventory = {}) {
-    run->setTrial(WalkSession(run->room(), place, std::move(state), inventory, 90, player().score()));
+    run->setTrial(RoomSession(run->room(), place, std::move(state), inventory, 90, player().score()));
   }
 
   // The player comes back from the other floors and walks up until the van appears.

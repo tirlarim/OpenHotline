@@ -1,4 +1,4 @@
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include "Film.hpp"
 #include "PlayerCombat.hpp"
 #include "Texts.hpp"
@@ -7,7 +7,7 @@
 
 namespace oh {
 
-std::string_view WalkSession::hint() const {
+std::string_view RoomSession::hint() const {
   // Only the first chapter explains the controls.
   if (room_->id == RoomId::Other || inBuilding(room_->id) || state_.story || dead() || objectiveDone()) return {};
   const auto knockedOut = [](const EnemyState& enemy) { return enemy.active && enemy.knockedOut && !enemy.executing; };
@@ -19,7 +19,7 @@ std::string_view WalkSession::hint() const {
   return weapons ? texts().hud->hint_take : texts().hud->hint_aim;
 }
 
-CursorAction WalkSession::cursorAction() const {
+CursorAction RoomSession::cursorAction() const {
   if (dead() || executing() || player_.shield) return CursorAction::None;
   const auto shape = collisionShape(room_->playerMask, player_.position);
   for (const auto& enemy : state_.enemies) {
@@ -34,7 +34,7 @@ CursorAction WalkSession::cursorAction() const {
   return std::ranges::any_of(state_.weapons, near) ? CursorAction::PickUp : CursorAction::None;
 }
 
-void WalkSession::stepHud() {
+void RoomSession::stepHud() {
   gloom_ = seesDarkness() ? std::min(1.0F, gloom_ + 0.05F) : 0.0F;
   stepOutcome();
   const auto hold = sceneHold();
@@ -44,23 +44,23 @@ void WalkSession::stepHud() {
              .armed = hold.picture.showsArms && riderArmed() && !talking() && !missionDone()});
 }
 
-void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
+void RoomSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
   hud_.appendPopups(draws, room_->hudArt, viewAmount_);
 }
 
 // objEffectorHouse with its variable brus. It paints the black bars again, but not the words.
-void WalkSession::appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
+void RoomSession::appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
   if (!noisy()) return;
   appendTiles(draws, room_->noise[static_cast<usize>(state_.effects.ticks / 2) % room_->noise.size()], viewSize);
   if (sceneHold().picture.keepsBars) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
   else if (talk_.conversation) Conversation::appendBars(draws, viewSize, talk_.conversation->bars());
 }
 
-void WalkSession::appendBannerDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
+void RoomSession::appendBannerDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
   hud_.appendBanner(draws, room_->hudArt, viewSize);
 }
 
-void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const {
+void RoomSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const {
   for (const auto& scene : state_.scenes) scene->drawOver(draws, sceneFacts(), viewSize);
   hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (!gloom()) appendBannerDraws(draws, viewSize);

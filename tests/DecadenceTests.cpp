@@ -14,7 +14,7 @@ protected:
     if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
-  WalkSession holding(WeaponKind weapon, CombatTrial kind) const {
+  RoomSession holding(WeaponKind weapon, CombatTrial kind) const {
     const auto trial = makeCombatTrial(station, kind, WeaponKind::None);
     return {station, trial.position(), trial.state(), {.weapon = weapon}, trial.facing()};
   }
@@ -68,11 +68,11 @@ protected:
   }
 
   // The player is back from upstairs and has listened to the producer.
-  WalkSession fight(glm::vec2 place, PlayerInventory inventory = {}) const {
-    auto state = WalkSession(room, place).state();
+  RoomSession fight(glm::vec2 place, PlayerInventory inventory = {}) const {
+    auto state = RoomSession(room, place).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.weapons.clear();
-    WalkSession player(room, place, std::move(state), inventory);
+    RoomSession player(room, place, std::move(state), inventory);
     player.finishMission();
     player.arrive();
     for (i32 tick = 0; tick < 60 && !player.talking(); ++tick) player.step({});
@@ -81,10 +81,10 @@ protected:
     return player;
   }
 
-  static const ProducerState& producer(const WalkSession& player) { return *findScene<ProducerScene>(player.state().scenes)->producer; }
+  static const ProducerState& producer(const RoomSession& player) { return *findScene<ProducerScene>(player.state().scenes)->producer; }
 
   // Faces him and fires until a load knocks him down.
-  static bool knockDown(WalkSession& player) {
+  static bool knockDown(RoomSession& player) {
     for (i32 tick = 0; tick < 900 && producer(player).phase != ProducerPhase::Down; ++tick) {
       const bool ready = producer(player).standing() && glm::distance(producer(player).position, player.position()) < 100;
       player.step({.look = cursorOver(player, producer(player).position), .attackHeld = ready, .attackPressed = ready});
@@ -107,7 +107,7 @@ TEST_F(VillaTest, BothFloorsHaveTheirGuardsAndWeapons) {
   EXPECT_TRUE(std::ranges::contains(upper.weapons, WeaponKind::Cue, &WeaponDrop::kind));
   // One weapon is a different blade or club in every session.
   ASSERT_EQ(upper.randomWeapons.size(), 1u);
-  const WalkSession visit(upper, upper.spawn);
+  const RoomSession visit(upper, upper.spawn);
   const auto blade = std::ranges::find(visit.state().weapons, upper.randomWeapons.front().position, &WeaponDrop::position);
   ASSERT_NE(blade, visit.state().weapons.end());
   EXPECT_TRUE(blade->kind >= WeaponKind::Club && blade->kind <= WeaponKind::Knife);
@@ -115,9 +115,9 @@ TEST_F(VillaTest, BothFloorsHaveTheirGuardsAndWeapons) {
 }
 
 TEST_F(VillaTest, TheFrontDoorOpensOnlyInside) {
-  auto state = WalkSession(room, {20, 496}).state();
+  auto state = RoomSession(room, {20, 496}).state();
   for (auto& enemy : state.enemies) enemy.active = false;
-  WalkSession player(room, {20, 496}, std::move(state));
+  RoomSession player(room, {20, 496}, std::move(state));
   walk(player, {1, 0}, 40);
   EXPECT_GT(player.position().x, 60);
   walk(player, {-1, 0}, 80);
@@ -126,7 +126,7 @@ TEST_F(VillaTest, TheFrontDoorOpensOnlyInside) {
 
 TEST_F(VillaTest, ProducerWaitsBehindTheGateUntilTheMissionIsDone) {
   ASSERT_TRUE(findArt<ProducerArt>(room.scenes));
-  const WalkSession player(room, room.spawn);
+  const RoomSession player(room, room.spawn);
   EXPECT_FALSE(findScene<ProducerScene>(player.state().scenes)->producer);
   EXPECT_TRUE(std::ranges::contains(player.state().opened ? player.state().opened->obstacles : room.obstacles, findArt<ProducerArt>(room.scenes)->gateBounds));
 
@@ -284,7 +284,7 @@ TEST_F(VillaTest, WholeMissionLeadsToTheBar) {
 
   const auto& producer = [&]() -> const ProducerState& { return *findScene<ProducerScene>(run.player().state().scenes)->producer; };
   auto state = run.player().state();
-  run.setTrial(WalkSession(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = 60}, 0, run.player().score()));
+  run.setTrial(RoomSession(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = 60}, 0, run.player().score()));
   for (i32 tick = 0; tick < 8'000 && producer().phase != ProducerPhase::Dead; ++tick) {
     run.setInvulnerable(true);
     const bool down = producer().weak && (producer().phase == ProducerPhase::Down || producer().phase == ProducerPhase::Beg);
@@ -315,7 +315,7 @@ TEST_F(MetroTest, DonJuanKillsWithDoors) {
   for (const auto mask : {richardMask, donJuanMask}) {
     SCOPED_TRACE(mask);
     const auto trial = makeDoorTrial(station, doorAt(station, {256, 197}), DoorTrial::PlayerSlam);
-    WalkSession player(station, trial.position(), trial.state());
+    RoomSession player(station, trial.position(), trial.state());
     player.wearMask(mask);
     const auto victim = std::ranges::find(trial.state().enemies, true, &EnemyState::active) - trial.state().enemies.begin();
     for (i32 tick = 0; tick < 40; ++tick) player.step({.movement = {0, -1}});

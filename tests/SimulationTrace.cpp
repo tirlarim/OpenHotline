@@ -1,4 +1,4 @@
-#include "scene/WalkSession.hpp"
+#include "scene/RoomSession.hpp"
 #include "scene/Rooms.hpp"
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -71,7 +71,7 @@ public:
 
   // 0 leaves the input of the test alone. 1 moves the mouse, 2 also locks the aim and looks further, and 3 also protects the player.
   // Tests fail like this, but their steps are still the same in two versions that play the same.
-  void before(WalkSession& session, WalkInput& input) override {
+  void before(RoomSession& session, WalkInput& input) override {
     ++ticks_;
     if (input_ == 0) return;
     const auto time = static_cast<f32>(ticks_);
@@ -81,7 +81,7 @@ public:
     if (input_ >= 3) session.setInvulnerable(true);
   }
 
-  void after(const WalkSession& session) override {
+  void after(const RoomSession& session) override {
     constexpr glm::vec2 view{480, 270};
     constexpr glm::vec2 cursor{60, -35};
     const auto& state = session.state();
@@ -155,7 +155,7 @@ private:
     return sum;
   }
 
-  static u64 player(const WalkSession& session) {
+  static u64 player(const RoomSession& session) {
     const auto inventory = session.inventory();
     return (Hash() << session.position() << session.facing() << inventory.weapon << inventory.ammo << inventory.knives << inventory.briefcase
                    << inventory.lastGun << inventory.order << inventory.files << session.reload() << session.attacking() << session.executing()
@@ -164,7 +164,7 @@ private:
   }
 
   // The sky, the lights and the music of the room, and how it comes to its end.
-  static u64 around(const WalkSession& session, glm::vec2 view) {
+  static u64 around(const RoomSession& session, glm::vec2 view) {
     std::vector<SpriteDraw> sky;
     session.appendBackgroundDraws(sky, view);
     Hash hash;
@@ -200,7 +200,7 @@ const bool installed = [] {
   if (!path) return false;
   const auto* const input = std::getenv("OPENHOTLINE_TRACE_INPUT");
   static Trace trace(path, input ? std::atoi(input) : 0);
-  WalkSession::stepProbe = &trace;
+  RoomSession::stepProbe = &trace;
   return true;
 }();
 

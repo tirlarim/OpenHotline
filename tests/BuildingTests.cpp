@@ -22,7 +22,7 @@ TEST_F(MetroTest, BuildingFloorHasItsGuardsAndWeapon) {
   ASSERT_TRUE(room.token);
   EXPECT_EQ(letterMessage(room.token->letter), "\"T\"");
 
-  const WalkSession player(room, room.spawn);
+  const RoomSession player(room, room.spawn);
   ASSERT_EQ(player.state().weapons.size(), 1u);
   EXPECT_EQ(player.state().weapons[0].position, glm::vec2(92, 100));
   EXPECT_EQ(player.state().weapons[0].ammo, magazine(player.state().weapons[0].kind));
@@ -35,7 +35,7 @@ TEST_F(MetroTest, BuildingFloorHasItsGuardsAndWeapon) {
 TEST_F(MetroTest, GuardWalksAlongTheWallsWithoutGettingStuck) {
   const auto room = loadRoom(rooms / upstairs);
   // The player waits where nobody sees him.
-  WalkSession player(room, room.spawn);
+  RoomSession player(room, room.spawn);
   std::vector<glm::vec2> places;
   for (i32 tick = 0; tick < 1'200; ++tick) {
     player.step({});
@@ -51,7 +51,7 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
   WalkRun run(rooms / entrance);
   EXPECT_EQ(run.music(), Music::Crystals);
   EXPECT_FALSE(run.player().carReady());
-  const auto stairArrow = [](const WalkSession& player) {
+  const auto stairArrow = [](const RoomSession& player) {
     std::vector<SpriteDraw> draws;
     player.appendRoomDraws(draws, false);
     for (const auto& draw : draws) {
@@ -77,7 +77,7 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
   last.position = {530, 420};
   last.recovery = 600;
   last.weapon = WeaponKind::None;
-  run.setTrial(WalkSession(run.room(), {530, 410}, std::move(state), {.weapon = WeaponKind::Knife}));
+  run.setTrial(RoomSession(run.room(), {530, 410}, std::move(state), {.weapon = WeaponKind::Knife}));
   EXPECT_FALSE(run.player().stairsOpen());
   run.step({.executePressed = true});
   ASSERT_TRUE(run.player().executing());
@@ -199,9 +199,9 @@ TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {
   ASSERT_EQ(room.aquariums.size(), 1u);
   const auto tank = room.aquariums.front().intact.front().position;
   const auto fire = [&](PlayerInventory inventory, bool throws) {
-    auto state = WalkSession(room, room.spawn).state();
+    auto state = RoomSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
-    WalkSession player(room, tank + glm::vec2(50, 0), std::move(state), inventory, 180);
+    RoomSession player(room, tank + glm::vec2(50, 0), std::move(state), inventory, 180);
     usize heard = 0;
     for (i32 tick = 0; tick < 60; ++tick) {
       WalkInput input{.look = glm::vec2(-50, 0)};
@@ -242,7 +242,7 @@ TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
     const auto room = loadRoom(roomPath(rooms, id));
     // Nobody waits at the entrance of the second chapter.
     if (room.enemies.empty()) continue;
-    auto state = WalkSession(room, room.spawn).state();
+    auto state = RoomSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     auto& last = state.enemies.front();
     // The player starts right at the edge of some rooms, where he cannot strike.
@@ -250,7 +250,7 @@ TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
     last = spawnEnemy({EnemyKind::Sentry, place, 0}, state.random);
     last.knockedOut = true;
     last.recovery = 600;
-    WalkSession player(room, place, std::move(state), {.weapon = WeaponKind::Knife});
+    RoomSession player(room, place, std::move(state), {.weapon = WeaponKind::Knife});
     player.step({});
     EXPECT_NE(player.hud().bannerText(), texts().hud->stage_clear);
     for (i32 tick = 0; tick < 200 && player.remainingEnemies() > 0; ++tick) player.step({.executePressed = tick == 0});
@@ -259,7 +259,7 @@ TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
     EXPECT_EQ(player.hud().bannerText(), onOnlyFloor(id) ? texts().hud->chapter_clear : texts().hud->stage_clear);
 
     // The player comes back from the mission, and the floor is not cleared again.
-    WalkSession back(room, room.spawn, player.state());
+    RoomSession back(room, room.spawn, player.state());
     back.step({});
     EXPECT_NE(back.hud().bannerText(), texts().hud->stage_clear);
   }
@@ -270,13 +270,13 @@ TEST_F(MetroTest, MissionWithSeveralFloorsEndsWhenAllOfThemAreClear) {
   const auto clear = [&](glm::vec2 place) {
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.active = false;
-    run.setTrial(WalkSession(run.room(), place, std::move(state)));
+    run.setTrial(RoomSession(run.room(), place, std::move(state)));
     run.step({});
   };
   const auto take = [&](RoomId next) {
     const auto stairs = *std::ranges::find(run.room().stairs, next, [](const auto& stairway) { return roomIdOf(stairway.destination); });
     auto state = run.player().state();
-    run.setTrial(WalkSession(run.room(), stairs.arrival, std::move(state)));
+    run.setTrial(RoomSession(run.room(), stairs.arrival, std::move(state)));
     for (i32 tick = 0; tick < 60 && run.room().id != next; ++tick) run.step({.movement = stairs.direction});
     ASSERT_EQ(run.room().id, next);
   };
@@ -311,8 +311,8 @@ TEST_F(MetroTest, PlayerCanTurnBackOnTheStairsAtOnce) {
     const auto stairs = run.room().stairs.front();
     const auto room = run.room().id;
     // After the first time the picture is still dark.
-    if (way == 0) run.setTrial(WalkSession(run.room(), stairs.arrival, std::move(state)));
-    if (run.player().remainingEnemies() > 0) run.setTrial(WalkSession(run.room(), run.player().position(), std::move(state)));
+    if (way == 0) run.setTrial(RoomSession(run.room(), stairs.arrival, std::move(state)));
+    if (run.player().remainingEnemies() > 0) run.setTrial(RoomSession(run.room(), run.player().position(), std::move(state)));
     for (i32 tick = 0; tick < 60 && run.room().id == room; ++tick) run.step({.movement = stairs.direction});
     ASSERT_NE(run.room().id, room) << "way " << way;
   }
@@ -329,7 +329,7 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
       for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
       const auto& stairs = run.room().stairs;
       const auto place = stairs.empty() ? run.room().elevators.front().floor.position : stairs.front().arrival;
-      run.setTrial(WalkSession(run.room(), place, std::move(state)));
+      run.setTrial(RoomSession(run.room(), place, std::move(state)));
       return stairs.empty() ? glm::vec2(0) : stairs.front().direction;
     };
     const auto climb = [&](glm::vec2 direction) {
@@ -355,14 +355,14 @@ TEST_F(MetroTest, NobodyLeavesAHouseBehindThePlayer) {
     const auto room = loadRoom(roomPath(rooms, id));
     if (findArt<AlleyArt>(room.scenes) || room.enemies.empty() || findArt<SubwayArt>(room.scenes)) continue;
     const auto leaves = [&](const CollisionBox& end, glm::vec2 out, glm::vec2 place, bool falls) {
-      auto state = WalkSession(room, room.spawn).state();
+      auto state = RoomSession(room, room.spawn).state();
       for (auto& enemy : state.enemies) enemy.active = false;
       auto& enemy = state.enemies.front();
       enemy = spawnEnemy({EnemyKind::Guard, end.center() - 22.0F * out, directionOf(out)}, state.random);
       enemy.knockedOut = falls;
       enemy.speed = falls ? 4 : 1;
       enemy.recovery = 400;
-      WalkSession player(room, place, std::move(state));
+      RoomSession player(room, place, std::move(state));
       for (i32 tick = 0; tick < 200; ++tick) {
         player.step({});
         if (glm::dot(player.state().enemies.front().position - end.center(), out) >= 0) return true;
@@ -396,7 +396,7 @@ TEST_F(MetroTest, PlayerGoesBackToAnEnemyInFrontOfTheHouse) {
     const auto& barrier = room.exitBarriers.front();
     const auto out = static_cast<f32>(barrier.exit) * (barrier.sideways ? glm::vec2(1, 0) : glm::vec2(0, 1));
     for (const bool outside : {false, true}) {
-      auto state = WalkSession(room, room.spawn).state();
+      auto state = RoomSession(room, room.spawn).state();
       for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
       if (outside) {
         state.enemies.front() = spawnEnemy({EnemyKind::Unarmed, room.spawn, 0}, state.random);
@@ -407,7 +407,7 @@ TEST_F(MetroTest, PlayerGoesBackToAnEnemyInFrontOfTheHouse) {
         state.enemies.front().corpse.reset();
       }
       state.weapons.clear();
-      WalkSession player(room, barrier.bounds.center() - 20.0F * out, std::move(state));
+      RoomSession player(room, barrier.bounds.center() - 20.0F * out, std::move(state));
       player.setInvulnerable(true);
       for (i32 tick = 0; tick < 20; ++tick) player.step({.movement = out});
       EXPECT_EQ(glm::dot(player.position() - barrier.bounds.center(), out) > 0, outside);

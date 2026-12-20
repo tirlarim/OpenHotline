@@ -13,9 +13,9 @@ protected:
     if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
-  WalkSession meet(EnemyKind kind, f32 distance, PlayerInventory inventory = {}) const {
+  RoomSession meet(EnemyKind kind, f32 distance, PlayerInventory inventory = {}) const {
     constexpr glm::vec2 place{160, 230};
-    auto state = WalkSession(station, place).state();
+    auto state = RoomSession(station, place).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.weapons.clear();
     auto& enemy = state.enemies.front();
@@ -24,7 +24,7 @@ protected:
     return {station, place, std::move(state), inventory};
   }
 
-  static const EnemyState& other(const WalkSession& player) { return player.state().enemies.front(); }
+  static const EnemyState& other(const RoomSession& player) { return player.state().enemies.front(); }
 
   static constexpr glm::vec2 ahead{60, 0};
   Room station;
@@ -95,7 +95,7 @@ protected:
 
   // Comes through the door and listens to the biker.
   static void enter(WalkRun& run) {
-    run.setTrial(WalkSession(run.room(), {320, 100}, run.player().state(), {}, 0, run.player().score()));
+    run.setTrial(RoomSession(run.room(), {320, 100}, run.player().state(), {}, 0, run.player().score()));
     for (i32 tick = 0; tick < 300 && !run.player().talking(); ++tick) run.step({});
     ASSERT_TRUE(run.player().talking());
     finishConversation(run);
@@ -186,12 +186,12 @@ TEST_F(BikerTest, DiesOfTwoHitsAndOneLastBlow) {
 }
 
 TEST_F(BikerTest, BagHasAnotherClubForAPlayerWhoLostHis) {
-  auto state = WalkSession(office, office.spawn).state();
+  auto state = RoomSession(office, office.spawn).state();
   findScene<BikerScene>(state.scenes)->clubTaken = true;
   findScene<BikerScene>(state.scenes)->biker.phase = BikerPhase::Fight;
   const auto bag = findArt<BikerArt>(office.scenes)->bag.frames.front().position;
   const auto take = [&](WeaponKind weapon) {
-    WalkSession player(office, bag, state, {.weapon = weapon});
+    RoomSession player(office, bag, state, {.weapon = weapon});
     player.step({.secondaryPressed = true, .secondaryHeld = true});
     player.step({.secondaryReleased = true});
     return player;
@@ -275,11 +275,11 @@ TEST_F(BikerTest, NeighborsLeadsOverFourFloorsToTheOfficeAndTheBar) {
   fight(run);
   ASSERT_TRUE(run.player().missionDone());
   auto state = run.player().state();
-  run.setTrial(WalkSession(run.room(), run.room().elevators.front().floor.position + 64.0F * directionVector(run.room().elevators.front().floor.rotation + 90),
+  run.setTrial(RoomSession(run.room(), run.room().elevators.front().floor.position + 64.0F * directionVector(run.room().elevators.front().floor.rotation + 90),
                            std::move(state), {}, 0, run.player().score()));
   ride(RoomId::PhoneCompanyEntrance);
   EXPECT_TRUE(run.player().missionDone());
-  run.setTrial(WalkSession(run.room(), run.room().spawn, run.player().state(), {}, 0, run.player().score()));
+  run.setTrial(RoomSession(run.room(), run.room().spawn, run.player().state(), {}, 0, run.player().score()));
   bot.finish({0, 1}, Chapter::Neighbors, kills, RoomId::SecondBar);
 }
 

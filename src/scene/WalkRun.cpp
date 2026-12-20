@@ -34,7 +34,7 @@ u32 WalkRun::nextSeed() {
   return luck_ ? static_cast<u32>((*luck_)()) : RoomState::fixedSeed;
 }
 
-void WalkRun::applyProgress(WalkSession& session) const {
+void WalkRun::applyProgress(RoomSession& session) const {
   session.tellPassword(progress_.puzzleSolved);
   // The biker has a helmet. His visits do not touch the mask of the profile.
   session.removeHiddenMasks(progress_.masks);
@@ -79,7 +79,7 @@ bool WalkRun::step(const WalkInput& input) {
   return reload;
 }
 
-WalkSession WalkRun::view(f32 amount, std::optional<glm::vec2> look) const {
+RoomSession WalkRun::view(f32 amount, std::optional<glm::vec2> look) const {
   auto session = player_.between(previous_ ? *previous_ : player_, amount);
   if (look && !leaving_) session.aimAt(*look);
   session.showKeys(settings_);
@@ -532,7 +532,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   path_ = std::move(nextPath);
   room_ = std::move(nextRoom);
   auto saved = savedRooms_.extract(path_);
-  player_ = WalkSession(room_, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())),
+  player_ = RoomSession(room_, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())),
                         inventory, facing, player_.score(), nextSeed());
   applyProgress(player_);
   for (const auto floor : chapterInfo(chapterOf(room_.id)).floors) {
@@ -548,7 +548,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   player_.setWounds(wounds);
 }
 
-void WalkRun::setTrial(WalkSession session) {
+void WalkRun::setTrial(RoomSession session) {
   player_ = std::move(session);
   applyProgress(player_);
   saveCheckpoint();
@@ -571,7 +571,7 @@ void WalkRun::resetRoom() {
   inventory.briefcase |= carriedFromAnotherRoom;
   elapsedSteps_ = 0;
   // The clock and the score restart in the middle of the mission, so the results stay a preview.
-  setTrial(WalkSession(room_, room_.spawn, std::nullopt, inventory, 0, {}, nextSeed()));
+  setTrial(RoomSession(room_, room_.spawn, std::nullopt, inventory, 0, {}, nextSeed()));
 }
 
 void WalkRun::startMission(std::filesystem::path path) {
@@ -601,7 +601,7 @@ void WalkRun::restartMission() {
   savedRooms_.clear();
   multiRoomTrial_ = false;
   elapsedSteps_ = 0;
-  setTrial(WalkSession(room_, room_.spawn, std::nullopt, room_.spawnInventory, 0, {}, nextSeed()));
+  setTrial(RoomSession(room_, room_.spawn, std::nullopt, room_.spawnInventory, 0, {}, nextSeed()));
   trial_ = false;
   beginMission();
 }

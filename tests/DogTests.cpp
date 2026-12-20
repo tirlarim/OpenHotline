@@ -12,7 +12,7 @@ protected:
     room = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
-  WalkSession meet(f32 distance, PlayerInventory inventory = {}) const {
+  RoomSession meet(f32 distance, PlayerInventory inventory = {}) const {
     auto state = movementSession(room, place).state();
     state.weapons.clear();
     auto& dog = state.enemies.front();
@@ -22,7 +22,7 @@ protected:
     return {room, place, std::move(state), inventory, 0};
   }
 
-  static const EnemyState& dogOf(const WalkSession& player) { return player.state().enemies.front(); }
+  static const EnemyState& dogOf(const RoomSession& player) { return player.state().enemies.front(); }
 
   static constexpr glm::vec2 place{160, 230};
   static constexpr glm::vec2 ahead{60, 0};
@@ -31,7 +31,7 @@ protected:
 
 TEST_F(DogTest, FollowsTheWalls) {
   auto state = meet(60).state();
-  WalkSession away(room, room.spawn, std::move(state));
+  RoomSession away(room, room.spawn, std::move(state));
   away.setInvulnerable(true);
   std::set<std::pair<i32, i32>> places;
   for (i32 tick = 0; tick < 1'500; ++tick) {
@@ -128,7 +128,7 @@ TEST_F(DogTest, NoticesThePlayerOnItsWay) {
   dog.path = {dog.position + glm::vec2(400, 0)};
   dog.pathGoal = dog.path.front();
   dog.checkDelay = 5;
-  WalkSession player(room, place, std::move(state));
+  RoomSession player(room, place, std::move(state));
   player.setInvulnerable(true);
   for (i32 tick = 0; tick < 8; ++tick) player.step({});
   EXPECT_EQ(dogOf(player).mode, EnemyMode::Charge);
@@ -140,7 +140,7 @@ TEST_F(DogTest, FreesAHumanShield) {
   body = spawnEnemy({EnemyKind::Unarmed, place + glm::vec2(8, 0), 0}, state.random);
   body.knockedOut = true;
   body.recovery = 600;
-  WalkSession player(room, place, std::move(state), {.weapon = WeaponKind::Pistol, .ammo = 13});
+  RoomSession player(room, place, std::move(state), {.weapon = WeaponKind::Pistol, .ammo = 13});
   player.step({.executePressed = true});
   ASSERT_TRUE(player.shielded());
   for (i32 tick = 0; tick < 120 && !player.dead(); ++tick) player.step({});

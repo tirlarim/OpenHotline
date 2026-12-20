@@ -12,14 +12,14 @@ constexpr glm::vec2 couch{262, 204};
 class TraumaTest : public MetroTest {
 protected:
   static const HospitalState& ward(const WalkRun& run) { return findScene<HospitalScene>(run.player().state().scenes)->ward; }
-  static const HospitalArt& hospital(const WalkSession& player) { return findScene<HospitalScene>(player.state().scenes)->art(); }
+  static const HospitalArt& hospital(const RoomSession& player) { return findScene<HospitalScene>(player.state().scenes)->art(); }
   static HospitalState& ward(RoomState& state) { return findScene<HospitalScene>(state.scenes)->ward; }
 
   // A run in a room of the hospital where nobody looks at the patient.
   static void dismissStaff(WalkRun& run, glm::vec2 place) {
     auto state = run.player().state();
     ward(state).staff.clear();
-    run.setTrial(WalkSession(run.room(), place, std::move(state)));
+    run.setTrial(RoomSession(run.room(), place, std::move(state)));
   }
 
   // Stops in front of a point, because the patient needs some steps to brake.
@@ -235,7 +235,7 @@ TEST_F(TraumaTest, MurdererWaitsForThePlayerAndNobodyElse) {
   // Invulnerable trials must not keep the story from going on.
   run.setInvulnerable(true);
   const auto state = player.state();
-  run.setTrial(WalkSession(run.room(), {356, 362}, state));
+  run.setTrial(RoomSession(run.room(), {356, 362}, state));
   run.step({});
   ASSERT_TRUE(run.player().talking()) << "The girl";
   EXPECT_TRUE(findScene<MurderScene>(run.player().state().scenes)->murder.girlMet);
@@ -243,7 +243,7 @@ TEST_F(TraumaTest, MurdererWaitsForThePlayerAndNobodyElse) {
   for (i32 tick = 0; tick < 60; ++tick) run.step({});
   EXPECT_FALSE(run.player().talking());
   EXPECT_EQ(findScene<MurderScene>(run.player().state().scenes)->murder.phase, MurderState::Phase::Waiting);
-  run.setTrial(WalkSession(run.room(), {300, 130}, state));
+  run.setTrial(RoomSession(run.room(), {300, 130}, state));
   for (i32 tick = 0; tick < 60; ++tick) run.step({});
   EXPECT_FALSE(run.player().talking()) << "A wall is between them";
   // He sees the player from his couch, although his own furniture is in the way.
@@ -251,13 +251,13 @@ TEST_F(TraumaTest, MurdererWaitsForThePlayerAndNobodyElse) {
   for (f32 angle = 180; angle < 360; angle += 30) {
     const auto place = findArt<MurderArt>(run.room().scenes)->position + 60.0F * directionVector(angle);
     if (overlaps(run.room(), place)) continue;
-    run.setTrial(WalkSession(run.room(), place, state));
+    run.setTrial(RoomSession(run.room(), place, state));
     for (i32 tick = 0; tick < 5; ++tick) run.step({});
     if (run.player().talking()) ++noticed;
   }
   EXPECT_GE(noticed, 2);
 
-  run.setTrial(WalkSession(run.room(), couch, state));
+  run.setTrial(RoomSession(run.room(), couch, state));
   run.step({});
   ASSERT_TRUE(run.player().talking());
   EXPECT_GT(roomDraws(run.player(), "sprAssassinSitUzi_").size(), 0u);
@@ -300,7 +300,7 @@ TEST_F(TraumaTest, DreamKeepsItsDoorsShutUntilTheSpeechIsOver) {
   }
   EXPECT_GT(noise, 20) << "The noise comes back now and then";
 
-  run.setTrial(WalkSession(room, {264, 300}, run.player().state()));
+  run.setTrial(RoomSession(room, {264, 300}, run.player().state()));
   run.step({});
   ASSERT_TRUE(run.player().talking());
   finishConversation(run);
@@ -315,7 +315,7 @@ TEST_F(TraumaTest, DreamKeepsItsDoorsShutUntilTheSpeechIsOver) {
 
   auto state = run.player().state();
   findScene<ComaScene>(state.scenes)->coma.phase = ComaState::Phase::Awake;
-  run.setTrial(WalkSession(room, {352, 90}, std::move(state)));
+  run.setTrial(RoomSession(room, {352, 90}, std::move(state)));
   run.step({});
   EXPECT_TRUE(bodySprite(run.player()).starts_with("sprPWalkHospital_"));
   for (i32 tick = 0; tick < 60 && !findScene<ComaScene>(run.player().state().scenes)->coma.ends(); ++tick) run.step({.movement = {0, -1}});
@@ -369,7 +369,7 @@ TEST_F(TraumaTest, PatientWalksSlowlyAndGetsAHeadache) {
   // The keys follow the screen even if the picture leans.
   auto state = player.state();
   ward(state).vision.dizziness = 0.8F;
-  run.setTrial(WalkSession(run.room(), {650, 300}, std::move(state)));
+  run.setTrial(RoomSession(run.room(), {650, 300}, std::move(state)));
   for (i32 tick = 0; tick < 45; ++tick) {
     const auto before = player.position();
     run.step({.movement = {0, -1}});
@@ -449,19 +449,19 @@ TEST_F(TraumaTest, StaffSeesOnlyWhatIsInFrontOfIt) {
   for (const auto* file : {"rmHospitalTopFloor.room", "rmHospitalEntrance.room"}) {
     const auto room = loadRoom(rooms / file);
     SCOPED_TRACE(file);
-    const WalkSession visitor(room, room.spawn);
+    const RoomSession visitor(room, room.spawn);
     const auto& staff = hospital(visitor).staff;
     for (usize index = 0; index < staff.size(); ++index) {
       const auto& post = staff[index];
       const auto found = [&](f32 angle, f32 distance, bool looksUp) {
         const auto place = post.position + distance * directionVector(angle);
         if (overlaps(room, place)) return false;
-        auto state = WalkSession(room, place).state();
+        auto state = RoomSession(room, place).state();
         ward(state).staff = {ward(state).staff[index]};
         auto& person = ward(state).staff.front();
         person.looksUp = looksUp;
         if (looksUp) person.frame = 3;
-        WalkSession player(room, place, std::move(state));
+        RoomSession player(room, place, std::move(state));
         player.step({});
         return player.talking();
       };
@@ -485,7 +485,7 @@ TEST_F(TraumaTest, PatientIsNotCaughtAgainAtOnce) {
   WalkRun run(rooms / "rmHospitalEntrance.room");
   auto state = run.player().state();
   ward(state).staff.resize(1);
-  run.setTrial(WalkSession(run.room(), {360, 160}, std::move(state)));
+  run.setTrial(RoomSession(run.room(), {360, 160}, std::move(state)));
   // He comes along the corridor and finds the player here in the end.
   for (i32 tick = 0; tick < 1'500 && !run.player().talking(); ++tick) {
     run.step({});
@@ -498,7 +498,7 @@ TEST_F(TraumaTest, PatientIsNotCaughtAgainAtOnce) {
   auto& doctor = ward(moment).staff.front();
   doctor.alarmed = false;
   ward(moment).witness.reset();
-  run.setTrial(WalkSession(run.room(), {360, 160}, std::move(moment)));
+  run.setTrial(RoomSession(run.room(), {360, 160}, std::move(moment)));
   const auto away = glm::sign(360 - doctor.position.x);
   for (i32 round = 0; round < 2; ++round) {
     for (i32 tick = 0; tick < 5 && !run.player().talking(); ++tick) run.step({});
@@ -551,7 +551,7 @@ TEST_F(TraumaTest, ElevatorDoesNotSaveAPatientWhoWasSeen) {
   ward(state).staff = {{.position = {640, 304}, .direction = 0}};
   state.elevators.front() = {.frame = ElevatorState::openFrame, .wait = 0};
   run.room().updateGeometry(state);
-  run.setTrial(WalkSession(run.room(), {722, 304}, std::move(state)));
+  run.setTrial(RoomSession(run.room(), {722, 304}, std::move(state)));
   for (i32 tick = 0; tick < 120; ++tick) run.step({});
   ASSERT_EQ(run.room().id, RoomId::HospitalFloor);
   ASSERT_TRUE(run.player().talking());

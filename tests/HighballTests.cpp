@@ -16,7 +16,7 @@ protected:
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.enemies.front() = spawnEnemy({EnemyKind::Stationary, place + glm::vec2(0, -40), 90}, state.random);
-    run.setTrial(WalkSession(run.room(), place, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 90));
+    run.setTrial(RoomSession(run.room(), place, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 90));
     run.setInvulnerable(true);
     for (i32 tick = 0; tick < 100 && run.player().remainingEnemies() > 0; ++tick) run.step({.look = glm::vec2(0, -40), .attackHeld = true, .attackPressed = tick == 0});
     for (i32 tick = 0; tick < 100 && !run.player().missionDone(); ++tick) run.step({});
@@ -32,7 +32,7 @@ protected:
     for (i32 tick = 0; tick < 30 && last == RitualPhase::Over; ++tick) run.step({});
   }
 
-  static std::string body(const WalkSession& player) {
+  static std::string body(const RoomSession& player) {
     std::vector<SpriteDraw> draws;
     player.appendHudDraws(draws, {480, 270}, std::nullopt);
     for (const auto& draw : draws) {
@@ -187,7 +187,7 @@ TEST_F(HighballTest, TheyWaitForAHostage) {
   state.enemies.front() = spawnEnemy({EnemyKind::Stationary, {404, 110}, 0}, state.random);
   state.enemies.front().knockedOut = true;
   state.enemies.front().recovery = 600;
-  run.setTrial(WalkSession(run.room(), {404, 110}, std::move(state), {.weapon = WeaponKind::Uzi, .ammo = 5}));
+  run.setTrial(RoomSession(run.room(), {404, 110}, std::move(state), {.weapon = WeaponKind::Uzi, .ammo = 5}));
   run.step({.executePressed = true});
   ASSERT_TRUE(run.player().shielded());
   for (i32 tick = 0; tick < 300; ++tick) run.step({});
@@ -247,10 +247,10 @@ TEST_F(HighballTest, PlayerReachesEverybodyButNotTheRitual) {
 TEST_F(HighballTest, ManAtTheBarHasNoGun) {
   const auto room = loadRoom(alley());
   for (u32 seed = 1; seed < 12; ++seed) {
-    auto state = WalkSession(room, room.spawn, std::nullopt, {}, 0, {}, seed).state();
+    auto state = RoomSession(room, room.spawn, std::nullopt, {}, 0, {}, seed).state();
     for (auto& enemy : state.enemies) enemy.active = enemy.kind == EnemyKind::Drinking;
     const auto index = static_cast<usize>(std::ranges::find(state.enemies, true, &EnemyState::active) - state.enemies.begin());
-    WalkSession player(room, {348, 130}, std::move(state));
+    RoomSession player(room, {348, 130}, std::move(state));
     player.setInvulnerable(true);
     for (i32 tick = 0; tick < 80; ++tick) player.step({});
     const auto& enemy = player.state().enemies[index];

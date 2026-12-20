@@ -32,7 +32,7 @@ public:
       // A new session after the last blow would swallow the banner.
       if (loadout_ && run_.player().remainingEnemies() > 0 && run_.player().inventory().unarmed() && !run_.player().executing() && !run_.player().shielded()) {
         auto state = run_.player().state();
-        run_.setTrial(WalkSession(run_.room(), run_.player().position(), std::move(state), *loadout_, 0, run_.player().score()));
+        run_.setTrial(RoomSession(run_.room(), run_.player().position(), std::move(state), *loadout_, 0, run_.player().score()));
       }
       run_.setInvulnerable(true);
       const auto& player = run_.player();

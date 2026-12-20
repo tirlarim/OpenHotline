@@ -12,7 +12,7 @@ protected:
     if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
-  WalkSession holding(WeaponKind weapon, CombatTrial kind) const {
+  RoomSession holding(WeaponKind weapon, CombatTrial kind) const {
     const auto trial = makeCombatTrial(station, kind, WeaponKind::None);
     return {station, trial.position(), trial.state(), {.weapon = weapon}, trial.facing()};
   }
@@ -77,8 +77,8 @@ protected:
   }
 
   // Walks into the manhole from the right.
-  WalkSession push(WeaponKind weapon, bool done) const {
-    WalkSession player(house, {590, 532}, movementSession(house, {590, 532}).state(), {.weapon = weapon}, 180);
+  RoomSession push(WeaponKind weapon, bool done) const {
+    RoomSession player(house, {590, 532}, movementSession(house, {590, 532}).state(), {.weapon = weapon}, 180);
     if (done) player.finishMission();
     for (i32 tick = 0; tick < 60; ++tick) player.step({.movement = {-1, 0}});
     return player;
@@ -130,7 +130,7 @@ TEST_F(MetroTest, FullHouseLeadsThroughTheSewerToThePizzaShop) {
 
   // Out of the front door, around the house and into the sewer.
   auto state = run.player().state();
-  run.setTrial(WalkSession(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Crowbar}, 0, run.player().score()));
+  run.setTrial(RoomSession(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Crowbar}, 0, run.player().score()));
   for (const auto place : {glm::vec2{112, 80}, {24, 80}, {16, 570}, {600, 570}, {600, 532}}) bot.go(place);
   for (i32 tick = 0; tick < 600 && run.room().id == RoomId::HouseEntrance; ++tick) run.step({.movement = {-1, 0}});
   ASSERT_EQ(run.room().id, RoomId::Sewer);

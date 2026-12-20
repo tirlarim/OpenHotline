@@ -76,8 +76,8 @@ protected:
   }
 
   // In the sewer, right in front of the two.
-  static WalkSession inSewer(const WalkRun& run, glm::vec2 place, f32 facing = 90) {
-    return WalkSession(run.room(), place, run.player().state(), run.player().inventory(), facing);
+  static RoomSession inSewer(const WalkRun& run, glm::vec2 place, f32 facing = 90) {
+    return RoomSession(run.room(), place, run.player().state(), run.player().inventory(), facing);
   }
 
   std::filesystem::path house() const { return rooms / "rmJanitors.room"; }
@@ -321,7 +321,7 @@ TEST_F(ResolutionTest, FoundMasksFollowTheRide) {
   auto state = run.player().state();
   state.missionDone = true;
   findScene<CleanerScene>(state.scenes)->man.phase = CleanerState::Phase::Gone;
-  run.setTrial(WalkSession(run.room(), {464, 60}, std::move(state), run.player().inventory()));
+  run.setTrial(RoomSession(run.room(), {464, 60}, std::move(state), run.player().inventory()));
   for (i32 tick = 0; tick < 400 && !run.lastRide(); ++tick) run.step({.movement = {0, -1}});
   ASSERT_TRUE(run.lastRide());
   run.leaveCredits();

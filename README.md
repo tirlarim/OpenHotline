@@ -475,7 +475,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/gmx/PlayerArtLoader.cpp`](src/gmx/PlayerArtLoader.cpp), [`EffectArtLoader.cpp`](src/gmx/EffectArtLoader.cpp), [`HudArtLoader.cpp`](src/gmx/HudArtLoader.cpp) | The pictures of the player, of the blood and the smoke, and of the interface |
 | [`src/gmx/SceneArtLoader.cpp`](src/gmx/SceneArtLoader.cpp) | The list of all scenes. Each of them has a loader beside it, which takes its objects out of a room |
 | [`src/gmx/`](src/gmx) | The baked rooms and the catalog of sprites, objects, fonts and sounds, and the art of the menus |
-| [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
+| [`src/scene/RoomSession.cpp`](src/scene/RoomSession.cpp) | Fixed-step movement, stair collision, and camera |
 | [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
 | [`src/scene/Hud.cpp`](src/scene/Hud.cpp) | Crosshair, score, banners, hints, and prompts |
 | [`src/scene/Mission.cpp`](src/scene/Mission.cpp) | When a stage, a mission and its objective are done |

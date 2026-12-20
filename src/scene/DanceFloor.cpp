@@ -1,7 +1,7 @@
 #include "DanceFloor.hpp"
 #include "Angles.hpp"
 #include "Palette.hpp"
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 
 // The colors of GameMaker have a hue, a saturation and a value.
 #define GLM_ENABLE_EXPERIMENTAL
@@ -85,7 +85,7 @@ bool lightsOn(i32 ticks) {
   return phase >= flashing || phase % 2 == 1;
 }
 
-void WalkSession::appendDanceFloorDraws(std::vector<SpriteDraw>& draws) const {
+void RoomSession::appendDanceFloorDraws(std::vector<SpriteDraw>& draws) const {
   if (!room_->danceFloor) return;
   const auto& floor = *room_->danceFloor;
   const auto ticks = state_.effects.ticks;
@@ -123,7 +123,7 @@ void WalkSession::appendDanceFloorDraws(std::vector<SpriteDraw>& draws) const {
   }
 }
 
-void WalkSession::appendSpots(std::vector<ViewLight>& lights, glm::vec2 viewSize) const {
+void RoomSession::appendSpots(std::vector<ViewLight>& lights, glm::vec2 viewSize) const {
   if (!room_->danceFloor || !lightsOn(state_.effects.ticks)) return;
   for (usize index = 0; index < state_.spotlights.size(); ++index) {
     const auto& spot = state_.spotlights[index];
@@ -134,7 +134,7 @@ void WalkSession::appendSpots(std::vector<ViewLight>& lights, glm::vec2 viewSize
   }
 }
 
-std::vector<ViewBeam> WalkSession::viewBeams(glm::vec2 viewSize) const {
+std::vector<ViewBeam> RoomSession::viewBeams(glm::vec2 viewSize) const {
   std::vector<ViewBeam> result;
   if (!room_->danceFloor || !lightsOn(state_.effects.ticks)) return result;
   const auto& floor = *room_->danceFloor;

@@ -31,7 +31,7 @@ TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
     player.step(attack);
     EXPECT_EQ(player.state().weapons.size(), 1u) << "A repeated hit duplicated an enemy weapon";
     if (weapon != WeaponKind::None) {
-      const WalkSession returned(room, entry.position(), player.state(), player.inventory());
+      const RoomSession returned(room, entry.position(), player.state(), player.inventory());
       EXPECT_TRUE(returned.state().enemies.front().corpse == enemy.corpse &&
           returned.inventory().weapon == weapon)
           << "Death or inventory was lost in the room snapshot";
@@ -107,7 +107,7 @@ TEST_F(MetroTest, PlayerPicksUpExchangesAndDropsWeapons) {
       << "Throw did not transfer the held weapon into a moving object";
 
   auto exchange = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Pipe);
-  exchange = WalkSession(room, exchange.position(), exchange.state(), {WeaponKind::Club, 8});
+  exchange = RoomSession(room, exchange.position(), exchange.state(), {WeaponKind::Club, 8});
   exchange.step(use);
   EXPECT_TRUE(exchange.inventory().weapon == WeaponKind::Pipe && exchange.state().weapons.size() == 1 &&
       exchange.state().weapons.front().kind == WeaponKind::Club &&
@@ -156,7 +156,7 @@ TEST_F(MetroTest, ThrownWeaponsHitEnemiesAndBounceOffWalls) {
 TEST_F(MetroTest, DeathDropsHeldWeaponAndRetryRestoresIt) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto attackOnPlayer = makeAiTrial(room, AiTrial::MeleeAttack);
-  auto armedPlayer = WalkSession(room, attackOnPlayer.position(), attackOnPlayer.state(), {WeaponKind::Pipe, 12});
+  auto armedPlayer = RoomSession(room, attackOnPlayer.position(), attackOnPlayer.state(), {WeaponKind::Pipe, 12});
   const auto armedEntry = armedPlayer;
   for (i32 i = 0; i < 60 && !armedPlayer.dead(); ++i) armedPlayer.step({});
   EXPECT_TRUE(armedPlayer.dead() && armedPlayer.inventory().weapon == WeaponKind::None &&
@@ -170,9 +170,9 @@ TEST_F(MetroTest, DeathDropsHeldWeaponAndRetryRestoresIt) {
 
 TEST_F(MetroTest, LockKeepsTheAimOnAnEnemy) {
   const auto room = loadRoom(rooms / "rmTutorial.room");
-  auto state = WalkSession(room, room.spawn).state();
+  auto state = RoomSession(room, room.spawn).state();
   state.story.reset();
-  WalkSession player(room, {273, 190}, std::move(state), {}, 0);
+  RoomSession player(room, {273, 190}, std::move(state), {}, 0);
   const auto& enemies = player.state().enemies;
   player.step({.look = cursorOver(player, {200, 200}), .lockPressed = true});
   EXPECT_FALSE(player.lockedEnemy()) << "Nobody stands under the cursor";
@@ -205,9 +205,9 @@ TEST_F(MetroTest, LockKeepsTheAimOnAnEnemy) {
 
 TEST_F(MetroTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
   const auto room = loadRoom(rooms / "rmTutorial.room");
-  auto state = WalkSession(room, room.spawn).state();
+  auto state = RoomSession(room, room.spawn).state();
   state.story.reset();
-  WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = 6}, 270);
+  RoomSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = 6}, 270);
   const auto target = player.state().enemies[2].position;
   player.step({.look = cursorOver(player, target), .lockPressed = true});
   ASSERT_EQ(player.lockedEnemy(), 2u);
@@ -237,7 +237,7 @@ TEST_F(MetroTest, SpaceKillsAnEnemyOnHisFeet) {
     const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
     auto state = trial.state();
     state.enemies.front().position = trial.position() + glm::vec2(18, 0);
-    WalkSession player(room, trial.position(), std::move(state), inventory);
+    RoomSession player(room, trial.position(), std::move(state), inventory);
     player.step({.executePressed = true});
     ASSERT_TRUE(player.executing());
     EXPECT_TRUE(player.inventory().unarmed()) << "Both hands are needed";
@@ -255,12 +255,12 @@ TEST_F(MetroTest, SpaceKillsAnEnemyOnHisFeet) {
   const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
   auto far = trial.state();
   far.enemies.front().position = trial.position() + glm::vec2(40, 0);
-  WalkSession reaching(room, trial.position(), far);
+  RoomSession reaching(room, trial.position(), far);
   reaching.step({.executePressed = true});
   EXPECT_FALSE(reaching.executing());
   auto near = trial.state();
   near.enemies.front().position = trial.position() + glm::vec2(18, 0);
-  WalkSession carrier(room, trial.position(), near, {.briefcase = true});
+  RoomSession carrier(room, trial.position(), near, {.briefcase = true});
   carrier.step({.executePressed = true});
   EXPECT_FALSE(carrier.executing());
 }
@@ -269,12 +269,12 @@ TEST_F(MetroTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   i32 crawlers = 0;
   i32 cracked = 0;
-  std::optional<WalkSession> sample;
+  std::optional<RoomSession> sample;
   for (u32 seed = 1; seed <= 400; ++seed) {
     const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
     auto state = trial.state();
     state.random.seed(seed);
-    WalkSession player(room, trial.position(), std::move(state), {.weapon = WeaponKind::Bat});
+    RoomSession player(room, trial.position(), std::move(state), {.weapon = WeaponKind::Bat});
     for (i32 tick = 0; tick < 12; ++tick) player.step({.attackPressed = tick == 0});
     const auto corpse = player.state().enemies.front().corpse;
     ASSERT_TRUE(corpse);
@@ -296,7 +296,7 @@ TEST_F(MetroTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
   EXPECT_GT(glm::distance(player.state().enemies.front().position, start), 10);
   EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::Crawl);
 
-  WalkSession hunter(room, player.state().enemies.front().position, player.state(), {.weapon = WeaponKind::Bat});
+  RoomSession hunter(room, player.state().enemies.front().position, player.state(), {.weapon = WeaponKind::Bat});
   hunter.step({.executePressed = true});
   ASSERT_TRUE(hunter.executing());
   EXPECT_EQ(bodySprite(hunter), "sprPAttackSnap_1");
@@ -310,12 +310,12 @@ TEST_F(MetroTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
 TEST_F(MetroTest, PlayerStaysWhereHeHasCutAThroatBesideAWall) {
   const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");
   for (i32 pixel = 0; pixel <= 8; ++pixel) {
-    auto state = WalkSession(room, room.spawn).state();
+    auto state = RoomSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.weapons.clear();
     const glm::vec2 place{112 + pixel, 184};
     state.enemies.front() = spawnEnemy({EnemyKind::Unarmed, place + glm::vec2(14, 0), 0}, state.random);
-    WalkSession player(room, place, std::move(state), {.weapon = WeaponKind::Bat});
+    RoomSession player(room, place, std::move(state), {.weapon = WeaponKind::Bat});
     player.step({.look = glm::vec2(40, 0), .executePressed = true});
     ASSERT_TRUE(player.executing());
     const auto there = player.position();
@@ -329,11 +329,11 @@ TEST_F(MetroTest, BlowsBreakWindows) {
   const auto room = loadRoom(rooms / "rmApartment2Entrance.room");
   ASSERT_FALSE(room.glass.empty());
   for (const auto weapon : {WeaponKind::None, WeaponKind::Bat, WeaponKind::Knife, WeaponKind::Drill, WeaponKind::BoilingPot}) {
-    auto state = WalkSession(room, room.spawn).state();
+    auto state = RoomSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     const auto& panel = room.glass.front().bounds;
     const auto out = panel.upright() ? glm::vec2(1, 0) : glm::vec2(0, 1);
-    WalkSession player(room, panel.center() - 13.0F * out, std::move(state), {.weapon = weapon}, directionOf(out));
+    RoomSession player(room, panel.center() - 13.0F * out, std::move(state), {.weapon = weapon}, directionOf(out));
     player.step({.look = 40.0F * out});
     EXPECT_FALSE(player.state().brokenGlass.front());
     for (i32 tick = 0; tick < 20; ++tick) player.step({.look = 40.0F * out, .attackPressed = tick == 0});

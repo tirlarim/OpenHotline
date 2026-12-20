@@ -86,11 +86,11 @@ TEST_F(MetroTest, NightFallsWhenOscarPutsOnHisMask) {
   const auto room = loadRoom(rooms / "rmBossClubFloor1.room");
   EXPECT_FALSE(room.maskSlipCovers[oscarMask].empty());
   // Blue and green are gone everywhere, and all light at the edge.
-  const auto dark = [](const WalkSession& player) {
+  const auto dark = [](const RoomSession& player) {
     const auto circle = player.gloom();
     return circle && circle->edgeColor == 0xffffffff && circle->centerColor >> 8 == 0xffffff && (circle->centerColor & 0xff) < 0xff;
   };
-  WalkSession player(room, room.spawn);
+  RoomSession player(room, room.spawn);
   EXPECT_FALSE(player.gloom());
   player.chooseMask(UnlockedMasks{}.set(), oscarMask);
   for (i32 tick = 0; tick < 30; ++tick) player.step({});
@@ -111,7 +111,7 @@ TEST_F(MetroTest, NightFallsWhenOscarPutsOnHisMask) {
   // objEffectorHouse rules in the mansion as well.
   for (const auto id : {RoomId::MansionHall, RoomId::MansionBalcony}) {
     const auto mansion = loadRoom(roomPath(rooms, id));
-    WalkSession guest(mansion, mansion.spawn);
+    RoomSession guest(mansion, mansion.spawn);
     guest.wearMask(oscarMask);
     for (i32 tick = 0; tick < 30; ++tick) guest.step({});
     EXPECT_FALSE(guest.gloom());
@@ -137,11 +137,11 @@ protected:
     run = std::make_unique<WalkRun>(rooms / "rmBossClubFloor3.room", GameProgress{.masks = UnlockedMasks{}.set(), .mask = mask});
     auto state = player().state();
     for (usize index = alive; index < state.enemies.size(); ++index) state.enemies[index].active = false;
-    run->setTrial(WalkSession(run->room(), {512, 130}, std::move(state), inventory, 90));
+    run->setTrial(RoomSession(run->room(), {512, 130}, std::move(state), inventory, 90));
     run->setInvulnerable(true);
   }
 
-  const WalkSession& player() const { return run->player(); }
+  const RoomSession& player() const { return run->player(); }
   const ClubOwnerState& owner() const { return findScene<ClubOwnerScene>(player().state().scenes)->owner; }
 
   void stepUntil(ClubOwnerPhase phase, const WalkInput& input = {}, i32 limit = 400) {
@@ -193,7 +193,7 @@ TEST_F(ClubOwnerTest, OfficeOpensOnlyWhenNobodyIsLeft) {
   state.enemies.front() = spawnEnemy({EnemyKind::Unarmed, {512, 120}, 0}, state.random);
   state.enemies.front().knockedOut = true;
   state.enemies.front().recovery = 900;
-  run->setTrial(WalkSession(run->room(), {512, 124}, std::move(state), {.weapon = WeaponKind::Pistol, .ammo = 13}, 90));
+  run->setTrial(RoomSession(run->room(), {512, 124}, std::move(state), {.weapon = WeaponKind::Pistol, .ammo = 13}, 90));
   run->step({.executePressed = true});
   ASSERT_TRUE(player().shielded());
   for (i32 tick = 0; tick < 30; ++tick) run->step({});
@@ -309,7 +309,7 @@ TEST_F(ClubOwnerTest, CanBeReachedFromEveryPartOfTheDoor) {
   for (const f32 x : {490.0F, 500.0F, 512.0F, 524.0F, 534.0F}) {
     SCOPED_TRACE(x);
     enter();
-    run->setTrial(WalkSession(run->room(), {x, 130}, player().state(), {}, 90));
+    run->setTrial(RoomSession(run->room(), {x, 130}, player().state(), {}, 90));
     listen();
     grab();
     stepUntil(ClubOwnerPhase::Dead, {}, 700);
@@ -363,10 +363,10 @@ TEST_F(MetroTest, TwoMenInTheClubNeverHaveGuns) {
     const auto index = static_cast<usize>(std::ranges::find(room.enemies, kind, &EnemySpawn::kind) - room.enemies.begin());
     i32 guns = 0;
     for (u32 seed = 0; seed < 12; ++seed) {
-      auto state = WalkSession(room, room.spawn, {}, {}, 0, {}, seed).state();
+      auto state = RoomSession(room, room.spawn, {}, {}, 0, {}, seed).state();
       for (auto& enemy : state.enemies) enemy.active = false;
       state.enemies[index].active = true;
-      WalkSession player(room, state.enemies[index].position + glm::vec2(12, 34), std::move(state));
+      RoomSession player(room, state.enemies[index].position + glm::vec2(12, 34), std::move(state));
       player.setInvulnerable(true);
       const auto& enemy = player.state().enemies[index];
       for (i32 tick = 0; tick < 100 && enemy.kind == kind; ++tick) player.step({});
@@ -385,10 +385,10 @@ TEST_F(MetroTest, DoorOfTheWashroomLeavesABat) {
   const auto smoker = static_cast<usize>(std::ranges::find(room.enemies, EnemyKind::Smoke, &EnemySpawn::kind) - room.enemies.begin());
   i32 knocked = 0;
   for (u32 seed = 0; seed < 8; ++seed) {
-    auto state = WalkSession(room, room.spawn, {}, {}, 0, {}, seed).state();
+    auto state = RoomSession(room, room.spawn, {}, {}, 0, {}, seed).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.enemies[smoker].active = true;
-    WalkSession player(room, {368, 450}, std::move(state));
+    RoomSession player(room, {368, 450}, std::move(state));
     player.setInvulnerable(true);
     for (i32 tick = 0; tick < 60 && player.state().weapons.empty(); ++tick) player.step({.movement = {0, -1}});
     if (player.state().weapons.empty() || !player.state().enemies[smoker].knockedOut) continue;

@@ -51,7 +51,7 @@ TEST_F(MetroTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
     auto& enemy = state.enemies.front();
     enemy = spawnEnemy({EnemyKind::Stationary, {500, 100}, 0.0F}, state.random);
     if (alerted) enemy.mode = EnemyMode::Charge;
-    WalkSession player(room, {300, 280}, std::move(state));
+    RoomSession player(room, {300, 280}, std::move(state));
     player.step({.look = glm::vec2(60, 0), .secondaryReleased = true});
     EXPECT_EQ(player.inventory().weapon, WeaponKind::Bat);
     return player.score();
@@ -81,7 +81,7 @@ TEST_F(MetroTest, BannersFollowTheMission) {
   auto state = alley.player().state();
   state.enemies.front().knockedOut = true;
   state.enemies.front().recovery = 500;
-  WalkSession fight(alley.room(), state.enemies.front().position, state);
+  RoomSession fight(alley.room(), state.enemies.front().position, state);
   EXPECT_EQ(fight.cursorAction(), CursorAction::Execute);
   fight.step({.executePressed = true});
   ASSERT_TRUE(fight.executing());
@@ -92,15 +92,15 @@ TEST_F(MetroTest, BannersFollowTheMission) {
 
 TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
-  const auto hint = [](WalkSession player) {
+  const auto hint = [](RoomSession player) {
     player.step({});
     return std::string(player.hud().hint());
   };
-  EXPECT_EQ(hint(WalkSession(room, room.spawn)), texts().hud->hint_aim);
+  EXPECT_EQ(hint(RoomSession(room, room.spawn)), texts().hud->hint_aim);
   EXPECT_EQ(hint(makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat)), texts().hud->hint_take);
   EXPECT_EQ(hint(makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None)), texts().hud->hint_execute);
   EXPECT_EQ(makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat).cursorAction(), CursorAction::PickUp);
-  EXPECT_EQ(WalkSession(room, room.spawn).cursorAction(), CursorAction::None);
+  EXPECT_EQ(RoomSession(room, room.spawn).cursorAction(), CursorAction::None);
 
   auto attack = makeAiTrial(room, AiTrial::MeleeAttack);
   for (i32 tick = 0; tick < 200 && !attack.dead(); ++tick) attack.step({});
@@ -133,8 +133,8 @@ TEST_F(MetroTest, InterfaceStaysInsideEveryView) {
 
 TEST_F(MetroTest, RoundsStandOnTheSignOfAMission) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
-  auto state = WalkSession(room, room.spawn).state();
-  WalkSession player(room, room.spawn, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 20});
+  auto state = RoomSession(room, room.spawn).state();
+  RoomSession player(room, room.spawn, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 20});
   const auto white = [&] {
     std::vector<SpriteDraw> draws;
     player.appendHudDraws(draws, {480, 270}, std::nullopt);

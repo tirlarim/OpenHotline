@@ -4,7 +4,7 @@
 namespace oh::test {
 namespace {
 
-bool depositing(const WalkSession& player) {
+bool depositing(const RoomSession& player) {
   const auto& encounter = findScene<AlleyScene>(player.state().scenes)->encounter;
   return encounter && encounter->depositing();
 }
@@ -19,7 +19,7 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   const auto approach = run.player().position();
   EXPECT_FALSE(overlaps(run.room(), approach));
 
-  WalkSession empty(run.room(), approach, std::nullopt, {}, 90);
+  RoomSession empty(run.room(), approach, std::nullopt, {}, 90);
   empty.step(attack);
   EXPECT_FALSE(findScene<AlleyScene>(empty.state().scenes)->encounter);
   run.step({.look = glm::vec2(0, 50), .attackPressed = true});
@@ -48,7 +48,7 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   EXPECT_EQ(bodySprite(run.player()), "sprPWalkUnarmed_0");
   EXPECT_EQ(run.player().state().enemies.size(), 1u);
 
-  WalkSession walker(run.room(), approach, std::nullopt, {.briefcase = true}, 90);
+  RoomSession walker(run.room(), approach, std::nullopt, {.briefcase = true}, 90);
   walk(walker, {0, -1}, 60);
   EXPECT_GE(walker.position().y + run.room().playerMask.top, findArt<AlleyArt>(run.room().scenes)->bounds.bottom);
 }
@@ -95,17 +95,17 @@ TEST_F(MetroTest, HoboDropsOnlyOneBatAndFistsNeedMultipleExecutionClicks) {
   const auto& state = run.player().state();
   const auto approach = state.enemies.front().position + glm::vec2(0, 21);
   const WalkInput attack{.attackPressed = true};
-  WalkSession withKnife(room, approach, state, {.weapon = WeaponKind::Knife}, 90);
+  RoomSession withKnife(room, approach, state, {.weapon = WeaponKind::Knife}, 90);
   withKnife.step(attack);
   EXPECT_FALSE(withKnife.state().enemies.front().knockedOut);
   EXPECT_TRUE(withKnife.state().weapons.empty());
 
-  WalkSession withBat(room, approach, state, {.weapon = WeaponKind::Bat}, 90);
+  RoomSession withBat(room, approach, state, {.weapon = WeaponKind::Bat}, 90);
   withBat.step(attack);
   EXPECT_TRUE(withBat.state().enemies.front().knockedOut);
   EXPECT_FALSE(withBat.missionDone());
 
-  WalkSession player(room, approach, state, {}, 90);
+  RoomSession player(room, approach, state, {}, 90);
   player.step(attack);
   ASSERT_TRUE(player.state().enemies.front().knockedOut);
   EXPECT_FALSE(player.missionDone());
@@ -134,7 +134,7 @@ TEST_F(MetroTest, HoboRecoversAndCanFinishWithHisOwnBat) {
   const auto& room = run.room();
   const auto& state = run.player().state();
   const auto approach = state.enemies.front().position + glm::vec2(0, 21);
-  WalkSession player(room, approach, state, {}, 90);
+  RoomSession player(room, approach, state, {}, 90);
   player.step({.attackPressed = true});
   ASSERT_TRUE(player.state().enemies.front().knockedOut);
   auto knockedOut = player.state();
@@ -147,7 +147,7 @@ TEST_F(MetroTest, HoboRecoversAndCanFinishWithHisOwnBat) {
   EXPECT_EQ(player.state().enemies.front().weapon, WeaponKind::Bat);
   EXPECT_TRUE(player.state().weapons.empty());
 
-  WalkSession withBat(room, approach, std::move(knockedOut), {}, 90);
+  RoomSession withBat(room, approach, std::move(knockedOut), {}, 90);
   for (i32 tick = 0; tick < 24; ++tick) withBat.step({});
   ASSERT_EQ(withBat.state().weapons.size(), 1u);
   withBat.step({.secondaryReleased = true});
@@ -170,7 +170,7 @@ TEST_F(MetroTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
   WalkRun run(rooms / "rmAlley.room");
   const auto& room = run.room();
   ASSERT_EQ(room.exitBarriers.size(), 3u);
-  WalkSession arriving(room, room.spawn, std::nullopt, room.spawnInventory);
+  RoomSession arriving(room, room.spawn, std::nullopt, room.spawnInventory);
   walk(arriving, {0, 1}, 26);
   ASSERT_GT(arriving.position().y, 80);
   walk(arriving, {0, -1}, 62);
@@ -185,7 +185,7 @@ TEST_F(MetroTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
   ASSERT_EQ(state.enemies.size(), 1u);
   state.enemies.front().knockedOut = true;
   state.enemies.front().recovery = 500;
-  WalkSession before(room, {152, 72}, std::move(state));
+  RoomSession before(room, {152, 72}, std::move(state));
   walk(before, {0, -1}, 60);
   EXPECT_FALSE(before.carReady());
   EXPECT_EQ(before.car().phase, CarPhase::Parked);
@@ -260,14 +260,14 @@ TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
 }
 
 // Runs the ambush up to the end of the execution with fists or with a bat. The hobo can wait somewhere else.
-WalkSession afterHoboExecution(WalkRun& run, bool bat, std::optional<glm::vec2> place = std::nullopt) {
+RoomSession afterHoboExecution(WalkRun& run, bool bat, std::optional<glm::vec2> place = std::nullopt) {
   startTrial(run, RunTrial::Alley);
   run.step({.attackPressed = true});
   for (i32 tick = 0; tick < 10; ++tick) run.step({});
   auto state = run.player().state();
   if (place) state.enemies.front().position = *place;
   const auto approach = state.enemies.front().position + glm::vec2(0, 21);
-  WalkSession player(run.room(), approach, std::move(state), {.weapon = bat ? WeaponKind::Bat : WeaponKind::None}, 90);
+  RoomSession player(run.room(), approach, std::move(state), {.weapon = bat ? WeaponKind::Bat : WeaponKind::None}, 90);
   player.step({.attackPressed = true});
   player.step({.executePressed = true});
   EXPECT_TRUE(player.executing());

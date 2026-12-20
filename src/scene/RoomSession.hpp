@@ -18,7 +18,7 @@ namespace oh {
 struct Ground;
 struct PlayerWorld;
 
-class WalkSession;
+class RoomSession;
 
 // Watches the steps of every session. Only scripts/compare_simulation.py has one, to find out whether two versions of the
 // game play the same.
@@ -26,22 +26,22 @@ class StepProbe {
 public:
   virtual ~StepProbe() = default;
   // May change the input, so the same tests reach more moments.
-  virtual void before(WalkSession& session, WalkInput& input) = 0;
-  virtual void after(const WalkSession& session) = 0;
+  virtual void before(RoomSession& session, WalkInput& input) = 0;
+  virtual void after(const RoomSession& session) = 0;
 };
 
-class WalkSession {
+class RoomSession {
 public:
   static inline StepProbe* stepProbe = nullptr;
 
-  WalkSession(const Room& room, glm::vec2 spawn, std::optional<RoomState> saved = std::nullopt,
+  RoomSession(const Room& room, glm::vec2 spawn, std::optional<RoomState> saved = std::nullopt,
               PlayerInventory inventory = {}, f32 facing = 0, MissionScore score = {}, u32 seed = RoomState::fixedSeed);
 
   void step(const WalkInput& input);
 
   // A copy for drawing between two steps. An amount of 0 shows the previous step and 1 shows this one.
   // Only positions and angles blend; animation frames change on whole steps, as in GMX.
-  WalkSession between(const WalkSession& previous, f32 amount) const;
+  RoomSession between(const RoomSession& previous, f32 amount) const;
   // Turns the player towards the cursor. Drawing uses it to show the aim without waiting for the next step.
   void aimAt(glm::vec2 look);
   bool carReady() const { return oh::carReady(*room_, state_, player_.inventory, talk_.conversation.has_value()); }

@@ -10,7 +10,7 @@
 #include "scene/Mask.hpp"
 #include "scene/Story.hpp"
 #include "scene/Texts.hpp"
-#include "scene/WalkSession.hpp"
+#include "scene/RoomSession.hpp"
 #include <types/types.h>
 #include <gtest/gtest.h>
 #import <Metal/Metal.h>
@@ -210,7 +210,7 @@ TEST_F(RenderTest, OscarSeesOnlyRed) {
     i32 red = 0;
     i32 other = 0;
   };
-  const auto brightest = [&](const WalkSession& player, u64 step) {
+  const auto brightest = [&](const RoomSession& player, u64 step) {
     id<MTL4CommandAllocator> allocator = [device newCommandAllocator];
     id<MTL4CommandBuffer> commands = [device newCommandBuffer];
     [commands beginCommandBufferWithAllocator:allocator];
@@ -237,16 +237,16 @@ TEST_F(RenderTest, OscarSeesOnlyRed) {
     }
     return light;
   };
-  auto state = WalkSession(room, room.spawn).state();
+  auto state = RoomSession(room, room.spawn).state();
   for (usize index = 1; index < state.enemies.size(); ++index) state.enemies[index].active = false;
-  WalkSession player(room, room.spawn, std::move(state));
+  RoomSession player(room, room.spawn, std::move(state));
   player.wearMask(oscarMask);
   for (i32 tick = 0; tick < 90; ++tick) player.step({});
   const auto dark = brightest(player, 1);
   EXPECT_GT(dark.red, 60);
   EXPECT_LE(dark.other, 8);
 
-  WalkSession clear(room, room.spawn, player.state());
+  RoomSession clear(room, room.spawn, player.state());
   clear.wearMask(oscarMask);
   clear.completeMission();
   for (i32 tick = 0; tick < 45; ++tick) clear.step({});
@@ -266,7 +266,7 @@ TEST_F(RenderTest, VignetteOfADarkRoomNeedsNoInterface) {
   loadTexts(game, "en");
   const auto room = loadRoom(std::filesystem::path(OPENHOTLINE_TEST_ROOMS) / "rmTutorial.room");
   ASSERT_FALSE(room.lights.empty());
-  WalkSession player(room, room.spawn);
+  RoomSession player(room, room.spawn);
   const auto showsInterface = [&] {
     std::vector<SpriteDraw> draws;
     player.appendPopupDraws(draws);

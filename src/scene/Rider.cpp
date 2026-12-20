@@ -4,8 +4,8 @@
 #include "Gunfire.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
+#include "RoomSession.hpp"
 #include "SpriteDraws.hpp"
-#include "WalkSession.hpp"
 #include <glm/geometric.hpp>
 #include <algorithm>
 #include <cmath>
@@ -88,19 +88,19 @@ bool knifeHits(const PlayerWorld& world, const RiderKnife& knife) {
 }
 
 // objPlayerBikerHouse takes his place wherever nobody is left to fight.
-bool WalkSession::riderArmed() const {
+bool RoomSession::riderArmed() const {
   return sceneHold().player.armed.value_or(!peaceful(room_->id));
 }
 
 // The source takes the biker out of the room while a scene shows him with somebody else, and then nobody moves the view.
-void WalkSession::riderHolds(SceneHold& hold) const {
+void RoomSession::riderHolds(SceneHold& hold) const {
   if (helmetFrame_) {
     hold.player.limitTo(PlayerControl::Look);
     hold.camera.limitTo(CameraMode::Stands);
   }
 }
 
-void WalkSession::stepRider(const WalkInput& input) {
+void RoomSession::stepRider(const WalkInput& input) {
   if (player_.execution) {
     stepExecution(player_, world(), input.attackPressed);
     return;
@@ -114,7 +114,7 @@ void WalkSession::stepRider(const WalkInput& input) {
   fightAsRider(player_, world(), input);
 }
 
-void WalkSession::stepKnives() {
+void RoomSession::stepKnives() {
   if (!room_->rider) return;
   const auto& blade = room_->enemyAssets.weaponMask;
   const auto rules = world();
@@ -169,13 +169,13 @@ void WalkSession::stepKnives() {
 }
 
 // The motorcycle waits until everything here is done.
-bool WalkSession::bikeReady() const {
+bool RoomSession::bikeReady() const {
   if (!room_->bike) return false;
   if (const auto ready = progressOf(state_).carReady) return *ready;
   return inHomeHall(room_->id) ? player_.inventory.order : missionDone();
 }
 
-void WalkSession::stepBike() {
+void RoomSession::stepBike() {
   if (!bikeReady() || executing()) return;
   const auto& bike = *room_->bike;
   // He puts on his helmet first.
@@ -197,7 +197,7 @@ void WalkSession::stepBike() {
   }
 }
 
-void WalkSession::stepBikeRide() {
+void RoomSession::stepBikeRide() {
   if (car_.phase == CarPhase::Departing) return;
   if (mount_.approaches) {
     // The first picture shows him there, with his face to the motorcycle.
@@ -218,7 +218,7 @@ void WalkSession::stepBikeRide() {
   car_.phase = CarPhase::Departing;
 }
 
-void WalkSession::stepHelmet() {
+void RoomSession::stepHelmet() {
   if (!helmetFrame_) return;
   *helmetFrame_ += 0.1F;
   // The source leaves out the last picture, the only one with the helmet on his head. At the motorcycle he got on at once then.
@@ -227,7 +227,7 @@ void WalkSession::stepHelmet() {
   bareheaded_ = false;
 }
 
-void WalkSession::stepBanners() {
+void RoomSession::stepBanners() {
   for (usize index = 0; index < room_->banners.size(); ++index) {
     auto& frame = state_.banners[index];
     const auto& bounds = room_->banners[index].bounds;
@@ -250,7 +250,7 @@ void WalkSession::stepBanners() {
   }
 }
 
-void WalkSession::appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const {
+void RoomSession::appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const {
   if (room_->bike) {
     const auto& bike = *room_->bike;
     auto pose = bike.pose;
@@ -264,7 +264,7 @@ void WalkSession::appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const {
   for (const auto& knife : state_.knives) appendWithShadow(draws, placed(room_->rider->knife, knife.position, knife.angle));
 }
 
-void WalkSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
+void RoomSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
   const auto& art = *room_->rider;
   if ((car_.phase != CarPhase::Parked && !mount_.approaches)) return;
   const auto body = [&](const std::vector<SpriteDraw>& frames, f32 frame) { appendWithShadow(draws, placed(frameAt(frames, frame), player_.position, player_.facing)); };

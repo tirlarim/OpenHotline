@@ -9,8 +9,8 @@ constexpr auto upstairs = "rmApartment2Upstairs.room";
 class OverdoseTest : public MetroTest {
 protected:
   // A player in a room where nobody is left.
-  static WalkSession alone(const Room& room, glm::vec2 position, PlayerInventory inventory = {}, f32 facing = 0) {
-    auto state = WalkSession(room, position).state();
+  static RoomSession alone(const Room& room, glm::vec2 position, PlayerInventory inventory = {}, f32 facing = 0) {
+    auto state = RoomSession(room, position).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.weapons.clear();
     return {room, position, std::move(state), inventory, facing};
@@ -46,7 +46,7 @@ TEST_F(OverdoseTest, BothFloorsHaveTheirGuards) {
   ASSERT_TRUE(upper.token);
   EXPECT_EQ(upper.token->letter, chapterInfo(Chapter::Overdose).letter);
 
-  const WalkSession player(upper, upper.spawn);
+  const RoomSession player(upper, upper.spawn);
   std::vector<WeaponKind> sentries;
   for (const auto& enemy : player.state().enemies) {
     if (enemy.kind == EnemyKind::Sentry) sentries.push_back(enemy.weapon);
@@ -146,7 +146,7 @@ protected:
   }
 
   // A thin wall at y=320..328 is between the player and one enemy below.
-  WalkSession besideWall(PlayerInventory inventory, std::optional<EnemySpawn> other = {}) const {
+  RoomSession besideWall(PlayerInventory inventory, std::optional<EnemySpawn> other = {}) const {
     auto state = alone(room, player).state();
     auto& target = state.enemies.front();
     target = spawnEnemy({EnemyKind::Sentry, victim, 0}, state.random);
@@ -204,7 +204,7 @@ TEST_F(ThinWallTest, PistolIsQuietAndHoldsAShield) {
     const auto quiet = besideWall({.weapon = weapon, .ammo = magazine(weapon)});
     auto state = quiet.state();
     state.enemies.front().kind = listener;
-    WalkSession shooter(room, quiet.position(), std::move(state), quiet.inventory(), quiet.facing());
+    RoomSession shooter(room, quiet.position(), std::move(state), quiet.inventory(), quiet.facing());
     // Away from the wall, so nobody is hit.
     shooter.step({.look = glm::vec2(0, -60), .attackHeld = true, .attackPressed = true});
     EXPECT_EQ(shooter.inventory().ammo, magazine(weapon) - 1);
@@ -219,7 +219,7 @@ TEST_F(ThinWallTest, PistolIsQuietAndHoldsAShield) {
   body = spawnEnemy({EnemyKind::Unarmed, player + glm::vec2(8, 0), 0}, state.random);
   body.knockedOut = true;
   body.recovery = 600;
-  WalkSession holder(room, player, std::move(state), {.weapon = WeaponKind::Pistol, .ammo = 13});
+  RoomSession holder(room, player, std::move(state), {.weapon = WeaponKind::Pistol, .ammo = 13});
   holder.step({.executePressed = true});
   ASSERT_TRUE(holder.shielded());
   EXPECT_TRUE(bodySprite(holder).starts_with("sprPHumanShieldSilencer_"));
@@ -232,14 +232,14 @@ TEST_F(ThinWallTest, SentryKeepsHisPlaceAndReturnsToIt) {
   auto state = alone(room, {60, 300}).state();
   auto& sentry = state.enemies.front();
   sentry = spawnEnemy({EnemyKind::Sentry, {396, 84}, 0, WeaponKind::Pistol}, state.random);
-  WalkSession player(room, {60, 300}, std::move(state));
+  RoomSession player(room, {60, 300}, std::move(state));
   for (i32 tick = 0; tick < 400; ++tick) player.step({});
   EXPECT_EQ(player.state().enemies.front().position, glm::vec2(396, 84));
 
   state = player.state();
   state.enemies.front().position = {396, 140};
   state.enemies.front().mode = EnemyMode::Search;
-  WalkSession away(room, {60, 300}, std::move(state));
+  RoomSession away(room, {60, 300}, std::move(state));
   for (i32 tick = 0; tick < 400; ++tick) away.step({});
   EXPECT_LT(glm::distance(away.state().enemies.front().position, glm::vec2(396, 84)), 9);
 }
@@ -252,7 +252,7 @@ protected:
   }
 
   // One enemy stands or lies to the left of the player with the pot.
-  WalkSession facing(f32 distance, bool knockedOut = false, glm::vec2 cook = PotTest::cook) const {
+  RoomSession facing(f32 distance, bool knockedOut = false, glm::vec2 cook = PotTest::cook) const {
     auto state = alone(room, cook).state();
     auto& target = state.enemies.front();
     target = spawnEnemy({EnemyKind::Sentry, cook - glm::vec2(distance, 0), 180}, state.random);
@@ -276,7 +276,7 @@ TEST_F(PotTest, StandsInTheKitchen) {
   auto player = alone(room, pot->position + glm::vec2(0, 24));
   auto state = player.state();
   state.weapons = {*pot};
-  WalkSession cook(room, player.position(), std::move(state));
+  RoomSession cook(room, player.position(), std::move(state));
   bool steam = false;
   for (i32 tick = 0; tick < 60; ++tick) {
     cook.step({});
@@ -333,7 +333,7 @@ TEST_F(PotTest, UnarmedEnemyLeavesAPotOnTheFloor) {
   auto state = alone(room, {60, 300}).state();
   state.enemies.front() = spawnEnemy({EnemyKind::Unarmed, cook, 0}, state.random);
   state.weapons = {{WeaponKind::Pot, cook - glm::vec2(30, 0), 0, 0, 0, 1, 1, 0}};
-  WalkSession player(room, {60, 300}, std::move(state));
+  RoomSession player(room, {60, 300}, std::move(state));
   for (i32 tick = 0; tick < 120; ++tick) player.step({});
   EXPECT_EQ(player.state().weapons.size(), 1u);
   EXPECT_EQ(player.state().enemies.front().weapon, WeaponKind::None);
@@ -343,7 +343,7 @@ TEST_F(OverdoseTest, DeadManInTheLivingRoomHasTheMaskOfEarl) {
   WalkRun run(rooms / upstairs);
   ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
   EXPECT_EQ(run.room().hiddenMasks.front().mask, earlMask);
-  const auto heads = [](const WalkSession& player) {
+  const auto heads = [](const RoomSession& player) {
     std::vector<SpriteDraw> draws;
     player.appendRoomDraws(draws, false);
     return std::ranges::count_if(draws, [](const SpriteDraw& draw) { return draw.texture == "sprWalrusDead_1"; });
@@ -381,7 +381,7 @@ TEST_F(OverdoseTest, EarlSurvivesTwoBullets) {
         const auto origin = place + glm::vec2(32 * index, 0);
         state.bullets.push_back({origin, origin, origin, 180, 16, true});
       }
-      WalkSession player(room, place, std::move(state));
+      RoomSession player(room, place, std::move(state));
       player.wearMask(earlMask);
       for (i32 tick = 0; tick < 12; ++tick) player.step({});
       EXPECT_TRUE(player.state().bullets.empty());
@@ -395,14 +395,14 @@ TEST_F(OverdoseTest, EarlSurvivesTwoBullets) {
 TEST_F(OverdoseTest, AubreyFindsOnlyGuns) {
   const auto room = loadRoom(rooms / upstairs);
   for (u32 visit = 0; visit < 20; ++visit) {
-    auto state = WalkSession(room, room.spawn).state();
+    auto state = RoomSession(room, room.spawn).state();
     for (auto& weapon : state.weapons) {
       if (!weapon.untouched) continue;
       weapon.kind = static_cast<WeaponKind>(visit % 7);
       weapon.ammo = magazine(weapon.kind);
     }
     state.random.seed(visit);
-    WalkSession player(room, room.spawn, std::move(state));
+    RoomSession player(room, room.spawn, std::move(state));
     player.wearMask(aubreyMask);
     i32 guns = 0;
     for (const auto& weapon : player.state().weapons) {
@@ -431,7 +431,7 @@ TEST_F(OverdoseTest, MissionLeadsBackToTheCar) {
   last = spawnEnemy({EnemyKind::Unarmed, {498, 270}, 0}, state.random);
   last.knockedOut = true;
   last.recovery = 600;
-  run.setTrial(WalkSession(run.room(), {490, 270}, std::move(state), {.weapon = WeaponKind::Knife}));
+  run.setTrial(RoomSession(run.room(), {490, 270}, std::move(state), {.weapon = WeaponKind::Knife}));
   run.step({.executePressed = true});
   for (i32 tick = 0; tick < 120; ++tick) run.step({});
   ASSERT_TRUE(run.player().missionDone());

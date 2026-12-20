@@ -36,7 +36,7 @@ The GMX links below refer to files in this checkout. In an object XML file, read
 - [x] Keep the crosshair at a fixed distance from the player, 1.8 times as far with Shift, as `global.mousex` in [objEffector](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffector.object.gmx>).
 - [x] Travel by contact at open stairs and board the car after clearing the station wave to reach the alley.
 
-Existing code is in [Room.hpp](src/scene/Room.hpp), [WalkSession.cpp](src/scene/WalkSession.cpp), [WalkRun.cpp](src/scene/WalkRun.cpp), [Door.cpp](src/scene/Door.cpp), [RoomLoader.mm](src/gmx/RoomLoader.mm), [StaticRenderer.mm](src/render/StaticRenderer.mm), and [MacApp.mm](src/macos/MacApp.mm). The [tests](tests) cover static and door collision, door motion, stair gates, round-trip persistence, and camera easing.
+Existing code is in [Room.hpp](src/scene/Room.hpp), [RoomSession.cpp](src/scene/RoomSession.cpp), [WalkRun.cpp](src/scene/WalkRun.cpp), [Door.cpp](src/scene/Door.cpp), [RoomLoader.mm](src/gmx/RoomLoader.mm), [StaticRenderer.mm](src/render/StaticRenderer.mm), and [MacApp.mm](src/macos/MacApp.mm). The [tests](tests) cover static and door collision, door motion, stair gates, round-trip persistence, and camera easing.
 
 ## P0 · Shared runtime and doors
 

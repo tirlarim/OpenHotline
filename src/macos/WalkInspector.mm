@@ -97,7 +97,7 @@ const char* modeName(EnemyMode mode) {
   return "";
 }
 
-void drawPaths(const WalkSession& player, MTLViewport viewport, glm::vec2 viewSize) {
+void drawPaths(const RoomSession& player, MTLViewport viewport, glm::vec2 viewSize) {
   const auto scale = ImGui::GetIO().DisplayFramebufferScale;
   if (scale.x <= 0 || scale.y <= 0) return;
   const auto& camera = player.camera();
@@ -170,7 +170,7 @@ bool WalkInspector::captureMouse() const {
 
 void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
                            id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport, glm::vec2 viewSize,
-                           const Room& room, const WalkSession* walk, usize slot) {
+                           const Room& room, const RoomSession* walk, usize slot) {
   ImGui_ImplMetal4_NewFrame(pass, static_cast<i32>(slot));
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();

@@ -12,14 +12,14 @@ protected:
     room = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
-  WalkSession meet(PlayerInventory inventory = {}, f32 distance = 90) const {
+  RoomSession meet(PlayerInventory inventory = {}, f32 distance = 90) const {
     auto state = movementSession(room, place).state();
     state.weapons.clear();
     state.enemies.front() = spawnEnemy({EnemyKind::Ambusher, place + glm::vec2(distance, 0), 170}, state.random);
     return {room, place, std::move(state), inventory, 0};
   }
 
-  static const EnemyState& enemyOf(const WalkSession& player) { return player.state().enemies.front(); }
+  static const EnemyState& enemyOf(const RoomSession& player) { return player.state().enemies.front(); }
 
   static constexpr glm::vec2 place{160, 230};
   static constexpr glm::vec2 ahead{60, 0};
@@ -44,7 +44,7 @@ TEST_F(AmbusherTest, RisesShootsAndKneelsAgain) {
   }
   EXPECT_EQ(shots, 30) << "His rifle never runs out";
 
-  WalkSession gone(room, room.spawn, player.state());
+  RoomSession gone(room, room.spawn, player.state());
   for (i32 tick = 0; tick < 25; ++tick) gone.step({});
   EXPECT_EQ(enemyOf(gone).sprite(), EnemySprite::Kneel);
   EXPECT_FLOAT_EQ(enemyOf(gone).direction, 170);

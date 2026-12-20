@@ -44,7 +44,7 @@ TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
     const glm::vec2 side{std::abs(direction.y), std::abs(direction.x)};
     const auto door = glm::vec2(car.doorway.left + car.doorway.right, car.doorway.top + car.doorway.bottom) * 0.5F;
     const auto boards = [&](glm::vec2 place, bool ready) {
-      auto state = WalkSession(room, room.spawn).state();
+      auto state = RoomSession(room, room.spawn).state();
       for (auto& enemy : state.enemies) enemy.active = false;
       state.missionDone = ready;
       if (const auto subway = findScene<SubwayScene>(state.scenes); ready && subway && subway->train) subway->train->cleared = true;
@@ -54,7 +54,7 @@ TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
       if (const auto scene = findScene<RitualScene>(state.scenes); ready && scene) scene->ritual.phase = RitualPhase::Over;
       PlayerInventory inventory;
       inventory.order = ready;
-      WalkSession player(room, place, std::move(state), inventory);
+      RoomSession player(room, place, std::move(state), inventory);
       for (i32 tick = 0; tick < 40; ++tick) player.step({.movement = direction});
       return player.car().phase != CarPhase::Parked;
     };
@@ -150,7 +150,7 @@ TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
   ASSERT_TRUE(entrance.car);
   EXPECT_EQ(entrance.car->frames.front().position, glm::vec2(312, 512));
   EXPECT_EQ(entrance.car->destination.filename(), "rmAlley.room");
-  WalkSession player(entrance, entrance.spawn);
+  RoomSession player(entrance, entrance.spawn);
   walk(player, {0, 1}, 30);
   EXPECT_FALSE(player.carReady());
   EXPECT_EQ(player.car().phase, CarPhase::Parked);
@@ -159,7 +159,7 @@ TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
   const auto downstairs = loadRoom(rooms / "rmTrainstationDownstairs.room");
   const auto landing = downstairs.arrivalFrom(entrancePath);
   EXPECT_FALSE(overlaps(downstairs, landing)) << "The lower-floor landing intersects a solid";
-  const WalkSession lowerPlayer(downstairs, landing);
+  const RoomSession lowerPlayer(downstairs, landing);
   ASSERT_FALSE(downstairs.stairs.empty());
   EXPECT_EQ(downstairs.stairs.front().destination.filename(), entrancePath.filename());
   EXPECT_FALSE(lowerPlayer.stairsContact());
@@ -182,35 +182,35 @@ TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
   ASSERT_TRUE(findArt<SubwayArt>(room.scenes));
   const auto spawn = room.arrivalFrom(room.stairs.front().destination);
   const auto gateY = room.stairs.front().trigger.bottom - room.playerMask.top;
-  const auto walkToGate = [&](WalkSession& player) {
+  const auto walkToGate = [&](RoomSession& player) {
     walk(player, {0, -1}, 15);
     EXPECT_FALSE(player.stairsOpen());
     EXPECT_FALSE(player.stairsContact());
     EXPECT_FLOAT_EQ(player.position().y, gateY);
   };
 
-  WalkSession idle(room, spawn);
+  RoomSession idle(room, spawn);
   idle.setInvulnerable(true);
   EXPECT_EQ(idle.remainingEnemies(), 2u);
   walkToGate(idle);
 
-  auto state = WalkSession(room, spawn).state();
+  auto state = RoomSession(room, spawn).state();
   state.enemies.front().corpse = EnemySprite::BackBlunt;
   state.enemies.back().knockedOut = true;
   state.enemies.back().recovery = 200;
-  WalkSession stunned(room, spawn, state);
+  RoomSession stunned(room, spawn, state);
   EXPECT_EQ(stunned.remainingEnemies(), 1u);
   walkToGate(stunned);
 
   state.enemies.back().knockedOut = false;
   state.enemies.back().corpse = EnemySprite::BackCut;
   findScene<SubwayScene>(state.scenes)->train.emplace();
-  WalkSession train(room, spawn, state);
+  RoomSession train(room, spawn, state);
   EXPECT_EQ(train.remainingEnemies(), 0u);
   walkToGate(train);
 
   findScene<SubwayScene>(state.scenes)->train.reset();
-  WalkSession cleared(room, spawn, state);
+  RoomSession cleared(room, spawn, state);
   EXPECT_TRUE(cleared.stairsOpen());
   EXPECT_FALSE(cleared.stairsContact());
   walk(cleared, {0, -1}, 8);
@@ -221,7 +221,7 @@ TEST_F(MetroTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
   const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_FALSE(room.stairs.empty());
   const auto spawn = room.arrivalFrom(room.stairs.front().destination);
-  const auto entrance = WalkSession(room, spawn);
+  const auto entrance = RoomSession(room, spawn);
   auto state = entrance.state();
   for (auto& enemy : state.enemies) {
     if (enemy.kind != EnemyKind::Briefcase) enemy.corpse = EnemySprite::BackBlunt;
@@ -229,7 +229,7 @@ TEST_F(MetroTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
   auto carrier = std::ranges::find(state.enemies, EnemyKind::Briefcase, &EnemyState::kind);
   ASSERT_NE(carrier, state.enemies.end());
   carrier->position = spawn + glm::vec2(18, 0);
-  WalkSession player(room, spawn, state);
+  RoomSession player(room, spawn, state);
   EXPECT_EQ(player.remainingEnemies(), 1u);
   EXPECT_FALSE(player.stairsOpen());
   player.step({.movement = {1, 0}, .attackPressed = true});

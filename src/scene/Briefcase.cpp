@@ -1,11 +1,11 @@
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include <glm/trigonometric.hpp>
 #include <algorithm>
 #include <cmath>
 
 namespace oh {
 
-void WalkSession::stepBriefcase() {
+void RoomSession::stepBriefcase() {
   if (!state_.briefcase) return;
   auto& item = *state_.briefcase;
   item.phase = std::fmod(item.phase + 4.0F, 360.0F);
@@ -28,7 +28,7 @@ void WalkSession::stepBriefcase() {
   item.speed = std::max(0.0F, item.speed - 0.1F);
 }
 
-void WalkSession::pickUpBriefcase() {
+void RoomSession::pickUpBriefcase() {
   if (player_.inventory.briefcase || !state_.briefcase) return;
   const auto& item = *state_.briefcase;
   const auto shape = collisionShape(room_->briefcaseArt->mask, item.position, item.angle);
@@ -48,7 +48,7 @@ void WalkSession::pickUpBriefcase() {
   player_.secondaryHold = 0;
 }
 
-void WalkSession::appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const {
+void RoomSession::appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const {
   if (!state_.briefcase) return;
   const auto& item = *state_.briefcase;
   auto pose = room_->briefcaseArt->item;

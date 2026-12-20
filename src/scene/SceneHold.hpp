@@ -110,7 +110,7 @@ struct PictureHold {
 };
 
 // What the scenes of the room take from the player at this moment, and what they want from the view and the picture. Every
-// scene sets its own part in one function beside its code, and WalkSession::sceneHold asks all of them. Flags with different
+// scene sets its own part in one function beside its code, and RoomSession::sceneHold asks all of them. Flags with different
 // meanings stay apart, even if the same scenes set them today.
 struct SceneHold {
   PlayerHold player;

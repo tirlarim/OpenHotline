@@ -20,12 +20,12 @@ protected:
   }
 
   // Nobody else is upstairs.
-  WalkSession at(glm::vec2 place, PlayerInventory inventory = {}, f32 facing = 0) const {
+  RoomSession at(glm::vec2 place, PlayerInventory inventory = {}, f32 facing = 0) const {
     return {room, place, movementSession(room, place).state(), inventory, facing};
   }
 
   // Shoots at the door in the north from the billiard room.
-  WalkSession blast() const {
+  RoomSession blast() const {
     auto shooter = at({144, 70}, {.weapon = WeaponKind::Shotgun, .ammo = 6}, 270);
     shooter.step({.look = glm::vec2(0, 60), .attackHeld = true, .attackPressed = true});
     for (i32 tick = 0; tick < 30 && !findScene<BombScene>(shooter.state().scenes)->blast; ++tick) shooter.step({.look = glm::vec2(0, 60)});
@@ -100,7 +100,7 @@ TEST_F(BombTest, KillsWhoeverOpensTheDoor) {
 TEST_F(BombTest, HidesTheLetter) {
   auto state = blast().state();
   const auto letter = room.token->frames.front().position;
-  WalkSession player(room, {144, 120}, std::move(state));
+  RoomSession player(room, {144, 120}, std::move(state));
   for (i32 tick = 0; tick < 90 && glm::distance(player.position(), letter) > 4; ++tick) {
     player.step({.movement = player.position().y < 200 ? glm::vec2(0, 1) : letter - player.position()});
   }
@@ -127,7 +127,7 @@ TEST_F(MetroTest, TensionLeadsThroughTheBombToTheSecondStore) {
   bot.go({144, 360}, 4'000);
   EXPECT_TRUE(findScene<BombScene>(run.player().state().scenes)->blast);
   auto state = run.player().state();
-  WalkSession armed(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 0, run.player().score());
+  RoomSession armed(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 0, run.player().score());
   run.setTrial(std::move(armed));
   for (const auto place : {glm::vec2{170, 450}, {170, 510}}) {
     bot.go(place, 600);
@@ -152,18 +152,18 @@ TEST_F(MetroTest, TensionLeadsThroughTheBombToTheSecondStore) {
 TEST_F(MetroTest, MenInFrontOfTheSecondStoreKillDuringTheTalk) {
   const auto room = loadRoom(rooms / "rmStore2.room");
   using Threat = ShopState::Threat;
-  const auto seen = [&](const WalkSession& player, std::string_view sprite) { return !roomDraws(player, sprite).empty(); };
+  const auto seen = [&](const RoomSession& player, std::string_view sprite) { return !roomDraws(player, sprite).empty(); };
   i32 present = 0;
   for (u32 seed = 0; seed < 40; ++seed) {
-    const WalkSession visit(room, room.spawn, std::nullopt, {}, 0, {}, seed);
+    const RoomSession visit(room, room.spawn, std::nullopt, {}, 0, {}, seed);
     present += findScene<ShopScene>(visit.state().scenes)->shop.threat == Threat::Present;
   }
   EXPECT_GT(present, 20);
   EXPECT_LT(present, 40) << "Now and then nobody is there";
 
   u32 seed = 0;
-  while (findScene<ShopScene>(WalkSession(room, room.spawn, std::nullopt, {}, 0, {}, seed).state().scenes)->shop.threat != Threat::Present) ++seed;
-  WalkSession player(room, {338, 350}, std::nullopt, {}, 270, {}, seed);
+  while (findScene<ShopScene>(RoomSession(room, room.spawn, std::nullopt, {}, 0, {}, seed).state().scenes)->shop.threat != Threat::Present) ++seed;
+  RoomSession player(room, {338, 350}, std::nullopt, {}, 270, {}, seed);
   EXPECT_TRUE(seen(player, "sprETauntBat_"));
   EXPECT_FALSE(seen(player, "sprVictimDead_"));
   player.step({.look = glm::vec2(0, 40), .attackPressed = true});

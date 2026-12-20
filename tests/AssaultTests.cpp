@@ -20,16 +20,16 @@ class StationTest : public MetroTest {
 protected:
   // Only this one is left on the floor, and he stands still.
   static RoomState alone(const Room& room, const EnemySpawn& spawn) {
-    auto state = WalkSession(room, room.spawn).state();
+    auto state = RoomSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.weapons.clear();
     state.enemies.front() = spawnEnemy(spawn, state.random);
     return state;
   }
 
-  static const EnemyState& first(const WalkSession& player) { return player.state().enemies.front(); }
+  static const EnemyState& first(const RoomSession& player) { return player.state().enemies.front(); }
 
-  static std::vector<std::string> enemyPictures(const WalkSession& player) {
+  static std::vector<std::string> enemyPictures(const RoomSession& player) {
     std::vector<SpriteDraw> draws;
     player.appendEnemyDraws(draws);
     std::vector<std::string> names;
@@ -37,13 +37,13 @@ protected:
     return names;
   }
 
-  static bool shows(const WalkSession& player, std::string_view sprite) {
+  static bool shows(const RoomSession& player, std::string_view sprite) {
     return std::ranges::any_of(enemyPictures(player), [&](const std::string& name) { return name.starts_with(sprite); });
   }
 
   // Nobody lives on the third floor any more.
   static RoomState quiet(const Room& room) {
-    auto state = WalkSession(room, room.spawn).state();
+    auto state = RoomSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     findScene<StationScene>(state.scenes)->prison->chief = PrisonState::Chief::Over;
     return state;
@@ -144,7 +144,7 @@ TEST_F(MetroTest, FourteenthMorningBeginsInTheGownOfTheHospital) {
 TEST_F(StationTest, PoliceWearTheirUniformInEveryPose) {
   for (const auto id : {RoomId::PoliceEntrance, RoomId::PoliceFloor2, RoomId::PoliceFloor3}) {
     const auto room = loadRoom(roomPath(rooms, id));
-    const WalkSession player(room, room.spawn);
+    const RoomSession player(room, room.spawn);
     for (const auto& enemy : player.state().enemies) {
       const auto& weapon = enemy.weapon;
       if (enemy.kind == EnemyKind::Chief) {
@@ -174,7 +174,7 @@ TEST_F(StationTest, PoliceDieInTheirOwnWay) {
     auto state = alone(room, {.kind = EnemyKind::Sentry, .position = corridor + glm::vec2(26, 0), .direction = 0, .police = true});
     state.enemies.front().checkDelay = 400;
     const auto gun = state.enemies.front().weapon;
-    WalkSession player(room, corridor, std::move(state), weapon);
+    RoomSession player(room, corridor, std::move(state), weapon);
     for (i32 tick = 0; tick < 90 && !first(player).corpse; ++tick) player.step({.look = glm::vec2(40, 0), .attackHeld = true});
     ASSERT_TRUE(first(player).corpse);
     EXPECT_TRUE(shows(player, body));
@@ -204,7 +204,7 @@ TEST_F(StationTest, PoliceLieDownAndAreFinishedButNeverHeld) {
                                                     Case{{WeaponKind::NightStick}, "sprPNightStickKill_", EnemySprite::PoliceBluntKill, WeaponKind::NightStick},
                                                     Case{{WeaponKind::Drill}, "sprPDrillKillPolice_", EnemySprite::PoliceDrilled, WeaponKind::Drill},
                                                     Case{{WeaponKind::SubmachineGun, 10}, "sprPAttackBashPolice_", EnemySprite::PoliceBashed, WeaponKind::None}}) {
-    WalkSession player(room, corridor, knockedOut(), weapon);
+    RoomSession player(room, corridor, knockedOut(), weapon);
     EXPECT_TRUE(shows(player, "sprPoliceGetUp_"));
     player.step({.executePressed = true});
     ASSERT_TRUE(player.executing()) << picture;
@@ -219,7 +219,7 @@ TEST_F(StationTest, PoliceLieDownAndAreFinishedButNeverHeld) {
   // Nobody gets behind somebody from the police either.
   auto state = alone(room, {.kind = EnemyKind::Sentry, .position = corridor + glm::vec2(14, 0), .direction = 0, .police = true});
   state.enemies.front().checkDelay = 400;
-  WalkSession player(room, corridor, std::move(state));
+  RoomSession player(room, corridor, std::move(state));
   player.step({.look = glm::vec2(40, 0)});
   player.step({.look = glm::vec2(40, 0), .executePressed = true});
   EXPECT_FALSE(player.executing());
@@ -230,7 +230,7 @@ TEST_F(StationTest, UnarmedPoliceTakeOnlyTheirOwnWeapons) {
   const auto takes = [&](WeaponKind kind) {
     auto state = alone(room, {.kind = EnemyKind::Unarmed, .position = corridor, .direction = 0, .police = true});
     state.weapons = {{kind, corridor + glm::vec2(0, 40), 0, 0, 0, 1, 1, 6}};
-    WalkSession player(room, room.spawn, std::move(state));
+    RoomSession player(room, room.spawn, std::move(state));
     for (i32 tick = 0; tick < 120; ++tick) player.step({});
     EXPECT_TRUE(shows(player, "sprPolice"));
     return first(player).weapon == kind;
@@ -249,7 +249,7 @@ TEST_F(StationTest, MetalDetectorsCallThePolice) {
   const auto passes = [&](PlayerInventory inventory) {
     auto state = alone(room, {.kind = EnemyKind::Sentry, .position = {100, 340}, .direction = 90, .police = true});
     state.enemies.front().checkDelay = 4'000;
-    WalkSession player(room, gate + glm::vec2(26, 0), std::move(state), inventory);
+    RoomSession player(room, gate + glm::vec2(26, 0), std::move(state), inventory);
     player.setInvulnerable(true);
     i32 alarms = 0;
     i32 rings = 0;
@@ -285,7 +285,7 @@ TEST_F(StationTest, EverybodyAtTheStationNoticesThePlayer) {
         if (findScene<StationScene>(state.scenes)->prison) findScene<StationScene>(state.scenes)->prison->chief = PrisonState::Chief::Over;
         if (overlaps(room, place) || !combatLineClear(room, state, spawn.position, place)) continue;
         ++visible;
-        WalkSession player(room, place, std::move(state));
+        RoomSession player(room, place, std::move(state));
         player.setInvulnerable(true);
         bool alert = false;
         for (i32 tick = 0; tick < 90; ++tick) {
@@ -318,14 +318,14 @@ TEST_F(StationTest, OnlyBulletsStopAnInspector) {
   EXPECT_EQ(std::ranges::count_if(room.enemies, [](const EnemySpawn& enemy) { return enemy.kind == EnemyKind::Brute && enemy.police; }), 3);
   const auto hall = loadRoom(rooms / "rmPoliceHQFloor1.room");
   auto blow = alone(hall, {.kind = EnemyKind::Brute, .position = corridor + glm::vec2(20, 0), .direction = 180, .police = true});
-  WalkSession player(hall, corridor, std::move(blow), {WeaponKind::NightStick});
+  RoomSession player(hall, corridor, std::move(blow), {WeaponKind::NightStick});
   player.setInvulnerable(true);
   for (i32 tick = 0; tick < 100; ++tick) player.step({.look = glm::vec2(40, 0), .attackHeld = true});
   EXPECT_FALSE(first(player).corpse || first(player).knockedOut);
 
   auto shot = alone(hall, {.kind = EnemyKind::Brute, .position = corridor + glm::vec2(0, -60), .direction = 270, .police = true});
   shot.enemies.front().speed = 0;
-  WalkSession gunman(hall, corridor, std::move(shot), {WeaponKind::Rifle, 1'000});
+  RoomSession gunman(hall, corridor, std::move(shot), {WeaponKind::Rifle, 1'000});
   gunman.setInvulnerable(true);
   for (i32 tick = 0; tick < 400 && !first(gunman).corpse; ++tick) {
     gunman.step({.look = first(gunman).position - gunman.position(), .attackHeld = true});
@@ -340,7 +340,7 @@ TEST_F(StationTest, OnlyBulletsStopAnInspector) {
 
 TEST_F(StationTest, InspectorKillsWithElectricity) {
   const auto room = loadRoom(rooms / "rmPoliceHQFloor1.room");
-  WalkSession player(room, corridor, alone(room, {.kind = EnemyKind::Brute, .position = corridor + glm::vec2(0, -60), .direction = 270, .police = true}));
+  RoomSession player(room, corridor, alone(room, {.kind = EnemyKind::Brute, .position = corridor + glm::vec2(0, -60), .direction = 270, .police = true}));
   bool electric = false;
   bool sparks = false;
   for (i32 tick = 0; tick < 300 && !player.dead(); ++tick) {
@@ -400,7 +400,7 @@ TEST_F(StationTest, ChiefSpeaksToHisMenBeforeTheElevatorOpens) {
 // The source makes a new player after the speech.
 TEST_F(StationTest, SpeechOfTheChiefHealsThePlayer) {
   const auto room = loadRoom(rooms / "rmPoliceHQFloor3.room");
-  WalkSession player(room, room.spawn);
+  RoomSession player(room, room.spawn);
   player.setWounds(1);
   for (i32 tick = 0; tick < 1'000 && findScene<StationScene>(player.state().scenes)->prison->chief != PrisonState::Chief::Over; ++tick) {
     EXPECT_EQ(player.wounds(), 1);
@@ -419,7 +419,7 @@ TEST_F(StationTest, ChiefFiresTwoGunsUntilHeIsFullOfBullets) {
   spawned.active = true;
   spawned.mode = EnemyMode::Patrol;
   spawned.frame = 16;
-  WalkSession player(room, place, state, {WeaponKind::Rifle, 1'000});
+  RoomSession player(room, place, state, {WeaponKind::Rifle, 1'000});
   player.setInvulnerable(true);
   i32 shots = 0;
   for (i32 tick = 0; tick < 120; ++tick) {
@@ -446,7 +446,7 @@ TEST_F(StationTest, CellOpensWithTheKeysWhenEverybodyIsDead) {
     auto state = quiet(room);
     findScene<StationScene>(state.scenes)->prison->keysTaken = keys;
     if (somebody) state.enemies.back().active = true;
-    WalkSession player(room, cellDoor, std::move(state), {WeaponKind::Rifle, 7});
+    RoomSession player(room, cellDoor, std::move(state), {WeaponKind::Rifle, 7});
     player.setInvulnerable(true);
     player.step({.look = glm::vec2(0, -30)});
     EXPECT_EQ(roomDraws(player, "sprArrow_").size(), keys && !somebody ? 1u : keys ? 0u : 1u);
@@ -473,7 +473,7 @@ TEST_F(StationTest, PictureAtTheLockDoesNotTurnToTheCursor) {
   const auto room = loadRoom(rooms / "rmPoliceHQFloor3.room");
   auto state = quiet(room);
   findScene<StationScene>(state.scenes)->prison->unlocking = 0;
-  WalkSession player(room, cellDoor, std::move(state), {}, 90);
+  RoomSession player(room, cellDoor, std::move(state), {}, 90);
   player.step({.look = glm::vec2(60, 0)});
   ASSERT_TRUE(findScene<StationScene>(player.state().scenes)->prison->unlocking);
   ASSERT_EQ(player.facing(), 90);
@@ -486,7 +486,7 @@ TEST_F(StationTest, PictureOfTheStrangledPrisonerDoesNotTurnToTheCursor) {
   const auto room = loadRoom(rooms / "rmPoliceHQFloor3.room");
   auto state = quiet(room);
   findScene<StationScene>(state.scenes)->prison->phase = PrisonerPhase::Strangled;
-  WalkSession player(room, cellDoor, std::move(state), {}, 90);
+  RoomSession player(room, cellDoor, std::move(state), {}, 90);
   player.step({.look = glm::vec2(60, 0)});
   ASSERT_EQ(findScene<StationScene>(player.state().scenes)->prison->phase, PrisonerPhase::Strangled);
   const auto facing = player.facing();
@@ -499,7 +499,7 @@ TEST_F(StationTest, KeysLieOnTheTable) {
   for (const bool left : {true, false}) {
     auto state = quiet(room);
     const auto keys = findArt<StationArt>(room.scenes)->prison->keys.position;
-    WalkSession player(room, keys - glm::vec2(26, 0), std::move(state), {WeaponKind::Rifle, 7});
+    RoomSession player(room, keys - glm::vec2(26, 0), std::move(state), {WeaponKind::Rifle, 7});
     // The player stands beside the table and reaches over it.
     player.step({.look = glm::vec2(30, 0)});
     if (left) player.step({.look = glm::vec2(30, 0), .attackPressed = true});
@@ -526,7 +526,7 @@ protected:
     findScene<StationScene>(state.scenes)->prison->keysTaken = true;
     state.doors[findArt<StationArt>(run->room().scenes)->prison->door].unlocked = true;
     run->room().updateGeometry(state);
-    run->setTrial(WalkSession(run->room(), cellDoor, std::move(state), {WeaponKind::Rifle, 100}));
+    run->setTrial(RoomSession(run->room(), cellDoor, std::move(state), {WeaponKind::Rifle, 100}));
   }
 
   const PrisonState& prison() const { return *findScene<StationScene>(run->player().state().scenes)->prison; }
@@ -565,7 +565,7 @@ TEST_F(CellTest, PrisonerHasToBeBeatenBeforeHeTellsAboutTheFiles) {
   const auto state = run->player().state();
   for (const bool shot : {false, true}) {
     SCOPED_TRACE(shot);
-    run->setTrial(WalkSession(run->room(), prison().prisoner - glm::vec2(22, 0), state, shot ? PlayerInventory{WeaponKind::Rifle, 100} : PlayerInventory{}));
+    run->setTrial(RoomSession(run->room(), prison().prisoner - glm::vec2(22, 0), state, shot ? PlayerInventory{WeaponKind::Rifle, 100} : PlayerInventory{}));
     run->setInvulnerable(true);
     for (i32 tick = 0; tick < 60 && prison().phase == PrisonerPhase::Standing; ++tick) run->step({.look = glm::vec2(40, 0), .attackHeld = true});
     ASSERT_EQ(prison().phase, PrisonerPhase::Falling);
@@ -592,7 +592,7 @@ TEST_F(CellTest, PlayerCanKillThePrisoner) {
   listen(PrisonerPhase::Standing);
   auto state = run->player().state();
   findScene<StationScene>(state.scenes)->prison->phase = PrisonerPhase::Lying;
-  run->setTrial(WalkSession(run->room(), prison().prisoner - glm::vec2(30, 0), std::move(state), {WeaponKind::Rifle, 5}));
+  run->setTrial(RoomSession(run->room(), prison().prisoner - glm::vec2(30, 0), std::move(state), {WeaponKind::Rifle, 5}));
   for (i32 tick = 0; tick < 40 && prison().phase == PrisonerPhase::Lying; ++tick) run->step({.movement = {1, 0}});
   ASSERT_EQ(prison().phase, PrisonerPhase::Strangled);
   EXPECT_TRUE(run->player().inventory().unarmed());
@@ -640,7 +640,7 @@ TEST_F(CellTest, BarsStopBulletsAndNothingHitsHimBeforeHisExcuses) {
   const auto phaseAfterShots = [&](glm::vec2 place, PrisonerPhase phase) {
     auto state = run->player().state();
     findScene<StationScene>(state.scenes)->prison->phase = phase;
-    WalkSession player(run->room(), place, std::move(state), {WeaponKind::Rifle, 100});
+    RoomSession player(run->room(), place, std::move(state), {WeaponKind::Rifle, 100});
     for (i32 tick = 0; tick < 60; ++tick) player.step({.look = prisoner - place, .attackHeld = true});
     return findScene<StationScene>(player.state().scenes)->prison->phase;
   };
@@ -657,7 +657,7 @@ TEST_F(CellTest, OnlyTheDeadPrisonerHasAShadow) {
   const auto draws = [&](PrisonerPhase phase, std::string_view sprite) {
     auto state = run->player().state();
     findScene<StationScene>(state.scenes)->prison->phase = phase;
-    return roomDraws(WalkSession(run->room(), cellDoor, std::move(state)), sprite).size();
+    return roomDraws(RoomSession(run->room(), cellDoor, std::move(state)), sprite).size();
   };
   EXPECT_EQ(draws(PrisonerPhase::Pacing, "sprAssassinWalk_"), 1u);
   EXPECT_EQ(draws(PrisonerPhase::Lying, "sprAssassinTalk_"), 1u);
@@ -667,7 +667,7 @@ TEST_F(CellTest, OnlyTheDeadPrisonerHasAShadow) {
 TEST_F(StationTest, StationHasTwoAquariums) {
   const auto room = loadRoom(rooms / "rmPoliceHQFloor3.room");
   ASSERT_EQ(room.aquariums.size(), 2u);
-  WalkSession player(room, {180, 170}, quiet(room), {WeaponKind::Rifle, 24});
+  RoomSession player(room, {180, 170}, quiet(room), {WeaponKind::Rifle, 24});
   for (i32 tick = 0; tick < 30; ++tick) player.step({.look = glm::vec2(0, -40), .attackHeld = true});
   EXPECT_NE(player.state().aquariumBursts[0].has_value(), player.state().aquariumBursts[1].has_value());
 }
@@ -675,7 +675,7 @@ TEST_F(StationTest, StationHasTwoAquariums) {
 TEST_F(StationTest, MasksBringTheRightWeaponToTheStation) {
   const auto starts = [&](const std::filesystem::path& file, i32 mask) {
     const auto room = loadRoom(rooms / file);
-    WalkSession player(room, room.spawn);
+    RoomSession player(room, room.spawn);
     player.wearMask(mask);
     player.takeStartWeapon();
     return player.inventory();
@@ -693,7 +693,7 @@ TEST_F(StationTest, RichterLiesInTheLaboratory) {
   EXPECT_FALSE(run.room().maskSlipCovers[richterMask].empty());
   const auto mask = run.room().hiddenMasks.front().head.position;
   // As close as the table lets him.
-  WalkSession player(run.room(), mask + glm::vec2(0, 60), quiet(run.room()));
+  RoomSession player(run.room(), mask + glm::vec2(0, 60), quiet(run.room()));
   for (i32 tick = 0; tick < 60; ++tick) player.step({.movement = {0, -1}, .look = glm::vec2(0, -30)});
   player.step({.look = glm::vec2(0, -30), .secondaryPressed = true, .secondaryHeld = true});
   player.step({.look = glm::vec2(0, -30), .secondaryReleased = true});
@@ -705,7 +705,7 @@ TEST_F(MetroTest, SilencedUziIsQuiet) {
   EXPECT_FALSE(oneHanded(WeaponKind::SilencedUzi));
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = movementSession(room, {160, 230});
-  WalkSession gunman(room, player.position(), player.state(), {WeaponKind::SilencedUzi, 30});
+  RoomSession gunman(room, player.position(), player.state(), {WeaponKind::SilencedUzi, 30});
   i32 shots = 0;
   for (i32 tick = 0; tick < 30; ++tick) {
     gunman.step({.look = glm::vec2(40, 0), .attackHeld = true});

@@ -1,4 +1,4 @@
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include "Blend.hpp"
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -37,7 +37,7 @@ void blendWeapons(std::vector<WeaponDrop>& weapons, const std::vector<WeaponDrop
 
 }
 
-WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const {
+RoomSession RoomSession::between(const RoomSession& previous, f32 amount) const {
   auto view = *this;
   view.viewAmount_ = amount;
   if (previous.room_ != room_) return view;
@@ -81,13 +81,13 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
   return view;
 }
 
-bool WalkSession::showsCrosshair() const {
+bool RoomSession::showsCrosshair() const {
   // There is nothing to aim at while somebody speaks, the view is away from the player, or he drives off. The crosshair belongs to him, so it
   // could not even reach all of the picture. The source hides it too, but only during the talks of peaceful rooms.
   return !talking() && !view_.away && !sceneHold().picture.hidesCrosshair;
 }
 
-void WalkSession::aimAt(glm::vec2 look) {
+void RoomSession::aimAt(glm::vec2 look) {
   if (dead() || executing() || player_.shield || sceneHold().player.turned) return;
   turnTo(player_, *aimOffset(player_, view_, state_, look));
 }

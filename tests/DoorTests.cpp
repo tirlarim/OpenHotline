@@ -88,7 +88,7 @@ TEST_F(MetroTest, UnlockedDoorsSwingAndPersist) {
   EXPECT_TRUE(throughStall.position().x > 315 && throughStall.doors()[stall].angle > 0)
       << "The vertical door did not open when the player walked through it";
 
-  WalkSession restored(room, room.spawn, fromOutside.state());
+  RoomSession restored(room, room.spawn, fromOutside.state());
   EXPECT_TRUE(restored.doors()[first].angle == fromOutside.doors()[first].angle &&
       restored.doors()[first].swingSpeed == fromOutside.doors()[first].swingSpeed)
       << "Door state was lost on returning to the room";
@@ -136,7 +136,7 @@ TEST_F(MetroTest, EnemiesOpenDoorsAndPlayerSlamsKnockOut) {
     EXPECT_EQ(slam.score().summary(0).kills.defeated, 0);
 
     auto state = slam.state();
-    WalkSession returned(room, room.spawn, state);
+    RoomSession returned(room, room.spawn, state);
     walk(returned, {0, 0}, 45);
     EXPECT_TRUE(returned.state().weapons.size() == 1 && returned.state().weapons.front().speed == 0)
         << "The dropped weapon did not settle on the floor";
@@ -158,7 +158,7 @@ TEST_F(MetroTest, EnemiesOpenDoorsAndPlayerSlamsKnockOut) {
       enemy.weapon = WeaponKind::None;
       enemy.checkDelay = 60;
     }
-    WalkSession idle(room, trial.position(), state);
+    RoomSession idle(room, trial.position(), state);
     walk(idle, door.horizontal ? glm::vec2(0, -1) : glm::vec2(1, 0), 20);
     const auto expected = door.horizontal ? WeaponKind::Bat : WeaponKind::Knife;
     EXPECT_TRUE(idle.state().weapons.size() == 1 && idle.state().weapons.front().kind == expected)

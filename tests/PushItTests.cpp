@@ -18,7 +18,7 @@ TEST_F(MetroTest, RufusSurvivesOneBullet) {
         const auto origin = place + glm::vec2(32 * index, 0);
         state.bullets.push_back({origin, origin, origin, 180, 16, true});
       }
-      WalkSession player(room, place, std::move(state));
+      RoomSession player(room, place, std::move(state));
       player.wearMask(rufusMask);
       for (i32 tick = 0; tick < 12; ++tick) player.step({});
       EXPECT_TRUE(player.state().bullets.empty());
@@ -37,7 +37,7 @@ TEST_F(MetroTest, WoundGoesAlongToTheNextFloor) {
   for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
   const auto origin = place + glm::vec2(8, 0);
   state.bullets.push_back({origin, origin, origin, 180, 4, true});
-  run.setTrial(WalkSession(run.room(), place, std::move(state)));
+  run.setTrial(RoomSession(run.room(), place, std::move(state)));
   for (i32 tick = 0; tick < 6; ++tick) run.step({});
   ASSERT_EQ(run.player().wounds(), 1);
   const auto direction = run.room().stairs.front().direction;
@@ -52,7 +52,7 @@ TEST_F(MetroTest, DrillKnocksOutAndFinishesOnTheFloor) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto holding = [&](CombatTrial kind) {
     const auto trial = makeCombatTrial(room, kind, WeaponKind::None);
-    return WalkSession(room, trial.position(), trial.state(), {.weapon = WeaponKind::Drill}, trial.facing());
+    return RoomSession(room, trial.position(), trial.state(), {.weapon = WeaponKind::Drill}, trial.facing());
   };
   auto fighter = holding(CombatTrial::Strike);
   EXPECT_TRUE(bodySprite(fighter).starts_with("sprPWalkDrill_"));
@@ -112,8 +112,8 @@ protected:
   }
 
   // A room where only one enemy is left, with the player at this offset from him.
-  static WalkSession meet(const Room& room, EnemyKind kind, glm::vec2 offset, u32 seed = 1) {
-    auto state = WalkSession(room, room.spawn).state();
+  static RoomSession meet(const Room& room, EnemyKind kind, glm::vec2 offset, u32 seed = 1) {
+    auto state = RoomSession(room, room.spawn).state();
     state.random.seed(seed);
     glm::vec2 place{0, 0};
     for (auto& enemy : state.enemies) {
@@ -123,7 +123,7 @@ protected:
     return {room, place + offset, std::move(state)};
   }
 
-  static const EnemyState& only(const WalkSession& player) {
+  static const EnemyState& only(const RoomSession& player) {
     return *std::ranges::find(player.state().enemies, true, &EnemyState::active);
   }
 
@@ -203,7 +203,7 @@ TEST_F(ClubTest, DeadManOnTheDanceFloorHasTheMaskOfCarl) {
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.active = false;
   state.weapons.clear();
-  run.setTrial(WalkSession(run.room(), place + glm::vec2(0, 60), std::move(state)));
+  run.setTrial(RoomSession(run.room(), place + glm::vec2(0, 60), std::move(state)));
   const auto heads = [&] { return roomDraws(run.player(), "sprLocustDead_1").size(); };
   const auto take = [&] {
     run.step({.secondaryPressed = true, .secondaryHeld = true});
@@ -222,11 +222,11 @@ TEST_F(ClubTest, DeadManOnTheDanceFloorHasTheMaskOfCarl) {
 
 TEST_F(ClubTest, FrontDoorKnocksOutTheManBehindItAndLeavesABat) {
   for (u32 seed = 1; seed <= 10; ++seed) {
-    auto state = WalkSession(entrance, entrance.spawn, std::nullopt, {}, 0, {}, seed).state();
+    auto state = RoomSession(entrance, entrance.spawn, std::nullopt, {}, 0, {}, seed).state();
     state.weapons.clear();
     const auto man = static_cast<usize>(std::ranges::find(state.enemies, EnemyKind::Smoke, &EnemyState::kind) - state.enemies.begin());
     ASSERT_LT(glm::distance(state.enemies[man].position, entrance.spawn), 60);
-    WalkSession player(entrance, entrance.spawn, std::move(state));
+    RoomSession player(entrance, entrance.spawn, std::move(state));
     player.setInvulnerable(true);
     for (i32 tick = 0; tick < 40 && !player.state().enemies[man].knockedOut; ++tick) player.step({.movement = {0, 1}});
     ASSERT_TRUE(player.state().enemies[man].knockedOut) << seed;
@@ -240,7 +240,7 @@ TEST_F(ClubTest, TilesOfTheDanceFloorChangeTheirColors) {
   EXPECT_FALSE(upstairs.danceFloor);
   EXPECT_EQ(entrance.danceFloor->tiles.size(), 25u);
   EXPECT_EQ(basement.danceFloor->tiles.size(), 151u);
-  WalkSession player(entrance, entrance.spawn);
+  RoomSession player(entrance, entrance.spawn);
   const auto tiles = roomDraws(player, "sprDanceFloor_");
   EXPECT_EQ(tiles.size(), 25u);
   EXPECT_EQ(roomDraws(player, "sprDanceFloorFrame_").size(), 25u);
@@ -260,7 +260,7 @@ TEST_F(ClubTest, TilesOfTheDanceFloorChangeTheirColors) {
 }
 
 TEST_F(ClubTest, SpotlightsStayOnTheDanceFloorAndLeaveTheFightAlone) {
-  WalkSession player(basement, basement.spawn);
+  RoomSession player(basement, basement.spawn);
   const auto& lights = basement.danceFloor->spotlights;
   ASSERT_EQ(lights.size(), 4u);
   std::vector<glm::vec2> first;
@@ -283,7 +283,7 @@ TEST_F(ClubTest, SpotlightsStayOnTheDanceFloorAndLeaveTheFightAlone) {
   // The rules have their own random numbers.
   Room plain = basement;
   plain.danceFloor.reset();
-  WalkSession dark(plain, plain.spawn);
+  RoomSession dark(plain, plain.spawn);
   for (i32 tick = 0; tick < 4'000; ++tick) dark.step({});
   for (usize index = 0; index < dark.state().enemies.size(); ++index) {
     EXPECT_EQ(dark.state().enemies[index].position, player.state().enemies[index].position);
@@ -292,7 +292,7 @@ TEST_F(ClubTest, SpotlightsStayOnTheDanceFloorAndLeaveTheFightAlone) {
 
 TEST_F(ClubTest, LampsThrowBeamsAndFlash) {
   constexpr glm::vec2 view{480, 270};
-  WalkSession player(basement, basement.spawn);
+  RoomSession player(basement, basement.spawn);
   // Two lamps with four beams each, and four spotlights with a beam and a circle.
   EXPECT_EQ(player.viewBeams(view).size(), 12u);
   EXPECT_EQ(player.viewLights(view).size(), 4u);
@@ -303,7 +303,7 @@ TEST_F(ClubTest, LampsThrowBeamsAndFlash) {
     if (player.viewBeams(view).empty()) ++dark;
   }
   EXPECT_EQ(dark, 130) << "They are off in every other step of the flashes";
-  EXPECT_TRUE(WalkSession(upstairs, upstairs.spawn).viewBeams(view).empty());
+  EXPECT_TRUE(RoomSession(upstairs, upstairs.spawn).viewBeams(view).empty());
 }
 
 
@@ -481,7 +481,7 @@ TEST_F(ThirdStoreTest, ClerkMakesTheDeadManDisappear) {
 TEST_F(ThirdStoreTest, RestartBringsTheDeadManBack) {
   WalkRun run(rooms / "rmStore3.room");
   for (const auto last : {Phase::Gurgle, Phase::Vanished}) {
-    run.setTrial(WalkSession(run.room(), {338, 350}));
+    run.setTrial(RoomSession(run.room(), {338, 350}));
     act(run);
     while (phase(run) != last) listen(run);
     run.retry();
@@ -506,10 +506,10 @@ TEST_F(ThirdStoreTest, StrangerStandsInTheToiletOnlyAfterTheTalk) {
   const auto room = loadRoom(rooms / "rmStore3.room");
   const auto place = findArt<DelusionArt>(room.scenes)->stranger.front().position;
   const auto end = [&](Phase phase) {
-    auto state = WalkSession(room, room.spawn).state();
+    auto state = RoomSession(room, room.spawn).state();
     findScene<DelusionScene>(state.scenes)->delusion.phase = phase;
     room.updateGeometry(state);
-    WalkSession player(room, place + glm::vec2(-40, 0), std::move(state));
+    RoomSession player(room, place + glm::vec2(-40, 0), std::move(state));
     walk(player, {1, 0}, 30);
     return player.position().x;
   };
@@ -584,7 +584,7 @@ TEST_F(MetroTest, ClubGivesTheMaskOfRufusAndHidesALetter) {
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.active = false;
   state.weapons.clear();
-  run.setTrial(WalkSession(run.room(), {440, 80}, std::move(state)));
+  run.setTrial(RoomSession(run.room(), {440, 80}, std::move(state)));
   MissionBot bot(run);
   walkTo(run, {1, 0}, place.x);
   walkTo(run, {0, -1}, place.y + 4);

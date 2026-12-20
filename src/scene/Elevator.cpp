@@ -2,13 +2,13 @@
 #include "Angles.hpp"
 #include "Palette.hpp"
 #include "PlayerMovement.hpp"
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include <glm/common.hpp>
 #include <algorithm>
 
 namespace oh {
 
-bool WalkSession::elevatorsRun() const {
+bool RoomSession::elevatorsRun() const {
   // The player goes to his car after the mission, so the elevators on that floor only let him out.
   if (progressOf(state_).shutsElevators) return false;
   // The biker does not leave before his fight is over.
@@ -16,7 +16,7 @@ bool WalkSession::elevatorsRun() const {
   return remainingEnemies() == 0 && !((room_->car || room_->bike) && missionDone());
 }
 
-void WalkSession::stepElevators() {
+void RoomSession::stepElevators() {
   constexpr i32 boardingWait = 30;
   constexpr f32 pull = 2;
   const auto shape = collisionShape(room_->playerMask, player_.position);
@@ -49,7 +49,7 @@ void WalkSession::stepElevators() {
   }
 }
 
-void WalkSession::appendElevatorDraws(std::vector<SpriteDraw>& draws) const {
+void RoomSession::appendElevatorDraws(std::vector<SpriteDraw>& draws) const {
   const bool runs = elevatorsRun() && !dead() && !ride_ && !sceneHold().picture.hidesWay;
   for (usize index = 0; index < room_->elevators.size(); ++index) {
     const auto& elevator = room_->elevators[index];

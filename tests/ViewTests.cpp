@@ -6,7 +6,7 @@
 namespace oh::test {
 namespace {
 
-std::vector<SpriteDraw> draws(const WalkSession& session) {
+std::vector<SpriteDraw> draws(const RoomSession& session) {
   std::vector<SpriteDraw> result;
   session.appendRoomDraws(result, false);
   session.appendEnemyDraws(result);
@@ -14,7 +14,7 @@ std::vector<SpriteDraw> draws(const WalkSession& session) {
   return result;
 }
 
-void expectSameDraws(const WalkSession& first, const WalkSession& second) {
+void expectSameDraws(const RoomSession& first, const RoomSession& second) {
   const auto a = draws(first);
   const auto b = draws(second);
   ASSERT_EQ(a.size(), b.size());
@@ -72,7 +72,7 @@ TEST_F(MetroTest, DrawingMoreFramesDoesNotChangeTheSimulation) {
 TEST_F(MetroTest, ViewDoesNotSlideAcrossJumpsAndCuts) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto before = makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None);
-  const WalkSession far(room, before.position() + glm::vec2(60, 0), before.state());
+  const RoomSession far(room, before.position() + glm::vec2(60, 0), before.state());
   EXPECT_EQ(far.between(before, 0.25F).position(), far.position()) << "A jump must not be drawn as movement";
 
   // Fighters that appear in this step have no previous position.
@@ -83,7 +83,7 @@ TEST_F(MetroTest, ViewDoesNotSlideAcrossJumpsAndCuts) {
 
   // A session from another room never blends.
   const auto alley = loadRoom(rooms / "rmAlley.room");
-  const WalkSession other(alley, alley.spawn);
+  const RoomSession other(alley, alley.spawn);
   EXPECT_EQ(other.between(before, 0).position(), alley.spawn);
 
   WalkRun run(rooms / "rmTrainstationEntrance.room");
@@ -97,12 +97,12 @@ TEST_F(MetroTest, ViewMatchesWeaponsAfterAPickup) {
   const auto position = room.spawn;
   auto state = movementSession(room, position).state();
   state.weapons = {{WeaponKind::Bat, {100, 100}, 0, 0, 0, 1, 1, 0}, {WeaponKind::Bat, {300, 300}, 0, 8, 10, 1, 1, 0}};
-  const WalkSession before(room, position, state);
+  const RoomSession before(room, position, state);
   state.weapons.erase(state.weapons.begin());
   state.weapons.front().position = {308, 300};
   state.weapons.front().angle = 50;
   state.weapons.push_back({WeaponKind::Knife, {310, 300}, 0, 8, 0, 1, 1, 24});
-  const WalkSession after(room, position, state);
+  const RoomSession after(room, position, state);
 
   const auto view = after.between(before, 0.5F);
   ASSERT_EQ(view.state().weapons.size(), 2u);
@@ -113,8 +113,8 @@ TEST_F(MetroTest, ViewMatchesWeaponsAfterAPickup) {
 
 TEST_F(MetroTest, ViewTurnsTheShortWayAndFollowsTheCursor) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
-  const WalkSession before(room, room.spawn, std::nullopt, {}, 350);
-  WalkSession after(room, room.spawn, std::nullopt, {}, 10);
+  const RoomSession before(room, room.spawn, std::nullopt, {}, 350);
+  RoomSession after(room, room.spawn, std::nullopt, {}, 10);
   EXPECT_NEAR(std::remainder(after.between(before, 0.5F).facing(), 360.0F), 0, 0.001F);
 
   after.aimAt({0, -50});
@@ -185,12 +185,12 @@ TEST_F(MetroTest, MouseMovesTheViewOnlyWhereThereIsSomethingToAimAt) {
 // The view stays near the middle of the room then, so the player is not in the middle of the picture.
 TEST_F(MetroTest, CrosshairIsUnderTheMouseWhileTheViewRests) {
   const auto room = loadRoom(rooms / "rmMansionMainHall.room");
-  auto state = WalkSession(room, room.spawn).state();
+  auto state = RoomSession(room, room.spawn).state();
   findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Ringing;
   findScene<HallScene>(state.scenes)->hall.wait = 0;
   constexpr glm::vec2 view{480, 270};
   for (const glm::vec2 mouse : {glm::vec2(238, 0), {-238, 0}, {0, 133}, {0, -133}}) {
-    WalkSession player(room, {300, 450}, state);
+    RoomSession player(room, {300, 450}, state);
     for (i32 tick = 0; tick < 120; ++tick) player.step({.look = mouse});
     ASSERT_GT(glm::distance(player.camera().center, player.position()), 20);
     std::vector<SpriteDraw> draws;

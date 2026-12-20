@@ -7,8 +7,8 @@
 #include "TextureAtlas.hpp"
 #include "VignetteFlicker.hpp"
 #include "errors/RuntimeError.hpp"
+#include "scene/RoomSession.hpp"
 #include "scene/ScreenFade.hpp"
-#include "scene/WalkSession.hpp"
 #include <algorithm>
 #include <filesystem>
 #include <limits>
@@ -134,7 +134,7 @@ WalkRenderer::~WalkRenderer() {
   [resources_->atlas.queue() removeResidencySet:resources_->residency];
 }
 
-void WalkRenderer::build(const WalkSession& player, bool leaving, glm::vec2 viewSize, std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
+void WalkRenderer::build(const RoomSession& player, bool leaving, glm::vec2 viewSize, std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
   auto& resources = *resources_;
   const auto& camera = player.camera();
   resources.frame.clear();
@@ -226,7 +226,7 @@ void WalkRenderer::encodeQuads(id<MTL4RenderCommandEncoder> encoder, usize first
   }
 }
 
-void WalkRenderer::prepare(id<MTL4CommandBuffer> commands, glm::uvec2 pixels, const WalkSession& player, bool leaving, glm::vec2 viewSize,
+void WalkRenderer::prepare(id<MTL4CommandBuffer> commands, glm::uvec2 pixels, const RoomSession& player, bool leaving, glm::vec2 viewSize,
                            std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
   auto& resources = *resources_;
   resources.prepared = false;
@@ -245,7 +245,7 @@ void WalkRenderer::prepare(id<MTL4CommandBuffer> commands, glm::uvec2 pixels, co
   resources.prepared = true;
 }
 
-void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, glm::vec2 viewSize,
+void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const RoomSession& player, bool leaving, glm::vec2 viewSize,
                           std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
   auto& resources = *resources_;
   if (std::exchange(resources.prepared, false)) {

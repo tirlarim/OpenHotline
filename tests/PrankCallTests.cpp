@@ -20,7 +20,7 @@ protected:
   static void place(WalkRun& run, glm::vec2 position, f32 facing, Change change) {
     auto state = run.player().state();
     change(state);
-    run.setTrial(WalkSession(run.room(), position, std::move(state), run.room().spawnInventory, facing));
+    run.setTrial(RoomSession(run.room(), position, std::move(state), run.room().spawnInventory, facing));
   }
 
   // Nobody but one person from the company.
@@ -417,7 +417,7 @@ TEST_F(PrankCallTest, SignShowsTheKnivesButNoPoints) {
   run.step({});
   run.player().appendHudDraws(plain, {480, 270}, std::nullopt);
   auto state = run.player().state();
-  run.setTrial(WalkSession(run.room(), {240, 200}, std::move(state), {}, 0));
+  run.setTrial(RoomSession(run.room(), {240, 200}, std::move(state), {}, 0));
   run.step({});
   run.player().appendHudDraws(empty, {480, 270}, std::nullopt);
   EXPECT_GT(plain.size(), empty.size()) << "Only somebody with knives sees how many";

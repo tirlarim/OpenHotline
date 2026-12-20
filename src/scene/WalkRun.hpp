@@ -1,5 +1,5 @@
 #pragma once
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include "ChapterTitle.hpp"
 #include "CityDrive.hpp"
 #include "EndCredits.hpp"
@@ -26,9 +26,9 @@ public:
   WalkRun& operator=(const WalkRun&) = delete;
 
   const Room& room() const { return room_; }
-  const WalkSession& player() const { return player_; }
+  const RoomSession& player() const { return player_; }
   // The player session to draw between the last two steps. The optional cursor position updates the aim at once.
-  WalkSession view(f32 amount, std::optional<glm::vec2> look = {}) const;
+  RoomSession view(f32 amount, std::optional<glm::vec2> look = {}) const;
   // The scene that fills the view, or nothing if it is another one or the room. The next step may end it.
   std::optional<const ResultsScreen&> results() const { return shown<ResultsScreen>(); }
   std::optional<const PartTitle&> partTitle() const { return shown<PartTitle>(); }
@@ -77,7 +77,7 @@ public:
   // The names of the keys in the hints follow the settings.
   void setSettings(const Settings& settings) { settings_ = settings; }
   void setInvulnerable(bool value) { player_.setInvulnerable(value); }
-  void setTrial(WalkSession session);
+  void setTrial(RoomSession session);
   // Lets the player choose a mask now and on every new start of the mission from the station.
   void startWithMaskMenu();
   // Switches to another mission. The path names its first room.
@@ -115,7 +115,7 @@ private:
   void beginMission();
   void showTitle();
   // Gives the player the mask of the profile and removes a letter that was found before.
-  void applyProgress(WalkSession& session) const;
+  void applyProgress(RoomSession& session) const;
   // Drops the previous step after a cut, so nothing blends across it.
   void cutView();
   void travel(std::filesystem::path nextPath);
@@ -157,8 +157,8 @@ private:
   std::filesystem::path missionPath_;
   std::filesystem::path path_;
   Room room_;
-  WalkSession player_;
-  WalkSession retry_;
+  RoomSession player_;
+  RoomSession retry_;
   std::map<std::filesystem::path, RoomState> savedRooms_;
   // The scene that fills the view instead of the room.
   Screen screen_;
@@ -172,7 +172,7 @@ private:
   i32 retrySteps_ = 0;
   // Masks from the mission that the results have not shown yet.
   std::vector<i32> foundMasks_;
-  std::optional<WalkSession> previous_;
+  std::optional<RoomSession> previous_;
   i32 fade_ = 0;
   i32 previousFade_ = 0;
   bool previousResultsLeaving_ = false;

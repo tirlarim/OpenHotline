@@ -8,11 +8,11 @@ namespace {
 TEST_F(MetroTest, IdleEnemiesRequireLineOfSight) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_EQ(room.enemies.size(), 2u);
-  WalkSession behindDoor(room, {304, 395});
+  RoomSession behindDoor(room, {304, 395});
   walk(behindDoor, {0, 0}, 40);
   EXPECT_EQ(behindDoor.state().enemies[1].kind, EnemyKind::Smoke)
       << "The idle enemy detected the player through the closed entrance door";
-  WalkSession exposed(room, {304, 300});
+  RoomSession exposed(room, {304, 300});
   exposed.setInvulnerable(true);
   walk(exposed, {0, 0}, 20);
   EXPECT_TRUE(exposed.state().enemies[1].kind == EnemyKind::Stationary &&
@@ -69,7 +69,7 @@ TEST_F(MetroTest, EnemyMeleeContactAndDeathSprites) {
     auto trial = makeAiTrial(room, AiTrial::MeleeAttack);
     auto state = trial.state();
     state.enemies.front().weapon = weapon;
-    WalkSession variant(room, trial.position(), std::move(state));
+    RoomSession variant(room, trial.position(), std::move(state));
     for (i32 tick = 0; tick < 90 && !variant.dead(); ++tick) variant.step({});
     EXPECT_TRUE(variant.dead()) << "A Metro melee weapon could not kill";
     std::vector<SpriteDraw> draws;
@@ -85,7 +85,7 @@ TEST_F(MetroTest, EnemyMeleeContactAndDeathSprites) {
   auto missedState = missed.state();
   missedState.enemies.front().direction = 0;
   missedState.enemies.front().speed = 3;
-  WalkSession sidestep(room, {320, 277}, std::move(missedState));
+  RoomSession sidestep(room, {320, 277}, std::move(missedState));
   sidestep.step({{0, 1}});
   EXPECT_TRUE(sidestep.state().enemies.front().attacking && !sidestep.dead())
       << "A melee attack outside its collision mask incorrectly killed the player";
@@ -107,7 +107,7 @@ TEST_F(MetroTest, EnemyReturnsToPostAfterPlayerDeath) {
 TEST_F(MetroTest, LowerFloorPursuitAndLostTarget) {
   const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   auto chase = makeAiTrial(room, AiTrial::WallChase);
-  const auto active = [](const WalkSession& session) -> const EnemyState& {
+  const auto active = [](const RoomSession& session) -> const EnemyState& {
     const auto it = std::ranges::find_if(session.state().enemies, &EnemyState::active);
     if (it == session.state().enemies.end()) throw RuntimeError("AI trial has no active enemy");
     return *it;
@@ -140,7 +140,7 @@ TEST_F(MetroTest, LowerFloorPursuitAndLostTarget) {
 TEST_F(MetroTest, MobileEnemiesPatrolWhileStationaryEnemiesHoldPost) {
   const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   EXPECT_EQ(room.enemies.size(), 7u) << "The lower floor should have six melee enemies and a carrier";
-  WalkSession session(room, {620, 470});
+  RoomSession session(room, {620, 470});
   const auto initial = session.state().enemies;
   walk(session, {0, 0}, 24);
   i32 moved = 0;
@@ -172,7 +172,7 @@ TEST_F(MetroTest, KnockedOutEnemiesStandUpWhereTheyFell) {
           enemy = spawnEnemy({EnemyKind::Stationary, target, angle}, state.random);
           enemy.spawn = {320, 260};
           enemy.checkDelay = 600;
-          WalkSession player(room, position, std::move(state), {}, angle);
+          RoomSession player(room, position, std::move(state), {}, angle);
           player.setInvulnerable(true);
           player.step({.look = direction * 60.0F, .attackPressed = true});
           const auto& victim = player.state().enemies.front();
@@ -214,12 +214,12 @@ TEST_F(MetroTest, EveryIdleEnemyNoticesThePlayer) {
         const auto shape = collisionShape(room.playerMask, place);
         const auto blocked = [&](const CollisionBox& box) { return overlaps(shape, box); };
         if (std::ranges::any_of(room.obstacles, blocked)) continue;
-        auto state = WalkSession(room, room.spawn).state();
+        auto state = RoomSession(room, room.spawn).state();
         for (auto& enemy : state.enemies) enemy.active = false;
         state.enemies[index].active = true;
         if (!combatLineClear(room, state, spawn.position, place)) continue;
         ++visible;
-        WalkSession player(room, place, std::move(state));
+        RoomSession player(room, place, std::move(state));
         player.setInvulnerable(true);
         for (i32 tick = 0; tick < 40; ++tick) player.step({});
         const auto& enemy = player.state().enemies[index];
@@ -240,11 +240,11 @@ TEST_F(MetroTest, SentryBesideATableFindsThePlayerAgain) {
   const auto room = loadRoom(rooms / "rmOfficeFloor3.room");
   const auto sentry = static_cast<usize>(std::ranges::find(room.enemies, glm::vec2(392, 80), &EnemySpawn::position) - room.enemies.begin());
   ASSERT_LT(sentry, room.enemies.size());
-  auto state = WalkSession(room, room.spawn).state();
+  auto state = RoomSession(room, room.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = false;
   state.enemies[sentry].active = true;
   constexpr glm::vec2 seen{372, 146};
-  WalkSession player(room, seen, std::move(state));
+  RoomSession player(room, seen, std::move(state));
   player.setInvulnerable(true);
   const auto walkTo = [&](glm::vec2 place) {
     for (i32 tick = 0; tick < 900 && glm::distance(player.position(), place) > 4; ++tick) {

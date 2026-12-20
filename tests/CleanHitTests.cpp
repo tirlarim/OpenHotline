@@ -13,7 +13,7 @@ protected:
     if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
-  WalkSession holding(PlayerInventory inventory, CombatTrial kind) const {
+  RoomSession holding(PlayerInventory inventory, CombatTrial kind) const {
     const auto trial = makeCombatTrial(station, kind, WeaponKind::None);
     return {station, trial.position(), trial.state(), inventory, trial.facing()};
   }
@@ -74,7 +74,7 @@ TEST_F(HotelToolTest, AxeCutsThroughStandingAndFallenEnemies) {
 // They flew through every wall, so halves of bodies lay outside of the house.
 TEST_F(MetroTest, CutOffPiecesStayInTheirRoom) {
   const auto room = loadRoom(rooms / "rmArcadeUpstairs.room");
-  auto state = WalkSession(room, room.spawn).state();
+  auto state = RoomSession(room, room.spawn).state();
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   constexpr CollisionBox body{-8, -8, 8, 8};
   const auto ground = room.ground();
@@ -140,8 +140,8 @@ protected:
   }
 
   // The player in a room where only one enemy is left, at this offset from him.
-  static WalkSession meet(const Room& room, EnemyKind kind, glm::vec2 offset, PlayerInventory inventory) {
-    auto state = WalkSession(room, room.spawn).state();
+  static RoomSession meet(const Room& room, EnemyKind kind, glm::vec2 offset, PlayerInventory inventory) {
+    auto state = RoomSession(room, room.spawn).state();
     glm::vec2 place{};
     for (auto& enemy : state.enemies) {
       enemy.active = enemy.kind == kind && place == glm::vec2(0);
@@ -150,7 +150,7 @@ protected:
     return {room, place + offset, std::move(state), inventory};
   }
 
-  static const EnemyState& only(const WalkSession& player) {
+  static const EnemyState& only(const RoomSession& player) {
     return *std::ranges::find(player.state().enemies, true, &EnemyState::active);
   }
 
@@ -199,7 +199,7 @@ TEST_F(HotelTest, WaiterDropsHisTrayAndDrawsAnUzi) {
   fighter.setInvulnerable(true);
   for (i32 tick = 0; tick < 40; ++tick) fighter.step({.look = cursorOver(fighter, only(fighter).position), .attackPressed = tick % 10 == 0});
   EXPECT_FALSE(only(fighter).corpse);
-  player = WalkSession(lower, player.position(), player.state(), {.weapon = WeaponKind::Pistol, .ammo = 13});
+  player = RoomSession(lower, player.position(), player.state(), {.weapon = WeaponKind::Pistol, .ammo = 13});
   player.setInvulnerable(true);
   for (i32 tick = 0; tick < 60 && !only(player).corpse; ++tick) player.step({.look = aim(), .attackPressed = tick % 12 == 0});
   EXPECT_EQ(only(player).corpse, EnemySprite::WaiterRifle);
@@ -220,9 +220,9 @@ TEST_F(HotelTest, GuestsGiveUpAndDieOfBullets) {
 }
 
 TEST_F(HotelTest, AxeFromTheCaseKillsTheGuestOnTheToilet) {
-  auto state = WalkSession(upper, upper.spawn).state();
+  auto state = RoomSession(upper, upper.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = false;
-  WalkSession finder(upper, {320, 334}, std::move(state));
+  RoomSession finder(upper, {320, 334}, std::move(state));
   for (i32 tick = 0; tick < 30 && !findScene<HotelScene>(finder.state().scenes)->hotel.axeTaken; ++tick) finder.step({.movement = {1, 0}});
   ASSERT_TRUE(findScene<HotelScene>(finder.state().scenes)->hotel.axeTaken);
   finder.step({.secondaryPressed = true, .secondaryHeld = true});
@@ -237,9 +237,9 @@ TEST_F(HotelTest, AxeFromTheCaseKillsTheGuestOnTheToilet) {
 }
 
 TEST_F(HotelTest, WindowLeadsOverTheLedgeToTheBalcony) {
-  auto state = WalkSession(upper, upper.spawn).state();
+  auto state = RoomSession(upper, upper.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = enemy.kind == EnemyKind::ToiletGuest;
-  WalkSession player(upper, {464, 272}, std::move(state), {.weapon = WeaponKind::Bat});
+  RoomSession player(upper, {464, 272}, std::move(state), {.weapon = WeaponKind::Bat});
   player.step({.attackPressed = true});
   ASSERT_TRUE(findScene<HotelScene>(player.state().scenes)->walk);
   EXPECT_TRUE(player.inventory().unarmed());
@@ -260,15 +260,15 @@ TEST_F(HotelTest, WindowLeadsOverTheLedgeToTheBalcony) {
 }
 
 TEST_F(HotelTest, ElevatorStaysShutUntilEverybodyIsDead) {
-  auto state = WalkSession(lower, lower.spawn).state();
+  auto state = RoomSession(lower, lower.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = enemy.kind == EnemyKind::CallingGuest;
-  WalkSession player(lower, {432, 120}, std::move(state));
+  RoomSession player(lower, {432, 120}, std::move(state));
   for (i32 tick = 0; tick < 60; ++tick) player.step({.movement = {0, -1}});
   EXPECT_GT(player.position().y, 100);
   EXPECT_FALSE(player.ride());
   state = player.state();
   for (auto& enemy : state.enemies) enemy.active = false;
-  player = WalkSession(lower, player.position(), std::move(state));
+  player = RoomSession(lower, player.position(), std::move(state));
   for (i32 tick = 0; tick < 200 && !player.ride(); ++tick) player.step({.movement = {0, tick < 40 ? -1.0F : 0.0F}});
   ASSERT_TRUE(player.ride());
   EXPECT_EQ(player.ride()->destination.filename(), "rmHotelSuite.room");
@@ -281,7 +281,7 @@ TEST_F(HotelTest, CleanHitLeadsThroughBothFloorsToTheVideoStore) {
   MissionBot bot(run);
   walkTo(run, {0, -1}, 330);
   auto state = run.player().state();
-  run.setTrial(WalkSession(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 1'000'000}));
+  run.setTrial(RoomSession(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 1'000'000}));
   bot.clearFloor();
   const auto ride = [&](glm::vec2 front, RoomId next) {
     bot.go(front);

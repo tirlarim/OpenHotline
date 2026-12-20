@@ -7,13 +7,13 @@ namespace {
 TEST_F(MetroTest, BriefcaseDropsOnceAndSlidesFromTheCarrier) {
   const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_TRUE(room.briefcaseArt);
-  auto state = WalkSession(room, room.spawn).state();
+  auto state = RoomSession(room, room.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = enemy.kind == EnemyKind::Briefcase;
   auto carrier = std::ranges::find(state.enemies, EnemyKind::Briefcase, &EnemyState::kind);
   ASSERT_NE(carrier, state.enemies.end());
   carrier->direction = 270;
   const auto carrierPosition = carrier->position;
-  WalkSession player(room, carrierPosition - glm::vec2(24, 0), state, {WeaponKind::Bat, 12});
+  RoomSession player(room, carrierPosition - glm::vec2(24, 0), state, {WeaponKind::Bat, 12});
   EXPECT_FALSE(player.state().briefcase);
   player.step({.attackPressed = true});
   ASSERT_TRUE(player.state().briefcase);
@@ -46,10 +46,10 @@ TEST_F(MetroTest, BriefcaseDropsOnceAndSlidesFromTheCarrier) {
 TEST_F(MetroTest, CasePickupUsesRightPressEvenBeforeFloorClear) {
   const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_TRUE(room.briefcaseArt);
-  auto state = WalkSession(room, room.spawn).state();
+  auto state = RoomSession(room, room.spawn).state();
   const glm::vec2 position{388, 100};
   state.briefcase = BriefcaseDrop{position, 1, 25, 1, 0};
-  WalkSession player(room, position, std::move(state));
+  RoomSession player(room, position, std::move(state));
   player.setInvulnerable(true);
   ASSERT_GT(player.remainingEnemies(), 0u);
 
@@ -69,7 +69,7 @@ TEST_F(MetroTest, CasePickupUsesRightPressEvenBeforeFloorClear) {
 TEST_F(MetroTest, BriefcaseExecutionUsesBagSpritesAndKeepsTheCase) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto trial = makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None);
-  WalkSession carrying(room, trial.position(), trial.state(), {.briefcase = true});
+  RoomSession carrying(room, trial.position(), trial.state(), {.briefcase = true});
   carrying.step({.executePressed = true});
   ASSERT_TRUE(carrying.executing());
   EXPECT_EQ(bodySprite(carrying), "sprPBagKill_0");

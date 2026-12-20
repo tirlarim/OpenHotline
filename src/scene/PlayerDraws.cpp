@@ -1,4 +1,4 @@
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include "Angles.hpp"
 #include "Mask.hpp"
 #include "WornMask.hpp"
@@ -14,7 +14,7 @@ const SpriteDraw& at(const std::vector<SpriteDraw>& frames, usize frame) { retur
 
 }
 
-void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
+void RoomSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   if (dead() || car_.phase == CarPhase::Departing) return;
   for (const auto& scene : state_.scenes) {
     if (const auto pose = scene->playerPose(sceneFacts())) {
@@ -28,7 +28,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   else appendPose(draws, playerPose());
 }
 
-void WalkSession::appendPose(std::vector<SpriteDraw>& draws, const PlayerPose& pose) const {
+void RoomSession::appendPose(std::vector<SpriteDraw>& draws, const PlayerPose& pose) const {
   if (pose.light) appendLight(draws, state_.effects, player_.position, pose.lightDepth.value_or(room_->body.front().depth), 0, *pose.light);
   for (const auto& part : pose.parts) {
     auto sprite = *part.sprite;
@@ -50,14 +50,14 @@ void WalkSession::appendPose(std::vector<SpriteDraw>& draws, const PlayerPose& p
   }
 }
 
-PlayerPose WalkSession::playerPose() const {
+PlayerPose RoomSession::playerPose() const {
   if (player_.execution) return executionPose();
   PlayerPose pose{.parts = {}, .light = player_.muzzleLight};
   addWalk(pose);
   return pose;
 }
 
-PlayerPose WalkSession::executionPose() const {
+PlayerPose RoomSession::executionPose() const {
   PlayerPose pose;
   if (player_.execution->style != Player::ExecutionStyle::Finish) {
     const bool throat = player_.execution->style == Player::ExecutionStyle::Throat;
@@ -95,7 +95,7 @@ PlayerPose WalkSession::executionPose() const {
   return pose;
 }
 
-void WalkSession::addWalk(PlayerPose& pose) const {
+void RoomSession::addWalk(PlayerPose& pose) const {
   pose.parts.push_back({.sprite = &room_->legs[static_cast<usize>(player_.stride)], .direction = player_.strideDirection});
   if (player_.maskSlip) {
     const auto frame = static_cast<usize>(*player_.maskSlip);
@@ -115,13 +115,13 @@ void WalkSession::addWalk(PlayerPose& pose) const {
                         .place = player_.position + back[step] * directionVector(player_.facing) + 8.0F * directionVector(player_.facing - 90), .shadow = std::nullopt});
 }
 
-const std::vector<SpriteDraw>& WalkSession::attackFrames() const {
+const std::vector<SpriteDraw>& RoomSession::attackFrames() const {
   if (player_.inventory.briefcase) return room_->bagAttack;
   const bool secondBarrel = player_.inventory.weapon == WeaponKind::DoubleBarrel && player_.inventory.ammo != 1;
   return secondBarrel ? room_->secondBarrel : room_->attacks[weaponSlot(player_.throwsKnife ? WeaponKind::ThrowingKnife : player_.inventory.weapon)];
 }
 
-const std::vector<SpriteDraw>& WalkSession::walkFrames() const {
+const std::vector<SpriteDraw>& RoomSession::walkFrames() const {
   if (car_.phase == CarPhase::Boarding) return room_->body;
   if (player_.inventory.briefcase) return room_->bagWalk;
   if (player_.inventory.lastGun) return room_->lastGun->walk;
@@ -129,7 +129,7 @@ const std::vector<SpriteDraw>& WalkSession::walkFrames() const {
   return slot == 0 ? room_->body : room_->armedWalks[slot];
 }
 
-MaskPose WalkSession::attackMaskPose() const {
+MaskPose RoomSession::attackMaskPose() const {
   const auto weapon = player_.inventory.weapon;
   if (player_.inventory.briefcase) return MaskPose::Walk;
   if (player_.throwsKnife) return MaskPose::KnifeThrow;

@@ -215,8 +215,8 @@ TEST_F(MetroTest, ApartmentLeadsToTheMission) {
 
 TEST_F(MetroTest, CarStaysShutWithoutTheOrder) {
   const auto hall = loadRoom(rooms / "rmSequence1Downstairs.room");
-  EXPECT_FALSE(WalkSession(hall, {600, 156}).carReady());
-  WalkSession player(hall, {600, 156}, std::nullopt, {.order = true});
+  EXPECT_FALSE(RoomSession(hall, {600, 156}).carReady());
+  RoomSession player(hall, {600, 156}, std::nullopt, {.order = true});
   EXPECT_TRUE(player.carReady());
   for (i32 tick = 0; tick < 40; ++tick) player.step({.movement = {1, 0}});
   EXPECT_EQ(player.car().phase, CarPhase::Boarding);
@@ -227,7 +227,7 @@ TEST_F(MetroTest, HomeRemembersWhatThePlayerDid) {
   auto state = run.player().state();
   findScene<HomeScene>(state.scenes)->home.machineOn = false;
   findScene<HomeScene>(state.scenes)->home.package = PackageState::Empty;
-  run.setTrial(WalkSession(run.room(), {550, 60}, std::move(state), {.order = true}, 180));
+  run.setTrial(RoomSession(run.room(), {550, 60}, std::move(state), {.order = true}, 180));
   bool arrived = false;
   for (i32 tick = 0; tick < 100 && !arrived; ++tick) arrived = run.step({.movement = {-1, 0}});
   ASSERT_EQ(run.room().id, RoomId::ApartmentHall);
@@ -253,11 +253,11 @@ TEST_F(MetroTest, HoldingTheRightButtonSkipsTheDream) {
 
 TEST_F(MetroTest, DarkRoomsHaveLightsAroundPeople) {
   const auto room = loadRoom(rooms / "rmTutorial.room");
-  WalkSession player(room, room.spawn);
+  RoomSession player(room, room.spawn);
   // The player, the man and three others. The colored lights are off at first.
   EXPECT_EQ(player.viewLights({480, 270}).size(), 5u);
   const auto station = loadRoom(rooms / "rmTrainstationEntrance.room");
-  EXPECT_TRUE(WalkSession(station, station.spawn).viewLights({480, 270}).empty());
+  EXPECT_TRUE(RoomSession(station, station.spawn).viewLights({480, 270}).empty());
 }
 
 TEST_F(MetroTest, RetryInTheTutorialLocksTheDoorsAgain) {
@@ -338,7 +338,7 @@ TEST_F(MetroTest, ResultsLeadToTheStoreAndTheDriveHome) {
 
 TEST_F(MetroTest, ClerkOffersBeerOnlyAfterTheTalk) {
   const auto room = loadRoom(rooms / "rmStore1.room");
-  WalkSession player(room, {206, 212}, std::nullopt, {}, 180);
+  RoomSession player(room, {206, 212}, std::nullopt, {}, 180);
   player.step({.attackPressed = true});
   EXPECT_FALSE(findScene<ShopScene>(player.state().scenes)->shop.giftTaken);
   EXPECT_TRUE(player.carReady()) << "Nobody has to buy anything";
@@ -584,7 +584,7 @@ TEST_F(MetroTest, ArrowOverThePhoneIsAboveTheWalls) {
     if (!atHome(id)) continue;
     SCOPED_TRACE(roomName(id));
     const auto room = loadRoom(roomPath(rooms, id));
-    const auto arrows = roomDraws(WalkSession(room, room.spawn), "sprArrow_");
+    const auto arrows = roomDraws(RoomSession(room, room.spawn), "sprArrow_");
     ASSERT_FALSE(arrows.empty());
     const auto top = std::ranges::min(room.scenery.draws, {}, &SpriteDraw::depth).depth;
     EXPECT_LE(arrows.front().depth, top);
@@ -646,7 +646,7 @@ TEST_F(MetroTest, JanitorLooksAtThePlayerOnce) {
   ASSERT_TRUE(findArt<HotelArt>(run.room().scenes)->janitor);
   EXPECT_EQ(run.room().car->destination.filename(), "rmHotelEntrance.room");
   auto state = run.player().state();
-  run.setTrial(WalkSession(run.room(), {440, 200}, std::move(state)));
+  run.setTrial(RoomSession(run.room(), {440, 200}, std::move(state)));
   run.step({});
   ASSERT_TRUE(run.player().talking());
   for (i32 tick = 0; tick < 90; ++tick) run.step({});
@@ -705,7 +705,7 @@ TEST_F(MetroTest, SecondVisitToTheBarEndsTheEighthChapter) {
   auto state = run.player().state();
   findScene<ShopScene>(state.scenes)->shop.greeted = true;
   findScene<ShopScene>(state.scenes)->shop.giftTaken = true;
-  run.setTrial(WalkSession(run.room(), {600, 220}, std::move(state)));
+  run.setTrial(RoomSession(run.room(), {600, 220}, std::move(state)));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {1, 0}});
   ASSERT_TRUE(run.drive());
   for (i32 tick = 0; tick < 400 && run.drive(); ++tick) run.step({});

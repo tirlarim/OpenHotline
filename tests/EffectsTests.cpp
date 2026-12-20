@@ -76,7 +76,7 @@ TEST_F(MetroTest, BloodStaysWhenReturningToAFloor) {
 
 TEST_F(MetroTest, AlleySceneryMoves) {
   const auto room = loadRoom(rooms / "rmAlley.room");
-  WalkSession player(room, room.spawn);
+  RoomSession player(room, room.spawn);
   // Everything here also draws its shadow.
   EXPECT_EQ(roomDraws(player, "sprBurningTrashcan_").size(), 4u);
   EXPECT_EQ(roomDraws(player, "sprClothesline").size(), 12u);
@@ -95,10 +95,10 @@ TEST_F(MetroTest, AlleySceneryMoves) {
 TEST_F(MetroTest, GradientCoversAnyViewAndFlashesAfterACombo) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(room.gradient);
-  auto state = WalkSession(room, room.spawn).state();
+  auto state = RoomSession(room, room.spawn).state();
   for (const glm::vec2 size : {glm::vec2(480, 270), glm::vec2(900, 270)}) {
     std::vector<SpriteDraw> draws;
-    const WalkSession player(room, room.spawn, state);
+    const RoomSession player(room, room.spawn, state);
     player.appendBackgroundDraws(draws, size);
     ASSERT_EQ(draws.size(), 1u);
     EXPECT_GE(draws.front().scale.x, size.x);
@@ -106,7 +106,7 @@ TEST_F(MetroTest, GradientCoversAnyViewAndFlashesAfterACombo) {
   }
   flashBackground(state.effects, 20, true);
   std::vector<SpriteDraw> draws;
-  WalkSession(room, room.spawn, state).appendBackgroundDraws(draws, {480, 270});
+  RoomSession(room, room.spawn, state).appendBackgroundDraws(draws, {480, 270});
   ASSERT_EQ(draws.size(), 2u);
   EXPECT_EQ(draws.back().texture, additiveTexture);
 }

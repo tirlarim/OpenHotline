@@ -1,4 +1,4 @@
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include "Angles.hpp"
 #include "Gunfire.hpp"
 #include "PlayerCombat.hpp"
@@ -134,7 +134,7 @@ void takeBulletsWithShield(Player& player, const PlayerWorld& world, const Bulle
   takeBullets(player, world, hit);
 }
 
-void WalkSession::appendShieldDraws(std::vector<SpriteDraw>& draws) const {
+void RoomSession::appendShieldDraws(std::vector<SpriteDraw>& draws) const {
   const auto& shield = *player_.shield;
   const auto& art = shieldArt(player_, *room_);
   const auto depth = art.walk.front().depth;

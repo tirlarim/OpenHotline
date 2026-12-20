@@ -1,4 +1,4 @@
-#include "WalkSession.hpp"
+#include "RoomSession.hpp"
 #include "Palette.hpp"
 #include <algorithm>
 
@@ -16,18 +16,18 @@ std::optional<glm::vec2> brightLight(const Room& room, const RoomState& state) {
   return std::nullopt;
 }
 
-void WalkSession::stepLights() {
+void RoomSession::stepLights() {
   if (!state_.story) return;
   for (auto& light : state_.story->lights) light.strength += std::clamp(light.target - light.strength, -0.05F, 0.05F);
 }
 
-void WalkSession::storyHolds(SceneHold& hold) const {
+void RoomSession::storyHolds(SceneHold& hold) const {
   if (!state_.story) return;
   hold.picture.storyHud = hold.picture.lit = true;
   if (state_.story->over) hold.player.limitTo(PlayerControl::Look);
 }
 
-std::optional<glm::vec3> WalkSession::panelColor() const {
+std::optional<glm::vec3> RoomSession::panelColor() const {
   if (!state_.story || !inDream(room_->id)) return std::nullopt;
   for (usize index = 0; index < room_->lights.size(); ++index) {
     if (state_.story->lights[index].target == 1) return room_->lights[index].color;
@@ -35,7 +35,7 @@ std::optional<glm::vec3> WalkSession::panelColor() const {
   return std::nullopt;
 }
 
-std::vector<ViewLight> WalkSession::viewLights(glm::vec2 viewSize) const {
+std::vector<ViewLight> RoomSession::viewLights(glm::vec2 viewSize) const {
   std::vector<ViewLight> result;
   appendSpots(result, viewSize);
   if (!state_.story || room_->lights.empty()) return result;
