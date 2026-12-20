@@ -40,7 +40,7 @@ private:
   i32 steps_ = 0;
   f32 fade_ = 1;
   f32 previousFade_ = 1;
-  std::string_view tip_;
+  usize tip_;
   // Each letter flickers in every step.
   std::vector<f32> flicker_;
   std::mt19937 random_{std::random_device{}()};

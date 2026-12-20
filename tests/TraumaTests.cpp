@@ -558,11 +558,21 @@ TEST_F(TraumaTest, DeadlineOpensTheChapter) {
   EXPECT_TRUE(progress.unlocked(trauma));
   const auto art = loadFrontEndArt(rooms);
   ChapterScreen screen(progress);
+  const auto crosses = [&] {
+    std::vector<SpriteDraw> draws;
+    screen.append(draws, art.chapters, {480, 270}, 1);
+    return std::ranges::count(draws, "sprNoMask_0", [](const SpriteDraw& draw) { return draw.texture.string(); });
+  };
   screen.step({.confirm = true});
   for (i32 tick = 0; tick < 20; ++tick) screen.step({});
-  std::vector<SpriteDraw> draws;
-  screen.append(draws, art.chapters, {480, 270}, 1);
-  EXPECT_FALSE(std::ranges::contains(draws, "sprNoMask_0", [](const SpriteDraw& draw) { return draw.texture.string(); }));
+  EXPECT_EQ(crosses(), 0);
+  screen.step({.back = true});
+  for (i32 tick = 0; tick < 100 && screen.chapter() != trauma; ++tick) screen.step({.direction = {tick % 2 ? 0.0F : 1.0F, 0}});
+  ASSERT_EQ(screen.chapter(), trauma);
+  EXPECT_FALSE(screen.locked());
+  screen.step({.confirm = true});
+  for (i32 tick = 0; tick < 20; ++tick) screen.step({});
+  EXPECT_EQ(crosses(), 1);
 }
 
 }

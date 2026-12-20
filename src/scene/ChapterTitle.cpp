@@ -11,10 +11,16 @@
 
 namespace openhotline {
 using namespace gm;
+namespace {
+
+const std::vector<std::string>& tipsOf(Chapter chapter) {
+  return chapter == Chapter::Trauma ? texts().trauma_tips : texts().tips;
+}
+
+}
 
 ChapterTitle::ChapterTitle(ChapterTitleArt art, Chapter chapter) : art_(std::move(art)), chapter_(chapter) {
-  const auto& tips = chapter == Chapter::Trauma ? texts().trauma_tips : texts().tips;
-  tip_ = tips[random_() % tips.size()];
+  tip_ = random_() % tipsOf(chapter).size();
   flicker_.resize(splitLetters(chapterText(chapter).title).size());
 }
 
@@ -86,7 +92,7 @@ GmxScene ChapterTitle::scene(f32 amount, f32 visibleWidth) const {
   draws.push_back(filledRectangle({0, 0}, {view.x, 55}, pack(black)));
   draws.push_back(filledRectangle({0, view.y - 65}, view, pack(black)));
   std::vector<SpriteDraw> tip;
-  appendText(tip, art_.tip, tip_, {.anchor = {middle, view.y - 58}, .alignment = {0.5F, 0.5F}}, pack(darkGray));
+  appendText(tip, art_.tip, tipsOf(chapter_)[tip_], {.anchor = {middle, view.y - 58}, .alignment = {0.5F, 0.5F}}, pack(darkGray));
   appendOutlined(draws, std::move(tip));
   const auto fade = glm::mix(previousFade_, fade_, amount);
   if (fade > 0) draws.push_back(screenFade(steps_ > duration ? -fade : fade, view));
