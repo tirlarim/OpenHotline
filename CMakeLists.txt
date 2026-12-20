@@ -102,16 +102,23 @@ find_package(flatbuffers CONFIG REQUIRED)
 find_package(magic_enum CONFIG REQUIRED)
 find_package(Taskflow CONFIG REQUIRED)
 set(schema_headers_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
-foreach(schema IN ITEMS room catalog atlas text credits)
-  set(header "${schema_headers_dir}/${schema}_generated.h")
+# The game reads and writes the saved files as JSON, so it needs their schemas at run time.
+set(saved_schemas settings progress)
+foreach(schema IN ITEMS room catalog atlas text credits ${saved_schemas})
+  set(headers "${schema_headers_dir}/${schema}_generated.h")
   set(source "${CMAKE_CURRENT_SOURCE_DIR}/resources/${schema}.fbs")
-  add_custom_command(OUTPUT "${header}"
+  set(embed "")
+  if(schema IN_LIST saved_schemas)
+    set(embed --bfbs-gen-embed)
+    list(APPEND headers "${schema_headers_dir}/${schema}_bfbs_generated.h")
+  endif()
+  add_custom_command(OUTPUT ${headers}
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${schema_headers_dir}"
-    COMMAND flatbuffers::flatc --cpp --gen-object-api --scoped-enums --cpp-std c++17 -o "${schema_headers_dir}" "${source}"
+    COMMAND flatbuffers::flatc --cpp --gen-object-api --scoped-enums --cpp-std c++17 ${embed} -o "${schema_headers_dir}" "${source}"
     DEPENDS flatbuffers::flatc "${source}"
     VERBATIM
   )
-  list(APPEND schema_headers "${header}")
+  list(APPEND schema_headers ${headers})
 endforeach()
 
 add_library(project_core STATIC)

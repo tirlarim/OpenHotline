@@ -438,6 +438,8 @@ Select **Unlock preview** to repeat the same result with 45,000 career points an
 
 The game saves The Metro's completion, high score, best grade, and unlocked rewards in the local OpenHotline profile after the results sequence is complete. Inspector trials use temporary progress, and so does a mission that continues after **Reset room** in any room but the first.
 
+The profile is in `~/Library/Application Support/OpenHotline/`: `settings.json` and `progress.json`. They are plain text, so you can copy them to another computer or edit them while the game is closed. A value that is missing stays as in a new game. If the game cannot read a file, it renames it to `settings.damaged.json` or `progress.damaged.json` and begins without it. Earlier versions kept the profile in the defaults of macOS. The game copies it into the files once and does not change the old one.
+
 Use `--static` to inspect the full room. Use `--capture` to export the 640 × 512 room or the saved 480 × 270 GMX camera to PNG. Capture renders offscreen and keeps focus on the current app.
 
 ```sh
@@ -585,7 +587,8 @@ This is what each file is for. How they work together is in [the architecture](d
 | [`src/render/SpriteQuads.mm`](src/render/SpriteQuads.mm) | The vertices of a sprite. All renderers use them |
 | [`src/render/`](src/render) | The atlas, the pipelines, the buffers of the frames in flight, and the profile |
 | [`src/macos/MacApp.mm`](src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
-| [`src/macos/Storage.mm`](src/macos/Storage.mm) | The saved settings and the saved progress |
+| [`src/storage/Storage.cpp`](src/storage/Storage.cpp) | The saved settings and the saved progress, as JSON files |
+| [`src/macos/OldProfile.mm`](src/macos/OldProfile.mm) | Copies the profile of earlier versions out of the defaults of macOS |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
 | [`src/macos/Inspector.mm`](src/macos/Inspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
 | [`resources/`](resources/README.md) | JSON, images, sounds and music of the game, the schemas, and the programs that bake the music and pack the app bundle |

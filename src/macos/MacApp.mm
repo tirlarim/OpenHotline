@@ -1,7 +1,7 @@
 #include "MacApp.hpp"
 #include "DisplayLink.hpp"
 #include "Inspector.hpp"
-#include "Storage.hpp"
+#include "OldProfile.hpp"
 #include "audio/AudioEngine.hpp"
 #include "audio/MusicPlayer.hpp"
 #include "audio/SoundPlayer.hpp"
@@ -21,6 +21,7 @@
 #include "scene/GmxScene.hpp"
 #include "scene/Texts.hpp"
 #include "scene/ViewFit.hpp"
+#include "storage/Storage.hpp"
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
@@ -513,12 +514,18 @@ std::string_view chosenLanguage(const Settings& settings) {
   return supportedLanguage(preferred);
 }
 
+Storage openStorage() {
+  Storage storage(saveDirectory());
+  importOldProfile(NSUserDefaults.standardUserDefaults, storage);
+  return storage;
+}
+
 // The settings of the player with the choices of the command line. Everything after this needs the texts.
-Settings startSettings(const std::filesystem::path& rooms, const GameOptions& options) {
-  auto settings = loadSettings(NSUserDefaults.standardUserDefaults);
+Settings startSettings(const Storage& storage, const std::filesystem::path& rooms, const GameOptions& options) {
+  auto settings = storage.loadSettings();
   if (options.skipBossTalk) {
     settings.skipBossTalk = *options.skipBossTalk;
-    saveSettings(NSUserDefaults.standardUserDefaults, settings);
+    storage.save(settings);
   }
   if (!options.language.empty()) settings.language = options.language;
   loadTexts(rooms.parent_path(), chosenLanguage(settings));
@@ -529,7 +536,7 @@ Settings startSettings(const std::filesystem::path& rooms, const GameOptions& op
 class MacGame final : GameHost {
 public:
   MacGame(const std::filesystem::path& rooms, std::optional<RoomId> start, const GameOptions& options)
-      : rooms_(rooms), progress_(loadProgress(NSUserDefaults.standardUserDefaults)), loop_(*this, rooms, start, progress_, startSettings(rooms, options), std::random_device{}()),
+      : rooms_(rooms), progress_(storage_.loadProgress()), loop_(*this, rooms, start, progress_, startSettings(storage_, rooms, options), std::random_device{}()),
         scanlineArt_(loadGmxScanlines(rooms)), pauseArt_(loadPauseArt(rooms)),
         renderer_(rooms.parent_path(), openWindow(options.fullScreen), &scanlineArt_, &pauseArt_, options.compressFrames),
         inspector_(renderer_.enableInspector(window_.handle())), display_(window_.view()), music_(audio_, findGmxMusic(rooms)),
@@ -575,7 +582,7 @@ public:
   void stop(Sound sound) override { sounds_.stop(sound); }
   void changeSettings(const Settings& settings) override {
     loadTexts(rooms_.parent_path(), chosenLanguage(settings));
-    saveSettings(NSUserDefaults.standardUserDefaults, settings);
+    storage_.save(settings);
   }
 
 private:
@@ -606,7 +613,7 @@ private:
   void keepProgress() {
     if (loop_.run().progress() == progress_) return;
     progress_ = loop_.run().progress();
-    saveProgress(NSUserDefaults.standardUserDefaults, progress_);
+    storage_.save(progress_);
   }
 
   void updateWindow() {
@@ -619,6 +626,7 @@ private:
   }
 
   std::filesystem::path rooms_;
+  Storage storage_ = openStorage();
   GameProgress progress_;
   // Knows the room for which the window opens, so it comes first. It calls nothing here before it begins.
   GameLoop loop_;

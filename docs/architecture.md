@@ -22,11 +22,12 @@ This document explains how the code is put together and why, and how to add a sc
 | `src/gmx/` | Loads the rooms, the pictures and the words that the build has baked | `scene`, `errors` |
 | `src/render/` | Metal: turns lists of sprites into a picture | `scene`, `gmx`, `errors` |
 | `src/audio/` | Sounds and music | `scene`, `gmx`, `errors` |
-| `src/macos/` | The window, the input, the saved profile, the inspector. Connects all others | all |
+| `src/storage/` | The saved profile: JSON files for the settings and the progress. Knows SDL, but nothing of Apple | `scene`, `gmx`, `errors` |
+| `src/macos/` | The window, the input, the profile of earlier versions, the inspector. Connects all others | all |
 
 Keep these rules:
 
-- `src/scene` never includes `src/gmx`, `src/render`, `src/audio` or `src/macos`, and no header of SDL, Metal or AppKit. So the whole game runs in a test without a window and without a GPU.
+- `src/scene` never includes `src/gmx`, `src/render`, `src/audio`, `src/storage` or `src/macos`, and no header of SDL, Metal or AppKit. So the whole game runs in a test without a window and without a GPU.
 - `src/scene` still needs rooms. It declares the functions that load them, such as `loadRoom` in `Room.hpp` and `loadResultsArt` in `Results.hpp`, and `src/gmx` defines them. The declaration names only types of `src/scene`.
 - Names of GameMaker objects and sprites (`objPhone`, `sprArrow`) are for `src/gmx`. The rules see an `EnemyKind`, an `EnemySprite` or a list of frames. The original names appear in comments of `src/scene` where a rule copies an event of the original.
 - The words of the game are in `resources/text/`, and the code reads them through `texts()`.

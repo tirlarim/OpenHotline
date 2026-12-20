@@ -16,6 +16,8 @@ A field that is missing in JSON has the default value of the schema. The build s
 
 The build and the game also check the values: [`DataChecks.cpp`](../src/gmx/DataChecks.cpp) has the limits, such as the number of frames of a sprite and the size of a room. A damaged or a wrong file ends with an error that names it. Read a new kind of baked file only through such a check.
 
+Two more schemas are for files that the game itself writes on the computer of the player: [`settings.fbs`](settings.fbs) and [`progress.fbs`](progress.fbs). These files stay JSON, and the app contains their schemas. Do not rename a field, a chapter or a mask there, because the files of the players have the old names.
+
 Git tracks the media files alongside the JSON data. The media files have the name of their resource: `sprites/sprToken_0.png` is the first frame of `sprToken`, and there are `tilesets/`, `fonts/`, `sounds/` and `music/`. [`PackGame.cpp`](PackGame.cpp) copies the sounds and puts the images into one atlas during the build.
 
 The tracks in `music/` are the Ogg Vorbis files of the original game. [`BakeMusic.mm`](BakeMusic.mm) turns each one into AAC with 256 kbit/s, because iOS (27.2, in the simulator) does not open Ogg Vorbis, and macOS cuts up to 128 frames off a track, which makes its loop shorter. The baked tracks have exactly the length of the originals. They are in `BakedResources/music/` of the build directory. Ninja encodes them on all cores, and again only after a change of the track or of `BakeMusic.mm`.
