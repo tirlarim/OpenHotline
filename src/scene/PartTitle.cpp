@@ -77,7 +77,7 @@ void PartTitle::step() {
 }
 
 GmxScene PartTitle::scene(f32 amount, glm::vec2 visible) const {
-  GmxScene scene{.camera = wideCamera(visible), .vignette = viewVignette};
+  GmxScene scene{.camera = sceneCamera(visible), .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   const auto middle = view * 0.5F;
   auto& draws = scene.draws;
@@ -86,8 +86,10 @@ GmxScene PartTitle::scene(f32 amount, glm::vec2 visible) const {
                             0.6F + 0.3F * cosine(dir));
   draws.push_back(filledRectangle({0, bars}, {view.x, view.y - bars}, pack(glm::mix(sky, glm::vec3(0.025F), 0.75F)), Gradient{pack(black), false}));
   for (const auto& speck : specks_) {
-    auto dust = filledRectangle(glm::vec2(speck.position.x * view.x / gmxView.x, speck.position.y) - speck.size * 0.5F,
-                                glm::vec2(speck.position.x * view.x / gmxView.x, speck.position.y) + speck.size * 0.5F, pack(white));
+    // The specks spread over the whole strip between the bars.
+    const auto y = bars + (speck.position.y - bars) * (view.y - 2 * bars) / (gmxView.y - 2 * bars);
+    const glm::vec2 place{speck.position.x * view.x / gmxView.x, y};
+    auto dust = filledRectangle(place - speck.size * 0.5F, place + speck.size * 0.5F, pack(white));
     dust.texture.clear();
     dust.subtract = true;
     draws.push_back(std::move(dust));

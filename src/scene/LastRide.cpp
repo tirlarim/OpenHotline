@@ -86,7 +86,7 @@ void LastRide::step(bool pressed) {
 }
 
 GmxScene LastRide::scene(f32 amount, glm::vec2 visible) const {
-  GmxScene scene{.camera = fullCamera(visible), .vignette = {}};
+  GmxScene scene{.camera = sceneCamera(visible), .vignette = {}};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   const auto dir = static_cast<f32>(steps_) + amount - 1;
   auto& draws = scene.draws;

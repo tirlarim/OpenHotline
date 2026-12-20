@@ -1,7 +1,6 @@
 #pragma once
 #include "GmxScene.hpp"
 #include <types/types.h>
-#include <glm/common.hpp>
 #include <glm/vec2.hpp>
 #include <algorithm>
 #include <cmath>
@@ -31,13 +30,6 @@ inline ViewFit fitView(glm::dvec2 window, PixelRect scene, ViewMode mode) {
   if (mode == ViewMode::Fill) view.y = window.y / scale;
   const auto size = view * scale;
   return {(window - size) * 0.5, size, glm::vec2(view)};
-}
-
-// The same for a scene that has chosen its camera after it knew the view of the whole window. A smaller camera gets empty edges.
-inline ViewFit fitCamera(glm::dvec2 window, const ViewFit& whole, PixelRect camera) {
-  const auto view = glm::min(whole.view, glm::vec2(camera.width, camera.height));
-  const auto size = whole.size * glm::dvec2(view / whole.view);
-  return {(window - size) * 0.5, size, view};
 }
 
 }

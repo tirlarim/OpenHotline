@@ -30,7 +30,7 @@ void ChapterTitle::step() {
 }
 
 GmxScene ChapterTitle::scene(f32 amount, glm::vec2 visible) const {
-  GmxScene scene{.camera = wideCamera(visible), .vignette = viewVignette};
+  GmxScene scene{.camera = sceneCamera(visible), .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   const std::string_view number = chapterText(chapter_).opening;
   const std::string_view title = chapterText(chapter_).title;
@@ -60,7 +60,7 @@ GmxScene ChapterTitle::scene(f32 amount, glm::vec2 visible) const {
   // A light moves along the words from the left. Each letter burns in its light and cools down behind it.
   const auto light = -192 + 3 * time;
   std::vector<SpriteDraw> words;
-  const auto center = glm::vec2(middle, 128);
+  const auto center = glm::vec2(middle, view.y * 0.5F - 7);
   const auto line = [&](glm::vec2 offset, f32 level) {
     appendText(words, art_.number, number, {.anchor = center + offset, .alignment = {0.5F, 0.5F}}, pack(glm::mix(white, black, level)));
   };

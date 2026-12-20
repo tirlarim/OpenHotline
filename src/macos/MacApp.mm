@@ -358,9 +358,8 @@ public:
     [allocator reset];
     [commands_ beginCommandBufferWithAllocator:allocator];
     const glm::uvec2 pixels(drawable.texture.width, drawable.texture.height);
-    const auto whole = fitView(glm::dvec2(pixels), view_, scene || walk ? ViewMode::Fill : ViewMode::Contain);
-    const auto picture = scene ? std::optional(scene(whole.view)) : std::nullopt;
-    const auto fit = picture ? fitCamera(glm::dvec2(pixels), whole, picture->camera) : whole;
+    const auto fit = fitView(glm::dvec2(pixels), view_, scene || walk ? ViewMode::Fill : ViewMode::Contain);
+    const auto picture = scene ? std::optional(scene(fit.view)) : std::nullopt;
     const MTLViewport viewport{fit.origin.x, fit.origin.y, fit.size.x, fit.size.y, 0, 1};
     const FrameTime time{slot, step};
     // The picture of a dizzy player needs a pass of its own before the others.

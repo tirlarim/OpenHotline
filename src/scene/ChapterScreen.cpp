@@ -79,7 +79,7 @@ void ChapterScreen::append(std::vector<SpriteDraw>& draws, const ChapterArt& art
   }
 
   // The details come in from the right with the same movement.
-  const glm::vec2 column{middle.x + 5 + (96 + slide_) * 3.3F, 104};
+  const glm::vec2 column{middle.x + 5 + (96 + slide_) * 3.3F, middle.y - 31};
   const auto& words = *texts().levels;
   if (slide_ < 0) {
     const auto line = [&](const Font& font, std::string_view text, glm::vec2 offset, glm::vec3 color) {

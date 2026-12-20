@@ -7,12 +7,10 @@
 
 namespace oh {
 
-PixelRect fullCamera(glm::vec2 visible) {
+PixelRect sceneCamera(glm::vec2 visible) {
   const auto pixels = [](f32 length, i32 least) { return std::max(least, static_cast<i32>(std::ceil(length - 0.01F))); };
   return {0, 0, pixels(visible.x, 480), pixels(visible.y, 270)};
 }
-
-PixelRect wideCamera(glm::vec2 visible) { return fullCamera({visible.x, 0}); }
 
 SpriteDraw filledRectangle(glm::vec2 first, glm::vec2 last, u32 color, std::optional<Gradient> gradient) {
   return {.texture = solidTexture, .source = {0, 0, 1, 1}, .position = first, .scale = last - first, .color = color,

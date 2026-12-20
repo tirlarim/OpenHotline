@@ -1,5 +1,8 @@
 #include "TestSupport.hpp"
+#include "scene/ChapterTitle.hpp"
+#include "scene/CityDrive.hpp"
 #include "scene/FrontEnd.hpp"
+#include "scene/WalkHome.hpp"
 
 namespace oh::test {
 namespace {
@@ -190,6 +193,39 @@ TEST_F(FrontEndTest, SecondChapterOpensAfterTheFirst) {
   front.step(confirm);
   EXPECT_EQ(settle(front), FrontEndChoice::Chapter);
   EXPECT_EQ(front.chapter(), Chapter::NoTalk);
+}
+
+// The screen of a MacBook is taller than 16:9.
+TEST_F(FrontEndTest, PagesFillTallWindows) {
+  constexpr glm::vec2 tall{480, 400};
+  const auto expectCovered = [&](const GmxScene& scene) {
+    EXPECT_EQ(scene.camera.width, tall.x);
+    EXPECT_EQ(scene.camera.height, tall.y);
+    const auto lowest = std::ranges::max(scene.draws | std::views::filter([](const SpriteDraw& draw) { return draw.rotation == 0 && draw.source.height == 1; }) |
+                                         std::views::transform([](const SpriteDraw& draw) { return draw.position.y + draw.scale.y; }));
+    EXPECT_GE(lowest, tall.y) << "The lower bar lies at the edge of the window";
+  };
+  FrontEnd front(art, {});
+  settle(front);
+  expectCovered(front.scene(1, tall));
+  CityDrive drive(loadCityArt(rooms));
+  for (i32 tick = 0; tick < 60; ++tick) drive.step();
+  expectCovered(drive.scene(1, tall));
+  ChapterTitle title(loadChapterTitleArt(rooms), Chapter::Metro);
+  for (i32 tick = 0; tick < 60; ++tick) title.step();
+  expectCovered(title.scene(1, tall));
+}
+
+TEST_F(FrontEndTest, EyesCloseInTallWindows) {
+  constexpr glm::vec2 tall{480, 600};
+  WalkHome walk(loadCityArt(rooms));
+  for (i32 tick = 0; tick < 5'000 && !walk.finished(); ++tick) walk.step();
+  ASSERT_TRUE(walk.finished());
+  const auto scene = walk.scene(1, tall);
+  ASSERT_GE(scene.draws.size(), 2u);
+  const auto& upper = scene.draws[scene.draws.size() - 2];
+  const auto& lower = scene.draws.back();
+  EXPECT_GE(upper.position.y + upper.scale.y, lower.position.y) << "No light comes between the eyelids";
 }
 
 TEST_F(FrontEndTest, ScenesFillWideWindows) {

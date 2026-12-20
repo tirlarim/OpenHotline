@@ -177,7 +177,7 @@ public:
   void nextPage();
   ResultsPage followingPage() const;
   // An amount below 1 draws the motion between the previous step and this one.
-  // A width above the GMX view extends the scene to the sides of a wide window.
+  // Gets everything that the window shows. See sceneCamera.
   GmxScene scene(f32 fade = 0, f32 amount = 1, glm::vec2 visible = {}, const Settings& settings = {}) const;
   PixelRect view() const { return art_.view; }
   ResultsPage page() const { return page_; }

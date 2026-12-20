@@ -114,7 +114,8 @@ void CreditsScreen::append(std::vector<SpriteDraw>& draws, const CreditsArt& art
   }
   appendOutlined(draws, std::move(text));
   turn(std::span(draws).subspan(first), middle, 2 * cosine(dir * 0.2F));
-  appendBars(draws, view, bars_);
+  // They have to meet in a tall window too.
+  appendBars(draws, view, bars_ * view.y / 270);
 }
 
 }

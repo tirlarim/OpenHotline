@@ -63,7 +63,9 @@ void finishFilmFrame(GmxScene& scene, f32 fade) {
   const auto fullWidth = static_cast<f32>(scene.camera.width);
   // drawVignette samples the radius and the navy-to-aqua edge tint separately.
   constexpr glm::vec3 navy{0, 0, 0.5F};
-  scene.vignette = SceneVignette{{scene.camera.width, scene.camera.height}, fullWidth * 0.6F, 24, tint(glm::mix(navy, aqua, 0.25F)),
+  // In a tall window the circle stretches, or it would not reach the corners.
+  const auto height = std::min(static_cast<f32>(scene.camera.height), fullWidth * 270 / 480);
+  scene.vignette = SceneVignette{{fullWidth, height}, fullWidth * 0.6F, 24, tint(glm::mix(navy, aqua, 0.25F)),
                                  tint(glm::mix(navy, aqua, 0.5F))};
   if (fade != 0) scene.draws.push_back(screenFade(fade, {scene.camera.width, scene.camera.height}));
 }
@@ -79,7 +81,7 @@ void text(GmxScene& scene, const Font& font, std::string_view label, glm::vec2 a
 }
 
 GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Settings& settings) const {
-  GmxScene scene{wideCamera(visible), 0xff2b55ed};
+  GmxScene scene{sceneCamera(visible), 0xff2b55ed};
   const auto width = static_cast<f32>(scene.camera.width);
   const auto height = static_cast<f32>(scene.camera.height);
   const auto center = width * 0.5F;
@@ -108,14 +110,16 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Set
                               glm::vec2 scale, glm::vec2 alignment, u32 color, f32 swing = 0.0F) {
     appendText(letters, art_.fonts.at(font), value, {screenPosition(position), alignment, scale, cameraAngle + swing}, color);
   };
+  // The upper edge of the lower bar.
+  const auto bottom = scene.camera.height - 39;
   const auto ground = [&] {
-    shade(220, 231, 0xffc4c4c4, 0xff000000);
+    shade(bottom - 11, bottom, 0xffc4c4c4, 0xff000000);
   };
   const auto& words = *texts().results;
   std::string prompt;
   if (page_ == ResultsPage::Score) {
     scene.clearColor = 0xff000000;
-    band(scene, 40, 231, skyTop, sky);
+    band(scene, 40, bottom, skyTop, sky);
     ground();
     constexpr std::array scales{0.82F, 0.98F, 0.88F, 0.76F, 0.94F};
     for (usize index = 0; index < scales.size(); ++index) {
@@ -124,7 +128,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Set
       const auto x = std::fmod(steps * speed + static_cast<f32>(index) * 121 + 115, width + 230) - 130;
       const auto frame = std::clamp(static_cast<i32>(std::lround(9 - x * 9 / width)), 0, 9);
       auto building = art_.scoreBuildings[static_cast<usize>(frame)];
-      building.position = {x, 80 - scale * 32};
+      building.position = {x, height - 190 - scale * 32};
       building.scale.x = scale;
       building.color = 0xff000000;
       scene.draws.push_back(std::move(building));
@@ -149,14 +153,16 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Set
                                .gradient = Gradient{tint(glm::vec3(brightness)), true}, .subtract = true});
       }
     }
-    shade(231, scene.camera.height, 0xffffffff, 0xffffffff);
+    shade(bottom, scene.camera.height, 0xffffffff, 0xffffffff);
     const std::array<std::string_view, 6> names{words.killings, words.boldness, words.combos, words.time_bonus, words.flexibility, words.mobility};
     const auto rows = std::min(names.size(), row_ + 1);
+    // The rows share the room above the total.
+    const auto spacing = (height - 122) / 148;
     for (usize index = 0; index < rows; ++index) {
       const auto i = static_cast<f32>(index);
       const auto rowEntrance = index == row_ ? static_cast<f32>(rowEntrance_) : 180.0F;
       const auto copies = 1 + static_cast<i32>(std::lround(std::abs(15 * sine(rowEntrance))));
-      const auto y = 64 + i * 16;
+      const auto y = 40 + (24 + i * 16) * spacing;
       const auto x = 60 + textWidth(art_.fonts.at("fntPointShow"), names[index]) * 0.5F;
       const auto front = glm::mix(purple, magenta, wave(phase * 8 + i * 25));
       const auto flare = glm::mix(cream, gold, 0.25F + 0.25F * sine(phase * 12 + i * 25));
@@ -211,14 +217,13 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Set
     shade(0, 40, 0xffffffff, 0xffffffff);
     shade(scene.camera.height - 40, scene.camera.height, 0xffffffff, 0xffffffff);
     label("fntChapter", chapterText(summary.chapter).title, {center, 8}, 0.54F, 0.5F, white);
-    label("fntChapter", words.chapter_complete, {center, 85}, 0.67F, 0.5F, yellow);
-    points(withValue(words.best_score, "points", progress_.record(summary.chapter).highScore), {center, 148}, 0.85F, 0.5F, mint);
-    points(withValue(words.career_score, "points", progress_.totalScore), {center, 176}, 0.8F, 0.5F, white);
+    label("fntChapter", words.chapter_complete, {center, height * 0.5F - 50}, 0.67F, 0.5F, yellow);
+    points(withValue(words.best_score, "points", progress_.record(summary.chapter).highScore), {center, height * 0.5F + 13}, 0.85F, 0.5F, mint);
+    points(withValue(words.career_score, "points", progress_.totalScore), {center, height * 0.5F + 41}, 0.8F, 0.5F, white);
     prompt = withKeys(words.prompt, settings);
   } else if (page_ == ResultsPage::Details) {
     scene.clearColor = 0xff000000;
-    constexpr i32 horizon = 162;
-    constexpr i32 bottom = 231;
+    const auto horizon = scene.camera.height * 3 / 5;
     band(scene, 40, horizon, skyTop, glm::mix(skyTop, sky, 0.64F));
     band(scene, horizon, bottom, sky, skyTop);
     const auto amber = glm::mix(orange, gold, wave(phase * 3));
@@ -261,22 +266,22 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Set
       const auto i = static_cast<f32>(index);
       const auto color = glm::mix(glm::mix(cream, aqua, wave(steps * 4 + i * 20)), teal, wave(steps * 4 + i * 30));
       filmedText("fntFeats", summary.feats[revealed - 1 - index].name(),
-                 {width - 48 + 3 * cosine(steps * 4 + i * 40), 190 - i * 12}, {1, 1}, {1, 0.5F}, tint(color));
+                 {width - 48 + 3 * cosine(steps * 4 + i * 40), height - 80 - i * 12}, {1, 1}, {1, 0.5F}, tint(color));
     }
     if (revealed < summary.feats.size()) {
       const auto burst = std::abs(sine(static_cast<f32>(pageTicks_ % featRevealSteps) * 18));
       for (i32 layer = 0; layer < 1 + static_cast<i32>(burst * 19); ++layer) {
         const auto i = static_cast<f32>(layer);
-        filmedText("fntChapter", summary.feats[revealed].name(), {width - 45, 214 + i * 0.1F},
+        filmedText("fntChapter", summary.feats[revealed].name(), {width - 45, height - 56 + i * 0.1F},
                    {0.65F + i * 0.005F, 1 + i * 0.025F}, {1, 0.5F}, tint(glm::mix(orange, cream, burst)));
       }
     } else {
       const auto slide = steps - static_cast<f32>(static_cast<i32>(summary.feats.size()) * featRevealSteps);
       const auto gradeX = std::min(width - 120, -10 + slide * 10);
-      filmedText("fntGrading", words.grade, {gradeX, 216}, {1, 1}, {1, 0.5F}, tint(glm::mix(gold, cream, wave(steps * 12))));
+      filmedText("fntGrading", words.grade, {gradeX, height - 54}, {1, 1}, {1, 0.5F}, tint(glm::mix(gold, cream, wave(steps * 12))));
       if (canContinue()) {
         const auto hit = std::max(0.0F, -1 + 2 * cosine(steps * 4));
-        filmedText("fntGrade", summary.grade(), {width - 105, 215}, {0.95F + hit * 0.05F, 0.9F + hit * 0.1F},
+        filmedText("fntGrade", summary.grade(), {width - 105, height - 55}, {0.95F + hit * 0.05F, 0.9F + hit * 0.1F},
                    {0, 0.5F}, tint(glm::mix(red, cream, hit)));
         filmedText("fntDetails", words.play_style, {center, 19}, {1, 1}, {0.5F, 0.5F}, 0xff4ae732);
         filmedText("fntDetails", "\"" + std::string(styleName(summary.playStyle())) + "\"", {center, 30},
@@ -299,7 +304,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Set
       return scene;
     }
   }
-  points(prompt, {center, 249}, 0.6F, 0.5F, white);
+  points(prompt, {center, height - 21}, 0.6F, 0.5F, white);
   if (fade != 0) scene.draws.push_back(screenFade(fade, {scene.camera.width, scene.camera.height}));
   return scene;
 }

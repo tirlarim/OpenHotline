@@ -29,7 +29,8 @@ void CityStreet::append(std::vector<SpriteDraw>& draws, const CityArt& art, glm:
     // The frames turn the house as it passes.
     const auto frame = std::clamp(std::round(9 - x * 9 / view.x), 0.0F, static_cast<f32>(art.houses.size() - 1));
     auto pose = art.houses[static_cast<usize>(frame)];
-    pose.position = {x, 80 - house.scale * 32};
+    // They stand on the lower edge of the picture.
+    pose.position = {x, view.y - 190 - house.scale * 32};
     pose.scale = glm::vec2(house.scale);
     pose.color = pack(black);
     draws.push_back(std::move(pose));
@@ -51,7 +52,7 @@ void CityDrive::step() {
 }
 
 GmxScene CityDrive::scene(f32 amount, glm::vec2 visible) const {
-  GmxScene scene{.camera = wideCamera(visible), .vignette = viewVignette};
+  GmxScene scene{.camera = sceneCamera(visible), .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   const auto time = static_cast<f32>(steps_) + amount - 1;
   const auto dir = phase_ + time * 0.25F;

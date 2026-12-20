@@ -35,7 +35,7 @@ public:
   // Returns the choice in the step in which the picture has faded out.
   std::optional<FrontEndChoice> step(const MenuInput& input);
   // An amount below 1 draws the motion between the previous step and this one.
-  // A width above the GMX view extends the scene to the sides of a wide window.
+  // Gets everything that the window shows. See sceneCamera.
   GmxScene scene(f32 amount, glm::vec2 visible) const;
   // The music fades out with the picture, except between two pages.
   f32 volume() const;

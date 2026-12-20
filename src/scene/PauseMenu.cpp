@@ -89,7 +89,7 @@ f32 PauseMenu::volume() const {
 }
 
 GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
-  GmxScene scene{.camera = {0, 0, static_cast<i32>(std::ceil(view.x - 0.01F)), static_cast<i32>(std::ceil(view.y - 0.01F))},
+  GmxScene scene{.camera = sceneCamera(view),
                  .clearColor = 0, .vignette = viewVignette};
   const auto size = glm::vec2(scene.camera.width, scene.camera.height);
   const auto middle = size * 0.5F;

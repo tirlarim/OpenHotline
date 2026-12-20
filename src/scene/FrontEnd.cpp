@@ -75,7 +75,7 @@ f32 FrontEnd::volume() const {
 }
 
 GmxScene FrontEnd::scene(f32 amount, glm::vec2 visible) const {
-  GmxScene scene{.camera = wideCamera(visible), .vignette = viewVignette};
+  GmxScene scene{.camera = sceneCamera(visible), .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   if (splash()) {
     splash()->append(scene.draws, art_->splash, view, amount);

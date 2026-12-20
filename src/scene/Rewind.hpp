@@ -27,7 +27,7 @@ public:
   bool stopped() const { return steps_ >= playAt + rewindSteps; }
   i32 month() const { return month_; }
   i32 day() const { return day_; }
-  // A width above the GMX view extends the scene to the sides of a wide window.
+  // Gets everything that the window shows. See sceneCamera.
   GmxScene scene(f32 amount, glm::vec2 visible) const;
 
 private:

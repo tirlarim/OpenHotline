@@ -93,11 +93,8 @@ struct GmxScene {
   std::optional<PictureTrail> trail;
 };
 
-// The cameras of the full-screen scenes. They get what the window shows, in GMX pixels, which is never less than the GMX view.
-// The whole window.
-PixelRect fullCamera(glm::vec2 visible);
-// More to the sides, but the height of GMX. A window taller than 16:9 keeps empty edges above and below.
-PixelRect wideCamera(glm::vec2 visible);
+// The camera of a full-screen scene: everything that the window shows, in GMX pixels, and never less than the GMX view.
+PixelRect sceneCamera(glm::vec2 visible);
 
 enum class SceneView { Camera, Room };
 

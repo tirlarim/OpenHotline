@@ -50,7 +50,7 @@ void WalkHome::step() {
 }
 
 GmxScene WalkHome::scene(f32 amount, glm::vec2 visible) const {
-  GmxScene scene{.camera = wideCamera(visible), .vignette = viewVignette};
+  GmxScene scene{.camera = sceneCamera(visible), .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   auto& draws = scene.draws;
   const auto time = static_cast<f32>(steps_) + amount - 1;
@@ -58,7 +58,9 @@ GmxScene WalkHome::scene(f32 amount, glm::vec2 visible) const {
   const auto wave = sine(dir * 1.73F);
   const auto top = glm::mix(red, orange, 0.7F + 0.25F * cosine(dir));
   const auto bottom = glm::mix(yellow, glm::mix(glm::mix(white, fuchsia, 0.25F + 0.2F * cosine(dir * 3.12F)), white, 0.625F - 0.225F * wave), 0.5F - 0.5F * wave);
-  draws.push_back(filledRectangle({0, 60}, {view.x, view.y - 60}, pack(top), Gradient{pack(bottom), false}));
+  // The eyelids have to meet in a tall window too.
+  const auto share = view.y / 270;
+  draws.push_back(filledRectangle({0, 60 * share}, {view.x, view.y - 60 * share}, pack(top), Gradient{pack(bottom), false}));
   const auto first = draws.size();
   // He is five times slower than his car, and the city sways with him.
   street_.append(draws, art_, view, time, 0.6F, 2);
@@ -75,7 +77,7 @@ GmxScene WalkHome::scene(f32 amount, glm::vec2 visible) const {
       tile.additive = true;
     }
   }
-  appendBars(draws, view, glm::mix(previousHeight_, height_, amount));
+  appendBars(draws, view, glm::mix(previousHeight_, height_, amount) * share);
   return scene;
 }
 

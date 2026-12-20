@@ -100,7 +100,7 @@ void EndCredits::step(bool pressed) {
 }
 
 GmxScene EndCredits::scene(f32 amount, glm::vec2 visible) const {
-  GmxScene scene{.camera = fullCamera(visible), .vignette = viewVignette};
+  GmxScene scene{.camera = sceneCamera(visible), .vignette = viewVignette};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   const auto middle = view.x * 0.5F;
   const auto dir = (static_cast<f32>(steps_) + amount - 1) * 2;

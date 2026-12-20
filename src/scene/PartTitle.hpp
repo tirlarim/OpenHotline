@@ -24,7 +24,7 @@ public:
   // A letter hit the paper in the last step.
   bool typed() const { return typed_; }
   bool finished() const { return fadingOut_ && fade_ >= 1; }
-  // A width above the GMX view extends the scene to the sides of a wide window.
+  // Gets everything that the window shows. See sceneCamera.
   GmxScene scene(f32 amount, glm::vec2 visible) const;
 
 private:

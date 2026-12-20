@@ -44,7 +44,7 @@ void Rewind::step() {
 }
 
 GmxScene Rewind::scene(f32, glm::vec2 visible) const {
-  GmxScene scene{.camera = wideCamera(visible), .vignette = {}};
+  GmxScene scene{.camera = sceneCamera(visible), .vignette = {}};
   const glm::vec2 view{scene.camera.width, scene.camera.height};
   auto& draws = scene.draws;
   draws.push_back(filledRectangle({0, 0}, view, pack(black)));
