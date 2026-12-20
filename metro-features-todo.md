@@ -220,8 +220,8 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 
 ## Later · Text rendering
 
-- [ ] Keep text in batches as more of it appears, such as a whole window of text. Never issue a draw call for each character: a large window can reach a thousand calls, which made an earlier OpenGL text renderer slow.
-  - Current state. Every letter is a sprite from the atlas of its GMX font. The renderer writes all letters into the shared vertex buffer and merges neighboring sprites with the same texture and blend mode, so text in one font takes one draw call. A change of font, texture or blend mode between the letters starts a new one. Order the draws to avoid such changes.
+- [x] Keep text in batches. Never issue a draw call for each character: a large window can reach a thousand calls, which made an earlier OpenGL text renderer slow.
+  - Every letter is a quad in the shared vertex buffer. All fonts and sprites lie in one atlas, so neighboring quads go into one draw call. Only a change of the blend mode, or the scenery of the room between them, starts a new one.
   - If a vector font replaces the bitmap fonts, evaluate an algorithm that draws glyph outlines on the GPU, such as Slug, and keep the same batching.
 
 ## Verification scenarios
