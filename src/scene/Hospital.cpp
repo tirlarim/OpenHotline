@@ -84,14 +84,15 @@ void WalkSession::hospitalHolds(SceneHold& hold) const {
   if (room_->hospital->talk) hold.hidesCrosshair = true;
 }
 
-void WalkSession::stepHospital(const WalkInput& input) {
+bool WalkSession::stepHospital(const WalkInput& input) {
+  if (!state_.hospital) return false;
   auto& ward = *state_.hospital;
   ward.checkpoint = false;
   // The world waits until the date is gone.
-  if (waitForDate()) return;
+  if (waitForDate()) return true;
   if (room_->hospital->talk) {
     stepBedsideTalk(input);
-    return;
+    return true;
   }
   // The click that ends the conversation belongs to it.
   const bool listening = talking();
@@ -139,6 +140,7 @@ void WalkSession::stepHospital(const WalkInput& input) {
   }
   if (ward.checkpointWait > 0 && --ward.checkpointWait == 0 && !ward.witness) ward.checkpoint = true;
   stepDizzyCamera(input);
+  return true;
 }
 
 // The picture turns like the deck of a ship, and its two ghosts drift away from it.

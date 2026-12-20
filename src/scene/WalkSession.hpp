@@ -204,7 +204,38 @@ public:
 private:
   void appendDecorationDraws(std::vector<SpriteDraw>& draws) const;
   void appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source, f32 flash = 0) const;
+  // What the player does in this step, after the scenes have taken their part.
+  struct Control {
+    WalkInput input;
+    // The movement, not longer than one.
+    glm::vec2 direction;
+    bool locked;
+    bool onlyLooks;
+    // Somebody spoke when this step began.
+    bool listening;
+  };
+  // The stages of a step, in their order. It repeats the order of the events of the source.
   void stepWorld(const WalkInput& input);
+  // The bullets, the water and the doors.
+  void stepGunfire();
+  // Returns true when the player is on his way out by car or motorcycle.
+  bool stepDeparture();
+  void stepSurroundings();
+  // Whatever goes on without the player, also when he is dead.
+  void stepFixtures();
+  void stepAfterDeath();
+  // The talks and the scenes that lock the player before he moves.
+  void stepScenes(const WalkInput& input);
+  Control takeControl(const WalkInput& requested, bool listening);
+  void stepWalk(const Control& control);
+  void turnPlayer(const Control& control);
+  void stepActions(const Control& control);
+  // Returns false when one of them has killed the player.
+  bool stepOpponents();
+  // Returns false while a scene has the view, so the player cannot leave.
+  bool stepCamera(const Control& control);
+  // How far the player looks with the mask that he wears.
+  f32 viewReach() const;
   // What all scenes of this room take from the player now. It changes within a step, so ask again after a scene has moved on.
   SceneHold sceneHold() const;
   void maskMenuHolds(SceneHold& hold) const;
@@ -235,6 +266,8 @@ private:
   void ledgeHolds(SceneHold& hold) const;
   void hatchHolds(SceneHold& hold) const;
   void carHolds(SceneHold& hold) const;
+  // Ends the mission or the stage when everybody is dead.
+  void stepOutcome();
   void stepHud();
   void stepMask(const WalkInput& input);
   bool seesDarkness() const;
@@ -438,7 +471,8 @@ private:
   // Nothing but furniture and glass is between the player and somebody at this place.
   bool noticedFrom(glm::vec2 watcher, CollisionBox mask, f32 reach) const;
   // The hospital has rules of its own for the player, the staff and the view.
-  void stepHospital(const WalkInput& input);
+  // Returns false in every other room.
+  bool stepHospital(const WalkInput& input);
   void stepVision();
   void stepStaff();
   void walkDizzily(glm::vec2 direction);

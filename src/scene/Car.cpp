@@ -36,6 +36,14 @@ void WalkSession::carHolds(SceneHold& hold) const {
   if (car_.phase != CarPhase::Parked) hold.safe = hold.keepsFacing = hold.hidesCrosshair = true;
 }
 
+bool WalkSession::stepDeparture() {
+  if (car_.phase == CarPhase::Parked) return false;
+  stepCarRide();
+  // The police do not stop to shoot at the car.
+  stepRaid();
+  return true;
+}
+
 void WalkSession::stepParkedCar() {
   if (room_->bike) {
     stepBike();

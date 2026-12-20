@@ -127,7 +127,7 @@ Steps:
 - [x] Every scene reports its flags from one function beside its own code. `vanHoldsPlayer`, `stationHoldsPlayer`, `wardrobeHoldsPlayer`, `hallHoldsPlayer`, `riderHeld`, `ritualHoldsPlayer`, `heldByOwner`, `safeInMansion` and the like move there.
 - [x] `stepWorld` combines the flags of the scenes and no longer names a scene in a condition.
 - [x] `aimAt` and `stepHud` use the same flags.
-- [ ] Split `stepWorld` into named stages: private methods that are called in order.
+- [x] Split `stepWorld` into named stages: private methods that are called in order.
 
 Traps:
 

@@ -145,8 +145,7 @@ void WalkSession::completeMission() {
   hud_.showChapterClear();
 }
 
-void WalkSession::stepHud() {
-  gloom_ = seesDarkness() ? std::min(1.0F, gloom_ + 0.05F) : 0.0F;
+void WalkSession::stepOutcome() {
   const bool clear = stageClear();
   // Nobody counts any more when the mission is done, also when the van comes after that.
   if (clear && !wasClear_ && !state_.missionDone && !state_.van) {
@@ -156,6 +155,11 @@ void WalkSession::stepHud() {
     else if (!state_.owner) hud_.showStageClear();
   }
   wasClear_ = clear;
+}
+
+void WalkSession::stepHud() {
+  gloom_ = seesDarkness() ? std::min(1.0F, gloom_ + 0.05F) : 0.0F;
+  stepOutcome();
   const auto hold = sceneHold();
   hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone() && !hold.hidesWay, .quiet = hold.quietHud, .story = hold.storyHud, .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt,
