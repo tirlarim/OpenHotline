@@ -836,7 +836,10 @@ WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, Pl
         const auto frame = randomInt(random, 0, 3);
         state.sounds.insert(state.sounds.end(), {Sound::Cut, Sound::Hit});
         spillGore(state.effects, EnemySprite::BackSlashed, frame, enemy.position, impactDirection);
-        cutOff(state.effects, frame, enemy.position, impactDirection);
+        if (cutOff(state.effects, frame, enemy.position, impactDirection)) {
+          auto& piece = state.effects.stains.back();
+          piece.position = piece.previous = pieceStart(world, enemy.position, piece.position);
+        }
         killEnemy(enemy, EnemySprite::BackSlashed, frame, impactDirection, randomBetween(random, 1.5F, 2.5F));
         continue;
       }

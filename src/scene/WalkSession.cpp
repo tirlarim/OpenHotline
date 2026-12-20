@@ -3,6 +3,7 @@
 #include "errors/RuntimeError.hpp"
 
 #include "Angles.hpp"
+#include "EnemyRules.hpp"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -277,6 +278,9 @@ void WalkSession::moveAxis(bool horizontal, f32 walkSpeed) {
 void WalkSession::step(const WalkInput& input) {
   state_.sounds.clear();
   stepEffects(state_.effects, room_->effectArt);
+  if (std::ranges::any_of(state_.effects.stains, [](const Effect& stain) { return stain.speed > 0; })) {
+    stopPieces({*room_, room_->geometry(state_), state_.doors}, state_.effects);
+  }
   if (room_->danceFloor) stepSpotlights(*room_->danceFloor, state_.spotlights, state_.effects.random);
   if (state_.noise > 0) --state_.noise;
   if (trainPasses(state_.effects)) state_.sounds.push_back(Sound::Train);

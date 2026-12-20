@@ -61,6 +61,63 @@ bool clearOfWalls(const EnemyEnvironment& world, const CollisionShape& shape) {
   return clearOf(world, shape, true);
 }
 
+namespace {
+
+// Less than a wall with the longest step of a piece, so it cannot jump over one.
+constexpr CollisionBox pieceMask{-5, -5, 5, 5};
+
+bool flyingLimb(const Effect& piece) { return piece.sprite == EffectSprite::Limb || piece.sprite == EffectSprite::EmployeePiece; }
+
+bool flyingThing(const Effect& thing) {
+  switch (thing.sprite) {
+    case EffectSprite::PistolShell:
+    case EffectSprite::RifleShell:
+    case EffectSprite::Shell:
+    case EffectSprite::Magazine:
+    case EffectSprite::PoliceHat:
+    case EffectSprite::InspectorHat: return true;
+    default: return false;
+  }
+}
+
+}
+
+glm::vec2 pieceStart(const EnemyEnvironment& world, glm::vec2 body, glm::vec2 piece) {
+  const auto way = piece - body;
+  const auto steps = static_cast<i32>(std::ceil(glm::length(way)));
+  auto place = body;
+  for (i32 step = 1; step <= steps; ++step) {
+    const auto next = body + way * (static_cast<f32>(step) / static_cast<f32>(steps));
+    if (!freePosition(world, collisionShape(pieceMask, next))) break;
+    place = next;
+  }
+  return place;
+}
+
+void stopPieces(const EnemyEnvironment& world, EffectState& effects) {
+  for (auto& piece : effects.stains) {
+    if (piece.speed <= 0) continue;
+    if (flyingThing(piece)) {
+      if (clearOfWalls(world, collisionShape(CollisionBox{-1, -1, 1, 1}, piece.position))) continue;
+      piece.position = piece.previous;
+      piece.speed = 0;
+      continue;
+    }
+    const auto free = [&](glm::vec2 place) { return freePosition(world, collisionShape(pieceMask, place)); };
+    if (!flyingLimb(piece) || free(piece.position)) continue;
+    // objBodyPart bounces off and loses half of its speed.
+    const auto step = piece.position - piece.previous;
+    auto back = step;
+    const bool sideways = !free(piece.previous + glm::vec2(step.x, 0));
+    const bool upright = !free(piece.previous + glm::vec2(0, step.y));
+    if (sideways || !upright) back.x = -step.x;
+    if (upright || !sideways) back.y = -step.y;
+    piece.position = piece.previous;
+    piece.direction = directionOf(back);
+    piece.speed *= 0.5F;
+  }
+}
+
 bool clearSight(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target,
                 f32 precision) {
   const auto& room = world.room;

@@ -443,9 +443,9 @@ void cutThroat(EffectState& effects, glm::vec2 position, f32 direction) {
   }
 }
 
-void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction) {
+bool cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction) {
   constexpr std::array places{glm::vec2(22, 18), glm::vec2(12, 8), glm::vec2(16, 12)};
-  if (static_cast<usize>(frame) >= places.size()) return;
+  if (static_cast<usize>(frame) >= places.size()) return false;
   const Dice dice{effects.random};
   auto limb = effectAt(EffectSprite::Limb, position + places[static_cast<usize>(frame)] * directionVector(direction));
   limb.direction = limb.angle = direction + dice.between(-10, 10);
@@ -454,6 +454,7 @@ void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction) 
   limb.frame = static_cast<f32>(frame);
   limb.spin = dice.below(2) < 1 ? -1 : 1;
   effects.stains.push_back(limb);
+  return true;
 }
 
 void cutOffEmployee(EffectState& effects, i32 frame, glm::vec2 position, f32 direction, bool mirrored) {

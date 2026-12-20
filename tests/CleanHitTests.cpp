@@ -1,5 +1,7 @@
 #include "MissionBot.hpp"
 
+#include "scene/EnemyRules.hpp"
+
 #include <fmt/format.h>
 
 namespace oh::test {
@@ -68,6 +70,47 @@ TEST_F(HotelToolTest, AxeCutsThroughStandingAndFallenEnemies) {
   for (i32 tick = 0; tick < 100 && killer.executing(); ++tick) killer.step({});
   EXPECT_EQ(killer.state().enemies.front().corpse, EnemySprite::Hewn);
   EXPECT_EQ(killer.score().summary(0).kills.points, 600);
+}
+
+// They flew through every wall, so halves of bodies lay outside of the house.
+TEST_F(MetroTest, CutOffPiecesStayInTheirRoom) {
+  const auto room = loadWalkRoom(rooms / "rmArcadeUpstairs.room");
+  auto state = WalkSession(room, room.spawn).state();
+  const EnemyEnvironment world{room, room.geometry(state), state.doors};
+  constexpr CollisionBox body{-8, -8, 8, 8};
+  const auto ground = room.ground();
+  i32 bounces = 0;
+  for (f32 y = ground.top + 8; y < ground.bottom; y += 24) {
+    for (f32 x = ground.left + 8; x < ground.right; x += 24) {
+      const glm::vec2 place{x, y};
+      if (!freePosition(world, collisionShape(body, place))) continue;
+      for (f32 direction = 0; direction < 360; direction += 45) {
+        EffectState effects;
+        for (i32 frame = 0; frame < 3; ++frame) {
+          ASSERT_TRUE(cutOff(effects, frame, place, direction));
+          auto& piece = effects.stains.back();
+          piece.position = piece.previous = pieceStart(world, place, piece.position);
+        }
+        ejectShell(effects, EffectSprite::PistolShell, place, direction);
+        std::vector<glm::vec2> last(4, place);
+        for (i32 tick = 0; tick < 60; ++tick) {
+          const auto direct = effects.stains[0].direction;
+          stepEffects(effects, room.effectArt);
+          stopPieces(world, effects);
+          bounces += effects.stains[0].direction != direct ? 1 : 0;
+          for (usize index = 0; index < last.size(); ++index) {
+            const auto now = effects.stains[index].position;
+            const auto middle = (last[index] + now) * 0.5F;
+            ASSERT_TRUE(clearOfWalls(world, collisionShape(CollisionBox{-1, -1, 1, 1}, now))) << place.x << ' ' << place.y << " to " << direction;
+            ASSERT_TRUE(clearOfWalls(world, collisionShape(CollisionBox{-1, -1, 1, 1}, middle)));
+            last[index] = now;
+          }
+        }
+        for (usize index = 0; index < last.size(); ++index) EXPECT_EQ(effects.stains[index].speed, 0);
+      }
+    }
+  }
+  EXPECT_GT(bounces, 100);
 }
 
 TEST_F(MetroTest, GeorgeLooksTwiceAsFar) {

@@ -33,6 +33,9 @@ CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::ve
 bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape);
 // Like freePosition, but over the furniture. GMX looks only for objSolid on the way of shots, throws and glances.
 bool clearOfWalls(const EnemyEnvironment& world, const CollisionShape& shape);
+// A piece of a body, a shell or a hat stops at a wall. A piece falls where nothing is between it and the body.
+void stopPieces(const EnemyEnvironment& world, EffectState& effects);
+glm::vec2 pieceStart(const EnemyEnvironment& world, glm::vec2 body, glm::vec2 piece);
 bool clearSight(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target, f32 precision);
 
 enum class Sight { Clear, Blocked, ThroughFurniture };

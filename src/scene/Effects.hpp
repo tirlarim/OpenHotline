@@ -90,7 +90,8 @@ void pierceBody(EffectState& effects, glm::vec2 wound, i32 squirts);
 // Blood from a drill that turns in a body, for one step. There are clouds of it when the drill goes in.
 void drillBody(EffectState& effects, glm::vec2 wound, f32 direction, bool first);
 // An axe cuts a piece off the body: the head, the upper half or an arm. The number is the frame of the body.
-void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction);
+// Returns false if the body stays whole.
+bool cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction);
 // The same for an employee of the telephone company. The fourth body is whole. The piece is mirrored with its body.
 void cutOffEmployee(EffectState& effects, i32 frame, glm::vec2 position, f32 direction, bool mirrored);
 // The head of the guest on the toilet flies off.
