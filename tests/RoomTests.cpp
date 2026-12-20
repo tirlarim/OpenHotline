@@ -2,6 +2,7 @@
 
 #include "errors/RuntimeError.hpp"
 #include "gmx/RoomFile.hpp"
+#include "scene/Subway.hpp"
 #include "scene/Van.hpp"
 
 namespace oh::test {
@@ -44,7 +45,7 @@ TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
       auto state = WalkSession(room, room.spawn).state();
       for (auto& enemy : state.enemies) enemy.active = false;
       state.missionDone = ready;
-      if (ready && state.train) state.train->cleared = true;
+      if (const auto subway = findScene<SubwayScene>(state.scenes); ready && subway && subway->train) subway->train->cleared = true;
       // The van would come first.
       if (const auto van = findScene<VanScene>(state.scenes); ready && van) van->attack = VanState{.phase = VanPhase::Burning, .over = true};
       // The two men at the pentagram would speak first.
@@ -176,7 +177,7 @@ TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
 TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_FALSE(room.stairs.empty());
-  ASSERT_TRUE(room.train);
+  ASSERT_TRUE(findArt<SubwayArt>(room.scenes));
   const auto spawn = room.arrivalFrom(room.stairs.front().destination);
   const auto gateY = room.stairs.front().trigger.bottom - room.playerMask.top;
   const auto walkToGate = [&](WalkSession& player) {
@@ -201,12 +202,12 @@ TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
 
   state.enemies.back().knockedOut = false;
   state.enemies.back().corpse = EnemySprite::BackCut;
-  state.train.emplace();
+  findScene<SubwayScene>(state.scenes)->train.emplace();
   WalkSession train(room, spawn, state);
   EXPECT_EQ(train.remainingEnemies(), 0u);
   walkToGate(train);
 
-  state.train.reset();
+  findScene<SubwayScene>(state.scenes)->train.reset();
   WalkSession cleared(room, spawn, state);
   EXPECT_TRUE(cleared.stairsOpen());
   EXPECT_FALSE(cleared.stairsContact());
@@ -283,7 +284,7 @@ TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
   ASSERT_TRUE(returned);
   ASSERT_FALSE(run.room().stairs.empty());
   EXPECT_EQ(run.room().stairs.front().direction.y, -1);
-  EXPECT_FALSE(run.player().state().train);
+  EXPECT_FALSE(findScene<SubwayScene>(run.player().state().scenes)->train);
   EXPECT_FALSE(run.player().stairsContact());
   EXPECT_TRUE(run.player().stairsOpen());
   EXPECT_EQ(run.player().state().enemies.front().corpse, before.enemies.front().corpse);

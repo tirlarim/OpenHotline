@@ -2,6 +2,7 @@
 
 #include "errors/RuntimeError.hpp"
 #include "render/FramesInFlight.hpp"
+#include "scene/Subway.hpp"
 
 #include <imgui.h>
 #include <imgui_impl_metal4.h>
@@ -244,14 +245,14 @@ void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer>
           ImGui::SetTooltip("Close the inspector. Aim down and strike. Touch the case, press RMB, then walk S up the stairs.");
         }
       }
-      if (room.train) {
+      if (const auto subway = findScene<SubwayScene>(player.state().scenes)) {
         ImGui::SeparatorText("Subway");
         if (ImGui::Button("Train ambush")) {
           request_.runTrial = RunTrial::Train;
           paused_ = true;
           invulnerable_ = true;
         }
-        if (const auto& train = player.state().train) {
+        if (const auto& train = subway->train) {
           ImGui::Text("Step %d   Door frame %zu", train->ticks, train->doorFrame());
           if (train->controlsLocked()) ImGui::TextUnformatted("Controls paused for arrival");
           else if (train->cleared) ImGui::TextUnformatted("Wave cleared");

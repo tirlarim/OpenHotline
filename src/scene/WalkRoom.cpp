@@ -13,7 +13,6 @@ void WalkRoomState::startNoise(i32 steps) {
 }
 
 WalkGeometry WalkRoom::geometry(const WalkRoomState& state) const {
-  if (train && state.train && !state.train->solid) return {train->openObstacles, train->openNavigation};
   if (state.opened) return {state.opened->obstacles, state.opened->navigation};
   return {obstacles, navigation};
 }

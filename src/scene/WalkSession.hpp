@@ -60,6 +60,8 @@ public:
     state_.stairsUsed = true;
     stairway_ = index;
   }
+  // The player has come in from another floor.
+  void arrive() { stepScenesAt(SceneStage::Arrival, {}); }
   // The player is on his way through the hatch.
   bool climbs() const;
   // The elevator that takes him to the other floor.
@@ -78,7 +80,6 @@ public:
   bool storyEnds() const { return state_.balcony && state_.balcony->over(); }
   // The stairs that he takes.
   const Stairway& stairway() const { return room_->stairs.at(stairway_); }
-  void startTrain();
   bool depositingBriefcase() const { return state_.alley && state_.alley->depositing(); }
   bool alleyCleared() const { return oh::alleyCleared(state_); }
   bool missionDone() const { return oh::missionDone(state_); }
@@ -231,10 +232,10 @@ private:
   void stepGunfire();
   // Returns true when the player is on his way out by car or motorcycle.
   bool stepDeparture();
-  void stepSurroundings();
+  void stepSurroundings(const WalkInput& input);
   // Whatever goes on without the player, also when he is dead.
   void stepFixtures(const WalkInput& input);
-  void stepAfterDeath();
+  void stepAfterDeath(const WalkInput& input);
   // The talks and the scenes that lock the player before he moves.
   void stepScenes(const WalkInput& input);
   Control takeControl(const WalkInput& requested, bool listening);
@@ -245,7 +246,7 @@ private:
   // Returns true when the press belongs to something in the room.
   bool useRoom(const WalkInput& input);
   // Returns false when one of them has killed the player.
-  bool stepOpponents();
+  bool stepOpponents(const WalkInput& input);
   // Returns false while a scene has the view, so the player cannot leave.
   bool stepCamera(const Control& control);
   // What all scenes of this room take from the player now. It changes within a step, so ask again after a scene has moved on.
@@ -259,7 +260,6 @@ private:
   bool stepScenesAt(SceneStage stage, const WalkInput& input);
   void maskMenuHolds(SceneHold& hold) const;
   void dateHolds(SceneHold& hold) const;
-  void trainHolds(SceneHold& hold) const;
   // The briefcase at the dumpster, and the sickness after the fight.
   void alleyHolds(SceneHold& hold) const;
   // The player can look around but not act at the end of a story.
@@ -482,9 +482,6 @@ private:
   void appendCarDraws(std::vector<SpriteDraw>& draws) const;
   void stepBriefcase();
   void stepDumpster();
-  void stepTrain();
-  void updateTrain();
-  void appendTrainDraws(std::vector<SpriteDraw>& draws) const;
   void pickUpBriefcase();
   void appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const;
   bool tryDepositBriefcase();

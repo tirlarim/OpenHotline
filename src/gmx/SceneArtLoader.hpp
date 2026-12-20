@@ -14,6 +14,8 @@ struct RoomDraft {
   WalkRoom& room;
   Resources& resources;
   const AtlasIndex& atlas;
+  // Of the whole room, not of the camera.
+  f32 width;
 
   CollisionBox maskBounds(const RoomInstance& instance) const { return placedMask(resources.sprite(instance.mask).mask, instance.draw); }
 };

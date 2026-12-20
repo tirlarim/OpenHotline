@@ -1,5 +1,7 @@
 #include "TestSupport.hpp"
 
+#include "scene/Subway.hpp"
+
 namespace oh::test {
 namespace {
 
@@ -122,14 +124,14 @@ TEST_F(MetroTest, ReturningUpstairsWithTheBriefcaseStartsTheTrain) {
   EXPECT_FALSE(run.room().briefcaseArt);
   EXPECT_TRUE(run.player().inventory().briefcase);
   EXPECT_FALSE(run.player().state().briefcase);
-  EXPECT_TRUE(run.player().state().train);
+  EXPECT_TRUE(findScene<SubwayScene>(run.player().state().scenes)->train);
   EXPECT_TRUE(bodySprite(run.player()).starts_with("sprPWalkBag_"));
 
   EXPECT_FALSE(run.player().stairsOpen());
   run.retry();
   EXPECT_TRUE(run.player().inventory().briefcase);
-  ASSERT_TRUE(run.player().state().train);
-  EXPECT_EQ(run.player().state().train->ticks, 0);
+  ASSERT_TRUE(findScene<SubwayScene>(run.player().state().scenes)->train);
+  EXPECT_EQ(findScene<SubwayScene>(run.player().state().scenes)->train->ticks, 0);
   EXPECT_EQ(run.player().remainingEnemies(), 0u);
 }
 

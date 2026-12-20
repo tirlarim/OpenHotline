@@ -32,7 +32,7 @@ bool stairsOpen(const WalkRoom& room, const WalkRoomState& state) {
   if (room.id == RoomId::DenFloor) return !state.raid->officers.empty();
   if (room.stairs.empty()) return false;
   if (const auto open = progressOf(state).stairsOpen) return *open;
-  return !state.train && !state.producer && (!state.owner || state.owner->phase == ClubOwnerPhase::Dead) && remainingEnemies(state) == 0;
+  return !state.producer && (!state.owner || state.owner->phase == ClubOwnerPhase::Dead) && remainingEnemies(state) == 0;
 }
 
 // These stairs stop the player and the briefcase like walls until everybody is dead.
@@ -46,14 +46,13 @@ bool carReady(const WalkRoom& room, const WalkRoomState& state, const PlayerInve
   if (state.ritual && (!state.ritual->over() || talks)) return false;
   if (!room.car || room.car->destination.empty()) return false;
   if (const auto ready = progressOf(state).carReady) return *ready;
-  return (state.train && state.train->cleared) || alleyCleared(state) || (inHomeHall(room.id) && inventory.order) ||
+  return alleyCleared(state) || (inHomeHall(room.id) && inventory.order) ||
          (inEntrance(room.id) && (room.producer ? carriesGirl(state) : missionDone(state))) || inShop(room.id);
 }
 
 bool WalkSession::stageClear() const {
   // A dead player has not won, even if his last throw still kills somebody. scrCheckMissionComplete waits for objPlayer.
   if (state_.story || dead()) return false;
-  if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
   if (const auto clear = progressOf(state_).stageClear) return *clear;
   // The end of the last fight has a banner of its own.
@@ -74,7 +73,7 @@ bool WalkSession::objectiveDone() const {
   if (room_->dumpster) return alleyCleared();
   if (room_->producer) return carriesGirl();
   if (inBuilding(room_->id)) return missionDone();
-  return state_.train ? state_.train->cleared : player_.inventory.briefcase;
+  return player_.inventory.briefcase;
 }
 
 void WalkSession::completeMission() {

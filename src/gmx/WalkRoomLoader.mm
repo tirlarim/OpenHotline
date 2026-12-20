@@ -283,7 +283,6 @@ private:
   bool placeTransition(RoomInstance& instance);
   bool placePlayer(const RoomInstance& instance);
   bool placeEnemy(const RoomInstance& instance);
-  bool placeSubway(RoomInstance& instance);
   bool placeAlley(const RoomInstance& instance);
   bool placeVilla(const RoomInstance& instance);
   bool placeBomb(const RoomInstance& instance);
@@ -324,7 +323,7 @@ private:
   void loadEffectArt();
   void loadHudArt();
 
-  RoomDraft draft() { return {room_, resources_, AtlasIndex::of(directory_.parent_path())}; }
+  RoomDraft draft() { return {room_, resources_, AtlasIndex::of(directory_.parent_path()), static_cast<f32>(bounds_.width)}; }
   CollisionBox maskBounds(const RoomInstance& instance) { return draft().maskBounds(instance); }
 
   WalkRoom& room_;
@@ -341,7 +340,7 @@ private:
 };
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
-  return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
+  return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
          placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
@@ -406,32 +405,6 @@ bool WalkRoomBuilder::placeEnemy(const RoomInstance& instance) {
                            instance.sprite == "sprEWalkShotgun" || instance.sprite == "sprPoliceWalkShotgun" ? WeaponKind::Shotgun : WeaponKind::Rifle, instance.sprite == "sprWaiterWalkFood",
                            police && *police != EnemyKind::Chief});
   return true;
-}
-
-bool WalkRoomBuilder::placeSubway(RoomInstance& instance) {
-  if (room_.id != RoomId::StationEntrance) return false;
-  auto& draw = instance.draw;
-  if (instance.name == "objTrain") {
-    if (draw.position.x >= static_cast<f32>(bounds_.width) * 0.5F) {
-      // The right train remains hidden. GMX leaves its body solid.
-      room_.obstacles.push_back(maskBounds(instance));
-      return true;
-    }
-    // The left train is hidden on first entry and needs a separate collision state during the wave.
-    resources_.setSprite(draw, instance.sprite, 0);
-    if (!room_.train) room_.train.emplace();
-    room_.train->draw = draw;
-    room_.train->bounds = maskBounds(instance);
-    return true;
-  }
-  if (instance.name == "objSubwayDoor") {
-    if (!room_.train) room_.train.emplace();
-    auto& train = *room_.train;
-    train.doors.push_back({draw.position, instance.placement.train_door_opens()});
-    if (train.frames.empty()) train.frames = resources_.animation(instance.sprite, draw.depth);
-    return true;
-  }
-  return false;
 }
 
 bool WalkRoomBuilder::placeAlley(const RoomInstance& instance) {
@@ -1998,15 +1971,6 @@ void buildNavigation(WalkRoom& room) {
   const auto& mask = room.hall || room.phoneRaid ? room.playerMask : room.enemyAssets.art(room.dumpster ? EnemySprite::HoboBat : EnemySprite::Club).mask;
   const auto clearance = std::max({std::abs(mask.left), std::abs(mask.right), std::abs(mask.top), std::abs(mask.bottom)});
   const auto& bounds = room.scenery.camera;
-  if (room.train) {
-    auto& train = *room.train;
-    if (train.draw.texture.empty() || train.frames.size() != 13) {
-      throw RuntimeError("Missing Metro train sprite or subway door frames");
-    }
-    train.openObstacles = room.obstacles;
-    train.openNavigation = NavigationGrid(bounds.width, bounds.height, train.openObstacles, clearance);
-    room.obstacles.push_back(train.bounds);
-  }
   room.clearance = clearance;
   room.navigation = NavigationGrid(bounds.width, bounds.height, room.obstacles, clearance);
   if (room.exitBarriers.empty() || room.dumpster) return;

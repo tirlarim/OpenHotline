@@ -1,6 +1,7 @@
 #include "Trials.hpp"
 
 #include "Angles.hpp"
+#include "Subway.hpp"
 #include "errors/RuntimeError.hpp"
 
 #include <glm/geometric.hpp>
@@ -101,20 +102,20 @@ bool WalkTrials::briefcase(WalkRun& run) {
 }
 
 void WalkTrials::train(WalkRun& run) {
-  if (!run.room_.train) return;
+  if (!findArt<SubwayArt>(run.room_.scenes)) return;
   const glm::vec2 platform{176, 288};
   auto cleared = WalkSession(run.room_, platform).state();
   for (auto& enemy : cleared.enemies) enemy.active = false;
   WalkSession trial(run.room_, platform, std::move(cleared), {.briefcase = true}, 180);
-  trial.startTrain();
+  trial.arrive();
   run.setTrial(std::move(trial));
   run.multiRoomTrial_ = true;
 }
 
 void WalkTrials::car(WalkRun& run) {
-  if (!run.room_.train || !run.room_.car || run.room_.car->destination.empty()) return;
+  if (!findArt<SubwayArt>(run.room_.scenes) || !run.room_.car || run.room_.car->destination.empty()) return;
   train(run);
-  while (!run.player_.state().train->enemiesSpawned()) run.player_.step({});
+  while (!findScene<SubwayScene>(run.player_.state().scenes)->train->enemiesSpawned()) run.player_.step({});
   auto state = run.player_.state();
   for (auto& enemy : state.enemies) {
     if (!enemy.active) continue;

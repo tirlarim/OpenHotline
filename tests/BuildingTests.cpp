@@ -1,6 +1,7 @@
 #include "TestSupport.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Subway.hpp"
 
 namespace oh::test {
 namespace {
@@ -351,7 +352,7 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
 TEST_F(MetroTest, NobodyLeavesAHouseBehindThePlayer) {
   for (const auto id : walkRooms) {
     const auto room = loadWalkRoom(roomPath(rooms, id));
-    if (room.dumpster || room.enemies.empty() || room.train) continue;
+    if (room.dumpster || room.enemies.empty() || findArt<SubwayArt>(room.scenes)) continue;
     const auto leaves = [&](const CollisionBox& end, glm::vec2 out, glm::vec2 place, bool falls) {
       auto state = WalkSession(room, room.spawn).state();
       for (auto& enemy : state.enemies) enemy.active = false;

@@ -1,4 +1,9 @@
-#include "WalkSession.hpp"
+#include "Subway.hpp"
+
+#include "Enemy.hpp"
+#include "EnemyRules.hpp"
+#include "Mission.hpp"
+#include "Player.hpp"
 
 #include <algorithm>
 
@@ -37,52 +42,73 @@ usize SubwayTrainState::doorFrame() const {
   return static_cast<usize>(std::clamp(amount, 0, animationSteps) / 2);
 }
 
-void WalkSession::trainHolds(SceneHold& hold) const {
-  if (!state_.train || !state_.train->controlsLocked()) return;
+xyz::polymorphic<Scene> SubwayArt::start() const {
+  return xyz::polymorphic<Scene>(std::in_place_type<SubwayScene>, std::static_pointer_cast<const SubwayArt>(shared_from_this()));
+}
+
+void SubwayArt::depths(std::vector<i32>& depths) const {
+  depths.push_back(draw.depth);
+  depths.push_back(frames.front().depth);
+}
+
+Turn SubwayScene::step(SceneStage stage, const SceneWorld& world) {
+  if (stage == SceneStage::Arrival && world.player.inventory.briefcase && !train) train.emplace();
+  if (stage == SceneStage::Surroundings) ride(world);
+  if (stage == SceneStage::Opponents) unload(world);
+  return Turn::Open;
+}
+
+void SubwayScene::hold(SceneHold& hold, const SceneFacts&) const {
+  if (!train || !train->controlsLocked()) return;
   hold.locked = hold.keepsFacing = true;
-  hold.subject = room_->train->draw.position;
+  hold.subject = art_->draw.position;
 }
 
-void WalkSession::startTrain() {
-  if (room_->train && player_.inventory.briefcase && !state_.train) state_.train.emplace();
+void SubwayScene::report(Progress& progress, const WalkRoomState&) const {
+  if (!train) return;
+  progress.stageClear = progress.objectiveDone = progress.carReady = train->cleared;
+  progress.stairsOpen = false;
 }
 
-void WalkSession::stepTrain() {
-  if (!state_.train || state_.train->ticks == closedStep) return;
-  auto& train = *state_.train;
-  ++train.ticks;
-  if (train.ticks == doorAlarm) state_.sounds.push_back(Sound::SubwayDoor);
-  if (train.ticks != spawnStep) return;
-  train.solid = false;
-  for (const auto& door : room_->train->doors) {
+void SubwayScene::reshape(RoomShape& shape) const {
+  if (train && !train->solid) shape.opened.push_back(art_->bounds);
+}
+
+void SubwayScene::ride(const SceneWorld& world) {
+  if (!train || train->ticks == closedStep) return;
+  ++train->ticks;
+  if (train->ticks == doorAlarm) world.state.sounds.push_back(Sound::SubwayDoor);
+  if (train->ticks != spawnStep) return;
+  train->solid = false;
+  world.room.updateGeometry(world.state);
+  for (const auto& door : art_->doors) {
     if (!door.opens) continue;
     const auto spawn = door.position - glm::vec2(20, 0);
-    state_.enemies.push_back(spawnEnemy({EnemyKind::Mobile, spawn, 0}, state_.random));
+    world.state.enemies.push_back(spawnEnemy({EnemyKind::Mobile, spawn, 0}, world.state.random));
   }
 }
 
-void WalkSession::updateTrain() {
-  if (!state_.train || !state_.train->enemiesSpawned()) return;
-  auto& train = *state_.train;
+void SubwayScene::unload(const SceneWorld& world) {
+  if (!train || !train->enemiesSpawned()) return;
   // objTrain becomes solid again as soon as no living enemy overlaps its body. A knocked-out fighter counts:
   // GMX pushes objKnockedOut out of solids, but here it would be sealed inside and the wave could never end.
-  if (!train.solid) {
-    train.solid = std::ranges::none_of(state_.enemies, [&](const EnemyState& enemy) {
+  if (!train->solid) {
+    train->solid = std::ranges::none_of(world.state.enemies, [&](const EnemyState& enemy) {
       if (!enemy.active || enemy.corpse || enemy.kind == EnemyKind::Briefcase) return false;
-      const auto& art = room_->enemyAssets.art(enemy.sprite());
+      const auto& art = world.room.enemyAssets.art(enemy.sprite());
       return overlaps(collisionShape(art.mask, enemy.position, enemy.direction, {1, enemy.scaleY}),
-                      room_->train->bounds);
+                      art_->bounds);
     });
+    if (train->solid) world.room.updateGeometry(world.state);
   }
-  if (train.doorsClosing() && remainingEnemies() == 0) train.cleared = true;
+  if (train->doorsClosing() && remainingEnemies(world.state) == 0) train->cleared = true;
 }
 
-void WalkSession::appendTrainDraws(std::vector<SpriteDraw>& draws) const {
-  if (!state_.train) return;
-  const auto& train = *room_->train;
-  draws.push_back(train.draw);
-  for (const auto& door : train.doors) {
-    auto pose = train.frames[door.opens ? state_.train->doorFrame() : 0];
+void SubwayScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts&) const {
+  if (!train) return;
+  draws.push_back(art_->draw);
+  for (const auto& door : art_->doors) {
+    auto pose = art_->frames[door.opens ? train->doorFrame() : 0];
     pose.position = door.position;
     draws.push_back(std::move(pose));
   }

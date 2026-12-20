@@ -1,5 +1,6 @@
 #include "TestSupport.hpp"
 #include "scene/ScreenFade.hpp"
+#include "scene/Subway.hpp"
 
 namespace oh::test {
 namespace {
@@ -76,7 +77,7 @@ TEST_F(MetroTest, ViewDoesNotSlideAcrossJumpsAndCuts) {
   // Fighters that appear in this step have no previous position.
   WalkRun train(rooms / "rmTrainstationEntrance.room");
   startTrial(train, RunTrial::Train);
-  while (!train.player().state().train->enemiesSpawned()) train.step({});
+  while (!findScene<SubwayScene>(train.player().state().scenes)->train->enemiesSpawned()) train.step({});
   EXPECT_EQ(train.view(0).state().enemies.back().position, train.player().state().enemies.back().position);
 
   // A session from another room never blends.

@@ -578,7 +578,6 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   player_ = WalkSession(room_, spawn, saved.empty() ? std::nullopt : std::optional(std::move(saved.mapped())),
                         inventory, facing, player_.score(), nextSeed());
   applyProgress(player_);
-  if (leaving_) player_.startTrain();
   for (const auto floor : chapterInfo(chapterOf(room_.id)).floors) {
     if (floor != room_.id && clearBefore(floor)) player_.forgetFloor(floor);
   }
@@ -588,6 +587,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
     if (inEntrance(room_.id)) player_.meetProducer();
     if (inEntrance(room_.id)) player_.surroundDen();
   }
+  if (leaving_) player_.arrive();
   saveCheckpoint();
   // Only a restart heals him, as in the source.
   player_.setWounds(wounds);

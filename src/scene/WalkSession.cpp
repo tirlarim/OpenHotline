@@ -53,7 +53,6 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.clearedFloors.clear();
     for (auto& elevator : state_.elevators) elevator.wait = ElevatorState::arrivalWait;
     std::ranges::fill(state_.alarms, 0);
-    if (state_.train && !room.train) throw RuntimeError("Saved train does not match the room");
     if (state_.alley && !room.dumpster) throw RuntimeError("Saved alley encounter does not match the room");
     // Some rooms get more enemies later, but nobody leaves the list.
     if (state_.elevators.size() != room.elevators.size() || state_.doors.size() != room.doors.size() || state_.scenes.size() != room.scenes.size() ||
@@ -196,7 +195,6 @@ SceneHold WalkSession::sceneHold() const {
   for (const auto& scene : state_.scenes) scene->hold(hold, facts);
   maskMenuHolds(hold);
   dateHolds(hold);
-  trainHolds(hold);
   alleyHolds(hold);
   storyHolds(hold);
   homecomingHolds(hold);
@@ -229,7 +227,7 @@ void WalkSession::stepWorld(const WalkInput& input) {
   stepGunfire();
   // Nobody is left in the room when the player drives away.
   if (stepScenesAt(SceneStage::Opening, input) || stepDeparture()) return;
-  stepSurroundings();
+  stepSurroundings(input);
   if (stepLedge(input)) {
     stepEnemies(*room_, std::nullopt, state_, score_);
     restAt(view_, *room_, player_.position);
@@ -242,7 +240,7 @@ void WalkSession::stepWorld(const WalkInput& input) {
     return;
   }
   if (player_.death) {
-    stepAfterDeath();
+    stepAfterDeath(input);
     return;
   }
 
@@ -258,7 +256,7 @@ void WalkSession::stepWorld(const WalkInput& input) {
   if (input.look) view_.crosshair = player_.position + *aimOffset(player_, view_, state_, input.look);
   turnPlayer(control);
   stepActions(control);
-  if (!stepOpponents()) return;
+  if (!stepOpponents(input)) return;
   stepRaid();
   // The click that ends the words of somebody starts nothing else.
   stepHall(listening ? WalkInput{} : input);
@@ -287,8 +285,8 @@ void WalkSession::stepGunfire() {
   }
 }
 
-void WalkSession::stepSurroundings() {
-  stepTrain();
+void WalkSession::stepSurroundings(const WalkInput& input) {
+  stepScenesAt(SceneStage::Surroundings, input);
   stepBriefcase();
   stepDumpster();
   if (stairsOpen() || room_->dumpster) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
@@ -307,7 +305,7 @@ void WalkSession::stepFixtures(const WalkInput& input) {
   stepBanners();
 }
 
-void WalkSession::stepAfterDeath() {
+void WalkSession::stepAfterDeath(const WalkInput& input) {
   slideBody(player_, world());
   feedDogs(player_, state_);
   stepEnemies(*room_, std::nullopt, state_, score_);
@@ -318,7 +316,7 @@ void WalkSession::stepAfterDeath() {
   stepRaid();
   stepHall({});
   stepBalcony();
-  updateTrain();
+  stepScenesAt(SceneStage::Opponents, input);
 }
 
 void WalkSession::stepScenes(const WalkInput& input) {
@@ -416,7 +414,7 @@ bool WalkSession::useRoom(const WalkInput& input) {
   return false;
 }
 
-bool WalkSession::stepOpponents() {
+bool WalkSession::stepOpponents(const WalkInput& input) {
   strikeJanitors();
   auto hit = sceneHold().enemiesWait ? std::nullopt : stepEnemies(*room_, player_.position, state_, score_, !player_.invulnerable);
   if (const auto blow = stepProducer(); !hit) hit = blow;
@@ -424,7 +422,7 @@ bool WalkSession::stepOpponents() {
   stepOfficeWorkers();
   if (const auto blow = stepIntruder(); !hit) hit = blow;
   stepClubOwner();
-  updateTrain();
+  stepScenesAt(SceneStage::Opponents, input);
   if (!hit || player_.invulnerable) return true;
   die(player_, world(), *hit);
   return false;
@@ -500,7 +498,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendEffectDraws(state_.effects, room_->effectArt, draws);
   appendDecorationDraws(draws);
   appendBriefcaseDraws(draws);
-  appendTrainDraws(draws);
   appendCarDraws(draws);
   appendDumpsterDraws(draws);
   appendStoryDraws(draws);
@@ -509,6 +506,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendBombDraws(draws);
   appendHatchDraws(draws);
   appendElevatorDraws(draws);
+  for (const auto& scene : state_.scenes) scene->draw(draws, sceneFacts());
   appendHotelDraws(draws);
   appendTelephoneDraws(draws);
   appendBikerDraws(draws);
@@ -516,7 +514,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendDelusionDraws(draws);
   appendRaidDraws(draws);
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
-  for (const auto& scene : state_.scenes) scene->draw(draws, sceneFacts());
   appendClubOwnerDraws(draws);
   appendStationDraws(draws);
   appendWardrobeDraws(draws);

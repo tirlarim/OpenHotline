@@ -1,12 +1,14 @@
 #include "TestSupport.hpp"
 
+#include "scene/Subway.hpp"
+
 namespace oh::test {
 namespace {
 
 TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
   WalkRun run(rooms / "rmTrainstationEntrance.room");
-  ASSERT_TRUE(run.room().train);
-  const auto& train = *run.room().train;
+  ASSERT_TRUE(findArt<SubwayArt>(run.room().scenes));
+  const auto& train = *findArt<SubwayArt>(run.room().scenes);
   EXPECT_EQ(train.draw.position, glm::vec2(104, 244));
   ASSERT_EQ(train.doors.size(), 4u);
   EXPECT_EQ(train.doors[0].position, glm::vec2(140, 300));
@@ -17,7 +19,7 @@ TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
   EXPECT_TRUE(train.doors[1].opens);
   EXPECT_FALSE(train.doors[2].opens);
   EXPECT_TRUE(train.doors[3].opens);
-  EXPECT_FALSE(run.player().state().train);
+  EXPECT_FALSE(findScene<SubwayScene>(run.player().state().scenes)->train);
   const auto trainDraws = [&] {
     std::vector<SpriteDraw> draws;
     run.player().appendRoomDraws(draws, false);
@@ -30,8 +32,8 @@ TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
 
   startTrial(run, RunTrial::Train);
   run.setInvulnerable(true);
-  ASSERT_TRUE(run.player().state().train);
-  const auto& subway = *run.player().state().train;
+  ASSERT_TRUE(findScene<SubwayScene>(run.player().state().scenes)->train);
+  const auto& subway = *findScene<SubwayScene>(run.player().state().scenes)->train;
   const auto& room = run.room();
   EXPECT_FALSE(room.geometry(run.player().state()).navigation.freeCell(7, 11));
   auto draws = trainDraws();
@@ -100,8 +102,8 @@ TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
   EXPECT_FALSE(subway.cleared);
 
   run.retry();
-  ASSERT_TRUE(run.player().state().train);
-  EXPECT_EQ(run.player().state().train->ticks, 0);
+  ASSERT_TRUE(findScene<SubwayScene>(run.player().state().scenes)->train);
+  EXPECT_EQ(findScene<SubwayScene>(run.player().state().scenes)->train->ticks, 0);
   EXPECT_EQ(run.player().remainingEnemies(), 0u);
   for (i32 tick = 0; tick < 125; ++tick) EXPECT_FALSE(run.step({}));
   EXPECT_EQ(run.player().state().enemies.size(), room.enemies.size() + 2);
@@ -114,7 +116,7 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
   for (i32 tick = 0; tick < 125; ++tick) EXPECT_FALSE(run.step({}));
   auto state = run.player().state();
   const auto& room = run.room();
-  ASSERT_TRUE(state.train);
+  ASSERT_TRUE(findScene<SubwayScene>(state.scenes)->train);
   ASSERT_EQ(state.enemies.size(), room.enemies.size() + 2);
   auto& survivor = state.enemies.back();
   survivor.knockedOut = true;
@@ -125,7 +127,7 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
 
   constexpr WalkInput intoCar{.movement = {0, 1}};
   for (i32 tick = 125; tick < 248; ++tick) EXPECT_FALSE(run.step(intoCar));
-  EXPECT_FALSE(run.player().state().train->cleared);
+  EXPECT_FALSE(findScene<SubwayScene>(run.player().state().scenes)->train->cleared);
   EXPECT_EQ(run.player().remainingEnemies(), 1u);
   EXPECT_FALSE(run.player().carReady());
   EXPECT_EQ(run.player().car().phase, CarPhase::Parked);
@@ -137,7 +139,7 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
   const auto doorContact = run.player().position();
   run.setTrial(WalkSession(room, doorContact, std::move(resolved), {.briefcase = true}));
   EXPECT_FALSE(run.step(intoCar));
-  ASSERT_TRUE(run.player().state().train->cleared);
+  ASSERT_TRUE(findScene<SubwayScene>(run.player().state().scenes)->train->cleared);
   EXPECT_TRUE(run.player().carReady());
   EXPECT_FALSE(run.player().stairsOpen()) << "The train remains visible after the wave";
   for (i32 tick = 0; tick < 12 && run.player().car().phase == CarPhase::Parked; ++tick) run.step(intoCar);
@@ -146,27 +148,27 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
 
 TEST_F(MetroTest, TrainStaysOpenAroundAKnockedOutFighter) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
-  ASSERT_TRUE(room.train);
-  const auto& bounds = room.train->bounds;
+  ASSERT_TRUE(findArt<SubwayArt>(room.scenes));
+  const auto& bounds = findArt<SubwayArt>(room.scenes)->bounds;
   const auto fightAtDoor = [&](glm::vec2 door) {
     const auto position = door + glm::vec2(22, 0);
     auto state = movementSession(room, position).state();
     WalkSession player(room, position, std::move(state), {.briefcase = true}, 180);
     player.setInvulnerable(true);
-    player.startTrain();
+    player.arrive();
     for (i32 tick = 0; tick < 400; ++tick) {
       player.step({.look = glm::vec2(-60, 0), .attackHeld = true});
     }
     return player;
   };
-  for (const auto& door : room.train->doors) {
+  for (const auto& door : findArt<SubwayArt>(room.scenes)->doors) {
     if (!door.opens) continue;
     SCOPED_TRACE(door.position.y);
     auto player = fightAtDoor(door.position);
     for (i32 tick = 0; tick < 900; ++tick) {
       player.step({});
       const auto& state = player.state();
-      const bool sealed = state.train->solid && std::ranges::any_of(state.enemies, [&](const EnemyState& enemy) {
+      const bool sealed = findScene<SubwayScene>(state.scenes)->train->solid && std::ranges::any_of(state.enemies, [&](const EnemyState& enemy) {
         return enemy.active && !enemy.corpse && enemy.position.x > bounds.left && enemy.position.x < bounds.right &&
                enemy.position.y > bounds.top && enemy.position.y < bounds.bottom;
       });
@@ -244,7 +246,7 @@ TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
   EXPECT_EQ(run.player().position(), glm::vec2(152, 16));
   EXPECT_TRUE(run.player().inventory().briefcase);
   EXPECT_EQ(run.player().car().phase, CarPhase::Parked);
-  EXPECT_FALSE(run.player().state().train);
+  EXPECT_FALSE(findScene<SubwayScene>(run.player().state().scenes));
   for (i32 tick = 0; tick < 36; ++tick) EXPECT_FALSE(run.step({}));
   EXPECT_EQ(run.fade(), 0);
   EXPECT_FALSE(run.player().carReady()) << "The alley car belongs to the later encounter";

@@ -190,31 +190,6 @@ struct HiddenMask {
   f32 reach = 8;
 };
 
-struct SubwayDoor {
-  glm::vec2 position;
-  bool opens;
-};
-
-struct SubwayTrain {
-  SpriteDraw draw;
-  CollisionBox bounds;
-  std::vector<SubwayDoor> doors;
-  std::vector<SpriteDraw> frames;
-  std::vector<CollisionBox> openObstacles;
-  NavigationGrid openNavigation;
-};
-
-struct SubwayTrainState {
-  i32 ticks = 0;
-  bool solid = true;
-  bool cleared = false;
-
-  bool controlsLocked() const;
-  bool enemiesSpawned() const;
-  bool doorsClosing() const;
-  usize doorFrame() const;
-};
-
 // A window that stops people but not bullets.
 // It lets the player in and keeps him from leaving before the mission is done. Nobody else gets past it then either.
 struct ExitBarrier {
@@ -346,7 +321,6 @@ struct WalkRoomState {
   static constexpr u32 fixedSeed = 0x4d657472U;
   std::mt19937 random{fixedSeed};
   std::optional<BriefcaseDrop> briefcase;
-  std::optional<SubwayTrainState> train;
   std::optional<AlleyEncounter> alley;
   // The hidden letter is no longer in the room.
   bool letterTaken = false;
@@ -505,7 +479,6 @@ struct WalkRoom {
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;
   std::optional<BriefcaseArt> briefcaseArt;
-  std::optional<SubwayTrain> train;
   std::optional<Dumpster> dumpster;
   std::vector<Decoration> decorations;
   std::optional<HiddenToken> token;

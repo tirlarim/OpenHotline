@@ -1055,10 +1055,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     layers.try_emplace(room.car->bottom.depth);
     layers.try_emplace(room.car->frames.front().depth);
   }
-  if (room.train) {
-    layers.try_emplace(room.train->draw.depth);
-    layers.try_emplace(room.train->frames.front().depth);
-  }
   if (room.briefcaseArt) layers.try_emplace(room.briefcaseArt->item.depth);
   if (room.dumpster) {
     layers.try_emplace(room.dumpster->frames.front().depth);
@@ -1067,10 +1063,9 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   }
   layers.try_emplace(room.bagExecution.front().depth);
   // Reserve space for the starting actors, their shadows and weapons.
-  const auto subwayCapacity = room.train ? 1 + 7 * room.train->doors.size() : 0;
   const auto carCapacity = room.car ? 2u : 0u;
   const auto alleyCapacity = room.dumpster ? 10u : 0u;
-  const auto actorCapacity = 6 * room.enemies.size() + 13 + subwayCapacity + carCapacity + alleyCapacity;
+  const auto actorCapacity = 6 * room.enemies.size() + 13 + 32 * room.scenes.size() + carCapacity + alleyCapacity;
   const auto quadCapacity = layers.size() + 1 + 2 * room.doors.size() + actorCapacity;
   const auto vertexCapacity = 6 * quadCapacity;
   resources.frame.reserve(vertexCapacity);

@@ -35,8 +35,14 @@ struct WalkRoomState;
 enum class SceneStage : u8 {
   // After the bullets, the water and the doors.
   Opening,
+  // Before the exits of the house close and before anything in the room moves.
+  Surroundings,
   // Goes on when the player is dead.
-  Fixtures
+  Fixtures,
+  // After the enemies, also when the player is dead.
+  Opponents,
+  // No step at all: the player has come in from another floor, and the room starts to move with the next step.
+  Arrival
 };
 
 // Taken: the scene has done everything that was left of the step.
@@ -137,6 +143,15 @@ template <std::derived_from<Scene> Wanted>
 std::optional<const Wanted&> findScene(const Scenes& scenes) {
   for (const auto& scene : scenes) {
     if (const auto* const found = dynamic_cast<const Wanted*>(&*scene)) return *found;
+  }
+  return std::nullopt;
+}
+
+// The same for the pictures of a room.
+template <std::derived_from<SceneArt> Wanted>
+std::optional<const Wanted&> findArt(const std::vector<std::shared_ptr<const SceneArt>>& scenes) {
+  for (const auto& scene : scenes) {
+    if (const auto* const found = dynamic_cast<const Wanted*>(scene.get())) return *found;
   }
   return std::nullopt;
 }
