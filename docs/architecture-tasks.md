@@ -39,6 +39,12 @@ Tick a task when all of its items are ticked. Write its commits after the title.
    ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
    ```
 
+   A task that must not change the game also passes the comparison with the last commit before it. It plays all tests in both versions and names the first step that differs:
+
+   ```sh
+   ./scripts/compare_simulation.py <commit>
+   ```
+
 5. Tick an item of "Done when" only after you have checked it, not from memory. An item that you could not check stays empty, and "Result" says why. A task with an empty item is not closed.
 6. Close the task: fill in "Result", tick its line in "Progress" and add the commits to that line.
 7. Stop and report what is done and what is not checked.

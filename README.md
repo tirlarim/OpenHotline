@@ -20,6 +20,14 @@ All images go into one atlas, `atlas.ktx2`: a lossless KTX2 array texture with p
 
 CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help and the importer, and captures a frame offscreen. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The tests play the packed rooms and skip them if the images and sounds are absent.
 
+After a change that must not change the game, such as a refactoring, compare it with an earlier commit:
+
+```sh
+./scripts/compare_simulation.py HEAD
+```
+
+The script builds that commit beside the working tree, plays all tests in both versions, and names the first step that differs. It takes about a minute, and a few more the first time. It does not see the full-screen scenes and the menus.
+
 ## Edit rooms and sprites
 
 The rooms are JSON files in [`resources/rooms/`](resources/rooms/README.md). Edit one and rebuild:
@@ -540,6 +548,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
 | [`src/macos/WalkInspector.mm`](src/macos/WalkInspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
 | [`resources/`](resources/README.md) | JSON, images, sounds and music of the game, the schemas, and the program that packs the app bundle |
+| [`scripts/compare_simulation.py`](scripts/compare_simulation.py) | Checks that the game plays the same after a change of the code |
 | [`scripts/import_gmx.py`](scripts/import_gmx.py) | Copies resources of the original game into `resources/` |
 | [`tests/`](tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](tests/TestSupport.hpp) has the shared fixture |
 
