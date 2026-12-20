@@ -19,7 +19,7 @@ glm::vec2 point(const roomdata::Point& value) {
 glm::vec2 spriteOffset(std::string_view object) {
   // These door objects shift their placed position in their Create event.
   if (object == "objDoorH" || object == "objDoorH2") return {0, 5};
-  if (object == "objDoorV" || object == "objDoorV2") return {5, 0};
+  if (object == "objDoorV" || object == "objDoorV2" || object == "objLockedDoor") return {5, 0};
   return {0, 0};
 }
 
@@ -90,7 +90,7 @@ void appendInstances(std::vector<SpriteDraw>& draws, const roomdata::Room& room,
     const auto name = placement->object()->string_view();
     // These objects draw interface elements at runtime.
     // The secret mask of the alley is Russell, who is exclusive to the console versions. A flag removes it in GMX.
-    if ((name == "objSecretMask" && !placement->frame()) || name == "objMaskMenu" || name == "objEffector" || name == "objEffectorHouse") continue;
+    if ((name == "objSecretMask" && !placement->frame()) || name == "objMaskMenu" || name == "objEffector" || name == "objEffectorHouse" || name == "objEffectorHospital") continue;
     const auto& object = resources.object(name);
     SpriteDraw draw;
     draw.position = point(*placement->position()) + spriteOffset(name);

@@ -1552,7 +1552,7 @@
   ],
   "objects": [
     {"object": "objBackgroundColorClear", "position": {"x": 10.0, "y": 216.0}, "scale": {"x": 1.0, "y": 1.0}},
-    {"object": "objHospitalElevator", "position": {"x": 736.0, "y": 304.0}, "scale": {"x": 1.0, "y": 1.0}, "angle_override": 90.0},
+    {"object": "objHospitalElevator", "position": {"x": 736.0, "y": 304.0}, "scale": {"x": 1.0, "y": 1.0}, "angle_override": 90.0, "destination": "rmHospitalEntrance", "stair_shift": {"x": 0.0, "y": 0.0}},
     {"object": "objSurfacer", "position": {"x": 12.0, "y": 148.0}, "scale": {"x": 1.0, "y": 1.0}},
     {"object": "objSink", "position": {"x": 552.0, "y": 492.0}, "scale": {"x": 1.0, "y": 1.0}, "angle_override": 90.0},
     {"object": "objSink", "position": {"x": 574.0, "y": 492.0}, "scale": {"x": 1.0, "y": 1.0}, "angle_override": 90.0},

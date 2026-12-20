@@ -200,7 +200,7 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
   const auto score = scoreText();
   const auto& scoreFont = rising_ ? art.scoreRising : art.score;
   const auto scoreWidth = textWidth(scoreFont, score);
-  if (!status_.story || status_.dead) {
+  if (!status_.story || (status_.dead && !status_.quiet)) {
     appendRectangle(draws, {view.x - 24 - scoreWidth, 8}, {view.x, 32}, blackColor);
     // New points and the end of the fight turn the number white.
     label(scoreFont, score, {view.x - 18 - scoreWidth * 0.5F, 20}, 1, 0, rising_ ? 0xffffffff : inner);

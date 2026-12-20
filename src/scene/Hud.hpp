@@ -27,7 +27,7 @@ struct HudArt {
   std::vector<SpriteDraw> masks;
   SpriteDraw phoneLine;
   // Talking heads, by Face.
-  std::array<std::vector<SpriteDraw>, 25> faces;
+  std::array<std::vector<SpriteDraw>, 29> faces;
 };
 
 // What the rest of the interface needs to know about the game in one step.
@@ -37,6 +37,8 @@ struct HudStatus {
   bool dead = false;
   // The objective is complete and the car is waiting.
   bool done = false;
+  // Nothing but the sign to restart appears after the death of the player.
+  bool quiet = false;
   // The rooms of the story do not count points on the screen.
   bool story = false;
   std::string_view hint;

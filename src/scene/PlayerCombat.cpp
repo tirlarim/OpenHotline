@@ -378,6 +378,14 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     appendShieldDraws(draws);
     return;
   }
+  if (state_.hospital) {
+    appendPatientDraws(draws);
+    return;
+  }
+  if (state_.coma && state_.coma->patient()) {
+    appendDreamerDraws(draws);
+    return;
+  }
   if (ledgeWalk_) {
     appendLedgePlayer(draws);
     return;

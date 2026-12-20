@@ -238,6 +238,9 @@ private:
   bool placeRaid(const RoomInstance& instance);
   bool placeSauna(const RoomInstance& instance);
   bool placeVan(const RoomInstance& instance);
+  bool placeHomecoming(const RoomInstance& instance);
+  bool placeHospital(RoomInstance& instance);
+  HospitalArt& hospital();
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
@@ -268,12 +271,13 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeHomecoming(instance) || placeHospital(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
 bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
   if (instance.name == "objBackgroundColor") room_.gradient = true;
+  if (instance.name == "objBackgroundColorClear") room_.gradient = room_.brightGradient = true;
   if (instance.name != "objTransitioner" && instance.name != "objTeleporter") return false;
   const auto* stairs = instance.placement.stair_direction();
   // Stairs of a room without gameplay rules lead nowhere.
@@ -297,6 +301,14 @@ bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
+  if (instance.name == "objPlayerHospital" || instance.name == "objHospitalTalk") {
+    // The camera stands where nobody plays.
+    const auto& patient = resources_.object("objPlayerHospital");
+    room_.spawn = instance.draw.position;
+    room_.body = resources_.animation(patient.sprite, patient.depth);
+    room_.playerMask = resources_.sprite(patient.mask).mask;
+    return true;
+  }
   if (instance.name != "objPlayerMouse" && instance.name != "objPlayerMouseHouse") return false;
   room_.spawn = instance.draw.position;
   room_.spawnInventory.briefcase = instance.sprite == "sprPWalkBag";
@@ -522,13 +534,14 @@ bool WalkRoomBuilder::placeHotel(const RoomInstance& instance) {
     }
     return frames;
   };
-  if (instance.name == "objElevator") {
+  if (instance.name == "objElevator" || instance.name == "objHospitalElevator") {
     const auto* shift = instance.placement.stair_shift();
-    if (!shift) throw RuntimeError("An elevator needs a shift");
+    // The lower elevator of the hospital only lets the player out.
+    if (!shift && instance.name == "objElevator") throw RuntimeError("An elevator needs a shift");
     const auto part = [&](CollisionBox box) { return placedMask(box, draw); };
     Elevator elevator{.floor = placed("sprElevatorFloor", draw.depth).front(), .cabin = placed(instance.sprite, draw.depth),
                       .inside = part(resources_.sprite("sprElevatorFloor").mask), .gate = part({-32, -32, 40, -26}),
-                      .destination = destinationPath(directory_, instance.placement), .shift = {shift->x(), shift->y()},
+                      .destination = destinationPath(directory_, instance.placement), .shift = shift ? glm::vec2(shift->x(), shift->y()) : glm::vec2(0),
                       .arrow = resources_.animation("sprArrow", draw.depth).front()};
     elevator.arrow.position = draw.position;
     elevator.arrow.rotation = draw.rotation;
@@ -738,6 +751,121 @@ bool WalkRoomBuilder::placeVan(const RoomInstance& instance) {
   return true;
 }
 
+bool WalkRoomBuilder::placeHomecoming(const RoomInstance& instance) {
+  const auto& draw = instance.draw;
+  if (room_.id == RoomId::Homecoming && (instance.name == "objGirlfriendDead" || instance.name == "objAssassinSitUzi")) {
+    if (!room_.murderer) room_.murderer.emplace();
+    auto& murderer = *room_.murderer;
+    if (instance.name == "objGirlfriendDead") {
+      murderer.girl = draw.position;
+      return false;
+    }
+    const auto picture = [&](std::string_view sprite) { return resources_.animation(sprite, draw.depth).front(); };
+    murderer.position = draw.position;
+    murderer.mask = resources_.sprite(instance.mask).mask;
+    murderer.sitting = picture(instance.sprite);
+    murderer.legs = picture("sprAssassinSitLegs");
+    murderer.aiming = picture("sprAssassinUzi");
+    murderer.head = picture("sprRichterMask");
+    return true;
+  }
+  if (instance.name != "objDreamPlayer") return false;
+  const auto depth = resources_.object("objPlayerMouseHouse").depth;
+  ComaArt art{.speaker = resources_.animation(instance.sprite, draw.depth), .mask = resources_.sprite(instance.mask).mask,
+              .legs = resources_.animation("sprLegsHospital", depth), .walk = resources_.animation("sprPWalkHospital", depth),
+              .burst = resources_.animation("sprPHeadExplode", depth)};
+  for (auto& frame : art.speaker) frame.position = draw.position;
+  room_.coma = std::move(art);
+  room_.noise = resources_.animation("sprNoise", 0);
+  return true;
+}
+
+HospitalArt& WalkRoomBuilder::hospital() {
+  if (room_.hospital) return *room_.hospital;
+  const auto& patient = resources_.object("objPlayerHospital");
+  const auto& doctor = resources_.object("objDoctorPatrol");
+  const auto& police = resources_.object("objPoliceRead");
+  const auto self = [&](std::string_view sprite) { return resources_.animation(sprite, patient.depth); };
+  auto& art = room_.hospital.emplace();
+  art.walk = self(patient.sprite);
+  art.legs = self("sprLegsLimp");
+  art.headache = self("sprPHospitalHeadache");
+  art.unlock = self("sprPKeyLockOpen");
+  art.staffMask = resources_.sprite(doctor.mask).mask;
+  art.doctorWalk = resources_.animation(doctor.sprite, doctor.depth);
+  art.doctorLegs = resources_.animation("sprELegs", doctor.depth);
+  art.doctorPoint = resources_.animation("sprDoctorPoint", doctor.depth);
+  art.policeRead = resources_.animation(police.sprite, police.depth);
+  art.policePoint = resources_.animation("sprPolicePoint", police.depth);
+  art.noise = resources_.animation("sprNoise", 0);
+  art.arrow = resources_.animation("sprArrow", patient.depth).front();
+  return art;
+}
+
+bool WalkRoomBuilder::placeHospital(RoomInstance& instance) {
+  if (!inHospital(room_.id)) return false;
+  auto& draw = instance.draw;
+  const auto placed = [&](std::string_view sprite, i32 depth) {
+    auto frames = resources_.animation(sprite, depth);
+    for (auto& frame : frames) {
+      frame.position = draw.position;
+      frame.rotation = draw.rotation;
+    }
+    return frames;
+  };
+  if (instance.name == "objDoorH" || instance.name == "objDoorV") {
+    // The code of the rooms changes the picture of all doors. On the lower floor it gives the upright ones the wrong one.
+    instance.sprite = instance.name == "objDoorH" ? "sprHospitalDoorH" : "sprHospitalDoorV";
+    instance.mask = instance.sprite;
+    return false;
+  }
+  if (instance.name == "objLockedDoor") {
+    hospital().lockedDoor = room_.doors.size();
+    return false;
+  }
+  if (instance.name == "objDoctorPatrol" || instance.name == "objPoliceRead") {
+    hospital().staff.push_back({draw.position, instance.placement.direction().value_or(0), instance.name == "objPoliceRead"});
+    return true;
+  }
+  if (instance.name == "objKeycard") {
+    auto card = placed(instance.sprite, draw.depth).front();
+    // It lies in another direction every time. A fixed one looks the same on every visit.
+    card.rotation = 20;
+    const auto bounds = placedMask(resources_.sprite(instance.sprite).mask, card);
+    hospital().keycard = Keycard{std::move(card), bounds};
+    return true;
+  }
+  if (instance.name == "objDoctorTalk" || instance.name == "objPoliceTalk") {
+    auto& talk = hospital().talk;
+    if (!talk) talk.emplace();
+    (instance.name == "objDoctorTalk" ? talk->doctor : talk->police) = placed(instance.sprite, draw.depth);
+    return true;
+  }
+  if (instance.name == "objHospitalEntranceDoors") {
+    const auto bounds = maskBounds(instance);
+    hospital().exit = SlidingDoors{placed(instance.sprite, draw.depth), {bounds.left, draw.position.y, bounds.right, draw.position.y + 64}};
+    room_.obstacles.push_back(hospital().exit->bounds);
+    return true;
+  }
+  if (instance.name == "objWindowOpen") {
+    // This one has been open for a while.
+    draw.color = 0x66ffffff;
+    return false;
+  }
+  // The only window that the patient can open.
+  if (room_.id == RoomId::HospitalEntrance || instance.name != "objWindowV" || draw.position != glm::vec2(32, 352)) return false;
+  const auto depth = resources_.object("objPWalkWindow").depth;
+  auto touch = maskBounds(instance);
+  room_.obstacles.push_back(touch);
+  touch.left += 16;
+  touch.right += 16;
+  hospital().window = WardWindow{touch, placed(instance.sprite, draw.depth).front(), placed("sprWindowSill", draw.depth).front(),
+                                 placed("sprWindowOpen", resources_.object("objWindowOpen").depth), resources_.animation("sprArrow", draw.depth).front(),
+                                 draw.position + glm::vec2(16, 16), resources_.animation("sprPExitWindow", depth), resources_.animation("sprPWalkWindow", depth),
+                                 resources_.animation("sprEnterWindow", depth)};
+  return true;
+}
+
 bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   if (instance.name != "objPlayerCarEnter") return false;
   if (room_.car) throw RuntimeError("The Metro walk-through supports one car per room");
@@ -787,12 +915,14 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
     if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(part);
   }
 
+  const bool card = instance.name == "objLockedDoor";
   const bool horizontal = instance.name == "objDoorH" || instance.name == "objDoorH2";
   const bool mirrored = instance.name == "objDoorH2" || instance.name == "objDoorV2";
-  if ((!horizontal && instance.name != "objDoorV" && instance.name != "objDoorV2") || instance.sprite.empty()) return false;
+  if ((!horizontal && instance.name != "objDoorV" && instance.name != "objDoorV2" && !card) || instance.sprite.empty()) return false;
   const auto frame = instance.placement.frame().value_or(0);
   resources_.setSprite(instance.draw, instance.sprite, std::trunc(frame) == frame ? static_cast<i32>(frame) : 0);
   room_.doors.push_back({instance.draw, bounds, resources_.sprite(instance.mask).mask, horizontal, solid, instance.visible, mirrored, instance.sprite.starts_with("sprBombDoor")});
+  if (card) room_.doors.back().openTexture = resources_.animation(instance.sprite, 0).at(1).texture;
   return true;
 }
 
@@ -1335,7 +1465,9 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0),
                             resources_.animation("sprBikerDestroyedFace", 0), resources_.animation("sprAssassinBloodyFace", 0),
                             resources_.animation("sprDogCorpseFace", 0), resources_.animation("sprDogFace", 0),
-                            resources_.animation("sprFatCorpseFace", 0), resources_.animation("sprDeadGuyFace", 0), resources_.animation("sprBoss3Face", 0)}};
+                            resources_.animation("sprFatCorpseFace", 0), resources_.animation("sprDeadGuyFace", 0), resources_.animation("sprBoss3Face", 0),
+                            resources_.animation("sprAssassinRatFace", 0), resources_.animation("sprGirlfriendDeadFace", 0),
+                            resources_.animation("sprDoctorFace", 0), resources_.animation("sprPoliceFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }

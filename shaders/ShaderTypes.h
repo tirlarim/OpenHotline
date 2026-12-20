@@ -67,6 +67,19 @@ struct DarknessUniforms {
   DarknessSpot specks[darknessSpecks];
 };
 
+OPENHOTLINE_CONSTANT unsigned int dizzinessGhosts = 2;
+
+struct DizzinessUniforms {
+  simd_float4 colors[dizzinessGhosts];
+  // In UV units.
+  simd_float2 offsets[dizzinessGhosts];
+  // The share of the two ghosts in the picture.
+  float strength;
+  // The light at the edge, and the distance from the middle where it is full.
+  float glow;
+  float glowRadius;
+};
+
 struct PauseUniforms {
   simd_float4 tint;
   // The shift of the two copies, in UV units.

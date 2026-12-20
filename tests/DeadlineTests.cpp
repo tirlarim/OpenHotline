@@ -127,8 +127,10 @@ TEST_F(MetroTest, ThirdVisitToTheBarEndsTheTwelfthChapter) {
   EXPECT_EQ(pose(), table.front().texture);
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {1, 0}});
   ASSERT_TRUE(run.drive());
-  for (i32 tick = 0; tick < 400 && !run.finished(); ++tick) run.step({});
-  EXPECT_TRUE(run.finished()) << "Nothing after the twelfth chapter is ported yet";
+  for (i32 tick = 0; tick < 400 && run.drive(); ++tick) run.step({});
+  EXPECT_FALSE(run.finished());
+  ASSERT_TRUE(run.partTitle());
+  EXPECT_EQ(run.partTitle()->chapter(), Chapter::Trauma);
 }
 
 TEST_F(MetroTest, ShotsOfPeterAreHeardOnlyNearby) {

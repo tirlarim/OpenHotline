@@ -25,9 +25,9 @@ CityStreet::CityStreet(std::mt19937& random) {
   for (auto& house : houses_) house = {share(random), 0.75F + 0.25F * share(random)};
 }
 
-void CityStreet::append(std::vector<SpriteDraw>& draws, const CityArt& art, glm::vec2 view, f32 steps, f32 direction) const {
+void CityStreet::append(std::vector<SpriteDraw>& draws, const CityArt& art, glm::vec2 view, f32 steps, f32 houses, f32 palms) const {
   for (const auto& house : houses_) {
-    const auto x = passing(house.start, direction * house.scale * house.scale * house.scale * 3 * steps, view.x, 100);
+    const auto x = passing(house.start, houses * house.scale * house.scale * house.scale * steps, view.x, 100);
     // The frames turn the house as it passes.
     const auto frame = std::clamp(std::round(9 - x * 9 / view.x), 0.0F, static_cast<f32>(art.houses.size() - 1));
     auto pose = art.houses[static_cast<usize>(frame)];
@@ -38,7 +38,7 @@ void CityStreet::append(std::vector<SpriteDraw>& draws, const CityArt& art, glm:
   }
   for (usize index = 0; index < 5; ++index) {
     auto pose = art.palms[index * 3 % art.palms.size()];
-    pose.position = {passing(static_cast<f32>(index) / 5, direction * 8 * steps, view.x, 60), view.y + 65};
+    pose.position = {passing(static_cast<f32>(index) / 5, palms * steps, view.x, 60), view.y + 65};
     pose.color = pack(black);
     draws.push_back(std::move(pose));
   }

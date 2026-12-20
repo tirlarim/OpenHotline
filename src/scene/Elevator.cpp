@@ -49,7 +49,8 @@ void WalkSession::stepElevators() {
 }
 
 void WalkSession::appendElevatorDraws(std::vector<SpriteDraw>& draws) const {
-  const bool runs = elevatorsRun() && !dead() && !ride_;
+  // Nothing in the hospital shows the patient the way to the elevator.
+  const bool runs = elevatorsRun() && !dead() && !ride_ && !state_.hospital;
   for (usize index = 0; index < room_->elevators.size(); ++index) {
     const auto& elevator = room_->elevators[index];
     draws.push_back(elevator.floor);

@@ -113,6 +113,8 @@ void WalkSession::aimLight(glm::vec3 color, f32 target) {
 }
 
 bool WalkSession::storyLocked() const {
+  // objPlayerMouseHouse is not active any more as soon as the murderer speaks, nor at the end of the dream.
+  if ((state_.murder && state_.murder->phase != MurderState::Phase::Waiting) || (state_.coma && state_.coma->ends())) return true;
   return state_.story && (state_.story->over || (inDream(room_->id) && state_.story->stage > 0));
 }
 
@@ -126,6 +128,8 @@ void WalkSession::stepStory(const WalkInput& input) {
   else if (room_->home) stepHome(input);
   else if (room_->shop) stepShop(input);
   else if (room_->crocodile) stepSewer(input);
+  else if (state_.murder) stepMurder();
+  else if (state_.coma) stepComa();
   else meetJanitor();
 }
 
@@ -409,6 +413,8 @@ std::optional<glm::vec2> WalkSession::speakerPosition() const {
   // The clerk talks to a player in the picture.
   if (state_.delusion && state_.delusion->phase == DelusionState::Phase::Gurgle) return room_->delusion->corpse.front().position;
   if (room_->shop) return position_;
+  if (state_.murder) return state_.murder->phase == MurderState::Phase::Waiting ? position_ : room_->murderer->position;
+  if (state_.coma) return room_->coma->speaker.front().position;
   if (state_.story) {
     // The camera prefers a bright light to the person who speaks.
     for (usize index = 0; index < room_->lights.size(); ++index) {
@@ -440,7 +446,7 @@ std::vector<ViewLight> WalkSession::viewLights(glm::vec2 viewSize) const {
     if (const auto strength = state_.story->lights[index].strength; strength > 0) add(light.position, light.radius, light.color * strength, false);
   }
   constexpr f32 personRadius = 32;
-  if (!dead()) add(position_, personRadius, gm::gray, true);
+  if (!dead() && !(state_.coma && state_.coma->phase == ComaState::Phase::Dead)) add(position_, personRadius, gm::gray, true);
   if (room_->speaker) add(room_->speaker->position, personRadius, gm::gray, true);
   for (const auto& enemy : state_.enemies) {
     if (enemy.active && !enemy.corpse && !enemy.knockedOut) add(enemy.position, personRadius, gm::gray, true);

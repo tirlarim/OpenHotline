@@ -24,14 +24,18 @@ constexpr std::array varieties{
     Variety{"objCopyMachine", 5}, Variety{"objFileCabinetOffice", 4}, Variety{"objHotelNightStandLight", 4}, Variety{"objMinibar", 6},
     Variety{"objHotelNightStand", 5}, Variety{"objVendingMachine", 9}, Variety{"objHospitalPlant", 2}, Variety{"objCandleTable", 3},
     Variety{"objOfficeDesk", 9}, Variety{"objPhoneHom", 12}, Variety{"objWorkerdDead", 12}, Variety{"objEmployeeDeadWall", 12}, Variety{"objDrugCabinet", 3}, Variety{"objCyanPlant", 2},
-    Variety{"objGymBench", 5}, Variety{"objSaunaBench", 5}, Variety{"objMassageTable", 3}, Variety{"objSaunaCounter", 7}};
+    Variety{"objGymBench", 5}, Variety{"objSaunaBench", 5}, Variety{"objMassageTable", 3}, Variety{"objSaunaCounter", 7},
+    Variety{"objHospitalBed", 6}, Variety{"objHospitalBedStand", 9}, Variety{"objWheelChair", 9}, Variety{"objHandicapToilet", 3}, Variety{"objHospitalCurtains", 5},
+    Variety{"objGargoyle", 4}, Variety{"objXray", 4}, Variety{"objExamTable", 4}, Variety{"objHospitalLocker", 2}, Variety{"objHospitalCupboard", 4},
+    Variety{"objHospitalDesk", 5}, Variety{"objHospitalSofaV", 4}, Variety{"objHospitalSofaH", 4}, Variety{"objHospitalStaffSofa", 9},
+    Variety{"objHospitalStaffTable", 9}, Variety{"objHospitalStaffMicro", 9}};
 
 // Small things that lie on the floor in every direction.
 constexpr std::array litter{
     Variety{"objPizza", 5}, Variety{"objVinylRecord", 7}, Variety{"objShirts", 12}, Variety{"objJackets", 8},
     Variety{"objPlant", 1}, Variety{"objBarPlant", 1}, Variety{"objBarStool", 1}, Variety{"objToyBall", 8}, Variety{"objToyLego", 8}, Variety{"objToyBear", 8},
     Variety{"objToyTurtle", 8}, Variety{"objToyM16", 1}, Variety{"objToyMP5", 1}, Variety{"objVHSTape", 12}, Variety{"objPelletPlant", 2}, Variety{"objShoes", 12},
-    Variety{"objUnderwear", 12}, Variety{"objEmployeeDead", 1}, Variety{"objEmployeeDeadPiece", 1}, Variety{"objCeoDead", 12}, Variety{"objPhoneHomPainting", 12}, Variety{"objTowels", 12}, Variety{"objLaundryBasket", 1}};
+    Variety{"objUnderwear", 12}, Variety{"objEmployeeDead", 1}, Variety{"objEmployeeDeadPiece", 1}, Variety{"objCeoDead", 12}, Variety{"objPhoneHomPainting", 12}, Variety{"objTowels", 12}, Variety{"objLaundryBasket", 1}, Variety{"objShell", 1}};
 
 }
 
@@ -124,6 +128,8 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
     const auto frame = pick(7);
     return {.frame = frame, .turn = -4 + below(8)};
   }
+  if (object == "objHospitalReception") return {.frame = pick(4), .frameSpeed = 0.5F};
+  if (object == "objTVWallMounted") return {.frameSpeed = 1};
   if (object == "objVHSCounter") return {.frame = pick(7), .frameSpeed = 0.5F};
   // Half transparent splinters, some of them aqua and the small ones black.
   if (object == "objShard" || object == "objTinyShard") {
@@ -148,7 +154,7 @@ std::optional<glm::vec2> shadowOffset(std::string_view object, bool furniture) {
   if (object == "objPizzaDisplay" || object == "objPlayerLivingRoomTable" || object == "objSunChair") return glm::vec2(1, 2);
   if (object.starts_with("objPellets")) return std::nullopt;
   if (object == "objJanitorClean" || object == "objJanitorVacuum" || object == "objStroller" || object == "objHatRack" ||
-      object == "objDogPetCorpse" || object == "objLaundryBasket") return glm::vec2(1, 1);
+      object == "objDogPetCorpse" || object == "objLaundryBasket" || object == "objGirlfriendDead") return glm::vec2(1, 1);
   if (object == "objPeterCloset") return std::nullopt;
   if (object == "objFatCorpseEat") return glm::vec2(1, 1);
   if (object == "objWindowH" || object == "objWallSoftH") return glm::vec2(0, 3);
@@ -156,7 +162,7 @@ std::optional<glm::vec2> shadowOffset(std::string_view object, bool furniture) {
   if (object == "objDreamPeople" || object == "objNigelScream" || object == "objEirik" || object == "objVictimWall" || object.starts_with("objETaunt")) return glm::vec2(1, 1);
   if (object == "objWallSoftV") return glm::vec2(3, 0);
   if (furniture || object == "objClotheslineH" || object == "objClotheslineV" || object == "objVinylPlayer" || object == "objVomitBucket" ||
-      object == "objComputer" || object == "objToyM16" || object == "objToyMP5" || object == "objTrophyHead" || object == "objHospitalPlant" || object == "objPelletPlant" || object == "objGirlfriendSit" || object == "objCyanPlant") return glm::vec2(2, 3);
+      object == "objComputer" || object == "objToyM16" || object == "objToyMP5" || object == "objTrophyHead" || object == "objHospitalPlant" || object == "objPelletPlant" || object == "objGirlfriendSit" || object == "objCyanPlant" || object == "objTVWallMounted") return glm::vec2(2, 3);
   return std::nullopt;
 }
 

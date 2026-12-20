@@ -473,9 +473,10 @@ void DarknessRenderer::encode(id<MTL4RenderCommandEncoder> encoder, std::span<co
   }
   DarknessUniforms uniforms{};
   // make_color_hsv(155, 5-random(5), 250+random(5))
-  const auto level = (250 + 5 * state.base) / 255;
+  // objSequence12Light paints less white for the dream in the coma.
+  const auto level = ((state.darkness == Darkness::Coma ? 200 : 250) + 5 * state.base) / 255;
   const auto saturation = (5 - 5 * state.base) / 255;
-  const bool night = state.darkness == Darkness::Night;
+  const bool night = state.darkness != Darkness::Dusk;
   // objDiscoLights fills its surface with c_gray.
   constexpr f32 dusk = 128.0F / 255;
   uniforms.base = night ? simd_float4{level * (1 - saturation), level * (1 - saturation * 0.65F), level, 1} : simd_float4{dusk, dusk, dusk, 1};
@@ -581,6 +582,83 @@ void PauseRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const PausePict
   [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
 }
 
+struct DizzinessRenderer::Resources {
+  static constexpr usize stride = 256;
+  static_assert(sizeof(DizzinessUniforms) <= stride);
+
+  id<MTLDevice> device;
+  id<MTL4CommandQueue> queue;
+  id<MTLRenderPipelineState> pipeline;
+  id<MTLResidencySet> residency;
+  id<MTLBuffer> uniforms;
+  // A frame in flight must not lose its picture to the next one.
+  std::array<id<MTLTexture>, maxFramesInFlight> pictures;
+  id<MTL4ArgumentTable> arguments;
+};
+
+DizzinessRenderer::DizzinessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline)
+    : resources_(std::make_unique<Resources>()) {
+  auto& state = *resources_;
+  state.device = device;
+  state.queue = queue;
+  state.pipeline = pipeline;
+  state.uniforms = [device newBufferWithLength:maxFramesInFlight * Resources::stride options:MTLResourceStorageModeShared];
+  state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
+  auto* descriptor = [MTL4ArgumentTableDescriptor new];
+  descriptor.maxTextureBindCount = 1;
+  descriptor.maxBufferBindCount = 1;
+  state.arguments = [device newArgumentTableWithDescriptor:descriptor error:nil];
+  if (!state.uniforms || !state.residency || !state.arguments) throw RuntimeError("Could not bind the picture of a dizzy player");
+  [state.residency addAllocation:state.uniforms];
+  [state.residency commit];
+  [queue addResidencySet:state.residency];
+}
+
+DizzinessRenderer::~DizzinessRenderer() {
+  [resources_->queue removeResidencySet:resources_->residency];
+}
+
+id<MTLTexture> DizzinessRenderer::picture(glm::uvec2 size, usize slot) {
+  auto& state = *resources_;
+  auto& picture = state.pictures.at(slot);
+  if (picture && picture.width == size.x && picture.height == size.y) return picture;
+  auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat
+      width:size.x height:size.y mipmapped:NO];
+  descriptor.storageMode = MTLStorageModePrivate;
+  descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+  id<MTLTexture> next = [state.device newTextureWithDescriptor:descriptor];
+  if (!next) throw RuntimeError("Could not allocate the picture of a dizzy player");
+  next.label = @"Dizzy room";
+  if (picture) [state.residency removeAllocation:picture];
+  [state.residency addAllocation:next];
+  [state.residency commit];
+  picture = next;
+  return picture;
+}
+
+void DizzinessRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const DizzyView& look, glm::vec2 view, usize slot) {
+  auto& state = *resources_;
+  const auto offset = slot * Resources::stride;
+  DizzinessUniforms uniforms{};
+  static_assert(std::tuple_size_v<decltype(DizzyView::ghosts)> == dizzinessGhosts);
+  for (usize index = 0; index < look.ghosts.size(); ++index) {
+    const auto& ghost = look.ghosts[index];
+    uniforms.colors[index] = {ghost.color.r, ghost.color.g, ghost.color.b, 1};
+    uniforms.offsets[index] = {ghost.offset.x / view.x, ghost.offset.y / view.y};
+  }
+  uniforms.strength = std::min(0.5F, look.dizziness * 0.4F);
+  uniforms.glow = look.dizziness * 0.5F;
+  uniforms.glowRadius = 0.75F;
+  std::memcpy(static_cast<std::byte*>(state.uniforms.contents) + offset, &uniforms, sizeof(uniforms));
+  [state.arguments setAddress:state.uniforms.gpuAddress + offset atIndex:0];
+  [state.arguments setTexture:state.pictures.at(slot).gpuResourceID atIndex:0];
+  // The picture comes from an earlier pass of the same submission. Metal 4 does not track that.
+  [encoder barrierAfterQueueStages:MTLStageFragment beforeStages:MTLStageFragment visibilityOptions:MTL4VisibilityOptionDevice];
+  [encoder setRenderPipelineState:state.pipeline];
+  [encoder setArgumentTable:state.arguments atStages:MTLRenderStageFragment];
+  [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+}
+
 struct SceneRenderer::Resources {
   const TextureAtlas& atlas;
   id<MTLRenderPipelineState> sprites;
@@ -658,6 +736,8 @@ struct WalkRenderer::Resources {
   id<MTLTexture> scenery;
   id<MTL4ArgumentTable> sceneryArguments;
   std::vector<SpriteDraw> doors;
+  // The pictures of the doors after a card has opened them.
+  std::vector<std::filesystem::path> openDoors;
   std::vector<SpriteDraw> actorDraws;
   std::vector<SpriteVertex> frame;
   struct Binding {
@@ -667,17 +747,25 @@ struct WalkRenderer::Resources {
   };
   std::vector<Binding> bindings;
   std::unique_ptr<DarknessRenderer> darkness;
+  std::unique_ptr<DizzinessRenderer> dizziness;
+  // The room is in a picture of its own already.
+  bool prepared = false;
+  // The quads of the room come first, then the interface and the vignette.
+  usize roomQuads = 0;
+  usize spriteVertices = 0;
+  MTLGPUAddress address = 0;
 };
 
 WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
-                           id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness)
+                           id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness, id<MTLRenderPipelineState> dizziness)
     : resources_(new Resources{.atlas = atlas, .pipeline = sprites, .subtract = shadows}) {
   auto& resources = *resources_;
   id<MTLDevice> device = atlas.device();
   id<MTL4CommandQueue> queue = atlas.queue();
   if (!room.lights.empty() || room.danceFloor) {
-    resources.darkness = std::make_unique<DarknessRenderer>(device, queue, darkness, room.danceFloor ? Darkness::Dusk : Darkness::Night);
+    resources.darkness = std::make_unique<DarknessRenderer>(device, queue, darkness, room.danceFloor ? Darkness::Dusk : room.coma ? Darkness::Coma : Darkness::Night);
   }
+  if (room.hospital && dizziness) resources.dizziness = std::make_unique<DizzinessRenderer>(device, queue, dizziness);
   std::map<i32, Resources::Layer, std::greater<>> layers;
   layers.try_emplace(room.body.front().depth);
   for (usize index = 0; index < room.doors.size(); ++index) {
@@ -765,6 +853,20 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* draw : {&art.top, &art.floor, &art.bottle.front(), &art.burst.front(), &art.burningWalk.front(), &art.burnt.front(), &art.leaf.front(),
                              &art.crushedGlass, &art.pillars.front(), &art.walk.front(), &art.kneel.front(), &art.corpse}) layers.try_emplace(draw->depth);
   }
+  if (room.murderer) layers.try_emplace(room.murderer->sitting.depth);
+  if (room.coma) {
+    for (const auto* frames : {&room.coma->speaker, &room.coma->walk}) layers.try_emplace(frames->front().depth);
+  }
+  if (room.hospital) {
+    const auto& art = *room.hospital;
+    for (const auto* draw : {&art.walk.front(), &art.doctorWalk.front(), &art.policeRead.front()}) layers.try_emplace(draw->depth);
+    if (art.keycard) layers.try_emplace(art.keycard->card.depth);
+    if (art.exit) layers.try_emplace(art.exit->frames.front().depth);
+    if (art.talk) layers.try_emplace(art.talk->doctor.front().depth);
+    if (art.window) {
+      for (const auto* draw : {&art.window->window, &art.window->casement.front(), &art.window->walk.front()}) layers.try_emplace(draw->depth);
+    }
+  }
   if (room.axeCase) layers.try_emplace(room.axeCase->frames.front().depth);
   if (room.ledge) {
     const auto& ledge = *room.ledge;
@@ -841,7 +943,10 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     resources.layers[visible[index]].scenery = gmx::AtlasImage{static_cast<u32>(index), {0, 0, camera.width, camera.height}, {0, 0}, {camera.width, camera.height}};
   }
 
-  for (const auto& door : room.doors) resources.doors.push_back(door.draw);
+  for (const auto& door : room.doors) {
+    resources.doors.push_back(door.draw);
+    resources.openDoors.push_back(door.openTexture);
+  }
   [resources.residency commit];
   [queue addResidencySet:resources.residency];
 }
@@ -850,8 +955,7 @@ WalkRenderer::~WalkRenderer() {
   [resources_->atlas.queue() removeResidencySet:resources_->residency];
 }
 
-void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, glm::vec2 viewSize,
-                          std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
+void WalkRenderer::build(const WalkSession& player, bool leaving, glm::vec2 viewSize, std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
   auto& resources = *resources_;
   const auto& camera = player.camera();
   resources.frame.clear();
@@ -884,6 +988,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
       if (player.doors()[index].destroyed) continue;
       auto pose = door;
       pose.rotation = player.doors()[index].angle;
+      if (player.doors()[index].unlocked && !resources.openDoors[index].empty()) pose.texture = resources.openDoors[index];
       auto shadow = pose;
       shadow.position += glm::vec2(2, 3);
       shadow.color = 0x80000000;
@@ -898,7 +1003,7 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   if (actor != resources.actorDraws.end()) throw RuntimeError("A sprite depth is missing from the walk render layers");
   // Weapons can accumulate in a persistent room as the player carries them between floors, so the frame can grow.
   // Points and the interface stay bright in a dark room.
-  const auto roomQuads = resources.bindings.size();
+  resources.roomQuads = resources.bindings.size();
   resources.actorDraws.clear();
   player.appendPopupDraws(resources.actorDraws);
   for (const auto& draw : resources.actorDraws) append(draw);
@@ -912,29 +1017,59 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   resources.actorDraws.clear();
   player.appendDateDraws(resources.actorDraws, viewSize);
   for (const auto& draw : resources.actorDraws) appendFlat(draw);
-  const auto spriteVertices = resources.frame.size();
+  resources.spriteVertices = resources.frame.size();
   // objEffector draws this circle last. It stretches with the window, like the edges it darkens.
   resources.vignette.append(resources.frame, viewVignette, time.step);
-  const auto address = resources.vertices.upload(resources.frame, time.slot);
+  resources.address = resources.vertices.upload(resources.frame, time.slot);
+}
 
-  const auto encodeQuads = [&](usize first, usize last) {
-    for (usize index = first; index < last;) {
-      const auto [table, subtract] = resources.bindings[index];
-      auto end = index + 1;
-      while (end < last && resources.bindings[end] == resources.bindings[index]) ++end;
-      [encoder setRenderPipelineState:subtract ? resources.subtract : resources.pipeline];
-      // Metal copies the table at each draw, so frames in flight can share it.
-      [table setAddress:address atIndex:0];
-      [encoder setArgumentTable:table atStages:MTLRenderStageVertex | MTLRenderStageFragment];
-      [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:(end - index) * 6];
-      index = end;
-    }
-  };
-  encodeQuads(0, roomQuads);
+void WalkRenderer::encodeQuads(id<MTL4RenderCommandEncoder> encoder, usize first, usize last) const {
+  const auto& resources = *resources_;
+  for (usize index = first; index < last;) {
+    const auto [table, subtract] = resources.bindings[index];
+    auto end = index + 1;
+    while (end < last && resources.bindings[end] == resources.bindings[index]) ++end;
+    [encoder setRenderPipelineState:subtract ? resources.subtract : resources.pipeline];
+    // Metal copies the table at each draw, so frames in flight can share it.
+    [table setAddress:resources.address atIndex:0];
+    [encoder setArgumentTable:table atStages:MTLRenderStageVertex | MTLRenderStageFragment];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:index * 6 vertexCount:(end - index) * 6];
+    index = end;
+  }
+}
+
+void WalkRenderer::prepare(id<MTL4CommandBuffer> commands, glm::uvec2 pixels, const WalkSession& player, bool leaving, glm::vec2 viewSize,
+                           std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
+  auto& resources = *resources_;
+  resources.prepared = false;
+  if (!resources.dizziness || !player.dizzyView()) return;
+  build(player, leaving, viewSize, cursor, fade, time);
+  auto* pass = [MTL4RenderPassDescriptor new];
+  auto* color = pass.colorAttachments[0];
+  color.texture = resources.dizziness->picture(pixels, time.slot);
+  color.loadAction = MTLLoadActionClear;
+  color.storeAction = MTLStoreActionStore;
+  color.clearColor = MTLClearColorMake(0, 0, 0, 1);
+  id<MTL4RenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
+  if (!encoder) throw RuntimeError("Could not encode the picture of a dizzy player");
+  encodeQuads(encoder, 0, resources.roomQuads);
+  [encoder endEncoding];
+  resources.prepared = true;
+}
+
+void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSession& player, bool leaving, glm::vec2 viewSize,
+                          std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
+  auto& resources = *resources_;
+  if (std::exchange(resources.prepared, false)) {
+    resources.dizziness->encode(encoder, *player.dizzyView(), viewSize, time.slot);
+  } else {
+    build(player, leaving, viewSize, cursor, fade, time);
+    encodeQuads(encoder, 0, resources.roomQuads);
+  }
   if (resources.darkness) resources.darkness->encode(encoder, player.viewLights(viewSize), player.viewBeams(viewSize), viewSize, time);
-  encodeQuads(roomQuads, resources.bindings.size());
+  encodeQuads(encoder, resources.roomQuads, resources.bindings.size());
   [encoder setRenderPipelineState:resources.subtract];
-  [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:spriteVertices vertexCount:resources.frame.size() - spriteVertices];
+  [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:resources.spriteVertices vertexCount:resources.frame.size() - resources.spriteVertices];
 }
 
 }

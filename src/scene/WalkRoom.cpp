@@ -30,6 +30,7 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
       return state.story->threat == StoryState::Threat::None || box != shop->victim;
     });
   }
+  if (hospital && hospital->exit) open.push_back(hospital->exit->bounds);
   // Nobody runs into a man who is not there yet.
   if (delusion && state.delusion && !state.delusion->vanished()) open.push_back(delusion->strangerBounds);
   auto next = std::make_shared<OpenedGeometry>();
@@ -40,6 +41,9 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
     if (state.doors[index].barred) next->obstacles.push_back(doors[index].bounds);
   }
   if (producer && state.producer) next->obstacles.push_back(producer->chairBounds);
+  if (hospital && hospital->exit) {
+    std::ranges::copy(hospital->exit->leaves(static_cast<usize>(state.hospital->exitFrame)), std::back_inserter(next->obstacles));
+  }
   if (raid && state.raid->phase != RaidPhase::Waiting) std::ranges::transform(raid->vehicles, std::back_inserter(next->obstacles), &RaidArt::Vehicle::bounds);
   if (van && state.van && state.van->parked()) next->obstacles.push_back(van->parkedBounds(*state.van));
   if (!enemies.empty()) {

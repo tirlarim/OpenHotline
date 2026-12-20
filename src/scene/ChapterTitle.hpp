@@ -21,6 +21,7 @@ struct ChapterTitleArt {
 ChapterTitleArt loadChapterTitleArt(const std::filesystem::path& directory);
 
 // objLevelTitle: the name of the chapter burns into the night while the city passes by.
+// Trauma has a pale title in a bright evening, objHospitalTitle, and tips of its own.
 class ChapterTitle {
 public:
   ChapterTitle(ChapterTitleArt art, Chapter chapter);

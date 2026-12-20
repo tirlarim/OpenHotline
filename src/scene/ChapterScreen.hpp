@@ -21,9 +21,11 @@ struct ChapterArt {
   std::array<std::vector<SpriteDraw>, chapterCount> maps;
   std::vector<SpriteDraw> masks;
   SpriteDraw letter;
+  // Stands for the mask of a chapter that has none.
+  SpriteDraw noMask;
 };
 
-// objLevelSelect: one page for each chapter. This port can play the first two.
+// objLevelSelect: one page for each chapter. The chapters that this port cannot play yet are locked.
 class ChapterScreen {
 public:
   enum class Choice { Play, Back };
