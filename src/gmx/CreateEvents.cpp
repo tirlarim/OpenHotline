@@ -23,7 +23,7 @@ constexpr std::array varieties{
     Variety{"objRichTable", 7}, Variety{"objBarTable", 7}, Variety{"objTrophyHead", 9}, Variety{"objTableBarricade", 7}, Variety{"objReceptionDesk", 7}, Variety{"objCellSink", 2},
     Variety{"objCopyMachine", 5}, Variety{"objFileCabinetOffice", 4}, Variety{"objHotelNightStandLight", 4}, Variety{"objMinibar", 6},
     Variety{"objHotelNightStand", 5}, Variety{"objVendingMachine", 9}, Variety{"objHospitalPlant", 2}, Variety{"objCandleTable", 3},
-    Variety{"objOfficeDesk", 9}, Variety{"objPhoneHom", 12}, Variety{"objWorkerdDead", 12}, Variety{"objEmployeeDeadWall", 12}, Variety{"objDrugCabinet", 3}, Variety{"objCyanPlant", 2},
+    Variety{"objOfficeDesk", 9}, Variety{"objWorkerdDead", 12}, Variety{"objEmployeeDeadWall", 12}, Variety{"objDrugCabinet", 3}, Variety{"objCyanPlant", 2},
     Variety{"objGymBench", 5}, Variety{"objSaunaBench", 5}, Variety{"objMassageTable", 3}, Variety{"objSaunaCounter", 7},
     Variety{"objHospitalBed", 6}, Variety{"objHospitalBedStand", 9}, Variety{"objWheelChair", 9}, Variety{"objHandicapToilet", 3}, Variety{"objHospitalCurtains", 5},
     Variety{"objGargoyle", 4}, Variety{"objXray", 4}, Variety{"objExamTable", 4}, Variety{"objHospitalLocker", 2}, Variety{"objHospitalCupboard", 4},
@@ -90,7 +90,7 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   // She also keeps still for a while. The loader repeats her pictures.
   if (object == "objMCDate") return {.frameSpeed = 0.1F, .pause = 150};
   // The bottle floats in the aquarium: merge_color(c_white, c_aqua, 0.5).
-  if (object == "objMCBottle") return {.rotation = below(360), .color = 0xffffff80};
+  if (object == "objMCBottle") return {.rotation = below(360), .color = 0xffffff80, .depth = -1};
   if (object == "objGirlfriendBathroom") return {.frameSpeed = 0.1F};
   // The girl on the couch eats, and the dead man in the kitchen does the same.
   if (object == "objGirlfriendEat") return {.frameSpeed = 0.15F, .pause = 450};
@@ -108,6 +108,8 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objPool") return {.frame = 1};
   // Its object has a picture without water, which is only the mask.
   if (object == "objBoss4Pool") return {.sprite = "sprBoss4Pool"};
+  // They lie flat on the floor. The source means to paint them on it, and bodies and masks vanished below them.
+  if (object == "objGolfCourt" || object == "objPhoneHom") return {.depth = 999};
   if (object == "objWetSpot") return {.color = 0x80ffffff};
   if (object == "objWaterPuddle") return {.frame = pick(12), .color = 0x80ffffff};
   if (object == "objSewerWaterMedium") return {.frameSpeed = 0.25F};

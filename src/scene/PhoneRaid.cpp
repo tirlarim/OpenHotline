@@ -116,6 +116,8 @@ void WalkSession::killOfficeWorker(OfficeWorker& person, f32 direction, bool sta
     state_.sounds.insert(state_.sounds.end(), {Sound::Cut, Sound::Hit});
   }
   if (person.role != OfficeRole::Executive) return;
+  // A knife in the air can still hit him while he begs.
+  if (raid.phase == PhoneRaidPhase::Plea) conversation_.reset();
   raid.phase = PhoneRaidPhase::Desk;
   putCleaverAway();
 }

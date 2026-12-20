@@ -462,4 +462,16 @@ The chapter starts in the flat of the biker and has two floors of an arcade. See
 - [x] Let the telephone in his flat open the way to the motorcycle, and let him put on his helmet there. See [objPimpPhone](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPimpPhone.object.gmx>) and [objPlayerBikerHouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerBikerHouse.object.gmx>).
 - [x] Light both floors of the arcade in changing colors. See [objArcadeLight1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objArcadeLight1.object.gmx>).
 - [x] Add the mask of Brandon.
-- [ ] Add the last two chapters of the biker: Prank Call and Resolution.
+
+## Eighteenth chapter · Prank Call
+
+The biker visits the telephone company of Neighbors and meets the first player there. See [rmMCSequence3](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmMCSequence3.room.gmx>), [rmPhoneHomEntranceBiker](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmPhoneHomEntranceBiker.room.gmx>) and [rmPhoneHomUpstairsBiker](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmPhoneHomUpstairsBiker.room.gmx>).
+
+- [x] Show the flat on another morning, with a woman in the bathroom and a bottle in the aquarium. See [objMCDate](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objMCDate.object.gmx>) and [objMCBottle](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objMCBottle.object.gmx>).
+- [x] Let the people of the company wander, turn to the biker, back away and die. See [objEmployee](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEmployee.object.gmx>) and [objWorker](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objWorker.object.gmx>). Here nobody walks through a closed door, and a knife stops everybody.
+- [x] Let the executive beg for his life. See [objCEO](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCEO.object.gmx>).
+- [x] Find the address in the computer, and keep the elevators closed until the fight is over. See [objCeoTable](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCeoTable.object.gmx>) and [objPlayerBikerHack](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerBikerHack.object.gmx>).
+- [x] Let the first player come in, take a golf club and attack, with a checkpoint at the door. See [objPlayerBoss](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerBoss.object.gmx>). Here he goes around the desk.
+- [x] Kick him to the floor and finish him. See [objPlayerBikerKick](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerBikerKick.object.gmx>).
+- [x] Go from the motorcycle to the next chapter without results. See [scrGetRoom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrGetRoom.gml>).
+- [ ] Add the last chapter of the biker: Resolution.
