@@ -936,13 +936,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* draw : {&art.slit.front(), &art.chop.front(), &art.stomp.front(), &art.knife}) layers.try_emplace(draw->depth);
   }
   if (room.bike) layers.try_emplace(room.bike->pose.depth);
-  if (room.phoneRaid) {
-    const auto& art = *room.phoneRaid;
-    for (const auto* draw : {&art.looks.front().walk.front(), &art.stabbed.front()}) layers.try_emplace(draw->depth);
-    if (const auto& office = art.office) {
-      for (const auto* draw : {&office->bag.front(), &office->arrow, &office->computer.front(), &office->kick.front(), &office->walk.front(), &office->stomped.front()}) layers.try_emplace(draw->depth);
-    }
-  }
   if (!room.banners.empty()) layers.try_emplace(room.banners.front().frames.front().depth);
   if (room.lastGun) layers.try_emplace(room.lastGun->gun.depth);
   for (const auto& find : room.hiddenMasks) layers.try_emplace(find.head.depth);

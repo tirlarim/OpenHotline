@@ -1,12 +1,16 @@
 #pragma once
 
 #include "Collision.hpp"
+#include "Effects.hpp"
 #include "GmxScene.hpp"
+#include "Scene.hpp"
 
 #include <types/types.h>
 
 #include <array>
+#include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 // The biker comes to the telephone company. Its people only run away from him, and then the first player comes for him.
@@ -21,7 +25,7 @@ struct OfficeLook {
   std::vector<SpriteDraw> dead;
 };
 
-struct PhoneRaidArt {
+struct PhoneRaidArt final : SceneArt {
   struct Placement {
     OfficeRole role;
     glm::vec2 position;
@@ -52,6 +56,9 @@ struct PhoneRaidArt {
     SpriteDraw head;
   };
   std::optional<Office> office;
+
+  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  void depths(std::vector<i32>& depths) const override;
 };
 
 // Somebody from the telephone company.
@@ -119,6 +126,37 @@ struct PhoneRaidState {
   // He sits at the computer.
   bool sits() const { return phase >= PhoneRaidPhase::Computer && phase <= PhoneRaidPhase::Arrival; }
   bool kicks() const { return phase >= PhoneRaidPhase::Kick; }
+};
+
+class PhoneRaidScene final : public Scene {
+public:
+  explicit PhoneRaidScene(std::shared_ptr<const PhoneRaidArt> pictures) : art_(std::move(pictures)) {}
+
+  PhoneRaidState raid;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void report(Progress& progress, const WalkRoomState& state) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+  void blend(const Scene& previous, f32 amount) override;
+  std::optional<Music> music(const WalkRoomState& state) const override;
+  bool stopKnife(const RiderKnife& knife, const SceneWorld& world) override;
+
+private:
+  void direct(const SceneWorld& world);
+  void sitDown(const SceneWorld& world);
+  void kick(const SceneWorld& world);
+  void stepWorkers(const SceneWorld& world);
+  void stepWorker(const SceneWorld& world, OfficeWorker& person);
+  std::optional<EnemyHit> stepIntruder(const SceneWorld& world);
+  void chase(const SceneWorld& world);
+  void beatIntruder(const SceneWorld& world, f32 away);
+  void kill(const SceneWorld& world, OfficeWorker& person, f32 direction, bool stabbed);
+  void putCleaverAway(const SceneWorld& world);
+  void drawIntruder(std::vector<SpriteDraw>& draws, const EffectState& effects) const;
+
+  std::shared_ptr<const PhoneRaidArt> art_;
 };
 
 }

@@ -13,7 +13,8 @@ BikerArt& BikerLoader::biker() {
 }
 
 bool BikerLoader::place(RoomInstance& instance, const RoomDraft& draft) {
-  if (instance.name != "objGolfBag" && instance.name != "objBoss2") return false;
+  // The first player finds another golf bag when he comes for the biker.
+  if (draft.room.id != RoomId::PhoneCompanyOffice || (instance.name != "objGolfBag" && instance.name != "objBoss2")) return false;
   const auto& draw = instance.draw;
   const auto signs = draft.resources.object("objEffectorHouse").depth;
   const auto placed = [&](std::string_view sprite, f32 rotation) {

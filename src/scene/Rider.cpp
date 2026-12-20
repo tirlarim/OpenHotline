@@ -106,7 +106,7 @@ bool knifeHits(const PlayerWorld& world, const RiderKnife& knife) {
 
 // objPlayerBikerHouse takes his place wherever nobody is left to fight.
 bool WalkSession::riderArmed() const {
-  return sceneHold().armed.value_or(!peaceful(room_->id)) && !(state_.phoneRaid && state_.phoneRaid->handsFree);
+  return sceneHold().armed.value_or(!peaceful(room_->id));
 }
 
 // The source takes the biker out of the room while a scene shows him with somebody else, and then nobody moves the view.
@@ -119,8 +119,6 @@ void WalkSession::stepRider(const WalkInput& input) {
     stepExecution(player_, world(), input.attackPressed);
     return;
   }
-  // The next click takes the cleaver out again.
-  if (state_.phoneRaid && (input.attackPressed || input.secondaryPressed) && player_.reload == 0) state_.phoneRaid->handsFree = false;
   if (!riderArmed()) {
     player_.attacking = false;
     if (player_.reload > 0) --player_.reload;
@@ -134,6 +132,7 @@ void WalkSession::stepKnives() {
   if (!room_->rider) return;
   const auto& blade = room_->enemyAssets.weaponMask;
   const auto rules = world();
+  const auto others = sceneWorld({});
   std::erase_if(state_.knives, [&](RiderKnife& knife) {
     knife.previous = knife.position;
     if (knife.speed <= 0) {
@@ -177,7 +176,7 @@ void WalkSession::stepKnives() {
       const auto edge = collisionShape(blade, next);
       breakGlass(*room_, state_, edge, delta);
       burstAquarium(*room_, state_, edge);
-      if (knifeHits(rules, knife) || knifeHitsOffice(knife)) return true;
+      if (knifeHits(rules, knife) || std::ranges::any_of(state_.scenes, [&](auto& scene) { return scene->stopKnife(knife, others); })) return true;
     }
     return false;
   });
@@ -282,10 +281,6 @@ void WalkSession::appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const {
 void WalkSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
   const auto& art = *room_->rider;
   if ((car_.phase != CarPhase::Parked && !mount_.approaches)) return;
-  if (raidTurnsPlayer()) {
-    appendRaidRider(draws);
-    return;
-  }
   const auto body = [&](const std::vector<SpriteDraw>& frames, f32 frame) { appendWithShadow(draws, placed(at(frames, frame), player_.position, player_.facing)); };
   if (player_.execution) {
     const auto& assets = room_->enemyAssets;

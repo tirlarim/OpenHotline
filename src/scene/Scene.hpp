@@ -30,6 +30,7 @@ struct EnemyHit;
 struct Player;
 struct PlayerView;
 struct PlayerWorld;
+struct RiderKnife;
 struct Talk;
 struct WalkInput;
 struct WalkRoom;
@@ -158,6 +159,8 @@ public:
   virtual std::vector<std::optional<glm::vec2>> targets() const { return {}; }
   // A bullet of the player touches something at this place. Returns true if it goes no further.
   virtual bool stopBullet(const Bullet&, const CollisionShape&, const WalkRoom&, WalkRoomState&) { return false; }
+  // The same for a knife that the biker has thrown.
+  virtual bool stopKnife(const RiderKnife&, const SceneWorld&) { return false; }
   virtual std::optional<Music> music(const WalkRoomState&) const { return std::nullopt; }
 };
 

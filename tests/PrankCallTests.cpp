@@ -1,6 +1,7 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/PhoneRaid.hpp"
 
 namespace oh::test {
 namespace {
@@ -10,7 +11,7 @@ class PrankCallTest : public MetroTest {
 protected:
   using Phase = PhoneRaidPhase;
 
-  static const PhoneRaidState& raid(const WalkRun& run) { return *run.player().state().phoneRaid; }
+  static const PhoneRaidState& raid(const WalkRun& run) { return findScene<PhoneRaidScene>(run.player().state().scenes)->raid; }
   static bool hears(const WalkRun& run, Sound sound) { return std::ranges::contains(run.sounds(), sound); }
   std::filesystem::path entrance() const { return rooms / "rmPhoneHomEntranceBiker.room"; }
   std::filesystem::path office() const { return rooms / "rmPhoneHomUpstairsBiker.room"; }
@@ -25,7 +26,7 @@ protected:
 
   // Nobody but one person from the company.
   static OfficeWorker& leave(WalkRoomState& state, OfficeRole role, glm::vec2 position) {
-    auto& people = state.phoneRaid->people;
+    auto& people = findScene<PhoneRaidScene>(state.scenes)->raid.people;
     const auto found = std::ranges::find(people, role, &OfficeWorker::role);
     if (found == people.end()) throw RuntimeError("Nobody with this role is in the room");
     const auto person = *found;
@@ -53,8 +54,8 @@ protected:
   static void standAtDesk(WalkRun& run) {
     place(run, {336, 408}, 270, [](WalkRoomState& state) {
       leave(state, OfficeRole::Executive, {400, 200}).body.emplace();
-      state.phoneRaid->phase = Phase::Desk;
-      state.phoneRaid->handsFree = true;
+      findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Desk;
+      findScene<PhoneRaidScene>(state.scenes)->raid.handsFree = true;
     });
   }
 
@@ -189,8 +190,8 @@ TEST_F(PrankCallTest, EverybodyNoticesTheBiker) {
         const auto beside = person.position + 24.0F * directionVector(direction);
         if (overlaps(run.room(), beside)) continue;
         place(run, beside, 0, [&](WalkRoomState& state) {
-          state.phoneRaid->people.assign(1, person);
-          state.phoneRaid->phase = Phase::Open;
+          findScene<PhoneRaidScene>(state.scenes)->raid.people.assign(1, person);
+          findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Open;
         });
         for (i32 tick = 0; tick < 10; ++tick) run.step({});
         noticed |= raid(run).people.front().alert;
@@ -207,7 +208,7 @@ TEST_F(PrankCallTest, CleaverAndKnivesKillEverybody) {
       WalkRun run(office());
       place(run, {240, 200}, 0, [&](WalkRoomState& state) {
         leave(state, role, {knife ? 320.0F : 264.0F, 200});
-        state.phoneRaid->phase = Phase::Doomed;
+        findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Doomed;
       });
       WalkInput input{.look = glm::vec2(40, 0), .attackPressed = !knife, .secondaryPressed = knife};
       bool cut = false;
@@ -238,7 +239,7 @@ TEST_F(PrankCallTest, PieceIsMirroredWithItsBody) {
     });
     run.step({.look = glm::vec2(40, 0), .attackPressed = true});
     const auto& state = run.player().state();
-    const auto& body = state.phoneRaid->people.front().body;
+    const auto& body = findScene<PhoneRaidScene>(state.scenes)->raid.people.front().body;
     ASSERT_TRUE(body);
     const auto piece = std::ranges::find(state.effects.stains, EffectSprite::EmployeePiece, &Effect::sprite);
     ASSERT_EQ(piece != state.effects.stains.end(), body->frame < 3);
@@ -254,7 +255,7 @@ TEST_F(PrankCallTest, NobodyWalksThroughADoor) {
     WalkRun run(office());
     place(run, {320, 130}, 90, [&](WalkRoomState& state) {
       leave(state, role, {304, 90}).alert = true;
-      state.phoneRaid->phase = Phase::Doomed;
+      findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Doomed;
     });
     for (i32 tick = 0; tick < 120; ++tick) run.step({});
     EXPECT_GT(raid(run).people.front().position.y, 72);
@@ -265,7 +266,7 @@ TEST_F(PrankCallTest, ElevatorWaitsForTheEnd) {
   WalkRun run(office());
   const auto cabin = run.room().elevators.front().floor.position;
   for (const auto phase : {Phase::Executive, Phase::Doomed, Phase::Desk, Phase::Open}) {
-    place(run, cabin, 0, [&](WalkRoomState& state) { state.phoneRaid->phase = phase; });
+    place(run, cabin, 0, [&](WalkRoomState& state) { findScene<PhoneRaidScene>(state.scenes)->raid.phase = phase; });
     for (i32 tick = 0; tick < 120 && !run.player().ride(); ++tick) run.step({});
     EXPECT_EQ(run.player().ride() != nullptr, phase == Phase::Open);
     EXPECT_TRUE(run.player().state().elevators.front().open() || phase == Phase::Open) << "He can always get out";
@@ -275,12 +276,12 @@ TEST_F(PrankCallTest, ElevatorWaitsForTheEnd) {
 // BuildingTests leaves this building out, because nobody in it is an enemy.
 TEST_F(PrankCallTest, EntranceRemembersItsDead) {
   WalkRun run(entrance());
-  place(run, run.room().elevators.front().floor.position, 0, [](WalkRoomState& state) { state.phoneRaid->people.front().body.emplace(); });
+  place(run, run.room().elevators.front().floor.position, 0, [](WalkRoomState& state) { findScene<PhoneRaidScene>(state.scenes)->raid.people.front().body.emplace(); });
   const auto count = raid(run).people.size();
   for (i32 tick = 0; tick < 300 && run.room().id != RoomId::PhoneRaidOffice; ++tick) run.step({});
   ASSERT_EQ(run.room().id, RoomId::PhoneRaidOffice);
   place(run, run.room().elevators.front().floor.position, 0, [](WalkRoomState& state) {
-    state.phoneRaid->phase = Phase::Open;
+    findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Open;
     state.missionDone = true;
   });
   for (i32 tick = 0; tick < 300 && run.room().id != RoomId::PhoneRaidEntrance; ++tick) run.step({});
@@ -294,7 +295,7 @@ TEST_F(PrankCallTest, ComputerWaitsForTheExecutiveAndTheRightPlace) {
   WalkRun run(office());
   place(run, {336, 408}, 270, [](WalkRoomState& state) {
     leave(state, OfficeRole::Executive, {160, 100});
-    state.phoneRaid->phase = Phase::Doomed;
+    findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Doomed;
   });
   run.step({.attackPressed = true});
   EXPECT_EQ(raid(run).phase, Phase::Doomed);
@@ -358,9 +359,9 @@ TEST_F(PrankCallTest, IntruderGoesAroundTheDesk) {
   for (const auto& [from, to] : {std::pair(glm::vec2(325, 400), glm::vec2(325, 408)), {{280, 430}, {362, 430}}, {{362, 435}, {290, 435}}}) {
     meetIntruder(run);
     place(run, to, 0, [&](WalkRoomState& state) {
-      state.phoneRaid->phase = Phase::Fight;
-      state.phoneRaid->intruder->position = from;
-      state.phoneRaid->intruder->velocity = {0, 0};
+      findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Fight;
+      findScene<PhoneRaidScene>(state.scenes)->raid.intruder->position = from;
+      findScene<PhoneRaidScene>(state.scenes)->raid.intruder->velocity = {0, 0};
     });
     run.setInvulnerable(false);
     for (i32 tick = 0; tick < 200 && !run.player().dead(); ++tick) {
@@ -396,8 +397,8 @@ TEST_F(PrankCallTest, FightEndsInEveryCorner) {
     const auto stand = corner.x == 325 ? glm::vec2(270, 430) : corner + inward;
     meetIntruder(run);
     place(run, stand, 0, [&](WalkRoomState& state) {
-      state.phoneRaid->phase = Phase::Fight;
-      state.phoneRaid->intruder->position = corner.x == 325 ? glm::vec2(290, 430) : corner;
+      findScene<PhoneRaidScene>(state.scenes)->raid.phase = Phase::Fight;
+      findScene<PhoneRaidScene>(state.scenes)->raid.intruder->position = corner.x == 325 ? glm::vec2(290, 430) : corner;
     });
     run.setInvulnerable(true);
     strikeIntruder(run);

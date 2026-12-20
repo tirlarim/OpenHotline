@@ -18,6 +18,7 @@
 #include "HotelLoader.hpp"
 #include "JanitorsLoader.hpp"
 #include "MurderLoader.hpp"
+#include "PhoneRaidLoader.hpp"
 #include "ProducerLoader.hpp"
 #include "RaidLoader.hpp"
 #include "RitualLoader.hpp"
@@ -67,6 +68,7 @@ std::vector<std::unique_ptr<SceneArtLoader>> sceneArtLoaders() {
   loaders.push_back(std::make_unique<RaidLoader>());
   loaders.push_back(std::make_unique<BarLoader>());
   loaders.push_back(std::make_unique<HideoutLoader>());
+  loaders.push_back(std::make_unique<PhoneRaidLoader>());
   loaders.push_back(std::make_unique<CleanerLoader>());
   loaders.push_back(std::make_unique<JanitorsLoader>());
   loaders.push_back(std::make_unique<RitualLoader>());

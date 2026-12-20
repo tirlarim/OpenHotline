@@ -11,7 +11,6 @@
 #include "Letters.hpp"
 #include "MaskMenu.hpp"
 #include "NavigationGrid.hpp"
-#include "PhoneRaid.hpp"
 #include "Rider.hpp"
 #include "Rooms.hpp"
 #include "Sauna.hpp"
@@ -240,7 +239,6 @@ struct WalkRoomState {
   std::optional<Fallen> fallen;
   std::vector<ElevatorState> elevators;
   std::vector<RiderKnife> knives;
-  std::optional<PhoneRaidState> phoneRaid;
   // The frame of each banner.
   std::vector<f32> banners;
   std::vector<SpotlightState> spotlights;
@@ -350,7 +348,6 @@ struct WalkRoom {
   // Only where the biker is the player.
   std::optional<RiderArt> rider;
   std::optional<Bike> bike;
-  std::optional<PhoneRaidArt> phoneRaid;
   std::vector<Banner> banners;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;

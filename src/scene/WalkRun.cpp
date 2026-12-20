@@ -149,9 +149,6 @@ std::optional<Music> WalkRun::roomMusic() const {
     if (const auto track = scene->music(player_.state())) return track;
   }
   switch (room_.id) {
-    case RoomId::PhoneRaidOffice:
-      if (!player_.missionDone() && player_.intruderCame()) return Music::Release;
-      break;
     default: break;
   }
   const auto& room = recordOf(room_.id);
@@ -306,7 +303,6 @@ bool WalkRun::stepRoom(const WalkInput& input) {
   }
 
   fade_ = std::max(0, fade_ - 5);
-  const bool undisturbed = !player_.intruderCame();
   player_.step(input);
   heardTalks_ = player_.heardTalks();
   if (const auto date = player_.dateFade()) fade_ = static_cast<i32>(*date * fadeLimit);
@@ -324,8 +320,6 @@ bool WalkRun::stepRoom(const WalkInput& input) {
   }
   if (player_.reachedCheckpoint()) saveCheckpoint();
   if (floorsClear() && !player_.missionDone()) player_.completeMission();
-  // objPlayerBoss does the same.
-  if (undisturbed && player_.intruderCame()) saveCheckpoint();
   if (player_.climbs() || player_.ride()) {
     leaving_ = true;
   } else if (const auto stairs = player_.stairsContact()) {

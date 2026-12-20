@@ -68,8 +68,6 @@ public:
   const Elevator* ride() const { return ride_ ? &room_->elevators[*ride_] : nullptr; }
   // Nobody is left who keeps the player on this floor, and he does not have to come back.
   bool floorDone() const;
-  // The first player has come for the biker.
-  bool intruderCame() const { return state_.phoneRaid && state_.phoneRaid->arrived(); }
   // A metal detector of this floor rings.
   bool ringing() const { return sceneHold().alarm; }
   // The old man is dead and the photograph has flown away. The credits follow.
@@ -246,7 +244,6 @@ private:
   void storyHolds(SceneHold& hold) const;
   // The biker puts on his helmet.
   void riderHolds(SceneHold& hold) const;
-  void phoneRaidHolds(SceneHold& hold) const;
   void carHolds(SceneHold& hold) const;
   // Ends the mission or the stage when everybody is dead.
   void stepOutcome();
@@ -266,21 +263,6 @@ private:
   void stepBikeRide();
   void stepHelmet();
   void stepBanners();
-  // The telephone company, its people and the first player.
-  void stepPhoneRaid(const WalkInput& input);
-  void stepOfficeWorkers();
-  std::optional<EnemyHit> stepIntruder();
-  void chaseBiker(Intruder& intruder);
-  void beatIntruder(f32 away);
-  void killOfficeWorker(OfficeWorker& person, f32 direction, bool stabbed);
-  bool knifeHitsOffice(const RiderKnife& knife);
-  void putCleaverAway();
-  // The scene decides where he looks.
-  bool raidTurnsPlayer() const;
-  bool followIntruder();
-  void appendPhoneRaidDraws(std::vector<SpriteDraw>& draws) const;
-  void appendIntruderDraws(std::vector<SpriteDraw>& draws) const;
-  void appendRaidRider(std::vector<SpriteDraw>& draws) const;
   void appendRiderDraws(std::vector<SpriteDraw>& draws) const;
   void appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const;
   void appendDanceFloorDraws(std::vector<SpriteDraw>& draws) const;
