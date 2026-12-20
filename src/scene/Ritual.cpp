@@ -42,11 +42,11 @@ void WalkSession::stepRitual() {
   switch (ritual.phase) {
     case RitualPhase::Waiting:
       // The player lets go of his hostage first, and the banner leaves the screen.
-      if (!missionDone() || !hud_.bannerText().empty() || executing() || shield_) break;
-      velocity_ = {0, 0};
-      attacking_ = false;
-      secondaryHold_ = 0;
-      lock_.reset();
+      if (!missionDone() || !hud_.bannerText().empty() || executing() || player_.shield) break;
+      player_.velocity = {0, 0};
+      player_.attacking = false;
+      player_.secondaryHold = 0;
+      player_.lock.reset();
       follow({words.brandon_chants, Face::Brandon}, RitualPhase::Chant);
       break;
     case RitualPhase::Chant: follow({words.wiley_asks, Face::Wiley}, RitualPhase::Question); break;

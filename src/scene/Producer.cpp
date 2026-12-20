@@ -67,15 +67,15 @@ bool WalkSession::finishesProducer() const {
 
 void WalkSession::finishProducer() {
   auto& producer = *state_.producer;
-  if (inventory_.weapon != WeaponKind::None) letGoOfWeapon(1);
+  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(1);
   producer.phase = ProducerPhase::Finish;
   producer.frame = 0;
-  position_ = producer.position;
-  facing_ = producer.direction;
-  velocity_ = {0, 0};
-  attacking_ = false;
-  secondaryHold_ = 0;
-  wounds_ = 0;
+  player_.position = producer.position;
+  player_.facing = producer.direction;
+  player_.velocity = {0, 0};
+  player_.attacking = false;
+  player_.secondaryHold = 0;
+  player_.wounds = 0;
 }
 
 std::optional<EnemyHit> WalkSession::stepProducer() {
@@ -103,7 +103,7 @@ std::optional<EnemyHit> WalkSession::stepProducer() {
     producer.taunts = 1;
   }
 
-  const auto distance = glm::distance(producer.position, position_);
+  const auto distance = glm::distance(producer.position, player_.position);
   switch (producer.phase) {
     case ProducerPhase::Arrival:
       if (--producer.wait > 0) break;
@@ -131,14 +131,14 @@ std::optional<EnemyHit> WalkSession::stepProducer() {
       if (dead()) break;
       if (distance < strikeDistance) {
         // He catches every weapon that the player swings at him.
-        if (!attacking_ || inventory_.unarmed() || isGun(inventory_.weapon)) {
+        if (!player_.attacking || player_.inventory.unarmed() || isGun(player_.inventory.weapon)) {
           producer.phase = ProducerPhase::Attack;
           producer.frame = 0;
           return EnemyHit{WeaponKind::Club, producer.position};
         }
         state_.sounds.push_back(Sound::Parry);
         letGoOfWeapon(1);
-        attacking_ = false;
+        player_.attacking = false;
         if (producer.taunts < 2) {
           producer.phase = ProducerPhase::Taunt;
           producer.frame = 0;
@@ -164,14 +164,14 @@ std::optional<EnemyHit> WalkSession::stepProducer() {
       if (producer.wait > 0) {
         --producer.wait;
         follow();
-      } else if (openWay(world, producer.position, position_)) {
+      } else if (openWay(world, producer.position, player_.position)) {
         producer.path.clear();
-        producer.direction = directionOf(position_ - producer.position);
+        producer.direction = directionOf(player_.position - producer.position);
         producer.position += std::min(chargeSpeed, distance) * directionVector(producer.direction);
         producer.frame += 0.3F;
       } else {
         producer.wait = 20;
-        const auto goal = position_ + glm::vec2(randomBetween(random, -32, 32), randomBetween(random, -32, 32));
+        const auto goal = player_.position + glm::vec2(randomBetween(random, -32, 32), randomBetween(random, -32, 32));
         producer.path = world.geometry.navigation.path(producer.position, goal);
         producer.waypoint = 0;
         follow();
@@ -217,8 +217,8 @@ std::optional<EnemyHit> WalkSession::stepProducer() {
       if (producer.frame < 29) break;
       addBloodPool(state_.effects, face);
       producer.phase = ProducerPhase::Dead;
-      reload_ = 20;
-      for (i32 pixel = 0; pixel < 16 && !placeFree(position_); ++pixel) position_ -= directionVector(facing_);
+      player_.reload = 20;
+      for (i32 pixel = 0; pixel < 16 && !placeFree(player_.position); ++pixel) player_.position -= directionVector(player_.facing);
       break;
     }
     case ProducerPhase::Dead: stepGirl(); break;
@@ -232,8 +232,8 @@ void WalkSession::stepGirl() {
     case GirlPhase::Waiting:
       if (producer.girlWait > 0) {
         --producer.girlWait;
-      } else if (leaves(position_) || glm::distance(position_, room_->producer->girl.front().position) < 64) {
-        say({leaves(position_) ? texts().speeches->girl_left_behind : texts().speeches->girl_gives_up, Face::Girl});
+      } else if (leaves(player_.position) || glm::distance(player_.position, room_->producer->girl.front().position) < 64) {
+        say({leaves(player_.position) ? texts().speeches->girl_left_behind : texts().speeches->girl_gives_up, Face::Girl});
         producer.girl = GirlPhase::Talking;
       }
       break;
@@ -250,7 +250,7 @@ bool WalkSession::takeGirl(const WalkInput& input) {
   if (state_.producer->girl != GirlPhase::Ready || conversation_) return true;
   if (!(input.attackHeld || input.attackPressed || input.secondaryPressed || input.executePressed)) return true;
   if (!overlaps(reach(), room_->producer->girlBounds)) return true;
-  if (inventory_.weapon != WeaponKind::None) letGoOfWeapon(-1);
+  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(-1);
   state_.producer->girl = GirlPhase::Carried;
   for (auto& door : state_.doors) door.barred = false;
   room_->updateGeometry(state_);

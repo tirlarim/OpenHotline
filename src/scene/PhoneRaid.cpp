@@ -91,15 +91,15 @@ bool WalkSession::followIntruder() {
   if (!state_.phoneRaid || state_.phoneRaid->phase != PhoneRaidPhase::Arrival) return false;
   const auto place = state_.phoneRaid->intruder->position;
   const auto offset = place - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
-  camera_.center = glm::mix(camera_.center, place, 0.1F);
-  camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
+  view_.camera.center = glm::mix(view_.camera.center, place, 0.1F);
+  view_.camera.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
   return true;
 }
 
 void WalkSession::putCleaverAway() {
   state_.phoneRaid->handsFree = true;
-  attacking_ = false;
-  reload_ = sceneReload;
+  player_.attacking = false;
+  player_.reload = sceneReload;
 }
 
 void WalkSession::killOfficeWorker(OfficeWorker& person, f32 direction, bool stabbed) {
@@ -133,8 +133,8 @@ void WalkSession::stepOfficeWorkers() {
   auto& raid = *state_.phoneRaid;
   const auto mask = room_->phoneRaid->mask;
   const EnemyEnvironment world{*room_, room_->geometry(state_), state_.doors, true, state_.shutExits};
-  const auto ahead = directionVector(facing_);
-  const bool cuts = attacking_ && !throwsKnife_ && !dead() && !executing();
+  const auto ahead = directionVector(player_.facing);
+  const bool cuts = player_.attacking && !player_.throwsKnife && !dead() && !executing();
   for (auto& person : raid.people) {
     person.previous = person.position;
     const auto fits = [&](glm::vec2 place) { return roomFor(world, collisionShape(mask, place)); };
@@ -151,7 +151,7 @@ void WalkSession::stepOfficeWorkers() {
       person.check = 5;
       if (noticedFrom(person.position, mask, 1'000)) person.alert = true;
     }
-    const auto away = person.position - position_;
+    const auto away = person.position - player_.position;
     const auto distance = glm::length(away);
     if (person.alert) {
       const bool executive = person.role == OfficeRole::Executive;
@@ -191,8 +191,8 @@ void WalkSession::stepOfficeWorkers() {
     }
     if (!cuts || raid.phase == PhoneRaidPhase::Plea) continue;
     const auto body = collisionShape(mask, person.position);
-    const bool reached = overlaps(collisionShape(room_->playerMask, position_ + cleaverReach * ahead), body) || overlaps(collisionShape(room_->playerMask, position_), body);
-    if (reached && combatLineClear(*room_, state_, position_, person.position)) killOfficeWorker(person, directionOf(person.position - position_), false);
+    const bool reached = overlaps(collisionShape(room_->playerMask, player_.position + cleaverReach * ahead), body) || overlaps(collisionShape(room_->playerMask, player_.position), body);
+    if (reached && combatLineClear(*room_, state_, player_.position, person.position)) killOfficeWorker(person, directionOf(person.position - player_.position), false);
   }
 }
 
@@ -231,14 +231,14 @@ void WalkSession::stepPhoneRaid(const WalkInput& input) {
       auto behind = office.deskBounds;
       behind.top -= 8;
       behind.bottom -= 8;
-      if (std::abs(position_.x - office.desk.x - seat.x) >= seatWidth || !overlaps(collisionShape(room_->playerMask, position_), behind)) break;
+      if (std::abs(player_.position.x - office.desk.x - seat.x) >= seatWidth || !overlaps(collisionShape(room_->playerMask, player_.position), behind)) break;
       raid.phase = Phase::Computer;
       raid.wait = typingSteps;
       raid.frame = 0;
       putCleaverAway();
-      position_ = office.desk + seat;
-      velocity_ = {0, 0};
-      facing_ = strideDirection_ = 270;
+      player_.position = office.desk + seat;
+      player_.velocity = {0, 0};
+      player_.facing = player_.strideDirection = 270;
       break;
     }
     case Phase::Computer:
@@ -255,7 +255,7 @@ void WalkSession::stepPhoneRaid(const WalkInput& input) {
       break;
     case Phase::Arrival:
       raid.frame += 0.25F;
-      if (raid.intruder->position.y < position_.y - talkingDistance) break;
+      if (raid.intruder->position.y < player_.position.y - talkingDistance) break;
       raid.phase = Phase::Warning;
       barDoors(true);
       sayAsBoss(BossTalk::BikerWarns, {texts().speeches->biker_warns, Face::Biker});
@@ -264,27 +264,27 @@ void WalkSession::stepPhoneRaid(const WalkInput& input) {
       if (talking()) break;
       raid.phase = Phase::Arming;
       raid.handsFree = false;
-      reload_ = sceneReload;
+      player_.reload = sceneReload;
       break;
     case Phase::Beaten: {
       const auto& intruder = *raid.intruder;
       if (intruder.velocity != glm::vec2(0)) break;
       raid.frame = std::min(kneelEnd, raid.frame + 0.15F);
-      if (raid.frame < kneelEnd || !overlaps(collisionShape(room_->playerMask, position_), collisionShape(room_->phoneRaid->mask, intruder.position))) break;
+      if (raid.frame < kneelEnd || !overlaps(collisionShape(room_->playerMask, player_.position), collisionShape(room_->phoneRaid->mask, intruder.position))) break;
       raid.phase = Phase::Kick;
       raid.frame = 0;
-      raid.kickPlace = position_;
+      raid.kickPlace = player_.position;
       putCleaverAway();
-      velocity_ = {0, 0};
-      if (intruder.position != position_) facing_ = directionOf(intruder.position - position_);
+      player_.velocity = {0, 0};
+      if (intruder.position != player_.position) player_.facing = directionOf(intruder.position - player_.position);
       break;
     }
     case Phase::Kick:
       raid.frame += 0.2F;
       if (raid.frame >= kickHit && !raid.struck) {
         raid.struck = true;
-        raid.intruder->direction = facing_;
-        raid.intruder->velocity = intruderSpeed * directionVector(facing_);
+        raid.intruder->direction = player_.facing;
+        raid.intruder->velocity = intruderSpeed * directionVector(player_.facing);
         raid.intruder->frame = 0;
         state_.sounds.push_back(Sound::DoorHit);
       }
@@ -293,12 +293,12 @@ void WalkSession::stepPhoneRaid(const WalkInput& input) {
       raid.frame = 0;
       break;
     case Phase::Approach: {
-      const auto way = raid.intruder->position - position_;
+      const auto way = raid.intruder->position - player_.position;
       const auto distance = glm::length(way);
       raid.frame += 0.15F;
       if (distance >= 2) {
-        facing_ = strideDirection_ = directionOf(way);
-        position_ += way / distance;
+        player_.facing = player_.strideDirection = directionOf(way);
+        player_.position += way / distance;
         break;
       }
       raid.phase = Phase::Mockery;
@@ -322,8 +322,8 @@ void WalkSession::stepPhoneRaid(const WalkInput& input) {
       if (raid.frame < kickEnd) break;
       raid.phase = Phase::Open;
       raid.handsFree = false;
-      reload_ = sceneReload;
-      if (!placeFree(position_)) position_ = raid.kickPlace;
+      player_.reload = sceneReload;
+      if (!placeFree(player_.position)) player_.position = raid.kickPlace;
       barDoors(false);
       completeMission();
       break;
@@ -356,11 +356,11 @@ void WalkSession::chaseBiker(Intruder& intruder) {
   const EnemyEnvironment world{*room_, room_->geometry(state_), state_.doors};
   const auto mask = room_->phoneRaid->mask;
   const auto fits = [&](glm::vec2 place) { return freePosition(world, collisionShape(mask, place)); };
-  const auto way = position_ - intruder.position;
+  const auto way = player_.position - intruder.position;
   const auto distance = glm::length(way);
   bool clear = true;
   for (f32 passed = 4; clear && passed < distance; passed += 4) clear = fits(intruder.position + way / distance * passed);
-  const auto path = clear ? std::vector<glm::vec2>{} : world.geometry.navigation.path(intruder.position, position_);
+  const auto path = clear ? std::vector<glm::vec2>{} : world.geometry.navigation.path(intruder.position, player_.position);
   if (!path.empty() && path.front() != intruder.position) {
     intruder.velocity = intruderSpeed * glm::normalize(path.front() - intruder.position);
   } else if (distance > 0) {
@@ -427,20 +427,20 @@ std::optional<EnemyHit> WalkSession::stepIntruder() {
     }
   } else {
     chaseBiker(intruder);
-    if (glm::distance(intruder.position, position_) < clubDistance) {
+    if (glm::distance(intruder.position, player_.position) < clubDistance) {
       if (!intruder.swing) {
         intruder.swing = 0.0F;
         state_.sounds.push_back(Sound::Swing);
       }
-      if (!invulnerable_) {
+      if (!player_.invulnerable) {
         raid.phase = Phase::Revenge;
         return EnemyHit{WeaponKind::Club, intruder.position};
       }
     }
   }
   walk();
-  const auto blow = collisionShape(room_->playerMask, position_ + cleaverReach * directionVector(facing_));
-  if (attacking_ && !throwsKnife_ && overlaps(blow, collisionShape(mask, intruder.position))) beatIntruder(directionOf(intruder.position - position_));
+  const auto blow = collisionShape(room_->playerMask, player_.position + cleaverReach * directionVector(player_.facing));
+  if (player_.attacking && !player_.throwsKnife && overlaps(blow, collisionShape(mask, intruder.position))) beatIntruder(directionOf(intruder.position - player_.position));
   return std::nullopt;
 }
 
@@ -507,14 +507,14 @@ void WalkSession::appendRaidRider(std::vector<SpriteDraw>& draws) const {
   const auto& art = *room_->phoneRaid->office;
   const bool walks = raid.phase == PhoneRaidPhase::Approach || raid.phase == PhoneRaidPhase::Mockery;
   if (raid.sits()) {
-    appendWithShadow(draws, placed(art.computer, raid.frame, position_, 0));
+    appendWithShadow(draws, placed(art.computer, raid.frame, player_.position, 0));
     return;
   }
-  appendLight(draws, position_, art.kick.front().depth, 0);
+  appendLight(draws, player_.position, art.kick.front().depth, 0);
   // The source forgets his legs while he walks here.
-  appendWithShadow(draws, placed(room_->legs, walks ? raid.frame * 1.7F : 0, position_, facing_));
+  appendWithShadow(draws, placed(room_->legs, walks ? raid.frame * 1.7F : 0, player_.position, player_.facing));
   const auto last = static_cast<f32>(art.kick.size() - 1);
-  appendWithShadow(draws, walks ? placed(room_->rider->unarmed, raid.frame, position_, facing_) : placed(art.kick, std::min(last, raid.frame), position_, facing_));
+  appendWithShadow(draws, walks ? placed(room_->rider->unarmed, raid.frame, player_.position, player_.facing) : placed(art.kick, std::min(last, raid.frame), player_.position, player_.facing));
 }
 
 }

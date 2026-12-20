@@ -86,7 +86,7 @@ void WalkSession::vanHolds(SceneHold& hold) const {
 void WalkSession::stepVan() {
   if (!room_->van) return;
   if (!state_.van) {
-    if (!state_.missionDone || dead() || position_.y >= trapLine) return;
+    if (!state_.missionDone || dead() || player_.position.y >= trapLine) return;
     // The mission goes on, so the car is shut, and the barrier keeps the player in the building.
     state_.missionDone = false;
     state_.van = VanState{.position = start, .previous = start, .crushed = std::vector<bool>(room_->glass.size())};
@@ -115,7 +115,7 @@ void WalkSession::stepVan() {
     case VanPhase::FirstMen:
     case VanPhase::OtherMen: defendVan(); break;
     case VanPhase::Empty:
-      if (!dead() && !executing() && !shield_ && remainingEnemies() == 0 &&
+      if (!dead() && !executing() && !player_.shield && remainingEnemies() == 0 &&
           std::ranges::none_of(van.burning, [](const auto& man) { return man.life > 0; })) surrenderVan();
       break;
     default: finishDriver(); break;
@@ -169,30 +169,30 @@ void WalkSession::driveVan() {
   }
   if (changed) room_->updateGeometry(state_);
   if (dead()) return;
-  if (!invulnerable_ && overlaps(collisionShape(art.body, van.position, van.angle), collisionShape(room_->playerMask, position_))) runOverPlayer();
+  if (!player_.invulnerable && overlaps(collisionShape(art.body, van.position, van.angle), collisionShape(room_->playerMask, player_.position))) runOverPlayer();
   else if (van.parked()) stepAsideOfVan();
 }
 
 // Nobody may stay in the corner of an obstacle that was not there a moment ago.
 void WalkSession::stepAsideOfVan() {
   constexpr i32 furthest = 80;
-  for (i32 pixel = 0; pixel < furthest && !placeFree(position_); ++pixel) {
+  for (i32 pixel = 0; pixel < furthest && !placeFree(player_.position); ++pixel) {
     for (f32 direction = 0; direction < 360; direction += 45) {
-      const auto place = position_ + static_cast<f32>(pixel) * directionVector(direction);
+      const auto place = player_.position + static_cast<f32>(pixel) * directionVector(direction);
       if (!placeFree(place)) continue;
-      position_ = place;
+      player_.position = place;
       return;
     }
   }
 }
 
 void WalkSession::runOverPlayer() {
-  const auto direction = directionOf(position_ - state_.van->position);
-  if (shield_) dropShield(EnemySprite::BackBlunt, 4, direction, 3);
+  const auto direction = directionOf(player_.position - state_.van->position);
+  if (player_.shield) dropShield(EnemySprite::BackBlunt, 4, direction, 3);
   const auto side = std::uniform_int_distribution<i32>(0, 1)(state_.random) == 0 ? -1.0F : 1.0F;
   fall(7, 0, direction, 3, side);
-  death_->shot = true;
-  inventory_ = {};
+  player_.death->shot = true;
+  player_.inventory = {};
 }
 
 void WalkSession::defendVan() {
@@ -201,12 +201,12 @@ void WalkSession::defendVan() {
   if (dead()) return;
   const auto window = windowOf(van);
   const bool first = van.phase == VanPhase::FirstMen;
-  if (first && position_.y > wayBack) {
+  if (first && player_.position.y > wayBack) {
     if (van.wait-- > 0) return;
     van.wait = 2;
     // The bullet starts below the van and on the straight way to the player, so no corner is safe.
     constexpr f32 gap = 5;
-    const auto way = position_ - window;
+    const auto way = player_.position - window;
     const auto muzzle = window + way * ((room_->van->parkedBounds(van).bottom + gap - window.y) / way.y);
     state_.bullets.push_back({muzzle, muzzle, muzzle, directionOf(way), 12, true});
     state_.sounds.push_back(Sound::Rifle);
@@ -216,7 +216,7 @@ void WalkSession::defendVan() {
   if (!van.manned) van.frame = static_cast<f32>(room_->van->open.size() - 1);
   van.manned = true;
   if (van.frame > headFirst && van.frame < headLast) {
-    van.headAngle = turnToward(van.headAngle, directionOf(position_ - van.position), 6);
+    van.headAngle = turnToward(van.headAngle, directionOf(player_.position - van.position), 6);
   }
   van.frame += crewSpeed;
   if (van.frame > crewFrames) {
@@ -229,7 +229,7 @@ void WalkSession::defendVan() {
   }
   if (van.frame > throwFrame && !van.thrown) {
     van.thrown = true;
-    const auto way = position_ - window;
+    const auto way = player_.position - window;
     const auto hand = window + 10.0F * directionVector(directionOf(way));
     van.bottles.push_back({.position = hand, .previous = hand, .direction = directionOf(way), .angle = randomBetween(state_.random, 0, 360),
                            .limit = glm::length(way) + (first ? 0.0F : 8.0F)});
@@ -305,11 +305,11 @@ void WalkSession::stepFires() {
     ignite(enemy.position, enemy.direction);
     enemy.active = false;
   }
-  if (!dead() && !invulnerable_ && !executing() && !shield_ && touches(position_)) {
-    ignite(position_, facing_);
-    fall(7, 0, facing_, 0, 1);
-    death_->burning = true;
-    inventory_ = {};
+  if (!dead() && !player_.invulnerable && !executing() && !player_.shield && touches(player_.position)) {
+    ignite(player_.position, player_.facing);
+    fall(7, 0, player_.facing, 0, 1);
+    player_.death->burning = true;
+    player_.inventory = {};
   }
 
   const EnemyEnvironment world{*room_, room_->geometry(state_), state_.doors};
@@ -340,11 +340,11 @@ void WalkSession::surrenderVan() {
   van.bottles.clear();
   state_.weapons.clear();
   state_.bullets.clear();
-  inventory_ = {};
-  attacking_ = false;
-  velocity_ = {0, 0};
-  secondaryHold_ = 0;
-  lock_.reset();
+  player_.inventory = {};
+  player_.attacking = false;
+  player_.velocity = {0, 0};
+  player_.secondaryHold = 0;
+  player_.lock.reset();
   van.phase = VanPhase::Surrender;
   van.frame = 0;
   van.driver = van.previousDriver = exitOf(van);
@@ -373,8 +373,8 @@ void WalkSession::finishDriver() {
       break;
     case VanPhase::Kneel:
       van.frame = std::min(static_cast<f32>(art.kneel.size() - 1), van.frame + 0.2F);
-      if (dead() || vanHoldsPlayer() || !overlaps(collisionShape(art.kneelMask, van.driver), collisionShape(room_->playerMask, position_))) break;
-      velocity_ = {0, 0};
+      if (dead() || vanHoldsPlayer() || !overlaps(collisionShape(art.kneelMask, van.driver), collisionShape(room_->playerMask, player_.position))) break;
+      player_.velocity = {0, 0};
       van.driverWait = beatingSteps;
       next(VanPhase::Beating);
       break;
@@ -398,7 +398,7 @@ void WalkSession::finishDriver() {
       const auto before = std::exchange(van.frame, van.frame + 0.2F);
       if (passes(before, 6) || passes(before, 10)) state_.sounds.push_back(Sound::Lighter);
       if (van.frame < static_cast<f32>(art.lighter.size() - 1)) break;
-      position_ = van.driver + besideDriver;
+      player_.position = van.driver + besideDriver;
       next(VanPhase::Burning);
       break;
     }
@@ -411,7 +411,7 @@ void WalkSession::finishDriver() {
       }
       if (van.over) break;
       van.over = true;
-      reload_ = 20;
+      player_.reload = 20;
       // There is no second banner. The sign at the lower edge leads to the car again.
       finishMission();
       break;
@@ -466,7 +466,7 @@ void WalkSession::appendVanDraws(std::vector<SpriteDraw>& draws) const {
   if (van.fights()) return;
   // The player wears his mask in all of these pictures.
   const auto mask = [&](glm::vec2 offset, f32 rotation) {
-    auto pose = placed(room_->masks.at(static_cast<usize>(mask_)), van.driver + offset, rotation);
+    auto pose = placed(room_->masks.at(static_cast<usize>(player_.mask)), van.driver + offset, rotation);
     pose.depth = art.corpse.depth;
     draws.push_back(std::move(pose));
   };

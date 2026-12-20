@@ -68,7 +68,7 @@ void WalkSession::stepCleaner() {
       if (!noticedFrom(man.position, room_->cleaner->mask, noticeDistance)) break;
       say({texts().speeches->janitor, Face::Dennis, 0});
       man.phase = Phase::Smirks;
-      velocity_ = {0, 0};
+      player_.velocity = {0, 0};
       break;
     case Phase::Smirks:
       if (talking()) break;
@@ -98,17 +98,17 @@ bool WalkSession::followCleaner() {
   if (!state_.cleaner || !state_.cleaner->holdsPlayer()) return false;
   const auto& man = *state_.cleaner;
   const bool back = man.wait <= 0;
-  const auto subject = back ? position_ : man.position;
+  const auto subject = back ? player_.position : man.position;
   const auto target = subject + glm::vec2(man.phase == CleanerState::Phase::Smirks ? 80 : 0, 0);
   const auto offset = subject - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
-  camera_.center = glm::mix(camera_.center, target, 0.1F);
-  camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
+  view_.camera.center = glm::mix(view_.camera.center, target, 0.1F);
+  view_.camera.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
   return true;
 }
 
 // In the source the biker gets only one try. Whoever solves the puzzle of the letters after that had to start the chapter again.
 bool WalkSession::offersTerminal() const {
-  return room_->terminal && !missionDone() && !inventory_.files && !janitorsHoldPlayer() && !(state_.terminal.used && !knowsPassword_);
+  return room_->terminal && !missionDone() && !player_.inventory.files && !janitorsHoldPlayer() && !(state_.terminal.used && !knowsPassword_);
 }
 
 void WalkSession::stepTerminal(const WalkInput& input) {
@@ -119,7 +119,7 @@ void WalkSession::stepTerminal(const WalkInput& input) {
     ++*terminal.steps;
     if (!terminal.spoke && *terminal.steps >= typingSteps) {
       terminal.spoke = true;
-      if (knowsPassword_) inventory_.files = true;
+      if (knowsPassword_) player_.inventory.files = true;
       say({knowsPassword_ ? texts().speeches->computer_opens : texts().speeches->computer_locked, Face::Biker, 0});
     } else if (terminal.spoke && !talking()) {
       terminal.steps.reset();
@@ -127,12 +127,12 @@ void WalkSession::stepTerminal(const WalkInput& input) {
     return;
   }
   const bool acts = input.attackPressed || input.secondaryPressed || input.executePressed;
-  if (!acts || conversation_ || missionDone() || inventory_.files || janitorsHoldPlayer()) return;
-  if (std::abs(position_.x - desk.position.x) >= 12 || !overlaps(collisionShape(room_->playerMask, position_), desk.touch)) return;
+  if (!acts || conversation_ || missionDone() || player_.inventory.files || janitorsHoldPlayer()) return;
+  if (std::abs(player_.position.x - desk.position.x) >= 12 || !overlaps(collisionShape(room_->playerMask, player_.position), desk.touch)) return;
   terminal = {.steps = 0, .spoke = false, .used = true};
-  if (placeFree(desk.seat)) position_ = desk.seat;
-  velocity_ = {0, 0};
-  facing_ = 270;
+  if (placeFree(desk.seat)) player_.position = desk.seat;
+  player_.velocity = {0, 0};
+  player_.facing = 270;
 }
 
 void WalkSession::stepHideoutTalk(const WalkInput& input) {
@@ -142,11 +142,11 @@ void WalkSession::stepHideoutTalk(const WalkInput& input) {
   if (scene.phase == Phase::Waiting) janitorVolume_ = std::max(quietVolume, janitorVolume_ - 0.01F);
   if (scene.phase == Phase::Waiting && !climb_) {
     const auto speaker = std::ranges::find(scene.men, true, &JanitorsState::Man::speaks);
-    if (speaker != scene.men.end() && glm::distance(speaker->position, position_) < talkDistance) {
+    if (speaker != scene.men.end() && glm::distance(speaker->position, player_.position) < talkDistance) {
       scene.phase = Phase::Talking;
-      interrogation_.emplace(inventory_.files);
-      velocity_ = {0, 0};
-      facing_ = directionOf(betweenJanitors - position_);
+      interrogation_.emplace(player_.inventory.files);
+      player_.velocity = {0, 0};
+      player_.facing = directionOf(betweenJanitors - player_.position);
     }
   } else if (scene.phase == Phase::Talking) {
     interrogation_->step({.pointer = input.look, .view = input.view, .vertical = input.movement.y, .click = input.attackPressed,
@@ -155,13 +155,13 @@ void WalkSession::stepHideoutTalk(const WalkInput& input) {
       interrogation_.reset();
       scene.phase = Phase::Over;
       janitorVolume_ = 1;
-      reload_ = 20;
+      player_.reload = 20;
       completeMission();
     }
   }
   if (!scene.finish || scene.finish->over) {
     for (auto& man : scene.men) {
-      if (!man.gone && glm::distance(man.position, position_) < turnDistance) man.direction = turnToward(man.direction, directionOf(position_ - man.position), 6);
+      if (!man.gone && glm::distance(man.position, player_.position) < turnDistance) man.direction = turnToward(man.direction, directionOf(player_.position - man.position), 6);
     }
   }
   // The mask lies on the table behind them.
@@ -193,7 +193,7 @@ void WalkSession::strikeJanitors() {
     if (finish->over || finish->frame < 13) return;
     finish->over = true;
     const auto place = finish->position - 11.0F * directionVector(finish->direction);
-    if (placeFree(place)) position_ = place;
+    if (placeFree(place)) player_.position = place;
     dropCap(state_.effects, finish->position + 18.0F * directionVector(finish->direction));
     return;
   }
@@ -201,17 +201,17 @@ void WalkSession::strikeJanitors() {
     if (man.gone) continue;
     if (scene.body) {
       // He does not even run away. The biker finishes him as soon as he is near.
-      if (glm::distance(man.position, position_) >= finishDistance) continue;
+      if (glm::distance(man.position, player_.position) >= finishDistance) continue;
       man.gone = true;
-      scene.finish = JanitorsState::Finish{.position = (man.position + position_) * 0.5F, .direction = directionOf(man.position - position_)};
-      attacking_ = false;
-      velocity_ = {0, 0};
+      scene.finish = JanitorsState::Finish{.position = (man.position + player_.position) * 0.5F, .direction = directionOf(man.position - player_.position)};
+      player_.attacking = false;
+      player_.velocity = {0, 0};
       return;
     }
-    const auto blade = collisionShape(room_->playerMask, position_ + 12.0F * directionVector(facing_));
-    if (!attacking_ || throwsKnife_ || !overlaps(blade, collisionShape(room_->janitors->mask, man.position, man.direction))) continue;
+    const auto blade = collisionShape(room_->playerMask, player_.position + 12.0F * directionVector(player_.facing));
+    if (!player_.attacking || player_.throwsKnife || !overlaps(blade, collisionShape(room_->janitors->mask, man.position, man.direction))) continue;
     man.gone = true;
-    const auto away = directionOf(man.position - position_);
+    const auto away = directionOf(man.position - player_.position);
     scene.body = JanitorsState::Body{.position = man.position, .previous = man.position, .direction = away};
     spillBlood(state_.effects, man.position, away);
     dropCap(state_.effects, man.position);
@@ -253,13 +253,13 @@ void WalkSession::appendJanitorDraws(std::vector<SpriteDraw>& draws) const {
 // Returns true when he is not on his own feet.
 bool WalkSession::appendBusyRider(std::vector<SpriteDraw>& draws) const {
   if (climb_) {
-    appendWithShadow(draws, at(room_->hatch->climb, climb_->frame), position_, facing_);
+    appendWithShadow(draws, at(room_->hatch->climb, climb_->frame), player_.position, player_.facing);
     return true;
   }
   if (state_.terminal.steps) {
     const auto& typing = room_->terminal->typing;
     auto pose = typing[static_cast<usize>(state_.effects.ticks / 4) % typing.size()];
-    pose.position = position_;
+    pose.position = player_.position;
     draws.push_back(std::move(pose));
     return true;
   }

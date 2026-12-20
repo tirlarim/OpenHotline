@@ -28,7 +28,7 @@ bool WalkSession::carReady() const {
   // away below the banner.
   if (state_.ritual && (!state_.ritual->over() || conversation_)) return false;
   return room_->car && !room_->car->destination.empty() &&
-         ((state_.train && state_.train->cleared) || alleyCleared() || (inHomeHall(room_->id) && inventory_.order) ||
+         ((state_.train && state_.train->cleared) || alleyCleared() || (inHomeHall(room_->id) && player_.inventory.order) ||
           (inEntrance(room_->id) && (room_->producer ? carriesGirl() : missionDone())) || inShop(room_->id));
 }
 
@@ -49,21 +49,21 @@ void WalkSession::stepParkedCar() {
     stepBike();
     return;
   }
-  if (!carReady() || executing() || shield_) return;
+  if (!carReady() || executing() || player_.shield) return;
   const auto& car = *room_->car;
   const auto position = car.frames.front().position;
-  const bool near = glm::distance(position_, position) < 80.0F;
+  const bool near = glm::distance(player_.position, position) < 80.0F;
   if (near && car_.animationSteps == 0) state_.sounds.push_back(Sound::CarOpen);
   if (!near && car_.animationSteps == 1) state_.sounds.push_back(Sound::CarClose);
   car_.animationSteps = std::clamp(car_.animationSteps + (near ? 1 : -1), 0, doorOpen);
 
   const auto direction = car.boardingDirection;
-  if (!overlaps(collisionShape(room_->playerMask, position_), car.doorway)) return;
+  if (!overlaps(collisionShape(room_->playerMask, player_.position), car.doorway)) return;
   car_.phase = CarPhase::Boarding;
-  velocity_ = {0, 0};
-  attacking_ = false;
-  secondaryHold_ = 0;
-  facing_ = std::fmod(directionOf(direction) + 360.0F, 360.0F);
+  player_.velocity = {0, 0};
+  player_.attacking = false;
+  player_.secondaryHold = 0;
+  player_.facing = std::fmod(directionOf(direction) + 360.0F, 360.0F);
 }
 
 void WalkSession::stepCarRide() {
@@ -79,20 +79,20 @@ void WalkSession::stepCarRide() {
   const auto& car = *room_->car;
   const auto direction = car.boardingDirection;
   const auto seat = car.frames.front().position;
-  const auto distance = glm::dot(seat - position_, direction);
+  const auto distance = glm::dot(seat - player_.position, direction);
   if (distance > 0) {
-    position_ += direction * std::min(distance, 3.0F);
-    strideDirection_ = facing_;
-    stride_ = std::fmod(stride_ + 0.4F, static_cast<f32>(room_->legs.size()));
+    player_.position += direction * std::min(distance, 3.0F);
+    player_.strideDirection = player_.facing;
+    player_.stride = std::fmod(player_.stride + 0.4F, static_cast<f32>(room_->legs.size()));
   }
   if (car_.animationSteps < doorOpen) ++car_.animationSteps;
-  if (glm::dot(seat - position_, direction) < 8) {
+  if (glm::dot(seat - player_.position, direction) < 8) {
     if (car_.animationSteps == doorOpen) state_.sounds.push_back(Sound::CarClose);
     if (car_.animationSteps == engineStep) state_.sounds.push_back(Sound::CarEngine);
     if (car_.animationSteps == lastFrameStep) car_.phase = CarPhase::Departing;
     else ++car_.animationSteps;
   }
-  camera_.center = glm::mix(camera_.center, position_ + direction * 24.0F, 0.1F);
+  view_.camera.center = glm::mix(view_.camera.center, player_.position + direction * 24.0F, 0.1F);
 }
 
 void WalkSession::appendCarDraws(std::vector<SpriteDraw>& draws) const {

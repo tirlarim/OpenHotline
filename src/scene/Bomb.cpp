@@ -100,19 +100,19 @@ void WalkSession::explode() {
   splashBlood(effects, middle, 24);
   state_.bomb = std::move(bomb);
 
-  if (death_ || invulnerable_) return;
-  const auto player = collisionShape(room_->playerMask, position_ - art.position);
+  if (player_.death || player_.invulnerable) return;
+  const auto player = collisionShape(room_->playerMask, player_.position - art.position);
   if (std::ranges::any_of(deadly, [&](const auto& box) { return overlaps(player, box); })) dieOfBlast();
 }
 
 void WalkSession::dieOfBlast() {
-  const auto direction = directionOf(position_ - room_->bomb->position - glm::vec2(85));
-  if (shield_) dropShield(EnemySprite::BackShotgun, 3, direction, 4);
+  const auto direction = directionOf(player_.position - room_->bomb->position - glm::vec2(85));
+  if (player_.shield) dropShield(EnemySprite::BackShotgun, 3, direction, 4);
   fall(6, 0, direction, 5, 1);
-  death_->shot = true;
-  inventory_.weapon = WeaponKind::None;
-  inventory_.ammo = 0;
-  splashBlood(state_.effects, position_, 24);
+  player_.death->shot = true;
+  player_.inventory.weapon = WeaponKind::None;
+  player_.inventory.ammo = 0;
+  splashBlood(state_.effects, player_.position, 24);
 }
 
 f32 WalkSession::musicVolume() const {

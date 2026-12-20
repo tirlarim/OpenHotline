@@ -33,7 +33,7 @@ void WalkSession::stepDelusion(bool acts) {
     say({pages, face});
   };
   const auto& words = *texts().speeches;
-  const bool atCounter = acts && !conversation_ && overlaps(collisionShape(room_->playerMask, position_), room_->shop->counter);
+  const bool atCounter = acts && !conversation_ && overlaps(collisionShape(room_->playerMask, player_.position), room_->shop->counter);
   switch (delusion.phase) {
     case Phase::Silence:
       if (!atCounter) break;

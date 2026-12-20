@@ -69,7 +69,7 @@ bool WalkSession::clearInHall(glm::vec2 from, glm::vec2 to) const {
 // The closest place where the player can stand and that he can walk to.
 std::optional<glm::vec2> WalkSession::standNear(glm::vec2 place, f32 reach) const {
   const auto& grid = room_->geometry(state_).navigation;
-  const auto region = grid.region(position_);
+  const auto region = grid.region(player_.position);
   const auto stands = [&](glm::vec2 spot) { return placeFree(spot) && (region.empty() || grid.inRegion(region, spot)); };
   if (stands(place)) return place;
   for (f32 distance = 2; distance <= reach; distance += 2) {
@@ -103,29 +103,29 @@ void WalkSession::returnHallWeapons() {
 }
 
 void WalkSession::letGoForScene() {
-  if (inventory_.weapon != WeaponKind::None) letGoOfWeapon(1);
-  inventory_ = {};
-  velocity_ = {0, 0};
-  attacking_ = false;
-  throwsKnife_ = false;
-  secondaryHold_ = 0;
-  lock_.reset();
+  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(1);
+  player_.inventory = {};
+  player_.velocity = {0, 0};
+  player_.attacking = false;
+  player_.throwsKnife = false;
+  player_.secondaryHold = 0;
+  player_.lock.reset();
 }
 
 // The player can act again, but not with the click that ended the scene.
 void WalkSession::returnFromScene(i32 reload) {
-  reload_ = reload;
-  velocity_ = {0, 0};
-  secondaryHold_ = 0;
-  if (placeFree(position_)) return;
+  player_.reload = reload;
+  player_.velocity = {0, 0};
+  player_.secondaryHold = 0;
+  if (placeFree(player_.position)) return;
   constexpr f32 wholeHall = 200;
-  position_ = standNear(position_, wholeHall).value_or(state_.hall ? state_.hall->place : position_);
+  player_.position = standNear(player_.position, wholeHall).value_or(state_.hall ? state_.hall->place : player_.position);
 }
 
 // What the player does in the mansion without any keys.
 std::optional<WalkSession::ScriptedStep> WalkSession::mansionStep() {
   if (state_.hall && state_.hall->phase == HallPhase::Walk) {
-    if (position_.y > deskLine) return ScriptedStep{{0, -2}, 0.3F};
+    if (player_.position.y > deskLine) return ScriptedStep{{0, -2}, 0.3F};
     barDoors(true);
     state_.hall->phase = HallPhase::Greeting;
     sayAsBoss(BossTalk::BossGreets, {texts().speeches->boss_greets, Face::Boss});
@@ -153,13 +153,13 @@ void WalkSession::stepHall(const WalkInput& input) {
 
   switch (hall.phase) {
     case HallPhase::Entry:
-      if (position_.y >= entryLine) break;
+      if (player_.position.y >= entryLine) break;
       // His weapon flies back through the door, which closes behind him.
-      if (inventory_.weapon != WeaponKind::None) {
-        state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position_ + 8.0F * directionVector(facing_ + 90), randomBetween(state_.random, 250, 290), 3,
-                                                 inventory_.ammo, state_.random));
+      if (player_.inventory.weapon != WeaponKind::None) {
+        state_.weapons.push_back(spawnWeaponDrop(player_.inventory.weapon, player_.position + 8.0F * directionVector(player_.facing + 90), randomBetween(state_.random, 250, 290), 3,
+                                                 player_.inventory.ammo, state_.random));
         state_.weapons.back().used = true;
-        inventory_.weapon = WeaponKind::None;
+        player_.inventory.weapon = WeaponKind::None;
       }
       letGoForScene();
       hall.phase = HallPhase::Walk;
@@ -185,9 +185,9 @@ void WalkSession::stepHall(const WalkInput& input) {
         break;
       }
       if (hall.guard.wait-- > 0) break;
-      velocity_ = {0, 0};
-      attacking_ = false;
-      secondaryHold_ = 0;
+      player_.velocity = {0, 0};
+      player_.attacking = false;
+      player_.secondaryHold = 0;
       hall.phase = HallPhase::Challenge;
       sayAsBoss(BossTalk::BodyguardStepsIn, {texts().speeches->bodyguard_steps_in, Face::Bodyguard});
       break;
@@ -223,9 +223,9 @@ void WalkSession::stepHall(const WalkInput& input) {
       if (hall.wait-- > 0) break;
       hall.phase = HallPhase::Ringing;
       hall.wait = 150;
-      velocity_ = {0, 0};
-      attacking_ = false;
-      secondaryHold_ = 0;
+      player_.velocity = {0, 0};
+      player_.attacking = false;
+      player_.secondaryHold = 0;
       break;
     case HallPhase::Ringing:
       if (hall.wait > 0) --hall.wait;
@@ -276,9 +276,9 @@ void WalkSession::stepPanthers() {
       panther.speed = 0;
       if (panther.pose == PantherPose::Bite) {
         // It follows the body until it lies still, and then it eats.
-        panther.angle = death_->direction;
-        panther.position = position_ + 2.0F * directionVector(panther.angle);
-        if (death_->speed > 0) continue;
+        panther.angle = player_.death->direction;
+        panther.position = player_.position + 2.0F * directionVector(panther.angle);
+        if (player_.death->speed > 0) continue;
         if (panther.frame == 0) state_.sounds.insert(state_.sounds.end(), {Sound::Bones, Sound::DogTear, Sound::Hit});
         panther.frame += 0.15F;
         if (panther.frame < static_cast<f32>(art.bite.size())) continue;
@@ -320,8 +320,8 @@ void WalkSession::stepPanthers() {
       if (panther.frame >= 14) {
         panther.pose = PantherPose::Walk;
         panther.frame = 0;
-      } else if (panther.frame > 8 && !invulnerable_ &&
-                 overlaps(collisionShape(mask, panther.position + 8.0F * directionVector(panther.direction)), collisionShape(mask, position_))) {
+      } else if (panther.frame > 8 && !player_.invulnerable &&
+                 overlaps(collisionShape(mask, panther.position + 8.0F * directionVector(panther.direction)), collisionShape(mask, player_.position))) {
         die({WeaponKind::Knife, panther.position});
       }
       continue;
@@ -329,15 +329,15 @@ void WalkSession::stepPanthers() {
 
     const bool runs = panther.wait == 0;
     if (!runs) --panther.wait;
-    if (clearInHall(panther.position, position_)) {
-      panther.direction = directionOf(position_ - panther.position);
+    if (clearInHall(panther.position, player_.position)) {
+      panther.direction = directionOf(player_.position - panther.position);
       panther.angle = panther.direction + 90;
       panther.speed = runs ? 5 : std::min(1.0F, panther.speed + 0.2F);
       if (panther.pose == PantherPose::Sit) panther.frame = 0;
       panther.pose = runs ? PantherPose::Run : PantherPose::Walk;
       advance(panther, runs ? art.run : art.walk, panther.speed * 0.1F);
-      const auto distance = glm::distance(panther.position, position_);
-      if (distance < biteDistance && !invulnerable_) {
+      const auto distance = glm::distance(panther.position, player_.position);
+      if (distance < biteDistance && !player_.invulnerable) {
         dieOfPanther(panther);
         continue;
       }
@@ -350,9 +350,9 @@ void WalkSession::stepPanthers() {
 
     // Only a blow with the trophy hurts it. The first one makes it angry.
     const auto body = collisionShape(mask, panther.position);
-    const auto hits = [&](f32 ahead) { return overlaps(body, collisionShape(mask, position_ + ahead * directionVector(facing_))); };
-    if (!attacking_ || inventory_.weapon != WeaponKind::Trophy || (!hits(8) && !hits(16))) continue;
-    spillBlood(effects, panther.position, directionOf(panther.position - position_));
+    const auto hits = [&](f32 ahead) { return overlaps(body, collisionShape(mask, player_.position + ahead * directionVector(player_.facing))); };
+    if (!player_.attacking || player_.inventory.weapon != WeaponKind::Trophy || (!hits(8) && !hits(16))) continue;
+    spillBlood(effects, panther.position, directionOf(panther.position - player_.position));
     panther.speed = 0;
     if (!std::exchange(panther.wounded, true)) {
       panther.pose = PantherPose::StrikeBack;
@@ -368,15 +368,15 @@ void WalkSession::stepPanthers() {
 }
 
 void WalkSession::dieOfPanther(Panther& panther) {
-  const auto direction = directionOf(position_ - panther.position);
+  const auto direction = directionOf(player_.position - panther.position);
   const auto between = [&](f32 minimum, f32 maximum) { return randomBetween(state_.random, minimum, maximum); };
   fall(5, 0, direction, between(2.5F, 3.5F), 1);
-  if (inventory_.weapon != WeaponKind::None) {
-    state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position_, direction + between(-25, 25), between(2, 3), inventory_.ammo, state_.random));
+  if (player_.inventory.weapon != WeaponKind::None) {
+    state_.weapons.push_back(spawnWeaponDrop(player_.inventory.weapon, player_.position, direction + between(-25, 25), between(2, 3), player_.inventory.ammo, state_.random));
   }
-  inventory_ = {};
-  spillBlood(state_.effects, position_, direction);
-  if (masked_) dropMask(state_.effects, position_, direction, mask_);
+  player_.inventory = {};
+  spillBlood(state_.effects, player_.position, direction);
+  if (player_.masked) dropMask(state_.effects, player_.position, direction, player_.mask);
   state_.sounds.push_back(Sound::DogBite);
   panther.pose = PantherPose::Bite;
   panther.frame = 0;
@@ -387,9 +387,9 @@ void WalkSession::dieOfPanther(Panther& panther) {
 void WalkSession::throwGuardKnife() {
   auto& guard = state_.hall->guard;
   // Nobody runs away from her knife.
-  if (!invulnerable_) velocity_ = {0, 0};
+  if (!player_.invulnerable) player_.velocity = {0, 0};
   if (guard.pose != GuardPose::Stand) return;
-  guard.direction = directionOf(position_ - guard.position);
+  guard.direction = directionOf(player_.position - guard.position);
   guard.pose = GuardPose::Throw;
   guard.frame = 0;
   state_.hall->knives.push_back({guard.position, guard.position, guard.direction});
@@ -410,10 +410,10 @@ void WalkSession::stepThrownKnives() {
         break;
       }
       knife.position = next;
-      if (dead() || invulnerable_ || safeInMansion() || !overlaps(shape, collisionShape(room_->playerMask, position_))) continue;
+      if (dead() || player_.invulnerable || safeInMansion() || !overlaps(shape, collisionShape(room_->playerMask, player_.position))) continue;
       fall(8, 0, knife.direction, 1, 1);
-      inventory_ = {};
-      if (masked_) dropMask(state_.effects, position_, knife.direction, mask_);
+      player_.inventory = {};
+      if (player_.masked) dropMask(state_.effects, player_.position, knife.direction, player_.mask);
       state_.sounds.push_back(Sound::Cut);
       // It stays in his back.
       knife.position = {-100, -100};
@@ -434,7 +434,7 @@ void WalkSession::stepBodyguard() {
     guard.frame = 0;
   }
   if (guard.pose == GuardPose::Strike) guard.frame = std::min(static_cast<f32>(art.guard.size() - 1), guard.frame + 0.25F);
-  if (hall.phase == HallPhase::Panthers && !dead() && position_.y < guard.position.y + 12) {
+  if (hall.phase == HallPhase::Panthers && !dead() && player_.position.y < guard.position.y + 12) {
     // She lets nobody come near the boss.
     throwGuardKnife();
     return;
@@ -458,12 +458,12 @@ void WalkSession::stepBodyguard() {
       else guard.speed = 0;
       if (guard.speed == 0 && !dead() && !standNear(guard.position, touchDistance - 2)) guard.position = standNear(guard.position, 200).value_or(guard.position);
     }
-    if (dead() || glm::distance(guard.position, position_) >= touchDistance) return;
+    if (dead() || glm::distance(guard.position, player_.position) >= touchDistance) return;
     letGoForScene();
     dropSword(effects, guard.position, guard.direction);
-    hall.place = position_;
-    position_ = guard.position;
-    facing_ = guard.direction;
+    hall.place = player_.position;
+    player_.position = guard.position;
+    player_.facing = guard.direction;
     guard.speed = 0;
     guard.frame = 0;
     hall.phase = HallPhase::Choke;
@@ -494,16 +494,16 @@ void WalkSession::stepBodyguard() {
     splashBlood(effects, guard.position, 6);
     return;
   }
-  if (!clearInHall(guard.position, position_)) {
+  if (!clearInHall(guard.position, player_.position)) {
     guard.speed = 0;
     guard.stride = 0;
     throwGuardKnife();
     return;
   }
-  guard.direction = directionOf(position_ - guard.position);
-  const auto distance = glm::distance(guard.position, position_);
+  guard.direction = directionOf(player_.position - guard.position);
+  const auto distance = glm::distance(guard.position, player_.position);
   if (guard.pose == GuardPose::Stand) guard.frame = std::min(2.0F, guard.frame + 0.25F);
-  if (distance < bladeDistance && !invulnerable_) {
+  if (distance < bladeDistance && !player_.invulnerable) {
     guard.pose = GuardPose::Strike;
     guard.frame = 0.25F;
     guard.speed = 0;
@@ -526,10 +526,10 @@ void WalkSession::chokeBodyguard() {
     shakeCamera(state_.effects, 5);
   }
   if (passes(before, guard.frame, offFrame)) {
-    wounds_ = 0;
-    facing_ = guard.direction + 180;
+    player_.wounds = 0;
+    player_.facing = guard.direction + 180;
     returnFromScene(30);
-    velocity_ = 3.0F * directionVector(facing_);
+    player_.velocity = 3.0F * directionVector(player_.facing);
   }
   if (guard.frame < chokeEnd) return;
   hall.phase = HallPhase::Crawl;
@@ -558,7 +558,7 @@ void WalkSession::crawlBodyguard() {
     --guard.wait;
     return;
   }
-  if (dead() || glm::distance(guard.position, position_) >= touchDistance) return;
+  if (dead() || glm::distance(guard.position, player_.position) >= touchDistance) return;
   letGoForScene();
   // Her knives fall out of her clothes.
   for (i32 knife = 0; knife < 3; ++knife) {
@@ -567,9 +567,9 @@ void WalkSession::crawlBodyguard() {
     state_.weapons.push_back({WeaponKind::ThrowingKnife, place, 0, 0, randomBetween(state_.random, 0, 360), 1, 1, 0, false, -1});
   }
   hall.energy = randomInt(state_.random, 1, 4);
-  hall.place = position_;
-  position_ = guard.position;
-  facing_ = guard.direction;
+  hall.place = player_.position;
+  player_.position = guard.position;
+  player_.facing = guard.direction;
   guard.frame = 3;
   hall.phase = HallPhase::Bash;
 }
@@ -593,8 +593,8 @@ void WalkSession::beatBodyguard(bool pressed) {
   state_.sounds.insert(state_.sounds.end(), {Sound::Hit, Sound::Punch});
   shakeCamera(state_.effects, 5);
   addBloodPool(state_.effects, guard.position + glm::vec2(20, 24) * directionVector(guard.direction));
-  wounds_ = 0;
-  facing_ = guard.direction + 180;
+  player_.wounds = 0;
+  player_.facing = guard.direction + 180;
   returnFromScene(30);
   hall.phase = HallPhase::Impressed;
   sayAsBoss(BossTalk::BossIsImpressed, {texts().speeches->boss_is_impressed, Face::Boss});
@@ -615,7 +615,7 @@ void WalkSession::stepLastBoss() {
     if (hall.push == 0) {
       room_->updateGeometry(state_);
       // Nobody may stay inside the chair.
-      if (!placeFree(position_)) position_ = standNear(position_, 100).value_or(position_);
+      if (!placeFree(player_.position)) player_.position = standNear(player_.position, 100).value_or(player_.position);
     }
   }
 
@@ -653,7 +653,7 @@ void WalkSession::stepLastBoss() {
   const auto dropMagazine = [&](f32 turn, f32 direction) {
     ejectShell(effects, EffectSprite::Magazine, hall.boss + 24.0F * directionVector(hall.angle + turn), hall.angle + direction);
   };
-  const auto aim = [&] { hall.angle = turnToward(hall.angle, directionOf(position_ - hall.boss) + 90, 4); };
+  const auto aim = [&] { hall.angle = turnToward(hall.angle, directionOf(player_.position - hall.boss) + 90, 4); };
   const auto before = hall.frame;
   switch (hall.pose) {
     case BossPose::Draw:
@@ -733,19 +733,19 @@ std::optional<glm::vec2> WalkSession::hallTarget(usize index) const {
 }
 
 std::optional<glm::vec2> WalkSession::lockedPlace() const {
-  if (!lock_) return std::nullopt;
-  return state_.hall ? hallTarget(*lock_) : std::optional(state_.enemies[*lock_].position);
+  if (!player_.lock) return std::nullopt;
+  return state_.hall ? hallTarget(*player_.lock) : std::optional(state_.enemies[*player_.lock].position);
 }
 
 bool WalkSession::reachesLastGun() const {
   constexpr f32 distance = 20;
-  return state_.hall && state_.hall->phase == HallPhase::GunLeft && glm::distance(state_.hall->revolver->position, position_) < distance;
+  return state_.hall && state_.hall->phase == HallPhase::GunLeft && glm::distance(state_.hall->revolver->position, player_.position) < distance;
 }
 
 bool WalkSession::takeLastGun(const WalkInput& input) {
   if (!reachesLastGun() || !(input.attackPressed || input.secondaryPressed || input.executePressed)) return false;
   letGoForScene();
-  inventory_.lastGun = true;
+  player_.inventory.lastGun = true;
   state_.hall->revolver.reset();
   state_.hall->phase = HallPhase::Armed;
   state_.sounds.push_back(Sound::PickUp);
@@ -778,7 +778,7 @@ void WalkSession::appendHallDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(arrow));
   };
 
-  const auto corner = camera_.center.x + camera_.center.y;
+  const auto corner = view_.camera.center.x + view_.camera.center.y;
   for (const auto& glimmer : art.glimmers) {
     const auto frame = std::fmod(glimmer.frame + ticks * 0.05F + corner * 0.1F, static_cast<f32>(art.glimmer.size()));
     draws.push_back(placed(at(art.glimmer, frame), glimmer.position, glimmer.angle + corner * 0.02F));

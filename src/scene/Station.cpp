@@ -100,15 +100,15 @@ bool hitPrisoner(const WalkRoom& room, WalkRoomState& state, const CollisionShap
 }
 
 void WalkSession::stepDetectors() {
-  const auto shape = collisionShape(room_->playerMask, position_);
+  const auto shape = collisionShape(room_->playerMask, player_.position);
   for (usize index = 0; index < room_->detectors.size(); ++index) {
     auto& rest = state_.alarms[index];
     if (rest > 0) --rest;
-    if (dead() || !metal(inventory_) || !overlaps(shape, room_->detectors[index].bounds)) continue;
+    if (dead() || !metal(player_.inventory) || !overlaps(shape, room_->detectors[index].bounds)) continue;
     if (rest == 0) {
       // All gates share one siren.
       if (!ringing()) state_.sounds.push_back(Sound::Alarm);
-      hearShot(*room_, position_, state_);
+      hearShot(*room_, player_.position, state_);
     }
     rest = alarmLength;
   }
@@ -153,7 +153,7 @@ void WalkSession::stepSpeechOfChief() {
   }
   if (prison.chief == PrisonState::Chief::Arrival) {
     if (prison.wait > 0) --prison.wait;
-    if (prison.wait > 0 || dead() || executing() || shield_) return;
+    if (prison.wait > 0 || dead() || executing() || player_.shield) return;
     prison.chief = PrisonState::Chief::Speech;
     prison.wait = silence;
     sayAsBoss(BossTalk::ChiefOrders, {texts().speeches->chief_orders, Face::Chief});
@@ -167,7 +167,7 @@ void WalkSession::stepSpeechOfChief() {
   if (--prison.wait > 0) return;
   prison.chief = PrisonState::Chief::Over;
   // GMX creates a new player after the speech, so a mask that survives a bullet does it once more.
-  wounds_ = 0;
+  player_.wounds = 0;
 }
 
 // objPrisoner, objAssassinGround and objAssassinDie.
@@ -184,9 +184,9 @@ void WalkSession::stepPrisoner() {
     prison.speed = 1;
     prison.wasShot = shot;
     prison.wait = painLength;
-    attacking_ = false;
+    player_.attacking = false;
   };
-  const auto inside = [&] { return !dead() && position_.y < art.cell.y && position_.x > art.cell.x; };
+  const auto inside = [&] { return !dead() && player_.position.y < art.cell.y && player_.position.x > art.cell.x; };
   switch (prison.phase) {
     case PrisonerPhase::Pacing:
       if (inside() && !executing() && !prison.unlocking) {
@@ -210,20 +210,20 @@ void WalkSession::stepPrisoner() {
       }
       break;
     case PrisonerPhase::Excuses:
-      prison.direction = turnToward(prison.direction, directionOf(position_ - prison.prisoner), 10);
+      prison.direction = turnToward(prison.direction, directionOf(player_.position - prison.prisoner), 10);
       if (!talking() && --prison.wait <= 0) prison.phase = PrisonerPhase::Standing;
       break;
     case PrisonerPhase::Standing: {
-      if (inside()) prison.direction = turnToward(prison.direction, directionOf(position_ - prison.prisoner), 10);
+      if (inside()) prison.direction = turnToward(prison.direction, directionOf(player_.position - prison.prisoner), 10);
       if (const auto bullets = std::exchange(prison.bullets, 0); bullets > 0) {
         spillBlood(state_.effects, prison.prisoner, prison.push, {.sprays = 2 * bullets, .drops = 1 + bullets / 2, .clouds = bullets});
         fallDown(prison.push, true);
         break;
       }
       // The source knows only fists and the night stick here, because it expects nothing else. Every other blow would do nothing.
-      const bool strikes = attacking_ && !isGun(inventory_.weapon);
-      if (!strikes || !overlaps(collisionShape(room_->playerMask, position_ + 12.0F * directionVector(facing_)), shape({0, 0}))) break;
-      const auto away = directionOf(prison.prisoner - position_);
+      const bool strikes = player_.attacking && !isGun(player_.inventory.weapon);
+      if (!strikes || !overlaps(collisionShape(room_->playerMask, player_.position + 12.0F * directionVector(player_.facing)), shape({0, 0}))) break;
+      const auto away = directionOf(prison.prisoner - player_.position);
       shakeCamera(state_.effects, 7);
       state_.sounds.insert(state_.sounds.end(), {Sound::Hit, Sound::Punch});
       spillBlood(state_.effects, prison.prisoner, away);
@@ -245,21 +245,21 @@ void WalkSession::stepPrisoner() {
       if (!talking() && --prison.wait <= 0) prison.phase = PrisonerPhase::Lying;
       break;
     case PrisonerPhase::Lying:
-      if (dead() || executing() || glm::distance(prison.prisoner, position_) >= grasp) break;
+      if (dead() || executing() || glm::distance(prison.prisoner, player_.position) >= grasp) break;
       letGoOfWeapon(1);
       prison.phase = PrisonerPhase::Strangled;
       prison.frame = 0;
-      position_ = prison.prisoner;
-      facing_ = prison.direction;
-      velocity_ = {0, 0};
-      attacking_ = false;
-      secondaryHold_ = 0;
+      player_.position = prison.prisoner;
+      player_.facing = prison.direction;
+      player_.velocity = {0, 0};
+      player_.attacking = false;
+      player_.secondaryHold = 0;
       break;
     case PrisonerPhase::Strangled:
       prison.frame += strangleSpeed;
       if (prison.frame < strangleLength) break;
       prison.phase = PrisonerPhase::Dead;
-      for (i32 pixel = 0; pixel < 16 && !placeFree(position_); ++pixel) position_ -= directionVector(prison.direction);
+      for (i32 pixel = 0; pixel < 16 && !placeFree(player_.position); ++pixel) player_.position -= directionVector(prison.direction);
       break;
     case PrisonerPhase::Dead: break;
   }
@@ -269,7 +269,7 @@ bool WalkSession::takeKeys() {
   if (!state_.prison || dead()) return false;
   auto& prison = *state_.prison;
   const auto reaches = [&](const CollisionBox& thing) {
-    return overlaps(reach(), thing) || overlaps(collisionShape(room_->playerMask, position_), thing);
+    return overlaps(reach(), thing) || overlaps(collisionShape(room_->playerMask, player_.position), thing);
   };
   const bool keys = !prison.keysTaken && reaches(room_->prison->keysBounds);
   const bool files = !prison.filesTaken && prison.filesKnown() && reaches(room_->prison->filesBounds);
@@ -282,22 +282,22 @@ bool WalkSession::takeKeys() {
 
 // Returns true when the player begins to open the cell.
 bool WalkSession::unlockCell() {
-  if (!state_.prison || !state_.prison->keysTaken || remainingEnemies() > 0 || executing() || shield_) return false;
+  if (!state_.prison || !state_.prison->keysTaken || remainingEnemies() > 0 || executing() || player_.shield) return false;
   const auto index = room_->prison->door;
   auto bounds = room_->doors[index].bounds;
   bounds.bottom += 4;
-  if (state_.doors[index].unlocked || !overlaps(collisionShape(room_->playerMask, position_), bounds)) return false;
+  if (state_.doors[index].unlocked || !overlaps(collisionShape(room_->playerMask, player_.position), bounds)) return false;
   state_.doors[index].unlocked = true;
   room_->updateGeometry(state_);
   letGoOfWeapon(1);
   state_.prison->unlocking = 0;
-  facing_ = 90;
+  player_.facing = 90;
   // He steps back, so his hand reaches the lock and not through the bars.
   constexpr glm::vec2 back{0, 5};
-  if (placeFree(position_ + back)) position_ += back;
-  velocity_ = {0, 0};
-  attacking_ = false;
-  secondaryHold_ = 0;
+  if (placeFree(player_.position + back)) player_.position += back;
+  player_.velocity = {0, 0};
+  player_.attacking = false;
+  player_.secondaryHold = 0;
   state_.sounds.push_back(Sound::PickUp);
   return true;
 }

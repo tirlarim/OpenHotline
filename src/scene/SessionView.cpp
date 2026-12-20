@@ -59,23 +59,23 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
   view.viewAmount_ = amount;
   if (previous.room_ != room_) return view;
   const auto& effects = state_.effects;
-  view.camera_.center += glm::mix(effects.previousShakeOffset, effects.shakeOffset, amount);
+  view.view_.camera.center += glm::mix(effects.previousShakeOffset, effects.shakeOffset, amount);
   if (amount >= 1) return view;
 
-  view.position_ = blendPosition(previous.position_, position_, amount);
-  view.facing_ = blendDirection(previous.facing_, facing_, amount);
-  view.strideDirection_ = blendDirection(previous.strideDirection_, strideDirection_, amount);
+  view.player_.position = blendPosition(previous.player_.position, player_.position, amount);
+  view.player_.facing = blendDirection(previous.player_.facing, player_.facing, amount);
+  view.player_.strideDirection = blendDirection(previous.player_.strideDirection, player_.strideDirection, amount);
   view.arrowPhase_ = blendDirection(previous.arrowPhase_, arrowPhase_, amount);
-  view.camera_.center += glm::mix(previous.camera_.center - camera_.center, glm::vec2(0), amount);
+  view.view_.camera.center += glm::mix(previous.view_.camera.center - view_.camera.center, glm::vec2(0), amount);
   for (auto* const list : {&view.state_.effects.particles, &view.state_.effects.stains}) {
     for (auto& effect : *list) effect.position = glm::mix(effect.previous, effect.position, amount);
   }
   for (auto& bullet : view.state_.bullets) bullet.position = glm::mix(bullet.previous, bullet.position, amount);
   for (auto& knife : view.state_.knives) knife.position = glm::mix(knife.previous, knife.position, amount);
   for (auto& drop : view.state_.water) drop.position = glm::mix(drop.previous, drop.position, amount);
-  view.camera_.angle = glm::mix(previous.camera_.angle, camera_.angle, amount);
-  view.cursorReach_ = glm::mix(previous.cursorReach_, cursorReach_, amount);
-  view.cursorLean_ = glm::mix(previous.cursorLean_, cursorLean_, amount);
+  view.view_.camera.angle = glm::mix(previous.view_.camera.angle, view_.camera.angle, amount);
+  view.view_.cursorReach = glm::mix(previous.view_.cursorReach, view_.cursorReach, amount);
+  view.view_.cursorLean = glm::mix(previous.view_.cursorLean, view_.cursorLean, amount);
   view.car_.departureSteps = glm::mix(previous.car_.departureSteps, car_.departureSteps, amount);
 
   blendEnemies(view.state_.enemies, previous.state_.enemies, amount);
@@ -162,23 +162,23 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
 bool WalkSession::showsCrosshair() const {
   // There is nothing to aim at while somebody speaks, the view is away from the player, or he drives off. The crosshair belongs to him, so it
   // could not even reach all of the picture. The source hides it too, but only during the talks of peaceful rooms.
-  return !talking() && !viewAway_ && !sceneHold().hidesCrosshair;
+  return !talking() && !view_.away && !sceneHold().hidesCrosshair;
 }
 
 // The source moves the crosshair at once. It jumped out and came back with the view, and each touch of Shift shook it.
 void WalkSession::reachFurther(f32 reach) {
   // As fast as the camera, so the two movements cancel each other on the screen.
-  cursorReach_ = glm::mix(cursorReach_, reach, 0.1F);
+  view_.cursorReach = glm::mix(view_.cursorReach, reach, 0.1F);
 }
 
 // The source forgets that the view leans to the middle of the room. On one side the crosshair did not reach the edge of the
 // picture, and on the other side it left the picture.
-void WalkSession::leanCursor(glm::vec2 lean) { cursorLean_ = glm::mix(cursorLean_, lean, 0.1F); }
+void WalkSession::leanCursor(glm::vec2 lean) { view_.cursorLean = glm::mix(view_.cursorLean, lean, 0.1F); }
 
 glm::vec2 WalkSession::cursorOffset(glm::vec2 look) const {
   // objEffector adds the distance of the mouse from the middle of the screen to the player, not to the view.
   // The crosshair therefore runs along with him, and neither the lag nor the tilt of the camera changes the aim.
-  return look * cursorReach_ + cursorLean_;
+  return look * view_.cursorReach + view_.cursorLean;
 }
 
 glm::mat2 FollowCamera::rotation() const {
@@ -188,18 +188,18 @@ glm::mat2 FollowCamera::rotation() const {
 }
 
 glm::vec2 WalkSession::viewPosition(glm::vec2 position, glm::vec2 viewSize) const {
-  return camera_.rotation() * (position - camera_.center) + viewSize * 0.5F;
+  return view_.camera.rotation() * (position - view_.camera.center) + viewSize * 0.5F;
 }
 
 std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) const {
-  if (const auto target = lockedPlace()) return *target - position_;
+  if (const auto target = lockedPlace()) return *target - player_.position;
   return look ? std::optional(cursorOffset(*look)) : std::nullopt;
 }
 
 void WalkSession::aimAt(glm::vec2 look) {
-  if (dead() || executing() || shield_ || sceneHold().keepsFacing) return;
+  if (dead() || executing() || player_.shield || sceneHold().keepsFacing) return;
   const auto aim = *aimOffset(look);
-  if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);
+  if (glm::length(aim) > 0.5F) player_.facing = directionOf(aim);
 }
 
 }

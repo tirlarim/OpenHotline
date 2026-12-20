@@ -144,7 +144,7 @@ constexpr i32 drinkStops = drinkAppears + 15;
 }
 
 void WalkSession::say(const Speech& original) {
-  const auto speech = masked_ && mask_ == philMask ? inFrench(original) : original;
+  const auto speech = player_.masked && player_.mask == philMask ? inFrench(original) : original;
   if (conversation_) conversation_->say(speech);
   else conversation_.emplace(speech);
   bossSpeaks_ = false;
@@ -196,7 +196,7 @@ void WalkSession::stepStory(const WalkInput& input) {
 }
 
 CollisionShape WalkSession::reach() const {
-  return collisionShape(room_->playerMask, position_ + 12.0F * directionVector(facing_));
+  return collisionShape(room_->playerMask, player_.position + 12.0F * directionVector(player_.facing));
 }
 
 bool WalkSession::giftReady() const {
@@ -227,7 +227,7 @@ void WalkSession::stepShop(const WalkInput& input) {
   passDeadTable();
   if (!acts(input) || conversation_) return;
   if (!story.greeted) {
-    if (!overlaps(collisionShape(room_->playerMask, position_), shop.counter)) return;
+    if (!overlaps(collisionShape(room_->playerMask, player_.position), shop.counter)) return;
     story.greeted = true;
     say(clerkTalk(room_->id));
   } else if (!story.giftTaken && giftReady() && overlaps(reach(), shop.giftBounds)) {
@@ -296,7 +296,7 @@ void WalkSession::stepHome(const WalkInput& input) {
     const bool first = room_->id == RoomId::Apartment;
     say({phoneMessage(room_->id), Face::Phone});
     // Only the first order comes with the mail. Later the message itself opens the car.
-    if (!first) inventory_.order = true;
+    if (!first) player_.inventory.order = true;
     story.onPhone = true;
     story.phoneSteps = 0;
     state_.sounds.push_back(Sound::Phone);
@@ -306,11 +306,11 @@ void WalkSession::stepHome(const WalkInput& input) {
     const auto& paper = home.papers[index];
     const bool files = paper.note == HomeNote::PoliceFiles;
     // The player stands in the middle of the files.
-    if (story.notesRead.test(index) || !overlaps(files ? collisionShape(room_->playerMask, position_) : reach(), paper.bounds)) continue;
+    if (story.notesRead.test(index) || !overlaps(files ? collisionShape(room_->playerMask, player_.position) : reach(), paper.bounds)) continue;
     story.notesRead.set(index);
     say(noteText(paper.note));
     // Nobody calls any more. The address of the club is in the files.
-    if (files) inventory_.order = true;
+    if (files) player_.inventory.order = true;
     return;
   }
   if (home.openBox.empty() || story.package == PackageState::Empty || !overlaps(reach(), home.boxBounds)) return;
@@ -319,7 +319,7 @@ void WalkSession::stepHome(const WalkInput& input) {
     state_.sounds.push_back(Sound::Box);
   } else {
     story.package = PackageState::Empty;
-    inventory_.order = true;
+    player_.inventory.order = true;
     say({texts().speeches->letter_order, Face::Letter});
     state_.sounds.push_back(Sound::PickUp);
   }
@@ -352,7 +352,7 @@ void WalkSession::appendHomeDraws(std::vector<SpriteDraw>& draws) const {
   for (usize index = 0; index < home.papers.size(); ++index) {
     auto sheet = home.papers[index].sheet;
     const bool files = home.papers[index].note == HomeNote::PoliceFiles;
-    const bool near = files ? overlaps(collisionShape(room_->playerMask, position_), home.papers[index].bounds) : glm::distance(position_, sheet.position) < 24;
+    const bool near = files ? overlaps(collisionShape(room_->playerMask, player_.position), home.papers[index].bounds) : glm::distance(player_.position, sheet.position) < 24;
     if (files && !near && !story.notesRead.test(index)) {
       auto sign = home.arrow.front();
       sign.position = sheet.position + glm::vec2(9 + 3 * gm::cosine(ticks * 4), 0);
@@ -389,7 +389,7 @@ void WalkSession::appendHomeDraws(std::vector<SpriteDraw>& draws) const {
 
 void WalkSession::stepTutorial() {
   auto& story = *state_.story;
-  const auto turn = std::remainder(directionOf(position_ - room_->speaker->position) - story.speakerAngle, 360.0F);
+  const auto turn = std::remainder(directionOf(player_.position - room_->speaker->position) - story.speakerAngle, 360.0F);
   story.speakerAngle += std::clamp(turn, -5.0F, 5.0F);
 
   const auto unlockDoors = [&](auto&& chosen) {
@@ -440,7 +440,7 @@ void WalkSession::stepTutorial() {
       next(UseGun);
       break;
     case UseGun:
-      if (inventory_.weapon == WeaponKind::Shotgun) aimLight(gm::yellow, 0.8F);
+      if (player_.inventory.weapon == WeaponKind::Shotgun) aimLight(gm::yellow, 0.8F);
       if (remainingEnemies() > 0 || executing()) break;
       say({texts().speeches->tutorial_farewell, Face::Hobo});
       next(Farewell);
@@ -463,7 +463,7 @@ void WalkSession::stepDream(const WalkInput& input) {
     return;
   }
   if (story.stage == 0) {
-    if (position_.y >= dreamLine) return;
+    if (player_.position.y >= dreamLine) return;
     story.stage = 1;
   }
   if (talking() || story.wait-- > 0) return;
@@ -501,8 +501,8 @@ std::optional<glm::vec2> WalkSession::speakerPosition() const {
   if (state_.balcony) return room_->balcony->oldMan;
   // The clerk talks to a player in the picture.
   if (state_.delusion && state_.delusion->phase == DelusionState::Phase::Gurgle) return room_->delusion->corpse.front().position;
-  if (room_->shop) return position_;
-  if (state_.murder) return state_.murder->phase == MurderState::Phase::Waiting ? position_ : room_->murderer->position;
+  if (room_->shop) return player_.position;
+  if (state_.murder) return state_.murder->phase == MurderState::Phase::Waiting ? player_.position : room_->murderer->position;
   if (state_.coma) return room_->coma->speaker.front().position;
   if (state_.story) {
     // The camera prefers a bright light to the person who speaks.
@@ -535,7 +535,7 @@ std::vector<ViewLight> WalkSession::viewLights(glm::vec2 viewSize) const {
     if (const auto strength = state_.story->lights[index].strength; strength > 0) add(light.position, light.radius, light.color * strength, false);
   }
   constexpr f32 personRadius = 32;
-  if (!dead() && !(state_.coma && state_.coma->phase == ComaState::Phase::Dead)) add(position_, personRadius, gm::gray, true);
+  if (!dead() && !(state_.coma && state_.coma->phase == ComaState::Phase::Dead)) add(player_.position, personRadius, gm::gray, true);
   if (room_->speaker) add(room_->speaker->position, personRadius, gm::gray, true);
   for (const auto& enemy : state_.enemies) {
     if (enemy.active && !enemy.corpse && !enemy.knockedOut) add(enemy.position, personRadius, gm::gray, true);

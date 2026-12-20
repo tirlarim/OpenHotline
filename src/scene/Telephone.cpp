@@ -32,14 +32,14 @@ void WalkSession::stepTelephone() {
 }
 
 bool WalkSession::answerTelephone(const WalkInput& input) {
-  if (!room_->telephone || !state_.telephone.rings() || executing() || shield_) return false;
+  if (!room_->telephone || !state_.telephone.rings() || executing() || player_.shield) return false;
   if (!(input.attackPressed || input.secondaryPressed || input.executePressed) || !overlaps(reach(), room_->telephone->bounds)) return false;
-  if (inventory_.weapon != WeaponKind::None) letGoOfWeapon(1);
+  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(1);
   state_.telephone.answered = true;
   state_.telephone.call = 0;
-  attacking_ = false;
-  velocity_ = {0, 0};
-  secondaryHold_ = 0;
+  player_.attacking = false;
+  player_.velocity = {0, 0};
+  player_.secondaryHold = 0;
   state_.sounds.push_back(Sound::Phone);
   say({texts().speeches->phone_change_of_plans, Face::Phone});
   finishMission();

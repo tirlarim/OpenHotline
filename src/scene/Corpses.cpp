@@ -21,7 +21,7 @@ constexpr f32 wakeSpeed = 0.2F;
 void WalkSession::meetKitchenCorpse() {
   auto& story = *state_.story;
   if (!room_->kitchenCorpse || story.corpseMet || talking()) return;
-  if (glm::distance(position_, room_->kitchenCorpse->position) >= kitchenSight) return;
+  if (glm::distance(player_.position, room_->kitchenCorpse->position) >= kitchenSight) return;
   story.corpseMet = true;
   say({texts().speeches->kitchen_corpse, Face::KitchenCorpse});
 }
@@ -31,7 +31,7 @@ void WalkSession::meetDogOwner() {
   if (!room_->shop->deadMan || talking()) return;
   using DeadMan = StoryState::DeadMan;
   auto& story = *state_.story;
-  if (story.deadMan == DeadMan::Silent && glm::distance(position_, *room_->shop->deadMan) < dogSight) {
+  if (story.deadMan == DeadMan::Silent && glm::distance(player_.position, *room_->shop->deadMan) < dogSight) {
     story.deadMan = DeadMan::Spoke;
     say({texts().speeches->dog_owner, Face::DogOwner});
   } else if (story.deadMan == DeadMan::Spoke && story.dogWait-- == 0) {
@@ -45,7 +45,7 @@ void WalkSession::passDeadTable() {
   auto& story = *state_.story;
   const auto place = room_->deadTable->frames.front().position;
   // They speak only to somebody who was sent away from the counter.
-  if (story.greeted && !story.corpseMet && !talking() && position_.x > place.x) {
+  if (story.greeted && !story.corpseMet && !talking() && player_.position.x > place.x) {
     story.corpseMet = true;
     say({texts().speeches->dead_drinker, Face::DeadDrinker});
   }

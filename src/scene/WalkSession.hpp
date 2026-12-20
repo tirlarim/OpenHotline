@@ -2,41 +2,18 @@
 
 #include "Conversation.hpp"
 #include "Interrogation.hpp"
+#include "Player.hpp"
 #include "PlayerPose.hpp"
+#include "PlayerView.hpp"
 #include "WalkRoom.hpp"
 #include "Results.hpp"
 #include "SceneHold.hpp"
 #include "Settings.hpp"
+#include "WalkInput.hpp"
 
 #include <types/types.h>
 
-#include <glm/mat2x2.hpp>
-
 namespace oh {
-
-struct WalkInput {
-  glm::vec2 movement{0, 0};
-  std::optional<glm::vec2> look;
-  bool lookFurther = false;
-  bool attackHeld = false;
-  bool attackPressed = false;
-  bool secondaryPressed = false;
-  bool secondaryHeld = false;
-  bool secondaryReleased = false;
-  bool executePressed = false;
-  // Locks the aim on the enemy under the cursor, or releases it.
-  bool lockPressed = false;
-  // The size of the view, for the lines in it that the mouse can choose.
-  glm::vec2 view{480, 270};
-};
-
-struct FollowCamera {
-  glm::vec2 center;
-  f32 angle = 0;
-
-  // From the room to the view. As in GameMaker, the picture turns counterclockwise for a positive angle.
-  glm::mat2 rotation() const;
-};
 
 class WalkSession;
 
@@ -104,8 +81,8 @@ public:
   bool alleyCleared() const { return state_.alley && remainingEnemies() == 0; }
   bool missionDone() const { return state_.missionDone || alleyCleared(); }
   // The bullets that the player has survived since he put on his mask. They go with him to another floor.
-  i32 wounds() const { return wounds_; }
-  void setWounds(i32 wounds) { wounds_ = wounds; }
+  i32 wounds() const { return player_.wounds; }
+  void setWounds(i32 wounds) { player_.wounds = wounds; }
   // The producer rises when the player comes back from the upper floor of his villa.
   void meetProducer();
   // The police wait in the den when the player comes back from its upper floor.
@@ -122,27 +99,27 @@ public:
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
 
   const WalkRoom& room() const { return *room_; }
-  glm::vec2 position() const { return position_; }
-  f32 facing() const { return facing_; }
-  const FollowCamera& camera() const { return camera_; }
+  glm::vec2 position() const { return player_.position; }
+  f32 facing() const { return player_.facing; }
+  const FollowCamera& camera() const { return view_.camera; }
   // The place of the crosshair from the player while the mouse is in the middle of the view.
-  glm::vec2 cursorLean() const { return cursorLean_; }
+  glm::vec2 cursorLean() const { return view_.cursorLean; }
   const Hud& hud() const { return hud_; }
   // The index of the enemy that the player aims at without the mouse. In the hall of the mansion, it is the index of a hallTarget.
-  std::optional<usize> lockedEnemy() const { return lock_; }
+  std::optional<usize> lockedEnemy() const { return player_.lock; }
   // What a click or Space would do here.
   CursorAction cursorAction() const;
   const WalkRoomState& state() const { return state_; }
   const MissionScore& score() const { return score_; }
   const std::vector<DoorState>& doors() const { return state_.doors; }
-  bool dead() const { return death_.has_value(); }
-  bool invulnerable() const { return invulnerable_; }
-  void setInvulnerable(bool value) { invulnerable_ = value; }
-  PlayerInventory inventory() const { return inventory_; }
-  i32 reload() const { return reload_; }
-  bool attacking() const { return attacking_; }
-  bool executing() const { return execution_.has_value(); }
-  bool shielded() const { return shield_.has_value(); }
+  bool dead() const { return player_.death.has_value(); }
+  bool invulnerable() const { return player_.invulnerable; }
+  void setInvulnerable(bool value) { player_.invulnerable = value; }
+  PlayerInventory inventory() const { return player_.inventory; }
+  i32 reload() const { return player_.reload; }
+  bool attacking() const { return player_.attacking; }
+  bool executing() const { return player_.execution.has_value(); }
+  bool shielded() const { return player_.shield.has_value(); }
   void appendPlayerDraws(std::vector<SpriteDraw>& draws) const;
   void appendEnemyDraws(std::vector<SpriteDraw>& draws) const;
   // Points that float in the room, over everything else.
@@ -168,15 +145,15 @@ public:
   void removeHiddenMasks(const UnlockedMasks& found) { state_.masksTaken |= found; }
 
   void wearMask(i32 mask);
-  void removeMask() { masked_ = false; }
+  void removeMask() { player_.masked = false; }
   // Dennis starts the mission with a knife, and Carl with a drill.
   void takeStartWeapon();
   // Takes the mask off and opens the menu. The player can move again when it has closed.
   void chooseMask(UnlockedMasks unlocked, i32 selected);
   bool choosingMask() const { return menu_.has_value(); }
   const std::optional<MaskMenu>& maskMenu() const { return menu_; }
-  i32 mask() const { return mask_; }
-  bool masked() const { return masked_; }
+  i32 mask() const { return player_.mask; }
+  bool masked() const { return player_.masked; }
   // The story of this room has ended, and the next one begins.
   bool storyOver() const { return state_.story && state_.story->over; }
   // The lights of a dark room, from the top-left corner of the view. A bright room has none.
@@ -194,7 +171,7 @@ public:
   const std::optional<Interrogation>& interrogation() const { return interrogation_; }
   // The player has put the letters of the secret sentence together, so the biker knows the password of the janitors.
   void tellPassword(bool known) { knowsPassword_ = known; }
-  bool vomiting() const { return vomitFrame_.has_value(); }
+  bool vomiting() const { return player_.vomitFrame.has_value(); }
   // The murderer has shot the player. The story goes on in a dream, and the key to restart begins it.
   bool murdered() const;
   void fallAsleep();
@@ -576,9 +553,9 @@ private:
   // The frames of the mask that the player pulls on.
   const std::vector<SpriteDraw>& maskCovers() const;
   // Tony kills with one punch and finishes with one blow.
-  bool strongFists() const { return masked_ && mask_ == tonyMask; }
+  bool strongFists() const { return player_.masked && player_.mask == tonyMask; }
   // Nigel walks to the wrong side.
-  bool reversed() const { return masked_ && mask_ == nigelMask; }
+  bool reversed() const { return player_.masked && player_.mask == nigelMask; }
   void stepParkedCar();
   void stepCarRide();
   void appendCarDraws(std::vector<SpriteDraw>& draws) const;
@@ -591,12 +568,10 @@ private:
   void appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const;
   bool tryDepositBriefcase();
   void appendDumpsterDraws(std::vector<SpriteDraw>& draws) const;
-  // Knocked-out enemies die by a weapon or by fists. The other two have animations of their own.
-  enum class ExecutionStyle : u8 { Finish, Throat, Snap };
   void stepExecution(bool attackPressed);
   // Lets go of the weapon in the hands. It falls to the left for a positive side.
   void letGoOfWeapon(f32 side);
-  void beginAmbush(usize target, ExecutionStyle style, glm::vec2 place, f32 facing);
+  void beginAmbush(usize target, Player::ExecutionStyle style, glm::vec2 place, f32 facing);
   bool cutThroatOfEnemy();
   bool snapNeckOfCrawler();
   // Returns true when the victim is dead.
@@ -612,34 +587,6 @@ private:
   void takeBulletsWithShield(const BulletHit& hit);
   void appendShieldDraws(std::vector<SpriteDraw>& draws) const;
 
-  struct Execution {
-    usize target;
-    f32 frame;
-    f32 hurt = 0;
-    i32 targetHurt = 0;
-    i32 punches = 0;
-    glm::vec2 previousPosition;
-    ExecutionStyle style = ExecutionStyle::Finish;
-    // The weapon that Willem takes from the victim.
-    PlayerInventory loot = {};
-    // How the biker does it.
-    WeaponKind blow = WeaponKind::None;
-  };
-
-  // An enemy whom the player holds in front of himself.
-  struct Shield {
-    usize enemy;
-    i32 strength;
-    f32 stride = 0;
-    // The frames of a shot and of breaking his neck.
-    std::optional<f32> shot;
-    std::optional<f32> snap;
-    // Steps until the dead body falls.
-    std::optional<i32> fallDelay;
-    bool blasted = false;
-    i32 lastBullets = 0;
-  };
-
   struct Climb {
     // He turns to the ladder, waits for a moment and climbs.
     f32 angle;
@@ -653,19 +600,10 @@ private:
     f32 frame = 0;
   };
 
-  struct Death {
-    usize sprite;
-    usize frame;
-    f32 direction;
-    f32 speed;
-    f32 scaleY;
-    bool shot = false;
-    // Flames cover him.
-    bool burning = false;
-  };
-
   const WalkRoom* room_;
   WalkRoomState state_;
+  Player player_;
+  PlayerView view_;
   MissionScore score_;
   Hud hud_;
   bool wasClear_ = false;
@@ -677,56 +615,17 @@ private:
   BossTalks heardTalks_;
   bool skipsHeardTalks_ = false;
   usize stairway_ = 0;
-  i32 mask_ = richardMask;
-  bool masked_ = true;
-  // The animation frame of pulling the mask on.
-  std::optional<f32> maskSlip_;
   // How dark it is for Oscar. Night falls when he puts on his mask, and a new floor is dark at once.
   f32 gloom_ = 1;
-  // The first murder by hand makes the player sick. Steps until then, and the animation frame after that.
-  std::optional<i32> sicknessDelay_;
-  std::optional<f32> vomitFrame_;
   // The share of the last step that this copy shows.
   f32 viewAmount_ = 1;
-  glm::vec2 position_;
-  glm::vec2 velocity_{0, 0};
-  FollowCamera camera_;
   CarState car_;
-  f32 facing_ = 0;
-  f32 strideDirection_ = 0;
-  f32 stride_ = 0;
   f32 arrowPhase_ = 0;
   std::optional<i32> dateSteps_;
-  std::optional<usize> lock_;
-  // Holding Shift moves the crosshair further away.
-  f32 cursorReach_ = 1;
-  // How far the view rests from the player, if it stays near the middle of the room instead of looking ahead.
-  glm::vec2 cursorLean_{0, 0};
-  // The view has left the player for a speaker, a train or somebody else.
-  bool viewAway_ = false;
-  // Its place in the room after the last step. It stays there when the player dies.
-  std::optional<glm::vec2> crosshair_;
   static const Settings& defaultSettings();
   const Settings* settings_ = &defaultSettings();
-  std::optional<Death> death_;
-  // Brightens the light around the player after a shot.
-  f32 muzzleLight_ = 0;
-  bool invulnerable_ = false;
   // Somebody is still in front of the house.
   bool outsiders_ = false;
-  // Single bullets that he has survived since he put on his mask.
-  i32 wounds_ = 0;
-  static constexpr i32 maxWounds = 2;
-  PlayerInventory inventory_;
-  i32 reload_ = 0;
-  bool attacking_ = false;
-  // His hand is empty, but the arm still moves.
-  bool throwsKnife_ = false;
-  f32 attackFrame_ = 0;
-  f32 scaleY_ = 1;
-  i32 secondaryHold_ = 0;
-  std::optional<Execution> execution_;
-  std::optional<Shield> shield_;
   std::optional<Climb> climb_;
   std::optional<LedgeWalk> ledgeWalk_;
   std::optional<usize> ride_;

@@ -44,7 +44,7 @@ void WalkSession::trainHolds(SceneHold& hold) const {
 }
 
 void WalkSession::startTrain() {
-  if (room_->train && inventory_.briefcase && !state_.train) state_.train.emplace();
+  if (room_->train && player_.inventory.briefcase && !state_.train) state_.train.emplace();
 }
 
 void WalkSession::stepTrain() {

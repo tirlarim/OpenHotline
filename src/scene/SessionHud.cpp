@@ -14,7 +14,7 @@ std::string_view WalkSession::hint() const {
   if (room_->id == RoomId::Other || inBuilding(room_->id) || state_.story || dead() || objectiveDone()) return {};
   const auto knockedOut = [](const EnemyState& enemy) { return enemy.active && enemy.knockedOut && !enemy.executing; };
   if (std::ranges::any_of(state_.enemies, knockedOut)) return texts().hud->hint_execute;
-  if (!inventory_.unarmed()) {
+  if (!player_.inventory.unarmed()) {
     return room_->id == RoomId::StationDownstairs ? texts().hud->hint_throw : texts().hud->hint_aim;
   }
   const bool weapons = std::ranges::any_of(state_.weapons, [](const WeaponDrop& weapon) { return weapon.speed == 0; });
@@ -22,8 +22,8 @@ std::string_view WalkSession::hint() const {
 }
 
 CursorAction WalkSession::cursorAction() const {
-  if (dead() || executing() || shield_) return CursorAction::None;
-  const auto shape = collisionShape(room_->playerMask, position_);
+  if (dead() || executing() || player_.shield) return CursorAction::None;
+  const auto shape = collisionShape(room_->playerMask, player_.position);
   for (const auto& enemy : state_.enemies) {
     if (!enemy.active || !enemy.knockedOut) continue;
     const auto& mask = room_->enemyAssets.art(enemy.sprite()).mask;
@@ -34,7 +34,7 @@ CursorAction WalkSession::cursorAction() const {
   if (reachesLastGun()) return CursorAction::PickUp;
   if (hallHoldsPlayer()) return CursorAction::None;
   if (offersClub() && overlaps(shape, room_->golfBag->bounds)) return CursorAction::PickUp;
-  const auto near = [&](const WeaponDrop& weapon) { return weapon.speed == 0 && glm::distance(position_, weapon.position) < 32; };
+  const auto near = [&](const WeaponDrop& weapon) { return weapon.speed == 0 && glm::distance(player_.position, weapon.position) < 32; };
   return std::ranges::any_of(state_.weapons, near) ? CursorAction::PickUp : CursorAction::None;
 }
 
@@ -43,8 +43,8 @@ void WalkSession::stepHud() {
   stepOutcome();
   const auto hold = sceneHold();
   hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone() && !hold.hidesWay, .quiet = hold.quietHud, .story = hold.storyHud, .hint = hint(),
-             .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt,
-             .knives = room_->rider ? std::optional(inventory_.knives) : std::nullopt,
+             .ammo = isGun(player_.inventory.weapon) && !player_.shield ? std::optional(std::pair(player_.inventory.ammo, capacity(player_.inventory.weapon))) : std::nullopt,
+             .knives = room_->rider ? std::optional(player_.inventory.knives) : std::nullopt,
              .armed = hold.showsArms && riderArmed() && !talking() && !missionDone()});
 }
 
@@ -99,7 +99,7 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   if (cursor && showsCrosshair()) {
     const auto target = lockedPlace();
     const auto place = target ? *target :
-                       dead() && crosshair_ ? *crosshair_ : position_ + cursorOffset(*cursor);
+                       dead() && view_.crosshair ? *view_.crosshair : player_.position + cursorOffset(*cursor);
     hud_.appendCursor(draws, room_->hudArt, viewPosition(place, viewSize), cursorAction(), target.has_value());
   }
   appendNoise(draws, viewSize);

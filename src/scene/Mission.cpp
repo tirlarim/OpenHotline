@@ -27,7 +27,7 @@ bool WalkSession::objectiveDone() const {
   if (room_->dumpster) return alleyCleared();
   if (room_->producer) return carriesGirl();
   if (inBuilding(room_->id)) return missionDone();
-  return state_.train ? state_.train->cleared : inventory_.briefcase;
+  return state_.train ? state_.train->cleared : player_.inventory.briefcase;
 }
 
 void WalkSession::completeMission() {

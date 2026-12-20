@@ -493,6 +493,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Subway.cpp`](src/scene/Subway.cpp) | Train arrival timing, door frames, enemy spawns, and completion gate |
 | [`src/scene/Briefcase.cpp`](src/scene/Briefcase.cpp) | Briefcase motion, contact pickup, and floor sprites |
 | [`src/scene/Alley.cpp`](src/scene/Alley.cpp) | Dumpster interaction, lid and marker sprites, hobo spawn, and the sickness after the fight |
+| [`src/scene/Player.hpp`](src/scene/Player.hpp) | The state of the player himself |
 | [`src/scene/PlayerCombat.cpp`](src/scene/PlayerCombat.cpp) | Player attack timings, inventory transfer and executions |
 | [`src/scene/PlayerDraws.cpp`](src/scene/PlayerDraws.cpp) | The pose of the player in each moment, and how to draw it |
 | [`src/scene/Door.cpp`](src/scene/Door.cpp) | Door rotation, player contact, and furniture rebounds |

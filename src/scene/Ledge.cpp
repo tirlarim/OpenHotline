@@ -28,15 +28,15 @@ constexpr f32 janitorSight = 80;
 
 bool WalkSession::openWindow() {
   const auto& ledge = room_->ledge;
-  if (!ledge || state_.hotel.windowSteps || !overlaps(collisionShape(room_->playerMask, position_), ledge->touch)) return false;
+  if (!ledge || state_.hotel.windowSteps || !overlaps(collisionShape(room_->playerMask, player_.position), ledge->touch)) return false;
   letGoOfWeapon(-1);
   state_.hotel.windowSteps = 0;
-  position_ = ledge->start;
-  velocity_ = {0, 0};
-  facing_ = 0;
-  attacking_ = false;
-  secondaryHold_ = 0;
-  lock_.reset();
+  player_.position = ledge->start;
+  player_.velocity = {0, 0};
+  player_.facing = 0;
+  player_.attacking = false;
+  player_.secondaryHold = 0;
+  player_.lock.reset();
   ledgeWalk_ = LedgeWalk{};
   return true;
 }
@@ -49,7 +49,7 @@ bool WalkSession::stepLedge(const WalkInput& input) {
   if (state_.hotel.windowSteps) ++*state_.hotel.windowSteps;
   if (!ledgeWalk_) return false;
   auto& walk = *ledgeWalk_;
-  facing_ = 0;
+  player_.facing = 0;
   const bool listening = talking();
   stepConversation(input);
   switch (walk.phase) {
@@ -61,15 +61,15 @@ bool WalkSession::stepLedge(const WalkInput& input) {
       meetJanitor();
       if (listening || talking() || input.movement.y == 0) break;
       walk.frame += climbSpeed;
-      position_.y = std::max(ledgeTop, position_.y + std::copysign(1.0F, input.movement.y));
-      if (position_.y >= ledgeBottom) walk = {LedgeWalk::Phase::Over};
+      player_.position.y = std::max(ledgeTop, player_.position.y + std::copysign(1.0F, input.movement.y));
+      if (player_.position.y >= ledgeBottom) walk = {LedgeWalk::Phase::Over};
       break;
     case LedgeWalk::Phase::Over:
       walk.frame += climbSpeed;
       if (walk.frame < climbOverEnds) break;
       ledgeWalk_.reset();
-      position_ += balcony;
-      reload_ = 20;
+      player_.position += balcony;
+      player_.reload = 20;
       break;
   }
   return true;
@@ -78,7 +78,7 @@ bool WalkSession::stepLedge(const WalkInput& input) {
 void WalkSession::meetJanitor() {
   if (!room_->janitor || state_.hotel.janitorMet) return;
   const auto& janitor = *room_->janitor;
-  const auto delta = position_ - janitor.position;
+  const auto delta = player_.position - janitor.position;
   if (glm::length(delta) >= janitorSight) return;
   // The one in the suite works behind a window and sees only what is right in front of it.
   if (ledgeWalk_ && std::abs(std::remainder(directionOf(delta), 360.0F)) > 15) return;
@@ -92,7 +92,7 @@ void WalkSession::quietJanitor() {
 }
 
 void WalkSession::openAxeCase() {
-  if (!room_->axeCase || state_.hotel.axeTaken || !overlaps(collisionShape(room_->playerMask, position_), room_->axeCase->touch)) return;
+  if (!room_->axeCase || state_.hotel.axeTaken || !overlaps(collisionShape(room_->playerMask, player_.position), room_->axeCase->touch)) return;
   state_.hotel.axeTaken = true;
   state_.sounds.push_back(Sound::DoorOpen);
   state_.weapons.push_back({WeaponKind::Axe, room_->axeCase->drop, 0, 0, 90, 1, 1, 0});
@@ -103,7 +103,7 @@ SpriteDraw WalkSession::ledgePose() const {
   const auto& art = *room_->ledge;
   const auto& frames = walk.phase == LedgeWalk::Phase::Out ? art.climbOut : walk.phase == LedgeWalk::Phase::Along ? art.walk : art.climbOver;
   auto pose = frames[static_cast<usize>(walk.frame) % frames.size()];
-  pose.position = position_;
+  pose.position = player_.position;
   return pose;
 }
 
@@ -117,12 +117,12 @@ void WalkSession::appendLedgePlayer(std::vector<SpriteDraw>& draws) const {
   };
   const auto pose = ledgePose();
   add(pose, 0x80000000);
-  if (!masked_) return;
+  if (!player_.masked) return;
   const auto& walk = *ledgeWalk_;
   const bool over = walk.phase == LedgeWalk::Phase::Over;
   const auto& frames = over ? room_->ledge->climbOver : walk.phase == LedgeWalk::Phase::Out ? room_->ledge->climbOut : room_->ledge->walk;
-  auto mask = room_->masks.at(static_cast<usize>(mask_));
-  mask.position = position_ + maskOffset(over ? MaskPose::ClimbOver : walk.phase == LedgeWalk::Phase::Out ? MaskPose::ClimbOut : MaskPose::Ledge,
+  auto mask = room_->masks.at(static_cast<usize>(player_.mask));
+  mask.position = player_.position + maskOffset(over ? MaskPose::ClimbOver : walk.phase == LedgeWalk::Phase::Out ? MaskPose::ClimbOut : MaskPose::Ledge,
                                          static_cast<usize>(walk.frame) % frames.size());
   // He turns to the balcony while he climbs over the rail.
   mask.rotation = !over || walk.frame < 2 ? 0 : walk.frame < 3 ? -45 : -90;

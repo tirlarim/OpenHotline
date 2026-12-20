@@ -24,7 +24,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   if (dead() || car_.phase == CarPhase::Departing || hiddenByVan()) return;
   // These have pictures of their own for him.
   if (room_->rider) appendRiderDraws(draws);
-  else if (shield_) appendShieldDraws(draws);
+  else if (player_.shield) appendShieldDraws(draws);
   else if (state_.hospital) appendPatientDraws(draws);
   else if (state_.coma && state_.coma->patient()) appendDreamerDraws(draws);
   else if (ledgeWalk_) appendLedgePlayer(draws);
@@ -32,11 +32,11 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
 }
 
 void WalkSession::appendPose(std::vector<SpriteDraw>& draws, const PlayerPose& pose) const {
-  if (pose.light) appendLight(draws, position_, room_->body.front().depth, 0, *pose.light);
+  if (pose.light) appendLight(draws, player_.position, room_->body.front().depth, 0, *pose.light);
   for (const auto& part : pose.parts) {
     auto sprite = *part.sprite;
     if (!part.placed) {
-      sprite.position = part.place.value_or(position_);
+      sprite.position = part.place.value_or(player_.position);
       sprite.rotation = part.direction;
       sprite.scale.y = part.side;
     }
@@ -55,22 +55,22 @@ void WalkSession::appendPose(std::vector<SpriteDraw>& draws, const PlayerPose& p
 
 PlayerPose WalkSession::playerPose() const {
   if (auto pose = scenePose()) return *std::move(pose);
-  if (execution_) return executionPose();
-  PlayerPose pose{.parts = {}, .light = muzzleLight_};
+  if (player_.execution) return executionPose();
+  PlayerPose pose{.parts = {}, .light = player_.muzzleLight};
   if (wearsGown()) addGown(pose);
   else if (!addBalconyPose(pose)) addWalk(pose);
   return pose;
 }
 
 void WalkSession::addMasked(PlayerPose& pose, const SpriteDraw& body, MaskPose maskPose, usize frame, f32 side) const {
-  pose.parts.push_back({.sprite = &body, .direction = facing_, .side = side});
-  if (!masked_) return;
-  pose.parts.push_back({.sprite = &room_->masks.at(static_cast<usize>(mask_)), .direction = facing_, .side = side, .head = maskOffset(maskPose, frame),
+  pose.parts.push_back({.sprite = &body, .direction = player_.facing, .side = side});
+  if (!player_.masked) return;
+  pose.parts.push_back({.sprite = &room_->masks.at(static_cast<usize>(player_.mask)), .direction = player_.facing, .side = side, .head = maskOffset(maskPose, frame),
                         .depth = body.depth, .shadow = PlayerPose::maskShadow});
 }
 
 // A player who stands still and does something with his hands.
-void WalkSession::addStandingLegs(PlayerPose& pose) const { pose.parts.push_back({.sprite = &room_->legs.front(), .direction = strideDirection_}); }
+void WalkSession::addStandingLegs(PlayerPose& pose) const { pose.parts.push_back({.sprite = &room_->legs.front(), .direction = player_.strideDirection}); }
 
 // The scenes that show the player themselves, in the order in which one of them wins.
 std::optional<PlayerPose> WalkSession::scenePose() const {
@@ -82,7 +82,7 @@ std::optional<PlayerPose> WalkSession::scenePose() const {
   };
   const auto call = [&](const std::vector<SpriteDraw>& frames, i32 steps) {
     addStandingLegs(pose);
-    play(frames, static_cast<f32>(callFrame(steps)), MaskPose::Walk, scaleY_);
+    play(frames, static_cast<f32>(callFrame(steps)), MaskPose::Walk, player_.scaleY);
   };
   if (climb_) {
     play(room_->hatch->climb, climb_->frame, room_->hatch->down ? MaskPose::ClimbDown : MaskPose::ClimbUp);
@@ -111,7 +111,7 @@ std::optional<PlayerPose> WalkSession::scenePose() const {
     play(room_->owner->finish, state_.owner->frame, MaskPose::OwnerFinish);
   } else if (depositingBriefcase()) {
     play(room_->dumpster->depositFrames, static_cast<f32>(1 + state_.alley->ticks / 2), MaskPose::Walk);
-  } else if (vomitFrame_) {
+  } else if (player_.vomitFrame) {
     addSickness(pose);
   } else {
     return std::nullopt;
@@ -121,29 +121,29 @@ std::optional<PlayerPose> WalkSession::scenePose() const {
 
 void WalkSession::addSickness(PlayerPose& pose) const {
   const auto& frames = room_->dumpster->vomitFrames;
-  pose.parts.push_back({.sprite = &at(frames, static_cast<usize>(*vomitFrame_)), .direction = facing_});
-  if (*vomitFrame_ >= 3 || !masked_) return;
+  pose.parts.push_back({.sprite = &at(frames, static_cast<usize>(*player_.vomitFrame)), .direction = player_.facing});
+  if (*player_.vomitFrame >= 3 || !player_.masked) return;
   // The player pulls the mask off with the frames of putting it on in reverse.
-  pose.parts.push_back({.sprite = &maskCovers().at(static_cast<usize>(3 - *vomitFrame_)), .direction = facing_, .depth = frames.front().depth, .shadow = std::nullopt});
+  pose.parts.push_back({.sprite = &maskCovers().at(static_cast<usize>(3 - *player_.vomitFrame)), .direction = player_.facing, .depth = frames.front().depth, .shadow = std::nullopt});
 }
 
 PlayerPose WalkSession::executionPose() const {
   PlayerPose pose;
-  if (execution_->style != ExecutionStyle::Finish) {
-    const bool throat = execution_->style == ExecutionStyle::Throat;
+  if (player_.execution->style != Player::ExecutionStyle::Finish) {
+    const bool throat = player_.execution->style == Player::ExecutionStyle::Throat;
     const auto& frames = throat ? room_->throat : room_->snap;
-    const auto frame = std::min(static_cast<usize>(execution_->frame), frames.size() - 1);
+    const auto frame = std::min(static_cast<usize>(player_.execution->frame), frames.size() - 1);
     addMasked(pose, frames[frame], throat ? MaskPose::Throat : MaskPose::Snap, frame);
     return pose;
   }
-  const auto weapon = inventory_.weapon;
-  const bool hobo = state_.enemies[execution_->target].kind == EnemyKind::Hobo;
-  const bool police = state_.enemies[execution_->target].police;
-  const auto& frames = police && inventory_.unarmed() ? room_->policeBash :
+  const auto weapon = player_.inventory.weapon;
+  const bool hobo = state_.enemies[player_.execution->target].kind == EnemyKind::Hobo;
+  const bool police = state_.enemies[player_.execution->target].police;
+  const auto& frames = police && player_.inventory.unarmed() ? room_->policeBash :
                        police && weapon == WeaponKind::Drill ? room_->policeDrill :
-                       hobo && inventory_.unarmed() ? room_->enemyAssets.hoboBash :
-                       inventory_.briefcase ? room_->bagExecution : room_->executions[weaponSlot(throwsKnife_ ? WeaponKind::ThrowingKnife : weapon)];
-  if (!inventory_.unarmed() && weapon != WeaponKind::Knife && weapon != WeaponKind::Drill) {
+                       hobo && player_.inventory.unarmed() ? room_->enemyAssets.hoboBash :
+                       player_.inventory.briefcase ? room_->bagExecution : room_->executions[weaponSlot(player_.throwsKnife ? WeaponKind::ThrowingKnife : weapon)];
+  if (!player_.inventory.unarmed() && weapon != WeaponKind::Knife && weapon != WeaponKind::Drill) {
     // The victim lies below him, in a picture of its own.
     const auto& victim = room_->enemyAssets.art(hobo ? EnemySprite::HoboGround :
                                                 weapon == WeaponKind::BoilingPot ? EnemySprite::GroundScalded :
@@ -151,16 +151,16 @@ PlayerPose WalkSession::executionPose() const {
                                                 weapon == WeaponKind::Axe ? EnemySprite::Hewn :
                                                 weapon == WeaponKind::BrokenCue ? EnemySprite::GroundImpaled :
                                                 police ? EnemySprite::PoliceBluntKill : EnemySprite::BluntKill).frames;
-    pose.parts.push_back({.sprite = &at(victim, static_cast<usize>(execution_->hurt)), .direction = facing_, .depth = frames.front().depth});
+    pose.parts.push_back({.sprite = &at(victim, static_cast<usize>(player_.execution->hurt)), .direction = player_.facing, .depth = frames.front().depth});
   }
   // The bag and the bat against the hobo have no positions of their own in the source.
-  const auto maskPose = inventory_.unarmed() ? MaskPose::FistExecution :
+  const auto maskPose = player_.inventory.unarmed() ? MaskPose::FistExecution :
                         weapon == WeaponKind::Knife ? MaskPose::KnifeExecution :
                         weapon == WeaponKind::Drill ? MaskPose::DrillExecution :
                         weapon == WeaponKind::BoilingPot ? MaskPose::PotExecution :
                         weapon == WeaponKind::BrokenCue ? MaskPose::SplinterExecution :
-                        hobo || inventory_.briefcase ? MaskPose::Walk : MaskPose::BluntExecution;
-  const auto frame = static_cast<usize>(execution_->frame);
+                        hobo || player_.inventory.briefcase ? MaskPose::Walk : MaskPose::BluntExecution;
+  const auto frame = static_cast<usize>(player_.execution->frame);
   addMasked(pose, at(frames, frame), maskPose, frame);
   return pose;
 }
@@ -168,57 +168,57 @@ PlayerPose WalkSession::executionPose() const {
 void WalkSession::addGown(PlayerPose& pose) const {
   // The gown has fewer pictures of a stride.
   const auto& gown = *room_->wardrobe;
-  const auto share = stride_ / static_cast<f32>(room_->legs.size());
+  const auto share = player_.stride / static_cast<f32>(room_->legs.size());
   const auto pick = [&](const std::vector<SpriteDraw>& frames) {
     return &frames[static_cast<usize>(share * static_cast<f32>(frames.size())) % frames.size()];
   };
-  pose.parts.push_back({.sprite = pick(gown.legs), .direction = strideDirection_});
-  pose.parts.push_back({.sprite = pick(gown.gown), .direction = facing_, .side = scaleY_});
+  pose.parts.push_back({.sprite = pick(gown.legs), .direction = player_.strideDirection});
+  pose.parts.push_back({.sprite = pick(gown.gown), .direction = player_.facing, .side = player_.scaleY});
 }
 
 void WalkSession::addWalk(PlayerPose& pose) const {
-  pose.parts.push_back({.sprite = &room_->legs[static_cast<usize>(stride_)], .direction = strideDirection_});
-  if (maskSlip_) {
-    const auto frame = static_cast<usize>(*maskSlip_);
-    pose.parts.push_back({.sprite = &at(room_->maskSlip, frame), .direction = facing_, .side = scaleY_});
-    pose.parts.push_back({.sprite = &at(maskCovers(), frame), .direction = facing_, .side = scaleY_, .depth = room_->body.front().depth, .shadow = std::nullopt});
+  pose.parts.push_back({.sprite = &room_->legs[static_cast<usize>(player_.stride)], .direction = player_.strideDirection});
+  if (player_.maskSlip) {
+    const auto frame = static_cast<usize>(*player_.maskSlip);
+    pose.parts.push_back({.sprite = &at(room_->maskSlip, frame), .direction = player_.facing, .side = player_.scaleY});
+    pose.parts.push_back({.sprite = &at(maskCovers(), frame), .direction = player_.facing, .side = player_.scaleY, .depth = room_->body.front().depth, .shadow = std::nullopt});
     return;
   }
   if (state_.story && state_.story->onPhone) {
-    pose.parts.push_back({.sprite = &at(room_->home->call, callFrame(state_.story->phoneSteps)), .direction = facing_, .side = scaleY_});
+    pose.parts.push_back({.sprite = &at(room_->home->call, callFrame(state_.story->phoneSteps)), .direction = player_.facing, .side = player_.scaleY});
     return;
   }
-  const bool holdsKnife = !attacking_ && inventory_.weapon == WeaponKind::ThrowingKnife;
-  const auto& frames = attacking_ ? attackFrames() : walkFrames();
-  const auto frame = static_cast<usize>(attacking_ ? attackFrame_ : stride_ * 0.5F);
-  addMasked(pose, frames[frame % frames.size()], attacking_ ? attackMaskPose() : holdsKnife ? MaskPose::KnifeWalk : MaskPose::Walk, frame % frames.size(), scaleY_);
+  const bool holdsKnife = !player_.attacking && player_.inventory.weapon == WeaponKind::ThrowingKnife;
+  const auto& frames = player_.attacking ? attackFrames() : walkFrames();
+  const auto frame = static_cast<usize>(player_.attacking ? player_.attackFrame : player_.stride * 0.5F);
+  addMasked(pose, frames[frame % frames.size()], player_.attacking ? attackMaskPose() : holdsKnife ? MaskPose::KnifeWalk : MaskPose::Walk, frame % frames.size(), player_.scaleY);
   if (!holdsKnife) return;
   // scrInitThrowPos: the knife moves with the hand.
   constexpr std::array<f32, 8> back{6, 7, 8, 7, 6, 5, 4, 5};
   const auto step = frame % back.size();
-  pose.parts.push_back({.sprite = &room_->heldKnife, .direction = facing_ + 20 * std::cos(glm::radians(45 * static_cast<f32>(step))),
-                        .place = position_ + back[step] * directionVector(facing_) + 8.0F * directionVector(facing_ - 90), .shadow = std::nullopt});
+  pose.parts.push_back({.sprite = &room_->heldKnife, .direction = player_.facing + 20 * std::cos(glm::radians(45 * static_cast<f32>(step))),
+                        .place = player_.position + back[step] * directionVector(player_.facing) + 8.0F * directionVector(player_.facing - 90), .shadow = std::nullopt});
 }
 
 const std::vector<SpriteDraw>& WalkSession::attackFrames() const {
-  if (inventory_.briefcase) return room_->bagAttack;
-  const bool secondBarrel = inventory_.weapon == WeaponKind::DoubleBarrel && inventory_.ammo != 1;
-  return secondBarrel ? room_->secondBarrel : room_->attacks[weaponSlot(throwsKnife_ ? WeaponKind::ThrowingKnife : inventory_.weapon)];
+  if (player_.inventory.briefcase) return room_->bagAttack;
+  const bool secondBarrel = player_.inventory.weapon == WeaponKind::DoubleBarrel && player_.inventory.ammo != 1;
+  return secondBarrel ? room_->secondBarrel : room_->attacks[weaponSlot(player_.throwsKnife ? WeaponKind::ThrowingKnife : player_.inventory.weapon)];
 }
 
 const std::vector<SpriteDraw>& WalkSession::walkFrames() const {
   if (carriesGirl()) return room_->producer->carry;
   if (car_.phase == CarPhase::Boarding) return room_->body;
-  if (inventory_.briefcase) return room_->bagWalk;
-  if (inventory_.lastGun) return room_->lastGun->walk;
-  const auto slot = weaponSlot(throwsKnife_ ? WeaponKind::ThrowingKnife : inventory_.weapon);
+  if (player_.inventory.briefcase) return room_->bagWalk;
+  if (player_.inventory.lastGun) return room_->lastGun->walk;
+  const auto slot = weaponSlot(player_.throwsKnife ? WeaponKind::ThrowingKnife : player_.inventory.weapon);
   return slot == 0 ? room_->body : room_->armedWalks[slot];
 }
 
 MaskPose WalkSession::attackMaskPose() const {
-  const auto weapon = inventory_.weapon;
-  if (inventory_.briefcase) return MaskPose::Walk;
-  if (throwsKnife_) return MaskPose::KnifeThrow;
+  const auto weapon = player_.inventory.weapon;
+  if (player_.inventory.briefcase) return MaskPose::Walk;
+  if (player_.throwsKnife) return MaskPose::KnifeThrow;
   if (weapon == WeaponKind::None) return MaskPose::Punch;
   if (weapon == WeaponKind::Knife) return MaskPose::Stab;
   if (weapon == WeaponKind::Uzi || weapon == WeaponKind::SilencedUzi) return MaskPose::Aim;

@@ -344,8 +344,8 @@ Medium risk. Depends on tasks 3 and 6.
 
 Steps:
 
-- [ ] List the fields of `WalkSession` that describe the player: position, speed, direction, step, inventory, mask, wounds, death, execution, human shield. Write in "Result" what goes to `Player` and what stays.
-- [ ] Move these fields to a structure `Player`.
+- [x] List the fields of `WalkSession` that describe the player: position, speed, direction, step, inventory, mask, wounds, death, execution, human shield. Write in "Result" what goes to `Player` and what stays.
+- [x] Move these fields to a structure `Player`.
 - [ ] Turn movement and collision into functions that get `Player`, the room and the state of the room explicitly.
 - [ ] Do the same for combat and executions.
 - [ ] Do the same for the camera, the crosshair and the target lock.
@@ -359,6 +359,12 @@ Done when:
 - [ ] The tests pass without changes.
 
 Result:
+
+| Part | Fields |
+|---|---|
+| `Player` | place, speed, direction, step; weapon, reload, attack and the held button; execution, human shield, target lock; mask, wounds, death, protection by the inspector; sickness after the first murder by hand |
+| `PlayerView` | camera, crosshair and its reach, whether the view is away from him |
+| Stays in `WalkSession` | room and its state, score, interface, talks, menu of the masks, date, darkness of Oscar's mask, stairs; the state of scenes, which is for task 10: car, climb, ledge, elevator, helmet, motorcycle, volume of the janitors |
 
 ### 9. The scene interface and two pilot scenes
 

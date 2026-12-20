@@ -43,16 +43,16 @@ void WalkSession::hatchHolds(SceneHold& hold) const {
 void WalkSession::startClimb() {
   const auto& hatch = *room_->hatch;
   state_.hatch.used = true;
-  if (hatch.down && inventory_.weapon != WeaponKind::None) {
-    state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position_, -45, 2.5F, inventory_.ammo, state_.random));
-    inventory_.weapon = WeaponKind::None;
-    inventory_.ammo = 0;
+  if (hatch.down && player_.inventory.weapon != WeaponKind::None) {
+    state_.weapons.push_back(spawnWeaponDrop(player_.inventory.weapon, player_.position, -45, 2.5F, player_.inventory.ammo, state_.random));
+    player_.inventory.weapon = WeaponKind::None;
+    player_.inventory.ammo = 0;
   }
-  position_ = hatch.position + glm::vec2(hatch.down ? climbingPlace : 0, 0);
-  velocity_ = {0, 0};
-  attacking_ = false;
-  lock_.reset();
-  climb_ = Climb{.angle = std::remainder(facing_, 360.0F)};
+  player_.position = hatch.position + glm::vec2(hatch.down ? climbingPlace : 0, 0);
+  player_.velocity = {0, 0};
+  player_.attacking = false;
+  player_.lock.reset();
+  climb_ = Climb{.angle = std::remainder(player_.facing, 360.0F)};
 }
 
 bool WalkSession::stepHatch() {
@@ -64,11 +64,11 @@ bool WalkSession::stepHatch() {
     state.grateAngle += state.grateSpin * state.grateSpeed;
     state.grateSpeed = std::max(0.0F, state.grateSpeed - 0.1F);
   }
-  if (death_ || executing() || shield_) return false;
+  if (player_.death || executing() || player_.shield) return false;
   if (climb_) {
     auto& climb = *climb_;
     climb.angle -= std::clamp(climb.angle, -6.0F, 6.0F);
-    facing_ = climb.angle;
+    player_.facing = climb.angle;
     if (climb.angle != 0) return true;
     if (climb.wait > 0) {
       if (--climb.wait == 0 && (!hatch.down || room_->rider)) state_.sounds.push_back(Sound::Ladder);
@@ -91,18 +91,18 @@ bool WalkSession::stepHatch() {
     }
     return true;
   }
-  if (!hatchReady() || !overlaps(collisionShape(room_->playerMask, position_), hatch.touch)) return false;
+  if (!hatchReady() || !overlaps(collisionShape(room_->playerMask, player_.position), hatch.touch)) return false;
   if (!hatch.down || !hatch.covered()) {
     startClimb();
     return true;
   }
-  if (inventory_.weapon != WeaponKind::Crowbar) return false;
+  if (player_.inventory.weapon != WeaponKind::Crowbar) return false;
   state.opening = 0.0F;
-  position_ = hatch.position + glm::vec2(openingPlace, 0);
-  velocity_ = {0, 0};
-  facing_ = 90;
-  attacking_ = false;
-  lock_.reset();
+  player_.position = hatch.position + glm::vec2(openingPlace, 0);
+  player_.velocity = {0, 0};
+  player_.facing = 90;
+  player_.attacking = false;
+  player_.lock.reset();
   return true;
 }
 
@@ -111,7 +111,7 @@ void WalkSession::stepSewer(const WalkInput& input) {
   const auto& art = *room_->crocodile;
   switch (story.stage) {
     case Waits:
-      if (glm::distance(position_, art.talk.front().position) >= 40) break;
+      if (glm::distance(player_.position, art.talk.front().position) >= 40) break;
       say({texts().speeches->crocodile, Face::Crocodile});
       story.stage = Talks;
       break;
@@ -148,7 +148,7 @@ void WalkSession::appendHatchDraws(std::vector<SpriteDraw>& draws) const {
     else draws.push_back(std::move(grate));
   }
   // The arrow shows the manhole only to a player who can open it.
-  if (!hatchReady() || state_.hatch.opening || (hatch.covered() && inventory_.weapon != WeaponKind::Crowbar)) return;
+  if (!hatchReady() || state_.hatch.opening || (hatch.covered() && player_.inventory.weapon != WeaponKind::Crowbar)) return;
   auto arrow = hatch.arrow;
   arrow.position = hatch.position + glm::vec2(24 + 3 * gm::cosine(static_cast<f32>(state_.effects.ticks) * 4), 0);
   arrow.rotation = 270;

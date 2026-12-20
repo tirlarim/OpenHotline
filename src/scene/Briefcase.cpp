@@ -31,23 +31,23 @@ void WalkSession::stepBriefcase() {
 }
 
 void WalkSession::pickUpBriefcase() {
-  if (inventory_.briefcase || !state_.briefcase) return;
+  if (player_.inventory.briefcase || !state_.briefcase) return;
   const auto& item = *state_.briefcase;
   const auto shape = collisionShape(room_->briefcaseArt->mask, item.position, item.angle);
-  if (!overlaps(shape, collisionShape(room_->playerMask, position_))) return;
+  if (!overlaps(shape, collisionShape(room_->playerMask, player_.position))) return;
 
   // objBriefcase picks up on the right mouse press and releases any held weapon at the player.
-  if (inventory_.weapon != WeaponKind::None) {
+  if (player_.inventory.weapon != WeaponKind::None) {
     const auto direction = std::uniform_real_distribution<f32>(0, 360)(state_.random);
     const auto speed = std::uniform_real_distribution<f32>(2, 3)(state_.random);
-    state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position_, direction, speed, inventory_.ammo, state_.random));
+    state_.weapons.push_back(spawnWeaponDrop(player_.inventory.weapon, player_.position, direction, speed, player_.inventory.ammo, state_.random));
   }
-  inventory_ = {.briefcase = true};
+  player_.inventory = {.briefcase = true};
   state_.briefcase.reset();
   startTrainShake(state_.effects);
   hud_.showStageClear();
-  attacking_ = false;
-  secondaryHold_ = 0;
+  player_.attacking = false;
+  player_.secondaryHold = 0;
 }
 
 void WalkSession::appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const {

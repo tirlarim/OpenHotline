@@ -35,9 +35,9 @@ std::optional<WalkSession::ScriptedStep> WalkSession::balconyStep() {
   auto& balcony = *state_.balcony;
   const bool leaves = balcony.phase == BalconyPhase::Railing;
   if (balcony.phase != BalconyPhase::Approach && (!leaves || balcony.wait > 0)) return std::nullopt;
-  const auto step = stepToward(position_, leaves ? railing : audience);
+  const auto step = stepToward(player_.position, leaves ? railing : audience);
   if (glm::length(step) > 0) {
-    facing_ = directionOf(step);
+    player_.facing = directionOf(step);
     return ScriptedStep{step, 0.25F};
   }
   if (leaves) {
@@ -45,7 +45,7 @@ std::optional<WalkSession::ScriptedStep> WalkSession::balconyStep() {
     balcony.wait = 20;
     return ScriptedStep{};
   }
-  facing_ = directionOf(room_->balcony->oldMan - position_);
+  player_.facing = directionOf(room_->balcony->oldMan - player_.position);
   balcony.phase = BalconyPhase::Talk;
   balcony.wait = 100;
   say({texts().speeches->old_man, Face::OldMan});
@@ -68,8 +68,8 @@ void WalkSession::stepBalcony() {
   if (balcony.revolver) slideRevolver(*balcony.revolver);
   if (balcony.death) *balcony.death = std::min(static_cast<f32>(art.death.size() - 2), *balcony.death + 0.5F);
   if (balcony.bullet) {
-    *balcony.bullet += 12.0F * directionVector(facing_);
-    if (overlaps(collisionShape(art.mask, art.oldMan), collisionShape(room_->enemyAssets.bulletMask, *balcony.bullet, facing_))) {
+    *balcony.bullet += 12.0F * directionVector(player_.facing);
+    if (overlaps(collisionShape(art.mask, art.oldMan), collisionShape(room_->enemyAssets.bulletMask, *balcony.bullet, player_.facing))) {
       balcony.bullet.reset();
       balcony.death = 0;
       squirtBlood(state_.effects, art.oldMan + glm::vec2(5, -8), 60, 10, 8);
@@ -83,11 +83,11 @@ void WalkSession::stepBalcony() {
 
   switch (balcony.phase) {
     case BalconyPhase::Entry:
-      if (dead() || position_.y >= roomLine) break;
-      velocity_ = {0, 0};
-      attacking_ = false;
-      secondaryHold_ = 0;
-      lock_.reset();
+      if (dead() || player_.position.y >= roomLine) break;
+      player_.velocity = {0, 0};
+      player_.attacking = false;
+      player_.secondaryHold = 0;
+      player_.lock.reset();
       balcony.phase = BalconyPhase::Approach;
       break;
     case BalconyPhase::Approach: break;
@@ -105,13 +105,13 @@ void WalkSession::stepBalcony() {
       const auto before = balcony.frame;
       balcony.frame += animationSpeed;
       if (passes(before, shotFrame)) {
-        balcony.bullet = position_ + 24.0F * directionVector(facing_);
+        balcony.bullet = player_.position + 24.0F * directionVector(player_.facing);
         state_.sounds.push_back(Sound::Magnum);
       }
       if (balcony.frame < static_cast<f32>(art.shot.size() - 1)) break;
-      const auto hand = position_ + glm::vec2(5, 5);
+      const auto hand = player_.position + glm::vec2(5, 5);
       balcony.revolver = Revolver{.position = hand, .previous = hand, .direction = -45, .angle = randomAngle(), .spin = 1};
-      inventory_ = {};
+      player_.inventory = {};
       balcony.phase = BalconyPhase::Railing;
       balcony.wait = musicFade;
       balcony.frame = 0;
@@ -130,7 +130,7 @@ void WalkSession::stepBalcony() {
       balcony.frame += animationSpeed;
       if (balcony.frame > throwFrame && !balcony.maskThrown) {
         balcony.maskThrown = true;
-        throwMask(state_.effects, position_ - glm::vec2(12, 0), mask_);
+        throwMask(state_.effects, player_.position - glm::vec2(12, 0), player_.mask);
       }
       if (balcony.frame < static_cast<f32>(art.throwMask.size() - 1)) break;
       balcony.phase = BalconyPhase::Smoke;
@@ -149,7 +149,7 @@ void WalkSession::stepBalcony() {
       if (passes(before, 52)) balcony.smoke[0] = 0;
       if (passes(before, 92)) balcony.smoke[1] = 0;
       if (passes(before, 122)) {
-        const auto pocket = position_ - glm::vec2(7, 13);
+        const auto pocket = player_.position - glm::vec2(7, 13);
         balcony.photo = BalconyState::Photo{.position = pocket, .previous = pocket};
       }
       break;
@@ -185,8 +185,8 @@ bool WalkSession::followPhoto() {
   if (!state_.balcony || !state_.balcony->photo) return false;
   const auto place = state_.balcony->photo->position;
   const auto offset = place - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
-  camera_.center = glm::mix(camera_.center, place, 0.2F);
-  camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
+  view_.camera.center = glm::mix(view_.camera.center, place, 0.2F);
+  view_.camera.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
   return true;
 }
 
@@ -209,15 +209,15 @@ bool WalkSession::addBalconyPose(PlayerPose& pose) const {
     return true;
   }
   if (balcony.phase == BalconyPhase::Smoke) {
-    pose.parts.push_back({.sprite = &at(art.ending), .direction = facing_});
+    pose.parts.push_back({.sprite = &at(art.ending), .direction = player_.facing});
     return true;
   }
-  pose.parts.push_back({.sprite = &at(art.throwMask), .direction = facing_});
+  pose.parts.push_back({.sprite = &at(art.throwMask), .direction = player_.facing});
   if (balcony.maskThrown) return true;
   // First it is on his head, and then in his hand.
   const bool worn = frame < 3;
-  pose.parts.push_back({.sprite = &(worn ? room_->masks : art.masks).at(static_cast<usize>(mask_)), .direction = facing_,
-                        .place = position_ + (worn ? 0.0F : frame == 3 ? 4.0F : frame == 4 ? 6.0F : 7.0F) * directionVector(facing_),
+  pose.parts.push_back({.sprite = &(worn ? room_->masks : art.masks).at(static_cast<usize>(player_.mask)), .direction = player_.facing,
+                        .place = player_.position + (worn ? 0.0F : frame == 3 ? 4.0F : frame == 4 ? 6.0F : 7.0F) * directionVector(player_.facing),
                         .head = worn ? maskOffset(MaskPose::Walk, frame) : glm::vec2(0), .shadow = std::nullopt});
   return true;
 }
@@ -239,14 +239,14 @@ void WalkSession::appendBalconyDraws(std::vector<SpriteDraw>& draws) const {
   if (balcony.bullet) {
     auto bullet = room_->bullet.front();
     bullet.position = *balcony.bullet;
-    bullet.rotation = facing_;
+    bullet.rotation = player_.facing;
     draws.push_back(std::move(bullet));
   }
   if (balcony.revolver) shaded(room_->lastGun->gun, balcony.revolver->position, balcony.revolver->angle);
   for (usize index = 0; index < balcony.smoke.size(); ++index) {
     const auto& cloud = balcony.smoke[index];
     if (!cloud || *cloud > lastSmokeFrame) continue;
-    shaded(art.smoke[static_cast<usize>(*cloud)], position_ + (index == 0 ? 8.0F : 12.0F) * directionVector(facing_), facing_);
+    shaded(art.smoke[static_cast<usize>(*cloud)], player_.position + (index == 0 ? 8.0F : 12.0F) * directionVector(player_.facing), player_.facing);
   }
   if (balcony.photo) {
     auto photo = art.photo[balcony.photo->flip][static_cast<usize>(balcony.photo->frame)];

@@ -42,7 +42,7 @@ void appendWithShadow(std::vector<SpriteDraw>& draws, SpriteDraw pose) {
 }
 
 bool WalkSession::noticedFrom(glm::vec2 watcher, CollisionBox mask, f32 reach) const {
-  const auto delta = position_ - watcher;
+  const auto delta = player_.position - watcher;
   const auto distance = glm::length(delta);
   if (distance > reach) return false;
   if (distance <= 8) return true;
@@ -66,7 +66,7 @@ void WalkSession::stepMurder() {
   auto& murder = *state_.murder;
   const auto& murderer = *room_->murderer;
   if (murder.phase == Phase::Waiting) {
-    if (!conversation_ && !murder.girlMet && glm::distance(position_, murderer.girl) < girlReach) {
+    if (!conversation_ && !murder.girlMet && glm::distance(player_.position, murderer.girl) < girlReach) {
       murder.girlMet = true;
       say({.pages = texts().speeches->dead_girl, .face = Face::DeadGirl});
     }
@@ -80,7 +80,7 @@ void WalkSession::stepMurder() {
     murder.phase = Phase::Shooting;
     state_.sounds.push_back(Sound::PickUp);
   }
-  murder.angle = turnToward(murder.angle, directionOf(position_ - murderer.position), aimSpeed);
+  murder.angle = turnToward(murder.angle, directionOf(player_.position - murderer.position), aimSpeed);
   if (murder.wait > 0) {
     --murder.wait;
     return;
@@ -115,15 +115,15 @@ void WalkSession::stepComa() {
       break;
     case Phase::Awake:
     case Phase::Patient:
-      if (position_.x <= wayLeft || position_.x >= wayRight || position_.y >= wayBottom) break;
+      if (player_.position.x <= wayLeft || player_.position.x >= wayRight || player_.position.y >= wayBottom) break;
       if (coma.phase == Phase::Awake) {
         coma.phase = Phase::Patient;
         startNoise(10);
       }
-      if (position_.y >= bedside) break;
+      if (player_.position.y >= bedside) break;
       coma.phase = Phase::Bursting;
       coma.frame = 1;
-      velocity_ = {0, 0};
+      player_.velocity = {0, 0};
       break;
     case Phase::Bursting:
       coma.frame += burstSpeed;
@@ -174,7 +174,7 @@ const std::vector<SpriteDraw>& WalkSession::walkingLegs() const {
 }
 
 Fallen WalkSession::fallen() const {
-  return {position_, death_ ? death_->direction : 0, death_ ? death_->scaleY : 1};
+  return {player_.position, player_.death ? player_.death->direction : 0, player_.death ? player_.death->scaleY : 1};
 }
 
 void WalkSession::layDown(const Fallen& body) {
@@ -213,14 +213,14 @@ void WalkSession::appendDreamerDraws(std::vector<SpriteDraw>& draws) const {
   const auto& art = *room_->coma;
   const auto& coma = *state_.coma;
   const auto place = [&](SpriteDraw pose, f32 angle) {
-    pose.position = position_;
+    pose.position = player_.position;
     pose.rotation = angle;
     return pose;
   };
-  if (coma.phase != ComaState::Phase::Dead) appendLight(draws, position_, art.walk.front().depth, 0);
-  if (!coma.ends()) appendWithShadow(draws, place(art.legs[static_cast<usize>(stride_) % art.legs.size()], strideDirection_));
+  if (coma.phase != ComaState::Phase::Dead) appendLight(draws, player_.position, art.walk.front().depth, 0);
+  if (!coma.ends()) appendWithShadow(draws, place(art.legs[static_cast<usize>(player_.stride) % art.legs.size()], player_.strideDirection));
   const auto& frames = coma.ends() ? art.burst : art.walk;
-  appendWithShadow(draws, place(frames[static_cast<usize>(coma.ends() ? coma.frame : stride_ * 0.5F) % frames.size()], facing_));
+  appendWithShadow(draws, place(frames[static_cast<usize>(coma.ends() ? coma.frame : player_.stride * 0.5F) % frames.size()], player_.facing));
 }
 
 }

@@ -24,20 +24,20 @@ bool WalkSession::elevatorsRun() const {
 void WalkSession::stepElevators() {
   constexpr i32 boardingWait = 30;
   constexpr f32 pull = 2;
-  const auto shape = collisionShape(room_->playerMask, position_);
+  const auto shape = collisionShape(room_->playerMask, player_.position);
   for (usize index = 0; index < room_->elevators.size(); ++index) {
     const auto& elevator = room_->elevators[index];
     auto& state = state_.elevators[index];
     const bool wasOpen = state.open();
     const auto open = [&](f32 speed) { state.frame = std::min(ElevatorState::openFrame, state.frame + speed); };
     // It waits for a player who has somebody in his arms, as the stairs do. He cannot take him to another floor.
-    if (dead() || shield_ || executing() || !overlaps(shape, elevator.inside)) {
+    if (dead() || player_.shield || executing() || !overlaps(shape, elevator.inside)) {
       state.wait = std::max(state.wait, boardingWait);
       if (elevatorsRun()) open(0.2F);
     } else if (elevatorsRun()) {
       // The cabin takes the player to its middle before the door closes.
-      const auto target = position_ + glm::clamp(elevator.floor.position - position_, -pull, pull);
-      if (placeFree(target)) position_ = target;
+      const auto target = player_.position + glm::clamp(elevator.floor.position - player_.position, -pull, pull);
+      if (placeFree(target)) player_.position = target;
       if (state.wait > 0) {
         --state.wait;
       } else {

@@ -68,7 +68,7 @@ bool WalkSession::finishesOwner() const {
 
 // The source opens these doors without a sign, and also destroys the banner for the clear stage.
 void WalkSession::openOffice() {
-  if (remainingEnemies() > 0 || shield_) return;
+  if (remainingEnemies() > 0 || player_.shield) return;
   bool opens = false;
   for (usize index = 0; index < state_.doors.size(); ++index) {
     if (!state_.doors[index].locked(room_->doors[index])) continue;
@@ -82,18 +82,18 @@ void WalkSession::stepClubOwner() {
   auto& owner = *state_.owner;
   owner.previous = owner.position;
   if (dead()) return;
-  const auto turnToPlayer = [&] { owner.direction = turnToward(owner.direction, directionOf(position_ - owner.position), 10); };
+  const auto turnToPlayer = [&] { owner.direction = turnToward(owner.direction, directionOf(player_.position - owner.position), 10); };
   const auto beg = [&] { owner.frame = owner.frame < begsAgain ? owner.frame + fallSpeed : begs; };
   switch (owner.phase) {
     case ClubOwnerPhase::Waiting:
       openOffice();
-      if (executing() || shield_ || position_.y >= office.bottom || position_.x <= office.left || position_.x >= office.right) break;
+      if (executing() || player_.shield || player_.position.y >= office.bottom || player_.position.x <= office.left || player_.position.x >= office.right) break;
       owner.phase = ClubOwnerPhase::Notice;
       owner.wait = pauseBeforeTalk;
-      velocity_ = {0, 0};
-      attacking_ = false;
-      secondaryHold_ = 0;
-      lock_.reset();
+      player_.velocity = {0, 0};
+      player_.attacking = false;
+      player_.secondaryHold = 0;
+      player_.lock.reset();
       break;
     case ClubOwnerPhase::Notice:
       turnToPlayer();
@@ -127,16 +127,16 @@ void WalkSession::stepClubOwner() {
       // The source takes the wrong coordinate for the height of this place, and the angle of the room for the last picture.
       // The man would turn around while the player grabs him.
       const auto place = owner.position - chest * directionVector(owner.direction);
-      if (glm::distance(place, position_) >= finishDistance) break;
-      if (inventory_.weapon != WeaponKind::None) letGoOfWeapon(1);
+      if (glm::distance(place, player_.position) >= finishDistance) break;
+      if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(1);
       owner.phase = ClubOwnerPhase::Finish;
       owner.frame = 0;
-      position_ = owner.position;
-      facing_ = owner.direction - 180;
-      velocity_ = {0, 0};
-      attacking_ = false;
-      secondaryHold_ = 0;
-      wounds_ = 0;
+      player_.position = owner.position;
+      player_.facing = owner.direction - 180;
+      player_.velocity = {0, 0};
+      player_.attacking = false;
+      player_.secondaryHold = 0;
+      player_.wounds = 0;
       break;
     }
     case ClubOwnerPhase::Finish: finishOwner(); break;
@@ -157,17 +157,17 @@ void WalkSession::finishOwner() {
     }
     state_.sounds.insert(state_.sounds.end(), {Sound::Hit, Sound::Punch});
     shakeCamera(effects, 5);
-    bleedFace(effects, owner.position + 21.0F * directionVector(facing_), blow);
+    bleedFace(effects, owner.position + 21.0F * directionVector(player_.facing), blow);
     if (&blow == &blows.back()) completeMission();
   }
-  if (passes(glassesFly)) dropGlasses(effects, owner.position + 34.0F * directionVector(facing_ - 8), facing_ - random(effects, 70, 110));
+  if (passes(glassesFly)) dropGlasses(effects, owner.position + 34.0F * directionVector(player_.facing - 8), player_.facing - random(effects, 70, 110));
   if (owner.frame < finishFrames) return;
 
-  addBloodPool(effects, owner.position + 24.0F * directionVector(facing_));
+  addBloodPool(effects, owner.position + 24.0F * directionVector(player_.facing));
   score_.record(CombatAward::WeaponExecution, owner.position, exposureFactor(state_));
   owner.phase = ClubOwnerPhase::Dead;
-  reload_ = 30;
-  for (i32 pixel = 0; pixel < 16 && !placeFree(position_); ++pixel) position_ -= directionVector(facing_);
+  player_.reload = 30;
+  for (i32 pixel = 0; pixel < 16 && !placeFree(player_.position); ++pixel) player_.position -= directionVector(player_.facing);
 }
 
 void WalkSession::appendClubOwnerDraws(std::vector<SpriteDraw>& draws) const {

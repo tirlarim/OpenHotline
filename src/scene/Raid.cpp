@@ -333,8 +333,8 @@ void WalkSession::stepSniper() {
   };
   while (!blocked(raid.beam.y - 1)) raid.beam.y -= 4;
   // Bullets pass a player who holds somebody by the throat.
-  const bool ambush = execution_ && execution_->style != ExecutionStyle::Finish;
-  if (dead() || invulnerable_ || ambush || position_.y <= raid.beam.y || std::abs(position_.x - raid.beam.x) >= beamWidth) return;
+  const bool ambush = player_.execution && player_.execution->style != Player::ExecutionStyle::Finish;
+  if (dead() || player_.invulnerable || ambush || player_.position.y <= raid.beam.y || std::abs(player_.position.x - raid.beam.x) >= beamWidth) return;
   raid.fired = true;
   for (usize index = 0; index < windows.size(); ++index) {
     if (raid.brokenWindows[index] || raid.beam.x < windows[index].bounds.left || raid.beam.x >= windows[index].bounds.right) continue;
@@ -344,31 +344,31 @@ void WalkSession::stepSniper() {
   }
   state_.sounds.push_back(Sound::WallHit);
   constexpr f32 upwards = 90;
-  addBloodCloud(state_.effects, position_, upwards - 170, 1, upwards - 170, 0.9F);
-  if (shield_) {
+  addBloodCloud(state_.effects, player_.position, upwards - 170, 1, upwards - 170, 0.9F);
+  if (player_.shield) {
     takeBulletsWithShield({1, upwards});
     return;
   }
   // No mask and no luck help against him.
-  wounds_ = maxWounds;
+  player_.wounds = Player::maxWounds;
   takeBullets({1, upwards});
 }
 
 void WalkSession::strikeOfficers() {
-  if (!attacking_ || playerGun(inventory_.weapon) || dead()) return;
-  const auto player = collisionShape(room_->playerMask, position_);
-  const auto ahead = directionVector(facing_);
+  if (!player_.attacking || playerGun(player_.inventory.weapon) || dead()) return;
+  const auto player = collisionShape(room_->playerMask, player_.position);
+  const auto ahead = directionVector(player_.facing);
   for (auto& officer : state_.raid->officers) {
     auto& body = officer.body;
     if (body.knockedOut || officer.stumble) continue;
     if (!overlaps(player, enemyShape(*room_, body, body.position)) &&
         !overlaps(player, enemyShape(*room_, body, body.position - 24.0F * ahead))) continue;
-    if (!combatLineClear(*room_, state_, body.position, position_)) continue;
+    if (!combatLineClear(*room_, state_, body.position, player_.position)) continue;
     body.spawn = body.position;
     body.knockedOut = true;
     body.mode = EnemyMode::Idle;
     stopPath(body);
-    body.direction = directionOf(body.position - position_);
+    body.direction = directionOf(body.position - player_.position);
     body.speed = 1.5F;
     body.frame = 1;
     body.recovery = randomBetween(state_.random, 100, 220);
@@ -386,7 +386,7 @@ void WalkSession::stepRaid() {
   if (!raid.officers.empty()) surrenderOutlaws(state_);
   strikeOfficers();
   const EnemyEnvironment world{*room_, room_->geometry(state_), state_.doors};
-  const auto player = dead() ? std::nullopt : std::optional(position_);
+  const auto player = dead() ? std::nullopt : std::optional(player_.position);
   for (auto& officer : raid.officers) stepOfficer(world, officer, player, state_);
 }
 

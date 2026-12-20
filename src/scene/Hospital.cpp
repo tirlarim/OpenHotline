@@ -123,19 +123,19 @@ bool WalkSession::stepHospital(const WalkInput& input) {
       walkDizzily(input.movement);
       if (acts(input)) reachOut();
     } else {
-      velocity_ = {0, 0};
+      player_.velocity = {0, 0};
     }
     for (usize index = 0; index < state_.doors.size(); ++index) {
       auto& door = state_.doors[index];
       const bool quiet = std::abs(door.swingSpeed) < DoorState::quietSpeed;
-      door.contactPlayer(room_->doors[index], position_, room_->playerMask);
+      door.contactPlayer(room_->doors[index], player_.position, room_->playerMask);
       if (quiet && std::abs(door.swingSpeed) > DoorState::quietSpeed) state_.sounds.push_back(Sound::DoorOpen);
     }
     if (input.look && patientTurns()) {
       const auto aim = cursorOffset(*input.look);
-      if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);
+      if (glm::length(aim) > 0.5F) player_.facing = directionOf(aim);
     } else if (!input.look && patientTurns() && glm::length(input.movement) > 0 && !held) {
-      facing_ = directionOf(input.movement);
+      player_.facing = directionOf(input.movement);
     }
   }
   if (ward.checkpointWait > 0 && --ward.checkpointWait == 0 && !ward.witness) ward.checkpoint = true;
@@ -164,47 +164,47 @@ void WalkSession::walkDizzily(glm::vec2 direction) {
   auto& ward = *state_.hospital;
   if (direction == glm::vec2(0)) {
     const auto rest = [](f32 speed) { return speed > 0 ? speed - acceleration : speed < -acceleration ? speed + acceleration : 0; };
-    velocity_ = {rest(velocity_.x), rest(velocity_.y)};
+    player_.velocity = {rest(player_.velocity.x), rest(player_.velocity.y)};
   } else {
     // The keys follow the screen, whatever way the picture leans.
-    velocity_ += acceleration * (glm::transpose(camera_.rotation()) * glm::sign(direction));
+    player_.velocity += acceleration * (glm::transpose(view_.camera.rotation()) * glm::sign(direction));
   }
   const auto phase = static_cast<f32>(state_.effects.ticks) * 3;
   const glm::vec2 drift{stagger * gm::cosine(phase), -stagger * gm::sine(phase)};
-  velocity_ = glm::clamp(velocity_, drift - walkSpeed, drift + walkSpeed);
+  player_.velocity = glm::clamp(player_.velocity, drift - walkSpeed, drift + walkSpeed);
 
-  if (velocity_ == glm::vec2(0)) {
-    stride_ = 0;
+  if (player_.velocity == glm::vec2(0)) {
+    player_.stride = 0;
   } else {
-    const auto pace = std::abs(velocity_.x) + std::abs(velocity_.y);
-    stride_ = std::fmod(stride_ + std::min(0.3F, pace * 0.1F), static_cast<f32>(room_->hospital->legs.size()));
+    const auto pace = std::abs(player_.velocity.x) + std::abs(player_.velocity.y);
+    player_.stride = std::fmod(player_.stride + std::min(0.3F, pace * 0.1F), static_cast<f32>(room_->hospital->legs.size()));
     ward.walkFrame = std::fmod(ward.walkFrame + pace * 0.05F, static_cast<f32>(room_->hospital->walk.size()));
-    strideDirection_ = directionOf(velocity_);
+    player_.strideDirection = directionOf(player_.velocity);
     if (ward.vision.dizziness < headacheDizziness) {
       ward.vision.dizziness += 0.01F;
     } else {
-      velocity_ = {0, 0};
-      stride_ = 0;
+      player_.velocity = {0, 0};
+      player_.stride = 0;
       ward.headache = 0;
       state_.sounds.push_back(Sound::Tinnitus);
       return;
     }
   }
-  if (placeFree(position_ + glm::vec2(velocity_.x, 0))) position_.x += velocity_.x;
-  if (placeFree(position_ + glm::vec2(0, velocity_.y))) position_.y += velocity_.y;
+  if (placeFree(player_.position + glm::vec2(player_.velocity.x, 0))) player_.position.x += player_.velocity.x;
+  if (placeFree(player_.position + glm::vec2(0, player_.velocity.y))) player_.position.y += player_.velocity.y;
 }
 
 // Either mouse button opens the window, takes the letter or the card, and opens the door with the card.
 void WalkSession::reachOut() {
   auto& ward = *state_.hospital;
   const auto& art = *room_->hospital;
-  const auto body = collisionShape(room_->playerMask, position_);
+  const auto body = collisionShape(room_->playerMask, player_.position);
   if (art.window && ward.window == HospitalState::WindowPhase::Closed && overlaps(body, art.window->touch)) {
     ward.window = HospitalState::WindowPhase::Out;
     ward.windowFrame = 0;
-    position_ = art.window->start;
-    velocity_ = {0, 0};
-    stride_ = 0;
+    player_.position = art.window->start;
+    player_.velocity = {0, 0};
+    player_.stride = 0;
     return;
   }
   if (takeLetter()) return;
@@ -216,12 +216,12 @@ void WalkSession::reachOut() {
   }
   if (!art.lockedDoor || !ward.hasCard || !state_.doors[*art.lockedDoor].locked(room_->doors[*art.lockedDoor])) return;
   const auto& door = room_->doors[*art.lockedDoor];
-  if (!overlaps(collisionShape(door.mask, door.draw.position - glm::vec2(8, 0)), collisionShape(room_->playerMask, position_))) return;
+  if (!overlaps(collisionShape(door.mask, door.draw.position - glm::vec2(8, 0)), collisionShape(room_->playerMask, player_.position))) return;
   // He stands in front of the lock.
-  position_ = door.draw.position + glm::vec2(-16, 16);
-  facing_ = 0;
-  velocity_ = {0, 0};
-  stride_ = 0;
+  player_.position = door.draw.position + glm::vec2(-16, 16);
+  player_.facing = 0;
+  player_.velocity = {0, 0};
+  player_.stride = 0;
   ward.unlocking = 0;
   state_.sounds.push_back(Sound::Keycard);
 }
@@ -239,24 +239,24 @@ void WalkSession::stepOutside(const WalkInput& input) {
   using Phase = HospitalState::WindowPhase;
   auto& ward = *state_.hospital;
   ++ward.windowSteps;
-  facing_ = 180;
+  player_.facing = 180;
   switch (ward.window) {
     case Phase::Out:
       ward.windowFrame += 0.2F;
       if (ward.windowFrame < climbOutEnds) break;
       ward.window = Phase::Along;
       ward.windowFrame = 0;
-      scaleY_ = 1;
+      player_.scaleY = 1;
       break;
     case Phase::Along: {
       if (input.movement.y != 0) {
         const bool down = input.movement.y > 0;
         const auto frames = static_cast<f32>(room_->hospital->window->walk.size());
         ward.windowFrame = std::fmod(ward.windowFrame + (down ? 0.2F : frames - 0.2F), frames);
-        position_.y = std::clamp(position_.y + (down ? 1.0F : -1.0F), wallTop, wallBottom);
-        scaleY_ = down ? 1.0F : -1.0F;
+        player_.position.y = std::clamp(player_.position.y + (down ? 1.0F : -1.0F), wallTop, wallBottom);
+        player_.scaleY = down ? 1.0F : -1.0F;
       }
-      if (!acts(input) || position_.y < wallBottom) break;
+      if (!acts(input) || player_.position.y < wallBottom) break;
       ward.window = Phase::In;
       ward.windowFrame = 0;
       break;
@@ -265,8 +265,8 @@ void WalkSession::stepOutside(const WalkInput& input) {
       ward.windowFrame += 0.15F;
       if (ward.windowFrame < climbInEnds) break;
       ward.window = Phase::Open;
-      position_.x += 3;
-      scaleY_ = 1;
+      player_.position.x += 3;
+      player_.scaleY = 1;
       ward.checkpointWait = 2;
       break;
     default: break;
@@ -282,10 +282,10 @@ void WalkSession::stepStaff() {
     return std::ranges::none_of(room_->geometry(state_).obstacles, [&](const auto& box) { return overlaps(shape, box); });
   };
   // Nobody sees the player outside of the window, on his way down or behind the front door. A trial can hide him as well.
-  const bool hidden = ward.outside() || ward.mercy > 0 || invulnerable_ || state_.story->over || position_.x < exitLine;
+  const bool hidden = ward.outside() || ward.mercy > 0 || player_.invulnerable || state_.story->over || player_.position.x < exitLine;
   for (usize index = 0; index < ward.staff.size(); ++index) {
     auto& person = ward.staff[index];
-    const auto way = position_ - person.position;
+    const auto way = player_.position - person.position;
     if (person.alarmed) {
       person.direction = turnToward(person.direction, directionOf(way), turnSpeed);
       person.frame = std::min(6.0F, person.frame + pointSpeed);
@@ -298,7 +298,7 @@ void WalkSession::stepStaff() {
         person.wait = person.looksUp ? 100 : 200;
       }
       person.frame = std::clamp(person.frame + (person.looksUp ? 0.25F : -0.25F), 0.0F, 3.0F);
-      noticed = (glm::length(way) < policeHearing && position_.x > corridor) ||
+      noticed = (glm::length(way) < policeHearing && player_.position.x > corridor) ||
                 (person.frame >= 3 && noticedFrom(person.position, art.staffMask, policeSight));
     } else {
       // scrPatrol: he goes straight ahead and turns where he gets no further. Doors do not stop him.
@@ -328,7 +328,7 @@ void WalkSession::stepStaff() {
 void WalkSession::stepHospitalElevators() {
   constexpr f32 near = 96;
   constexpr f32 pull = 2;
-  const auto shape = collisionShape(room_->playerMask, position_);
+  const auto shape = collisionShape(room_->playerMask, player_.position);
   for (usize index = 0; index < room_->elevators.size(); ++index) {
     const auto& elevator = room_->elevators[index];
     auto& state = state_.elevators[index];
@@ -343,8 +343,8 @@ void WalkSession::stepHospitalElevators() {
       else if (state.frame < ElevatorState::openFrame) open();
       else state.wait = 30;
     } else if (inside) {
-      const auto target = position_ + glm::clamp(elevator.floor.position - position_, -pull, pull);
-      if (placeFree(target)) position_ = target;
+      const auto target = player_.position + glm::clamp(elevator.floor.position - player_.position, -pull, pull);
+      if (placeFree(target)) player_.position = target;
       if (state_.hospital->boardingWait > 0) {
         --state_.hospital->boardingWait;
       } else if (!state_.hospital->witness) {
@@ -352,7 +352,7 @@ void WalkSession::stepHospitalElevators() {
         ride_ = index;
         close();
       }
-    } else if (glm::distance(position_, elevator.floor.position) < near) {
+    } else if (glm::distance(player_.position, elevator.floor.position) < near) {
       if (state.wait > 0) --state.wait;
       else open();
     } else {
@@ -370,18 +370,18 @@ void WalkSession::stepExit() {
   auto& ward = *state_.hospital;
   const auto& doors = *room_->hospital->exit;
   const auto before = static_cast<usize>(ward.exitFrame);
-  if (glm::distance(position_, doors.bounds.center()) < near || position_.x < exitLine) ward.exitFrame = std::min(9.0F, ward.exitFrame + 0.5F);
+  if (glm::distance(player_.position, doors.bounds.center()) < near || player_.position.x < exitLine) ward.exitFrame = std::min(9.0F, ward.exitFrame + 0.5F);
   else ward.exitFrame = std::max(0.0F, ward.exitFrame - 0.5F);
   if (static_cast<usize>(ward.exitFrame) != before) room_->updateGeometry(state_);
-  if (position_.x >= exitLine || ward.witness) return;
+  if (player_.position.x >= exitLine || ward.witness) return;
   // He walks out of the picture by himself.
-  position_.x -= exitSpeed;
-  velocity_ = {0, 0};
-  strideDirection_ = 180;
-  stride_ = std::fmod(stride_ + 0.3F, static_cast<f32>(room_->hospital->legs.size()));
+  player_.position.x -= exitSpeed;
+  player_.velocity = {0, 0};
+  player_.strideDirection = 180;
+  player_.stride = std::fmod(player_.stride + 0.3F, static_cast<f32>(room_->hospital->legs.size()));
   ward.walkFrame = std::fmod(ward.walkFrame + 0.2F, static_cast<f32>(room_->hospital->walk.size()));
   ward.headache.reset();
-  if (position_.x < exitFade) state_.story->over = true;
+  if (player_.position.x < exitFade) state_.story->over = true;
 }
 
 void WalkSession::stepBedsideTalk(const WalkInput& input) {
@@ -401,7 +401,7 @@ void WalkSession::stepBedsideTalk(const WalkInput& input) {
     ward.speakerFrames[doctor ? 0 : 1] += 0.1F;
     frameSpeaker((doctor ? talk.doctor : talk.police).front().position);
     const auto offset = (doctor ? talk.doctor : talk.police).front().position - framedCenter();
-    camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
+    view_.camera.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
     return;
   }
   if (state_.story->over || ward.wordWait-- > 0) return;
@@ -422,7 +422,7 @@ glm::vec2 WalkSession::framedCenter() const {
 
 void WalkSession::frameSpeaker(glm::vec2 speaker) {
   constexpr glm::vec2 panel{88, 0};
-  camera_.center = glm::mix(camera_.center, speaker - 0.2F * (speaker - framedCenter()) + panel, 0.1F);
+  view_.camera.center = glm::mix(view_.camera.center, speaker - 0.2F * (speaker - framedCenter()) + panel, 0.1F);
 }
 
 void WalkSession::stepDizzyCamera(const WalkInput& input) {
@@ -430,14 +430,14 @@ void WalkSession::stepDizzyCamera(const WalkInput& input) {
   if (talking() && ward.witness) {
     frameSpeaker(ward.staff[*ward.witness].position);
   } else if (ward.window == HospitalState::WindowPhase::Along) {
-    const auto offset = position_ - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
-    camera_.center = glm::mix(camera_.center, position_ - offset * 0.2F, 0.1F);
+    const auto offset = player_.position - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
+    view_.camera.center = glm::mix(view_.camera.center, player_.position - offset * 0.2F, 0.1F);
   } else if (!ward.outside()) {
-    const auto ahead = input.lookFurther && input.look && !talking() ? cursorOffset(*input.look) : 24.0F * directionVector(facing_);
-    camera_.center = glm::mix(camera_.center, position_ + ahead, 0.1F);
+    const auto ahead = input.lookFurther && input.look && !talking() ? cursorOffset(*input.look) : 24.0F * directionVector(player_.facing);
+    view_.camera.center = glm::mix(view_.camera.center, player_.position + ahead, 0.1F);
   }
   const auto level = ward.vision.dizziness;
-  camera_.angle = -20 * level * gm::sine(30 * level * gm::cosine(static_cast<f32>(state_.effects.ticks) * 3));
+  view_.camera.angle = -20 * level * gm::sine(30 * level * gm::cosine(static_cast<f32>(state_.effects.ticks) * 3));
 }
 
 bool WalkSession::patientTurns() const {
@@ -537,7 +537,7 @@ void WalkSession::appendPatientDraws(std::vector<SpriteDraw>& draws) const {
   if (art.talk) return;
   const auto& ward = *state_.hospital;
   const auto add = [&](SpriteDraw pose, f32 angle, f32 scaleY = 1) {
-    pose.position = position_;
+    pose.position = player_.position;
     pose.rotation = angle;
     pose.scale.y = scaleY;
     appendWithShadow(draws, std::move(pose));
@@ -545,14 +545,14 @@ void WalkSession::appendPatientDraws(std::vector<SpriteDraw>& draws) const {
   if (ward.outside()) {
     const auto& frames = ward.window == Phase::Out ? art.window->climbOut : ward.window == Phase::Along ? art.window->walk : art.window->climbIn;
     const auto frame = std::min(static_cast<usize>(ward.windowFrame), frames.size() - 1);
-    if (ward.window == Phase::Along) add(frames[frame], 0, scaleY_);
+    if (ward.window == Phase::Along) add(frames[frame], 0, player_.scaleY);
     else add(frames[frame], 180);
     return;
   }
-  appendLight(draws, position_, art.walk.front().depth, 0);
-  if (!ward.headache) add(frameOf(art.legs, stride_), strideDirection_);
+  appendLight(draws, player_.position, art.walk.front().depth, 0);
+  if (!ward.headache) add(frameOf(art.legs, player_.stride), player_.strideDirection);
   const auto& frames = ward.headache ? art.headache : ward.unlocking ? art.unlock : art.walk;
-  add(frameOf(frames, ward.headache ? *ward.headache : ward.unlocking ? *ward.unlocking : ward.walkFrame), facing_);
+  add(frameOf(frames, ward.headache ? *ward.headache : ward.unlocking ? *ward.unlocking : ward.walkFrame), player_.facing);
 }
 
 // The noise and the black bars of objDizzy lie over the room, below the words.
