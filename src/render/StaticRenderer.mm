@@ -949,12 +949,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto& lamp : floor.lamps) layers.try_emplace(lamp.depth);
     for (const auto& light : floor.spotlights) layers.try_emplace(light.lamp.depth);
   }
-  if (room.raid) {
-    const auto& art = *room.raid;
-    for (const auto& vehicle : art.vehicles) layers.try_emplace(vehicle.draw.depth);
-    for (const auto& window : art.windows) layers.try_emplace(window.whole.depth);
-    if (!art.sign.empty()) layers.try_emplace(art.sign.front().depth);
-  }
   if (room.steam) layers.try_emplace(room.steam->clouds.front().depth);
   std::vector<i32> depths;
   for (const auto& art : room.scenes) art->depths(depths);

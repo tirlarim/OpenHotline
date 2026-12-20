@@ -50,6 +50,8 @@ enum class SceneStage : u8 {
   Use,
   // After the enemies, also when the player is dead.
   Opponents,
+  // After everybody else, also when the player is dead or on his way out.
+  Finale,
   // No step at all: the player has come in from another floor, and the room starts to move with the next step.
   Arrival
 };
@@ -100,6 +102,8 @@ struct Progress {
   std::optional<bool> stairsOpen;
   std::optional<bool> carReady;
   bool shutsElevators = false;
+  // The police are near. The player hears them on all floors.
+  bool siren = false;
 };
 
 // Obstacles of the room that are gone, and those that have come.

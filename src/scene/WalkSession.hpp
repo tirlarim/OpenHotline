@@ -80,8 +80,6 @@ public:
   // The bullets that the player has survived since he put on his mask. They go with him to another floor.
   i32 wounds() const { return player_.wounds; }
   void setWounds(i32 wounds) { player_.wounds = wounds; }
-  // The police wait in the den when the player comes back from its upper floor.
-  void surroundDen();
   // An explosion drowns the music for a while, and the janitors make it quiet.
   f32 musicVolume() const;
   // Opens the way to the car after everybody upstairs is dead.
@@ -396,13 +394,6 @@ private:
   void appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
   // The circles of the spotlights.
   void appendSpots(std::vector<ViewLight>& lights, glm::vec2 viewSize) const;
-  void stepRaid();
-  void stepAssault();
-  void kickDoorIn();
-  void stepSniper();
-  // Nobody can kill the police, but a blow sends an officer to the floor for a while.
-  void strikeOfficers();
-  void appendRaidDraws(std::vector<SpriteDraw>& draws) const;
   void appendHomeDraws(std::vector<SpriteDraw>& draws) const;
   // Sets the brightness that the lights of this color change to.
   void aimLight(glm::vec3 color, f32 target);

@@ -81,18 +81,6 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
     for (auto& person : raid->people) person.position = blendPosition(person.previous, person.position, amount);
     if (raid->intruder) raid->intruder->position = blendPosition(raid->intruder->previous, raid->intruder->position, amount);
   }
-  if (auto& raid = view.state_.raid; raid && previous.state_.raid) {
-    const auto& before = *previous.state_.raid;
-    raid->leader = blendPosition(before.leader, raid->leader, amount);
-    raid->beam = blendPosition(before.beam, raid->beam, amount);
-    const auto officers = std::min(raid->officers.size(), before.officers.size());
-    for (usize index = 0; index < officers; ++index) {
-      auto& body = raid->officers[index].body;
-      const auto& past = before.officers[index].body;
-      body.position = blendPosition(past.position, body.position, amount);
-      if (body.knockedOut == past.knockedOut) body.direction = blendDirection(past.direction, body.direction, amount);
-    }
-  }
   if (auto& cleaner = view.state_.cleaner) cleaner->position = blendPosition(cleaner->previous, cleaner->position, amount);
   if (auto& janitors = view.state_.janitors; janitors && janitors->body) janitors->body->position = glm::mix(janitors->body->previous, janitors->body->position, amount);
   if (auto& hall = view.state_.hall) {

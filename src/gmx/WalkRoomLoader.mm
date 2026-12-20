@@ -114,12 +114,6 @@ constexpr std::array enemyArt{
     ActorArt{EnemySprite::BackDrilled, "objDeadBody", "sprEBackDrill", false},
 };
 
-constexpr std::array raidArt{
-    ActorArt{EnemySprite::Officer, "objSwat", "sprSwatWalkM16", true},
-    ActorArt{EnemySprite::OfficerDown, "objSwatKnockedOut", "sprSwatGetUp", false},
-    ActorArt{EnemySprite::GiveUp, "objEGiveUp", "sprEGiveUp", false},
-};
-
 constexpr std::array stationArt{
     ActorArt{EnemySprite::PoliceRifle, "objPolice", "sprPoliceWalkM16", true},
     ActorArt{EnemySprite::PoliceShotgun, "objPolice", "sprPoliceWalkShotgun", true},
@@ -272,7 +266,6 @@ private:
   bool placeSewer(const RoomInstance& instance);
   bool placeHotel(const RoomInstance& instance);
   bool placeClub(const RoomInstance& instance);
-  bool placeRaid(const RoomInstance& instance);
   bool placeSauna(const RoomInstance& instance);
   bool placeScene(RoomInstance& instance);
   bool placeHomecoming(const RoomInstance& instance);
@@ -322,7 +315,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
-         placeBarrier(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeBarrier(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -513,49 +506,6 @@ bool WalkRoomBuilder::placeClub(const RoomInstance& instance) {
   }
   // Each tile starts at its own step. Five is prime to the eight steps of the pulse, so a tile never starts with the next one.
   floor.tiles.push_back({draw.position, static_cast<i32>(floor.tiles.size() * 5 % 8)});
-  return true;
-}
-
-bool WalkRoomBuilder::placeRaid(const RoomInstance& instance) {
-  if (!inDen(room_.id)) return false;
-  const auto& draw = instance.draw;
-  if (instance.name == "objSwatFade") {
-    // It hides the stairs of the police in black. A trace of them shines through and flickers.
-    std::vector<SpriteDraw> frames;
-    for (const auto red : {0.02F, 0.09F, 0.05F, 0.0F, 0.07F, 0.03F, 0.1F}) {
-      auto& frame = frames.emplace_back(draw);
-      resources_.setSprite(frame, instance.sprite, 0);
-      frame.color = gm::pack(glm::mix(gm::white, gm::red, red));
-      frame.subtract = true;
-    }
-    room_.decorations.push_back({std::move(frames), 0, 1, std::nullopt});
-    return true;
-  }
-  if (!room_.raid) room_.raid.emplace();
-  auto& raid = *room_.raid;
-  const auto placed = [&](std::string_view sprite) {
-    auto pose = draw;
-    resources_.setSprite(pose, sprite, 0);
-    return pose;
-  };
-  if (instance.name == "objSwatOpenDoor") {
-    raid.leader = draw.position;
-    raid.sign = resources_.animation("sprSwatSign", draw.depth);
-    raid.kick = resources_.animation("sprSwatKickDoor", draw.depth);
-  } else if (instance.name == "objSwatSpawn") {
-    raid.crew = draw.position;
-  } else if (instance.name == "objLaser") {
-    raid.sniper = draw.position;
-  } else if (instance.name == "objSwatVan" || instance.name == "objCopCar") {
-    const auto bounds = maskBounds(instance);
-    raid.vehicles.push_back({placed(instance.sprite), bounds, instance.name == "objCopCar"});
-    room_.lowObstacles.push_back(bounds);
-  } else if (room_.id == RoomId::DenFloor && instance.name == "objWindowH") {
-    raid.windows.push_back({placed(instance.sprite), placed("sprBrokenWindow"), maskBounds(instance)});
-    room_.obstacles.push_back(raid.windows.back().bounds);
-  } else {
-    return false;
-  }
   return true;
 }
 
@@ -1696,12 +1646,6 @@ void WalkRoomBuilder::loadArt() {
     assets.policeLegs = resources_.animation("sprPoliceLegs", resources_.object("objPolice").depth);
     room_.policeBash = resources_.animation("sprPAttackBashPolice", resources_.object("objEnemyBash").depth);
     room_.policeDrill = resources_.animation("sprPDrillKillPolice", resources_.object("objPDrillKill").depth);
-  }
-  if (room_.raid) {
-    loadActors(draft(), raidArt);
-    const auto depth = resources_.object("objSwat").depth;
-    room_.raid->legs = resources_.animation("sprSwatLegs", depth);
-    room_.raid->stumble = resources_.animation("sprSwatStumble", depth);
   }
   if (!room_.body.empty()) {
     loadPlayerArt();

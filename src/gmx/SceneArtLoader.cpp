@@ -7,6 +7,7 @@
 #include "HospitalLoader.hpp"
 #include "HotelLoader.hpp"
 #include "ProducerLoader.hpp"
+#include "RaidLoader.hpp"
 #include "SubwayLoader.hpp"
 #include "TelephoneLoader.hpp"
 #include "VanLoader.hpp"
@@ -30,6 +31,7 @@ std::vector<std::unique_ptr<SceneArtLoader>> sceneArtLoaders() {
   loaders.push_back(std::make_unique<HotelLoader>());
   loaders.push_back(std::make_unique<TelephoneLoader>());
   loaders.push_back(std::make_unique<BikerLoader>());
+  loaders.push_back(std::make_unique<RaidLoader>());
   loaders.push_back(std::make_unique<HospitalLoader>());
   loaders.push_back(std::make_unique<VanLoader>());
   loaders.push_back(std::make_unique<ClubOwnerLoader>());

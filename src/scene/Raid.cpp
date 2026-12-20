@@ -1,12 +1,15 @@
 #include "Raid.hpp"
 
 #include "Angles.hpp"
+#include "Blend.hpp"
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
+#include "Hud.hpp"
+#include "Mission.hpp"
 #include "Palette.hpp"
+#include "Player.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
-#include "WalkSession.hpp"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -128,7 +131,7 @@ void shootOutlaws(const EnemyEnvironment& world, Officer& officer, WalkRoomState
   }
 }
 
-void stepStumble(const EnemyEnvironment& world, Officer& officer) {
+void stepStumble(const EnemyEnvironment& world, Officer& officer, f32 stumbleLength) {
   auto& body = officer.body;
   const auto free = [&](glm::vec2 move) { return freePosition(world, enemyShape(world.room, body, body.position + move)); };
   if (!free({officer.push.x * 2, 0})) officer.push.x = 0;
@@ -136,7 +139,7 @@ void stepStumble(const EnemyEnvironment& world, Officer& officer) {
   moveEnemy(world, body, officer.push);
   body.light = std::max(0.0F, body.light - 1);
   *officer.stumble += stumbleSpeed;
-  if (*officer.stumble < static_cast<f32>(world.room.raid->stumble.size())) return;
+  if (*officer.stumble < stumbleLength) return;
   officer.stumble.reset();
   body.speed = marchSpeed;
 }
@@ -165,14 +168,14 @@ void stepKnockedOut(const EnemyEnvironment& world, Officer& officer, std::mt1993
   startCharge(officer.body);
 }
 
-void stepOfficer(const EnemyEnvironment& world, Officer& officer, std::optional<glm::vec2> player, WalkRoomState& state) {
+void stepOfficer(const EnemyEnvironment& world, Officer& officer, std::optional<glm::vec2> player, WalkRoomState& state, f32 stumbleLength) {
   auto& body = officer.body;
   if (body.knockedOut) {
     stepKnockedOut(world, officer, state.random);
     return;
   }
   if (officer.stumble) {
-    stepStumble(world, officer);
+    stepStumble(world, officer, stumbleLength);
   } else {
     shootOutlaws(world, officer, state);
     const bool patrols = body.mode == EnemyMode::Patrol;
@@ -202,9 +205,8 @@ void stepOfficer(const EnemyEnvironment& world, Officer& officer, std::optional<
 
 }
 
-bool hitOfficer(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, const Bullet& bullet) {
-  if (!state.raid) return false;
-  for (auto& officer : state.raid->officers) {
+bool RaidScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, WalkRoomState& state) {
+  for (auto& officer : raid.officers) {
     const auto& body = officer.body;
     if (body.knockedOut || !overlaps(shape, collisionShape(room.enemyAssets.art(body.sprite()).mask, body.position, 0, glm::vec2(1.5F)))) continue;
     addSmoke(state.effects, bullet.position, bullet.direction - 180);
@@ -214,6 +216,47 @@ bool hitOfficer(const WalkRoom& room, WalkRoomState& state, const CollisionShape
     return true;
   }
   return false;
+}
+
+xyz::polymorphic<Scene> RaidArt::start() const {
+  auto scene = makeScene<RaidScene>(*this);
+  auto& raid = dynamic_cast<RaidScene&>(*scene).raid;
+  raid.leader = leader;
+  raid.beam = sniper;
+  raid.brokenWindows.resize(windows.size());
+  return scene;
+}
+
+void RaidArt::depths(std::vector<i32>& depths) const {
+  for (const auto& vehicle : vehicles) depths.push_back(vehicle.draw.depth);
+  for (const auto& window : windows) depths.push_back(window.whole.depth);
+  if (!sign.empty()) depths.push_back(sign.front().depth);
+}
+
+void RaidScene::report(Progress& progress, const WalkRoomState&) const {
+  progress.siren = raid.siren;
+  // The police drive the player out of the den, whoever is left there. In the source the stairs also open when everybody
+  // is dead before the police come. Then the player stood in front of a closed car and did not know why.
+  if (!art_->windows.empty()) progress.stairsOpen = !raid.officers.empty();
+}
+
+void RaidScene::reshape(RoomShape& shape) const {
+  if (raid.phase != RaidPhase::Waiting) std::ranges::transform(art_->vehicles, std::back_inserter(shape.closed), &RaidArt::Vehicle::bounds);
+}
+
+std::optional<Music> RaidScene::music(const WalkRoomState& state) const { return missionDone(state) ? std::optional(Music::Release) : std::nullopt; }
+
+void RaidScene::blend(const Scene& previous, f32 amount) {
+  const auto& before = dynamic_cast<const RaidScene&>(previous).raid;
+  raid.leader = blendPosition(before.leader, raid.leader, amount);
+  raid.beam = blendPosition(before.beam, raid.beam, amount);
+  const auto officers = std::min(raid.officers.size(), before.officers.size());
+  for (usize index = 0; index < officers; ++index) {
+    auto& body = raid.officers[index].body;
+    const auto& past = before.officers[index].body;
+    body.position = blendPosition(past.position, body.position, amount);
+    if (body.knockedOut == past.knockedOut) body.direction = blendDirection(past.direction, body.direction, amount);
+  }
 }
 
 void surrenderOutlaws(WalkRoomState& state) {
@@ -235,48 +278,45 @@ void surrenderOutlaws(WalkRoomState& state) {
   }
 }
 
-void WalkSession::kickDoorIn() {
-  for (usize index = 0; index < state_.doors.size(); ++index) {
-    const auto& door = room_->doors[index];
+void RaidScene::kickDoorIn(const SceneWorld& world) const {
+  for (usize index = 0; index < world.state.doors.size(); ++index) {
+    const auto& door = world.room.doors[index];
     if (!door.solid || !door.horizontal) continue;
-    state_.doors[index].unlocked = true;
-    state_.doors[index].swingSpeed = -12;
-    state_.doors[index].swinger = DoorState::Swinger::Enemy;
+    world.state.doors[index].unlocked = true;
+    world.state.doors[index].swingSpeed = -12;
+    world.state.doors[index].swinger = DoorState::Swinger::Enemy;
   }
-  room_->updateGeometry(state_);
+  world.room.updateGeometry(world.state);
   // Nobody fights on when the door flies open.
-  surrenderOutlaws(state_);
-  state_.sounds.insert(state_.sounds.end(), {Sound::DoorHit, Sound::Punch});
+  surrenderOutlaws(world.state);
+  world.state.sounds.insert(world.state.sounds.end(), {Sound::DoorHit, Sound::Punch});
   // The music changes instead of the usual sound.
-  finishMission();
-  hud_.showChapterClear();
+  world.state.missionDone = true;
+  world.hud.showChapterClear();
 }
 
-void WalkSession::surroundDen() {
-  if (!state_.raid || state_.raid->phase != RaidPhase::Waiting) return;
-  auto& raid = *state_.raid;
+void RaidScene::surround(const SceneWorld& world) {
   raid.phase = RaidPhase::Inside;
   raid.siren = true;
   raid.pairs = 0;
-  raid.officers.push_back(makeOfficer({248, 120}, 180, 1, state_.random));
-  raid.officers.push_back(makeOfficer({352, 120}, 0, -1, state_.random));
-  raid.officers.push_back(makeOfficer({280, 528}, 90, -1, state_.random));
-  raid.officers.push_back(makeOfficer({336, 528}, 90, 1, state_.random));
-  room_->updateGeometry(state_);
+  raid.officers.push_back(makeOfficer({248, 120}, 180, 1, world.state.random));
+  raid.officers.push_back(makeOfficer({352, 120}, 0, -1, world.state.random));
+  raid.officers.push_back(makeOfficer({280, 528}, 90, -1, world.state.random));
+  raid.officers.push_back(makeOfficer({336, 528}, 90, 1, world.state.random));
+  world.room.updateGeometry(world.state);
 }
 
-void WalkSession::stepAssault() {
-  auto& raid = *state_.raid;
+void RaidScene::assault(const SceneWorld& world) {
   const auto enter = [&](RaidPhase phase) {
     raid.phase = phase;
     raid.frame = 0;
   };
-  if (remainingEnemies() <= sirenCrowd) raid.siren = true;
+  if (remainingEnemies(world.state) <= sirenCrowd) raid.siren = true;
   // In the source the door also flies open for a dead player, and his screen says that the chapter is clear.
-  if (dead() && raid.phase < RaidPhase::Entry) return;
+  if (world.player.death && raid.phase < RaidPhase::Entry) return;
   switch (raid.phase) {
     case RaidPhase::Waiting:
-      if (remainingEnemies() <= raidCrowd) enter(RaidPhase::Approach);
+      if (remainingEnemies(world.state) <= raidCrowd) enter(RaidPhase::Approach);
       break;
     case RaidPhase::Approach:
       raid.leader.y += 1;
@@ -290,7 +330,7 @@ void WalkSession::stepAssault() {
     case RaidPhase::Kick: {
       const auto before = raid.frame;
       raid.frame += 0.25F;
-      if (before <= kickFrame && raid.frame > kickFrame) kickDoorIn();
+      if (before <= kickFrame && raid.frame > kickFrame) kickDoorIn(world);
       if (raid.frame >= kickLength) enter(RaidPhase::Entry);
       break;
     }
@@ -298,7 +338,7 @@ void WalkSession::stepAssault() {
       raid.leader.y += marchSpeed;
       raid.frame += 0.2F;
       if (raid.leader.y < entryPlace) break;
-      raid.officers.push_back(makeOfficer(raid.leader, 270, 1, state_.random));
+      raid.officers.push_back(makeOfficer(raid.leader, 270, 1, world.state.random));
       enter(RaidPhase::Inside);
       break;
     case RaidPhase::Inside: break;
@@ -306,96 +346,95 @@ void WalkSession::stepAssault() {
   if (raid.phase < RaidPhase::Entry || raid.pairs == 0 || --raid.pairDelay > 0) return;
   raid.pairDelay = pairInterval;
   --raid.pairs;
-  const EnemyEnvironment world{*room_, room_->geometry(state_), state_.doors};
+  const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
   for (const f32 side : {1.0F, -1.0F}) {
     // Each of them starts beside the wall that he will follow.
-    auto officer = makeOfficer(room_->raid->crew, 270, side, state_.random);
+    auto officer = makeOfficer(art_->crew, 270, side, world.state.random);
     auto& place = officer.body.position;
-    while (freePosition(world, enemyShape(*room_, officer.body, place - glm::vec2(side, 0)))) place.x -= side;
+    while (freePosition(around, enemyShape(world.room, officer.body, place - glm::vec2(side, 0)))) place.x -= side;
     place.x += 8 * side;
     raid.officers.push_back(std::move(officer));
   }
 }
 
-void WalkSession::stepSniper() {
-  auto& raid = *state_.raid;
+void RaidScene::aimSniper(const SceneWorld& world) {
   if (!raid.sniperAims()) return;
   ++raid.beamSteps;
   if (!raid.fired) raid.beam.x += 3 * gm::cosine(raid.beamSway);
   raid.beamSway += 2;
   // The beam goes through the windows up to the next wall. Between them it ends outside, and nobody is in danger.
-  raid.beam.y = room_->raid->sniper.y;
-  const auto& windows = room_->raid->windows;
+  raid.beam.y = art_->sniper.y;
+  const auto& windows = art_->windows;
   const auto blocked = [&](f32 y) {
     const CollisionBox tip{raid.beam.x, y, raid.beam.x + 1, y + 4};
-    return y < 0 || std::ranges::any_of(room_->geometry(state_).obstacles, [&](const CollisionBox& box) {
+    return y < 0 || std::ranges::any_of(world.room.geometry(world.state).obstacles, [&](const CollisionBox& box) {
       return tip.left < box.right && tip.right > box.left && tip.top < box.bottom && tip.bottom > box.top &&
              !std::ranges::contains(windows, box, &RaidArt::Window::bounds);
     });
   };
   while (!blocked(raid.beam.y - 1)) raid.beam.y -= 4;
   // Bullets pass a player who holds somebody by the throat.
-  const bool ambush = player_.ambushes();
-  if (dead() || player_.invulnerable || ambush || player_.position.y <= raid.beam.y || std::abs(player_.position.x - raid.beam.x) >= beamWidth) return;
+  const bool ambush = world.player.ambushes();
+  if (world.player.death || world.player.invulnerable || ambush || world.player.position.y <= raid.beam.y || std::abs(world.player.position.x - raid.beam.x) >= beamWidth) return;
   raid.fired = true;
   for (usize index = 0; index < windows.size(); ++index) {
     if (raid.brokenWindows[index] || raid.beam.x < windows[index].bounds.left || raid.beam.x >= windows[index].bounds.right) continue;
     raid.brokenWindows[index] = true;
-    shatterGlass(state_.effects, windows[index].bounds, {0, -1});
-    state_.sounds.push_back(Sound::Glass);
+    shatterGlass(world.state.effects, windows[index].bounds, {0, -1});
+    world.state.sounds.push_back(Sound::Glass);
   }
-  state_.sounds.push_back(Sound::WallHit);
+  world.state.sounds.push_back(Sound::WallHit);
   constexpr f32 upwards = 90;
-  addBloodCloud(state_.effects, player_.position, upwards - 170, 1, upwards - 170, 0.9F);
-  if (player_.shield) {
-    takeBulletsWithShield(player_, world(), {1, upwards});
+  addBloodCloud(world.state.effects, world.player.position, upwards - 170, 1, upwards - 170, 0.9F);
+  if (world.player.shield) {
+    takeBulletsWithShield(world.player, world.players(), {1, upwards});
     return;
   }
   // No mask and no luck help against him.
-  player_.wounds = Player::maxWounds;
-  takeBullets(player_, world(), {1, upwards});
+  world.player.wounds = Player::maxWounds;
+  takeBullets(world.player, world.players(), {1, upwards});
 }
 
-void WalkSession::strikeOfficers() {
-  if (!player_.attacking || playerGun(player_.inventory.weapon) || dead()) return;
-  const auto player = collisionShape(room_->playerMask, player_.position);
-  const auto ahead = directionVector(player_.facing);
-  for (auto& officer : state_.raid->officers) {
+void RaidScene::takeStrikes(const SceneWorld& world) {
+  if (!world.player.attacking || playerGun(world.player.inventory.weapon) || world.player.death) return;
+  const auto player = collisionShape(world.room.playerMask, world.player.position);
+  const auto ahead = directionVector(world.player.facing);
+  for (auto& officer : raid.officers) {
     auto& body = officer.body;
     if (body.knockedOut || officer.stumble) continue;
-    if (!overlaps(player, enemyShape(*room_, body, body.position)) &&
-        !overlaps(player, enemyShape(*room_, body, body.position - 24.0F * ahead))) continue;
-    if (!combatLineClear(*room_, state_, body.position, player_.position)) continue;
+    if (!overlaps(player, enemyShape(world.room, body, body.position)) &&
+        !overlaps(player, enemyShape(world.room, body, body.position - 24.0F * ahead))) continue;
+    if (!combatLineClear(world.room, world.state, body.position, world.player.position)) continue;
     body.spawn = body.position;
     body.knockedOut = true;
     body.mode = EnemyMode::Idle;
     stopPath(body);
-    body.direction = directionOf(body.position - player_.position);
+    body.direction = directionOf(body.position - world.player.position);
     body.speed = 1.5F;
     body.frame = 1;
-    body.recovery = randomBetween(state_.random, 100, 220);
+    body.recovery = randomBetween(world.state.random, 100, 220);
     body.light = 0;
-    state_.sounds.insert(state_.sounds.end(), {Sound::DoorHit, Sound::Punch});
+    world.state.sounds.insert(world.state.sounds.end(), {Sound::DoorHit, Sound::Punch});
   }
 }
 
-void WalkSession::stepRaid() {
-  if (!state_.raid) return;
-  auto& raid = *state_.raid;
-  if (room_->id == RoomId::DenFloor) stepAssault();
-  if (raid.phase == RaidPhase::Waiting) return;
-  if (room_->id == RoomId::DenFloor) stepSniper();
-  if (!raid.officers.empty()) surrenderOutlaws(state_);
-  strikeOfficers();
-  const EnemyEnvironment world{*room_, room_->geometry(state_), state_.doors};
-  const auto player = dead() ? std::nullopt : std::optional(player_.position);
-  for (auto& officer : raid.officers) stepOfficer(world, officer, player, state_);
+Turn RaidScene::step(SceneStage stage, const SceneWorld& world) {
+  const bool upstairs = world.room.id == RoomId::DenFloor;
+  if (stage == SceneStage::Arrival && !upstairs && world.state.missionDone && raid.phase == RaidPhase::Waiting) surround(world);
+  if (stage != SceneStage::Finale) return Turn::Open;
+  if (upstairs) assault(world);
+  if (raid.phase == RaidPhase::Waiting) return Turn::Open;
+  if (upstairs) aimSniper(world);
+  if (!raid.officers.empty()) surrenderOutlaws(world.state);
+  takeStrikes(world);
+  const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
+  const auto player = world.player.death ? std::nullopt : std::optional(world.player.position);
+  for (auto& officer : raid.officers) stepOfficer(around, officer, player, world.state, static_cast<f32>(art_->stumble.size()));
+  return Turn::Open;
 }
 
-void WalkSession::appendRaidDraws(std::vector<SpriteDraw>& draws) const {
-  if (!state_.raid) return;
-  const auto& raid = *state_.raid;
-  const auto& art = *room_->raid;
+void RaidScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
+  const auto& art = *art_;
   const auto shaded = [&](SpriteDraw pose, glm::vec2 offset) {
     auto shade = pose;
     shade.position += offset;
@@ -413,7 +452,7 @@ void WalkSession::appendRaidDraws(std::vector<SpriteDraw>& draws) const {
     else draws.push_back(vehicle.draw);
   }
 
-  const auto& walk = room_->enemyAssets.art(EnemySprite::Officer).frames;
+  const auto& walk = facts.room.enemyAssets.art(EnemySprite::Officer).frames;
   const auto figure = [&](const std::vector<SpriteDraw>& frames, f32 frame, glm::vec2 position, f32 direction, i32 depth) {
     auto pose = frames[static_cast<usize>(frame) % frames.size()];
     pose.position = position;
@@ -421,7 +460,7 @@ void WalkSession::appendRaidDraws(std::vector<SpriteDraw>& draws) const {
     pose.depth = depth;
     shaded(std::move(pose), {1, 1});
   };
-  if (room_->id == RoomId::DenFloor && raid.phase < RaidPhase::Inside) {
+  if (facts.room.id == RoomId::DenFloor && raid.phase < RaidPhase::Inside) {
     const auto depth = art.sign.front().depth;
     const bool walks = raid.phase == RaidPhase::Approach || raid.phase == RaidPhase::Entry;
     if (walks) figure(art.legs, raid.frame * 2, raid.leader, 270, depth);
@@ -430,26 +469,29 @@ void WalkSession::appendRaidDraws(std::vector<SpriteDraw>& draws) const {
   for (const auto& officer : raid.officers) {
     const auto& body = officer.body;
     if (body.knockedOut) {
-      const auto& frames = room_->enemyAssets.art(EnemySprite::OfficerDown).frames;
+      const auto& frames = facts.room.enemyAssets.art(EnemySprite::OfficerDown).frames;
       figure(frames, body.frame, body.position, body.direction, frames.front().depth);
       continue;
     }
     const auto depth = walk.front().depth;
     const auto frame = officer.stumble.value_or(body.frame);
-    appendLight(draws, state_.effects, body.position, depth, 100 + static_cast<usize>(&officer - raid.officers.data()), body.light);
+    appendLight(draws, facts.state.effects, body.position, depth, 100 + static_cast<usize>(&officer - raid.officers.data()), body.light);
     figure(art.legs, frame * 2, body.position, body.direction, depth);
     figure(officer.stumble ? art.stumble : walk, frame, body.position, body.direction, depth);
   }
 
-  if (room_->id != RoomId::DenFloor) return;
-  auto random = std::minstd_rand(static_cast<u32>(state_.effects.ticks) * 31U + 11);
+  if (facts.room.id == RoomId::DenFloor) drawBeam(draws, facts.state.effects.ticks);
+}
+
+void RaidScene::drawBeam(std::vector<SpriteDraw>& draws, i32 ticks) const {
+  auto random = std::minstd_rand(static_cast<u32>(ticks) * 31U + 11);
   random.discard(2);
   const auto line = [&](f32 width, f32 share, bool glows) {
     const auto wave = gm::cosine(static_cast<f32>(raid.beamSteps) * 8);
     const auto shade = glows ? std::uniform_real_distribution<f32>(0, 0.2F)(random) : 0.0F;
     const auto color = [&](f32 sign) { return gm::pack(glm::mix(glm::mix(gm::red, gm::white, share + sign * share * wave), gm::black, shade)); };
     draws.push_back({.texture = glows ? additiveTexture : solidTexture, .source = {0, 0, 1, 1}, .position = raid.beam - glm::vec2(width * 0.5F, 0),
-                     .scale = {width, beamLength}, .color = color(glows ? -1.0F : 1.0F), .depth = art.legs.front().depth,
+                     .scale = {width, beamLength}, .color = color(glows ? -1.0F : 1.0F), .depth = art_->legs.front().depth,
                      .gradient = Gradient{color(glows ? 1.0F : -1.0F), false}});
   };
   line(3, 0.2F, true);

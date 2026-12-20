@@ -3,18 +3,21 @@
 #include "Collision.hpp"
 #include "Enemy.hpp"
 #include "GmxScene.hpp"
+#include "Scene.hpp"
 
 #include <types/types.h>
 
 #include <glm/vec2.hpp>
 
+#include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace oh {
 
 // The police storm the den of Crackdown when the player has almost cleared its upper floor. Nothing kills them.
-struct RaidArt {
+struct RaidArt final : SceneArt {
   std::vector<SpriteDraw> legs;
   std::vector<SpriteDraw> stumble;
   // The first officer gives a sign and kicks the door in.
@@ -38,6 +41,9 @@ struct RaidArt {
     bool shadow;
   };
   std::vector<Vehicle> vehicles;
+
+  xyz::polymorphic<Scene> start() const override;
+  void depths(std::vector<i32>& depths) const override;
 };
 
 struct Officer {
@@ -75,13 +81,38 @@ struct RaidState {
   bool sniperAims() const { return phase != RaidPhase::Waiting; }
 };
 
-struct WalkRoom;
-struct WalkRoomState;
-
-// A bullet of the player stops at the armor of an officer and makes him stumble. So does one that another officer has
-// fired at an outlaw.
-bool hitOfficer(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, const Bullet& bullet);
 // Everybody but the dogs drops his weapon and raises his hands.
 void surrenderOutlaws(WalkRoomState& state);
+
+class RaidScene final : public Scene {
+public:
+  explicit RaidScene(std::shared_ptr<const RaidArt> pictures) : art_(std::move(pictures)) {}
+
+  RaidState raid;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void report(Progress& progress, const WalkRoomState& state) const override;
+  void reshape(RoomShape& shape) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  void blend(const Scene& previous, f32 amount) override;
+  std::optional<Music> music(const WalkRoomState& state) const override;
+  // A bullet of the player stops at the armor of an officer and makes him stumble. So does one that another officer has
+  // fired at an outlaw.
+  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, WalkRoomState& state) override;
+
+  const RaidArt& art() const { return *art_; }
+
+private:
+  // The police are in the entrance when the player comes back from its upper floor.
+  void surround(const SceneWorld& world);
+  void assault(const SceneWorld& world);
+  void kickDoorIn(const SceneWorld& world) const;
+  void aimSniper(const SceneWorld& world);
+  // Nobody can kill the police, but a blow sends an officer to the floor for a while.
+  void takeStrikes(const SceneWorld& world);
+  void drawBeam(std::vector<SpriteDraw>& draws, i32 ticks) const;
+
+  std::shared_ptr<const RaidArt> art_;
+};
 
 }

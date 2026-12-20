@@ -149,10 +149,6 @@ std::optional<Music> WalkRun::roomMusic() const {
     if (const auto track = scene->music(player_.state())) return track;
   }
   switch (room_.id) {
-    case RoomId::DenEntrance:
-    case RoomId::DenFloor:
-      if (player_.missionDone()) return Music::Release;
-      break;
     case RoomId::MansionHall:
       if (player_.state().hall->shotHimself) return Music::Static;
       break;
@@ -202,7 +198,7 @@ f32 WalkRun::roomMusicVolume() const {
 
 f32 WalkRun::sirenVolume() const {
   if (showsScene() || !inDen(room_.id)) return 0;
-  const auto sounds = [](const WalkRoomState& state) { return state.raid && state.raid->siren; };
+  const auto sounds = [](const WalkRoomState& state) { return progressOf(state).siren; };
   if (!sounds(player_.state()) && std::ranges::none_of(savedRooms_, [&](const auto& saved) { return sounds(saved.second); })) return 0;
   return player_.car().phase == CarPhase::Departing ? 1 - fade() : 1;
 }
@@ -565,7 +561,6 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   // What is done on one floor is done for the whole building.
   if (done) {
     player_.finishMission();
-    if (inEntrance(room_.id)) player_.surroundDen();
   }
   if (leaving_) player_.arrive();
   saveCheckpoint();

@@ -23,9 +23,6 @@ Progress progressOf(const WalkRoomState& state) {
 bool missionDone(const WalkRoomState& state) { return state.missionDone || progressOf(state).missionDone; }
 
 bool stairsOpen(const WalkRoom& room, const WalkRoomState& state) {
-  // The police drive the player out of the den, whoever is left there. In the source the stairs also open when everybody
-  // is dead before the police come. Then the player stood in front of a closed car and did not know why.
-  if (room.id == RoomId::DenFloor) return !state.raid->officers.empty();
   if (room.stairs.empty()) return false;
   if (const auto open = progressOf(state).stairsOpen) return *open;
   return remainingEnemies(state) == 0;

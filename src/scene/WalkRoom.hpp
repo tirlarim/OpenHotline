@@ -17,7 +17,6 @@
 #include "MaskMenu.hpp"
 #include "NavigationGrid.hpp"
 #include "PhoneRaid.hpp"
-#include "Raid.hpp"
 #include "Rider.hpp"
 #include "Ritual.hpp"
 #include "Rooms.hpp"
@@ -312,7 +311,6 @@ struct WalkRoomState {
   std::optional<StoryState> story;
   HatchState hatch;
   std::vector<ElevatorState> elevators;
-  std::optional<RaidState> raid;
   // The steps that each metal detector still rings.
   std::vector<i32> alarms;
   std::optional<PrisonState> prison;
@@ -457,7 +455,6 @@ struct WalkRoom {
   std::vector<Elevator> elevators;
   std::optional<DanceFloor> danceFloor;
   std::optional<Delusion> delusion;
-  std::optional<RaidArt> raid;
   std::optional<Steam> steam;
   std::vector<MetalDetector> detectors;
   std::optional<Prison> prison;

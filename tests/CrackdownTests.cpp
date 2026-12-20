@@ -1,6 +1,7 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Raid.hpp"
 
 namespace oh::test {
 namespace {
@@ -26,9 +27,9 @@ protected:
   WalkSession facing(glm::vec2 officer, glm::vec2 player, PlayerInventory inventory = {}, f32 direction = 180) const {
     auto session = den(0, player, inventory);
     session.setInvulnerable(true);
-    for (i32 tick = 0; tick < 1'000 && session.state().raid->officers.size() < 9; ++tick) session.step({});
+    for (i32 tick = 0; tick < 1'000 && findScene<RaidScene>(session.state().scenes)->raid.officers.size() < 9; ++tick) session.step({});
     auto state = session.state();
-    auto man = state.raid->officers.front();
+    auto man = findScene<RaidScene>(state.scenes)->raid.officers.front();
     man.body = {EnemyKind::Officer, officer, officer, direction, direction};
     man.body.weapon = WeaponKind::Rifle;
     man.body.ammo = 24;
@@ -37,14 +38,14 @@ protected:
     man.body.speed = 1;
     man.body.mode = EnemyMode::Patrol;
     man.stumble.reset();
-    state.raid->officers = {man};
+    findScene<RaidScene>(state.scenes)->raid.officers = {man};
     // The sniper is not in this fight.
-    state.raid->beam.x = 100;
-    state.raid->fired = true;
+    findScene<RaidScene>(state.scenes)->raid.beam.x = 100;
+    findScene<RaidScene>(state.scenes)->raid.fired = true;
     return {upstairs, player, std::move(state), inventory, direction - 180};
   }
 
-  static const RaidState& raid(const WalkSession& session) { return *session.state().raid; }
+  static const RaidState& raid(const WalkSession& session) { return findScene<RaidScene>(session.state().scenes)->raid; }
 
   static void stepUntil(WalkSession& session, RaidPhase phase) {
     for (i32 tick = 0; tick < 600 && raid(session).phase != phase; ++tick) session.step({});
@@ -358,7 +359,7 @@ TEST_F(CrackdownTest, SlammedDoorPushesAnOfficerBack) {
 }
 
 TEST_F(CrackdownTest, SniperShootsOnlyThroughTheWindows) {
-  ASSERT_EQ(upstairs.raid->windows.size(), 3u);
+  ASSERT_EQ(findArt<RaidArt>(upstairs.scenes)->windows.size(), 3u);
   // The wall between two windows protects the player for as long as he stays there.
   auto hidden = den(0, {336, 400});
   for (i32 tick = 0; tick < 170; ++tick) {
@@ -396,7 +397,7 @@ TEST_F(CrackdownTest, BeamEndsAtTheFirstWall) {
   for (i32 tick = 0; tick < 200; ++tick) {
     player.step({});
     const auto beam = raid(player).beam;
-    const bool window = std::ranges::any_of(upstairs.raid->windows, [&](const auto& glass) { return beam.x >= glass.bounds.left && beam.x + 1 <= glass.bounds.right; });
+    const bool window = std::ranges::any_of(findArt<RaidArt>(upstairs.scenes)->windows, [&](const auto& glass) { return beam.x >= glass.bounds.left && beam.x + 1 <= glass.bounds.right; });
     if (window) {
       EXPECT_LT(beam.y, 380) << beam.x;
       EXPECT_GT(beam.y, 340) << beam.x;
@@ -412,7 +413,7 @@ TEST_F(CrackdownTest, BeamEndsAtTheFirstWall) {
 }
 
 TEST_F(CrackdownTest, PoliceWaitDownstairs) {
-  EXPECT_EQ(downstairs.raid->vehicles.size(), 3u);
+  EXPECT_EQ(findArt<RaidArt>(downstairs.scenes)->vehicles.size(), 3u);
   auto state = WalkSession(downstairs, downstairs.spawn).state();
   for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
   WalkSession player(downstairs, downstairs.stairs.front().arrival, std::move(state));
@@ -420,13 +421,15 @@ TEST_F(CrackdownTest, PoliceWaitDownstairs) {
   EXPECT_TRUE(raid(player).officers.empty());
   EXPECT_TRUE(roomDraws(player, "sprSwatVan_").empty());
   EXPECT_TRUE(player.stairsOpen());
-  const auto van = downstairs.raid->vehicles.front().bounds;
+  const auto van = findArt<RaidArt>(downstairs.scenes)->vehicles.front().bounds;
   const auto blocks = [&] { return std::ranges::contains(downstairs.geometry(player.state()).obstacles, van); };
   EXPECT_FALSE(blocks());
 
   player.finishMission();
-  player.surroundDen();
-  player.surroundDen();
+  player.finishMission();
+  player.arrive();
+  player.finishMission();
+  player.arrive();
   EXPECT_EQ(raid(player).officers.size(), 4u) << "They come only once";
   EXPECT_TRUE(blocks());
   EXPECT_EQ(roomDraws(player, "sprSwatVan_").size(), 1u);
@@ -548,7 +551,8 @@ TEST_F(CrackdownTest, DoorsSwingOnBehindTheCar) {
   for (auto& enemy : state.enemies) enemy.active = false;
   WalkSession player(downstairs, {304, 520}, std::move(state));
   player.finishMission();
-  player.surroundDen();
+  player.finishMission();
+  player.arrive();
   player.setInvulnerable(true);
   for (i32 tick = 0; tick < 100 && player.car().phase == CarPhase::Parked; ++tick) player.step({.movement = {0, 1}});
   ASSERT_NE(player.car().phase, CarPhase::Parked);
@@ -565,7 +569,7 @@ TEST_F(CrackdownTest, NobodyDiesOnTheWayOut) {
   const auto stairs = run.room().stairs.front();
   auto state = facing(stairs.arrival - stairs.direction * 34.0F, stairs.arrival).state();
   state.missionDone = true;
-  auto& officers = state.raid->officers;
+  auto& officers = findScene<RaidScene>(state.scenes)->raid.officers;
   officers.front().body.mode = EnemyMode::Charge;
   officers.front().body.attackReload = 0;
   officers.resize(3, officers.front());
@@ -665,7 +669,7 @@ TEST_F(CrackdownStoryTest, CrackdownFromTheMorningToTheDriveHome) {
   }
   EXPECT_LE(clears, 1);
   EXPECT_TRUE(run.player().missionDone());
-  EXPECT_EQ(run.player().state().raid->officers.size(), 9u);
+  EXPECT_EQ(findScene<RaidScene>(run.player().state().scenes)->raid.officers.size(), 9u);
   bot.go(run.room().stairs.front().arrival);
   bot.leave(run.room().stairs.front().direction, RoomId::DenEntrance);
   EXPECT_TRUE(run.player().missionDone());

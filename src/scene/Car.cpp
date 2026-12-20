@@ -31,7 +31,7 @@ bool WalkSession::stepDeparture() {
   if (car_.phase == CarPhase::Parked) return false;
   stepCarRide();
   // The police do not stop to shoot at the car.
-  stepRaid();
+  stepScenesAt(SceneStage::Finale, {});
   return true;
 }
 

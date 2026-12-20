@@ -107,12 +107,6 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     }
     if (room.ritual) state_.ritual.emplace();
     state_.banners.resize(room.banners.size(), 3);
-    if (room.raid) {
-      state_.raid.emplace();
-      state_.raid->leader = room.raid->leader;
-      state_.raid->beam = room.raid->sniper;
-      state_.raid->brokenWindows.resize(room.raid->windows.size());
-    }
     if (room.id == RoomId::Tutorial || peaceful(room.id)) {
       state_.story.emplace();
       if (room.id == RoomId::Tutorial) state_.story->wait = 30;
@@ -242,8 +236,8 @@ void WalkSession::stepWorld(const WalkInput& input) {
   turnPlayer(control);
   stepActions(control);
   if (!stepOpponents(input)) return;
-  stepRaid();
   // The click that ends the words of somebody starts nothing else.
+  stepScenesAt(SceneStage::Finale, listening ? WalkInput{} : input);
   stepHall(listening ? WalkInput{} : input);
   stepBalcony();
   if (!dead() && stepCamera(control)) stepParkedCar();
@@ -292,7 +286,7 @@ void WalkSession::stepAfterDeath(const WalkInput& input) {
   stepEnemies(*room_, std::nullopt, state_, score_);
   stepOfficeWorkers();
   stepIntruder();
-  stepRaid();
+  stepScenesAt(SceneStage::Finale, {});
   stepHall({});
   stepBalcony();
   stepScenesAt(SceneStage::Opponents, input);
@@ -482,7 +476,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   for (const auto& scene : state_.scenes) scene->draw(draws, sceneFacts());
   appendDanceFloorDraws(draws);
   appendDelusionDraws(draws);
-  appendRaidDraws(draws);
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
   appendStationDraws(draws);
   appendWardrobeDraws(draws);

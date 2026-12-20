@@ -46,7 +46,6 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   for (usize index = 0; index < doors.size(); ++index) {
     if (state.doors[index].barred) next->obstacles.push_back(doors[index].bounds);
   }
-  if (raid && state.raid->phase != RaidPhase::Waiting) std::ranges::transform(raid->vehicles, std::back_inserter(next->obstacles), &RaidArt::Vehicle::bounds);
   next->obstacles.append_range(shape.closed);
   if (hall && state.hall && state.hall->chairShift != 0) {
     const auto& chair = hall->chairBounds;
