@@ -204,8 +204,8 @@ TEST_F(HighballTest, DeadPlayerStartsAgainWithEverybodyAlive) {
   WalkRun run(alley());
   const auto everybody = run.player().remainingEnemies();
   for (i32 tick = 0; tick < 20'000 && !run.player().dead(); ++tick) run.step({.movement = tick < 60 ? glm::vec2(-1, 0) : glm::vec2(0, 1)});
-  // Somebody near the door sees him sooner or later.
-  if (!run.player().dead()) return;
+  // Somebody near the door sees him.
+  ASSERT_TRUE(run.player().dead());
   run.retry();
   EXPECT_FALSE(run.player().dead());
   EXPECT_EQ(run.player().remainingEnemies(), everybody);
