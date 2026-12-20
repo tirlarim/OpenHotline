@@ -6,14 +6,11 @@
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "SpriteDraws.hpp"
-#include "Texts.hpp"
 #include "WalkSession.hpp"
 
-#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 
 namespace oh {

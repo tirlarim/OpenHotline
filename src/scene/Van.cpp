@@ -4,7 +4,6 @@
 #include "Blend.hpp"
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
-#include "Mask.hpp"
 #include "Palette.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"

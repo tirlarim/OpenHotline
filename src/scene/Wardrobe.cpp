@@ -6,8 +6,6 @@
 #include "PlayerMovement.hpp"
 #include "WalkInput.hpp"
 
-#include <glm/common.hpp>
-
 #include <cmath>
 
 namespace oh {

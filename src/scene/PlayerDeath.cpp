@@ -4,10 +4,6 @@
 #include "PlayerMovement.hpp"
 #include "Results.hpp"
 
-#include <glm/geometric.hpp>
-
-#include <algorithm>
-
 // How the player is hit and dies.
 namespace oh {
 namespace {

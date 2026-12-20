@@ -2,7 +2,6 @@
 
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
-#include "Hud.hpp"
 #include "Mission.hpp"
 #include "Player.hpp"
 #include "PlayerMovement.hpp"

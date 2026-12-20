@@ -8,8 +8,6 @@
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-#include <glm/mat2x2.hpp>
-#include <glm/vec3.hpp>
 #include <glm/trigonometric.hpp>
 
 #include <algorithm>

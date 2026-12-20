@@ -2,7 +2,6 @@
 
 #include "Effects.hpp"
 #include "Mask.hpp"
-#include "Player.hpp"
 #include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"

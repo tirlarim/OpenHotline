@@ -3,12 +3,11 @@
 #include "Angles.hpp"
 #include "Palette.hpp"
 #include "PlayerCombat.hpp"
-#include "PlayerMovement.hpp"
 #include "PlayerView.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
+#include "WalkRoom.hpp"
 
-#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 
 #include <algorithm>

@@ -4,7 +4,6 @@
 #include "Blend.hpp"
 #include "Effects.hpp"
 #include "EnemyRules.hpp"
-#include "Hud.hpp"
 #include "Mission.hpp"
 #include "Player.hpp"
 #include "PlayerMovement.hpp"
@@ -15,7 +14,6 @@
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
 
-#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 
 #include <algorithm>

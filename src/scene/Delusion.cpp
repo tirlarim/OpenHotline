@@ -6,9 +6,6 @@
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
 
-#include <glm/common.hpp>
-
-#include <algorithm>
 #include <cmath>
 
 namespace oh {

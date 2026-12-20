@@ -1,15 +1,8 @@
 #include "WalkSession.hpp"
 
-#include "Angles.hpp"
 #include "Palette.hpp"
-#include "PlayerMovement.hpp"
-#include "Texts.hpp"
-#include "errors/RuntimeError.hpp"
-
-#include <glm/geometric.hpp>
 
 #include <algorithm>
-#include <ranges>
 
 namespace oh {
 void aimLight(const WalkRoom& room, WalkRoomState& state, glm::vec3 color, f32 target) {

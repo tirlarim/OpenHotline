@@ -3,7 +3,6 @@
 #include "Angles.hpp"
 #include "Effects.hpp"
 #include "EnemyRules.hpp"
-#include "Palette.hpp"
 #include "Player.hpp"
 #include "PlayerMovement.hpp"
 #include "SpriteDraws.hpp"
@@ -12,8 +11,6 @@
 #include "WalkRoom.hpp"
 
 #include <glm/geometric.hpp>
-
-#include <algorithm>
 
 namespace oh {
 namespace {

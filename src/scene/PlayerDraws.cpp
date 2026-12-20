@@ -1,7 +1,6 @@
 #include "WalkSession.hpp"
 
 #include "Angles.hpp"
-#include "Gunfire.hpp"
 #include "Mask.hpp"
 #include "WornMask.hpp"
 

@@ -3,7 +3,6 @@
 #include "Angles.hpp"
 #include "Blend.hpp"
 #include "EnemyRules.hpp"
-#include "Hud.hpp"
 #include "Mission.hpp"
 #include "Player.hpp"
 #include "PlayerCombat.hpp"
@@ -16,7 +15,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 
 namespace oh {
 namespace {

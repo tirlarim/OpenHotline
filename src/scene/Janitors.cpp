@@ -4,7 +4,6 @@
 #include "Blend.hpp"
 #include "Effects.hpp"
 #include "EnemyRules.hpp"
-#include "Hud.hpp"
 #include "Mission.hpp"
 #include "Palette.hpp"
 #include "Player.hpp"

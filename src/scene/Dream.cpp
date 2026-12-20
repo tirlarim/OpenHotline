@@ -6,8 +6,6 @@
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
 
-#include <glm/vec3.hpp>
-
 #include <span>
 #include <string>
 

@@ -1,7 +1,6 @@
 #include "Mansion.hpp"
 
 #include "Angles.hpp"
-#include "Blend.hpp"
 #include "Effects.hpp"
 #include "Hud.hpp"
 #include "Player.hpp"

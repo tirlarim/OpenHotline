@@ -1,14 +1,11 @@
 #include "WalkSession.hpp"
 
-#include "Angles.hpp"
 #include "Blend.hpp"
-#include "Palette.hpp"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 
 #include <algorithm>
-#include <cmath>
 
 namespace oh {
 namespace {

@@ -13,11 +13,9 @@
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
-#include <glm/trigonometric.hpp>
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 
 // objSwat and everything that brings it: objSwatOpenDoor, objSwatSpawn, objSwatVan and objLaser.
 namespace oh {

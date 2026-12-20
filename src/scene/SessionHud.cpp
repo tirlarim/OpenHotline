@@ -4,7 +4,6 @@
 #include "PlayerCombat.hpp"
 #include "Texts.hpp"
 
-#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 
 #include <algorithm>

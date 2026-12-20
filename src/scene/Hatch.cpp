@@ -1,18 +1,12 @@
 #include "Hatch.hpp"
 
-#include "Angles.hpp"
 #include "Mission.hpp"
 #include "Palette.hpp"
 #include "Player.hpp"
-#include "PlayerCombat.hpp"
-#include "PlayerMovement.hpp"
 #include "PlayerView.hpp"
-#include "Talk.hpp"
-#include "Texts.hpp"
 #include "WalkRoom.hpp"
 
 #include <glm/common.hpp>
-#include <glm/geometric.hpp>
 
 #include <algorithm>
 #include <cmath>

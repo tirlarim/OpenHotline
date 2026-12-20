@@ -10,8 +10,6 @@
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
 
-#include <glm/geometric.hpp>
-
 namespace oh {
 namespace {
 
