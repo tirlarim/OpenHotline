@@ -11,6 +11,7 @@
 #include "SceneHold.hpp"
 #include "Settings.hpp"
 #include "WalkInput.hpp"
+#include "WornMask.hpp"
 
 #include <types/types.h>
 
@@ -147,10 +148,9 @@ public:
   // The same for the mask that the player has found already.
   void removeHiddenMasks(const UnlockedMasks& found) { state_.masksTaken |= found; }
 
-  void wearMask(i32 mask);
+  void wearMask(i32 mask) { oh::wearMask(player_, state_, mask); }
   void removeMask() { player_.masked = false; }
-  // Dennis starts the mission with a knife, and Carl with a drill.
-  void takeStartWeapon();
+  void takeStartWeapon() { oh::takeStartWeapon(player_, *room_); }
   // Takes the mask off and opens the menu. The player can move again when it has closed.
   void chooseMask(UnlockedMasks unlocked, i32 selected);
   bool choosingMask() const { return menu_.has_value(); }
@@ -243,13 +243,10 @@ private:
   void stepCombat(const WalkInput& input);
   // Returns true when the press belongs to something in the room.
   bool useRoom(const WalkInput& input);
-  void stepLock(const WalkInput& input);
   // Returns false when one of them has killed the player.
   bool stepOpponents();
   // Returns false while a scene has the view, so the player cannot leave.
   bool stepCamera(const Control& control);
-  // How far the player looks with the mask that he wears.
-  f32 viewReach() const;
   // What all scenes of this room take from the player now. It changes within a step, so ask again after a scene has moved on.
   SceneHold sceneHold() const;
   // The surroundings of the player for his rules.
@@ -288,10 +285,6 @@ private:
   void stepHud();
   void stepMask(const WalkInput& input);
   bool seesDarkness() const;
-  // The vector from the player to whatever he aims at, if there is a target or a cursor.
-  std::optional<glm::vec2> aimOffset(std::optional<glm::vec2> look) const;
-  // Converts a position in the room to the view, with the origin in its top-left corner.
-  glm::vec2 viewPosition(glm::vec2 position, glm::vec2 viewSize) const;
   void stepConversation(const WalkInput& input);
   void say(const Speech& speech);
   // Says nothing if the player has heard it and does not want to hear it again.
@@ -329,8 +322,6 @@ private:
   void quietJanitor();
   void openAxeCase();
   void appendHotelDraws(std::vector<SpriteDraw>& draws) const;
-  // The view of somebody who does not aim.
-  void centerCamera();
   void appendHatchDraws(std::vector<SpriteDraw>& draws) const;
   void explode();
   void dieOfBlast();
@@ -445,10 +436,6 @@ private:
   void stepLastBoss();
   void endLastBoss();
   void slideRevolver(Revolver& gun) const;
-  // The panthers, the bodyguard and the boss, in this order. Empty when the player cannot aim at this one any more.
-  std::optional<glm::vec2> hallTarget(usize index) const;
-  usize hallTargets() const { return state_.hall->panthers.size() + 2; }
-  std::optional<glm::vec2> lockedPlace() const;
   bool reachesLastGun() const;
   bool takeLastGun(const WalkInput& input);
   bool clearInHall(glm::vec2 from, glm::vec2 to) const;
@@ -529,14 +516,8 @@ private:
   void stepSickness();
   bool objectiveDone() const;
   std::string_view hint() const;
-  // The vector from the player to the crosshair. The mouse position is relative to the center of the view.
-  void reachFurther(f32 reach);
-  void leanCursor(glm::vec2 lean);
-  glm::vec2 cursorOffset(glm::vec2 look) const;
   // These stairs do not lead to the next thing to do.
   bool wrongWay(const Stairway& stairs) const;
-  // The frames of the mask that the player pulls on.
-  const std::vector<SpriteDraw>& maskCovers() const;
   void stepParkedCar();
   void stepCarRide();
   void appendCarDraws(std::vector<SpriteDraw>& draws) const;

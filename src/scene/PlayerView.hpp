@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Player.hpp"
+#include "WalkInput.hpp"
+
 #include <types/types.h>
 
 #include <glm/mat2x2.hpp>
@@ -9,12 +12,19 @@
 
 namespace oh {
 
+struct WalkRoom;
+struct WalkRoomState;
+
 struct FollowCamera {
   glm::vec2 center;
   f32 angle = 0;
 
   // From the room to the view. As in GameMaker, the picture turns counterclockwise for a positive angle.
   glm::mat2 rotation() const;
+  // Where a place in the room is in the view, with the origin in its top-left corner.
+  glm::vec2 toView(glm::vec2 position, glm::vec2 viewSize) const;
+  // Tilts the picture more the further it is from the middle of the room.
+  void tilt(glm::vec2 offset);
 };
 
 // What the player sees of the room, and where he aims.
@@ -29,5 +39,29 @@ struct PlayerView {
   // The place of the crosshair in the room after the last step. It stays there when the player dies.
   std::optional<glm::vec2> crosshair;
 };
+
+glm::vec2 roomCenter(const WalkRoom& room);
+
+// How far the crosshair goes, and how far the view leaves it behind. Both ease like the camera.
+void reachFurther(PlayerView& view, f32 reach);
+void leanCursor(PlayerView& view, glm::vec2 lean);
+// The vector from the player to the crosshair. The mouse position is relative to the center of the view.
+glm::vec2 cursorOffset(const PlayerView& view, glm::vec2 look);
+std::optional<glm::vec2> lockedPlace(const Player& player, const WalkRoomState& state);
+// The vector from the player to whatever he aims at, if there is a target or a cursor.
+std::optional<glm::vec2> aimOffset(const Player& player, const PlayerView& view, const WalkRoomState& state, std::optional<glm::vec2> look);
+// Locks the aim on somebody, or releases it.
+void stepLock(Player& player, const PlayerView& view, const WalkRoom& room, WalkRoomState& state, const WalkInput& input);
+void turnTo(Player& player, glm::vec2 aim);
+
+// One step of the camera. It goes to a place that has nothing to do with the player,
+void follow(PlayerView& view, const WalkRoom& room, glm::vec2 place, f32 ease);
+// to somebody beside the panel with his words,
+void frameSubject(PlayerView& view, const WalkRoom& room, glm::vec2 subject);
+// rests between the player and the middle of the room, at once or with easing,
+void holdAt(PlayerView& view, const WalkRoom& room, glm::vec2 place);
+void restAt(PlayerView& view, const WalkRoom& room, glm::vec2 place);
+// or looks ahead of him.
+void lookAhead(PlayerView& view, const WalkRoom& room, glm::vec2 place, glm::vec2 ahead);
 
 }

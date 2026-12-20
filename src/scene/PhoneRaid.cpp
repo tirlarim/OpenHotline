@@ -91,9 +91,7 @@ bool WalkSession::raidTurnsPlayer() const {
 bool WalkSession::followIntruder() {
   if (!state_.phoneRaid || state_.phoneRaid->phase != PhoneRaidPhase::Arrival) return false;
   const auto place = state_.phoneRaid->intruder->position;
-  const auto offset = place - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
-  view_.camera.center = glm::mix(view_.camera.center, place, 0.1F);
-  view_.camera.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
+  follow(view_, *room_, place, 0.1F);
   return true;
 }
 

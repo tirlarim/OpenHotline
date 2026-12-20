@@ -102,9 +102,8 @@ bool WalkSession::followCleaner() {
   const bool back = man.wait <= 0;
   const auto subject = back ? player_.position : man.position;
   const auto target = subject + glm::vec2(man.phase == CleanerState::Phase::Smirks ? 80 : 0, 0);
-  const auto offset = subject - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
   view_.camera.center = glm::mix(view_.camera.center, target, 0.1F);
-  view_.camera.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
+  view_.camera.tilt(subject - roomCenter(*room_));
   return true;
 }
 

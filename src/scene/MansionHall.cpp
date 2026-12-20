@@ -45,6 +45,15 @@ bool WalkSession::safeInMansion() const {
   return hallHoldsPlayer() || (state_.hall && state_.hall->shotHimself);
 }
 
+std::optional<glm::vec2> hallTarget(const HallState& hall, usize index) {
+  if (index < hall.panthers.size()) return hall.panthers[index].pose == PantherPose::Dead ? std::nullopt : std::optional(hall.panthers[index].position);
+  const bool guard = index == hall.panthers.size();
+  if (guard) return hall.phase < HallPhase::Choke ? std::optional(hall.guard.position) : std::nullopt;
+  return hall.phase < HallPhase::Silence ? std::optional(hall.boss) : std::nullopt;
+}
+
+usize hallTargets(const HallState& hall) { return hall.panthers.size() + 2; }
+
 void WalkSession::hallHolds(SceneHold& hold) const {
   if (!state_.hall) return;
   const auto& hall = *state_.hall;
@@ -724,19 +733,6 @@ void WalkSession::endLastBoss() {
   returnFromScene();
   hall.phase = HallPhase::Silence;
   hall.wait = 180;
-}
-
-std::optional<glm::vec2> WalkSession::hallTarget(usize index) const {
-  const auto& hall = *state_.hall;
-  if (index < hall.panthers.size()) return hall.panthers[index].pose == PantherPose::Dead ? std::nullopt : std::optional(hall.panthers[index].position);
-  const bool guard = index == hall.panthers.size();
-  if (guard) return hall.phase < HallPhase::Choke ? std::optional(hall.guard.position) : std::nullopt;
-  return hall.phase < HallPhase::Silence ? std::optional(hall.boss) : std::nullopt;
-}
-
-std::optional<glm::vec2> WalkSession::lockedPlace() const {
-  if (!player_.lock) return std::nullopt;
-  return state_.hall ? hallTarget(*player_.lock) : std::optional(state_.enemies[*player_.lock].position);
 }
 
 bool WalkSession::reachesLastGun() const {

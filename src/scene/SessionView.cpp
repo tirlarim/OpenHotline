@@ -165,41 +165,9 @@ bool WalkSession::showsCrosshair() const {
   return !talking() && !view_.away && !sceneHold().hidesCrosshair;
 }
 
-// The source moves the crosshair at once. It jumped out and came back with the view, and each touch of Shift shook it.
-void WalkSession::reachFurther(f32 reach) {
-  // As fast as the camera, so the two movements cancel each other on the screen.
-  view_.cursorReach = glm::mix(view_.cursorReach, reach, 0.1F);
-}
-
-// The source forgets that the view leans to the middle of the room. On one side the crosshair did not reach the edge of the
-// picture, and on the other side it left the picture.
-void WalkSession::leanCursor(glm::vec2 lean) { view_.cursorLean = glm::mix(view_.cursorLean, lean, 0.1F); }
-
-glm::vec2 WalkSession::cursorOffset(glm::vec2 look) const {
-  // objEffector adds the distance of the mouse from the middle of the screen to the player, not to the view.
-  // The crosshair therefore runs along with him, and neither the lag nor the tilt of the camera changes the aim.
-  return look * view_.cursorReach + view_.cursorLean;
-}
-
-glm::mat2 FollowCamera::rotation() const {
-  const auto c = gm::cosine(angle);
-  const auto s = gm::sine(angle);
-  return {c, -s, s, c};
-}
-
-glm::vec2 WalkSession::viewPosition(glm::vec2 position, glm::vec2 viewSize) const {
-  return view_.camera.rotation() * (position - view_.camera.center) + viewSize * 0.5F;
-}
-
-std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) const {
-  if (const auto target = lockedPlace()) return *target - player_.position;
-  return look ? std::optional(cursorOffset(*look)) : std::nullopt;
-}
-
 void WalkSession::aimAt(glm::vec2 look) {
   if (dead() || executing() || player_.shield || sceneHold().keepsFacing) return;
-  const auto aim = *aimOffset(look);
-  if (glm::length(aim) > 0.5F) player_.facing = directionOf(aim);
+  turnTo(player_, *aimOffset(player_, view_, state_, look));
 }
 
 }

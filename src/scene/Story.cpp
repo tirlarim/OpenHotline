@@ -528,7 +528,7 @@ std::vector<ViewLight> WalkSession::viewLights(glm::vec2 viewSize) const {
   appendSpots(result, viewSize);
   if (!state_.story || room_->lights.empty()) return result;
   const auto add = [&](glm::vec2 position, f32 radius, glm::vec3 color, bool person) {
-    result.push_back({viewPosition(position, viewSize), radius, color, person});
+    result.push_back({view_.camera.toView(position, viewSize), radius, color, person});
   };
   for (usize index = 0; index < room_->lights.size(); ++index) {
     const auto& light = room_->lights[index];

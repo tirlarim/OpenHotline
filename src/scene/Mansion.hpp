@@ -187,6 +187,10 @@ struct HallState {
   bool calm() const { return holdsPlayer() || phase == HallPhase::Ringing; }
 };
 
+// The panthers, the bodyguard and the boss, in this order. Empty when the player cannot aim at this one any more.
+std::optional<glm::vec2> hallTarget(const HallState& hall, usize index);
+usize hallTargets(const HallState& hall);
+
 struct BalconyArt {
   glm::vec2 oldMan{0, 0};
   std::vector<SpriteDraw> talk;

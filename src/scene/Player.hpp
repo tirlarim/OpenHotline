@@ -95,6 +95,9 @@ struct Player {
   bool strongFists() const { return masked && mask == tonyMask; }
   // Nigel walks to the wrong side.
   bool reversed() const { return masked && mask == nigelMask; }
+  // George looks twice as far.
+  f32 viewReach() const { return masked && mask == georgeMask ? 2.0F : 1.0F; }
+  f32 walkSpeed() const { return !masked ? 3.0F : mask == brandonMask ? 4.0F : mask == grahamMask ? 3.5F : 3.0F; }
   // He holds somebody by the throat or by the neck, and bullets pass him.
   bool ambushes() const { return execution && execution->style != ExecutionStyle::Finish; }
 };

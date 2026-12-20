@@ -348,7 +348,7 @@ Steps:
 - [x] Move these fields to a structure `Player`.
 - [x] Turn movement and collision into functions that get `Player`, the room and the state of the room explicitly.
 - [x] Do the same for combat and executions.
-- [ ] Do the same for the camera, the crosshair and the target lock.
+- [x] Do the same for the camera, the crosshair and the target lock.
 
 Do not change: `WalkSession` still owns the state of the room and the order of the step. The tests may follow a change of its public API, but their checks stay as strict as they are (decision of the maintainer, 2026-12-20).
 

@@ -104,7 +104,7 @@ bool WalkSession::stepHospital(const WalkInput& input) {
   stepHospitalElevators();
   stepExit();
   const bool held = listening || talking() || ward.witness || state_.story->over || ride_;
-  reachFurther(input.lookFurther ? 1.8F : 1.0F);
+  reachFurther(view_, input.lookFurther ? 1.8F : 1.0F);
   if (ward.headache) {
     // He holds his head and neither walks nor turns. Rest helps.
     *ward.headache += headacheSpeed;
@@ -134,7 +134,7 @@ bool WalkSession::stepHospital(const WalkInput& input) {
       if (quiet && std::abs(door.swingSpeed) > DoorState::quietSpeed) state_.sounds.push_back(Sound::DoorOpen);
     }
     if (input.look && patientTurns()) {
-      const auto aim = cursorOffset(*input.look);
+      const auto aim = cursorOffset(view_, *input.look);
       if (glm::length(aim) > 0.5F) player_.facing = directionOf(aim);
     } else if (!input.look && patientTurns() && glm::length(input.movement) > 0 && !held) {
       player_.facing = directionOf(input.movement);
@@ -403,7 +403,7 @@ void WalkSession::stepBedsideTalk(const WalkInput& input) {
     ward.speakerFrames[doctor ? 0 : 1] += 0.1F;
     frameSpeaker((doctor ? talk.doctor : talk.police).front().position);
     const auto offset = (doctor ? talk.doctor : talk.police).front().position - framedCenter();
-    view_.camera.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
+    view_.camera.tilt(offset);
     return;
   }
   if (state_.story->over || ward.wordWait-- > 0) return;
@@ -435,7 +435,7 @@ void WalkSession::stepDizzyCamera(const WalkInput& input) {
     const auto offset = player_.position - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
     view_.camera.center = glm::mix(view_.camera.center, player_.position - offset * 0.2F, 0.1F);
   } else if (!ward.outside()) {
-    const auto ahead = input.lookFurther && input.look && !talking() ? cursorOffset(*input.look) : 24.0F * directionVector(player_.facing);
+    const auto ahead = input.lookFurther && input.look && !talking() ? cursorOffset(view_, *input.look) : 24.0F * directionVector(player_.facing);
     view_.camera.center = glm::mix(view_.camera.center, player_.position + ahead, 0.1F);
   }
   const auto level = ward.vision.dizziness;

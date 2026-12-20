@@ -98,10 +98,10 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
     return;
   }
   if (cursor && showsCrosshair()) {
-    const auto target = lockedPlace();
+    const auto target = lockedPlace(player_, state_);
     const auto place = target ? *target :
-                       dead() && view_.crosshair ? *view_.crosshair : player_.position + cursorOffset(*cursor);
-    hud_.appendCursor(draws, room_->hudArt, viewPosition(place, viewSize), cursorAction(), target.has_value());
+                       dead() && view_.crosshair ? *view_.crosshair : player_.position + cursorOffset(view_, *cursor);
+    hud_.appendCursor(draws, room_->hudArt, view_.camera.toView(place, viewSize), cursorAction(), target.has_value());
   }
   appendNoise(draws, viewSize);
 }

@@ -229,7 +229,7 @@ void WalkSession::stepWorld(const WalkInput& input) {
   stepSurroundings();
   if (stepLedge(input)) {
     stepEnemies(*room_, std::nullopt, state_, score_);
-    centerCamera();
+    restAt(view_, *room_, player_.position);
     return;
   }
   stepFixtures();
@@ -250,9 +250,9 @@ void WalkSession::stepWorld(const WalkInput& input) {
   const bool listening = talking();
   stepScenes(input);
   const auto control = takeControl(input, listening);
-  stepLock(control.input);
+  stepLock(player_, view_, *room_, state_, control.input);
   stepWalk(control);
-  if (input.look) view_.crosshair = player_.position + *aimOffset(input.look);
+  if (input.look) view_.crosshair = player_.position + *aimOffset(player_, view_, state_, input.look);
   turnPlayer(control);
   stepActions(control);
   if (!stepOpponents()) return;
@@ -329,10 +329,6 @@ void WalkSession::stepScenes(const WalkInput& input) {
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
 }
 
-f32 WalkSession::viewReach() const {
-  return player_.masked && player_.mask == georgeMask ? 2.0F : 1.0F;
-}
-
 WalkSession::Control WalkSession::takeControl(const WalkInput& requested, bool listening) {
   const auto hold = sceneHold();
   const bool locked = hold.locked || listening;
@@ -345,15 +341,15 @@ WalkSession::Control WalkSession::takeControl(const WalkInput& requested, bool l
     player_.attacking = false;
     player_.secondaryHold = 0;
   }
-  // George looks twice as far. The source forgets to move his crosshair with the view.
-  reachFurther(requested.lookFurther ? viewReach() + 0.8F : 1.0F);
+  // The source forgets to move the crosshair of George with the view.
+  reachFurther(view_, requested.lookFurther ? player_.viewReach() + 0.8F : 1.0F);
   const auto direction = glm::length(input.movement) > 1 ? glm::normalize(input.movement) : input.movement;
   return {.input = input, .direction = direction, .locked = locked, .onlyLooks = onlyLooks, .listening = listening};
 }
 
 void WalkSession::stepWalk(const Control& control) {
   const auto hold = sceneHold();
-  const f32 walkSpeed = hold.pace ? *hold.pace : player_.masked && player_.mask == brandonMask ? 4.0F : (player_.masked && player_.mask == grahamMask) || (room_->rider && riderArmed()) ? 3.5F : 3.0F;
+  const f32 walkSpeed = hold.pace ? *hold.pace : room_->rider && riderArmed() ? 3.5F : player_.walkSpeed();
   const auto previousPosition = player_.position;
   const auto scripted = mansionStep();
   if (scripted) player_.position += scripted->move;
@@ -374,11 +370,8 @@ void WalkSession::stepWalk(const Control& control) {
 }
 
 void WalkSession::turnPlayer(const Control& control) {
-  const auto aim = aimOffset(control.input.look).value_or(control.direction);
-  if (executing() || sceneHold().turned || glm::length(aim) <= 0.5F) return;
-  const auto target = directionOf(aim);
-  // The body slows every turn.
-  player_.facing = player_.shield ? player_.facing + std::clamp(std::remainder(target - player_.facing, 360.0F), -6.0F, 6.0F) : target;
+  if (executing() || sceneHold().turned) return;
+  turnTo(player_, aimOffset(player_, view_, state_, control.input.look).value_or(control.direction));
 }
 
 void WalkSession::stepActions(const Control& control) {
@@ -420,40 +413,6 @@ bool WalkSession::useRoom(const WalkInput& input) {
   return false;
 }
 
-void WalkSession::stepLock(const WalkInput& input) {
-  if (player_.lock && !(state_.hall ? hallTarget(*player_.lock).has_value() : lockTarget(state_.enemies[*player_.lock]))) {
-    player_.lock.reset();
-    state_.sounds.push_back(Sound::Release);
-  }
-  if (!input.lockPressed || player_.shield) return;
-  if (player_.lock) {
-    player_.lock.reset();
-    state_.sounds.push_back(Sound::Release);
-    return;
-  }
-  if (!input.look) return;
-  // The player's mask at twice its size makes it easy to catch somebody. The closest enemy in it counts.
-  const auto cursor = player_.position + cursorOffset(*input.look);
-  const auto reach = collisionShape(room_->playerMask, cursor, 0, glm::vec2(2));
-  f32 nearest = std::numeric_limits<f32>::infinity();
-  for (usize index = 0; index < state_.enemies.size(); ++index) {
-    const auto& enemy = state_.enemies[index];
-    if (!lockTarget(enemy)) continue;
-    const auto distance = glm::distance(enemy.position, cursor);
-    const auto& mask = room_->enemyAssets.art(enemy.sprite()).mask;
-    if (distance >= nearest || !overlaps(reach, collisionShape(mask, enemy.position, enemy.direction, {1, enemy.scaleY}))) continue;
-    player_.lock = index;
-    nearest = distance;
-  }
-  for (usize index = 0; state_.hall && index < hallTargets(); ++index) {
-    const auto target = hallTarget(index);
-    if (!target || glm::distance(*target, cursor) >= nearest || !overlaps(reach, collisionShape(room_->playerMask, *target))) continue;
-    player_.lock = index;
-    nearest = glm::distance(*target, cursor);
-  }
-  if (player_.lock) state_.sounds.push_back(Sound::Lock);
-}
-
 bool WalkSession::stepOpponents() {
   strikeJanitors();
   auto hit = sceneHold().enemiesWait ? std::nullopt : stepEnemies(*room_, player_.position, state_, score_, !player_.invulnerable);
@@ -466,52 +425,6 @@ bool WalkSession::stepOpponents() {
   if (!hit || player_.invulnerable) return true;
   die(player_, world(), *hit);
   return false;
-}
-
-bool WalkSession::stepCamera(const Control& control) {
-  const auto& input = control.input;
-  const auto hold = sceneHold();
-  // objPVomit replaces the player, so nothing moves the camera. The end of the dream holds it as well.
-  if (hold.cameraStops) return false;
-
-  view_.away = followPhoto() || followIntruder() || followCleaner();
-  // Words take the biker out of the room as well.
-  const bool viewStands = room_->rider && !hold.viewReturns && (hold.viewStands || control.listening);
-  if (view_.away || viewStands) return false;
-
-  // Use the GMX camera's look-ahead distance and per-step easing.
-  // Looking further moves the view to the mouse, also while the aim is locked.
-  const auto lookAhead = input.lookFurther && input.look ? viewReach() * *input.look : 24.0F * directionVector(player_.facing);
-  const auto roomCenter = glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
-  const auto panelFraming = glm::vec2(88, 0);
-  const auto speaker = control.listening || hold.showsSpeaker ? speakerPosition() : std::nullopt;
-  const bool framed = hold.subject || speaker;
-  const auto subject = hold.subject ? *hold.subject : framed ? *speaker : player_.position;
-  const auto offset = subject - (framed ? roomCenter - panelFraming : roomCenter);
-  // objPlayerMouseHouse pans to the visible train or to the speaker, with an 88-pixel horizontal framing offset.
-  // Nothing leads the view in peaceful rooms and in scenes, so the mouse does not move it there. In the source it still did
-  // in two talks of the biker at the telephone company.
-  const bool scene = control.onlyLooks || (peaceful(room_->id) && !room_->rider) || hold.centered;
-  const bool centered = (player_.shield || scene) && !input.lookFurther;
-  const auto target = framed ? subject - offset * 0.2F + panelFraming : centered ? player_.position - offset * 0.2F : player_.position + lookAhead;
-  view_.away = framed;
-  if (!framed && hold.viewFixed) {
-    // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
-    view_.cursorLean = offset * -0.2F;
-    view_.camera.center = player_.position + view_.cursorLean;
-  } else {
-    leanCursor(!framed && centered ? offset * -0.2F : glm::vec2(0));
-    view_.camera.center = glm::mix(view_.camera.center, target, 0.1F);
-  }
-  view_.camera.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
-  return true;
-}
-
-void WalkSession::centerCamera() {
-  const auto offset = player_.position - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
-  view_.camera.center = glm::mix(view_.camera.center, player_.position - offset * 0.2F, 0.1F);
-  leanCursor(offset * -0.2F);
-  view_.camera.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
 }
 
 std::optional<usize> WalkSession::stairsContact() const {
@@ -552,6 +465,32 @@ void WalkSession::stepStairs() {
     step({player_.reversed() ? -direction : direction});
   }
   player_.invulnerable = trial;
+}
+
+bool WalkSession::stepCamera(const Control& control) {
+  const auto& input = control.input;
+  const auto hold = sceneHold();
+  // objPVomit replaces the player, so nothing moves the camera. The end of the dream holds it as well.
+  if (hold.cameraStops) return false;
+
+  view_.away = followPhoto() || followIntruder() || followCleaner();
+  // Words take the biker out of the room as well.
+  const bool viewStands = room_->rider && !hold.viewReturns && (hold.viewStands || control.listening);
+  if (view_.away || viewStands) return false;
+
+  const auto speaker = control.listening || hold.showsSpeaker ? speakerPosition() : std::nullopt;
+  // Nothing leads the view in peaceful rooms and in scenes, so the mouse does not move it there. In the source it still did
+  // in two talks of the biker at the telephone company.
+  const bool rests = player_.shield || control.onlyLooks || (peaceful(room_->id) && !room_->rider) || hold.centered;
+  view_.away = hold.subject || speaker;
+  if (view_.away) frameSubject(view_, *room_, hold.subject ? *hold.subject : *speaker);
+  // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
+  else if (hold.viewFixed) holdAt(view_, *room_, player_.position);
+  else if (rests && !input.lookFurther) restAt(view_, *room_, player_.position);
+  // Use the GMX camera's look-ahead distance and per-step easing.
+  // Looking further moves the view to the mouse, also while the aim is locked.
+  else lookAhead(view_, *room_, player_.position, input.lookFurther && input.look ? player_.viewReach() * *input.look : 24.0F * directionVector(player_.facing));
+  return true;
 }
 
 void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const {

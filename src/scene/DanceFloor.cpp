@@ -131,7 +131,7 @@ void WalkSession::appendSpots(std::vector<ViewLight>& lights, glm::vec2 viewSize
     const auto& spot = state_.spotlights[index];
     const auto radius = spotRadius * spotScale(room_->danceFloor->spotlights[index].lamp.position, spot.position);
     // The edge of the circle is brighter than its middle.
-    lights.push_back({.position = viewPosition(spot.position, viewSize), .radius = radius, .color = spot.color * 0.5F, .person = false,
+    lights.push_back({.position = view_.camera.toView(spot.position, viewSize), .radius = radius, .color = spot.color * 0.5F, .person = false,
                       .edge = spot.color, .steady = true});
   }
 }
@@ -142,7 +142,7 @@ std::vector<ViewBeam> WalkSession::viewBeams(glm::vec2 viewSize) const {
   const auto& floor = *room_->danceFloor;
   constexpr f32 gap = 5;
   const auto add = [&](glm::vec2 start, glm::vec2 left, glm::vec2 right, glm::vec3 color, glm::vec3 end) {
-    result.push_back({{viewPosition(start, viewSize), viewPosition(left, viewSize), viewPosition(right, viewSize)}, color, end});
+    result.push_back({{view_.camera.toView(start, viewSize), view_.camera.toView(left, viewSize), view_.camera.toView(right, viewSize)}, color, end});
   };
   for (usize index = 0; index < floor.lamps.size(); ++index) {
     constexpr f32 length = 80;

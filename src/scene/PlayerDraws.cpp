@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "Gunfire.hpp"
 #include "Mask.hpp"
+#include "WornMask.hpp"
 
 #include <glm/trigonometric.hpp>
 
@@ -124,7 +125,7 @@ void WalkSession::addSickness(PlayerPose& pose) const {
   pose.parts.push_back({.sprite = &at(frames, static_cast<usize>(*player_.vomitFrame)), .direction = player_.facing});
   if (*player_.vomitFrame >= 3 || !player_.masked) return;
   // The player pulls the mask off with the frames of putting it on in reverse.
-  pose.parts.push_back({.sprite = &maskCovers().at(static_cast<usize>(3 - *player_.vomitFrame)), .direction = player_.facing, .depth = frames.front().depth, .shadow = std::nullopt});
+  pose.parts.push_back({.sprite = &maskCovers(player_, *room_).at(static_cast<usize>(3 - *player_.vomitFrame)), .direction = player_.facing, .depth = frames.front().depth, .shadow = std::nullopt});
 }
 
 PlayerPose WalkSession::executionPose() const {
@@ -181,7 +182,7 @@ void WalkSession::addWalk(PlayerPose& pose) const {
   if (player_.maskSlip) {
     const auto frame = static_cast<usize>(*player_.maskSlip);
     pose.parts.push_back({.sprite = &at(room_->maskSlip, frame), .direction = player_.facing, .side = player_.scaleY});
-    pose.parts.push_back({.sprite = &at(maskCovers(), frame), .direction = player_.facing, .side = player_.scaleY, .depth = room_->body.front().depth, .shadow = std::nullopt});
+    pose.parts.push_back({.sprite = &at(maskCovers(player_, *room_), frame), .direction = player_.facing, .side = player_.scaleY, .depth = room_->body.front().depth, .shadow = std::nullopt});
     return;
   }
   if (state_.story && state_.story->onPhone) {
