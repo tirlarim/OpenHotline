@@ -11,9 +11,10 @@ namespace oh::gmx {
 namespace {
 
 // The van knocks down three pillars of the corridor behind the door.
-void loosenPillars(WalkRoom& room, VanArt& van) {
+void loosenPillars(WalkRoom& room, Resources& resources, VanArt& van) {
   constexpr i32 pillarDepth = -99;
   constexpr std::array places{glm::vec2(320, 128), glm::vec2(384, 128), glm::vec2(320, 192)};
+  resources.addDepth(pillarDepth);
   std::erase_if(room.scenery.draws, [&](SpriteDraw& draw) {
     if (draw.depth != pillarDepth || !std::ranges::contains(places, draw.position)) return false;
     van.pillars.push_back(std::move(draw));
@@ -79,7 +80,7 @@ bool VanLoader::place(RoomInstance& instance, const RoomDraft& draft) {
 
 std::shared_ptr<const SceneArt> VanLoader::finish(const RoomDraft& draft) {
   if (!van_) return nullptr;
-  loosenPillars(draft.room, *van_);
+  loosenPillars(draft.room, draft.resources, *van_);
   loosenGlass(draft.room, draft.resources);
   return std::move(van_);
 }

@@ -287,9 +287,11 @@ private:
 };
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
-  return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
+  const bool taken = placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
          placeBarrier(instance) || placeHiddenMask(instance) || placeHotel(instance) || placeClub(instance) || placeSauna(instance) || placeScene(instance) || placeRider(instance) || placeCar(instance) || placeLight(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
+  if (taken) resources_.addDepth(instance.draw.depth);
+  return taken;
 }
 
 bool WalkRoomBuilder::placeScene(RoomInstance& instance) {
@@ -530,6 +532,7 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   const auto& bottomObject = resources_.object("objCarBottom");
   auto bottom = draw;
   bottom.depth = bottomObject.depth;
+  resources_.addDepth(bottom.depth);
   resources_.setSprite(bottom, bottomObject.sprite, 0);
   auto frames = resources_.animation(instance.sprite, draw.depth);
   if (frames.size() != 13) throw RuntimeError("Missing GMX car frames");
@@ -994,8 +997,10 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::Spark, "sprSpark1", "objSpark1");
   load(EffectSprite::SparkDust, "sprSpark2", "objSpark2");
   // The flash of the sparks shrinks in ten steps.
+  const auto flashDepth = resources_.object("objElectricLight").depth;
   room_.effectArt[static_cast<usize>(EffectSprite::SparkLight)].assign(
-      10, {.texture = lightTexture, .origin = glm::vec2(static_cast<f32>(lightTextureSize) * 0.5F), .depth = resources_.object("objElectricLight").depth});
+      10, {.texture = lightTexture, .origin = glm::vec2(static_cast<f32>(lightTextureSize) * 0.5F), .depth = flashDepth});
+  resources_.addDepth(flashDepth);
   load(EffectSprite::Sword, "sprBGSword", "objMCHelmet");
   load(EffectSprite::RiderHelmet, "sprMCHelmet", "objMCHelmet");
   load(EffectSprite::JanitorCap, "sprJanitorCap", "objMCHelmet");
@@ -1142,6 +1147,9 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
     builder.hideTiles();
     keepOuterScenery(room, AtlasIndex::of(path.parent_path().parent_path()));
     builder.finishScenes();
+    for (const auto& decoration : room.decorations) resources.addDepth(decoration.frames.front().depth);
+    resources.addDepth(WeaponDrop{}.depth); // A thrown weapon that lies still.
+    room.depths = resources.depths();
     buildNavigation(room, builder.walker());
 
     if (room.body.empty() || room.legs.empty()) {

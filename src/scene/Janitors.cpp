@@ -42,10 +42,6 @@ xyz::polymorphic<Scene> CleanerArt::start(WalkRoomState&) const {
   return scene;
 }
 
-void CleanerArt::depths(std::vector<i32>& depths) const {
-  for (const auto* draw : {&mop, &terminal.typing.front(), &terminal.arrow}) depths.push_back(draw->depth);
-}
-
 void CleanerScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.musicVolume = volume_;
   if (holdsPlayer()) hold.locked = hold.looks = hold.viewStands = true;
@@ -164,10 +160,6 @@ xyz::polymorphic<Scene> JanitorsArt::start(WalkRoomState&) const {
   auto scene = makeScene<JanitorsScene>(*this);
   for (const auto& [place, speaks] : places) dynamic_cast<JanitorsScene&>(*scene).talk.men.push_back({.position = place, .speaks = speaks});
   return scene;
-}
-
-void JanitorsArt::depths(std::vector<i32>& depths) const {
-  for (const auto* frames : {&walk, &fall, &finish}) depths.push_back(frames->front().depth);
 }
 
 void JanitorsScene::hold(SceneHold& hold, const SceneFacts&) const {

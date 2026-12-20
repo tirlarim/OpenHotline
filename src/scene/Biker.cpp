@@ -62,10 +62,6 @@ xyz::polymorphic<Scene> BikerArt::start(WalkRoomState&) const {
   return scene;
 }
 
-void BikerArt::depths(std::vector<i32>& depths) const {
-  for (const auto* picture : {&walk.front(), &pry.front(), &rise.front(), &crawl.front(), &finish.front(), &cleaver, &arrow, &bag.frames.front(), &bag.arrow}) depths.push_back(picture->depth);
-}
-
 void BikerScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (biker.holdsPlayer()) hold.locked = hold.turned = hold.keepsFacing = true;
   if (biker.phase == BikerPhase::Finish) hold.pinned = true;

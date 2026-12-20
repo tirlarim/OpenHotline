@@ -895,65 +895,11 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   }
   if (room.dizzy && dizziness) resources.dizziness = std::make_unique<DizzinessRenderer>(device, queue, dizziness);
   std::map<i32, Resources::Layer, std::greater<>> layers;
-  layers.try_emplace(room.body.front().depth);
+  for (const auto depth : room.depths) layers.try_emplace(depth);
   for (usize index = 0; index < room.doors.size(); ++index) {
     const auto& door = room.doors[index];
     if (door.visible) layers[door.draw.depth].doors.push_back(index);
   }
-  for (const auto& art : room.enemyAssets.actors) {
-    if (!art.frames.empty()) layers.try_emplace(art.frames.front().depth);
-  }
-  layers.try_emplace(room.enemyAssets.weapons.front().depth);
-  for (const auto& decoration : room.decorations) layers.try_emplace(decoration.frames.front().depth);
-  for (const auto& frames : room.effectArt) {
-    if (!frames.empty()) layers.try_emplace(frames.front().depth);
-  }
-  if (room.token) layers.try_emplace(room.token->frames.front().depth);
-  layers.try_emplace(1); // objWeapon after objWeaponThrow settles.
-  for (const auto& weapon : room.weapons) layers.try_emplace(weapon.depth);
-  for (const auto& weapon : room.randomWeapons) layers.try_emplace(weapon.depth);
-  for (const auto& frames : room.deathFrames) {
-    if (!frames.empty()) layers.try_emplace(frames.front().depth);
-  }
-  for (const auto& frames : room.executions) {
-    if (!frames.empty()) layers.try_emplace(frames.front().depth);
-  }
-  layers.try_emplace(room.bullet.front().depth);
-  layers.try_emplace(room.shields[weaponSlot(WeaponKind::Pistol)].walk.front().depth);
-  for (const auto& elevator : room.elevators) layers.try_emplace(elevator.floor.depth);
-  if (room.danceFloor) {
-    const auto& floor = *room.danceFloor;
-    if (!floor.patterns.empty()) layers.try_emplace(floor.patterns.front().depth);
-    for (const auto& lamp : floor.lamps) layers.try_emplace(lamp.depth);
-    for (const auto& light : floor.spotlights) layers.try_emplace(light.lamp.depth);
-  }
-  if (room.steam) layers.try_emplace(room.steam->clouds.front().depth);
-  std::vector<i32> depths;
-  for (const auto& art : room.scenes) art->depths(depths);
-  for (const auto depth : depths) layers.try_emplace(depth);
-  if (room.rider) {
-    const auto& art = *room.rider;
-    for (const auto* draw : {&art.slit.front(), &art.chop.front(), &art.stomp.front(), &art.knife}) layers.try_emplace(draw->depth);
-  }
-  if (room.bike) layers.try_emplace(room.bike->pose.depth);
-  if (!room.banners.empty()) layers.try_emplace(room.banners.front().frames.front().depth);
-  if (room.lastGun) layers.try_emplace(room.lastGun->gun.depth);
-  for (const auto& find : room.hiddenMasks) layers.try_emplace(find.head.depth);
-  for (const auto& tank : room.aquariums) {
-    for (const auto* frames : {&tank.intact, &tank.broken, &tank.water}) layers.try_emplace(frames->front().depth);
-  }
-  if (!room.glass.empty()) {
-    layers.try_emplace(room.glass.front().intact.depth);
-    if (const auto& crushed = room.glass.front().crushed) layers.try_emplace(crushed->depth);
-  }
-  if (!room.stairs.empty()) layers.try_emplace(room.stairs.front().arrow.depth);
-  if (room.car) {
-    layers.try_emplace(room.car->bottom.depth);
-    layers.try_emplace(room.car->frames.front().depth);
-  }
-  if (room.briefcaseArt) layers.try_emplace(room.briefcaseArt->item.depth);
-  if (!room.enemyAssets.hoboBash.empty()) layers.try_emplace(room.enemyAssets.hoboBash.front().depth);
-  layers.try_emplace(room.bagExecution.front().depth);
   // Reserve space for the starting actors, their shadows and weapons.
   const auto carCapacity = room.car ? 2u : 0u;
   const auto actorCapacity = 6 * room.enemies.size() + 13 + 32 * room.scenes.size() + carCapacity;
@@ -1052,12 +998,12 @@ void WalkRenderer::build(const WalkSession& player, bool leaving, glm::vec2 view
       append(shadow);
       append(pose);
     }
-    while (actor != resources.actorDraws.end() && actor->depth == layer.depth) {
+    // LayerTests.cpp checks that every depth has a layer of its own. Without one, a picture only lies over the next scenery.
+    while (actor != resources.actorDraws.end() && actor->depth >= layer.depth) {
       append(*actor);
       ++actor;
     }
   }
-  if (actor != resources.actorDraws.end()) throw RuntimeError("A sprite depth is missing from the walk render layers");
   // Weapons can accumulate in a persistent room as the player carries them between floors, so the frame can grow.
   // Points and the interface stay bright in a dark room.
   resources.roomQuads = resources.bindings.size();

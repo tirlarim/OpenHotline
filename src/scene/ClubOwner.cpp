@@ -63,10 +63,6 @@ xyz::polymorphic<Scene> ClubOwnerArt::start(WalkRoomState&) const {
   return scene;
 }
 
-void ClubOwnerArt::depths(std::vector<i32>& depths) const {
-  for (const auto* draw : {&fall.front(), &finish.front(), &corpse}) depths.push_back(draw->depth);
-}
-
 void ClubOwnerScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.speaker = owner.position - glm::vec2(0, 32);
   if (owner.holdsPlayer()) hold.locked = hold.looks = hold.safe = hold.storyHud = hold.lit = true;

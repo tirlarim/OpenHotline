@@ -78,7 +78,6 @@ struct StationArt final : SceneArt {
   std::optional<Prison> prison;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 class StationScene final : public Scene {

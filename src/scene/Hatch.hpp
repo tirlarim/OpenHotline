@@ -30,7 +30,6 @@ struct HatchArt final : SceneArt {
   SpriteDraw arrow;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 
   bool covered() const { return !grate.texture.empty(); }
 };

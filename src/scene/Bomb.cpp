@@ -40,11 +40,6 @@ f32 BombState::musicVolume() const {
 
 xyz::polymorphic<Scene> BombArt::start(WalkRoomState&) const { return makeScene<BombScene>(*this); }
 
-void BombArt::depths(std::vector<i32>& depths) const {
-  for (const auto* draw : {&flames.front(), &smoke.front(), &carrier.front(), &remains.front(), &crater, &tinker.front(), &tinkerBody, &guard,
-                           &guardBody, &cables, &brokenCables.front(), &window, &brokenWindow.front(), &leaf.front()}) depths.push_back(draw->depth);
-}
-
 void BombScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (blast) hold.musicVolume = blast->musicVolume();
 }

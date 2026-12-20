@@ -172,8 +172,6 @@ public:
   virtual ~SceneArt() = default;
   // The scene keeps these pictures, because its state can outlive the room.
   virtual xyz::polymorphic<Scene> start(WalkRoomState& state) const = 0;
-  // The layers of everything that the scene draws.
-  virtual void depths(std::vector<i32>& depths) const = 0;
 };
 
 // A scene at its beginning. All it needs are its pictures.

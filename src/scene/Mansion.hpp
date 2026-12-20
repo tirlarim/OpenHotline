@@ -75,7 +75,6 @@ struct HallArt final : SceneArt {
   std::vector<Glimmer> glimmers;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 // The story of the hall, in its order.
@@ -254,7 +253,6 @@ struct BalconyArt final : SceneArt {
   std::array<std::vector<SpriteDraw>, 3> photo;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 enum class BalconyPhase : u8 { Entry, Approach, Talk, Aim, Railing, Mask, Smoke };

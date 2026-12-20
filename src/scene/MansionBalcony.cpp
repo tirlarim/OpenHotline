@@ -37,10 +37,6 @@ glm::vec2 stepToward(glm::vec2 from, glm::vec2 to) {
 
 xyz::polymorphic<Scene> BalconyArt::start(WalkRoomState&) const { return makeScene<BalconyScene>(*this); }
 
-void BalconyArt::depths(std::vector<i32>& depths) const {
-  for (const auto* picture : {&talk.front(), &smoke.front(), &photo.front().front()}) depths.push_back(picture->depth);
-}
-
 void BalconyScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.speaker = art_->oldMan;
   hold.storyHud = hold.lit = hold.noCombat = true;

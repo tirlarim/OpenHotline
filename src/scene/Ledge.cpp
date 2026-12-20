@@ -30,12 +30,6 @@ constexpr f32 janitorSight = 80;
 
 xyz::polymorphic<Scene> HotelArt::start(WalkRoomState&) const { return makeScene<HotelScene>(*this); }
 
-void HotelArt::depths(std::vector<i32>& depths) const {
-  if (axeCase) depths.push_back(axeCase->frames.front().depth);
-  if (!ledge) return;
-  for (const auto* draw : {&ledge->window, &ledge->casement.front(), &ledge->walk.front()}) depths.push_back(draw->depth);
-}
-
 void HotelScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (walk) hold.safe = hold.keepsFacing = true;
   hold.musicVolume = volume_;

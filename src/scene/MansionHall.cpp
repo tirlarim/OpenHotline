@@ -58,11 +58,6 @@ xyz::polymorphic<Scene> HallArt::start(WalkRoomState& state) const {
   return scene;
 }
 
-void HallArt::depths(std::vector<i32>& depths) const {
-  for (const auto* picture : {&idle.front(), &chair, &sit.front(), &walk.front(), &bite.front(), &dead.front(), &guard.front(), &guardCrawl.front(),
-                              &choke.front(), &bash.front(), &knife, &phone.front(), &arrow, &glimmer.front()}) depths.push_back(picture->depth);
-}
-
 std::vector<std::optional<glm::vec2>> HallScene::targets() const {
   std::vector<std::optional<glm::vec2>> targets;
   for (const auto& panther : hall.panthers) targets.push_back(panther.pose == PantherPose::Dead ? std::nullopt : std::optional(panther.position));

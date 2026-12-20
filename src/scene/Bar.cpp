@@ -17,11 +17,6 @@ namespace {
 
 xyz::polymorphic<Scene> BarArt::start(WalkRoomState&) const { return makeScene<BarScene>(*this); }
 
-void BarArt::depths(std::vector<i32>& depths) const {
-  depths.push_back(shake.front().depth);
-  depths.push_back(keeper.front().depth);
-}
-
 void BarScene::hold(SceneHold& hold, const SceneFacts&) const {
   // objMCBartender holds the view at him, like objDumpster.
   if (bar.phase != BarState::Phase::Over) hold.locked = hold.looks = hold.viewFixed = hold.viewReturns = true;

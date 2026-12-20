@@ -44,7 +44,6 @@ struct CleanerArt final : SceneArt {
   TerminalArt terminal;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 struct CleanerState {
@@ -76,7 +75,6 @@ struct JanitorsArt final : SceneArt {
   CollisionBox mask;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 struct JanitorsState {

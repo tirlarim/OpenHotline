@@ -120,6 +120,7 @@ void ShopLoader::takeTiles(const RoomDraft& draft) {
   std::erase_if(draft.room.scenery.draws, [&](SpriteDraw& draw) {
     if (draw.depth != bloodDepth && draw.depth != floorDepth) return false;
     auto& list = draw.depth == bloodDepth ? shop_->murder : shop_->floor;
+    draft.resources.addDepth(draw.depth);
     list.push_back({.frames = {std::move(draw)}, .firstFrame = 0, .frameSpeed = 0});
     return true;
   });

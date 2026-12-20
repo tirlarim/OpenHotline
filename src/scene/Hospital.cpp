@@ -90,16 +90,6 @@ xyz::polymorphic<Scene> HospitalArt::start(WalkRoomState&) const {
   return xyz::polymorphic<Scene>(std::in_place_type<HospitalScene>, std::move(scene));
 }
 
-void HospitalArt::depths(std::vector<i32>& depths) const {
-  for (const auto* draw : {&walk.front(), &doctorWalk.front(), &policeRead.front()}) depths.push_back(draw->depth);
-  if (keycard) depths.push_back(keycard->card.depth);
-  if (exit) depths.push_back(exit->frames.front().depth);
-  if (talk) depths.push_back(talk->doctor.front().depth);
-  if (window) {
-    for (const auto* draw : {&window->window, &window->casement.front(), &window->walk.front()}) depths.push_back(draw->depth);
-  }
-}
-
 void HospitalScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (!patientTurns()) hold.keepsFacing = true;
   // Nothing shows the patient the way to the elevator.

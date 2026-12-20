@@ -43,7 +43,6 @@ struct ProducerArt final : SceneArt {
   SpriteDraw arrow;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 enum class ProducerPhase : u8 { Arrival, Greeting, Fight, Taunt, Attack, Down, Rise, Beg, Finish, Dead };

@@ -37,8 +37,6 @@ constexpr i32 silence = 100;
 
 xyz::polymorphic<Scene> MurderArt::start(WalkRoomState&) const { return makeScene<MurderScene>(*this); }
 
-void MurderArt::depths(std::vector<i32>& depths) const { depths.push_back(sitting.depth); }
-
 void MurderScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   const bool waits = murder.phase == MurderState::Phase::Waiting;
   hold.mortal = hold.quietHud = true;
@@ -114,10 +112,6 @@ xyz::polymorphic<Scene> ComaArt::start(WalkRoomState& state) const {
   // Nobody switches the lights of the dream.
   for (auto& light : state.story->lights) light.target = 1;
   return makeScene<ComaScene>(*this);
-}
-
-void ComaArt::depths(std::vector<i32>& depths) const {
-  for (const auto* frames : {&speaker, &walk}) depths.push_back(frames->front().depth);
 }
 
 void ComaScene::hold(SceneHold& hold, const SceneFacts& facts) const {

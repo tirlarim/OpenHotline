@@ -45,7 +45,6 @@ struct HomeArt final : SceneArt {
   std::optional<glm::vec2> corpse;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 struct HomeState {

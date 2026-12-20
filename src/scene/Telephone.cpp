@@ -16,11 +16,6 @@ constexpr i32 ringInterval = 200;
 
 xyz::polymorphic<Scene> TelephoneArt::start(WalkRoomState&) const { return makeScene<TelephoneScene>(*this); }
 
-void TelephoneArt::depths(std::vector<i32>& depths) const {
-  depths.push_back(frames.front().depth);
-  depths.push_back(arrow.depth);
-}
-
 void TelephoneScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (phone.call) hold.lit = true;
 }

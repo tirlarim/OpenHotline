@@ -18,7 +18,6 @@ struct SewerArt final : SceneArt {
   std::vector<SpriteDraw> die;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 enum class CrocodilePhase : u8 { Waits, Talks, Dies };

@@ -81,7 +81,6 @@ struct HospitalArt final : SceneArt {
   std::optional<BedsideTalk> talk;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 struct StaffState {

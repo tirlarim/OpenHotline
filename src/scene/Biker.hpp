@@ -46,7 +46,6 @@ struct BikerArt final : SceneArt {
   GolfBag bag;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 enum class BikerPhase : u8 { Computer, Entrance, Threat, Fight, Toss, Pry, Stunned, Fall, Crawl, Finish, Dead };

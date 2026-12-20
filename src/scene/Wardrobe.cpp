@@ -24,12 +24,6 @@ constexpr i32 dressingNoise = 10;
 
 xyz::polymorphic<Scene> WardrobeArt::start(WalkRoomState&) const { return makeScene<WardrobeScene>(*this); }
 
-void WardrobeArt::depths(std::vector<i32>& depths) const {
-  if (tape) depths.push_back(tape->whole.depth);
-  if (!hasClothes()) return;
-  for (const auto* draw : {&arrow, &trousers, &jacket}) depths.push_back(draw->depth);
-}
-
 // The clothes come with the will to go.
 bool WardrobeScene::wearsGown(const Player& player) const { return !player.inventory.order; }
 

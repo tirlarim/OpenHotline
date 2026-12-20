@@ -26,7 +26,6 @@ struct ClubOwnerArt final : SceneArt {
   SpriteDraw corpse;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 enum class ClubOwnerPhase : u8 { Waiting, Notice, Talk, Fall, Plea, Begging, Finish, Dead };

@@ -41,10 +41,6 @@ bool openWay(const EnemyEnvironment& world, glm::vec2 from, glm::vec2 to) {
 
 xyz::polymorphic<Scene> ProducerArt::start(WalkRoomState&) const { return makeScene<ProducerScene>(*this); }
 
-void ProducerArt::depths(std::vector<i32>& depths) const {
-  for (const auto* draw : {&idle, &chair, &jacket, &gate, &corpse, &walk.front(), &shot.front(), &finish.front(), &girl.front(), &carry.front()}) depths.push_back(draw->depth);
-}
-
 void ProducerScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (!producer) return;
   hold.storyHud = hold.lit = true;

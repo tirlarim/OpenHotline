@@ -20,7 +20,6 @@ struct RitualArt final : SceneArt {
   glm::vec2 victim;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& /*depths*/) const override {}
 };
 
 enum class RitualPhase : u8 { Waiting, Chant, Question, Scolding, Over };

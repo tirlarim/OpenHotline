@@ -25,15 +25,6 @@ constexpr f32 openingEnds = 27;
 
 xyz::polymorphic<Scene> HatchArt::start(WalkRoomState&) const { return makeScene<HatchScene>(*this); }
 
-void HatchArt::depths(std::vector<i32>& depths) const {
-  depths.push_back(climb.front().depth);
-  if (!down) return;
-  depths.push_back(arrow.depth);
-  if (!covered()) return;
-  depths.push_back(grate.depth);
-  depths.push_back(open.front().depth);
-}
-
 bool HatchScene::ready(const SceneFacts& facts) const {
   if (hatch.used || progressOf(facts.state).shutsHatch) return false;
   // The biker goes down once, and comes back when he is done with the janitors.

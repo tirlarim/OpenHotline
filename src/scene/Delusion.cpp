@@ -19,11 +19,6 @@ constexpr i32 vanishingNoise = 10;
 
 xyz::polymorphic<Scene> DelusionArt::start(WalkRoomState&) const { return makeScene<DelusionScene>(*this); }
 
-void DelusionArt::depths(std::vector<i32>& depths) const {
-  depths.push_back(corpse.front().depth);
-  depths.push_back(stranger.front().depth);
-}
-
 void DelusionScene::hold(SceneHold& hold, const SceneFacts&) const {
   // The clerk talks to a player in the picture.
   if (delusion.phase == DelusionState::Phase::Gurgle) hold.speaker = art_->corpse.front().position;

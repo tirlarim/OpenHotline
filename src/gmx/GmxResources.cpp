@@ -34,6 +34,7 @@ void Resources::setSprite(SpriteDraw& draw, std::string_view name, i32 index) {
 }
 
 std::vector<SpriteDraw> Resources::animation(std::string_view name, i32 depth) {
+  addDepth(depth);
   const auto& source = sprite(name);
   std::vector<SpriteDraw> frames;
   frames.reserve(source.frames.size());

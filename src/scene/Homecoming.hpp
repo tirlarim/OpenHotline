@@ -29,7 +29,6 @@ struct MurderArt final : SceneArt {
   glm::vec2 girl{0, 0};
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 struct MurderState {
@@ -54,7 +53,6 @@ struct ComaArt final : SceneArt {
   std::vector<SpriteDraw> burst;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 struct ComaState {

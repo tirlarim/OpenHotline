@@ -48,7 +48,6 @@ struct ShopArt final : SceneArt {
   bool talks = true;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 struct ShopState {

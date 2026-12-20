@@ -22,8 +22,6 @@ constexpr i32 tutorialPause = 30;
 
 xyz::polymorphic<Scene> TutorialArt::start(WalkRoomState&) const { return makeScene<TutorialScene>(*this); }
 
-void TutorialArt::depths(std::vector<i32>& depths) const { depths.push_back(frames.front().depth); }
-
 void TutorialScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   hold.glow = art_->position;
   hold.speaker = brightLight(facts.room, facts.state).value_or(art_->position);

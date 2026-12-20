@@ -89,11 +89,6 @@ xyz::polymorphic<Scene> VanArt::start(WalkRoomState&) const {
   return makeScene<VanScene>(*this);
 }
 
-void VanArt::depths(std::vector<i32>& depths) const {
-  for (const auto* draw : {&top, &floor, &bottle.front(), &burst.front(), &burningWalk.front(), &burnt.front(), &leaf.front(), &pillars.front(),
-                           &walk.front(), &kneel.front(), &corpse}) depths.push_back(draw->depth);
-}
-
 bool VanScene::holdsPlayer(const Talk& talk) const {
   if (!attack || !attack->calm()) return false;
   return attack->phase != VanPhase::Kneel || talk.talking() || attack->frame < static_cast<f32>(art_->kneel.size() - 1);

@@ -37,7 +37,6 @@ struct BombArt final : SceneArt {
   std::vector<SpriteDraw> leaf;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 struct BombState {

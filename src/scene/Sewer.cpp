@@ -14,8 +14,6 @@ namespace oh {
 
 xyz::polymorphic<Scene> SewerArt::start(WalkRoomState&) const { return makeScene<SewerScene>(*this); }
 
-void SewerArt::depths(std::vector<i32>& depths) const { depths.push_back(talk.front().depth); }
-
 void SewerScene::report(Progress& progress, const WalkRoomState&) const { progress.shutsHatch = phase != CrocodilePhase::Dies; }
 
 Turn SewerScene::step(SceneStage stage, const SceneWorld& world) {

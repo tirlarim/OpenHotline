@@ -53,13 +53,6 @@ xyz::polymorphic<Scene> StationArt::start(WalkRoomState&) const {
   return scene;
 }
 
-void StationArt::depths(std::vector<i32>& depths) const {
-  if (!detectors.empty()) depths.push_back(detectors.front().gate.depth);
-  if (!prison) return;
-  const auto& art = *prison;
-  for (const auto* draw : {&art.keys, &art.files, &art.walk.front(), &art.beaten, &art.strangle.front(), &art.dead.front(), &art.arrow}) depths.push_back(draw->depth);
-}
-
 bool StationScene::ringing() const {
   return std::ranges::any_of(alarms, [](i32 rest) { return rest > 0; });
 }

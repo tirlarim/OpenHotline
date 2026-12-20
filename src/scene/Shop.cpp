@@ -62,14 +62,6 @@ xyz::polymorphic<Scene> ShopArt::start(WalkRoomState& state) const {
   return scene;
 }
 
-void ShopArt::depths(std::vector<i32>& depths) const {
-  if (!clerk.empty()) depths.push_back(clerk.front().depth);
-  if (!deadTable.empty()) depths.push_back(deadTable.front().depth);
-  for (const auto* list : {&threat, &murder, &floor}) {
-    for (const auto& decoration : *list) depths.push_back(decoration.frames.front().depth);
-  }
-}
-
 void ShopScene::hold(SceneHold& hold, const SceneFacts& facts) const { hold.speaker = shop.tableMet ? art_->deadTable.front().position : facts.player.position; }
 
 void ShopScene::reshape(RoomShape& shape) const {

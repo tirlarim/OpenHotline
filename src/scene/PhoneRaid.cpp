@@ -83,12 +83,6 @@ xyz::polymorphic<Scene> PhoneRaidArt::start(WalkRoomState& state) const {
   return scene;
 }
 
-void PhoneRaidArt::depths(std::vector<i32>& depths) const {
-  for (const auto* draw : {&looks.front().walk.front(), &stabbed.front()}) depths.push_back(draw->depth);
-  if (!office) return;
-  for (const auto* draw : {&office->bag.front(), &office->arrow, &office->computer.front(), &office->kick.front(), &office->walk.front(), &office->stomped.front()}) depths.push_back(draw->depth);
-}
-
 void PhoneRaidScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (art_->office) hold.storyHud = hold.showsArms = true;
   if (raid.handsFree) hold.armed = false;

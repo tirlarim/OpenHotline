@@ -24,8 +24,6 @@ xyz::polymorphic<Scene> HideoutArt::start(WalkRoomState&) const {
   return scene;
 }
 
-void HideoutArt::depths(std::vector<i32>& depths) const { depths.push_back(calm.front().depth); }
-
 void HideoutScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (man.phase != HideoutState::Phase::Hidden) hold.armed = false;
   if (man.held()) hold.locked = hold.looks = hold.viewStands = hold.safe = true;

@@ -43,7 +43,6 @@ struct RaidArt final : SceneArt {
   std::vector<Vehicle> vehicles;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 struct Officer {

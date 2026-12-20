@@ -225,12 +225,6 @@ xyz::polymorphic<Scene> RaidArt::start(WalkRoomState&) const {
   return scene;
 }
 
-void RaidArt::depths(std::vector<i32>& depths) const {
-  for (const auto& vehicle : vehicles) depths.push_back(vehicle.draw.depth);
-  for (const auto& window : windows) depths.push_back(window.whole.depth);
-  if (!sign.empty()) depths.push_back(sign.front().depth);
-}
-
 void RaidScene::report(Progress& progress, const WalkRoomState&) const {
   progress.siren = raid.siren;
   // The police drive the player out of the den, whoever is left there. In the source the stairs also open when everybody

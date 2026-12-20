@@ -62,13 +62,6 @@ xyz::polymorphic<Scene> HomeArt::start(WalkRoomState&) const {
   return scene;
 }
 
-void HomeArt::depths(std::vector<i32>& depths) const {
-  depths.push_back(machineOff.depth);
-  depths.push_back(arrow.front().depth);
-  if (!openBox.empty()) depths.push_back(box.depth);
-  for (const auto& paper : papers) depths.push_back(paper.sheet.depth);
-}
-
 Turn HomeScene::step(SceneStage stage, const SceneWorld& world) {
   if (stage == SceneStage::Talks) live(world);
   return Turn::Open;

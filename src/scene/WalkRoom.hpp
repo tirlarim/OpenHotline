@@ -21,7 +21,9 @@
 
 #include <types/types.h>
 
+#include <functional>
 #include <memory>
+#include <set>
 #include <span>
 #include <string>
 
@@ -280,6 +282,8 @@ struct RandomWeapon {
 struct WalkRoom {
   RoomId id = RoomId::Other;
   GmxScene scenery;
+  // Of everything that is drawn between the parts of the scenery. The renderer makes a layer for each of them.
+  std::set<i32, std::greater<>> depths;
   PixelRect view;
   // For the title of the window. A room without a fixed name has the name of its file.
   std::string_view title() const { return id == RoomId::Other ? std::string_view(file) : roomTitle(id); }

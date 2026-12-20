@@ -62,7 +62,6 @@ struct VanArt final : SceneArt {
   std::vector<SpriteDraw> lighter;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 };
 
 enum class VanPhase : u8 { Drive, Open, FirstMen, OtherMen, Empty, Surrender, Kneel, Beating, Breaking, Lighter, Burning };

@@ -45,11 +45,6 @@ xyz::polymorphic<Scene> SubwayArt::start(WalkRoomState&) const {
   return makeScene<SubwayScene>(*this);
 }
 
-void SubwayArt::depths(std::vector<i32>& depths) const {
-  depths.push_back(draw.depth);
-  depths.push_back(frames.front().depth);
-}
-
 Turn SubwayScene::step(SceneStage stage, const SceneWorld& world) {
   if (stage == SceneStage::Arrival && world.player.inventory.briefcase && !train) train.emplace();
   if (stage == SceneStage::Surroundings) ride(world);

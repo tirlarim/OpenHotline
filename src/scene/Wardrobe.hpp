@@ -37,7 +37,6 @@ struct WardrobeArt final : SceneArt {
   std::optional<glm::vec2> entrance;
 
   xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
-  void depths(std::vector<i32>& depths) const override;
 
   bool hasClothes() const { return !jacket.texture.empty(); }
 };
