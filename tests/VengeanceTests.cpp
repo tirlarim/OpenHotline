@@ -359,6 +359,24 @@ TEST_F(MetroTest, TwoMenInTheClubNeverHaveGuns) {
   EXPECT_GT(arms("rmBossClubFloor1.room", EnemyKind::Smoke), 0) << "The other man has one now and then";
 }
 
+TEST_F(MetroTest, DoorOfTheWashroomLeavesABat) {
+  const auto room = loadWalkRoom(rooms / "rmBossClubFloor3.room");
+  const auto smoker = static_cast<usize>(std::ranges::find(room.enemies, EnemyKind::Smoke, &EnemySpawn::kind) - room.enemies.begin());
+  i32 knocked = 0;
+  for (u32 seed = 0; seed < 8; ++seed) {
+    auto state = WalkSession(room, room.spawn, {}, {}, 0, {}, seed).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    state.enemies[smoker].active = true;
+    WalkSession player(room, {368, 450}, std::move(state));
+    player.setInvulnerable(true);
+    for (i32 tick = 0; tick < 60 && player.state().weapons.empty(); ++tick) player.step({.movement = {0, -1}});
+    if (player.state().weapons.empty() || !player.state().enemies[smoker].knockedOut) continue;
+    ++knocked;
+    EXPECT_EQ(player.state().weapons.front().kind, WeaponKind::Bat);
+  }
+  EXPECT_GT(knocked, 0);
+}
+
 TEST_F(MetroTest, VengeanceLeadsOverThreeFloorsAndBackToTheCar) {
   EXPECT_EQ(loadWalkRoom(rooms / "rmSequence14Downstairs.room").car->destination.filename(), "rmBossClubFloor1.room");
   const GameProgress before{.totalScore = 100'000, .weapons = 2, .masks = 0b111111111111, .mask = tonyMask};

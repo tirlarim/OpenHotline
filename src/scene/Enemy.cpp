@@ -1219,8 +1219,8 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
       if (contact == DoorState::EnemyContact::KnockedOut) {
         score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam,
                      room.doors[index].draw.position, exposureFactor(state));
-        // objDoorH gives a bat to everybody who idles behind a door at the entrance of the club, as in the Metro.
-        if (room.id == RoomId::ClubEntrance && room.doors[index].horizontal && isIdle(enemy)) enemy.weapon = WeaponKind::None;
+        // objDoorH gives a bat to everybody who idles behind a door at the entrance of the club, as in the Metro, and in the washroom of the mafia.
+        if ((room.id == RoomId::ClubEntrance || room.id == RoomId::MafiaClubFloor3) && room.doors[index].horizontal && isIdle(enemy)) enemy.weapon = WeaponKind::None;
         knockOut(enemy, room.doors[index], state.doors[index], state.weapons, state.random);
         if (state.lethalDoors) {
           const auto sprite = randomInt(state.random, 0, 2) == 2 ? EnemySprite::FrontBlunt : EnemySprite::BackBlunt;
