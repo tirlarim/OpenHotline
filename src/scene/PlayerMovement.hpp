@@ -1,7 +1,7 @@
 #pragma once
 #include "Mission.hpp"
 #include "Player.hpp"
-#include "WalkRoom.hpp"
+#include "Room.hpp"
 #include <types/types.h>
 #include <glm/vec2.hpp>
 
@@ -10,7 +10,7 @@ namespace oh {
 // What stands in the way of the player. The ways out of the room open and close with its state, so every question looks at
 // the state again.
 struct Ground {
-  const WalkRoom& room;
+  const Room& room;
   const RoomState& state;
   // Somebody talks to him, or has just stopped.
   bool talks = false;
@@ -18,7 +18,7 @@ struct Ground {
 
 // Everything that the rules of the player need besides him.
 struct PlayerWorld {
-  const WalkRoom& room;
+  const Room& room;
   RoomState& state;
   MissionScore& score;
   Hud& hud;
@@ -34,13 +34,13 @@ void moveAxis(Player& player, const Ground& ground, bool horizontal, f32 walkSpe
 // One step on his feet. The direction is not longer than one.
 void walk(Player& player, const Ground& ground, glm::vec2 direction, f32 speed);
 // Nobody leaves the house any more when he is in it.
-void watchExits(const Player& player, const WalkRoom& room, RoomState& state);
+void watchExits(const Player& player, const Room& room, RoomState& state);
 // The body of the dead player comes to rest.
 void slideBody(Player& player, const PlayerWorld& world);
 // Nothing but furniture and glass is between him and somebody at this place.
 bool noticedFrom(const Player& player, const Ground& ground, glm::vec2 watcher, CollisionBox mask, f32 reach);
 // objPlayerMouseHouse reaches twelve pixels ahead with either mouse button.
-CollisionShape reach(const Player& player, const WalkRoom& room);
+CollisionShape reach(const Player& player, const Room& room);
 // The closest place where he can stand and that he can walk to.
 std::optional<glm::vec2> standNear(const Player& player, const Ground& ground, glm::vec2 place, f32 reach);
 // A scene begins, and he stands there with empty hands.

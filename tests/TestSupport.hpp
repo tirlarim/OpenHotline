@@ -58,14 +58,14 @@ inline glm::vec2 viewOffset(const WalkSession& player, glm::vec2 place) {
   return player.camera().rotation() * (place - player.camera().center);
 }
 
-inline WalkSession movementSession(const WalkRoom& room, glm::vec2 position) {
+inline WalkSession movementSession(const Room& room, glm::vec2 position) {
   WalkSession initial(room, position);
   auto state = initial.state();
   for (auto& enemy : state.enemies) enemy.active = false;
   return WalkSession(room, position, std::move(state));
 }
 
-inline bool overlaps(const WalkRoom& room, glm::vec2 player) {
+inline bool overlaps(const Room& room, glm::vec2 player) {
   const auto& mask = room.playerMask;
   for (const auto& solid : room.obstacles) {
     if (player.x + mask.left < solid.right && player.x + mask.right > solid.left &&
@@ -74,7 +74,7 @@ inline bool overlaps(const WalkRoom& room, glm::vec2 player) {
   return false;
 }
 
-inline usize doorAt(const WalkRoom& room, glm::vec2 hinge) {
+inline usize doorAt(const Room& room, glm::vec2 hinge) {
   for (usize index = 0; index < room.doors.size(); ++index) {
     if (room.doors[index].draw.position == hinge) return index;
   }

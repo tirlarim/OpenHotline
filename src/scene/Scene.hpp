@@ -29,7 +29,7 @@ struct PlayerWorld;
 struct RiderKnife;
 struct Talk;
 struct WalkInput;
-struct WalkRoom;
+struct Room;
 struct RoomState;
 
 // Where in the step a scene has its turn.
@@ -72,7 +72,7 @@ struct ScriptedStep {
 
 // What a scene can read while somebody asks it.
 struct SceneFacts {
-  const WalkRoom& room;
+  const Room& room;
   const RoomState& state;
   const Player& player;
   const PlayerView& view;
@@ -81,7 +81,7 @@ struct SceneFacts {
 
 // What a scene can change in its turn. It must not touch the list of the scenes.
 struct SceneWorld {
-  const WalkRoom& room;
+  const Room& room;
   RoomState& state;
   Player& player;
   PlayerView& view;
@@ -148,7 +148,7 @@ public:
   virtual void hold(SceneHold&, const SceneFacts&) const {}
   // Anybody may ask at any time, also about a room that the player has left.
   virtual void report(Progress&, const RoomState&) const {}
-  // WalkRoom::updateGeometry asks for it, so the scene calls that after a change.
+  // Room::updateGeometry asks for it, so the scene calls that after a change.
   virtual void reshape(RoomShape&) const {}
   virtual void draw(std::vector<SpriteDraw>&, const SceneFacts&) const {}
   // Over the room and below the interface, from the top-left corner of the view.
@@ -160,7 +160,7 @@ public:
   // The places of everybody that the player can aim at. Whoever is out of the game keeps his place in the list, but it is empty.
   virtual std::vector<std::optional<glm::vec2>> targets() const { return {}; }
   // A bullet of the player touches something at this place. Returns true if it goes no further.
-  virtual bool stopBullet(const Bullet&, const CollisionShape&, const WalkRoom&, RoomState&) { return false; }
+  virtual bool stopBullet(const Bullet&, const CollisionShape&, const Room&, RoomState&) { return false; }
   // The same for a knife that the biker has thrown.
   virtual bool stopKnife(const RiderKnife&, const SceneWorld&) { return false; }
   virtual std::optional<Music> music(const RoomState&) const { return std::nullopt; }

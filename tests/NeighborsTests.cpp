@@ -10,7 +10,7 @@ class BruteTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) station = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+    if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
   WalkSession meet(EnemyKind kind, f32 distance, PlayerInventory inventory = {}) const {
@@ -27,7 +27,7 @@ protected:
   static const EnemyState& other(const WalkSession& player) { return player.state().enemies.front(); }
 
   static constexpr glm::vec2 ahead{60, 0};
-  WalkRoom station;
+  Room station;
 };
 
 TEST_F(BruteTest, HisFistsKill) {
@@ -87,7 +87,7 @@ class BikerTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) office = loadWalkRoom(rooms / "rmPhoneHomUpstairs.room");
+    if (!IsSkipped()) office = loadRoom(rooms / "rmPhoneHomUpstairs.room");
   }
 
   static bool waits(const WalkRun& run) { return biker(run).phase == BikerPhase::Computer; }
@@ -126,7 +126,7 @@ protected:
     }
   }
 
-  WalkRoom office;
+  Room office;
 };
 
 TEST_F(BikerTest, ThreatensAndLocksTheDoor) {

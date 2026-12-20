@@ -54,12 +54,12 @@ struct ViewBeam {
   glm::vec3 end;
 };
 
-struct WalkRoom;
+struct Room;
 struct RoomState;
 
 // Sets the brightness that the lights of this color change to.
-void aimLight(const WalkRoom& room, RoomState& state, glm::vec3 color, f32 target);
+void aimLight(const Room& room, RoomState& state, glm::vec3 color, f32 target);
 // The camera prefers this one to the person who speaks.
-std::optional<glm::vec2> brightLight(const WalkRoom& room, const RoomState& state);
+std::optional<glm::vec2> brightLight(const Room& room, const RoomState& state);
 
 }

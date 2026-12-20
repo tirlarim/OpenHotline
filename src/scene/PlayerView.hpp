@@ -8,7 +8,7 @@
 
 namespace oh {
 
-struct WalkRoom;
+struct Room;
 struct RoomState;
 
 struct FollowCamera {
@@ -36,7 +36,7 @@ struct PlayerView {
   std::optional<glm::vec2> crosshair;
 };
 
-glm::vec2 roomCenter(const WalkRoom& room);
+glm::vec2 roomCenter(const Room& room);
 
 // How far the crosshair goes, and how far the view leaves it behind. Both ease like the camera.
 void reachFurther(PlayerView& view, f32 reach);
@@ -47,17 +47,17 @@ std::optional<glm::vec2> lockedPlace(const Player& player, const RoomState& stat
 // The vector from the player to whatever he aims at, if there is a target or a cursor.
 std::optional<glm::vec2> aimOffset(const Player& player, const PlayerView& view, const RoomState& state, std::optional<glm::vec2> look);
 // Locks the aim on somebody, or releases it.
-void stepLock(Player& player, const PlayerView& view, const WalkRoom& room, RoomState& state, const WalkInput& input);
+void stepLock(Player& player, const PlayerView& view, const Room& room, RoomState& state, const WalkInput& input);
 void turnTo(Player& player, glm::vec2 aim);
 
 // One step of the camera. It goes to a place that has nothing to do with the player,
-void follow(PlayerView& view, const WalkRoom& room, glm::vec2 place, f32 ease);
+void follow(PlayerView& view, const Room& room, glm::vec2 place, f32 ease);
 // to somebody beside the panel with his words,
-void frameSubject(PlayerView& view, const WalkRoom& room, glm::vec2 subject);
+void frameSubject(PlayerView& view, const Room& room, glm::vec2 subject);
 // rests between the player and the middle of the room, at once or with easing,
-void holdAt(PlayerView& view, const WalkRoom& room, glm::vec2 place);
-void restAt(PlayerView& view, const WalkRoom& room, glm::vec2 place);
+void holdAt(PlayerView& view, const Room& room, glm::vec2 place);
+void restAt(PlayerView& view, const Room& room, glm::vec2 place);
 // or looks ahead of him.
-void lookAhead(PlayerView& view, const WalkRoom& room, glm::vec2 place, glm::vec2 ahead);
+void lookAhead(PlayerView& view, const Room& room, glm::vec2 place, glm::vec2 ahead);
 
 }

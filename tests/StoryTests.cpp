@@ -214,7 +214,7 @@ TEST_F(MetroTest, ApartmentLeadsToTheMission) {
 }
 
 TEST_F(MetroTest, CarStaysShutWithoutTheOrder) {
-  const auto hall = loadWalkRoom(rooms / "rmSequence1Downstairs.room");
+  const auto hall = loadRoom(rooms / "rmSequence1Downstairs.room");
   EXPECT_FALSE(WalkSession(hall, {600, 156}).carReady());
   WalkSession player(hall, {600, 156}, std::nullopt, {.order = true});
   EXPECT_TRUE(player.carReady());
@@ -252,11 +252,11 @@ TEST_F(MetroTest, HoldingTheRightButtonSkipsTheDream) {
 }
 
 TEST_F(MetroTest, DarkRoomsHaveLightsAroundPeople) {
-  const auto room = loadWalkRoom(rooms / "rmTutorial.room");
+  const auto room = loadRoom(rooms / "rmTutorial.room");
   WalkSession player(room, room.spawn);
   // The player, the man and three others. The colored lights are off at first.
   EXPECT_EQ(player.viewLights({480, 270}).size(), 5u);
-  const auto station = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto station = loadRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_TRUE(WalkSession(station, station.spawn).viewLights({480, 270}).empty());
 }
 
@@ -337,7 +337,7 @@ TEST_F(MetroTest, ResultsLeadToTheStoreAndTheDriveHome) {
 }
 
 TEST_F(MetroTest, ClerkOffersBeerOnlyAfterTheTalk) {
-  const auto room = loadWalkRoom(rooms / "rmStore1.room");
+  const auto room = loadRoom(rooms / "rmStore1.room");
   WalkSession player(room, {206, 212}, std::nullopt, {}, 180);
   player.step({.attackPressed = true});
   EXPECT_FALSE(findScene<ShopScene>(player.state().scenes)->shop.giftTaken);
@@ -501,7 +501,7 @@ TEST_F(MetroTest, FourthMorningHasACuttingAndACall) {
   ASSERT_TRUE(run.player().talking());
   EXPECT_TRUE(run.player().inventory().order);
   EXPECT_EQ(run.room().car, std::nullopt);
-  EXPECT_EQ(loadWalkRoom(rooms / "rmSequence4Downstairs.room").car->destination.filename(), "rmHouse1Downstairs.room");
+  EXPECT_EQ(loadRoom(rooms / "rmSequence4Downstairs.room").car->destination.filename(), "rmHouse1Downstairs.room");
 }
 
 TEST_F(MetroTest, BarkeeperMixesADrinkAfterTheTalk) {
@@ -576,14 +576,14 @@ TEST_F(MetroTest, FifthMorningTellsAboutTheProducer) {
   run.step({.look = glm::vec2(0, -24), .attackPressed = true});
   ASSERT_TRUE(run.player().talking());
   EXPECT_TRUE(run.player().inventory().order);
-  EXPECT_EQ(loadWalkRoom(rooms / "rmSequence5Downstairs.room").car->destination.filename(), "rmHouse5Downstairs.room");
+  EXPECT_EQ(loadRoom(rooms / "rmSequence5Downstairs.room").car->destination.filename(), "rmHouse5Downstairs.room");
 }
 
 TEST_F(MetroTest, ArrowOverThePhoneIsAboveTheWalls) {
-  for (const auto id : walkRooms) {
+  for (const auto id : storyRooms) {
     if (!atHome(id)) continue;
     SCOPED_TRACE(roomName(id));
-    const auto room = loadWalkRoom(roomPath(rooms, id));
+    const auto room = loadRoom(roomPath(rooms, id));
     const auto arrows = roomDraws(WalkSession(room, room.spawn), "sprArrow_");
     ASSERT_FALSE(arrows.empty());
     const auto top = std::ranges::min(room.scenery.draws, {}, &SpriteDraw::depth).depth;
@@ -603,7 +603,7 @@ TEST_F(MetroTest, SixthMorningTellsAboutTheBomb) {
   run.step({.look = glm::vec2(0, -24), .attackPressed = true});
   ASSERT_TRUE(run.player().talking());
   EXPECT_TRUE(run.player().inventory().order);
-  EXPECT_EQ(loadWalkRoom(rooms / "rmSequence6Downstairs.room").car->destination.filename(), "rmHouse2Downstairs.room");
+  EXPECT_EQ(loadRoom(rooms / "rmSequence6Downstairs.room").car->destination.filename(), "rmHouse2Downstairs.room");
 }
 
 TEST_F(MetroTest, SecondVisitToThePizzaShopEndsTheSixthChapter) {
@@ -695,7 +695,7 @@ TEST_F(MetroTest, EighthMorningTellsAboutTheShootOut) {
   run.step({.look = glm::vec2(0, -24), .attackPressed = true});
   ASSERT_TRUE(run.player().talking());
   EXPECT_TRUE(run.player().inventory().order);
-  EXPECT_EQ(loadWalkRoom(rooms / "rmSequence8Downstairs.room").car->destination.filename(), "rmBuildingFloor1.room");
+  EXPECT_EQ(loadRoom(rooms / "rmSequence8Downstairs.room").car->destination.filename(), "rmBuildingFloor1.room");
 }
 
 TEST_F(MetroTest, SecondVisitToTheBarEndsTheEighthChapter) {

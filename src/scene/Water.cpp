@@ -25,7 +25,7 @@ void scald(EnemyState& enemy, const WaterDrop& drop, RoomState& state) {
 
 }
 
-void pourWater(const WalkRoom& room, glm::vec2 player, f32 direction, RoomState& state) {
+void pourWater(const Room& room, glm::vec2 player, f32 direction, RoomState& state) {
   auto& random = state.random;
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   const auto drops = randomInt(random, 3, 4);
@@ -40,7 +40,7 @@ void pourWater(const WalkRoom& room, glm::vec2 player, f32 direction, RoomState&
   }
 }
 
-void stepWater(const WalkRoom& room, RoomState& state) {
+void stepWater(const Room& room, RoomState& state) {
   if (state.water.empty()) return;
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   for (auto& drop : state.water) drop.previous = drop.position;

@@ -8,10 +8,10 @@
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "PlayerView.hpp"
+#include "Room.hpp"
 #include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
-#include "WalkRoom.hpp"
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <algorithm>
@@ -140,7 +140,7 @@ void HallScene::walkIn(const SceneWorld& world) {
 
 void HallScene::goOn(const SceneWorld& world) const { returnFromScene(world.player, world.players().ground(), 20, hall.place); }
 
-void slideRevolver(Revolver& gun, const WalkRoom& room, const RoomState& state) {
+void slideRevolver(Revolver& gun, const Room& room, const RoomState& state) {
   gun.previous = gun.position;
   if (gun.speed <= 0) return;
   const auto next = gun.position + gun.speed * directionVector(gun.direction);

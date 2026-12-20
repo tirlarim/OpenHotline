@@ -3,9 +3,9 @@
 #include "Palette.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerView.hpp"
+#include "Room.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
-#include "WalkRoom.hpp"
 #include <glm/geometric.hpp>
 #include <algorithm>
 #include <cmath>

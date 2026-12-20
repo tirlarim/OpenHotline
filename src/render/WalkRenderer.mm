@@ -60,7 +60,7 @@ struct WalkRenderer::Resources {
   MTLGPUAddress address = 0;
 };
 
-WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
+WalkRenderer::WalkRenderer(const Room& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
                            id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness, id<MTLRenderPipelineState> dizziness)
     : resources_(new Resources{.atlas = atlas, .pipeline = sprites, .subtract = shadows}) {
   auto& resources = *resources_;

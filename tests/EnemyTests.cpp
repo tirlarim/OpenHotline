@@ -6,7 +6,7 @@ namespace oh::test {
 namespace {
 
 TEST_F(MetroTest, IdleEnemiesRequireLineOfSight) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_EQ(room.enemies.size(), 2u);
   WalkSession behindDoor(room, {304, 395});
   walk(behindDoor, {0, 0}, 40);
@@ -23,7 +23,7 @@ TEST_F(MetroTest, IdleEnemiesRequireLineOfSight) {
 }
 
 TEST_F(MetroTest, EntrancePursuitRoutesAroundWallAndReplans) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto chase = makeAiTrial(room, AiTrial::WallChase);
   bool usedPath = false;
   bool reachedHall = false;
@@ -50,7 +50,7 @@ TEST_F(MetroTest, EntrancePursuitRoutesAroundWallAndReplans) {
 }
 
 TEST_F(MetroTest, EnemyMeleeContactAndDeathSprites) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto attack = makeAiTrial(room, AiTrial::MeleeAttack);
   bool attacked = false;
   for (i32 tick = 0; tick < 90 && !attack.dead(); ++tick) {
@@ -92,7 +92,7 @@ TEST_F(MetroTest, EnemyMeleeContactAndDeathSprites) {
 }
 
 TEST_F(MetroTest, EnemyReturnsToPostAfterPlayerDeath) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto returning = makeAiTrial(room, AiTrial::ReturnToPost);
   bool returned = false;
   for (i32 tick = 0; tick < 330; ++tick) {
@@ -105,7 +105,7 @@ TEST_F(MetroTest, EnemyReturnsToPostAfterPlayerDeath) {
 }
 
 TEST_F(MetroTest, LowerFloorPursuitAndLostTarget) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
+  const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   auto chase = makeAiTrial(room, AiTrial::WallChase);
   const auto active = [](const WalkSession& session) -> const EnemyState& {
     const auto it = std::ranges::find_if(session.state().enemies, &EnemyState::active);
@@ -138,7 +138,7 @@ TEST_F(MetroTest, LowerFloorPursuitAndLostTarget) {
 }
 
 TEST_F(MetroTest, MobileEnemiesPatrolWhileStationaryEnemiesHoldPost) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
+  const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   EXPECT_EQ(room.enemies.size(), 7u) << "The lower floor should have six melee enemies and a carrier";
   WalkSession session(room, {620, 470});
   const auto initial = session.state().enemies;
@@ -158,7 +158,7 @@ TEST_F(MetroTest, MobileEnemiesPatrolWhileStationaryEnemiesHoldPost) {
 
 TEST_F(MetroTest, KnockedOutEnemiesStandUpWhereTheyFell) {
   for (const auto* name : {"rmTrainstationEntrance.room", "rmTrainstationDownstairs.room"}) {
-    const auto room = loadWalkRoom(rooms / name);
+    const auto room = loadRoom(rooms / name);
     i32 knockouts = 0;
     for (i32 y = 1; y < room.navigation.rows(); y += 2) {
       for (i32 x = 1; x < room.navigation.columns(); x += 2) {
@@ -200,8 +200,8 @@ TEST_F(MetroTest, KnockedOutEnemiesStandUpWhereTheyFell) {
 // One man in Full House stood with his mask in the wall. He saw nobody, and nobody saw him.
 TEST_F(MetroTest, EveryIdleEnemyNoticesThePlayer) {
   i32 found = 0;
-  for (const auto id : walkRooms) {
-    const auto room = loadWalkRoom(roomPath(rooms, id));
+  for (const auto id : storyRooms) {
+    const auto room = loadRoom(roomPath(rooms, id));
     for (usize index = 0; index < room.enemies.size(); ++index) {
       const auto& spawn = room.enemies[index];
       if (spawn.kind != EnemyKind::Pee && spawn.kind != EnemyKind::Smoke && spawn.kind != EnemyKind::Sitting && spawn.kind != EnemyKind::Doorman &&
@@ -237,7 +237,7 @@ TEST_F(MetroTest, EveryIdleEnemyNoticesThePlayer) {
 
 // A sentry in Deadline stands with his mask in a table. When he lost sight of the player once, he never moved again.
 TEST_F(MetroTest, SentryBesideATableFindsThePlayerAgain) {
-  const auto room = loadWalkRoom(rooms / "rmOfficeFloor3.room");
+  const auto room = loadRoom(rooms / "rmOfficeFloor3.room");
   const auto sentry = static_cast<usize>(std::ranges::find(room.enemies, glm::vec2(392, 80), &EnemySpawn::position) - room.enemies.begin());
   ASSERT_LT(sentry, room.enemies.size());
   auto state = WalkSession(room, room.spawn).state();
@@ -265,7 +265,7 @@ TEST_F(MetroTest, SentryBesideATableFindsThePlayerAgain) {
 
 TEST_F(MetroTest, IdleEnemiesHaveGunsOutsideOfTheMetro) {
   const auto weapons = [&](std::string_view file) {
-    const auto room = loadWalkRoom(rooms / file);
+    const auto room = loadRoom(rooms / file);
     std::vector<WeaponKind> result;
     std::mt19937 random;
     for (const auto& spawn : room.enemies) {

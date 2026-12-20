@@ -98,7 +98,7 @@ TEST_F(ExpoTest, FoundMasksStayInTheProfile) {
 }
 
 TEST_F(ExpoTest, PeopleSeeAndShootOverTheFencesButNotThroughTheStands) {
-  const auto room = loadWalkRoom(fair());
+  const auto room = loadRoom(fair());
   const auto state = WalkSession(room, room.spawn).state();
   EXPECT_TRUE(combatLineClear(room, state, {560, 330}, {560, 290})) << "Over the fence of the checkered stand";
   EXPECT_TRUE(combatLineClear(room, state, {940, 560}, {980, 560}));
@@ -134,7 +134,7 @@ TEST_F(ExpoTest, NobodyIsSafeBesideTheHall) {
 
 // The picture of the scenery ends at the edge of the room.
 TEST_F(ExpoTest, PillarAndFencesOnTheEdgeAreWhole) {
-  const auto room = loadWalkRoom(fair());
+  const auto room = loadRoom(fair());
   const auto cut = [](const SpriteDraw& draw) {
     const auto name = draw.texture.string();
     return (name.starts_with("sprEuroPillar") && draw.position.y > 620) || (name.starts_with("sprEuroFenceH") && draw.position.y < 2);
@@ -148,7 +148,7 @@ TEST_F(ExpoTest, PillarAndFencesOnTheEdgeAreWhole) {
 
 // A room with a hundred fences, and nobody is behind them for ever.
 TEST_F(ExpoTest, EverybodyAndEveryWeaponCanBeReached) {
-  const auto room = loadWalkRoom(fair());
+  const auto room = loadRoom(fair());
   const auto region = room.navigation.region(room.spawn);
   for (const auto& enemy : room.enemies) EXPECT_TRUE(room.navigation.inRegion(region, enemy.position)) << enemy.position.x << ", " << enemy.position.y;
   for (const auto& weapon : room.randomWeapons) EXPECT_TRUE(room.navigation.inRegion(region, weapon.position)) << weapon.position.x << ", " << weapon.position.y;
@@ -157,7 +157,7 @@ TEST_F(ExpoTest, EverybodyAndEveryWeaponCanBeReached) {
 }
 
 TEST_F(ExpoTest, ScreensOfTheStandsFlicker) {
-  const auto room = loadWalkRoom(fair());
+  const auto room = loadRoom(fair());
   const auto screens = std::ranges::count_if(room.decorations, [](const Decoration& thing) {
     return thing.frames.front().texture.string().starts_with("sprEuroPod") && thing.frameSpeed == 1 && thing.frames.size() == 2 && thing.shadow;
   });

@@ -12,8 +12,8 @@ namespace {
 
 TEST_F(MetroTest, WeaponsOnTablesAreAboveTheTables) {
   i32 found = 0;
-  for (const auto id : walkRooms) {
-    const auto room = loadWalkRoom(roomPath(rooms, id));
+  for (const auto id : storyRooms) {
+    const auto room = loadRoom(roomPath(rooms, id));
     SCOPED_TRACE(roomName(id));
     // Only these two kinds of places are laid out on furniture by the room.
     std::vector<std::pair<glm::vec2, i32>> places;
@@ -35,8 +35,8 @@ TEST_F(MetroTest, WeaponsOnTablesAreAboveTheTables) {
 
 // Nobody gets into the car through its bonnet.
 TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
-  for (const auto id : walkRooms) {
-    const auto room = loadWalkRoom(roomPath(rooms, id));
+  for (const auto id : storyRooms) {
+    const auto room = loadRoom(roomPath(rooms, id));
     if (!room.car) continue;
     SCOPED_TRACE(roomName(id));
     const auto& car = *room.car;
@@ -79,11 +79,11 @@ TEST_F(MetroTest, EveryRoomIsPacked) {
     EXPECT_GT(file.data().camera()->width(), 0);
     EXPECT_GT(file.data().camera()->height(), 0);
   }
-  for (const auto id : walkRooms) {
+  for (const auto id : storyRooms) {
     const auto path = roomPath(rooms, id);
     SCOPED_TRACE(path.filename().string());
     EXPECT_EQ(roomIdOf(path), id);
-    const auto room = loadWalkRoom(path);
+    const auto room = loadRoom(path);
     for (const auto& stairs : room.stairs) EXPECT_NE(roomIdOf(stairs.destination), RoomId::Other);
     // Only the menu follows a bonus chapter.
     if (room.car && !chapterInfo(chapterOf(id)).bonus) EXPECT_NE(roomIdOf(room.car->destination), RoomId::Other);
@@ -91,8 +91,8 @@ TEST_F(MetroTest, EveryRoomIsPacked) {
 }
 
 TEST(RoomChoiceTest, AcceptsNumbersNamesAndLevels) {
-  for (usize index = 0; index < walkRooms.size(); ++index) {
-    const auto room = walkRooms[index];
+  for (usize index = 0; index < storyRooms.size(); ++index) {
+    const auto room = storyRooms[index];
     SCOPED_TRACE(std::string(roomName(room)));
     EXPECT_FALSE(roomName(room).empty());
     EXPECT_EQ(findRoom(std::to_string(index + 1)), room);
@@ -113,7 +113,7 @@ TEST(RoomChoiceTest, RejectsEverythingElse) {
 
 // The picture of a rail ends with a red post.
 TEST_F(MetroTest, RailsOfTheStairsEndWithTheirPosts) {
-  const auto home = loadWalkRoom(rooms / "rmSequence5.room");
+  const auto home = loadRoom(rooms / "rmSequence5.room");
   auto player = movementSession(home, {556, 93});
   walk(player, {-1, 0}, 30);
   EXPECT_GE(player.position().x, 544) << "His body stays beside the post";
@@ -124,7 +124,7 @@ TEST_F(MetroTest, RailsOfTheStairsEndWithTheirPosts) {
 }
 
 TEST_F(MetroTest, PlayerWalksAroundWallsToReachStairs) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(room.view.width, 480);
       EXPECT_EQ(room.view.height, 270);
       EXPECT_FALSE(overlaps(room, room.spawn))
@@ -146,7 +146,7 @@ TEST_F(MetroTest, PlayerWalksAroundWallsToReachStairs) {
 
 TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
   const auto entrancePath = rooms / "rmTrainstationEntrance.room";
-  const auto entrance = loadWalkRoom(entrancePath);
+  const auto entrance = loadRoom(entrancePath);
   ASSERT_TRUE(entrance.car);
   EXPECT_EQ(entrance.car->frames.front().position, glm::vec2(312, 512));
   EXPECT_EQ(entrance.car->destination.filename(), "rmAlley.room");
@@ -156,7 +156,7 @@ TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
   EXPECT_EQ(player.car().phase, CarPhase::Parked);
   EXPECT_EQ(player.car().frame(), 0u);
 
-  const auto downstairs = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
+  const auto downstairs = loadRoom(rooms / "rmTrainstationDownstairs.room");
   const auto landing = downstairs.arrivalFrom(entrancePath);
   EXPECT_FALSE(overlaps(downstairs, landing)) << "The lower-floor landing intersects a solid";
   const WalkSession lowerPlayer(downstairs, landing);
@@ -165,7 +165,7 @@ TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
   EXPECT_FALSE(lowerPlayer.stairsContact());
 
   const auto alleyPath = rooms / "rmAlley.room";
-  const auto alley = loadWalkRoom(alleyPath);
+  const auto alley = loadRoom(alleyPath);
   EXPECT_FALSE(overlaps(alley, alley.arrivalFrom(entrancePath))) << "Alley arrival intersects a solid";
   EXPECT_EQ(alley.spawn, glm::vec2(152, 16));
   EXPECT_TRUE(alley.spawnInventory.briefcase);
@@ -177,7 +177,7 @@ TEST_F(MetroTest, MetroRoomLinksAndArrivals) {
 }
 
 TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_FALSE(room.stairs.empty());
   ASSERT_TRUE(findArt<SubwayArt>(room.scenes));
   const auto spawn = room.arrivalFrom(room.stairs.front().destination);
@@ -218,7 +218,7 @@ TEST_F(MetroTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
 }
 
 TEST_F(MetroTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
+  const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_FALSE(room.stairs.empty());
   const auto spawn = room.arrivalFrom(room.stairs.front().destination);
   const auto entrance = WalkSession(room, spawn);
@@ -301,7 +301,7 @@ TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
 }
 
 TEST_F(MetroTest, CameraFollowsAndShiftExtendsLookAhead) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = movementSession(room, room.spawn);
   for (i32 i = 0; i < 100; ++i) player.step({{0, 0}, glm::vec2(80, 0)});
   const auto target = player.position() + glm::vec2(24, 0);

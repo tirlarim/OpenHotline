@@ -83,7 +83,7 @@ TEST_F(MetroTest, CarOfTheFifteenthMorningWaitsForTheFiles) {
 }
 
 TEST_F(MetroTest, NightFallsWhenOscarPutsOnHisMask) {
-  const auto room = loadWalkRoom(rooms / "rmBossClubFloor1.room");
+  const auto room = loadRoom(rooms / "rmBossClubFloor1.room");
   EXPECT_FALSE(room.maskSlipCovers[oscarMask].empty());
   // Blue and green are gone everywhere, and all light at the edge.
   const auto dark = [](const WalkSession& player) {
@@ -110,7 +110,7 @@ TEST_F(MetroTest, NightFallsWhenOscarPutsOnHisMask) {
   EXPECT_FALSE(home.player().gloom());
   // objEffectorHouse rules in the mansion as well.
   for (const auto id : {RoomId::MansionHall, RoomId::MansionBalcony}) {
-    const auto mansion = loadWalkRoom(roomPath(rooms, id));
+    const auto mansion = loadRoom(roomPath(rooms, id));
     WalkSession guest(mansion, mansion.spawn);
     guest.wearMask(oscarMask);
     for (i32 tick = 0; tick < 30; ++tick) guest.step({});
@@ -119,7 +119,7 @@ TEST_F(MetroTest, NightFallsWhenOscarPutsOnHisMask) {
 }
 
 TEST_F(MetroTest, OpenSafeHasThrownItsPapersOnTheFloor) {
-  const auto room = loadWalkRoom(rooms / "rmBossClubFloor3.room");
+  const auto room = loadRoom(rooms / "rmBossClubFloor3.room");
   const auto& draws = room.scenery.draws;
   // The first of two is the shadow.
   const auto find = [&](std::string_view name) { return *std::ranges::find_last(draws, std::filesystem::path(name), &SpriteDraw::texture).begin(); };
@@ -359,7 +359,7 @@ TEST_F(ClubOwnerTest, RetryRepeatsTheSceneFromItsStart) {
 
 TEST_F(MetroTest, TwoMenInTheClubNeverHaveGuns) {
   const auto arms = [&](std::string_view file, EnemyKind kind) {
-    const auto room = loadWalkRoom(rooms / file);
+    const auto room = loadRoom(rooms / file);
     const auto index = static_cast<usize>(std::ranges::find(room.enemies, kind, &EnemySpawn::kind) - room.enemies.begin());
     i32 guns = 0;
     for (u32 seed = 0; seed < 12; ++seed) {
@@ -381,7 +381,7 @@ TEST_F(MetroTest, TwoMenInTheClubNeverHaveGuns) {
 }
 
 TEST_F(MetroTest, DoorOfTheWashroomLeavesABat) {
-  const auto room = loadWalkRoom(rooms / "rmBossClubFloor3.room");
+  const auto room = loadRoom(rooms / "rmBossClubFloor3.room");
   const auto smoker = static_cast<usize>(std::ranges::find(room.enemies, EnemyKind::Smoke, &EnemySpawn::kind) - room.enemies.begin());
   i32 knocked = 0;
   for (u32 seed = 0; seed < 8; ++seed) {
@@ -399,7 +399,7 @@ TEST_F(MetroTest, DoorOfTheWashroomLeavesABat) {
 }
 
 TEST_F(MetroTest, VengeanceLeadsOverThreeFloorsAndBackToTheCar) {
-  EXPECT_EQ(loadWalkRoom(rooms / "rmSequence14Downstairs.room").car->destination.filename(), "rmBossClubFloor1.room");
+  EXPECT_EQ(loadRoom(rooms / "rmSequence14Downstairs.room").car->destination.filename(), "rmBossClubFloor1.room");
   const GameProgress before{.totalScore = 100'000, .weapons = 2, .masks = 0b111111111111, .mask = tonyMask};
   WalkRun run(rooms / "rmBossClubFloor1.room", before);
   EXPECT_EQ(run.music(), Music::InnerAnimal);

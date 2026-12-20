@@ -7,7 +7,7 @@ namespace oh::test {
 namespace {
 
 TEST_F(MetroTest, RufusSurvivesOneBullet) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr glm::vec2 place{160, 230};
   for (u32 seed = 0; seed < 20; ++seed) {
     // The bullets arrive one after another.
@@ -49,7 +49,7 @@ TEST_F(MetroTest, WoundGoesAlongToTheNextFloor) {
 }
 
 TEST_F(MetroTest, DrillKnocksOutAndFinishesOnTheFloor) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto holding = [&](CombatTrial kind) {
     const auto trial = makeCombatTrial(room, kind, WeaponKind::None);
     return WalkSession(room, trial.position(), trial.state(), {.weapon = WeaponKind::Drill}, trial.facing());
@@ -102,17 +102,17 @@ protected:
   void SetUp() override {
     MetroTest::SetUp();
     if (IsSkipped()) return;
-    entrance = loadWalkRoom(rooms / "rmHouse3Downstairs.room");
-    basement = loadWalkRoom(rooms / "rmHouse3Basement.room");
-    upstairs = loadWalkRoom(rooms / "rmHouse3Upstairs.room");
+    entrance = loadRoom(rooms / "rmHouse3Downstairs.room");
+    basement = loadRoom(rooms / "rmHouse3Basement.room");
+    upstairs = loadRoom(rooms / "rmHouse3Upstairs.room");
   }
 
-  static usize count(const WalkRoom& room, EnemyKind kind) {
+  static usize count(const Room& room, EnemyKind kind) {
     return static_cast<usize>(std::ranges::count(room.enemies, kind, &EnemySpawn::kind));
   }
 
   // A room where only one enemy is left, with the player at this offset from him.
-  static WalkSession meet(const WalkRoom& room, EnemyKind kind, glm::vec2 offset, u32 seed = 1) {
+  static WalkSession meet(const Room& room, EnemyKind kind, glm::vec2 offset, u32 seed = 1) {
     auto state = WalkSession(room, room.spawn).state();
     state.random.seed(seed);
     glm::vec2 place{0, 0};
@@ -127,9 +127,9 @@ protected:
     return *std::ranges::find(player.state().enemies, true, &EnemyState::active);
   }
 
-  WalkRoom entrance;
-  WalkRoom basement;
-  WalkRoom upstairs;
+  Room entrance;
+  Room basement;
+  Room upstairs;
 };
 
 TEST_F(ClubTest, HasGuestsOnThreeFloors) {
@@ -281,7 +281,7 @@ TEST_F(ClubTest, SpotlightsStayOnTheDanceFloorAndLeaveTheFightAlone) {
   }
   EXPECT_GT(longest, 60);
   // The rules have their own random numbers.
-  WalkRoom plain = basement;
+  Room plain = basement;
   plain.danceFloor.reset();
   WalkSession dark(plain, plain.spawn);
   for (i32 tick = 0; tick < 4'000; ++tick) dark.step({});
@@ -503,7 +503,7 @@ TEST_F(ThirdStoreTest, PlayerCanLeaveWithoutAWord) {
 }
 
 TEST_F(ThirdStoreTest, StrangerStandsInTheToiletOnlyAfterTheTalk) {
-  const auto room = loadWalkRoom(rooms / "rmStore3.room");
+  const auto room = loadRoom(rooms / "rmStore3.room");
   const auto place = findArt<DelusionArt>(room.scenes)->stranger.front().position;
   const auto end = [&](Phase phase) {
     auto state = WalkSession(room, room.spawn).state();

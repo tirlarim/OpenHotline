@@ -8,7 +8,7 @@ usize count(const std::vector<Effect>& effects, EffectSprite sprite) {
 }
 
 TEST_F(MetroTest, LethalStrikeSpillsBloodAndLeavesAPool) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   EXPECT_TRUE(player.state().effects.particles.empty());
   player.step({.look = glm::vec2(60, 0), .attackPressed = true});
@@ -34,7 +34,7 @@ TEST_F(MetroTest, LethalStrikeSpillsBloodAndLeavesAPool) {
 }
 
 TEST_F(MetroTest, PunchShakesWithoutBloodUntilTheExecution) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto punch = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
   punch.step({.look = glm::vec2(60, 0), .attackPressed = true});
   ASSERT_TRUE(punch.state().enemies.front().knockedOut);
@@ -75,7 +75,7 @@ TEST_F(MetroTest, BloodStaysWhenReturningToAFloor) {
 }
 
 TEST_F(MetroTest, AlleySceneryMoves) {
-  const auto room = loadWalkRoom(rooms / "rmAlley.room");
+  const auto room = loadRoom(rooms / "rmAlley.room");
   WalkSession player(room, room.spawn);
   // Everything here also draws its shadow.
   EXPECT_EQ(roomDraws(player, "sprBurningTrashcan_").size(), 4u);
@@ -93,7 +93,7 @@ TEST_F(MetroTest, AlleySceneryMoves) {
 }
 
 TEST_F(MetroTest, GradientCoversAnyViewAndFlashesAfterACombo) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(room.gradient);
   auto state = WalkSession(room, room.spawn).state();
   for (const glm::vec2 size : {glm::vec2(480, 270), glm::vec2(900, 270)}) {
@@ -112,7 +112,7 @@ TEST_F(MetroTest, GradientCoversAnyViewAndFlashesAfterACombo) {
 }
 
 TEST_F(MetroTest, FurnitureStandsOverItsShadowAndWallsDoNot) {
-  const auto room = loadWalkRoom(rooms / "rmSequence1.room");
+  const auto room = loadRoom(rooms / "rmSequence1.room");
   const auto shades = [&](std::string_view sprite) {
     return std::ranges::count_if(room.scenery.draws, [&](const SpriteDraw& draw) {
       return draw.texture.filename().string().starts_with(sprite) && draw.color == 0x80000000;

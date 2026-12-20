@@ -54,7 +54,7 @@ enum class RoomId {
 };
 
 // Every room that the player can walk through, in the order of the story. Command-line numbers follow this order.
-inline constexpr std::array walkRooms{
+inline constexpr std::array storyRooms{
     RoomId::Tutorial, RoomId::Dream, RoomId::Apartment, RoomId::ApartmentHall, RoomId::StationEntrance, RoomId::StationDownstairs,
     RoomId::Alley, RoomId::Store, RoomId::SecondHome, RoomId::SecondHomeHall, RoomId::BuildingEntrance, RoomId::BuildingFloor,
     RoomId::PizzaShop, RoomId::ThirdHome, RoomId::ThirdHomeHall, RoomId::ClinicEntrance, RoomId::ClinicFloor, RoomId::VideoStore,

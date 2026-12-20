@@ -304,7 +304,7 @@ public:
     [queue_ addResidencySet:residency_];
   }
 
-  void showWalkRoom(const WalkRoom& room) {
+  void showRoom(const Room& room) {
     waitForFrame(submitted_);
     sceneRenderer_.reset();
     if (residency_) {
@@ -571,7 +571,7 @@ public:
   void hideInspector() override { inspector_.hide(); }
 
   void showScenes() override { renderer_.showScenes(); }
-  void showRoom(const WalkRoom& room) override { renderer_.showWalkRoom(room); }
+  void showRoom(const Room& room) override { renderer_.showRoom(room); }
   void play(std::span<const Sound> sounds, f32 volume) override { sounds_.play(sounds, volume); }
   void stop(Sound sound) override { sounds_.stop(sound); }
   void changeSettings(const Settings& settings) override {
@@ -655,7 +655,7 @@ i32 runProfile(const std::filesystem::path& rooms, std::optional<RoomId> room) {
   @autoreleasepool {
     id<MTLDevice> device = MTLCreateSystemDefaultDevice();
     if (!device) throw RuntimeError("There is no GPU to profile");
-    profileRooms(rooms, room ? std::span(&*room, 1) : std::span<const RoomId>(walkRooms), bundledShaders(device));
+    profileRooms(rooms, room ? std::span(&*room, 1) : std::span<const RoomId>(storyRooms), bundledShaders(device));
     return 0;
   }
 }

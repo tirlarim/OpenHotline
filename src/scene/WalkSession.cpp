@@ -12,7 +12,7 @@
 #include <utility>
 
 namespace oh {
-WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<RoomState> saved,
+WalkSession::WalkSession(const Room& room, glm::vec2 spawn, std::optional<RoomState> saved,
                          PlayerInventory inventory, f32 facing, MissionScore score, u32 seed)
     : room_(&room), player_{.position = spawn, .facing = facing, .inventory = inventory}, view_{.camera = {spawn}}, score_(std::move(score)) {
   if (saved) {

@@ -219,7 +219,7 @@ TEST_F(HighballTest, DeadPlayerStartsAgainWithEverybodyAlive) {
 
 // The box around a turned table closed the ways between the tables, and what fell there was lost.
 TEST_F(HighballTest, PlayerWalksBetweenTheTables) {
-  const auto room = loadWalkRoom(alley());
+  const auto room = loadRoom(alley());
   for (const auto [from, direction] : {std::pair(glm::vec2(94, 232), glm::vec2(0, -1)), {glm::vec2(40, 166), glm::vec2(1, 0)}, {glm::vec2(124, 232), glm::vec2(0, 1)}}) {
     auto player = movementSession(room, from);
     const bool blocked = from.x == 124;
@@ -231,7 +231,7 @@ TEST_F(HighballTest, PlayerWalksBetweenTheTables) {
 }
 
 TEST_F(HighballTest, PlayerReachesEverybodyButNotTheRitual) {
-  const auto room = loadWalkRoom(alley());
+  const auto room = loadRoom(alley());
   const auto region = room.navigation.region(room.spawn);
   for (const auto& enemy : room.enemies) {
     const bool near = std::ranges::any_of(std::array{glm::vec2(0), glm::vec2(20, 0), glm::vec2(-20, 0), glm::vec2(0, 20), glm::vec2(0, -20)},
@@ -245,7 +245,7 @@ TEST_F(HighballTest, PlayerReachesEverybodyButNotTheRitual) {
 }
 
 TEST_F(HighballTest, ManAtTheBarHasNoGun) {
-  const auto room = loadWalkRoom(alley());
+  const auto room = loadRoom(alley());
   for (u32 seed = 1; seed < 12; ++seed) {
     auto state = WalkSession(room, room.spawn, std::nullopt, {}, 0, {}, seed).state();
     for (auto& enemy : state.enemies) enemy.active = enemy.kind == EnemyKind::Drinking;
@@ -260,7 +260,7 @@ TEST_F(HighballTest, ManAtTheBarHasNoGun) {
 }
 
 TEST_F(HighballTest, ThingsOfTheAlleyMoveAndLieWhereTheyShould) {
-  const auto room = loadWalkRoom(alley());
+  const auto room = loadRoom(alley());
   const auto decoration = [&](std::string_view sprite) {
     const auto found = std::ranges::find_if(room.decorations, [&](const Decoration& item) { return item.frames.front().texture.filename().string().starts_with(sprite); });
     EXPECT_NE(found, room.decorations.end()) << sprite;

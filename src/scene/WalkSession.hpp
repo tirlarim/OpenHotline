@@ -4,7 +4,7 @@
 #include "Player.hpp"
 #include "PlayerPose.hpp"
 #include "PlayerView.hpp"
-#include "WalkRoom.hpp"
+#include "Room.hpp"
 #include "Results.hpp"
 #include "Scene.hpp"
 #include "Settings.hpp"
@@ -34,7 +34,7 @@ class WalkSession {
 public:
   static inline StepProbe* stepProbe = nullptr;
 
-  WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<RoomState> saved = std::nullopt,
+  WalkSession(const Room& room, glm::vec2 spawn, std::optional<RoomState> saved = std::nullopt,
               PlayerInventory inventory = {}, f32 facing = 0, MissionScore score = {}, u32 seed = RoomState::fixedSeed);
 
   void step(const WalkInput& input);
@@ -86,7 +86,7 @@ public:
   void forgetFloor(RoomId floor) { state_.clearedFloors.push_back(floor); }
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
 
-  const WalkRoom& room() const { return *room_; }
+  const Room& room() const { return *room_; }
   glm::vec2 position() const { return player_.position; }
   f32 facing() const { return player_.facing; }
   const FollowCamera& camera() const { return view_.camera; }
@@ -281,7 +281,7 @@ private:
   void appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const;
   void appendShieldDraws(std::vector<SpriteDraw>& draws) const;
 
-  const WalkRoom* room_;
+  const Room* room_;
   RoomState state_;
   Player player_;
   PlayerView view_;

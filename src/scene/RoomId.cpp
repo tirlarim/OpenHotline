@@ -57,10 +57,10 @@ std::optional<RoomId> findRoom(std::string_view choice) {
   usize number = 0;
   const auto* const end = choice.data() + choice.size();
   if (const auto parsed = std::from_chars(choice.data(), end, number); parsed.ec == std::errc{} && parsed.ptr == end) {
-    return number >= 1 && number <= walkRooms.size() ? std::optional(walkRooms[number - 1]) : std::nullopt;
+    return number >= 1 && number <= storyRooms.size() ? std::optional(storyRooms[number - 1]) : std::nullopt;
   }
   const auto name = normalized(choice);
-  for (const auto room : walkRooms) {
+  for (const auto room : storyRooms) {
     if (name == roomName(room)) return room;
   }
   for (usize index = 0; index < playableChapters; ++index) {

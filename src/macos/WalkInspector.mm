@@ -170,7 +170,7 @@ bool WalkInspector::captureMouse() const {
 
 void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
                            id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport, glm::vec2 viewSize,
-                           const WalkRoom& room, const WalkSession* walk, usize slot) {
+                           const Room& room, const WalkSession* walk, usize slot) {
   ImGui_ImplMetal4_NewFrame(pass, static_cast<i32>(slot));
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();

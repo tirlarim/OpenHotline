@@ -5,7 +5,7 @@ namespace oh::test {
 namespace {
 
 TEST_F(MetroTest, BriefcaseDropsOnceAndSlidesFromTheCarrier) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
+  const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_TRUE(room.briefcaseArt);
   auto state = WalkSession(room, room.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = enemy.kind == EnemyKind::Briefcase;
@@ -44,7 +44,7 @@ TEST_F(MetroTest, BriefcaseDropsOnceAndSlidesFromTheCarrier) {
 }
 
 TEST_F(MetroTest, CasePickupUsesRightPressEvenBeforeFloorClear) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
+  const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_TRUE(room.briefcaseArt);
   auto state = WalkSession(room, room.spawn).state();
   const glm::vec2 position{388, 100};
@@ -67,7 +67,7 @@ TEST_F(MetroTest, CasePickupUsesRightPressEvenBeforeFloorClear) {
 }
 
 TEST_F(MetroTest, BriefcaseExecutionUsesBagSpritesAndKeepsTheCase) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto trial = makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None);
   WalkSession carrying(room, trial.position(), trial.state(), {.briefcase = true});
   carrying.step({.executePressed = true});

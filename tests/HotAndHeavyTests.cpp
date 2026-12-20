@@ -11,7 +11,7 @@ class ThiefTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+    if (!IsSkipped()) room = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
   WalkSession meet(i32 mask, EnemyState enemy, PlayerInventory inventory = {}, f32 distance = 18) const {
@@ -41,7 +41,7 @@ protected:
     EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::BackThroat);
   }
 
-  WalkRoom room;
+  Room room;
 };
 
 TEST_F(ThiefTest, WillemKeepsTheWeaponOfHisVictim) {
@@ -119,32 +119,32 @@ protected:
   void SetUp() override {
     MetroTest::SetUp();
     if (IsSkipped()) return;
-    middle = loadWalkRoom(rooms / "rmHouse4Middle.room");
-    left = loadWalkRoom(rooms / "rmHouse4Left.room");
-    right = loadWalkRoom(rooms / "rmHouse4Right.room");
-    upstairs = loadWalkRoom(rooms / "rmHouse4Upstairs.room");
+    middle = loadRoom(rooms / "rmHouse4Middle.room");
+    left = loadRoom(rooms / "rmHouse4Left.room");
+    right = loadRoom(rooms / "rmHouse4Right.room");
+    upstairs = loadRoom(rooms / "rmHouse4Upstairs.room");
   }
 
-  static usize count(const WalkRoom& room, EnemyKind kind) {
+  static usize count(const Room& room, EnemyKind kind) {
     return static_cast<usize>(std::ranges::count(room.enemies, kind, &EnemySpawn::kind));
   }
 
-  static bool blocked(const WalkRoom& room, glm::vec2 place) {
+  static bool blocked(const Room& room, glm::vec2 place) {
     return std::ranges::any_of(room.obstacles, [&](const CollisionBox& box) {
       return place.x > box.left && place.x < box.right && place.y > box.top && place.y < box.bottom;
     });
   }
 
-  static bool moves(const WalkRoom& room, std::string_view sprite) {
+  static bool moves(const Room& room, std::string_view sprite) {
     return std::ranges::any_of(room.decorations, [&](const Decoration& decoration) {
       return decoration.frameSpeed > 0 && decoration.frames.front().texture.filename().string().starts_with(sprite);
     });
   }
 
-  WalkRoom middle;
-  WalkRoom left;
-  WalkRoom right;
-  WalkRoom upstairs;
+  Room middle;
+  Room left;
+  Room right;
+  Room upstairs;
 };
 
 TEST_F(SaunaTest, HasItsGuardsInFourParts) {

@@ -9,7 +9,7 @@ namespace oh::gmx {
 namespace {
 
 // The van knocks down three pillars of the corridor behind the door.
-void loosenPillars(WalkRoom& room, Resources& resources, VanArt& van) {
+void loosenPillars(Room& room, Resources& resources, VanArt& van) {
   constexpr i32 pillarDepth = -99;
   constexpr std::array places{glm::vec2(320, 128), glm::vec2(384, 128), glm::vec2(320, 192)};
   resources.addDepth(pillarDepth);
@@ -21,7 +21,7 @@ void loosenPillars(WalkRoom& room, Resources& resources, VanArt& van) {
 }
 
 // It also runs over the windows.
-void loosenGlass(WalkRoom& room, Resources& resources) {
+void loosenGlass(Room& room, Resources& resources) {
   const auto picture = [&](std::string_view sprite, std::string_view object) { return resources.animation(sprite, resources.object(object).depth).front(); };
   const auto flat = picture("sprGlassPanelDestroyedH", "objGlassPanelDestroyedH");
   const auto upright = picture("sprGlassPanelDestroyedV", "objGlassPanelDestroyedV");

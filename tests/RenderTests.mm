@@ -197,7 +197,7 @@ TEST_F(RenderTest, OscarSeesOnlyRed) {
   constexpr NSUInteger width = 480;
   constexpr NSUInteger height = 270;
   loadTexts(game, "en");
-  const auto room = loadWalkRoom(std::filesystem::path(OPENHOTLINE_TEST_ROOMS) / "rmBossClubFloor2.room");
+  const auto room = loadRoom(std::filesystem::path(OPENHOTLINE_TEST_ROOMS) / "rmBossClubFloor2.room");
   WalkRenderer renderer(room, *atlas, sprites, shadows, darkness);
   auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat width:width height:height mipmapped:NO];
   descriptor.usage = MTLTextureUsageRenderTarget;
@@ -264,7 +264,7 @@ TEST_F(RenderTest, VignetteOfADarkRoomNeedsNoInterface) {
   constexpr NSUInteger width = 480;
   constexpr NSUInteger height = 270;
   loadTexts(game, "en");
-  const auto room = loadWalkRoom(std::filesystem::path(OPENHOTLINE_TEST_ROOMS) / "rmTutorial.room");
+  const auto room = loadRoom(std::filesystem::path(OPENHOTLINE_TEST_ROOMS) / "rmTutorial.room");
   ASSERT_FALSE(room.lights.empty());
   WalkSession player(room, room.spawn);
   const auto showsInterface = [&] {

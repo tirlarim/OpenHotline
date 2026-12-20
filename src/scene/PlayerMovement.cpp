@@ -109,7 +109,7 @@ void walk(Player& player, const Ground& ground, glm::vec2 direction, f32 speed) 
 
 // In the source whoever is outside when the barrier closes can never be reached again, and the mission never ends.
 // Here the player may go out to him.
-void watchExits(const Player& player, const WalkRoom& room, RoomState& state) {
+void watchExits(const Player& player, const Room& room, RoomState& state) {
   constexpr f32 near = 48;
   state.shutExits.clear();
   state.outsiders = false;
@@ -166,7 +166,7 @@ bool noticedFrom(const Player& player, const Ground& ground, glm::vec2 watcher, 
   return true;
 }
 
-CollisionShape reach(const Player& player, const WalkRoom& room) {
+CollisionShape reach(const Player& player, const Room& room) {
   return collisionShape(room.playerMask, player.position + 12.0F * directionVector(player.facing));
 }
 

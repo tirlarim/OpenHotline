@@ -4,10 +4,10 @@
 #include "EnemyRules.hpp"
 #include "Player.hpp"
 #include "PlayerMovement.hpp"
+#include "Room.hpp"
 #include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
-#include "WalkRoom.hpp"
 #include <glm/geometric.hpp>
 
 namespace oh {

@@ -11,7 +11,7 @@ namespace {
 class OfficeTest : public MetroTest {
 protected:
   // Leaves nobody alive on this floor.
-  static RoomState emptied(const WalkRoom& room) {
+  static RoomState emptied(const Room& room) {
     auto state = WalkSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     return state;
@@ -140,7 +140,7 @@ TEST_F(MetroTest, ThirdVisitToTheBarEndsTheTwelfthChapter) {
 }
 
 TEST_F(MetroTest, ShotsOfPeterAreHeardOnlyNearby) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_FALSE(room.maskSlipCovers[peterMask].empty());
   constexpr glm::vec2 place{160, 230};
   const auto comes = [&](i32 mask, f32 distance) {
@@ -200,7 +200,7 @@ TEST_F(OfficeTest, ElevatorWaitsUntilThePlayerLetsGoOfHisShield) {
 }
 
 TEST_F(OfficeTest, LetterLiesInTheDarkRoomWithTheProjector) {
-  const auto room = loadWalkRoom(rooms / "rmOfficeFloor2.room");
+  const auto room = loadRoom(rooms / "rmOfficeFloor2.room");
   ASSERT_TRUE(room.token);
   EXPECT_EQ(room.token->letter, chapterInfo(Chapter::Deadline).letter);
   const auto place = room.token->frames.front().position;
@@ -486,7 +486,7 @@ TEST_F(VanTest, RetryRepeatsTheFightAlsoInTheLastScene) {
 }
 
 TEST_F(OfficeTest, DeadlineLeadsOverThreeFloorsBackToTheCar) {
-  EXPECT_EQ(loadWalkRoom(rooms / "rmSequence12Downstairs.room").car->destination.filename(), "rmOfficeEntrance.room");
+  EXPECT_EQ(loadRoom(rooms / "rmSequence12Downstairs.room").car->destination.filename(), "rmOfficeEntrance.room");
   WalkRun run(rooms / "rmOfficeEntrance.room", {.totalScore = 100'000, .masks = 0b111111111111, .mask = tonyMask});
   EXPECT_EQ(run.music(), Music::Hydrogen);
   MissionBot bot(run);

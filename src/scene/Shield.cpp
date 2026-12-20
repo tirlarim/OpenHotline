@@ -20,7 +20,7 @@ constexpr i32 lightestDeadWeight = 8;
 constexpr f32 snapSpeed = 0.2F;
 constexpr f32 snapSound = 3;
 
-const ShieldArt& shieldArt(const Player& player, const WalkRoom& room) {
+const ShieldArt& shieldArt(const Player& player, const Room& room) {
   return room.shields[weaponSlot(player.inventory.weapon)];
 }
 

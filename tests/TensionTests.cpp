@@ -8,7 +8,7 @@ namespace {
 constexpr auto entrance = "rmHouse5Downstairs.room";
 constexpr auto upstairs = "rmHouse5Upstairs.room";
 
-usize count(const WalkRoom& room, EnemyKind kind) {
+usize count(const Room& room, EnemyKind kind) {
   return static_cast<usize>(std::ranges::count(room.enemies, kind, &EnemySpawn::kind));
 }
 
@@ -16,7 +16,7 @@ class BombTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) room = loadWalkRoom(rooms / upstairs);
+    if (!IsSkipped()) room = loadRoom(rooms / upstairs);
   }
 
   // Nobody else is upstairs.
@@ -32,11 +32,11 @@ protected:
     return shooter;
   }
 
-  WalkRoom room;
+  Room room;
 };
 
 TEST_F(MetroTest, BombHouseHasItsDogItsGuardsAndItsTraps) {
-  const auto lower = loadWalkRoom(rooms / entrance);
+  const auto lower = loadRoom(rooms / entrance);
   ASSERT_EQ(lower.id, RoomId::BombHouseEntrance);
   EXPECT_EQ(chapterOf(lower.id), Chapter::Tension);
   EXPECT_EQ(count(lower, EnemyKind::Gunman), 5u);
@@ -49,7 +49,7 @@ TEST_F(MetroTest, BombHouseHasItsDogItsGuardsAndItsTraps) {
   ASSERT_TRUE(lower.car);
   EXPECT_EQ(lower.car->destination.filename(), "rmScore.room");
 
-  const auto upper = loadWalkRoom(rooms / upstairs);
+  const auto upper = loadRoom(rooms / upstairs);
   ASSERT_EQ(upper.id, RoomId::BombHouseFloor);
   EXPECT_EQ(upper.enemies.size(), 10u);
   EXPECT_EQ(count(upper, EnemyKind::Ambusher), 2u);
@@ -150,7 +150,7 @@ TEST_F(MetroTest, TensionLeadsThroughTheBombToTheSecondStore) {
 }
 
 TEST_F(MetroTest, MenInFrontOfTheSecondStoreKillDuringTheTalk) {
-  const auto room = loadWalkRoom(rooms / "rmStore2.room");
+  const auto room = loadRoom(rooms / "rmStore2.room");
   using Threat = ShopState::Threat;
   const auto seen = [&](const WalkSession& player, std::string_view sprite) { return !roomDraws(player, sprite).empty(); };
   i32 present = 0;

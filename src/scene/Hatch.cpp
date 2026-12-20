@@ -3,7 +3,7 @@
 #include "Palette.hpp"
 #include "Player.hpp"
 #include "PlayerView.hpp"
-#include "WalkRoom.hpp"
+#include "Room.hpp"
 #include <glm/common.hpp>
 #include <algorithm>
 #include <cmath>

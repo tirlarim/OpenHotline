@@ -1,7 +1,7 @@
 #include "PlayerView.hpp"
 #include "Angles.hpp"
 #include "Palette.hpp"
-#include "WalkRoom.hpp"
+#include "Room.hpp"
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <cmath>
@@ -23,7 +23,7 @@ void FollowCamera::tilt(glm::vec2 offset) {
   angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
 }
 
-glm::vec2 roomCenter(const WalkRoom& room) {
+glm::vec2 roomCenter(const Room& room) {
   return glm::vec2(room.scenery.camera.width, room.scenery.camera.height) * 0.5F;
 }
 
@@ -68,7 +68,7 @@ void turnTo(Player& player, glm::vec2 aim) {
   player.facing = player.shield ? player.facing + std::clamp(std::remainder(target - player.facing, 360.0F), -6.0F, 6.0F) : target;
 }
 
-void stepLock(Player& player, const PlayerView& view, const WalkRoom& room, RoomState& state, const WalkInput& input) {
+void stepLock(Player& player, const PlayerView& view, const Room& room, RoomState& state, const WalkInput& input) {
   if (player.lock && !(*player.lock < state.enemies.size() ? lockTarget(state.enemies[*player.lock]) : lockedPlace(player, state).has_value())) {
     player.lock.reset();
     state.sounds.push_back(Sound::Release);
@@ -103,12 +103,12 @@ void stepLock(Player& player, const PlayerView& view, const WalkRoom& room, Room
   if (player.lock) state.sounds.push_back(Sound::Lock);
 }
 
-void follow(PlayerView& view, const WalkRoom& room, glm::vec2 place, f32 ease) {
+void follow(PlayerView& view, const Room& room, glm::vec2 place, f32 ease) {
   view.camera.center = glm::mix(view.camera.center, place, ease);
   view.camera.tilt(place - roomCenter(room));
 }
 
-void restAt(PlayerView& view, const WalkRoom& room, glm::vec2 place) {
+void restAt(PlayerView& view, const Room& room, glm::vec2 place) {
   const auto offset = place - roomCenter(room);
   view.camera.center = glm::mix(view.camera.center, place - offset * 0.2F, 0.1F);
   leanCursor(view, offset * -0.2F);
@@ -116,7 +116,7 @@ void restAt(PlayerView& view, const WalkRoom& room, glm::vec2 place) {
 }
 
 // objPlayerMouseHouse pans to the visible train or to the speaker, with an 88-pixel horizontal framing offset.
-void frameSubject(PlayerView& view, const WalkRoom& room, glm::vec2 subject) {
+void frameSubject(PlayerView& view, const Room& room, glm::vec2 subject) {
   constexpr glm::vec2 panel{88, 0};
   const auto offset = subject - (roomCenter(room) - panel);
   leanCursor(view, {0, 0});
@@ -124,14 +124,14 @@ void frameSubject(PlayerView& view, const WalkRoom& room, glm::vec2 subject) {
   view.camera.tilt(offset);
 }
 
-void holdAt(PlayerView& view, const WalkRoom& room, glm::vec2 place) {
+void holdAt(PlayerView& view, const Room& room, glm::vec2 place) {
   const auto offset = place - roomCenter(room);
   view.cursorLean = offset * -0.2F;
   view.camera.center = place + view.cursorLean;
   view.camera.tilt(offset);
 }
 
-void lookAhead(PlayerView& view, const WalkRoom& room, glm::vec2 place, glm::vec2 ahead) {
+void lookAhead(PlayerView& view, const Room& room, glm::vec2 place, glm::vec2 ahead) {
   leanCursor(view, {0, 0});
   view.camera.center = glm::mix(view.camera.center, place + ahead, 0.1F);
   view.camera.tilt(place - roomCenter(room));

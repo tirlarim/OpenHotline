@@ -10,7 +10,7 @@ class GunTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) room = loadWalkRoom(rooms / "rmTutorial.room");
+    if (!IsSkipped()) room = loadRoom(rooms / "rmTutorial.room");
   }
 
   // A player with a loaded shotgun who looks down from the middle room at the window.
@@ -21,7 +21,7 @@ protected:
     return {room, position, std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = shells}, facing};
   }
 
-  WalkRoom room;
+  Room room;
 };
 
 TEST_F(GunTest, TutorialRoomHasItsWeaponsAndWindows) {
@@ -94,7 +94,7 @@ TEST_F(GunTest, WallsAndLockedDoorsStopPellets) {
 }
 
 TEST_F(MetroTest, ShotPushesADoorAwayFromTheShooter) {
-  const auto station = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto station = loadRoom(rooms / "rmTrainstationEntrance.room");
   for (const bool horizontal : {true, false}) {
     SCOPED_TRACE(horizontal);
     const auto door = static_cast<usize>(std::ranges::find_if(station.doors, [&](const DoorDefinition& candidate) {
@@ -135,7 +135,7 @@ TEST_F(GunTest, EmptyGunDoesNotFire) {
 }
 
 TEST_F(MetroTest, ExecutionWithAGunDropsItAndUsesTheFists) {
-  const auto station = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto station = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto trial = makeCombatTrial(station, CombatTrial::Execution, WeaponKind::None);
   WalkSession player(station, trial.position(), trial.state(), {.weapon = WeaponKind::Shotgun, .ammo = 4});
   player.step({.executePressed = true});
@@ -182,7 +182,7 @@ TEST_F(GunTest, DoubleBarrelledShotgunFiresTwice) {
 }
 
 TEST_F(MetroTest, GuardsComeToLookWhereAShotWasFired) {
-  const auto lower = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
+  const auto lower = loadRoom(rooms / "rmTrainstationDownstairs.room");
   const auto alerted = [&](WeaponKind weapon) {
     auto state = WalkSession(lower, lower.spawn).state();
     WalkSession player(lower, lower.spawn, std::move(state), {.weapon = weapon, .ammo = 24}, 90);
@@ -199,7 +199,7 @@ class GunmanTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+    if (!IsSkipped()) room = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
   WalkSession meet(EnemyKind kind, WeaponKind weapon, i32 ammo, f32 distance = 100, u32 seed = 1) const {
@@ -217,7 +217,7 @@ protected:
     return WalkSession(room, player, std::move(state));
   }
 
-  WalkRoom room;
+  Room room;
 };
 
 TEST_F(GunmanTest, EveryGunKillsThePlayer) {

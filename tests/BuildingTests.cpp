@@ -11,7 +11,7 @@ constexpr auto entrance = "rmApartment1Entrance.room";
 constexpr auto upstairs = "rmApartment1Upstairs.room";
 
 TEST_F(MetroTest, BuildingFloorHasItsGuardsAndWeapon) {
-  const auto room = loadWalkRoom(rooms / upstairs);
+  const auto room = loadRoom(rooms / upstairs);
   ASSERT_EQ(room.id, RoomId::BuildingFloor);
   const auto count = [&](EnemyKind kind) { return std::ranges::count(room.enemies, kind, &EnemySpawn::kind); };
   EXPECT_EQ(room.enemies.size(), 6u);
@@ -33,7 +33,7 @@ TEST_F(MetroTest, BuildingFloorHasItsGuardsAndWeapon) {
 }
 
 TEST_F(MetroTest, GuardWalksAlongTheWallsWithoutGettingStuck) {
-  const auto room = loadWalkRoom(rooms / upstairs);
+  const auto room = loadRoom(rooms / upstairs);
   // The player waits where nobody sees him.
   WalkSession player(room, room.spawn);
   std::vector<glm::vec2> places;
@@ -195,7 +195,7 @@ TEST_F(MetroTest, NoTalkCountsForTheProfileAndGoesHome) {
 }
 
 TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {
-  const auto room = loadWalkRoom(rooms / upstairs);
+  const auto room = loadRoom(rooms / upstairs);
   ASSERT_EQ(room.aquariums.size(), 1u);
   const auto tank = room.aquariums.front().intact.front().position;
   const auto fire = [&](PlayerInventory inventory, bool throws) {
@@ -235,11 +235,11 @@ TEST_F(MetroTest, RunWithASeedHasItsOwnLuck) {
 }
 
 TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
-  for (const auto id : walkRooms) {
+  for (const auto id : storyRooms) {
     // A mission with a single floor ends there with another banner.
     if (!inEntrance(id) || onOnlyFloor(id)) continue;
     SCOPED_TRACE(roomName(id));
-    const auto room = loadWalkRoom(roomPath(rooms, id));
+    const auto room = loadRoom(roomPath(rooms, id));
     // Nobody waits at the entrance of the second chapter.
     if (room.enemies.empty()) continue;
     auto state = WalkSession(room, room.spawn).state();
@@ -319,7 +319,7 @@ TEST_F(MetroTest, PlayerCanTurnBackOnTheStairsAtOnce) {
 }
 
 TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
-  for (const auto room : walkRooms) {
+  for (const auto room : storyRooms) {
     // The restaurant and the bowling alley have only one floor.
     if (!inEntrance(room) || room == RoomId::NoodleShop || onOnlyFloor(room)) continue;
     SCOPED_TRACE(roomName(room));
@@ -351,8 +351,8 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
 
 // The player cannot follow anybody over the stairs while somebody is alive, and he cannot go back through the front door.
 TEST_F(MetroTest, NobodyLeavesAHouseBehindThePlayer) {
-  for (const auto id : walkRooms) {
-    const auto room = loadWalkRoom(roomPath(rooms, id));
+  for (const auto id : storyRooms) {
+    const auto room = loadRoom(roomPath(rooms, id));
     if (findArt<AlleyArt>(room.scenes) || room.enemies.empty() || findArt<SubwayArt>(room.scenes)) continue;
     const auto leaves = [&](const CollisionBox& end, glm::vec2 out, glm::vec2 place, bool falls) {
       auto state = WalkSession(room, room.spawn).state();
@@ -385,8 +385,8 @@ TEST_F(MetroTest, NobodyLeavesAHouseBehindThePlayer) {
 // Whoever is in front of the house when the player goes in must not keep him there for ever.
 TEST_F(MetroTest, PlayerGoesBackToAnEnemyInFrontOfTheHouse) {
   i32 houses = 0;
-  for (const auto id : walkRooms) {
-    const auto room = loadWalkRoom(roomPath(rooms, id));
+  for (const auto id : storyRooms) {
+    const auto room = loadRoom(roomPath(rooms, id));
     if (findArt<AlleyArt>(room.scenes) || room.enemies.empty() || room.exitBarriers.empty()) continue;
     SCOPED_TRACE(room.file);
     ++houses;

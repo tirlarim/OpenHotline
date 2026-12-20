@@ -34,7 +34,7 @@ protected:
 
 // He stands in the corner of a couch that goes around him. Its square mask held him there.
 TEST_F(MetroTest, BruteOfTheMansionLeavesTheCornerOfTheCouch) {
-  const auto room = loadWalkRoom(rooms / "rmMansionEntrance.room");
+  const auto room = loadRoom(rooms / "rmMansionEntrance.room");
   auto state = WalkSession(room, room.spawn).state();
   const auto brute = static_cast<usize>(std::ranges::find(state.enemies, glm::vec2(52, 340), &EnemyState::position) - state.enemies.begin());
   ASSERT_LT(brute, state.enemies.size());
@@ -361,7 +361,7 @@ TEST_F(ShowdownTest, OnlyAThrownWeaponStopsTheBodyguard) {
 
 // The player gets to her wherever she falls, and leaves every place again.
 TEST_F(ShowdownTest, FallenBodyguardIsAlwaysInReach) {
-  const auto room = loadWalkRoom(hall());
+  const auto room = loadRoom(hall());
   for (const auto place : {glm::vec2(20, 90), glm::vec2(432, 90), glm::vec2(140, 462), glm::vec2(205, 128), glm::vec2(410, 400), glm::vec2(60, 336)}) {
     for (f32 direction = 0; direction < 360; direction += 45) {
       auto state = WalkSession(room, {224, 260}).state();
@@ -391,7 +391,7 @@ TEST_F(ShowdownTest, FallenBodyguardIsAlwaysInReach) {
 }
 
 TEST_F(ShowdownTest, LostWeaponsComeBack) {
-  const auto room = loadWalkRoom(hall());
+  const auto room = loadRoom(hall());
   for (const auto kind : {WeaponKind::Trophy, WeaponKind::ThrowingKnife}) {
     for (const auto place : {glm::vec2(66, 412), glm::vec2(20, 460), glm::vec2(224, 540), glm::vec2(-10, 200)}) {
       auto state = WalkSession(room, {224, 260}).state();

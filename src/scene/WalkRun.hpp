@@ -25,7 +25,7 @@ public:
   WalkRun(const WalkRun&) = delete;
   WalkRun& operator=(const WalkRun&) = delete;
 
-  const WalkRoom& room() const { return room_; }
+  const Room& room() const { return room_; }
   const WalkSession& player() const { return player_; }
   // The player session to draw between the last two steps. The optional cursor position updates the aim at once.
   WalkSession view(f32 amount, std::optional<glm::vec2> look = {}) const;
@@ -156,7 +156,7 @@ private:
   std::optional<std::mt19937> luck_;
   std::filesystem::path missionPath_;
   std::filesystem::path path_;
-  WalkRoom room_;
+  Room room_;
   WalkSession player_;
   WalkSession retry_;
   std::map<std::filesystem::path, RoomState> savedRooms_;

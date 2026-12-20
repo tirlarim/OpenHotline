@@ -183,7 +183,7 @@ struct HallState {
 };
 
 // The revolver of the boss slides until a wall stops it.
-void slideRevolver(Revolver& gun, const WalkRoom& room, const RoomState& state);
+void slideRevolver(Revolver& gun, const Room& room, const RoomState& state);
 
 class HallScene final : public Scene {
 public:

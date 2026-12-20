@@ -203,7 +203,7 @@ struct WalkGeometry {
 };
 
 struct RoomState {
-  // In the order of WalkRoom::scenes.
+  // In the order of Room::scenes.
   Scenes scenes;
   std::vector<DoorState> doors;
   std::vector<EnemyState> enemies;
@@ -277,7 +277,7 @@ struct RandomWeapon {
   i32 depth = 1;
 };
 
-struct WalkRoom {
+struct Room {
   RoomId id = RoomId::Other;
   GmxScene scenery;
   // Of everything that is drawn between the parts of the scenery. The renderer makes a layer for each of them.
@@ -390,6 +390,6 @@ struct WalkRoom {
   glm::vec2 arrivalFrom(const std::filesystem::path& previous, glm::vec2 left = {0, 0}) const;
 };
 
-WalkRoom loadWalkRoom(const std::filesystem::path& path);
+Room loadRoom(const std::filesystem::path& path);
 
 }

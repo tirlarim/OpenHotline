@@ -20,18 +20,18 @@ Progress progressOf(const RoomState& state) {
 
 bool missionDone(const RoomState& state) { return state.missionDone || progressOf(state).missionDone; }
 
-bool stairsOpen(const WalkRoom& room, const RoomState& state) {
+bool stairsOpen(const Room& room, const RoomState& state) {
   if (room.stairs.empty()) return false;
   if (const auto open = progressOf(state).stairsOpen) return *open;
   return remainingEnemies(state) == 0;
 }
 
 // These stairs stop the player and the briefcase like walls until everybody is dead.
-std::span<const Stairway> blockedStairs(const WalkRoom& room, const RoomState& state) {
+std::span<const Stairway> blockedStairs(const Room& room, const RoomState& state) {
   return stairsOpen(room, state) ? std::span<const Stairway>{} : room.stairs;
 }
 
-bool carReady(const WalkRoom& room, const RoomState& state, const PlayerInventory& inventory, bool talks) {
+bool carReady(const Room& room, const RoomState& state, const PlayerInventory& inventory, bool talks) {
   if (!room.car || room.car->destination.empty()) return false;
   const auto progress = progressOf(state);
   if (progress.hearsOut && talks) return false;

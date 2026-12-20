@@ -77,7 +77,7 @@ std::optional<PlayerPose> ProducerScene::playerPose(const SceneFacts& facts) con
   return pose;
 }
 
-bool ProducerScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom&, RoomState& state) {
+bool ProducerScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const Room&, RoomState& state) {
   if (!producer || !producer->standing() || !overlaps(shape, collisionShape(art_->mask, producer->position))) return false;
   ++producer->bullets;
   producer->push += directionVector(bullet.direction);

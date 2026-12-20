@@ -39,8 +39,8 @@ const bool installed = [] {
 }();
 
 TEST_F(MetroTest, EveryRoomKnowsTheLayersOfItsFirstPicture) {
-  for (const auto id : walkRooms) {
-    const auto room = loadWalkRoom(roomPath(rooms, id));
+  for (const auto id : storyRooms) {
+    const auto room = loadRoom(roomPath(rooms, id));
     EXPECT_FALSE(room.depths.empty()) << room.title();
     WalkSession(room, room.spawn).step({});
   }

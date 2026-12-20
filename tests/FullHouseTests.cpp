@@ -9,7 +9,7 @@ class ToolTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) station = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+    if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
   WalkSession holding(WeaponKind weapon, CombatTrial kind) const {
@@ -17,7 +17,7 @@ protected:
     return {station, trial.position(), trial.state(), {.weapon = weapon}, trial.facing()};
   }
 
-  WalkRoom station;
+  Room station;
 };
 
 TEST_F(ToolTest, CrowbarAndPanKillLikeOtherBluntWeapons) {
@@ -42,12 +42,12 @@ TEST_F(ToolTest, CrowbarAndPanKillLikeOtherBluntWeapons) {
   }
 }
 
-usize count(const WalkRoom& room, EnemyKind kind) {
+usize count(const Room& room, EnemyKind kind) {
   return static_cast<usize>(std::ranges::count(room.enemies, kind, &EnemySpawn::kind));
 }
 
 TEST_F(MetroTest, HouseHasItsDogsAndItsGuards) {
-  const auto lower = loadWalkRoom(rooms / "rmHouse2Downstairs.room");
+  const auto lower = loadRoom(rooms / "rmHouse2Downstairs.room");
   ASSERT_EQ(lower.id, RoomId::HouseEntrance);
   EXPECT_EQ(chapterOf(lower.id), Chapter::FullHouse);
   EXPECT_EQ(lower.enemies.size(), 13u);
@@ -58,7 +58,7 @@ TEST_F(MetroTest, HouseHasItsDogsAndItsGuards) {
   EXPECT_EQ(lower.token->letter, chapterInfo(Chapter::FullHouse).letter);
   ASSERT_TRUE(findArt<HatchArt>(lower.scenes));
 
-  const auto upper = loadWalkRoom(rooms / "rmHouse2Upstairs.room");
+  const auto upper = loadRoom(rooms / "rmHouse2Upstairs.room");
   ASSERT_EQ(upper.id, RoomId::HouseFloor);
   EXPECT_EQ(upper.enemies.size(), 12u);
   EXPECT_TRUE(std::ranges::contains(upper.weapons, WeaponKind::Pan, &WeaponDrop::kind));
@@ -73,7 +73,7 @@ class ManholeTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) house = loadWalkRoom(rooms / "rmHouse2Downstairs.room");
+    if (!IsSkipped()) house = loadRoom(rooms / "rmHouse2Downstairs.room");
   }
 
   // Walks into the manhole from the right.
@@ -84,7 +84,7 @@ protected:
     return player;
   }
 
-  WalkRoom house;
+  Room house;
 };
 
 TEST_F(ManholeTest, OpensOnlyForACrowbarAfterTheMission) {

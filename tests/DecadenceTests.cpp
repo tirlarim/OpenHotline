@@ -11,7 +11,7 @@ class CueTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) station = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+    if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
   WalkSession holding(WeaponKind weapon, CombatTrial kind) const {
@@ -19,7 +19,7 @@ protected:
     return {station, trial.position(), trial.state(), {.weapon = weapon}, trial.facing()};
   }
 
-  WalkRoom station;
+  Room station;
 };
 
 TEST_F(CueTest, BreaksOnTheFirstEnemyAndStaysInTheNextOne) {
@@ -64,7 +64,7 @@ class VillaTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) room = loadWalkRoom(rooms / entrance);
+    if (!IsSkipped()) room = loadRoom(rooms / entrance);
   }
 
   // The player is back from upstairs and has listened to the producer.
@@ -92,11 +92,11 @@ protected:
     return producer(player).phase == ProducerPhase::Down;
   }
 
-  WalkRoom room;
+  Room room;
 };
 
 TEST_F(VillaTest, BothFloorsHaveTheirGuardsAndWeapons) {
-  const auto upper = loadWalkRoom(rooms / upstairs);
+  const auto upper = loadRoom(rooms / upstairs);
   ASSERT_EQ(room.id, RoomId::VillaEntrance);
   ASSERT_EQ(upper.id, RoomId::VillaFloor);
   EXPECT_EQ(chapterOf(upper.id), Chapter::Decadence);
@@ -311,7 +311,7 @@ TEST_F(VillaTest, WholeMissionLeadsToTheBar) {
 }
 
 TEST_F(MetroTest, DonJuanKillsWithDoors) {
-  const auto station = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto station = loadRoom(rooms / "rmTrainstationEntrance.room");
   for (const auto mask : {richardMask, donJuanMask}) {
     SCOPED_TRACE(mask);
     const auto trial = makeDoorTrial(station, doorAt(station, {256, 197}), DoorTrial::PlayerSlam);

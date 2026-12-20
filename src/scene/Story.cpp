@@ -3,13 +3,13 @@
 #include <algorithm>
 
 namespace oh {
-void aimLight(const WalkRoom& room, RoomState& state, glm::vec3 color, f32 target) {
+void aimLight(const Room& room, RoomState& state, glm::vec3 color, f32 target) {
   for (usize index = 0; index < room.lights.size(); ++index) {
     if (room.lights[index].color == color) state.story->lights[index].target = target;
   }
 }
 
-std::optional<glm::vec2> brightLight(const WalkRoom& room, const RoomState& state) {
+std::optional<glm::vec2> brightLight(const Room& room, const RoomState& state) {
   for (usize index = 0; state.story && index < room.lights.size(); ++index) {
     if (state.story->lights[index].target == 1) return room.lights[index].position;
   }

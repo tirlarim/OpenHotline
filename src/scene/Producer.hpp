@@ -87,7 +87,7 @@ public:
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   void blend(const Scene& previous, f32 amount) override;
   std::optional<Music> music(const RoomState& state) const override;
-  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, RoomState& state) override;
+  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const Room& room, RoomState& state) override;
 
   const ProducerArt& art() const { return *art_; }
 

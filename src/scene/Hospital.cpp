@@ -59,7 +59,7 @@ const SpriteDraw& frameOf(const std::vector<SpriteDraw>& frames, f32 frame) {
   return frames[static_cast<usize>(frame) % frames.size()];
 }
 
-glm::vec2 framedCenter(const WalkRoom& room) {
+glm::vec2 framedCenter(const Room& room) {
   // The panel with the head of the speaker covers the right side of the view.
   constexpr f32 panel = 88;
   return glm::vec2(room.scenery.camera.width, room.scenery.camera.height) * 0.5F - glm::vec2(panel, 0);

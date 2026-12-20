@@ -20,7 +20,7 @@ f32 turnToward(f32 direction, f32 target, f32 amount) {
   return direction + std::clamp(delta, -amount, amount);
 }
 
-CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::vec2 position) {
+CollisionShape enemyShape(const Room& room, const EnemyState& enemy, glm::vec2 position) {
   // objEnemy turns only its picture. Its square mask keeps still, so it fits through every gap of the path grid.
   // The same goes for everybody who idles. A turned mask would reach into the wall in front of him and take his sight.
   const bool idles = !enemy.knockedOut && !enemy.corpse && (enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Smoke ||
@@ -195,7 +195,7 @@ void leaveWall(const EnemyEnvironment& world, EnemyState& enemy) {
   }
 }
 
-void animate(const WalkRoom& room, EnemyState& enemy, f32 increment) {
+void animate(const Room& room, EnemyState& enemy, f32 increment) {
   const auto frames = static_cast<f32>(room.enemyAssets.art(enemy.sprite()).frames.size());
   enemy.frame = std::fmod(enemy.frame + increment, frames);
 }
@@ -403,7 +403,7 @@ bool lineClear(const EnemyEnvironment& world, glm::vec2 from, glm::vec2 to) {
   return true;
 }
 
-bool combatLineClear(const WalkRoom& room, const RoomState& state, glm::vec2 from, glm::vec2 to) {
+bool combatLineClear(const Room& room, const RoomState& state, glm::vec2 from, glm::vec2 to) {
   return lineClear({room, room.geometry(state), state.doors}, from, to);
 }
 

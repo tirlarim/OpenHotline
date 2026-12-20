@@ -33,7 +33,7 @@ void wearMask(Player& player, RoomState& state, i32 mask) {
   }
 }
 
-void takeStartWeapon(Player& player, const WalkRoom& room) {
+void takeStartWeapon(Player& player, const Room& room) {
   if ((player.mask != dennisMask && player.mask != carlMask && player.mask != richterMask) || !player.inventory.unarmed()) return;
   // A night stick gets past the metal detectors of the police.
   player.inventory.weapon = player.mask == carlMask ? WeaponKind::Drill : player.mask == richterMask ? WeaponKind::SilencedUzi :
@@ -41,7 +41,7 @@ void takeStartWeapon(Player& player, const WalkRoom& room) {
   player.inventory.ammo = magazine(player.inventory.weapon);
 }
 
-const std::vector<SpriteDraw>& maskCovers(const Player& player, const WalkRoom& room) {
+const std::vector<SpriteDraw>& maskCovers(const Player& player, const Room& room) {
   const auto& covers = room.maskSlipCovers[static_cast<usize>(player.mask)];
   return covers.empty() ? room.maskSlipCovers[richardMask] : covers;
 }

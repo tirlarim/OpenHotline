@@ -10,7 +10,7 @@ class HotelToolTest : public MetroTest {
 protected:
   void SetUp() override {
     MetroTest::SetUp();
-    if (!IsSkipped()) station = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+    if (!IsSkipped()) station = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
   WalkSession holding(PlayerInventory inventory, CombatTrial kind) const {
@@ -18,7 +18,7 @@ protected:
     return {station, trial.position(), trial.state(), inventory, trial.facing()};
   }
 
-  WalkRoom station;
+  Room station;
 };
 
 TEST_F(HotelToolTest, SubmachineGunsFireAsLongAsTheButtonIsDown) {
@@ -73,7 +73,7 @@ TEST_F(HotelToolTest, AxeCutsThroughStandingAndFallenEnemies) {
 
 // They flew through every wall, so halves of bodies lay outside of the house.
 TEST_F(MetroTest, CutOffPiecesStayInTheirRoom) {
-  const auto room = loadWalkRoom(rooms / "rmArcadeUpstairs.room");
+  const auto room = loadRoom(rooms / "rmArcadeUpstairs.room");
   auto state = WalkSession(room, room.spawn).state();
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   constexpr CollisionBox body{-8, -8, 8, 8};
@@ -113,7 +113,7 @@ TEST_F(MetroTest, CutOffPiecesStayInTheirRoom) {
 }
 
 TEST_F(MetroTest, GeorgeLooksTwiceAsFar) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr glm::vec2 mouse{80, -40};
   const auto view = [&](i32 mask, bool further) {
     auto player = movementSession(room, {160, 230});
@@ -131,16 +131,16 @@ protected:
   void SetUp() override {
     MetroTest::SetUp();
     if (IsSkipped()) return;
-    lower = loadWalkRoom(rooms / "rmHotelEntrance.room");
-    upper = loadWalkRoom(rooms / "rmHotelSuite.room");
+    lower = loadRoom(rooms / "rmHotelEntrance.room");
+    upper = loadRoom(rooms / "rmHotelSuite.room");
   }
 
-  static usize count(const WalkRoom& room, EnemyKind kind) {
+  static usize count(const Room& room, EnemyKind kind) {
     return static_cast<usize>(std::ranges::count(room.enemies, kind, &EnemySpawn::kind));
   }
 
   // The player in a room where only one enemy is left, at this offset from him.
-  static WalkSession meet(const WalkRoom& room, EnemyKind kind, glm::vec2 offset, PlayerInventory inventory) {
+  static WalkSession meet(const Room& room, EnemyKind kind, glm::vec2 offset, PlayerInventory inventory) {
     auto state = WalkSession(room, room.spawn).state();
     glm::vec2 place{};
     for (auto& enemy : state.enemies) {
@@ -154,8 +154,8 @@ protected:
     return *std::ranges::find(player.state().enemies, true, &EnemyState::active);
   }
 
-  WalkRoom lower;
-  WalkRoom upper;
+  Room lower;
+  Room upper;
 };
 
 TEST_F(HotelTest, HasStaffGuestsAndGuards) {

@@ -1,7 +1,7 @@
 #pragma once
 #include "AtlasIndex.hpp"
 #include "SceneLoader.hpp"
-#include "scene/WalkRoom.hpp"
+#include "scene/Room.hpp"
 #include <types/types.h>
 #include <filesystem>
 #include <optional>
@@ -12,7 +12,7 @@ namespace oh::gmx {
 
 // The room that is being loaded, and where its pictures come from.
 struct RoomDraft {
-  WalkRoom& room;
+  Room& room;
   Resources& resources;
   const AtlasIndex& atlas;
   // Of the rooms.

@@ -18,7 +18,7 @@ glm::vec2 centerOf(const SpriteDraw& draw, glm::vec2 center) {
 }
 
 TEST_F(MetroTest, MaskCoversTheHeadInEveryPose) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto check = [](const WalkSession& player) {
     const auto draws = playerDraws(player);
     ASSERT_GE(draws.size(), 4u);
@@ -50,7 +50,7 @@ TEST_F(MetroTest, MaskCoversTheHeadInEveryPose) {
 }
 
 TEST_F(MetroTest, MaskTurnsAndMirrorsWithTheBody) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr glm::vec2 center{9, 8};
   auto player = makeCombatTrial(room, CombatTrial::Execution, WeaponKind::None);
   player.step({.executePressed = true});
@@ -180,7 +180,7 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
 }
 
 TEST_F(MetroTest, RasmusSeesTheHiddenLetter) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(room.token);
   const auto frames = [&](i32 mask) {
     WalkSession player(room, room.spawn);
@@ -205,7 +205,7 @@ TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
   const auto path = rooms / "rmTrainstationEntrance.room";
   constexpr WalkInput press{.secondaryPressed = true, .secondaryHeld = true};
   constexpr WalkInput release{.secondaryReleased = true};
-  const auto room = loadWalkRoom(path);
+  const auto room = loadRoom(path);
   ASSERT_TRUE(room.token);
   EXPECT_EQ(letterMessage(room.token->letter), "\"U\"");
   const auto letter = room.token->frames.front().position;
@@ -273,7 +273,7 @@ TEST_F(MetroTest, WalkToTheLetterAndKeepItAfterARetry) {
 }
 
 TEST_F(MetroTest, TonyKillsWithOneBlow) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto punch = [&](i32 mask, bool briefcase = false) {
     const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
     WalkSession player(room, trial.position(), trial.state(), {.briefcase = briefcase}, trial.facing());
@@ -304,7 +304,7 @@ TEST_F(MetroTest, TonyKillsWithOneBlow) {
 }
 
 TEST_F(MetroTest, GrahamAndBrandonWalkFaster) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto walked = [&](i32 mask) {
     auto player = movementSession(room, room.spawn);
     player.wearMask(mask);
@@ -322,7 +322,7 @@ TEST_F(MetroTest, GrahamAndBrandonWalkFaster) {
 
 // One bullet in four leaves an armed enemy standing, but not with the mask of Rick.
 TEST_F(MetroTest, NobodySurvivesABulletOfRick) {
-  const auto room = loadWalkRoom(rooms / "rmApartment2Upstairs.room");
+  const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");
   const auto survivors = [&](i32 mask) {
     i32 count = 0;
     for (u32 seed = 0; seed < 60; ++seed) {
@@ -345,7 +345,7 @@ TEST_F(MetroTest, NobodySurvivesABulletOfRick) {
 
 // Somebody who stands sees Louie only from near. Whoever has seen him once looks as far as ever.
 TEST_F(MetroTest, NobodySpotsLouieFromAfar) {
-  const auto room = loadWalkRoom(rooms / "rmApartment2Upstairs.room");
+  const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");
   const auto noticed = [&](i32 mask, f32 distance, EnemyKind kind) {
     for (const auto side : {glm::vec2(1, 0), glm::vec2(-1, 0), glm::vec2(0, 1), glm::vec2(0, -1)}) {
       for (const auto& spawn : room.enemies) {
@@ -369,7 +369,7 @@ TEST_F(MetroTest, NobodySpotsLouieFromAfar) {
 }
 
 TEST_F(MetroTest, NigelWalksToTheOtherSide) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = movementSession(room, room.spawn);
   player.wearMask(nigelMask);
   walk(player, {1, 0}, 10);
@@ -377,7 +377,7 @@ TEST_F(MetroTest, NigelWalksToTheOtherSide) {
   for (const auto mask : {louieMask, philMask, nigelMask}) EXPECT_FALSE(room.maskSlipCovers[static_cast<usize>(mask)].empty());
 
   // The stairs still take him the right way.
-  const auto floor = loadWalkRoom(rooms / "rmApartment2Entrance.room");
+  const auto floor = loadRoom(rooms / "rmApartment2Entrance.room");
   const auto& stairs = floor.stairs.front();
   auto climber = movementSession(floor, stairs.arrival);
   climber.wearMask(nigelMask);
@@ -397,7 +397,7 @@ TEST_F(MetroTest, PhilHearsFrench) {
 }
 
 TEST_F(MetroTest, CharlieFindsNoGuns) {
-  const auto room = loadWalkRoom(rooms / "rmApartment2Upstairs.room");
+  const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");
   for (u32 visit = 0; visit < 20; ++visit) {
     auto state = WalkSession(room, room.spawn).state();
     for (auto& weapon : state.weapons) {
@@ -425,7 +425,7 @@ TEST_F(MetroTest, DennisStartsWithAKnife) {
 }
 
 TEST_F(MetroTest, JonesShowsMoreGoreButChangesNothingElse) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto kill = [&](WeaponKind weapon, i32 mask) {
     auto player = makeCombatTrial(room, CombatTrial::Strike, weapon);
     player.wearMask(mask);
@@ -448,7 +448,7 @@ TEST_F(MetroTest, JonesShowsMoreGoreButChangesNothingElse) {
 }
 
 TEST_F(MetroTest, EveryPieceComesToRest) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   EffectState effects;
   effects.gore = true;
   for (const auto sprite : {EnemySprite::BackBlunt, EnemySprite::FrontBlunt, EnemySprite::BackCut, EnemySprite::BackShotgun,

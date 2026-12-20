@@ -7,7 +7,7 @@ namespace {
 constexpr std::array meleeWeapons{WeaponKind::None, WeaponKind::Club, WeaponKind::Pipe, WeaponKind::Bat, WeaponKind::Knife};
 
 TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr WalkInput attack{.attackPressed = true};
   constexpr std::array reloadSteps{20, 19, 22, 25, 10};
   for (usize index = 0; index < meleeWeapons.size(); ++index) {
@@ -44,7 +44,7 @@ TEST_F(MetroTest, PlayerMeleeHitsAndRespectsCooldown) {
 }
 
 TEST_F(MetroTest, PlayerExecutesKnockedOutEnemies) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr WalkInput execute{.executePressed = true};
   for (const auto weapon : meleeWeapons) {
     SCOPED_TRACE(static_cast<i32>(weapon));
@@ -74,7 +74,7 @@ TEST_F(MetroTest, PlayerExecutesKnockedOutEnemies) {
 }
 
 TEST_F(MetroTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   WalkInput attack{.attackPressed = true};
   constexpr WalkInput execute{.executePressed = true};
   auto miss = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
@@ -94,7 +94,7 @@ TEST_F(MetroTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
 }
 
 TEST_F(MetroTest, PlayerPicksUpExchangesAndDropsWeapons) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr WalkInput use{.secondaryReleased = true};
   auto pickup = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Pipe);
   pickup.step(use);
@@ -128,7 +128,7 @@ TEST_F(MetroTest, PlayerPicksUpExchangesAndDropsWeapons) {
 }
 
 TEST_F(MetroTest, ThrownWeaponsHitEnemiesAndBounceOffWalls) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   constexpr WalkInput use{.secondaryReleased = true};
   auto thrown = makeCombatTrial(room, CombatTrial::Throw, WeaponKind::Bat);
   thrown.step(use);
@@ -154,7 +154,7 @@ TEST_F(MetroTest, ThrownWeaponsHitEnemiesAndBounceOffWalls) {
 }
 
 TEST_F(MetroTest, DeathDropsHeldWeaponAndRetryRestoresIt) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto attackOnPlayer = makeAiTrial(room, AiTrial::MeleeAttack);
   auto armedPlayer = WalkSession(room, attackOnPlayer.position(), attackOnPlayer.state(), {WeaponKind::Pipe, 12});
   const auto armedEntry = armedPlayer;
@@ -169,7 +169,7 @@ TEST_F(MetroTest, DeathDropsHeldWeaponAndRetryRestoresIt) {
 }
 
 TEST_F(MetroTest, LockKeepsTheAimOnAnEnemy) {
-  const auto room = loadWalkRoom(rooms / "rmTutorial.room");
+  const auto room = loadRoom(rooms / "rmTutorial.room");
   auto state = WalkSession(room, room.spawn).state();
   state.story.reset();
   WalkSession player(room, {273, 190}, std::move(state), {}, 0);
@@ -204,7 +204,7 @@ TEST_F(MetroTest, LockKeepsTheAimOnAnEnemy) {
 }
 
 TEST_F(MetroTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
-  const auto room = loadWalkRoom(rooms / "rmTutorial.room");
+  const auto room = loadRoom(rooms / "rmTutorial.room");
   auto state = WalkSession(room, room.spawn).state();
   state.story.reset();
   WalkSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = 6}, 270);
@@ -231,7 +231,7 @@ TEST_F(MetroTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
 }
 
 TEST_F(MetroTest, SpaceKillsAnEnemyOnHisFeet) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   for (const auto inventory : {PlayerInventory{}, PlayerInventory{.weapon = WeaponKind::Bat}, PlayerInventory{.weapon = WeaponKind::Rifle, .ammo = 9}}) {
     SCOPED_TRACE(static_cast<i32>(inventory.weapon));
     const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
@@ -266,7 +266,7 @@ TEST_F(MetroTest, SpaceKillsAnEnemyOnHisFeet) {
 }
 
 TEST_F(MetroTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   i32 crawlers = 0;
   i32 cracked = 0;
   std::optional<WalkSession> sample;
@@ -308,7 +308,7 @@ TEST_F(MetroTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
 
 // A body that touches a wall exactly is not in it, so nothing puts the player back after he has cut a throat there.
 TEST_F(MetroTest, PlayerStaysWhereHeHasCutAThroatBesideAWall) {
-  const auto room = loadWalkRoom(rooms / "rmApartment2Upstairs.room");
+  const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");
   for (i32 pixel = 0; pixel <= 8; ++pixel) {
     auto state = WalkSession(room, room.spawn).state();
     for (auto& enemy : state.enemies) enemy.active = false;
@@ -326,7 +326,7 @@ TEST_F(MetroTest, PlayerStaysWhereHeHasCutAThroatBesideAWall) {
 
 // objPlayerMouse breaks every panel that a blow touches. The boiling pot only wets it.
 TEST_F(MetroTest, BlowsBreakWindows) {
-  const auto room = loadWalkRoom(rooms / "rmApartment2Entrance.room");
+  const auto room = loadRoom(rooms / "rmApartment2Entrance.room");
   ASSERT_FALSE(room.glass.empty());
   for (const auto weapon : {WeaponKind::None, WeaponKind::Bat, WeaponKind::Knife, WeaponKind::Drill, WeaponKind::BoilingPot}) {
     auto state = WalkSession(room, room.spawn).state();

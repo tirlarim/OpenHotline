@@ -3,7 +3,7 @@
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
 #include "Results.hpp"
-#include "WalkRoom.hpp"
+#include "Room.hpp"
 #include <glm/geometric.hpp>
 #include <algorithm>
 #include <cmath>
@@ -101,7 +101,7 @@ void takeArms(EnemyState& enemy, std::mt19937& random, Arms arms = Arms::Any) {
 }
 
 // objEnemySitDrink takes a sip every four seconds.
-void sip(const WalkRoom& room, EnemyState& enemy) {
+void sip(const Room& room, EnemyState& enemy) {
   constexpr i32 interval = 250;
   constexpr f32 speed = 0.2F;
   if (enemy.smokeDelay > 0) {
@@ -182,7 +182,7 @@ void startAttack(EnemyState& enemy) {
   enemy.attackReload = 30;
 }
 
-void advanceAttack(const WalkRoom& room, EnemyState& enemy) {
+void advanceAttack(const Room& room, EnemyState& enemy) {
   enemy.frame += enemy.kind == EnemyKind::Brute && !enemy.police ? 0.5F : enemy.speed > 0 ? enemy.speed * 0.1F : 1.0F;
   if (enemy.frame >= static_cast<f32>(room.enemyAssets.art(enemy.sprite()).frames.size())) {
     enemy.attacking = false;
@@ -274,7 +274,7 @@ void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<g
 }
 
 // scrGoGetWeapon looks past furniture but not through a window, because nobody gets through its frame.
-bool behindWindow(const WalkRoom& room, const EnemyState& enemy, glm::vec2 target) {
+bool behindWindow(const Room& room, const EnemyState& enemy, glm::vec2 target) {
   const auto delta = target - enemy.position;
   const auto samples = static_cast<i32>(std::ceil(glm::length(delta) / 4));
   for (i32 index = 1; index <= samples; ++index) {
@@ -370,7 +370,7 @@ void stepUnarmed(const EnemyEnvironment& world, EnemyState& enemy, std::optional
 }
 
 // Nobody leaves the house any more when the player is in it. Whoever is still outside then may come in.
-std::span<const CollisionBox> exitsFor(const WalkRoom& room, const RoomState& state, const EnemyState& enemy) {
+std::span<const CollisionBox> exitsFor(const Room& room, const RoomState& state, const EnemyState& enemy) {
   constexpr f32 near = 48;
   const auto& exits = state.shutExits;
   if (!std::ranges::any_of(exits, [&](const CollisionBox& exit) { return glm::distance(exit.center(), enemy.position) < near; })) return {};
@@ -466,7 +466,7 @@ std::optional<EnemyHit> strikeInCharge(const EnemyEnvironment& world, EnemyState
 }
 
 // The player has slammed this door into him.
-void slamDoor(const WalkRoom& room, EnemyState& enemy, usize index, RoomState& state, MissionScore& score) {
+void slamDoor(const Room& room, EnemyState& enemy, usize index, RoomState& state, MissionScore& score) {
   const auto& door = room.doors[index];
   score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam, door.draw.position, exposureFactor(state));
   // objDoorH gives a bat to everybody who idles behind a door at the entrance of the club, as in the Metro, and in the washroom of the mafia.
@@ -483,7 +483,7 @@ void slamDoor(const WalkRoom& room, EnemyState& enemy, usize index, RoomState& s
 }
 
 // He opens the doors on his way, or one of them knocks him out.
-void touchDoors(const WalkRoom& room, EnemyState& enemy, RoomState& state, MissionScore& score) {
+void touchDoors(const Room& room, EnemyState& enemy, RoomState& state, MissionScore& score) {
   const bool strong = enemy.kind == EnemyKind::Dog || enemy.kind == EnemyKind::Brute;
   const auto shape = enemyShape(room, enemy, enemy.position);
   for (usize index = 0; index < state.doors.size(); ++index) {
@@ -513,7 +513,7 @@ std::optional<EnemyHit> stepFighter(const EnemyEnvironment& world, EnemyState& e
 
 }
 
-void hearShot(const WalkRoom& room, glm::vec2 player, RoomState& state) {
+void hearShot(const Room& room, glm::vec2 player, RoomState& state) {
   const f32 range = state.quietShots ? 100 : 300;
   constexpr usize listeners = 3;
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
@@ -566,7 +566,7 @@ void hearShot(const WalkRoom& room, glm::vec2 player, RoomState& state) {
   }
 }
 
-std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec2> player,
+std::optional<EnemyHit> stepEnemies(const Room& room, std::optional<glm::vec2> player,
                                   RoomState& state, MissionScore& score, bool lethal) {
   const EnemyEnvironment house{room, room.geometry(state), state.doors};
   std::optional<EnemyHit> hit;

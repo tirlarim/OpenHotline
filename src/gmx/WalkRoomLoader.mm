@@ -10,7 +10,7 @@
 #include "SceneArtLoader.hpp"
 #include "SecretLoader.hpp"
 #include "errors/RuntimeError.hpp"
-#include "scene/WalkRoom.hpp"
+#include "scene/Room.hpp"
 #include <glm/trigonometric.hpp>
 #include <algorithm>
 #include <array>
@@ -52,7 +52,7 @@ CollisionBox stairTrigger(const Stairway& stairs, std::span<const CollisionBox> 
 // Takes the gameplay instances out of the scenery and loads the art that they need.
 class WalkRoomBuilder {
 public:
-  WalkRoomBuilder(WalkRoom& room, const std::filesystem::path& path, PixelRect bounds, Resources& resources)
+  WalkRoomBuilder(Room& room, const std::filesystem::path& path, PixelRect bounds, Resources& resources)
       : room_(room), directory_(path.parent_path()), bounds_(bounds), resources_(resources) {}
 
   bool place(RoomInstance& instance);
@@ -79,7 +79,7 @@ private:
   RoomDraft draft() { return {room_, resources_, AtlasIndex::of(directory_.parent_path()), directory_, static_cast<f32>(bounds_.width), walker_}; }
   CollisionBox maskBounds(const RoomInstance& instance) { return draft().maskBounds(instance); }
 
-  WalkRoom& room_;
+  Room& room_;
   std::filesystem::path directory_;
   PixelRect bounds_;
   Resources& resources_;
@@ -289,7 +289,7 @@ void WalkRoomBuilder::loadArt() {
 
 // The picture of the scenery ends at the edge of the room. Two parts of the sauna have walls below it, and the alley and
 // three houses have a piece of floor above it or on its left side. At the fair a pillar and some fences stand on the edge.
-void keepOuterScenery(WalkRoom& room, const AtlasIndex& atlas) {
+void keepOuterScenery(Room& room, const AtlasIndex& atlas) {
   const glm::vec2 size{room.scenery.camera.width, room.scenery.camera.height};
   const auto reachesOut = [&](const SpriteDraw& draw) {
     // A tile is a part of its image and never crosses the edge.
@@ -305,7 +305,7 @@ void keepOuterScenery(WalkRoom& room, const AtlasIndex& atlas) {
   });
 }
 
-void buildNavigation(WalkRoom& room, const std::optional<CollisionBox>& walker) {
+void buildNavigation(Room& room, const std::optional<CollisionBox>& walker) {
   if (room.enemies.empty() && !walker) return;
   const auto& mask = walker ? *walker : room.enemyAssets.art(EnemySprite::Club).mask;
   const auto clearance = std::max({std::abs(mask.left), std::abs(mask.right), std::abs(mask.top), std::abs(mask.bottom)});
@@ -324,9 +324,9 @@ void buildNavigation(WalkRoom& room, const std::optional<CollisionBox>& walker) 
 
 }
 
-WalkRoom loadWalkRoom(const std::filesystem::path& path) {
+Room loadRoom(const std::filesystem::path& path) {
   @autoreleasepool {
-    WalkRoom room;
+    Room room;
     room.id = roomIdOf(path);
     room.file = path.stem().string();
 

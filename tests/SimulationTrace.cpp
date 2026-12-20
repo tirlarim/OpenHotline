@@ -65,7 +65,7 @@ public:
 
   Trace(const char* path, i32 input) : file_(path, std::ios::binary), input_(input) {
     file_ << columns << '\n';
-    for (const auto room : walkRooms) file_ << static_cast<i32>(room) << '=' << recordOf(room).name << ' ';
+    for (const auto room : storyRooms) file_ << static_cast<i32>(room) << '=' << recordOf(room).name << ' ';
     file_ << std::endl;
   }
 

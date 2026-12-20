@@ -40,7 +40,7 @@ void dieOfBite(Player& player, const PlayerWorld& world, const EnemyHit& hit) {
 
 }
 
-void fall(Player& player, const WalkRoom& room, RoomState& state, usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY) {
+void fall(Player& player, const Room& room, RoomState& state, usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY) {
   player.lock.reset();
   player.death = Player::Death{sprite, frame % room.deathFrames[sprite].size(), direction, speed, scaleY};
   if (player.execution) {

@@ -50,7 +50,7 @@ public:
 
   // The next frames show full-screen scenes, or this room.
   virtual void showScenes() = 0;
-  virtual void showRoom(const WalkRoom& room) = 0;
+  virtual void showRoom(const Room& room) = 0;
 
   virtual void play(std::span<const Sound> sounds, f32 volume) = 0;
   virtual void stop(Sound sound) = 0;
@@ -62,7 +62,7 @@ public:
 // What to draw in one frame. Without a session or a scene, the view shows the static scene.
 struct Frame {
   std::optional<WalkSession> walk;
-  const WalkRoom* room = nullptr;
+  const Room* room = nullptr;
   // Builds a full-screen scene, such as the title or the results, for the visible width.
   std::function<GmxScene(f32)> scene;
   f32 fade = 0;

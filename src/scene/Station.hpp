@@ -91,7 +91,7 @@ public:
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
   // The prisoner stops a bullet of the player, but only after he has made his excuses.
-  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, RoomState& state) override;
+  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const Room& room, RoomState& state) override;
 
   const StationArt& art() const { return *art_; }
 

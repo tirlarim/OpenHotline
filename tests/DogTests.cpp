@@ -9,7 +9,7 @@ protected:
   void SetUp() override {
     MetroTest::SetUp();
     if (IsSkipped()) return;
-    room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+    room = loadRoom(rooms / "rmTrainstationEntrance.room");
   }
 
   WalkSession meet(f32 distance, PlayerInventory inventory = {}) const {
@@ -26,7 +26,7 @@ protected:
 
   static constexpr glm::vec2 place{160, 230};
   static constexpr glm::vec2 ahead{60, 0};
-  WalkRoom room;
+  Room room;
 };
 
 TEST_F(DogTest, FollowsTheWalls) {

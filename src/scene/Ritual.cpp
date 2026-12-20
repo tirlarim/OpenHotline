@@ -5,9 +5,9 @@
 #include "Mission.hpp"
 #include "Player.hpp"
 #include "PlayerMovement.hpp"
+#include "Room.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
-#include "WalkRoom.hpp"
 
 namespace oh {
 namespace {

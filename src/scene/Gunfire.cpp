@@ -1,6 +1,6 @@
 #include "Gunfire.hpp"
 #include "Angles.hpp"
-#include "WalkRoom.hpp"
+#include "Room.hpp"
 #include <algorithm>
 
 namespace oh {
@@ -59,7 +59,7 @@ const Gun* enemyGun(WeaponKind weapon) {
   }
 }
 
-bool stopsBullet(const WalkRoom& room, const RoomState& state, const CollisionShape& shape) {
+bool stopsBullet(const Room& room, const RoomState& state, const CollisionShape& shape) {
   const auto bounds = enclosingBox(shape);
   const auto area = room.ground();
   if (bounds.left < area.left || bounds.top < area.top || bounds.right > area.right || bounds.bottom > area.bottom) return true;
@@ -68,7 +68,7 @@ bool stopsBullet(const WalkRoom& room, const RoomState& state, const CollisionSh
   });
 }
 
-bool breakGlass(const WalkRoom& room, RoomState& state, const CollisionShape& shape, glm::vec2 along) {
+bool breakGlass(const Room& room, RoomState& state, const CollisionShape& shape, glm::vec2 along) {
   bool broke = false;
   for (usize index = 0; index < room.glass.size(); ++index) {
     if (state.brokenGlass[index] || !overlaps(shape, room.glass[index].bounds)) continue;
@@ -80,7 +80,7 @@ bool breakGlass(const WalkRoom& room, RoomState& state, const CollisionShape& sh
   return broke;
 }
 
-void burstAquarium(const WalkRoom& room, RoomState& state, const CollisionShape& shape) {
+void burstAquarium(const Room& room, RoomState& state, const CollisionShape& shape) {
   for (usize index = 0; index < room.aquariums.size(); ++index) {
     if (state.aquariumBursts[index] || !overlaps(shape, room.aquariums[index].bounds)) continue;
     state.aquariumBursts[index] = 0;
@@ -91,7 +91,7 @@ void burstAquarium(const WalkRoom& room, RoomState& state, const CollisionShape&
   }
 }
 
-void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, RoomState& state,
+void fireGun(const Room& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, RoomState& state,
              bool shielded) {
   const auto& gun = *playerGun(weapon);
   if (!shielded) shakeCamera(state.effects, gun.shake);
@@ -125,7 +125,7 @@ void fireAmbusherGun(const EnemyState& enemy, RoomState& state) {
   addPellets(state, rifle, enemy.position + 24.0F * directionVector(enemy.direction), enemy.direction, true);
 }
 
-void fireEnemyGun(const WalkRoom& room, EnemyState& enemy, f32 aim, RoomState& state) {
+void fireEnemyGun(const Room& room, EnemyState& enemy, f32 aim, RoomState& state) {
   const auto& gun = *enemyGun(enemy.weapon);
   --enemy.ammo;
   enemy.attackReload = gun.reload;

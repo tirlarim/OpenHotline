@@ -1,5 +1,5 @@
 #pragma once
-#include "WalkRoom.hpp"
+#include "Room.hpp"
 #include <types/types.h>
 #include <span>
 
@@ -14,8 +14,8 @@ bool missionDone(const RoomState& state);
 // Opens the way to the car after everybody is dead, with a banner and a sound.
 void completeMission(RoomState& state, Hud& hud);
 // The player may drive away. Somebody may still talk to him.
-bool carReady(const WalkRoom& room, const RoomState& state, const PlayerInventory& inventory, bool talks);
-bool stairsOpen(const WalkRoom& room, const RoomState& state);
-std::span<const Stairway> blockedStairs(const WalkRoom& room, const RoomState& state);
+bool carReady(const Room& room, const RoomState& state, const PlayerInventory& inventory, bool talks);
+bool stairsOpen(const Room& room, const RoomState& state);
+std::span<const Stairway> blockedStairs(const Room& room, const RoomState& state);
 
 }

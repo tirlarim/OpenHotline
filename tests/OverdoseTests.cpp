@@ -9,7 +9,7 @@ constexpr auto upstairs = "rmApartment2Upstairs.room";
 class OverdoseTest : public MetroTest {
 protected:
   // A player in a room where nobody is left.
-  static WalkSession alone(const WalkRoom& room, glm::vec2 position, PlayerInventory inventory = {}, f32 facing = 0) {
+  static WalkSession alone(const Room& room, glm::vec2 position, PlayerInventory inventory = {}, f32 facing = 0) {
     auto state = WalkSession(room, position).state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.weapons.clear();
@@ -27,12 +27,12 @@ protected:
 };
 
 TEST_F(OverdoseTest, BothFloorsHaveTheirGuards) {
-  const auto lower = loadWalkRoom(rooms / entrance);
-  const auto upper = loadWalkRoom(rooms / upstairs);
+  const auto lower = loadRoom(rooms / entrance);
+  const auto upper = loadRoom(rooms / upstairs);
   ASSERT_EQ(lower.id, RoomId::ClinicEntrance);
   ASSERT_EQ(upper.id, RoomId::ClinicFloor);
   EXPECT_EQ(chapterOf(upper.id), Chapter::Overdose);
-  const auto count = [](const WalkRoom& room, EnemyKind kind) { return std::ranges::count(room.enemies, kind, &EnemySpawn::kind); };
+  const auto count = [](const Room& room, EnemyKind kind) { return std::ranges::count(room.enemies, kind, &EnemySpawn::kind); };
   EXPECT_EQ(lower.enemies.size(), 5u);
   EXPECT_EQ(count(lower, EnemyKind::Guard), 1);
   EXPECT_EQ(count(lower, EnemyKind::Sitting), 1);
@@ -55,7 +55,7 @@ TEST_F(OverdoseTest, BothFloorsHaveTheirGuards) {
 }
 
 TEST_F(OverdoseTest, EveryStairwayLeadsToItsCounterpart) {
-  const auto lower = loadWalkRoom(rooms / entrance);
+  const auto lower = loadRoom(rooms / entrance);
   ASSERT_EQ(lower.stairs.size(), 2u);
   for (const auto& stairs : lower.stairs) {
     SCOPED_TRACE(stairs.direction.x);
@@ -71,7 +71,7 @@ TEST_F(OverdoseTest, EveryStairwayLeadsToItsCounterpart) {
 }
 
 TEST_F(OverdoseTest, TheFrontDoorClosesBehindThePlayer) {
-  const auto room = loadWalkRoom(rooms / entrance);
+  const auto room = loadRoom(rooms / entrance);
   ASSERT_EQ(room.exitBarriers.size(), 1u);
   auto player = alone(room, {240, 490});
   walk(player, {0, -1}, 60);
@@ -142,7 +142,7 @@ protected:
   void SetUp() override {
     OverdoseTest::SetUp();
     if (IsSkipped()) return;
-    room = loadWalkRoom(rooms / upstairs);
+    room = loadRoom(rooms / upstairs);
   }
 
   // A thin wall at y=320..328 is between the player and one enemy below.
@@ -158,7 +158,7 @@ protected:
   static constexpr glm::vec2 below{0, 60};
   static constexpr glm::vec2 player{214, 290};
   static constexpr glm::vec2 victim{214, 374};
-  WalkRoom room;
+  Room room;
 };
 
 TEST_F(ThinWallTest, StopsPeopleAndGlancesButNotBullets) {
@@ -248,7 +248,7 @@ class PotTest : public OverdoseTest {
 protected:
   void SetUp() override {
     OverdoseTest::SetUp();
-    if (!IsSkipped()) room = loadWalkRoom(rooms / upstairs);
+    if (!IsSkipped()) room = loadRoom(rooms / upstairs);
   }
 
   // One enemy stands or lies to the left of the player with the pot.
@@ -267,7 +267,7 @@ protected:
 
   static constexpr glm::vec2 cook{270, 416};
   static constexpr WalkInput pour{.look = glm::vec2(-60, 0), .attackHeld = true, .attackPressed = true};
-  WalkRoom room;
+  Room room;
 };
 
 TEST_F(PotTest, StandsInTheKitchen) {
@@ -370,7 +370,7 @@ TEST_F(OverdoseTest, DeadManInTheLivingRoomHasTheMaskOfEarl) {
 }
 
 TEST_F(OverdoseTest, EarlSurvivesTwoBullets) {
-  const auto room = loadWalkRoom(rooms / upstairs);
+  const auto room = loadRoom(rooms / upstairs);
   for (u32 seed = 0; seed < 20; ++seed) {
     const glm::vec2 place{270, 416};
     // The bullets arrive one after another.
@@ -393,7 +393,7 @@ TEST_F(OverdoseTest, EarlSurvivesTwoBullets) {
 }
 
 TEST_F(OverdoseTest, AubreyFindsOnlyGuns) {
-  const auto room = loadWalkRoom(rooms / upstairs);
+  const auto room = loadRoom(rooms / upstairs);
   for (u32 visit = 0; visit < 20; ++visit) {
     auto state = WalkSession(room, room.spawn).state();
     for (auto& weapon : state.weapons) {

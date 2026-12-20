@@ -145,7 +145,7 @@ PlayerInventory seizeEnemy(EnemyState& enemy, RoomState& state, bool steal) {
   return loot;
 }
 
-WeaponKind playerMelee(const WalkRoom& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
+WeaponKind playerMelee(const Room& room, glm::vec2 player, f32 direction, PlayerInventory inventory,
                  RoomState& state, MissionScore& score, bool lethalFists) {
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   auto& random = state.random;

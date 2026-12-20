@@ -70,7 +70,7 @@ TEST_F(MetroTest, ResultsCountStationKillsAndTheActualAlleyExecutionOnce) {
 }
 
 TEST_F(MetroTest, ArmedMeleeScoresAlertedEnemiesBeforeReplacingTheVictim) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   auto state = trial.state();
   state.enemies.front().mode = EnemyMode::Charge;

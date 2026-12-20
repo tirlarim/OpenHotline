@@ -146,7 +146,7 @@ TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
 }
 
 TEST_F(MetroTest, TrainStaysOpenAroundAKnockedOutFighter) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(findArt<SubwayArt>(room.scenes));
   const auto& bounds = findArt<SubwayArt>(room.scenes)->bounds;
   const auto fightAtDoor = [&](glm::vec2 door) {

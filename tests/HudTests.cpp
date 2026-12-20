@@ -4,7 +4,7 @@ namespace oh::test {
 namespace {
 
 TEST_F(MetroTest, HitsShowTheirPointsAndRaiseTheCounter) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   const auto target = player.state().enemies.front().position;
   player.step({.look = glm::vec2(60, 0), .attackPressed = true});
@@ -45,7 +45,7 @@ TEST_F(MetroTest, RunningScoreMatchesTheResults) {
 }
 
 TEST_F(MetroTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto pickUp = [&](bool alerted) {
     auto state = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat).state();
     auto& enemy = state.enemies.front();
@@ -91,7 +91,7 @@ TEST_F(MetroTest, BannersFollowTheMission) {
 }
 
 TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto hint = [](WalkSession player) {
     player.step({});
     return std::string(player.hud().hint());
@@ -112,7 +112,7 @@ TEST_F(MetroTest, HintsAndPromptsMatchTheSituation) {
 }
 
 TEST_F(MetroTest, InterfaceStaysInsideEveryView) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = makeAiTrial(room, AiTrial::MeleeAttack);
   for (i32 tick = 0; tick < 300; ++tick) player.step({});
   for (const glm::vec2 view : {glm::vec2(480, 270), glm::vec2(700, 270), glm::vec2(480, 600)}) {
@@ -132,7 +132,7 @@ TEST_F(MetroTest, InterfaceStaysInsideEveryView) {
 }
 
 TEST_F(MetroTest, RoundsStandOnTheSignOfAMission) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto state = WalkSession(room, room.spawn).state();
   WalkSession player(room, room.spawn, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 20});
   const auto white = [&] {

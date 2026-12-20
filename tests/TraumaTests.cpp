@@ -447,7 +447,7 @@ TEST_F(TraumaTest, CardOpensTheLockedDoor) {
 
 TEST_F(TraumaTest, StaffSeesOnlyWhatIsInFrontOfIt) {
   for (const auto* file : {"rmHospitalTopFloor.room", "rmHospitalEntrance.room"}) {
-    const auto room = loadWalkRoom(rooms / file);
+    const auto room = loadRoom(rooms / file);
     SCOPED_TRACE(file);
     const WalkSession visitor(room, room.spawn);
     const auto& staff = hospital(visitor).staff;

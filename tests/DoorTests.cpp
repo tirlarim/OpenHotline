@@ -19,7 +19,7 @@ void checkSwing(const DoorDefinition& door, CollisionBox playerMask,
 }
 
 TEST_F(MetroTest, UnlockedDoorsSwingAndPersist) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(room.doors.size(), 3u) << "The entrance should have three doors";
   EXPECT_TRUE(std::ranges::none_of(room.doors, [](const auto& door) { return door.solid; }))
       << "The entrance doors should be non-solid";
@@ -36,7 +36,7 @@ TEST_F(MetroTest, UnlockedDoorsSwingAndPersist) {
   checkSwing(vertical, room.playerMask, {317, 112}, -8);
 
   // The right leaf of a double door has its hinge at the other end. Both leaves give way to the player.
-  const auto shop = loadWalkRoom(rooms / "rmVideoStore1.room");
+  const auto shop = loadRoom(rooms / "rmVideoStore1.room");
   const auto& left = shop.doors[doorAt(shop, {192, 325})];
   const auto& right = shop.doors[doorAt(shop, {256, 325})];
   EXPECT_TRUE(right.mirrored);
@@ -94,7 +94,7 @@ TEST_F(MetroTest, UnlockedDoorsSwingAndPersist) {
       << "Door state was lost on returning to the room";
 }
 
-void checkLockedDoor(const WalkRoom& room, glm::vec2 hinge, glm::vec2 spawn, glm::vec2 direction,
+void checkLockedDoor(const Room& room, glm::vec2 hinge, glm::vec2 spawn, glm::vec2 direction,
                      glm::vec2 expectedPosition) {
   const auto index = doorAt(room, hinge);
   EXPECT_TRUE(room.doors[index].solid) << "The door solid=1 creation override was ignored";
@@ -107,7 +107,7 @@ void checkLockedDoor(const WalkRoom& room, glm::vec2 hinge, glm::vec2 spawn, glm
 }
 
 TEST_F(MetroTest, EnemiesOpenDoorsAndPlayerSlamsKnockOut) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(room.enemies.size(), 2u) << "The entrance does not contain the two GMX idle enemies";
   const auto horizontal = doorAt(room, {288, 357});
   const auto bathroom = doorAt(room, {256, 197});
@@ -167,14 +167,14 @@ TEST_F(MetroTest, EnemiesOpenDoorsAndPlayerSlamsKnockOut) {
 }
 
 TEST_F(MetroTest, LowerFloorAndAlleyDoorsStayLocked) {
-  const auto downstairs = loadWalkRoom(rooms / "rmTrainstationDownstairs.room");
+  const auto downstairs = loadRoom(rooms / "rmTrainstationDownstairs.room");
   EXPECT_EQ(downstairs.doors.size(), 3u) << "Incorrect number of downstairs doors";
   EXPECT_TRUE(std::ranges::all_of(downstairs.doors, [](const auto& door) { return door.solid; }))
       << "The downstairs door solid overrides were lost";
   checkLockedDoor(downstairs, {485, 128}, {456, 144}, {1, 0}, {475, 144});
   checkLockedDoor(downstairs, {485, 128}, {512, 144}, {-1, 0}, {495, 144});
 
-  const auto alley = loadWalkRoom(rooms / "rmAlley.room");
+  const auto alley = loadRoom(rooms / "rmAlley.room");
   EXPECT_EQ(alley.doors.size(), 3u) << "Incorrect number of alley doors";
   EXPECT_TRUE(std::ranges::all_of(alley.doors, [](const auto& door) { return door.solid; }))
       << "The alley door solid overrides were lost";

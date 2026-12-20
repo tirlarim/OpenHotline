@@ -1,8 +1,8 @@
 #include "DarknessRenderer.hpp"
 #include "ShaderTypes.h"
 #include "errors/RuntimeError.hpp"
+#include "scene/Room.hpp"
 #include "scene/Story.hpp"
-#include "scene/WalkRoom.hpp"
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
 #include <algorithm>

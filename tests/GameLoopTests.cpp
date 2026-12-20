@@ -30,7 +30,7 @@ public:
   void hideInspector() override { visible_ = false; inspected = {}; }
   bool inspectorVisible() const { return visible_; }
   void showScenes() override { scenes = true; room.reset(); ++loads; }
-  void showRoom(const WalkRoom& shown) override { scenes = false; room = shown.id; ++loads; }
+  void showRoom(const Room& shown) override { scenes = false; room = shown.id; ++loads; }
   void play(std::span<const Sound> sounds, f32 volume) override {
     played.insert(played.end(), sounds.begin(), sounds.end());
     if (!sounds.empty()) playedVolume = volume;

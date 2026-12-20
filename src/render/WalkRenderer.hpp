@@ -10,12 +10,12 @@ namespace oh {
 
 class TextureAtlas;
 class WalkSession;
-struct WalkRoom;
+struct Room;
 
 // Draws a room with everybody in it, and the interface over it.
 class WalkRenderer {
 public:
-  WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
+  WalkRenderer(const Room& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
                id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness, id<MTLRenderPipelineState> dizziness = nil);
   ~WalkRenderer();
 

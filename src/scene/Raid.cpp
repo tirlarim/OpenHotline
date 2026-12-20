@@ -200,7 +200,7 @@ void stepOfficer(const EnemyEnvironment& world, Officer& officer, std::optional<
 
 }
 
-bool RaidScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, RoomState& state) {
+bool RaidScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const Room& room, RoomState& state) {
   for (auto& officer : raid.officers) {
     const auto& body = officer.body;
     if (body.knockedOut || !overlaps(shape, collisionShape(room.enemyAssets.art(body.sprite()).mask, body.position, 0, glm::vec2(1.5F)))) continue;

@@ -7,8 +7,8 @@ namespace {
 
 std::string roomList() {
   std::string list = "Rooms, by number or name, with their levels:\n";
-  for (usize index = 0; index < oh::walkRooms.size(); ++index) {
-    const auto room = oh::walkRooms[index];
+  for (usize index = 0; index < oh::storyRooms.size(); ++index) {
+    const auto room = oh::storyRooms[index];
     list += fmt::format("  {:>2}  {:<22}{}\n", index + 1, oh::roomName(room), oh::chapterInfo(oh::chapterOf(room)).name);
   }
   list += "Levels, which start at the first room of the mission:\n";

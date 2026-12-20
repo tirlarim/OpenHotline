@@ -114,7 +114,7 @@ Turn StationScene::step(SceneStage stage, const SceneWorld& world) {
   return Turn::Open;
 }
 
-bool StationScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom&, RoomState& state) {
+bool StationScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, const Room&, RoomState& state) {
   const auto direction = bullet.direction;
   if (!prison || prison->phase != PrisonerPhase::Standing) return false;
   if (!overlaps(shape, collisionShape(art_->prison->prisonerMask, prison->prisoner))) return false;

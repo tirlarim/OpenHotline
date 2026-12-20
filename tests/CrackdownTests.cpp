@@ -13,8 +13,8 @@ protected:
   void SetUp() override {
     MetroTest::SetUp();
     if (IsSkipped()) return;
-    upstairs = loadWalkRoom(rooms / "rmSwatUpstairs.room");
-    downstairs = loadWalkRoom(rooms / "rmSwatDownstairs.room");
+    upstairs = loadRoom(rooms / "rmSwatUpstairs.room");
+    downstairs = loadRoom(rooms / "rmSwatDownstairs.room");
   }
 
   // The upper floor with the first enemies of the list. The others are not there.
@@ -55,12 +55,12 @@ protected:
 
   static constexpr glm::vec2 corner{40, 130};
 
-  WalkRoom upstairs;
-  WalkRoom downstairs;
+  Room upstairs;
+  Room downstairs;
 };
 
 TEST_F(MetroTest, RamiFindsAThirdMoreInEveryGun) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto take = [&](i32 mask) {
     const auto trial = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Rifle);
     auto state = trial.state();

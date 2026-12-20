@@ -93,7 +93,7 @@ public:
   std::optional<Music> music(const RoomState& state) const override;
   // A bullet of the player stops at the armor of an officer and makes him stumble. So does one that another officer has
   // fired at an outlaw.
-  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, RoomState& state) override;
+  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const Room& room, RoomState& state) override;
 
   const RaidArt& art() const { return *art_; }
 

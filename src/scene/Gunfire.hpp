@@ -30,18 +30,18 @@ const Gun* enemyGun(WeaponKind weapon);
 
 // Fires a gun of the player. A wall right in front of the muzzle takes the whole load.
 // Behind a human shield the gun is closer to the middle and kicks less.
-void fireGun(const WalkRoom& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, RoomState& state,
+void fireGun(const Room& room, WeaponKind weapon, glm::vec2 player, f32 direction, f32 side, RoomState& state,
              bool shielded = false);
 // Fires a gun of an enemy and uses one of his shots.
-void fireEnemyGun(const WalkRoom& room, EnemyState& enemy, f32 aim, RoomState& state);
+void fireEnemyGun(const Room& room, EnemyState& enemy, f32 aim, RoomState& state);
 // Fires the rifle of an ambusher, which never runs out.
 void fireAmbusherGun(const EnemyState& enemy, RoomState& state);
 // Walls stop bullets. Furniture, windows and thin walls let them through.
-bool stopsBullet(const WalkRoom& room, const RoomState& state, const CollisionShape& shape);
+bool stopsBullet(const Room& room, const RoomState& state, const CollisionShape& shape);
 // Bullets and thrown weapons go through a window and break it. Its frame still stops everybody.
 // Returns whether a panel broke.
-bool breakGlass(const WalkRoom& room, RoomState& state, const CollisionShape& shape, glm::vec2 along);
+bool breakGlass(const Room& room, RoomState& state, const CollisionShape& shape, glm::vec2 along);
 // Shots of the player and thrown weapons burst an aquarium. They fly on over its frame.
-void burstAquarium(const WalkRoom& room, RoomState& state, const CollisionShape& shape);
+void burstAquarium(const Room& room, RoomState& state, const CollisionShape& shape);
 
 }

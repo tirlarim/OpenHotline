@@ -1,4 +1,4 @@
-#include "WalkRoom.hpp"
+#include "Room.hpp"
 #include <glm/geometric.hpp>
 #include <algorithm>
 #include <iterator>
@@ -10,12 +10,12 @@ void RoomState::startNoise(i32 steps) {
   noise = std::max(noise, steps);
 }
 
-WalkGeometry WalkRoom::geometry(const RoomState& state) const {
+WalkGeometry Room::geometry(const RoomState& state) const {
   if (state.opened) return {state.opened->obstacles, state.opened->navigation};
   return {obstacles, navigation};
 }
 
-void WalkRoom::updateGeometry(RoomState& state) const {
+void Room::updateGeometry(RoomState& state) const {
   std::vector<CollisionBox> open;
   for (usize index = 0; index < doors.size(); ++index) {
     if (doors[index].solid && state.doors[index].unlocked) open.push_back(doors[index].bounds);
@@ -43,7 +43,7 @@ void WalkRoom::updateGeometry(RoomState& state) const {
   state.opened = std::move(next);
 }
 
-void WalkRoom::unlockDoors(RoomState& state) const {
+void Room::unlockDoors(RoomState& state) const {
   bool opens = false;
   for (usize index = 0; index < state.doors.size(); ++index) {
     if (!state.doors[index].locked(doors[index])) continue;
@@ -52,7 +52,7 @@ void WalkRoom::unlockDoors(RoomState& state) const {
   if (opens) updateGeometry(state);
 }
 
-void WalkRoom::barDoors(RoomState& state, bool barred) const {
+void Room::barDoors(RoomState& state, bool barred) const {
   for (auto& door : state.doors) {
     if (barred) door = {};
     door.barred = barred;
@@ -60,13 +60,13 @@ void WalkRoom::barDoors(RoomState& state, bool barred) const {
   updateGeometry(state);
 }
 
-bool WalkRoom::low(const CollisionBox& obstacle) const {
+bool Room::low(const CollisionBox& obstacle) const {
   // The boss has pushed his chair back, so it is not in the list any more.
   if (std::ranges::any_of(slidingFurniture, [&](const CollisionBox& box) { return box.left == obstacle.left && box.right == obstacle.right; })) return true;
   return std::ranges::contains(lowObstacles, obstacle);
 }
 
-CollisionBox WalkRoom::area() const {
+CollisionBox Room::area() const {
   CollisionBox box{0, 0, static_cast<f32>(scenery.camera.width), static_cast<f32>(scenery.camera.height)};
   for (const auto& elevator : elevators) {
     const auto& cabin = elevator.inside;
@@ -75,7 +75,7 @@ CollisionBox WalkRoom::area() const {
   return box;
 }
 
-CollisionBox WalkRoom::ground() const {
+CollisionBox Room::ground() const {
   const auto box = area();
   if (!car) return box;
   // scrPlayerMoveKeyboard keeps the player within 64 pixels of the room.
@@ -85,7 +85,7 @@ CollisionBox WalkRoom::ground() const {
           std::clamp(parked.right, box.right, box.right + margin), std::clamp(parked.bottom, box.bottom, box.bottom + margin)};
 }
 
-glm::vec2 WalkRoom::arrivalFrom(const std::filesystem::path& previous, glm::vec2 left) const {
+glm::vec2 Room::arrivalFrom(const std::filesystem::path& previous, glm::vec2 left) const {
   const Stairway* nearest = nullptr;
   for (const auto& stairway : stairs) {
     if (stairway.destination.filename() != previous.filename()) continue;

@@ -23,7 +23,7 @@ struct Overloaded : Functions... {
 }
 
 WalkRun::WalkRun(std::filesystem::path path, GameProgress progress, std::optional<u32> seed)
-    : luck_(seed ? std::optional<std::mt19937>(*seed) : std::nullopt), missionPath_(std::move(path)), path_(missionPath_), room_(loadWalkRoom(path_)),
+    : luck_(seed ? std::optional<std::mt19937>(*seed) : std::nullopt), missionPath_(std::move(path)), path_(missionPath_), room_(loadRoom(path_)),
       player_(room_, room_.spawn, std::nullopt, room_.spawnInventory, 0, {}, nextSeed()), retry_(player_), progress_(progress) {
   applyProgress(player_);
   retry_ = player_;
@@ -507,7 +507,7 @@ bool WalkRun::stepResults(ResultsScreen& results, const WalkInput& input) {
 }
 
 void WalkRun::travel(std::filesystem::path nextPath) {
-  auto nextRoom = loadWalkRoom(nextPath);
+  auto nextRoom = loadRoom(nextPath);
   const bool climbs = leaving_ && player_.climbs();
   const auto* const ride = leaving_ ? player_.ride() : nullptr;
   const bool walks = leaving_ && !climbs && !ride;
@@ -595,7 +595,7 @@ void WalkRun::restartMission() {
     return;
   }
   if (path_ != missionPath_) {
-    room_ = loadWalkRoom(missionPath_);
+    room_ = loadRoom(missionPath_);
     path_ = missionPath_;
   }
   savedRooms_.clear();

@@ -8,10 +8,10 @@
 #include "PlayerMovement.hpp"
 #include "PlayerView.hpp"
 #include "Rider.hpp"
+#include "Room.hpp"
 #include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
-#include "WalkRoom.hpp"
 #include <glm/geometric.hpp>
 #include <algorithm>
 #include <cmath>

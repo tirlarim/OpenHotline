@@ -9,7 +9,7 @@ namespace {
 // Both rules below change the ways out of the room in the middle of a step, so nobody may remember whether they are open.
 
 TEST_F(MetroTest, CarOpensForAPlayerAsSoonAsTheHoboIsDead) {
-  const auto room = loadWalkRoom(rooms / "rmAlley.room");
+  const auto room = loadRoom(rooms / "rmAlley.room");
   auto state = WalkSession(room, room.spawn).state();
   findScene<AlleyScene>(state.scenes)->encounter = AlleyEncounter{15};
   state.enemies.push_back(spawnEnemy({EnemyKind::Hobo, {52, 304}, std::nullopt}, state.random));
@@ -23,7 +23,7 @@ TEST_F(MetroTest, CarOpensForAPlayerAsSoonAsTheHoboIsDead) {
 }
 
 TEST_F(MetroTest, HostageWhoFallsClosesTheStairs) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto state = WalkSession(room, room.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = false;
   const auto& stairs = room.stairs.front().trigger;

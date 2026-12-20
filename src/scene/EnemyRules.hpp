@@ -3,7 +3,7 @@
 // What all enemies share: sight, movement and the search for the player. Only the enemy rules include this.
 
 #include "Enemy.hpp"
-#include "WalkRoom.hpp"
+#include "Room.hpp"
 #include <types/types.h>
 #include <functional>
 #include <random>
@@ -13,7 +13,7 @@
 namespace oh {
 
 struct EnemyEnvironment {
-  const WalkRoom& room;
+  const Room& room;
   WalkGeometry geometry;
   const std::vector<DoorState>& doors;
   // Dogs run over the stairs, because they always come back.
@@ -27,7 +27,7 @@ f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum);
 i32 randomInt(std::mt19937& random, i32 minimum, i32 maximum);
 f32 turnToward(f32 direction, f32 target, f32 amount);
 
-CollisionShape enemyShape(const WalkRoom& room, const EnemyState& enemy, glm::vec2 position);
+CollisionShape enemyShape(const Room& room, const EnemyState& enemy, glm::vec2 position);
 bool freePosition(const EnemyEnvironment& world, const CollisionShape& shape);
 // Like freePosition, but over the furniture. GMX looks only for objSolid on the way of shots, throws and glances.
 bool clearOfWalls(const EnemyEnvironment& world, const CollisionShape& shape);
@@ -42,7 +42,7 @@ Sight look(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 tar
 bool moveEnemy(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 delta);
 // A body that turns beside a wall or a pool can reach into it, and then every way is blocked. This moves it out.
 void leaveWall(const EnemyEnvironment& world, EnemyState& enemy);
-void animate(const WalkRoom& room, EnemyState& enemy, f32 increment);
+void animate(const Room& room, EnemyState& enemy, f32 increment);
 
 void stopPath(EnemyState& enemy);
 bool startPath(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 target, EnemyMode mode);

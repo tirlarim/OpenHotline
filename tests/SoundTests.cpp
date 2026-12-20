@@ -33,7 +33,7 @@ TEST_F(MetroTest, EverySoundHasARecording) {
 }
 
 TEST_F(MetroTest, StrikesSoundLikeTheirWeapon) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const WalkInput strike{.look = glm::vec2(60, 0), .attackPressed = true};
   const auto heard = [&](WeaponKind weapon) {
     auto player = makeCombatTrial(room, CombatTrial::Strike, weapon);
@@ -52,7 +52,7 @@ TEST_F(MetroTest, StrikesSoundLikeTheirWeapon) {
 }
 
 TEST_F(MetroTest, ExecutionsSoundOnEveryBlow) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   const auto blows = [&](WeaponKind weapon, Sound sound) {
     auto player = makeCombatTrial(room, CombatTrial::Execution, weapon);
     player.step({.executePressed = true});
@@ -71,7 +71,7 @@ TEST_F(MetroTest, ExecutionsSoundOnEveryBlow) {
 }
 
 TEST_F(MetroTest, WeaponsAndDoorsAreHeard) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto pickup = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Pipe);
   pickup.step({.look = glm::vec2(60, 0), .secondaryReleased = true});
   EXPECT_EQ(pickup.state().sounds, Sounds{Sound::PickUp});
@@ -90,7 +90,7 @@ TEST_F(MetroTest, WeaponsAndDoorsAreHeard) {
 }
 
 TEST_F(MetroTest, EnemyAttackAndDeathAreHeard) {
-  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto attack = makeAiTrial(room, AiTrial::MeleeAttack);
   Sounds heard;
   for (i32 tick = 0; tick < 200 && !attack.dead(); ++tick) {
