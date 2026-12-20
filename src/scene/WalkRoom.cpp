@@ -54,7 +54,7 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
 }
 
 bool WalkRoom::low(const CollisionBox& obstacle) const {
-    // The boss has pushed his chair back, so it is not in the list any more.
+  // The boss has pushed his chair back, so it is not in the list any more.
   if (hall && obstacle.left == hall->chairBounds.left && obstacle.right == hall->chairBounds.right) return true;
   return std::ranges::contains(lowObstacles, obstacle);
 }

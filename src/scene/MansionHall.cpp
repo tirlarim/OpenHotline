@@ -30,10 +30,6 @@ constexpr i32 turnEnd = 4;
 constexpr i32 firstRing = 60;
 constexpr i32 ringInterval = 200;
 
-f32 random(EffectState& effects, f32 minimum, f32 maximum) {
-  return std::uniform_real_distribution<f32>(minimum, maximum)(effects.random);
-}
-
 bool passes(f32 before, f32 after, f32 frame) { return before < frame && after >= frame; }
 
 }
@@ -276,13 +272,17 @@ void WalkSession::stepPanthers() {
         panther.frame += 0.15F;
         if (panther.frame < static_cast<f32>(art.bite.size())) continue;
         panther.pose = PantherPose::Sit;
+        panther.awake = false;
         panther.frame = 0;
         // This picture looks down instead of to the right. The source forgets that.
         panther.angle = std::round(panther.angle * 0.1F) * 10 + 90;
         continue;
       }
-      if (panther.pose != PantherPose::StrikeBack) panther.pose = PantherPose::Sit;
-      if (panther.pose == PantherPose::Sit && panther.awake) advance(panther, art.sit, 0.075F);
+      // It sits down and only looks around now and then.
+      if (panther.pose != PantherPose::StrikeBack && std::exchange(panther.awake, false)) {
+        panther.pose = PantherPose::Sit;
+        panther.frame = 0;
+      }
     }
     if (!panther.awake) {
       if (--panther.rest <= 0) {
@@ -707,7 +707,7 @@ void WalkSession::endLastBoss() {
   }
   if (hall.frame < last) return;
   const auto hand = hall.boss - glm::vec2(12, 0);
-  hall.revolver = Revolver{.position = hand, .previous = hand, .direction = 170, .angle = random(effects, 0, 360), .spin = random(effects, 0, 1) < 0.5F ? -1.0F : 1.0F};
+  hall.revolver = Revolver{.position = hand, .previous = hand, .direction = 170, .angle = randomBetween(state_.random, 0, 360), .spin = randomInt(state_.random, 0, 1) == 0 ? -1.0F : 1.0F};
   returnFromScene();
   hall.phase = HallPhase::Silence;
   hall.wait = 180;

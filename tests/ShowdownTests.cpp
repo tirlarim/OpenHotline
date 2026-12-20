@@ -174,6 +174,13 @@ TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
   }
   EXPECT_TRUE(eats);
   EXPECT_EQ(cats[0].pose, PantherPose::Sit);
+  i32 moves = 0;
+  for (i32 tick = 0; tick < 1'000; ++tick) {
+    run.step({});
+    moves += cats[0].frame > 0 ? 1 : 0;
+  }
+  EXPECT_GT(moves, 100);
+  EXPECT_EQ(cats[0].position, cats[0].previous);
   run.retry();
   EXPECT_FALSE(run.player().dead());
   EXPECT_FALSE(run.player().state().hall->panthers[0].awake);

@@ -86,7 +86,9 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
     if (room.hall) {
       state_.hall = HallState{.boss = room.hall->boss, .previousBoss = room.hall->boss, .panthers = {}, .guard = {.position = room.hall->bodyguard, .previous = room.hall->bodyguard}, .knives = {}};
-      for (const auto place : room.hall->panthers) state_.hall->panthers.push_back({.position = place, .previous = place});
+      for (const auto place : room.hall->panthers) {
+        state_.hall->panthers.push_back({.position = place, .previous = place, .rest = std::uniform_int_distribution<i32>(30, 130)(state_.effects.random)});
+      }
     }
     if (room.balcony) state_.balcony.emplace();
     if (room.raid) {
