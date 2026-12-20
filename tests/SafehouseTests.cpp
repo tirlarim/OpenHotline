@@ -178,6 +178,9 @@ TEST_F(RiderTest, BikeTakesHimAlongItsWholeSideAndOnlyWithTheHelmetOn) {
         run.step({.movement = {0, below ? -1 : 1}});
         if (const auto sprite = bodySprite(run.player()); sprite.starts_with("sprMCPutOnHelmet_") && (helmet.empty() || helmet.back() != sprite)) helmet.push_back(sprite);
         if (!roomDraws(run.player(), "sprMCGetOnBike").empty()) {
+          std::vector<SpriteDraw> hud;
+          run.player().appendHudDraws(hud, {480, 270}, glm::vec2(0));
+          EXPECT_TRUE(std::ranges::none_of(hud, [](const SpriteDraw& draw) { return draw.texture.filename().string().starts_with("sprCursor_"); }));
           if (++mounted == 1) EXPECT_LT(glm::distance(run.player().position(), bike), 17) << "He has walked to the seat";
         }
         if (parked && run.player().car().phase != CarPhase::Parked) EXPECT_EQ(helmet.size(), 4u);

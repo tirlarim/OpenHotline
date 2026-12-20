@@ -165,9 +165,9 @@ bool WalkSession::mayAim() const {
 }
 
 bool WalkSession::showsCrosshair() const {
-  // There is nothing to aim at while somebody speaks or the view is away from the player. The crosshair belongs to him, so it
+  // There is nothing to aim at while somebody speaks, the view is away from the player, or he drives off. The crosshair belongs to him, so it
   // could not even reach all of the picture. The source hides it too, but only during the talks of peaceful rooms.
-  return mayAim() && !talking() && !viewAway_ && !ritualHoldsPlayer() && !(state_.balcony && state_.balcony->holdsPlayer());
+  return mayAim() && !talking() && !viewAway_ && car_.phase == CarPhase::Parked && !ritualHoldsPlayer() && !(state_.balcony && state_.balcony->holdsPlayer());
 }
 
 // The source moves the crosshair at once. It jumped out and came back with the view, and each touch of Shift shook it.
