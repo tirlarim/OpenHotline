@@ -529,7 +529,7 @@ struct WalkRoom {
   bool low(const CollisionBox& obstacle) const;
   // The room with the cabins of its elevators, which can lie past its edge.
   CollisionBox area() const;
-  // Where the player can walk. It reaches past the edge of the room to a car that is parked outside.
+  // Where people can walk and shoot. It reaches past the edge of the room to a car that is parked outside.
   CollisionBox ground() const;
   // The landing of the stairs that lead back to the previous room, next to the place where the player left it.
   glm::vec2 arrivalFrom(const std::filesystem::path& previous, glm::vec2 left = {0, 0}) const;

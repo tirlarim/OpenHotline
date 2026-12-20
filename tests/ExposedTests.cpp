@@ -115,6 +115,25 @@ TEST_F(ExpoTest, PeopleSeeAndShootOverTheFencesButNotThroughTheStands) {
   EXPECT_LT(player.position().y, 290) << "The yellow line is the way in";
 }
 
+// The car stands partly outside, so the player can step over the left edge of the hall.
+TEST_F(ExpoTest, NobodyIsSafeBesideTheHall) {
+  constexpr glm::vec2 outside{-21, 430};
+  const auto fight = [&](const auto& chosen) {
+    WalkRun run(fair());
+    auto state = run.player().state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    const auto man = std::ranges::find_if(state.enemies, chosen);
+    man->active = true;
+    man->position = {40, 430};
+    man->direction = 180;
+    run.setTrial(WalkSession(run.room(), outside, std::move(state)));
+    for (i32 tick = 0; tick < 300 && !run.player().dead(); ++tick) run.step({});
+    return run.player().dead();
+  };
+  EXPECT_TRUE(fight([](const EnemyState& enemy) { return enemy.weapon == WeaponKind::Rifle; })) << "Bullets fly there";
+  EXPECT_TRUE(fight([](const EnemyState& enemy) { return enemy.weapon != WeaponKind::Rifle; })) << "The others follow him";
+}
+
 // The picture of the scenery ends at the edge of the room.
 TEST_F(ExpoTest, PillarAndFencesOnTheEdgeAreWhole) {
   const auto room = loadWalkRoom(fair());
