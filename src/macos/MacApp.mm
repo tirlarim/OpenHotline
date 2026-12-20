@@ -665,12 +665,18 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
     MetalView renderer(rooms.parent_path(), window.layer(), &scanlineArt, &pauseArt, options.compressFrames);
     auto& inspector = renderer.enableInspector(window.handle());
     std::optional<FrontEnd> front;
+    // Prepares the renderer for what the next frames draw. Call it after everything that may change the room or open
+    // or close a scene. Nothing else picks the mode of the renderer.
+    const auto showCurrent = [&] {
+      if (front || run.showsScene()) renderer.showScenes();
+      else renderer.showWalkRoom(room);
+    };
     const auto showTitle = [&] {
       inspector.hide();
       front.emplace(frontArt, run.progress(), settings);
-      renderer.showScenes();
+      showCurrent();
     };
-    if (start) renderer.showWalkRoom(room);
+    if (start) showCurrent();
     else showTitle();
 
     // The simulation always advances in 60 Hz steps of real time. Frames follow the display
@@ -754,7 +760,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
         const auto request = inspector.takeRequest();
         if (request.restarts() || retry) {
           pause.reset();
-          const bool wasShowingResults = run.showsScene();
+          const bool showedScene = run.showsScene();
           bool reload = false;
           if (request.runTrial) reload = startTrial(run, *request.runTrial);
           else if (request.combatTrial) run.setTrial(makeCombatTrial(room, request.combatTrial->first, request.combatTrial->second));
@@ -762,8 +768,8 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
           else if (request.doorTrial) run.setTrial(makeDoorTrial(room, request.doorTrial->first, request.doorTrial->second));
           else if (request.reset) run.resetRoom();
           else run.retry();
-          if (run.showsScene() && reload) renderer.showScenes();
-          else if (reload || (wasShowingResults && !run.showsScene())) renderer.showWalkRoom(room);
+          // A retry in the same room keeps the pictures of its layers.
+          if (reload || run.showsScene() != showedScene) showCurrent();
           pending = {};
           elapsed = 0;
           previous = SDL_GetTicksNS();
@@ -805,8 +811,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
           if (!run.noisy()) sounds.stop(Sound::Noise);
           if (!run.ringing()) sounds.stop(Sound::Alarm);
           if (reload) {
-            if (run.showsScene()) renderer.showScenes();
-            else renderer.showWalkRoom(room);
+            showCurrent();
             pending = {};
             elapsed = 0;
             previous = SDL_GetTicksNS();
@@ -832,13 +837,10 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
             if (choice == FrontEndChoice::Quit) return 0;
             const auto chapter = front->chapter();
             front.reset();
-            if (choice == FrontEndChoice::Chapter) {
-              run.startChapter(chapter);
-            } else {
-              if (choice == FrontEndChoice::NewGame) run.startMission(oh::roomPath(rooms, RoomId::Tutorial));
-              else run.startStory(chapter);
-              if (!run.showsScene()) renderer.showWalkRoom(room);
-            }
+            if (choice == FrontEndChoice::Chapter) run.startChapter(chapter);
+            else if (choice == FrontEndChoice::NewGame) run.startMission(oh::roomPath(rooms, RoomId::Tutorial));
+            else run.startStory(chapter);
+            showCurrent();
             elapsed = 0;
             break;
           }
@@ -867,7 +869,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
             pending = {};
             if (choice == PauseChoice::Restart) {
               run.restartMission();
-              renderer.showWalkRoom(room);
+              showCurrent();
               elapsed = 0;
             }
             break;
