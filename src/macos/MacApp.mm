@@ -1,7 +1,7 @@
 #include "MacApp.hpp"
 #include "DisplayLink.hpp"
+#include "Inspector.hpp"
 #include "Storage.hpp"
-#include "WalkInspector.hpp"
 #include "audio/AudioEngine.hpp"
 #include "audio/MusicPlayer.hpp"
 #include "audio/SoundPlayer.hpp"
@@ -326,8 +326,8 @@ public:
     view_ = {0, 0, 480, 270};
   }
 
-  WalkInspector& enableInspector(SDL_Window* window) {
-    inspector_ = std::make_unique<WalkInspector>(window, device_, queue_);
+  Inspector& enableInspector(SDL_Window* window) {
+    inspector_ = std::make_unique<Inspector>(window, device_, queue_);
     return *inspector_;
   }
 
@@ -484,7 +484,7 @@ private:
   // Exists while the game is paused.
   std::unique_ptr<PauseRenderer> pauseRenderer_;
   std::unique_ptr<SceneRenderer> menuRenderer_;
-  std::unique_ptr<WalkInspector> inspector_;
+  std::unique_ptr<Inspector> inspector_;
   PixelRect view_{};
   u64 submitted_ = 0;
   std::shared_ptr<std::atomic_bool> presented_ = std::make_shared<std::atomic_bool>(false);
@@ -627,7 +627,7 @@ private:
   PauseArt pauseArt_;
   Window window_;
   MetalView renderer_;
-  WalkInspector& inspector_;
+  Inspector& inspector_;
   DisplayLink display_;
   AudioEngine audio_;
   // Comes before the sounds, because the engine starts the players in this order and the many voices take longer.

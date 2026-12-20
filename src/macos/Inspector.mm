@@ -1,4 +1,4 @@
-#include "WalkInspector.hpp"
+#include "Inspector.hpp"
 #include "errors/RuntimeError.hpp"
 #include "render/FramesInFlight.hpp"
 #include "scene/Alley.hpp"
@@ -127,7 +127,7 @@ void drawPaths(const RoomSession& player, MTLViewport viewport, glm::vec2 viewSi
 
 }
 
-WalkInspector::WalkInspector(SDL_Window* window, id<MTLDevice> device, id<MTL4CommandQueue> queue) {
+Inspector::Inspector(SDL_Window* window, id<MTLDevice> device, id<MTL4CommandQueue> queue) {
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
   ImGui::GetIO().IniFilename = nullptr;
@@ -145,32 +145,32 @@ WalkInspector::WalkInspector(SDL_Window* window, id<MTLDevice> device, id<MTL4Co
   }
 }
 
-WalkInspector::~WalkInspector() {
+Inspector::~Inspector() {
   ImGui_ImplMetal4_Shutdown();
   ImGui_ImplSDL3_Shutdown();
   ImGui::DestroyContext();
 }
 
-void WalkInspector::processEvent(const SDL_Event& event) {
+void Inspector::processEvent(const SDL_Event& event) {
   ImGui_ImplSDL3_ProcessEvent(&event);
 }
 
-void WalkInspector::toggle() {
+void Inspector::toggle() {
   visible_ = !visible_;
   if (!visible_) paused_ = false;
 }
 
-bool WalkInspector::captureKeyboard() const {
+bool Inspector::captureKeyboard() const {
   return visible_ && ImGui::GetIO().WantCaptureKeyboard;
 }
 
-bool WalkInspector::captureMouse() const {
+bool Inspector::captureMouse() const {
   return visible_ && ImGui::GetIO().WantCaptureMouse;
 }
 
-void WalkInspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
-                           id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport, glm::vec2 viewSize,
-                           const Room& room, const RoomSession* walk, usize slot) {
+void Inspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> commands,
+                       id<MTL4RenderCommandEncoder> encoder, MTLViewport viewport, glm::vec2 viewSize,
+                       const Room& room, const RoomSession* walk, usize slot) {
   ImGui_ImplMetal4_NewFrame(pass, static_cast<i32>(slot));
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();

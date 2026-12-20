@@ -7,10 +7,10 @@
 
 namespace oh {
 
-class WalkInspector {
+class Inspector {
 public:
-  WalkInspector(SDL_Window* window, id<MTLDevice> device, id<MTL4CommandQueue> queue);
-  ~WalkInspector();
+  Inspector(SDL_Window* window, id<MTLDevice> device, id<MTL4CommandQueue> queue);
+  ~Inspector();
 
   void processEvent(const SDL_Event& event);
   void toggle();
