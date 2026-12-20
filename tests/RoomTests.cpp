@@ -4,6 +4,7 @@
 #include "gmx/RoomFile.hpp"
 #include "scene/Alley.hpp"
 #include "scene/Producer.hpp"
+#include "scene/Ritual.hpp"
 #include "scene/Subway.hpp"
 #include "scene/Van.hpp"
 
@@ -51,7 +52,7 @@ TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
       // The van would come first.
       if (const auto van = findScene<VanScene>(state.scenes); ready && van) van->attack = VanState{.phase = VanPhase::Burning, .over = true};
       // The two men at the pentagram would speak first.
-      if (ready && state.ritual) state.ritual->phase = RitualPhase::Over;
+      if (const auto scene = findScene<RitualScene>(state.scenes); ready && scene) scene->ritual.phase = RitualPhase::Over;
       PlayerInventory inventory;
       inventory.order = ready;
       WalkSession player(room, place, std::move(state), inventory);

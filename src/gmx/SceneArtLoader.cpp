@@ -2,19 +2,25 @@
 
 #include "AlleyLoader.hpp"
 #include "BalconyLoader.hpp"
+#include "BarLoader.hpp"
 #include "BikerLoader.hpp"
 #include "BombLoader.hpp"
+#include "CleanerLoader.hpp"
 #include "ClubOwnerLoader.hpp"
 #include "ComaLoader.hpp"
 #include "DelusionLoader.hpp"
 #include "DreamLoader.hpp"
 #include "HallLoader.hpp"
+#include "HatchLoader.hpp"
+#include "HideoutLoader.hpp"
 #include "HomeLoader.hpp"
 #include "HospitalLoader.hpp"
 #include "HotelLoader.hpp"
+#include "JanitorsLoader.hpp"
 #include "MurderLoader.hpp"
 #include "ProducerLoader.hpp"
 #include "RaidLoader.hpp"
+#include "RitualLoader.hpp"
 #include "SewerLoader.hpp"
 #include "ShopLoader.hpp"
 #include "StationLoader.hpp"
@@ -53,11 +59,17 @@ std::vector<std::unique_ptr<SceneArtLoader>> sceneArtLoaders() {
   loaders.push_back(std::make_unique<DelusionLoader>());
   loaders.push_back(std::make_unique<ProducerLoader>());
   loaders.push_back(std::make_unique<BombLoader>());
+  loaders.push_back(std::make_unique<HatchLoader>());
   loaders.push_back(std::make_unique<SewerLoader>());
   loaders.push_back(std::make_unique<HotelLoader>());
   loaders.push_back(std::make_unique<TelephoneLoader>());
   loaders.push_back(std::make_unique<BikerLoader>());
   loaders.push_back(std::make_unique<RaidLoader>());
+  loaders.push_back(std::make_unique<BarLoader>());
+  loaders.push_back(std::make_unique<HideoutLoader>());
+  loaders.push_back(std::make_unique<CleanerLoader>());
+  loaders.push_back(std::make_unique<JanitorsLoader>());
+  loaders.push_back(std::make_unique<RitualLoader>());
   loaders.push_back(std::make_unique<MurderLoader>());
   loaders.push_back(std::make_unique<ComaLoader>());
   loaders.push_back(std::make_unique<HospitalLoader>());

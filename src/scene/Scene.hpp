@@ -12,6 +12,7 @@
 #include <glm/vec2.hpp>
 
 #include <concepts>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -100,6 +101,7 @@ struct SceneWorld {
 
   // For the rules of the player.
   PlayerWorld players() const;
+  SceneFacts facts() const { return {room, state, player, view, talk}; }
 };
 
 // How far the player has come with the scenes. Empty answers are left to the rules of the room.
@@ -115,6 +117,10 @@ struct Progress {
   std::optional<bool> objectiveDone;
   std::optional<bool> stairsOpen;
   std::optional<bool> carReady;
+  // The player hears everybody to the end before he drives away.
+  bool hearsOut = false;
+  // He is on his way through a hatch to this room.
+  const std::filesystem::path* climbsTo = nullptr;
   bool shutsElevators = false;
   // The player cannot climb away yet.
   bool shutsHatch = false;

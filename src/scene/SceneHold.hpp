@@ -79,10 +79,14 @@ struct SceneHold {
   bool gone = false;
   // The player walks on other legs. They outlive the step.
   const std::vector<SpriteDraw>* legs = nullptr;
+  // The biker has his cleaver in his hand, or has put it away. Otherwise, the room decides.
+  std::optional<bool> armed;
   // The knives of the biker have a sign although nobody counts points.
   bool showsArms = false;
   // Oscar sees like everybody else.
   bool lit = false;
+  // The black bars stay between the words of two people.
+  bool showsBars = false;
   // The black bars stay while noise covers the view.
   bool keepsBars = false;
   // The player sees everything twice.

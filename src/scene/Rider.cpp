@@ -106,17 +106,12 @@ bool knifeHits(const PlayerWorld& world, const RiderKnife& knife) {
 
 // objPlayerBikerHouse takes his place wherever nobody is left to fight.
 bool WalkSession::riderArmed() const {
-  // After the talk he takes out his cleaver again, until both of them are dead.
-  if (state_.janitors) return state_.janitors->phase == JanitorsState::Phase::Over && !state_.janitors->finish;
-  return !peaceful(room_->id) && !(state_.phoneRaid && state_.phoneRaid->handsFree) && (!state_.hideout || state_.hideout->phase == HideoutState::Phase::Hidden);
+  return sceneHold().armed.value_or(!peaceful(room_->id)) && !(state_.phoneRaid && state_.phoneRaid->handsFree);
 }
 
 // The source takes the biker out of the room while a scene shows him with somebody else, and then nobody moves the view.
 void WalkSession::riderHolds(SceneHold& hold) const {
   if (helmetFrame_) hold.locked = hold.looks = hold.viewStands = true;
-  if (state_.hideout && state_.hideout->held()) hold.locked = hold.looks = hold.viewStands = hold.safe = true;
-  // objMCBartender holds the view at him, like objDumpster.
-  if (state_.bar && state_.bar->phase != BarState::Phase::Over) hold.locked = hold.looks = hold.viewFixed = hold.viewReturns = true;
 }
 
 void WalkSession::stepRider(const WalkInput& input) {
@@ -191,7 +186,7 @@ void WalkSession::stepKnives() {
 // The motorcycle waits until everything here is done.
 bool WalkSession::bikeReady() const {
   if (!room_->bike) return false;
-  if (room_->id == RoomId::BikerBar) return state_.bar->phase == BarState::Phase::Over;
+  if (const auto ready = progressOf(state_).carReady) return *ready;
   return inHomeHall(room_->id) ? player_.inventory.order : missionDone();
 }
 
@@ -247,103 +242,6 @@ void WalkSession::stepHelmet() {
   bareheaded_ = false;
 }
 
-// objMCBartender and objBartender.
-void WalkSession::stepBar() {
-  if (!state_.bar || state_.bar->phase == BarState::Phase::Over) return;
-  auto& bar = *state_.bar;
-  if (auto& keeper = bar.keeper) {
-    if (keeper->frame == 0 && keeper->speed < 2) {
-      slideMask(state_.effects, keeper->position + glm::vec2(32, 0), 2.5F, aubreyMask);
-      keeper->frame = 1;
-    }
-    keeper->position.x += keeper->speed;
-    keeper->speed = std::max(0.0F, keeper->speed - 0.1F);
-    if (keeper->speed <= 0.1F && keeper->frame < 3) keeper->frame = std::min(3.0F, keeper->frame + 0.2F);
-    else if (keeper->speed <= 0.1F && !keeper->spoke) {
-      keeper->spoke = true;
-      talk_.say(player_, {texts().speeches->bar_keeper_talks, Face::BarKeeper});
-      bar.phase = BarState::Phase::Answer;
-    }
-  }
-  switch (bar.phase) {
-    case BarState::Phase::Silence:
-      bar.frame = std::fmod(bar.frame + 0.2F, static_cast<f32>(room_->bar->shake.size()));
-      if (--bar.wait > 0) break;
-      talk_.say(player_, {texts().speeches->biker_wants_out, Face::Biker});
-      bar.phase = BarState::Phase::Threat;
-      break;
-    case BarState::Phase::Threat:
-      bar.frame = std::fmod(bar.frame + 0.2F, static_cast<f32>(room_->bar->shake.size()));
-      if (talking()) break;
-      bar.phase = BarState::Phase::Push;
-      bar.frame = 0;
-      break;
-    case BarState::Phase::Push:
-      bar.frame = std::min(9.0F, bar.frame + 0.2F);
-      if (bar.frame >= 5 && !bar.keeper) bar.keeper = BarState::Keeper{.position = room_->bar->position + glm::vec2(16, 0)};
-      break;
-    case BarState::Phase::Answer:
-      if (!talking()) bar.phase = BarState::Phase::Over;
-      break;
-    case BarState::Phase::Over: break;
-  }
-}
-
-// objSushiGuy and objBikerSushi.
-void WalkSession::stepHideout() {
-  if (!state_.hideout) return;
-  auto& man = *state_.hideout;
-  const auto& art = *room_->hideout;
-  using Phase = HideoutState::Phase;
-  if (man.phase == Phase::Hidden && remainingEnemies() == 0 && !player_.shield) room_->unlockDoors(state_);
-  const auto turn = [&] { man.direction = turnToward(man.direction, directionOf(player_.position - man.position), 10); };
-  switch (man.phase) {
-    case Phase::Hidden:
-      man.frame = std::fmod(man.frame + 0.15F, static_cast<f32>(art.shake.size()));
-      if (dead() || executing() || player_.position.x <= 456 || player_.position.y <= 352) break;
-      man.phase = Phase::Noticed;
-      man.frame = 0;
-      player_.attacking = false;
-      break;
-    case Phase::Noticed:
-      man.frame = std::min(3.0F, man.frame + 0.2F);
-      turn();
-      if (!overlaps(collisionShape(room_->playerMask, player_.position), collisionShape(art.mask, man.position))) break;
-      man.direction = directionOf(man.position - player_.position);
-      man.position = (man.position + player_.position) * 0.5F;
-      man.phase = Phase::Silence;
-      man.wait = 60;
-      man.frame = 0;
-      player_.velocity = {0, 0};
-      break;
-    case Phase::Silence:
-    case Phase::Question:
-    case Phase::Pause:
-    case Phase::Answer:
-      man.frame = std::fmod(man.frame + 0.2F, static_cast<f32>(art.held.size()));
-      if (man.phase == Phase::Silence && --man.wait <= 0) {
-        talk_.say(player_, {texts().speeches->biker_asks, Face::Biker});
-        man.phase = Phase::Question;
-      } else if (man.phase == Phase::Question && !talking()) {
-        man.phase = Phase::Pause;
-        man.wait = 30;
-      } else if (man.phase == Phase::Pause && --man.wait <= 0) {
-        talk_.say(player_, {texts().speeches->hideout_man_talks, Face::HideoutMan});
-        man.phase = Phase::Answer;
-      } else if (man.phase == Phase::Answer && !talking()) {
-        const auto place = man.position;
-        man.position = place + 12.0F * directionVector(man.direction);
-        man.direction += 180;
-        man.frame = 3;
-        man.phase = Phase::Over;
-        if (placeFree(player_, ground(), place)) player_.position = place;
-        completeMission();
-      }
-      break;
-    case Phase::Over: break;
-  }
-}
-
 void WalkSession::stepBanners() {
   for (usize index = 0; index < room_->banners.size(); ++index) {
     auto& frame = state_.banners[index];
@@ -377,34 +275,18 @@ void WalkSession::appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const {
     }
     appendWithShadow(draws, std::move(pose));
   }
-  if (state_.bar) {
-    if (const auto& keeper = state_.bar->keeper) appendWithShadow(draws, placed(at(room_->bar->keeper, keeper->frame), keeper->position, 0));
-  }
-  if (state_.hideout) {
-    const auto& man = *state_.hideout;
-    const auto& art = *room_->hideout;
-    using Phase = HideoutState::Phase;
-    const auto& frames = man.phase == Phase::Hidden ? art.shake : man.held() ? art.held : art.calm;
-    appendWithShadow(draws, placed(at(frames, man.frame), man.position, man.direction));
-  }
   for (usize index = 0; index < room_->banners.size(); ++index) draws.push_back(at(room_->banners[index].frames, state_.banners[index]));
   for (const auto& knife : state_.knives) appendWithShadow(draws, placed(room_->rider->knife, knife.position, knife.angle));
 }
 
 void WalkSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
   const auto& art = *room_->rider;
-  if ((car_.phase != CarPhase::Parked && !mount_.approaches) || (state_.hideout && state_.hideout->held())) return;
+  if ((car_.phase != CarPhase::Parked && !mount_.approaches)) return;
   if (raidTurnsPlayer()) {
     appendRaidRider(draws);
     return;
   }
   const auto body = [&](const std::vector<SpriteDraw>& frames, f32 frame) { appendWithShadow(draws, placed(at(frames, frame), player_.position, player_.facing)); };
-  if (appendBusyRider(draws)) return;
-  if (state_.bar && state_.bar->phase != BarState::Phase::Over) {
-    const bool shakes = state_.bar->phase <= BarState::Phase::Threat;
-    appendWithShadow(draws, placed(at(shakes ? room_->bar->shake : room_->bar->push, state_.bar->frame), player_.position, 0));
-    return;
-  }
   if (player_.execution) {
     const auto& assets = room_->enemyAssets;
     if (player_.execution->blow == WeaponKind::Knife) {

@@ -1,8 +1,6 @@
 #pragma once
 
 #include "GmxScene.hpp"
-#include "Hatch.hpp"
-#include "Janitors.hpp"
 #include "Collision.hpp"
 #include "DanceFloor.hpp"
 #include "Decoration.hpp"
@@ -15,7 +13,6 @@
 #include "NavigationGrid.hpp"
 #include "PhoneRaid.hpp"
 #include "Rider.hpp"
-#include "Ritual.hpp"
 #include "Rooms.hpp"
 #include "Sauna.hpp"
 #include "Scene.hpp"
@@ -241,16 +238,9 @@ struct WalkRoomState {
   std::optional<StoryState> story;
   // How the player fell in the last room.
   std::optional<Fallen> fallen;
-  HatchState hatch;
   std::vector<ElevatorState> elevators;
   std::vector<RiderKnife> knives;
-  std::optional<BarState> bar;
-  std::optional<HideoutState> hideout;
   std::optional<PhoneRaidState> phoneRaid;
-  std::optional<CleanerState> cleaner;
-  TerminalState terminal;
-  std::optional<JanitorsState> janitors;
-  std::optional<RitualState> ritual;
   // The frame of each banner.
   std::vector<f32> banners;
   std::vector<SpotlightState> spotlights;
@@ -299,6 +289,8 @@ struct WalkRoom {
   std::string file;
   glm::vec2 spawn{0, 0};
   PlayerInventory spawnInventory;
+  // Where a player stands who has climbed in through a hatch.
+  std::optional<glm::vec2> ladder;
   CollisionBox playerMask{-8, -8, 8, 8};
   std::vector<CollisionBox> obstacles;
   std::vector<CollisionBox> furniture;
@@ -358,13 +350,7 @@ struct WalkRoom {
   // Only where the biker is the player.
   std::optional<RiderArt> rider;
   std::optional<Bike> bike;
-  std::optional<BarArt> bar;
-  std::optional<HideoutArt> hideout;
   std::optional<PhoneRaidArt> phoneRaid;
-  std::optional<CleanerArt> cleaner;
-  std::optional<TerminalArt> terminal;
-  std::optional<JanitorsArt> janitors;
-  std::optional<Ritual> ritual;
   std::vector<Banner> banners;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;
@@ -373,7 +359,6 @@ struct WalkRoom {
   std::optional<HiddenToken> token;
   std::vector<HiddenMask> hiddenMasks;
   std::vector<RoomLight> lights;
-  std::optional<Hatch> hatch;
   std::vector<Elevator> elevators;
   std::optional<DanceFloor> danceFloor;
   std::optional<Steam> steam;

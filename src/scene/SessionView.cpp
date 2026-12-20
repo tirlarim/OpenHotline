@@ -81,8 +81,6 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
     for (auto& person : raid->people) person.position = blendPosition(person.previous, person.position, amount);
     if (raid->intruder) raid->intruder->position = blendPosition(raid->intruder->previous, raid->intruder->position, amount);
   }
-  if (auto& cleaner = view.state_.cleaner) cleaner->position = blendPosition(cleaner->previous, cleaner->position, amount);
-  if (auto& janitors = view.state_.janitors; janitors && janitors->body) janitors->body->position = glm::mix(janitors->body->previous, janitors->body->position, amount);
   if (view.state_.briefcase && previous.state_.briefcase) {
     auto& item = *view.state_.briefcase;
     const auto& before = *previous.state_.briefcase;

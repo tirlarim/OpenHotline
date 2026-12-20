@@ -1,5 +1,7 @@
 #include "MissionBot.hpp"
 
+#include "scene/Hatch.hpp"
+
 #include <fmt/format.h>
 
 namespace oh::test {
@@ -56,7 +58,7 @@ TEST_F(MetroTest, HouseHasItsDogsAndItsGuards) {
   EXPECT_TRUE(std::ranges::contains(lower.weapons, WeaponKind::Crowbar, &WeaponDrop::kind));
   ASSERT_TRUE(lower.token);
   EXPECT_EQ(lower.token->letter, chapterInfo(Chapter::FullHouse).letter);
-  ASSERT_TRUE(lower.hatch);
+  ASSERT_TRUE(findArt<HatchArt>(lower.scenes));
 
   const auto upper = loadWalkRoom(rooms / "rmHouse2Upstairs.room");
   ASSERT_EQ(upper.id, RoomId::HouseFloor);
@@ -88,10 +90,10 @@ protected:
 };
 
 TEST_F(ManholeTest, OpensOnlyForACrowbarAfterTheMission) {
-  EXPECT_FALSE(push(WeaponKind::Crowbar, false).state().hatch.opening);
-  EXPECT_FALSE(push(WeaponKind::Bat, true).state().hatch.opening);
+  EXPECT_FALSE(findScene<HatchScene>(push(WeaponKind::Crowbar, false).state().scenes)->hatch.opening);
+  EXPECT_FALSE(findScene<HatchScene>(push(WeaponKind::Bat, true).state().scenes)->hatch.opening);
   auto player = push(WeaponKind::Crowbar, true);
-  ASSERT_TRUE(player.state().hatch.opening);
+  ASSERT_TRUE(findScene<HatchScene>(player.state().scenes)->hatch.opening);
   EXPECT_TRUE(bodySprite(player).starts_with("sprPOpenSewer_"));
   player.aimAt({0, -60});
   EXPECT_FLOAT_EQ(player.facing(), 90) << "The mouse does not turn him between two steps";
@@ -104,7 +106,7 @@ TEST_F(ManholeTest, OpensOnlyForACrowbarAfterTheMission) {
   ASSERT_TRUE(player.climbs());
   player.aimAt({-60, 0});
   EXPECT_FLOAT_EQ(player.facing(), 0);
-  EXPECT_TRUE(player.state().hatch.open);
+  EXPECT_TRUE(findScene<HatchScene>(player.state().scenes)->hatch.open);
   EXPECT_TRUE(bodySprite(player).starts_with("sprPlayerClimbDown_"));
   EXPECT_TRUE(player.inventory().unarmed());
   EXPECT_TRUE(std::ranges::contains(player.state().weapons, WeaponKind::Crowbar, &WeaponDrop::kind));

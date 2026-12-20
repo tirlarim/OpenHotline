@@ -34,11 +34,10 @@ std::span<const Stairway> blockedStairs(const WalkRoom& room, const WalkRoomStat
 }
 
 bool carReady(const WalkRoom& room, const WalkRoomState& state, const PlayerInventory& inventory, bool talks) {
-  // The player hears the two men at the pentagram to the end, and their picture leaves the view. In the source he can drive
-  // away below the banner.
-  if (state.ritual && (!state.ritual->over() || talks)) return false;
   if (!room.car || room.car->destination.empty()) return false;
-  if (const auto ready = progressOf(state).carReady) return *ready;
+  const auto progress = progressOf(state);
+  if (progress.hearsOut && talks) return false;
+  if (progress.carReady) return *progress.carReady;
   return (inHomeHall(room.id) && inventory.order) ||
          (inEntrance(room.id) && missionDone(state)) || inShop(room.id);
 }
@@ -72,7 +71,7 @@ Fallen WalkSession::fallen() const {
 }
 
 f32 WalkSession::musicVolume() const {
-  return janitorVolume_ * sceneHold().musicVolume;
+  return sceneHold().musicVolume;
 }
 
 void completeMission(WalkRoomState& state, Hud& hud) {

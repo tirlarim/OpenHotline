@@ -2,38 +2,17 @@
 
 #include "Collision.hpp"
 #include "GmxScene.hpp"
+#include "Scene.hpp"
 
 #include <types/types.h>
 
+#include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 // The last chapter of the biker: the house of the two janitors, their computer, and the sewer below it.
 namespace oh {
-
-// objJanitorNotice and objJanitorFlee: he cleans the hall, sees the biker and runs away.
-struct CleanerArt {
-  glm::vec2 position;
-  std::vector<SpriteDraw> clean;
-  // It stays there, and nobody walks through it.
-  SpriteDraw mop;
-  std::vector<SpriteDraw> walk;
-  std::vector<SpriteDraw> legs;
-  CollisionBox mask;
-};
-
-struct CleanerState {
-  enum class Phase : u8 { Cleans, Smirks, Flees, Gone };
-  Phase phase = Phase::Cleans;
-  glm::vec2 position{0, 0};
-  glm::vec2 previous{0, 0};
-  f32 speed = 0.5F;
-  f32 frame = 0;
-  // Steps until the view goes back to the biker, and then until he can move again.
-  i32 wait = 60;
-
-  bool holdsPlayer() const { return phase == Phase::Smirks || phase == Phase::Flees; }
-};
 
 // objJanitorComputer
 struct TerminalArt {
@@ -53,8 +32,36 @@ struct TerminalState {
   bool used = false;
 };
 
+// objJanitorNotice and objJanitorFlee: he cleans the hall, sees the biker and runs away.
+struct CleanerArt final : SceneArt {
+  glm::vec2 position;
+  std::vector<SpriteDraw> clean;
+  // It stays there, and nobody walks through it.
+  SpriteDraw mop;
+  std::vector<SpriteDraw> walk;
+  std::vector<SpriteDraw> legs;
+  CollisionBox mask;
+  TerminalArt terminal;
+
+  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  void depths(std::vector<i32>& depths) const override;
+};
+
+struct CleanerState {
+  enum class Phase : u8 { Cleans, Smirks, Flees, Gone };
+  Phase phase = Phase::Cleans;
+  glm::vec2 position{0, 0};
+  glm::vec2 previous{0, 0};
+  f32 speed = 0.5F;
+  f32 frame = 0;
+  // Steps until the view goes back to the biker, and then until he can move again.
+  i32 wait = 60;
+
+  bool holdsPlayer() const { return phase == Phase::Smirks || phase == Phase::Flees; }
+};
+
 // objJanitor, objJanitorDennisDie and objBikerKillJonatan
-struct JanitorsArt {
+struct JanitorsArt final : SceneArt {
   struct Place {
     glm::vec2 position;
     // This one begins to talk. Both of them answer.
@@ -67,6 +74,9 @@ struct JanitorsArt {
   std::vector<SpriteDraw> fall;
   std::vector<SpriteDraw> finish;
   CollisionBox mask;
+
+  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
+  void depths(std::vector<i32>& depths) const override;
 };
 
 struct JanitorsState {
@@ -101,6 +111,58 @@ struct JanitorsState {
   std::optional<Finish> finish;
 
   bool holdsPlayer() const { return phase == Phase::Talking || (finish && !finish->over); }
+};
+
+class CleanerScene final : public Scene {
+public:
+  explicit CleanerScene(std::shared_ptr<const CleanerArt> pictures) : art_(std::move(pictures)) {}
+
+  CleanerState man;
+  TerminalState terminal;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void report(Progress& progress, const WalkRoomState& state) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+  void blend(const Scene& previous, f32 amount) override;
+
+private:
+  bool holdsPlayer() const { return man.holdsPlayer() || terminal.steps; }
+  void clean(const SceneWorld& world);
+  void type(const SceneWorld& world);
+  // In the source the biker gets only one try. Whoever solves the puzzle of the letters after that had to start the chapter again.
+  bool offersTerminal(const Player& player, const WalkRoomState& state) const;
+  // The view goes to the janitor and comes back to the biker.
+  void moveView(const SceneWorld& world) const;
+
+  f32 volume_ = 1;
+
+  std::shared_ptr<const CleanerArt> art_;
+};
+
+class JanitorsScene final : public Scene {
+public:
+  explicit JanitorsScene(std::shared_ptr<const JanitorsArt> pictures) : art_(std::move(pictures)) {}
+
+  JanitorsState talk;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void report(Progress& progress, const WalkRoomState& state) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+  void blend(const Scene& previous, f32 amount) override;
+
+private:
+  // After the talk he takes out his cleaver again, until both of them are dead.
+  bool armed() const { return talk.phase == JanitorsState::Phase::Over && !talk.finish; }
+  void speak(const SceneWorld& world);
+  void fight(const SceneWorld& world);
+
+  f32 volume_ = 1;
+
+  std::shared_ptr<const JanitorsArt> art_;
 };
 
 }

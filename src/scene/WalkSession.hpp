@@ -63,7 +63,7 @@ public:
   // The player has come in from another floor.
   void arrive() { stepScenesAt(SceneStage::Arrival, {}); }
   // The player is on his way through the hatch.
-  bool climbs() const;
+  bool climbs() const { return progressOf(state_).climbsTo; }
   // The elevator that takes him to the other floor.
   const Elevator* ride() const { return ride_ ? &room_->elevators[*ride_] : nullptr; }
   // Nobody is left who keeps the player on this floor, and he does not have to come back.
@@ -164,7 +164,7 @@ public:
   // The last talk of the biker.
   const std::optional<Interrogation>& interrogation() const { return talk_.interrogation; }
   // The player has put the letters of the secret sentence together, so the biker knows the password of the janitors.
-  void tellPassword(bool known) { knowsPassword_ = known; }
+  void tellPassword(bool known) { player_.knowsPassword = known; }
   bool vomiting() const { return player_.vomitFrame.has_value(); }
   // The dead player wants to try again. Returns true if the story goes on in another way.
   bool refusesRetry() { return stepScenesAt(SceneStage::Retry, {}); }
@@ -189,8 +189,6 @@ public:
 private:
   // Which pictures show the player now. Nothing here draws.
   PlayerPose playerPose() const;
-  // Empty when no scene shows him in its own way.
-  std::optional<PlayerPose> scenePose() const;
   PlayerPose executionPose() const;
   void addWalk(PlayerPose& pose) const;
   const std::vector<SpriteDraw>& attackFrames() const;
@@ -217,8 +215,8 @@ private:
   bool stepDeparture();
   // Returns true when a scene has taken the rest of the step.
   bool stepSurroundings(const WalkInput& input);
-  // Whatever goes on without the player, also when he is dead.
-  void stepFixtures(const WalkInput& input);
+  // Whatever goes on without the player, also when he is dead. Returns true when a scene has taken the rest of the step.
+  bool stepFixtures(const WalkInput& input);
   void stepAfterDeath(const WalkInput& input);
   // The talks and the scenes that lock the player before he moves.
   void stepScenes(const WalkInput& input);
@@ -246,13 +244,9 @@ private:
   void dateHolds(SceneHold& hold) const;
   // The player can look around but not act at the end of a story.
   void storyHolds(SceneHold& hold) const;
-  // The helmet, the bar and the hideout.
+  // The biker puts on his helmet.
   void riderHolds(SceneHold& hold) const;
   void phoneRaidHolds(SceneHold& hold) const;
-  // The cleaner, the terminal and the two janitors.
-  void janitorsHold(SceneHold& hold) const;
-  void ritualHolds(SceneHold& hold) const;
-  void hatchHolds(SceneHold& hold) const;
   void carHolds(SceneHold& hold) const;
   // Ends the mission or the stage when everybody is dead.
   void stepOutcome();
@@ -260,14 +254,9 @@ private:
   void stepMask(const WalkInput& input);
   bool seesDarkness() const;
   void stepLights();
-  // Returns true while the player opens the manhole or climbs.
-  bool stepHatch();
-  bool hatchReady() const;
-  void startClimb();
   bool elevatorsRun() const;
   void stepElevators();
   void appendElevatorDraws(std::vector<SpriteDraw>& draws) const;
-  void appendHatchDraws(std::vector<SpriteDraw>& draws) const;
   // The player is the biker himself.
   bool riderArmed() const;
   void stepRider(const WalkInput& input);
@@ -276,19 +265,6 @@ private:
   void stepBike();
   void stepBikeRide();
   void stepHelmet();
-  void stepBar();
-  void stepHideout();
-  // The janitors of the last chapter.
-  bool janitorsHoldPlayer() const;
-  bool offersTerminal() const;
-  void stepJanitors(const WalkInput& input);
-  void stepCleaner();
-  bool followCleaner();
-  void stepTerminal(const WalkInput& input);
-  void stepHideoutTalk(const WalkInput& input);
-  void strikeJanitors();
-  void appendJanitorDraws(std::vector<SpriteDraw>& draws) const;
-  bool appendBusyRider(std::vector<SpriteDraw>& draws) const;
   void stepBanners();
   // The telephone company, its people and the first player.
   void stepPhoneRaid(const WalkInput& input);
@@ -305,9 +281,6 @@ private:
   void appendPhoneRaidDraws(std::vector<SpriteDraw>& draws) const;
   void appendIntruderDraws(std::vector<SpriteDraw>& draws) const;
   void appendRaidRider(std::vector<SpriteDraw>& draws) const;
-  // The men at the pentagram speak when nobody else is left.
-  void stepRitual();
-  bool ritualHoldsPlayer() const { return state_.ritual && state_.ritual->holdsPlayer(); }
   void appendRiderDraws(std::vector<SpriteDraw>& draws) const;
   void appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const;
   void appendDanceFloorDraws(std::vector<SpriteDraw>& draws) const;
@@ -328,13 +301,6 @@ private:
   void appendBriefcaseDraws(std::vector<SpriteDraw>& draws) const;
   void appendShieldDraws(std::vector<SpriteDraw>& draws) const;
 
-  struct Climb {
-    // He turns to the ladder, waits for a moment and climbs.
-    f32 angle;
-    i32 wait = 5;
-    f32 frame = 0;
-  };
-
   const WalkRoom* room_;
   WalkRoomState state_;
   Player player_;
@@ -344,7 +310,6 @@ private:
   bool wasClear_ = false;
   std::optional<MaskMenu> menu_;
   Talk talk_;
-  bool knowsPassword_ = false;
   usize stairway_ = 0;
   // How dark it is for Oscar. Night falls when he puts on his mask, and a new floor is dark at once.
   f32 gloom_ = 1;
@@ -355,7 +320,6 @@ private:
   DateTitle date_;
   static const Settings& defaultSettings();
   const Settings* settings_ = &defaultSettings();
-  std::optional<Climb> climb_;
   std::optional<usize> ride_;
   // Of this step.
   std::optional<EnemyHit> blow_;
@@ -364,7 +328,6 @@ private:
   bool bareheaded_ = false;
   std::optional<f32> helmetFrame_;
   MountState mount_;
-  f32 janitorVolume_ = 1;
 };
 
 }

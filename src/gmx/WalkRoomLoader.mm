@@ -252,14 +252,13 @@ private:
   bool placePlayer(const RoomInstance& instance);
   bool placeEnemy(const RoomInstance& instance);
   bool placeBarrier(const RoomInstance& instance);
-  bool placeSewer(const RoomInstance& instance);
+  bool placeHiddenMask(const RoomInstance& instance);
   bool placeHotel(const RoomInstance& instance);
   bool placeClub(const RoomInstance& instance);
   bool placeSauna(const RoomInstance& instance);
   bool placeScene(RoomInstance& instance);
   bool placeRider(const RoomInstance& instance);
   bool placePhoneRaid(const RoomInstance& instance);
-  bool placeJanitors(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeLight(const RoomInstance& instance);
@@ -274,7 +273,7 @@ private:
   void loadEffectArt();
   void loadHudArt();
 
-  RoomDraft draft() { return {room_, resources_, AtlasIndex::of(directory_.parent_path()), static_cast<f32>(bounds_.width), walker_}; }
+  RoomDraft draft() { return {room_, resources_, AtlasIndex::of(directory_.parent_path()), directory_, static_cast<f32>(bounds_.width), walker_}; }
   CollisionBox maskBounds(const RoomInstance& instance) { return draft().maskBounds(instance); }
 
   WalkRoom& room_;
@@ -293,7 +292,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
-         placeBarrier(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeSauna(instance) || placeScene(instance) || placeRider(instance) || placeCar(instance) || placeLight(instance) || placeWeapon(instance) ||
+         placeBarrier(instance) || placeHiddenMask(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeSauna(instance) || placeScene(instance) || placeRider(instance) || placeCar(instance) || placeLight(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -372,31 +371,8 @@ bool WalkRoomBuilder::placeBarrier(const RoomInstance& instance) {
   return false;
 }
 
-bool WalkRoomBuilder::placeSewer(const RoomInstance& instance) {
+bool WalkRoomBuilder::placeHiddenMask(const RoomInstance& instance) {
   const auto& draw = instance.draw;
-  const auto playerDepth = resources_.object("objPlayerMouse").depth;
-  if (instance.name == "objSecretSewer") {
-    auto touch = maskBounds(instance);
-    touch.left += 6;
-    touch.right += 6;
-    const auto grateDepth = resources_.object("objSewerGrate").depth;
-    Hatch hatch{.down = true, .position = draw.position, .touch = touch, .destination = destinationPath(directory_, instance.placement),
-                // The Room Start event of objSecretSewer puts the player here.
-                .arrival = {580, 528}, .climb = resources_.animation("sprPlayerClimbDown", playerDepth),
-                .grate = resources_.animation("sprSecretSewerGrate", grateDepth).front(), .open = resources_.animation("sprPOpenSewer", playerDepth),
-                .arrow = resources_.animation("sprArrow", grateDepth).front()};
-    hatch.grate.position = draw.position;
-    room_.hatch = std::move(hatch);
-    return false;
-  }
-  if (instance.name == "objLadder") {
-    auto touch = maskBounds(instance);
-    touch.left -= 8;
-    touch.right -= 8;
-    room_.hatch = Hatch{.down = false, .position = draw.position, .touch = touch, .destination = destinationPath(directory_, instance.placement),
-                        .climb = resources_.animation(withBiker(room_.id) ? "sprMCClimbUp" : "sprPlayerClimbUp", playerDepth)};
-    return false;
-  }
   if (instance.name != "objSecretMask") return false;
   HiddenMask find{static_cast<i32>(instance.frame), std::nullopt, draw, {}};
   resources_.setSprite(find.head, instance.sprite, static_cast<i32>(instance.frame));
@@ -517,11 +493,6 @@ bool WalkRoomBuilder::placeRider(const RoomInstance& instance) {
     room_.spawn = draw.position;
     room_.body = resources_.animation(player.sprite, player.depth);
     room_.playerMask = resources_.sprite(player.mask).mask;
-    if (instance.name == "objMCBartender") {
-      const auto keeperDepth = resources_.object("objBartender").depth;
-      room_.bar = BarArt{draw.position, resources_.animation(instance.sprite, draw.depth), resources_.animation("sprMCPushPig", draw.depth),
-                         resources_.animation("sprBartender", keeperDepth)};
-    }
     return true;
   }
   if (instance.name == "objMCBike") {
@@ -532,16 +503,10 @@ bool WalkRoomBuilder::placeRider(const RoomInstance& instance) {
     room_.lowObstacles.push_back(room_.bike->bounds);
     return true;
   }
-  if (instance.name == "objSushiGuy") {
-    const auto art = [&](std::string_view sprite) { return resources_.animation(sprite, draw.depth); };
-    room_.hideout = HideoutArt{draw.position, resources_.sprite(instance.sprite).mask, art(instance.sprite), art("sprSushiGuy"), art("sprSushiGuyHold")};
-    return true;
-  }
   if (instance.name == "objBannerV") {
     room_.banners.push_back({placed(instance.sprite), maskBounds(instance)});
     return true;
   }
-  if (placeJanitors(instance)) return true;
   if (instance.name.starts_with("objArcadeLight")) {
     // The lamps of the arcade run through all colors and swell a little. Their other picture darkens the rest of the room.
     constexpr usize colors = 204;
@@ -602,50 +567,6 @@ bool WalkRoomBuilder::placePhoneRaid(const RoomInstance& instance) {
   return false;
 }
 
-bool WalkRoomBuilder::placeJanitors(const RoomInstance& instance) {
-  const auto& draw = instance.draw;
-  const auto art = [&](std::string_view sprite) { return resources_.animation(sprite, draw.depth); };
-  if (instance.name == "objJanitorNotice") {
-    room_.cleaner = CleanerArt{draw.position, art(instance.sprite), art("sprJanitorMop").front(), art("sprJanitorWalk"), art("sprJanitorLegs"), resources_.sprite("sprJanitorWalk").mask};
-    // He himself is gone before the biker can touch him.
-    room_.obstacles.push_back(placedMask(resources_.sprite("sprJanitorMop").mask, draw));
-    room_.lowObstacles.push_back(room_.obstacles.back());
-    return true;
-  }
-  if (instance.name == "objJanitor") {
-    if (!room_.janitors) room_.janitors.emplace();
-    auto& janitors = *room_.janitors;
-    janitors.places.push_back({draw.position, instance.placement.active()});
-    janitors.walk = art(instance.sprite);
-    janitors.finger = art("sprJanitorFinger");
-    janitors.fall = resources_.animation("sprDennisDie", resources_.object("objJanitorDennisDie").depth);
-    janitors.finish = resources_.animation("sprJonatanDie", resources_.object("objBikerKillJonatan").depth);
-    janitors.mask = resources_.sprite(instance.sprite).mask;
-    return true;
-  }
-  if (instance.name == "objManhole") {
-    auto touch = maskBounds(instance);
-    const auto middle = glm::vec2(touch.left + touch.right, touch.top + touch.bottom) * 0.5F;
-    // He comes from the right. The source asks for his middle in a strip of eight pixels, so he often stood beside it in vain.
-    touch.left += 4;
-    touch.right += 4;
-    room_.hatch = Hatch{.down = true, .position = middle - glm::vec2(3, 0), .touch = touch, .destination = destinationPath(directory_, instance.placement),
-                        // The Room Start event of objManhole puts him here.
-                        .arrival = {288, 400}, .climb = resources_.animation("sprMCClimbDown", resources_.object("objPlayerBikerHouse").depth),
-                        .arrow = art("sprArrow").front()};
-    // Its picture and its walls are those of any other thing.
-    return false;
-  }
-  if (instance.name == "objJanitorComputer") {
-    auto touch = maskBounds(instance);
-    touch.top -= 8;
-    touch.bottom -= 8;
-    room_.terminal = TerminalArt{draw.position, draw.position - glm::vec2(0, 21), touch, resources_.animation("sprBoss2Computer", resources_.object("objPlayerBikerHouse").depth), art("sprArrow").front()};
-    return false;
-  }
-  return false;
-}
-
 bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   if (instance.name != "objPlayerCarEnter") return false;
   if (room_.car) throw RuntimeError("The Metro walk-through supports one car per room");
@@ -681,7 +602,6 @@ bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
-  if (instance.name == "objSacrifice") room_.ritual = Ritual{instance.draw.position};
   if (instance.mask.empty()) return false;
   const bool solid = instance.placement.solid().value_or(instance.object.solid);
   const auto bounds = maskBounds(instance);
@@ -1236,11 +1156,6 @@ void keepOuterScenery(WalkRoom& room, const AtlasIndex& atlas) {
   });
 }
 
-// A ladder brings the player to the place where he starts in this room.
-void placeLadder(WalkRoom& room) {
-  if (room.hatch && !room.hatch->down) room.hatch->arrival = room.spawn;
-}
-
 void buildNavigation(WalkRoom& room, const std::optional<CollisionBox>& walker) {
   if (room.enemies.empty() && !walker && !room.phoneRaid) return;
   const auto& mask = room.phoneRaid ? room.playerMask : walker ? *walker : room.enemyAssets.art(EnemySprite::Club).mask;
@@ -1278,7 +1193,6 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
     builder.hideTiles();
     keepOuterScenery(room, AtlasIndex::of(path.parent_path().parent_path()));
     builder.finishScenes();
-    placeLadder(room);
     buildNavigation(room, builder.walker());
 
     if (room.body.empty() || room.legs.empty()) {

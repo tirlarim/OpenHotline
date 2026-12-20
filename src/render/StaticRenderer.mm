@@ -920,16 +920,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   }
   layers.try_emplace(room.bullet.front().depth);
   layers.try_emplace(room.shields[weaponSlot(WeaponKind::Pistol)].walk.front().depth);
-  if (room.hatch) {
-    layers.try_emplace(room.hatch->climb.front().depth);
-    if (room.hatch->down) {
-      layers.try_emplace(room.hatch->arrow.depth);
-      if (room.hatch->covered()) {
-        layers.try_emplace(room.hatch->grate.depth);
-        layers.try_emplace(room.hatch->open.front().depth);
-      }
-    }
-  }
   for (const auto& elevator : room.elevators) layers.try_emplace(elevator.floor.depth);
   if (room.danceFloor) {
     const auto& floor = *room.danceFloor;
@@ -946,25 +936,12 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* draw : {&art.slit.front(), &art.chop.front(), &art.stomp.front(), &art.knife}) layers.try_emplace(draw->depth);
   }
   if (room.bike) layers.try_emplace(room.bike->pose.depth);
-  if (room.bar) {
-    layers.try_emplace(room.bar->shake.front().depth);
-    layers.try_emplace(room.bar->keeper.front().depth);
-  }
-  if (room.hideout) layers.try_emplace(room.hideout->calm.front().depth);
   if (room.phoneRaid) {
     const auto& art = *room.phoneRaid;
     for (const auto* draw : {&art.looks.front().walk.front(), &art.stabbed.front()}) layers.try_emplace(draw->depth);
     if (const auto& office = art.office) {
       for (const auto* draw : {&office->bag.front(), &office->arrow, &office->computer.front(), &office->kick.front(), &office->walk.front(), &office->stomped.front()}) layers.try_emplace(draw->depth);
     }
-  }
-  if (room.cleaner) layers.try_emplace(room.cleaner->mop.depth);
-  if (room.terminal) {
-    layers.try_emplace(room.terminal->typing.front().depth);
-    layers.try_emplace(room.terminal->arrow.depth);
-  }
-  if (room.janitors) {
-    for (const auto* frames : {&room.janitors->walk, &room.janitors->fall, &room.janitors->finish}) layers.try_emplace(frames->front().depth);
   }
   if (!room.banners.empty()) layers.try_emplace(room.banners.front().frames.front().depth);
   if (room.lastGun) layers.try_emplace(room.lastGun->gun.depth);

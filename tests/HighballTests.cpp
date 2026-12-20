@@ -3,6 +3,7 @@
 #include "scene/Angles.hpp"
 #include "scene/ChapterScreen.hpp"
 #include "scene/Mask.hpp"
+#include "scene/Ritual.hpp"
 
 namespace oh::test {
 namespace {
@@ -23,7 +24,7 @@ protected:
     ASSERT_TRUE(run.player().missionDone());
   }
 
-  static RitualPhase phase(const WalkRun& run) { return run.player().state().ritual->phase; }
+  static RitualPhase phase(const WalkRun& run) { return findScene<RitualScene>(run.player().state().scenes)->ritual.phase; }
 
   static void click(WalkRun& run, RitualPhase last) {
     for (i32 tick = 0; tick < 2'000 && phase(run) != last; ++tick) run.step({.attackPressed = tick % 15 == 0});
@@ -132,7 +133,7 @@ TEST_F(HighballTest, TwoMenSpeakAfterTheBanner) {
   EXPECT_EQ(run.player().inventory().ammo, ammo);
   EXPECT_EQ(body(run.player()), "sprBrandonFace");
   // The girl is in the free part of the view, beside the panel.
-  const auto offset = viewOffset(run.player(), run.room().ritual->victim);
+  const auto offset = viewOffset(run.player(), findArt<RitualArt>(run.room().scenes)->victim);
   EXPECT_NEAR(offset.x, -88, 30);
   EXPECT_NEAR(offset.y, 0, 30);
 
@@ -144,7 +145,7 @@ TEST_F(HighballTest, TwoMenSpeakAfterTheBanner) {
     EXPECT_FALSE(run.player().talking());
   }
   EXPECT_EQ(run.player().position(), walked);
-  EXPECT_LT(glm::distance(viewOffset(run.player(), run.room().ritual->victim), offset), 10);
+  EXPECT_LT(glm::distance(viewOffset(run.player(), findArt<RitualArt>(run.room().scenes)->victim), offset), 10);
   EXPECT_NE(run.player().hud().prompt(), texts().hud->go_to_car) << "The bars would cut the sign in half";
   run.step({});
   EXPECT_TRUE(run.player().talking());

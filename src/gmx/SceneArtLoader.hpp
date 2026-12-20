@@ -4,6 +4,7 @@
 #include "SceneLoader.hpp"
 #include "scene/WalkRoom.hpp"
 
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <span>
@@ -17,6 +18,8 @@ struct RoomDraft {
   WalkRoom& room;
   Resources& resources;
   const AtlasIndex& atlas;
+  // Of the rooms.
+  const std::filesystem::path& directory;
   // Of the whole room, not of the camera.
   f32 width;
   // The mask of somebody who walks around in a room without enemies. The ways keep its distance from the walls.

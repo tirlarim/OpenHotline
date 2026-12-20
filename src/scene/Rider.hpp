@@ -58,50 +58,6 @@ struct MountState {
   bool approaches = true;
 };
 
-// The bar where his story begins. He shakes the man who brought him into it.
-struct BarArt {
-  glm::vec2 position;
-  std::vector<SpriteDraw> shake;
-  std::vector<SpriteDraw> push;
-  std::vector<SpriteDraw> keeper;
-};
-
-struct BarState {
-  enum class Phase : u8 { Silence, Threat, Push, Answer, Over };
-  Phase phase = Phase::Silence;
-  i32 wait = 60;
-  f32 frame = 0;
-  // The man slides over the floor and loses his mask.
-  struct Keeper {
-    glm::vec2 position;
-    f32 speed = 3;
-    f32 frame = 0;
-    bool spoke = false;
-  };
-  std::optional<Keeper> keeper;
-};
-
-// The man who hides in the last room of the restaurant.
-struct HideoutArt {
-  glm::vec2 position;
-  CollisionBox mask;
-  std::vector<SpriteDraw> shake;
-  std::vector<SpriteDraw> calm;
-  std::vector<SpriteDraw> held;
-};
-
-struct HideoutState {
-  enum class Phase : u8 { Hidden, Noticed, Silence, Question, Pause, Answer, Over };
-  Phase phase = Phase::Hidden;
-  glm::vec2 position{0, 0};
-  f32 direction = 0;
-  f32 frame = 0;
-  i32 wait = 0;
-
-  // The biker holds him by the collar.
-  bool held() const { return phase >= Phase::Silence && phase <= Phase::Answer; }
-};
-
 // A strip of cloth in a doorway. Whoever goes through it pushes it aside.
 struct Banner {
   std::vector<SpriteDraw> frames;

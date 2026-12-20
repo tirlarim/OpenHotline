@@ -70,7 +70,7 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   if (!gloom()) appendBannerDraws(draws, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   // The bars stay between the words of the two men.
-  if (ritualHoldsPlayer()) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
+  if (sceneHold().showsBars) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
   if (talk_.conversation) talk_.conversation->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
   if (talk_.interrogation) {
     // The mouse chooses a question, so the crosshair is where the mouse is.

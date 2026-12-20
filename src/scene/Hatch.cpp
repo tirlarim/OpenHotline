@@ -1,11 +1,15 @@
 #include "Hatch.hpp"
 
 #include "Angles.hpp"
+#include "Mission.hpp"
 #include "Palette.hpp"
+#include "Player.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
+#include "PlayerView.hpp"
+#include "Talk.hpp"
 #include "Texts.hpp"
-#include "WalkSession.hpp"
+#include "WalkRoom.hpp"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -25,88 +29,120 @@ constexpr f32 openingEnds = 27;
 
 }
 
-bool WalkSession::climbs() const {
-  return climb_ && climb_->angle == 0 && climb_->wait <= 0;
+xyz::polymorphic<Scene> HatchArt::start(WalkRoomState&) const { return makeScene<HatchScene>(*this); }
+
+void HatchArt::depths(std::vector<i32>& depths) const {
+  depths.push_back(climb.front().depth);
+  if (!down) return;
+  depths.push_back(arrow.depth);
+  if (!covered()) return;
+  depths.push_back(grate.depth);
+  depths.push_back(open.front().depth);
 }
 
-bool WalkSession::hatchReady() const {
-  if (!room_->hatch || state_.hatch.used) return false;
+bool HatchScene::ready(const SceneFacts& facts) const {
+  if (hatch.used || progressOf(facts.state).shutsHatch) return false;
   // The biker goes down once, and comes back when he is done with the janitors.
-  if (room_->rider) return room_->hatch->down != missionDone() && !janitorsHoldPlayer();
-  return room_->hatch->down ? missionDone() : !progressOf(state_).shutsHatch;
+  if (facts.room.rider) return art_->down != missionDone(facts.state);
+  return !art_->down || missionDone(facts.state);
 }
 
-void WalkSession::hatchHolds(SceneHold& hold) const {
-  if (climb_ || state_.hatch.opening) hold.keepsFacing = true;
+void HatchScene::hold(SceneHold& hold, const SceneFacts&) const {
+  if (climb || hatch.opening) hold.keepsFacing = true;
 }
 
-void WalkSession::startClimb() {
-  const auto& hatch = *room_->hatch;
-  state_.hatch.used = true;
-  if (hatch.down && player_.inventory.weapon != WeaponKind::None) {
-    state_.weapons.push_back(spawnWeaponDrop(player_.inventory.weapon, player_.position, -45, 2.5F, player_.inventory.ammo, state_.random));
-    player_.inventory.weapon = WeaponKind::None;
-    player_.inventory.ammo = 0;
-  }
-  player_.position = hatch.position + glm::vec2(hatch.down ? climbingPlace : 0, 0);
-  player_.velocity = {0, 0};
-  player_.attacking = false;
-  player_.lock.reset();
-  climb_ = Climb{.angle = std::remainder(player_.facing, 360.0F)};
+void HatchScene::report(Progress& progress, const WalkRoomState&) const {
+  if (climb && climb->leaves()) progress.climbsTo = &art_->destination;
 }
 
-bool WalkSession::stepHatch() {
-  if (!room_->hatch) return false;
-  const auto& hatch = *room_->hatch;
-  auto& state = state_.hatch;
-  if (state.grateSpeed > 0) {
-    state.grateShift.x -= state.grateSpeed;
-    state.grateAngle += state.grateSpin * state.grateSpeed;
-    state.grateSpeed = std::max(0.0F, state.grateSpeed - 0.1F);
+std::optional<PlayerPose> HatchScene::playerPose(const SceneFacts& facts) const {
+  if (!climb && !hatch.opening) return std::nullopt;
+  PlayerPose pose;
+  if (climb) play(pose, facts.room, facts.player, art_->climb, climb->frame, art_->down ? MaskPose::ClimbDown : MaskPose::ClimbUp);
+  else play(pose, facts.room, facts.player, art_->open, *hatch.opening, MaskPose::Still);
+  return pose;
+}
+
+Turn HatchScene::step(SceneStage stage, const SceneWorld& world) {
+  // He stands on his feet again.
+  if (stage == SceneStage::Arrival) climb.reset();
+  if (stage != SceneStage::Fixtures || !act(world)) return Turn::Open;
+  stepEnemies(world.room, std::nullopt, world.state, world.score);
+  world.view.camera.center = glm::mix(world.view.camera.center, world.player.position, 0.1F);
+  return Turn::Taken;
+}
+
+void HatchScene::startClimb(const SceneWorld& world) {
+  hatch.used = true;
+  if (art_->down && world.player.inventory.weapon != WeaponKind::None) {
+    world.state.weapons.push_back(spawnWeaponDrop(world.player.inventory.weapon, world.player.position, -45, 2.5F, world.player.inventory.ammo, world.state.random));
+    world.player.inventory.weapon = WeaponKind::None;
+    world.player.inventory.ammo = 0;
   }
-  if (player_.death || executing() || player_.shield) return false;
-  if (climb_) {
-    auto& climb = *climb_;
-    climb.angle -= std::clamp(climb.angle, -6.0F, 6.0F);
-    player_.facing = climb.angle;
-    if (climb.angle != 0) return true;
-    if (climb.wait > 0) {
-      if (--climb.wait == 0 && (!hatch.down || room_->rider)) state_.sounds.push_back(Sound::Ladder);
-    } else {
-      climb.frame = std::min(static_cast<f32>(hatch.climb.size() - 1), climb.frame + 0.2F);
-    }
+  world.player.position = art_->position + glm::vec2(art_->down ? climbingPlace : 0, 0);
+  world.player.velocity = {0, 0};
+  world.player.attacking = false;
+  world.player.lock.reset();
+  climb = Climb{.angle = std::remainder(world.player.facing, 360.0F)};
+}
+
+bool HatchScene::act(const SceneWorld& world) {
+  const auto& art = *art_;
+  if (hatch.grateSpeed > 0) {
+    hatch.grateShift.x -= hatch.grateSpeed;
+    hatch.grateAngle += hatch.grateSpin * hatch.grateSpeed;
+    hatch.grateSpeed = std::max(0.0F, hatch.grateSpeed - 0.1F);
+  }
+  if (world.player.death || world.player.execution || world.player.shield) return false;
+  if (climb) {
+    stepClimb(world);
     return true;
   }
-  if (state.opening) {
-    *state.opening += 0.25F;
-    if (*state.opening >= grateMoves && !state.open) {
-      state.open = true;
-      state.grateSpeed = 2.5F;
-      state.grateSpin = std::uniform_real_distribution<f32>(-8, 8)(state_.random);
-      state_.sounds.push_back(Sound::Manhole);
-    }
-    if (*state.opening >= openingEnds) {
-      state.opening.reset();
-      startClimb();
-    }
+  if (hatch.opening) {
+    stepOpening(world);
     return true;
   }
-  if (!hatchReady() || !overlaps(collisionShape(room_->playerMask, player_.position), hatch.touch)) return false;
-  if (!hatch.down || !hatch.covered()) {
-    startClimb();
+  if (!ready(world.facts()) || !overlaps(collisionShape(world.room.playerMask, world.player.position), art.touch)) return false;
+  if (!art.down || !art.covered()) {
+    startClimb(world);
     return true;
   }
-  if (player_.inventory.weapon != WeaponKind::Crowbar) return false;
-  state.opening = 0.0F;
-  player_.position = hatch.position + glm::vec2(openingPlace, 0);
-  player_.velocity = {0, 0};
-  player_.facing = 90;
-  player_.attacking = false;
-  player_.lock.reset();
+  if (world.player.inventory.weapon != WeaponKind::Crowbar) return false;
+  hatch.opening = 0.0F;
+  world.player.position = art.position + glm::vec2(openingPlace, 0);
+  world.player.velocity = {0, 0};
+  world.player.facing = 90;
+  world.player.attacking = false;
+  world.player.lock.reset();
   return true;
 }
 
-void WalkSession::appendHatchDraws(std::vector<SpriteDraw>& draws) const {
+void HatchScene::stepClimb(const SceneWorld& world) {
+  climb->angle -= std::clamp(climb->angle, -6.0F, 6.0F);
+  world.player.facing = climb->angle;
+  if (climb->angle != 0) return;
+  if (climb->wait > 0) {
+    if (--climb->wait == 0 && (!art_->down || world.room.rider)) world.state.sounds.push_back(Sound::Ladder);
+  } else {
+    climb->frame = std::min(static_cast<f32>(art_->climb.size() - 1), climb->frame + 0.2F);
+  }
+}
+
+void HatchScene::stepOpening(const SceneWorld& world) {
+  *hatch.opening += 0.25F;
+  if (*hatch.opening >= grateMoves && !hatch.open) {
+    hatch.open = true;
+    hatch.grateSpeed = 2.5F;
+    hatch.grateSpin = std::uniform_real_distribution<f32>(-8, 8)(world.state.random);
+    world.state.sounds.push_back(Sound::Manhole);
+  }
+  if (*hatch.opening >= openingEnds) {
+    hatch.opening.reset();
+    startClimb(world);
+  }
+}
+
+void HatchScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
   const auto shaded = [&](const SpriteDraw& pose) {
     auto shade = pose;
     shade.position += glm::vec2(1, 1);
@@ -114,19 +150,19 @@ void WalkSession::appendHatchDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(shade));
     draws.push_back(pose);
   };
-  if (!room_->hatch || !room_->hatch->down) return;
-  const auto& hatch = *room_->hatch;
-  if (hatch.covered()) {
-    auto grate = hatch.grate;
-    grate.position += state_.hatch.grateShift;
-    grate.rotation = state_.hatch.grateAngle;
-    if (state_.hatch.open) shaded(grate);
+  const auto& art = *art_;
+  if (!art.down) return;
+  if (art.covered()) {
+    auto grate = art.grate;
+    grate.position += hatch.grateShift;
+    grate.rotation = hatch.grateAngle;
+    if (hatch.open) shaded(grate);
     else draws.push_back(std::move(grate));
   }
   // The arrow shows the manhole only to a player who can open it.
-  if (!hatchReady() || state_.hatch.opening || (hatch.covered() && player_.inventory.weapon != WeaponKind::Crowbar)) return;
-  auto arrow = hatch.arrow;
-  arrow.position = hatch.position + glm::vec2(24 + 3 * gm::cosine(static_cast<f32>(state_.effects.ticks) * 4), 0);
+  if (!ready(facts) || hatch.opening || (art.covered() && facts.player.inventory.weapon != WeaponKind::Crowbar)) return;
+  auto arrow = art.arrow;
+  arrow.position = art.position + glm::vec2(24 + 3 * gm::cosine(static_cast<f32>(facts.state.effects.ticks) * 4), 0);
   arrow.rotation = 270;
   draws.push_back(std::move(arrow));
 }

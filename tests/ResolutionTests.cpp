@@ -1,6 +1,7 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Janitors.hpp"
 
 namespace oh::test {
 namespace {
@@ -36,14 +37,14 @@ protected:
     for (i32 tick = 0; tick < 60 && !run.player().talking(); ++tick) run.step({.movement = {0, 1}});
     ASSERT_TRUE(run.player().talking());
     listen(run);
-    for (i32 tick = 0; tick < 200 && run.player().state().cleaner->phase != CleanerState::Phase::Gone; ++tick) run.step({});
-    ASSERT_EQ(run.player().state().cleaner->phase, CleanerState::Phase::Gone);
+    for (i32 tick = 0; tick < 200 && findScene<CleanerScene>(run.player().state().scenes)->man.phase != CleanerState::Phase::Gone; ++tick) run.step({});
+    ASSERT_EQ(findScene<CleanerScene>(run.player().state().scenes)->man.phase, CleanerState::Phase::Gone);
   }
 
   static void useComputer(WalkRun& run) {
     follow(run, {{464, 288}, {370, 288}, {324, 304}});
     run.step({.attackPressed = true});
-    ASSERT_TRUE(run.player().state().terminal.steps);
+    ASSERT_TRUE(findScene<CleanerScene>(run.player().state().scenes)->terminal.steps);
     for (i32 tick = 0; tick < 200 && !run.player().talking(); ++tick) run.step({});
     ASSERT_TRUE(run.player().talking());
     listen(run);
@@ -174,7 +175,7 @@ TEST_F(ResolutionTest, JanitorSeesTheBikerAndRunsAway) {
   listen(run);
   for (i32 tick = 0; tick < 40; ++tick) run.step({.movement = {0, 1}});
   EXPECT_EQ(run.player().position(), place);
-  EXPECT_LT(run.player().state().cleaner->position.x, 400);
+  EXPECT_LT(findScene<CleanerScene>(run.player().state().scenes)->man.position.x, 400);
   for (i32 tick = 0; tick < 60; ++tick) run.step({.movement = {0, 1}});
   EXPECT_GT(run.player().position().y, place.y + 10);
   EXPECT_EQ(run.player().musicVolume(), 1);
@@ -192,7 +193,7 @@ TEST_F(ResolutionTest, ComputerAsksAgainAfterThePuzzle) {
   EXPECT_TRUE(run.player().inventory().files);
   follow(run, {{324, 304}});
   run.step({.attackPressed = true});
-  EXPECT_FALSE(run.player().state().terminal.steps) << "He knows enough";
+  EXPECT_FALSE(findScene<CleanerScene>(run.player().state().scenes)->terminal.steps) << "He knows enough";
 }
 
 TEST_F(ResolutionTest, LadderWaitsForTheTalk) {
@@ -257,7 +258,7 @@ TEST_F(ResolutionTest, CleaverEndsBothJanitors) {
   for (i32 tick = 0; tick < 100 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
   listen(run);
   ASSERT_TRUE(run.player().missionDone());
-  const auto& scene = *run.player().state().janitors;
+  const auto& scene = findScene<JanitorsScene>(run.player().state().scenes)->talk;
   for (i32 tick = 0; tick < 300 && !scene.body; ++tick) {
     const auto way = scene.men.front().position - run.player().position();
     run.step({.movement = glm::length(way) > 18 ? way : glm::vec2(0), .look = way, .attackHeld = glm::length(way) < 24});
@@ -282,7 +283,7 @@ TEST_F(ResolutionTest, CleaverEndsBothJanitors) {
   EXPECT_EQ(caps, 2);
   climbUp(run);
   EXPECT_TRUE(run.player().missionDone());
-  EXPECT_EQ(run.player().state().cleaner->phase, CleanerState::Phase::Cleans) << "This run has begun in the sewer";
+  EXPECT_EQ(findScene<CleanerScene>(run.player().state().scenes)->man.phase, CleanerState::Phase::Cleans) << "This run has begun in the sewer";
 }
 
 TEST_F(ResolutionTest, RetryRepeatsTheTalk) {
@@ -320,7 +321,7 @@ TEST_F(ResolutionTest, FoundMasksFollowTheRide) {
   WalkRun run(house(), {.masks = UnlockedMasks{}.set(richardMask).set(louieMask)});
   auto state = run.player().state();
   state.missionDone = true;
-  state.cleaner->phase = CleanerState::Phase::Gone;
+  findScene<CleanerScene>(state.scenes)->man.phase = CleanerState::Phase::Gone;
   run.setTrial(WalkSession(run.room(), {464, 60}, std::move(state), run.player().inventory()));
   for (i32 tick = 0; tick < 400 && !run.lastRide(); ++tick) run.step({.movement = {0, -1}});
   ASSERT_TRUE(run.lastRide());

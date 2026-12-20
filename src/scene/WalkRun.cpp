@@ -287,7 +287,7 @@ bool WalkRun::stepRoom(const WalkInput& input) {
     else player_.step({});
     fade_ = std::min(fadeLimit, fade_ + 10);
     if (fade_ < fadeLimit) return false;
-    const auto& destination = !leaving_ ? (room_.bike ? room_.bike->destination : room_.car->destination) : player_.climbs() ? room_.hatch->destination :
+    const auto& destination = !leaving_ ? (room_.bike ? room_.bike->destination : room_.car->destination) : player_.climbs() ? *progressOf(player_.state()).climbsTo :
                               player_.ride() ? player_.ride()->destination : player_.stairway().destination;
     if (roomIdOf(destination) == RoomId::Score) {
       showResults(destination, player_.score().summary(elapsedSteps_), trial_ ? std::optional(progress_) : std::nullopt);
@@ -525,7 +525,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   const bool walks = leaving_ && !climbs && !ride;
   const auto left = player_.position() + (walks ? player_.stairway().shift : glm::vec2(0));
   const bool returns = std::ranges::any_of(nextRoom.stairs, [&](const Stairway& stairs) { return stairs.destination.filename() == path_.filename(); });
-  auto spawn = climbs ? nextRoom.hatch->arrival : ride ? left + ride->shift : nextRoom.arrivalFrom(path_, left);
+  auto spawn = climbs ? *nextRoom.ladder : ride ? left + ride->shift : nextRoom.arrivalFrom(path_, left);
   if (walks) {
     // Both rooms share the same stairwell lane. Fall back to the landing center if the lane is obstructed.
     const bool vertical = player_.stairway().direction.x == 0;

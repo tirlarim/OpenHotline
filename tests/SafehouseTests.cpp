@@ -1,7 +1,9 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Bar.hpp"
 #include "scene/FrontEnd.hpp"
+#include "scene/Hideout.hpp"
 #include "scene/Mansion.hpp"
 
 namespace oh::test {
@@ -77,7 +79,7 @@ TEST_F(RiderTest, SafehousePlaysFromTheBarToTheFlat) {
   const auto start = run.player().position();
   usize talks = 0;
   bool talked = false;
-  for (i32 tick = 0; tick < 2'000 && run.player().state().bar->phase != BarState::Phase::Over; ++tick) {
+  for (i32 tick = 0; tick < 2'000 && findScene<BarScene>(run.player().state().scenes)->bar.phase != BarState::Phase::Over; ++tick) {
     run.step({.movement = {1, 0}, .attackPressed = tick % 12 == 0});
     talks += run.player().talking() && !talked;
     talked = run.player().talking();
@@ -103,7 +105,7 @@ TEST_F(RiderTest, SafehousePlaysFromTheBarToTheFlat) {
   EXPECT_FALSE(run.player().hud().bannerText().empty());
   EXPECT_EQ(run.music(), Music::ToTheTop);
   bot.go({436, 368});
-  const auto& man = *run.player().state().hideout;
+  const auto& man = findScene<HideoutScene>(run.player().state().scenes)->man;
   for (i32 tick = 0; tick < 200 && man.phase == HideoutState::Phase::Hidden; ++tick) run.step({.movement = {1, 0}});
   EXPECT_EQ(man.phase, HideoutState::Phase::Noticed);
   for (i32 tick = 0; tick < 200 && !man.held(); ++tick) run.step({.movement = man.position - run.player().position()});
