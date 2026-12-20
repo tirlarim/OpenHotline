@@ -8,6 +8,9 @@
 
 namespace oh {
 
+// What all scenes of the room say about it.
+Progress progressOf(const WalkRoomState& state);
+
 // What is left to do in a room, as far as its state tells.
 usize remainingEnemies(const WalkRoomState& state);
 bool alleyCleared(const WalkRoomState& state);

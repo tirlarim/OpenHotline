@@ -69,6 +69,22 @@ struct SceneWorld {
   PlayerWorld players() const;
 };
 
+// How far the player has come with the scenes. Empty answers are left to the rules of the room.
+struct Progress {
+  enum class Banner : u8 { None, Stage, Chapter, Mission };
+
+  // The mission of the chapter is done, although nothing else has ended it.
+  bool missionDone = false;
+  // This stage is clear. What happens then.
+  std::optional<bool> stageClear;
+  std::optional<Banner> banner;
+  // The player has reached what the sign at the edge of the view asks for.
+  std::optional<bool> objectiveDone;
+  std::optional<bool> stairsOpen;
+  std::optional<bool> carReady;
+  bool shutsElevators = false;
+};
+
 // Obstacles of the room that are gone, and those that have come.
 struct RoomShape {
   std::vector<CollisionBox> opened;
@@ -82,6 +98,8 @@ public:
 
   virtual Turn step(SceneStage, const SceneWorld&) { return Turn::Open; }
   virtual void hold(SceneHold&, const SceneFacts&) const {}
+  // Anybody may ask at any time, also about a room that the player has left.
+  virtual void report(Progress&, const WalkRoomState&) const {}
   // WalkRoom::updateGeometry asks for it, so the scene calls that after a change.
   virtual void reshape(RoomShape&) const {}
   virtual void draw(std::vector<SpriteDraw>&, const SceneFacts&) const {}

@@ -72,10 +72,6 @@ struct SceneHold {
   // The player sees everything twice.
   std::optional<DizzyView> vision;
 
-  // The elevators stand still.
-  bool shutsElevators = false;
-  // The mission ends with this scene and not with the last enemy.
-  bool endsMission = false;
   // The player goes back to the last checkpoint, because somebody has caught him.
   bool sendsBack = false;
   // How much of the picture fades in one step when the story of this room is over.

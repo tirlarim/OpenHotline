@@ -13,7 +13,7 @@ namespace oh {
 
 bool WalkSession::elevatorsRun() const {
   // The player goes to his car after the mission, so the elevators on that floor only let him out.
-  if (state_.balcony || sceneHold().shutsElevators) return false;
+  if (state_.balcony || progressOf(state_).shutsElevators) return false;
   if (state_.hall) return state_.hall->phase == HallPhase::Armed;
   // The biker does not leave before his fight is over.
   if (state_.phoneRaid && state_.phoneRaid->phase != PhoneRaidPhase::Open) return false;

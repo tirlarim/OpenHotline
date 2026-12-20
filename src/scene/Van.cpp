@@ -110,12 +110,17 @@ bool VanScene::holdsPlayer(const Talk& talk) const {
 void VanScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (!attack) return;
   hold.storyHud = hold.lit = hold.keepsBars = true;
-  // Nobody runs away from the van, and the player has already cleared all floors once.
-  hold.shutsElevators = hold.endsMission = true;
   hold.speaker = attack->driver;
   if (attack->calm()) hold.noCombat = hold.centered = true;
   if (holdsPlayer(facts.talk)) hold.locked = hold.looks = true;
   if (attack->hidesPlayer()) hold.keepsFacing = true;
+}
+
+void VanScene::report(Progress& progress, const WalkRoomState&) const {
+  if (!attack) return;
+  // Nobody runs away from the van, and the player has already cleared all floors once.
+  progress.shutsElevators = true;
+  progress.stageClear = false;
 }
 
 void VanScene::reshape(RoomShape& shape) const {
