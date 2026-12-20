@@ -6,7 +6,7 @@ namespace oh::test {
 // Plays a mission in a building without dying.
 class MissionBot {
 public:
-  explicit MissionBot(WalkRun& run) : run_(run) {}
+  explicit MissionBot(GameRun& run) : run_(run) {}
 
   // Finds the way around the walls and goes straight ahead where there is none.
   glm::vec2 toward(glm::vec2 target) const {
@@ -94,7 +94,7 @@ private:
     return target;
   }
 
-  WalkRun& run_;
+  GameRun& run_;
   std::optional<PlayerInventory> loadout_;
 };
 

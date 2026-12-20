@@ -90,11 +90,11 @@ protected:
     if (!IsSkipped()) office = loadRoom(rooms / "rmPhoneHomUpstairs.room");
   }
 
-  static bool waits(const WalkRun& run) { return biker(run).phase == BikerPhase::Computer; }
-  static const BikerState& biker(const WalkRun& run) { return findScene<BikerScene>(run.player().state().scenes)->biker; }
+  static bool waits(const GameRun& run) { return biker(run).phase == BikerPhase::Computer; }
+  static const BikerState& biker(const GameRun& run) { return findScene<BikerScene>(run.player().state().scenes)->biker; }
 
   // Comes through the door and listens to the biker.
-  static void enter(WalkRun& run) {
+  static void enter(GameRun& run) {
     run.setTrial(RoomSession(run.room(), {320, 100}, run.player().state(), {}, 0, run.player().score()));
     for (i32 tick = 0; tick < 300 && !run.player().talking(); ++tick) run.step({});
     ASSERT_TRUE(run.player().talking());
@@ -104,7 +104,7 @@ protected:
   }
 
   // Plays the fight: takes the club, waits for the cleaver to stick and strikes then.
-  static void fight(WalkRun& run) {
+  static void fight(GameRun& run) {
     const auto bag = findArt<BikerArt>(run.room().scenes)->bag.frames.front().position;
     for (i32 tick = 0; tick < 20'000 && biker(run).phase != BikerPhase::Dead; ++tick) {
       run.setInvulnerable(true);
@@ -130,7 +130,7 @@ protected:
 };
 
 TEST_F(BikerTest, ThreatensAndLocksTheDoor) {
-  WalkRun run(rooms / "rmPhoneHomUpstairs.room");
+  GameRun run(rooms / "rmPhoneHomUpstairs.room");
   ASSERT_TRUE(findScene<BikerScene>(run.player().state().scenes));
   EXPECT_TRUE(waits(run));
   EXPECT_EQ(run.music(), Music::Static);
@@ -147,7 +147,7 @@ TEST_F(BikerTest, ThreatensAndLocksTheDoor) {
 }
 
 TEST_F(BikerTest, ThreatensOnlyOnceIfThePlayerWants) {
-  WalkRun run(rooms / "rmPhoneHomUpstairs.room");
+  GameRun run(rooms / "rmPhoneHomUpstairs.room");
   Settings settings;
   settings.skipBossTalk = true;
   run.setSettings(settings);
@@ -162,7 +162,7 @@ TEST_F(BikerTest, ThreatensOnlyOnceIfThePlayerWants) {
 }
 
 TEST_F(BikerTest, HisCleaverKills) {
-  WalkRun run(rooms / "rmPhoneHomUpstairs.room");
+  GameRun run(rooms / "rmPhoneHomUpstairs.room");
   enter(run);
   i32 steps = 0;
   for (; steps < 1'500 && !run.player().dead(); ++steps) run.step({});
@@ -172,7 +172,7 @@ TEST_F(BikerTest, HisCleaverKills) {
 }
 
 TEST_F(BikerTest, DiesOfTwoHitsAndOneLastBlow) {
-  WalkRun run(rooms / "rmPhoneHomUpstairs.room");
+  GameRun run(rooms / "rmPhoneHomUpstairs.room");
   enter(run);
   fight(run);
   ASSERT_EQ(biker(run).phase, BikerPhase::Dead);
@@ -201,7 +201,7 @@ TEST_F(BikerTest, BagHasAnotherClubForAPlayerWhoLostHis) {
 }
 
 TEST_F(BikerTest, NeighborsLeadsOverFourFloorsToTheOfficeAndTheBar) {
-  WalkRun run(rooms / "rmBuildingFloor1.room", {.totalScore = 100'000, .masks = 0b11111111, .mask = tonyMask});
+  GameRun run(rooms / "rmBuildingFloor1.room", {.totalScore = 100'000, .masks = 0b11111111, .mask = tonyMask});
   EXPECT_EQ(run.music(), Music::Hydrogen);
   MissionBot bot(run);
   walkTo(run, {1, 0}, 140);

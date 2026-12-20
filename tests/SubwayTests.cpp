@@ -5,7 +5,7 @@ namespace oh::test {
 namespace {
 
 TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(findArt<SubwayArt>(run.room().scenes));
   const auto& train = *findArt<SubwayArt>(run.room().scenes);
   EXPECT_EQ(train.draw.position, glm::vec2(104, 244));
@@ -109,7 +109,7 @@ TEST_F(MetroTest, SubwayAlarmsOpenOnlyEligibleDoorsAndSpawnAtFullFrame) {
 }
 
 TEST_F(MetroTest, SubwayWaveBlocksBoardingUntilEveryFighterIsDead) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Train);
   run.setInvulnerable(true);
   for (i32 tick = 0; tick < 125; ++tick) EXPECT_FALSE(run.step({}));
@@ -177,7 +177,7 @@ TEST_F(MetroTest, TrainStaysOpenAroundAKnockedOutFighter) {
 }
 
 TEST_F(MetroTest, CarDepartureOpensAndBoardsOnContactThenFadesToTheAlley) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Car);
   ASSERT_TRUE(run.player().carReady());
   const auto& car = run.player().car();

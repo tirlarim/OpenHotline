@@ -7,7 +7,7 @@ namespace oh::test {
 // Plays the hall and the balcony of the mansion like a person. Unless told otherwise, nothing hurts him.
 class MansionBot {
 public:
-  explicit MansionBot(WalkRun& run, bool mortal = false) : run_(run), mortal_(mortal) {}
+  explicit MansionBot(GameRun& run, bool mortal = false) : run_(run), mortal_(mortal) {}
 
   const HallState& hall() const { return findScene<HallScene>(run_.player().state().scenes)->hall; }
 
@@ -117,7 +117,7 @@ private:
     return input;
   }
 
-  WalkRun& run_;
+  GameRun& run_;
   bool mortal_;
   i32 tick_ = 0;
 };

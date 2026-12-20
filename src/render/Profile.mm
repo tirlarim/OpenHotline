@@ -3,7 +3,7 @@
 #include "TextureAtlas.hpp"
 #include "WalkRenderer.hpp"
 #include "errors/RuntimeError.hpp"
-#include "scene/WalkRun.hpp"
+#include "scene/GameRun.hpp"
 #include <logger/Logger.hpp>
 #include <types/types.h>
 #include <algorithm>
@@ -116,7 +116,7 @@ void profileRooms(const std::filesystem::path& rooms, std::span<const RoomId> or
   for (const auto place : order) {
     @autoreleasepool {
       auto start = Clock::now();
-      WalkRun run(roomPath(rooms, place));
+      GameRun run(roomPath(rooms, place));
       const auto data = lap(start);
       WalkRenderer renderer(run.room(), atlas, sprites, shadows, darkness);
       const auto pictures = lap(start);

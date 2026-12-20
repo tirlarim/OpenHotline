@@ -229,7 +229,7 @@ TEST_F(VillaTest, TheGirlLeavesInTheArmsOfThePlayer) {
 
 TEST_F(VillaTest, WholeMissionLeadsToTheBar) {
   const GameProgress before{.totalScore = 60'000, .chapters = {{{20'000, 10, true}, {20'000, 10, true}, {20'000, 10, true}}}, .masks = 0b1111, .mask = tonyMask};
-  WalkRun run(rooms / entrance, before);
+  GameRun run(rooms / entrance, before);
   EXPECT_EQ(run.music(), Music::Hydrogen);
   // Finds the way around the walls and goes straight ahead where there is none.
   const auto toward = [&](glm::vec2 target) {

@@ -14,22 +14,22 @@ protected:
 
   // The hall with a changed state and the player at a place.
   template <std::invocable<RoomState&> Change>
-  static void place(WalkRun& run, glm::vec2 position, PlayerInventory inventory, Change change, f32 facing = 90) {
+  static void place(GameRun& run, glm::vec2 position, PlayerInventory inventory, Change change, f32 facing = 90) {
     auto state = run.player().state();
     change(state);
     run.room().updateGeometry(state);
     run.setTrial(RoomSession(run.room(), position, std::move(state), inventory, facing));
   }
 
-  static void barDoors(WalkRun& run, RoomState& state) {
+  static void barDoors(GameRun& run, RoomState& state) {
     for (usize door = 0; door < state.doors.size(); ++door) state.doors[door].barred = run.room().doors[door].horizontal;
   }
 
-  static usize lying(const WalkRun& run, WeaponKind kind) {
+  static usize lying(const GameRun& run, WeaponKind kind) {
     return static_cast<usize>(std::ranges::count(run.player().state().weapons, kind, &WeaponDrop::kind));
   }
 
-  static bool hears(const WalkRun& run, Sound sound) { return std::ranges::contains(run.sounds(), sound); }
+  static bool hears(const GameRun& run, Sound sound) { return std::ranges::contains(run.sounds(), sound); }
 };
 
 // He stands in the corner of a couch that goes around him. Its square mask held him there.
@@ -51,7 +51,7 @@ TEST_F(MetroTest, BruteOfTheMansionLeavesTheCornerOfTheCouch) {
 }
 
 TEST_F(ShowdownTest, LastChapterPlaysFromItsTitleToTheCredits) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   run.startChapter(Chapter::Showdown);
   ASSERT_TRUE(run.chapterTitle());
@@ -115,7 +115,7 @@ TEST_F(ShowdownTest, LastChapterPlaysFromItsTitleToTheCredits) {
 
 // Only a game that began with the chapter saves it.
 TEST_F(ShowdownTest, ChapterIsClearedWithoutPoints) {
-  WalkRun run(balcony());
+  GameRun run(balcony());
   run.startMission(balcony());
   for (i32 tick = 0; tick < 8'000 && !run.credits(); ++tick) run.step({.movement = {0, -1}, .attackPressed = tick % 12 == 0});
   ASSERT_TRUE(run.credits());
@@ -124,7 +124,7 @@ TEST_F(ShowdownTest, ChapterIsClearedWithoutPoints) {
   EXPECT_EQ(record.highScore, 0);
   EXPECT_EQ(run.progress().totalScore, 0);
 
-  WalkRun trial(rooms / "rmMansionEntrance.room");
+  GameRun trial(rooms / "rmMansionEntrance.room");
   EXPECT_TRUE(startTrial(trial, RunTrial::OldMan));
   for (i32 tick = 0; tick < 8'000 && !trial.credits(); ++tick) trial.step({.movement = {0, -1}, .attackPressed = tick % 12 == 0});
   ASSERT_TRUE(trial.credits());
@@ -132,7 +132,7 @@ TEST_F(ShowdownTest, ChapterIsClearedWithoutPoints) {
 }
 
 TEST_F(ShowdownTest, LetterLiesInTheLeftRoomOfTheEntrance) {
-  WalkRun run(rooms / "rmMansionEntrance.room");
+  GameRun run(rooms / "rmMansionEntrance.room");
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.active = false;
   run.setTrial(RoomSession(run.room(), run.room().spawn, std::move(state)));
@@ -147,7 +147,7 @@ TEST_F(ShowdownTest, LetterLiesInTheLeftRoomOfTheEntrance) {
 }
 
 TEST_F(ShowdownTest, BossTakesTheWeaponAndShutsTheDoor) {
-  WalkRun run(hall());
+  GameRun run(hall());
   place(run, {224, 500}, {WeaponKind::Shotgun, 6}, [](auto&) {});
   for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {0, -1}});
   const auto& state = run.player().state();
@@ -168,7 +168,7 @@ TEST_F(ShowdownTest, BossTakesTheWeaponAndShutsTheDoor) {
 
 // In GMX the checkpoint comes before his words.
 TEST_F(ShowdownTest, BossRepeatsHisWordsOnlyIfThePlayerWants) {
-  const auto walksUp = [](WalkRun& run) {
+  const auto walksUp = [](GameRun& run) {
     run.setInvulnerable(true);
     bool talked = false;
     for (i32 tick = 0; tick < 600 && findScene<HallScene>(run.player().state().scenes)->hall.phase != HallPhase::Panthers; ++tick) {
@@ -181,7 +181,7 @@ TEST_F(ShowdownTest, BossRepeatsHisWordsOnlyIfThePlayerWants) {
   };
   for (const bool skip : {false, true}) {
     SCOPED_TRACE(skip);
-    WalkRun run(hall());
+    GameRun run(hall());
     Settings settings;
     settings.skipBossTalk = skip;
     run.setSettings(settings);
@@ -195,7 +195,7 @@ TEST_F(ShowdownTest, BossRepeatsHisWordsOnlyIfThePlayerWants) {
 
 // The words between the fights are left out as well, and all fights still follow each other.
 TEST_F(ShowdownTest, FightsGoOnWithoutTheWordsBetweenThem) {
-  WalkRun run(hall());
+  GameRun run(hall());
   Settings settings;
   settings.skipBossTalk = true;
   run.setSettings(settings);
@@ -214,7 +214,7 @@ TEST_F(ShowdownTest, FightsGoOnWithoutTheWordsBetweenThem) {
 }
 
 TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
-  WalkRun run(hall());
+  GameRun run(hall());
   const auto begin = [&](auto change) {
     place(run, {224, 330}, {WeaponKind::Trophy, 0}, [&](RoomState& state) {
       barDoors(run, state);
@@ -275,7 +275,7 @@ TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
 
 // The panthers, the bodyguard and the boss are no ordinary enemies, but the lock works on all of them.
 TEST_F(ShowdownTest, LockKeepsTheAimInTheHall) {
-  WalkRun run(hall());
+  GameRun run(hall());
   place(run, {300, 330}, {}, [&](RoomState& state) {
     barDoors(run, state);
     findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
@@ -315,13 +315,13 @@ TEST_F(ShowdownTest, LockKeepsTheAimInTheHall) {
 // Somebody who knows what to do needs no help and no luck.
 TEST_F(ShowdownTest, MortalPlayerWinsAllFights) {
   for (u32 seed = 1; seed <= 6; ++seed) {
-    WalkRun run(hall(), {}, seed);
+    GameRun run(hall(), {}, seed);
     EXPECT_TRUE(MansionBot(run, true).playTo(HallPhase::Armed)) << "seed " << seed;
   }
 }
 
 TEST_F(ShowdownTest, BodyguardKillsWhoComesTooNear) {
-  WalkRun run(hall());
+  GameRun run(hall());
   place(run, {330, 205}, {}, [&](RoomState& state) {
     barDoors(run, state);
     findScene<HallScene>(state.scenes)->hall.phase = HallPhase::Panthers;
@@ -334,7 +334,7 @@ TEST_F(ShowdownTest, BodyguardKillsWhoComesTooNear) {
 }
 
 TEST_F(ShowdownTest, OnlyAThrownWeaponStopsTheBodyguard) {
-  WalkRun run(hall());
+  GameRun run(hall());
   const auto begin = [&](PlayerInventory inventory) {
     place(run, {300, 330}, inventory, [&](RoomState& state) {
       barDoors(run, state);
@@ -413,7 +413,7 @@ TEST_F(ShowdownTest, LostWeaponsComeBack) {
 }
 
 TEST_F(ShowdownTest, KnivesDisarmTheBoss) {
-  WalkRun run(rooms / "rmMansionEntrance.room");
+  GameRun run(rooms / "rmMansionEntrance.room");
   EXPECT_TRUE(startTrial(run, RunTrial::LastBoss));
   ASSERT_EQ(run.room().id, RoomId::MansionHall);
   const auto& state = run.player().state();
@@ -451,7 +451,7 @@ TEST_F(ShowdownTest, KnivesDisarmTheBoss) {
 }
 
 TEST_F(ShowdownTest, BossKillsAPlayerInTheOpen) {
-  WalkRun run(hall());
+  GameRun run(hall());
   startTrial(run, RunTrial::LastBoss);
   for (i32 tick = 0; tick < 900 && !run.player().dead(); ++tick) run.step({.attackPressed = tick % 12 == 0});
   EXPECT_TRUE(run.player().dead());
@@ -464,7 +464,7 @@ TEST_F(ShowdownTest, FountainsShelterFromTheBoss) {
   for (const bool oneGun : {false, true}) {
     for (const auto& [position, safe] : {std::pair{glm::vec2(40, 310), true}, {glm::vec2(412, 310), true}, {glm::vec2(224, 310), false}}) {
       SCOPED_TRACE(testing::Message() << position.x << (oneGun ? " one gun" : " two guns"));
-      WalkRun run(hall());
+      GameRun run(hall());
       startTrial(run, RunTrial::LastBoss);
       for (i32 tick = 0; tick < 200 && findScene<HallScene>(run.player().state().scenes)->hall.phase != HallPhase::Boss; ++tick) run.step({.attackPressed = tick % 12 == 0});
       ASSERT_EQ(findScene<HallScene>(run.player().state().scenes)->hall.phase, HallPhase::Boss);
@@ -487,7 +487,7 @@ TEST_F(ShowdownTest, FountainsShelterFromTheBoss) {
 
 // The last bullet flies along the line of the player and does nothing.
 TEST_F(ShowdownTest, SuicideHurtsNobodyElse) {
-  WalkRun run(hall());
+  GameRun run(hall());
   place(run, {300, 148}, {}, [&](RoomState& state) {
     barDoors(run, state);
     for (auto& cat : findScene<HallScene>(state.scenes)->hall.panthers) cat.pose = PantherPose::Dead;
@@ -507,7 +507,7 @@ TEST_F(ShowdownTest, SuicideHurtsNobodyElse) {
 }
 
 TEST_F(ShowdownTest, ElevatorWaitsForTheRevolver) {
-  WalkRun run(hall());
+  GameRun run(hall());
   place(run, {160, 130}, {}, [&](RoomState& state) {
     barDoors(run, state);
     for (auto& cat : findScene<HallScene>(state.scenes)->hall.panthers) cat.pose = PantherPose::Dead;
@@ -543,7 +543,7 @@ TEST_F(ShowdownTest, ElevatorWaitsForTheRevolver) {
 }
 
 TEST_F(ShowdownTest, OldManWaitsAtTheBalcony) {
-  WalkRun run(balcony());
+  GameRun run(balcony());
   EXPECT_TRUE(run.player().inventory().lastGun);
   EXPECT_FALSE(run.room().elevators.empty());
   EXPECT_TRUE(run.room().elevators.front().destination.empty());

@@ -68,7 +68,7 @@ TEST_F(MetroTest, MaskTurnsAndMirrorsWithTheBody) {
 }
 
 TEST_F(MetroTest, MaskFliesOffOnDeathAndReturnsOnRetry) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   run.setTrial(makeAiTrial(run.room(), AiTrial::MeleeAttack));
   for (i32 tick = 0; tick < 200 && !run.player().dead(); ++tick) run.step({});
   ASSERT_TRUE(run.player().dead());
@@ -98,12 +98,12 @@ constexpr WalkInput confirm{.executePressed = true};
 constexpr WalkInput nextMask{.movement = {0, 1}};
 
 // Opens the menu, waits for it and returns to a neutral input.
-void settle(WalkRun& run, i32 steps = 60) {
+void settle(GameRun& run, i32 steps = 60) {
   for (i32 tick = 0; tick < steps; ++tick) run.step({});
 }
 
 TEST_F(MetroTest, MissionStartsWithTheMaskMenu) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   ASSERT_TRUE(run.player().choosingMask());
   EXPECT_FALSE(run.player().masked());
@@ -132,7 +132,7 @@ TEST_F(MetroTest, MissionStartsWithTheMaskMenu) {
 }
 
 TEST_F(MetroTest, MenuMovesOneMaskPerPressAndWraps) {
-  WalkRun alley(rooms / "rmAlley.room");
+  GameRun alley(rooms / "rmAlley.room");
   alley.startWithMaskMenu();
   EXPECT_FALSE(alley.player().choosingMask()) << "Only the station asks for a mask";
 
@@ -148,7 +148,7 @@ TEST_F(MetroTest, MenuMovesOneMaskPerPressAndWraps) {
 }
 
 TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
-  WalkRun locked(rooms / "rmTrainstationEntrance.room");
+  GameRun locked(rooms / "rmTrainstationEntrance.room");
   locked.startWithMaskMenu();
   settle(locked);
   locked.step(nextMask);
@@ -156,7 +156,7 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   locked.step(confirm);
   EXPECT_TRUE(locked.player().maskMenu()->choosing());
 
-  WalkRun run(rooms / "rmTrainstationEntrance.room", {.masks = 0b11});
+  GameRun run(rooms / "rmTrainstationEntrance.room", {.masks = 0b11});
   run.startWithMaskMenu();
   settle(run);
   run.step(nextMask);
@@ -174,7 +174,7 @@ TEST_F(MetroTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   for (i32 tick = 0; tick < 400 && !alley; ++tick) alley = run.step({.movement = {0, 1}});
   ASSERT_TRUE(alley);
   EXPECT_EQ(run.player().mask(), rasmusMask);
-  WalkRun again(rooms / "rmTrainstationEntrance.room", run.progress());
+  GameRun again(rooms / "rmTrainstationEntrance.room", run.progress());
   again.startWithMaskMenu();
   EXPECT_EQ(again.player().maskMenu()->selected(), rasmusMask);
 }
@@ -235,7 +235,7 @@ TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
   EXPECT_TRUE(armed.state().letterTaken);
   EXPECT_EQ(armed.inventory().weapon, WeaponKind::Bat);
 
-  WalkRun trial(path);
+  GameRun trial(path);
   trial.setTrial(movementSession(trial.room(), letter));
   trial.step(press);
   trial.step(release);
@@ -246,14 +246,14 @@ TEST_F(MetroTest, LetterIsTakenUpCloseAndStaysInTheProfile) {
 
   GameProgress found;
   found.letters.set(room.token->letter);
-  WalkRun again(path, found);
+  GameRun again(path, found);
   EXPECT_TRUE(again.player().state().letterTaken);
   again.restartMission();
   EXPECT_TRUE(again.player().state().letterTaken);
 }
 
 TEST_F(MetroTest, WalkToTheLetterAndKeepItAfterARetry) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   run.setInvulnerable(true);
   const auto letter = run.room().token->frames.front().position;
   // Up the steps, through the hall to the left and down the platform.
@@ -388,7 +388,7 @@ TEST_F(MetroTest, NigelWalksToTheOtherSide) {
 
 TEST_F(MetroTest, PhilHearsFrench) {
   for (const auto mask : {richardMask, philMask}) {
-    WalkRun run(rooms / "rmMansionBalcony.room", {.masks = ~UnlockedMasks{}, .mask = mask});
+    GameRun run(rooms / "rmMansionBalcony.room", {.masks = ~UnlockedMasks{}, .mask = mask});
     for (i32 tick = 0; tick < 600 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
     ASSERT_TRUE(run.player().conversation());
     const auto& expected = mask == philMask ? texts().french->old_man : texts().speeches->old_man;
@@ -412,7 +412,7 @@ TEST_F(MetroTest, CharlieFindsNoGuns) {
 
 TEST_F(MetroTest, DennisStartsWithAKnife) {
   const auto start = [&](i32 mask) {
-    WalkRun run(rooms / "rmApartment1Entrance.room", {.masks = 0b1111111, .mask = mask});
+    GameRun run(rooms / "rmApartment1Entrance.room", {.masks = 0b1111111, .mask = mask});
     run.startWithMaskMenu();
     for (i32 tick = 0; tick < 400 && run.player().choosingMask(); ++tick) run.step({.executePressed = tick > 60});
     EXPECT_EQ(run.player().mask(), mask);

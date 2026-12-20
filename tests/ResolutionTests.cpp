@@ -9,17 +9,17 @@ namespace {
 class ResolutionTest : public MetroTest {
 protected:
   // Nobody needs a map here. The player walks straight from place to place.
-  static void follow(WalkRun& run, std::initializer_list<glm::vec2> places) {
+  static void follow(GameRun& run, std::initializer_list<glm::vec2> places) {
     for (const auto place : places) {
       for (i32 tick = 0; tick < 400 && glm::distance(run.player().position(), place) > 4; ++tick) run.step({.movement = (place - run.player().position()) * 0.25F});
       EXPECT_LE(glm::distance(run.player().position(), place), 4) << place.x << " " << place.y << " from " << run.player().position().x << " " << run.player().position().y;
     }
   }
 
-  static bool hears(const WalkRun& run, Sound sound) { return std::ranges::contains(run.sounds(), sound); }
+  static bool hears(const GameRun& run, Sound sound) { return std::ranges::contains(run.sounds(), sound); }
 
   // Clicks through whatever is said, with the first question of each round.
-  static usize listen(WalkRun& run) {
+  static usize listen(GameRun& run) {
     usize clicks = 0;
     for (i32 tick = 0; tick < 6'000 && run.player().talking(); ++tick) {
       const bool press = tick % 12 == 0;
@@ -31,7 +31,7 @@ protected:
   }
 
   // Into the house of the janitors, until the one in the hall has run away.
-  static void enter(WalkRun& run) {
+  static void enter(GameRun& run) {
     follow(run, {{464, 66}});
     for (i32 tick = 0; tick < 60 && !run.player().talking(); ++tick) run.step({.movement = {0, 1}});
     ASSERT_TRUE(run.player().talking());
@@ -40,7 +40,7 @@ protected:
     ASSERT_EQ(findScene<CleanerScene>(run.player().state().scenes)->man.phase, CleanerState::Phase::Gone);
   }
 
-  static void useComputer(WalkRun& run) {
+  static void useComputer(GameRun& run) {
     follow(run, {{464, 288}, {370, 288}, {324, 304}});
     run.step({.attackPressed = true});
     ASSERT_TRUE(findScene<CleanerScene>(run.player().state().scenes)->terminal.steps);
@@ -50,33 +50,33 @@ protected:
     for (i32 tick = 0; tick < 5; ++tick) run.step({});
   }
 
-  static void climbDown(WalkRun& run) {
+  static void climbDown(GameRun& run) {
     if (run.player().position().x > 420) follow(run, {{464, 288}});
     follow(run, {{370, 288}, {222, 296}, {222, 350}, {290, 366}, {290, 402}});
     for (i32 tick = 0; tick < 300 && run.room().id != RoomId::Hideout; ++tick) run.step({.movement = {-1, 0}});
     ASSERT_EQ(run.room().id, RoomId::Hideout);
   }
 
-  static void meetJanitors(WalkRun& run) {
+  static void meetJanitors(GameRun& run) {
     follow(run, {{610, 216}, {390, 216}, {346, 200}});
     for (i32 tick = 0; tick < 100 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
     ASSERT_TRUE(run.player().interrogation());
   }
 
-  static void climbUp(WalkRun& run) {
+  static void climbUp(GameRun& run) {
     follow(run, {{346, 206}, {390, 216}, {600, 216}, {600, 244}});
     for (i32 tick = 0; tick < 300 && run.room().id != RoomId::JanitorsHouse; ++tick) run.step({.movement = {1, 0}});
     ASSERT_EQ(run.room().id, RoomId::JanitorsHouse);
   }
 
-  static void rideAway(WalkRun& run) {
+  static void rideAway(GameRun& run) {
     follow(run, {{290, 366}, {222, 350}, {222, 296}, {370, 288}, {464, 288}, {464, 60}});
     for (i32 tick = 0; tick < 400 && !run.lastRide(); ++tick) run.step({.movement = {0, -1}});
     ASSERT_TRUE(run.lastRide());
   }
 
   // In the sewer, right in front of the two.
-  static RoomSession inSewer(const WalkRun& run, glm::vec2 place, f32 facing = 90) {
+  static RoomSession inSewer(const GameRun& run, glm::vec2 place, f32 facing = 90) {
     return RoomSession(run.room(), place, run.player().state(), run.player().inventory(), facing);
   }
 
@@ -85,7 +85,7 @@ protected:
 };
 
 TEST_F(ResolutionTest, PlaysFromTheFlatToTheEnd) {
-  WalkRun run(rooms / "rmMCSequence4.room");
+  GameRun run(rooms / "rmMCSequence4.room");
   run.startWithMaskMenu();
   EXPECT_FALSE(run.player().choosingMask());
   EXPECT_TRUE(run.player().dateFade());
@@ -141,7 +141,7 @@ TEST_F(ResolutionTest, PlaysFromTheFlatToTheEnd) {
 }
 
 TEST_F(ResolutionTest, PasswordOpensTheOtherEnd) {
-  WalkRun run(house(), {.puzzleSolved = true});
+  GameRun run(house(), {.puzzleSolved = true});
   enter(run);
   useComputer(run);
   EXPECT_TRUE(run.player().inventory().files);
@@ -160,7 +160,7 @@ TEST_F(ResolutionTest, PasswordOpensTheOtherEnd) {
 }
 
 TEST_F(ResolutionTest, JanitorSeesTheBikerAndRunsAway) {
-  WalkRun run(house());
+  GameRun run(house());
   follow(run, {{340, 28}, {340, 160}});
   EXPECT_FALSE(run.player().talking()) << "Nobody sees him through the walls";
   follow(run, {{340, 28}, {464, 28}, {464, 66}});
@@ -182,7 +182,7 @@ TEST_F(ResolutionTest, JanitorSeesTheBikerAndRunsAway) {
 
 // In the source the computer answers only once, so the letters came too late for whoever tried it before.
 TEST_F(ResolutionTest, ComputerAsksAgainAfterThePuzzle) {
-  WalkRun run(house());
+  GameRun run(house());
   enter(run);
   useComputer(run);
   EXPECT_FALSE(run.player().inventory().files);
@@ -196,7 +196,7 @@ TEST_F(ResolutionTest, ComputerAsksAgainAfterThePuzzle) {
 }
 
 TEST_F(ResolutionTest, LadderWaitsForTheTalk) {
-  WalkRun run(sewer());
+  GameRun run(sewer());
   for (i32 tick = 0; tick < 60; ++tick) run.step({.movement = {1, 0}});
   EXPECT_FALSE(run.leaving());
   EXPECT_EQ(run.room().id, RoomId::Hideout);
@@ -252,7 +252,7 @@ TEST_F(ResolutionTest, TalkCanBeSkipped) {
 }
 
 TEST_F(ResolutionTest, CleaverEndsBothJanitors) {
-  WalkRun run(sewer());
+  GameRun run(sewer());
   run.setTrial(inSewer(run, {340, 200}));
   for (i32 tick = 0; tick < 100 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
   listen(run);
@@ -286,7 +286,7 @@ TEST_F(ResolutionTest, CleaverEndsBothJanitors) {
 }
 
 TEST_F(ResolutionTest, RetryRepeatsTheTalk) {
-  WalkRun run(house());
+  GameRun run(house());
   enter(run);
   climbDown(run);
   meetJanitors(run);
@@ -303,7 +303,7 @@ TEST_F(ResolutionTest, RetryRepeatsTheTalk) {
 }
 
 TEST_F(ResolutionTest, MaskOfPhilLiesBehindTheJanitors) {
-  WalkRun run(sewer(), {.masks = 1});
+  GameRun run(sewer(), {.masks = 1});
   ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
   EXPECT_EQ(run.room().hiddenMasks.front().mask, philMask);
   follow(run, {{610, 216}, {390, 216}, {346, 200}});
@@ -317,7 +317,7 @@ TEST_F(ResolutionTest, MaskOfPhilLiesBehindTheJanitors) {
 }
 
 TEST_F(ResolutionTest, FoundMasksFollowTheRide) {
-  WalkRun run(house(), {.masks = UnlockedMasks{}.set(richardMask).set(louieMask)});
+  GameRun run(house(), {.masks = UnlockedMasks{}.set(richardMask).set(louieMask)});
   auto state = run.player().state();
   state.missionDone = true;
   findScene<CleanerScene>(state.scenes)->man.phase = CleanerState::Phase::Gone;

@@ -9,7 +9,7 @@ namespace oh::test {
 namespace {
 
 // Walks straight from one point to the next one.
-void walkAlong(WalkRun& run, std::initializer_list<glm::vec2> points) {
+void walkAlong(GameRun& run, std::initializer_list<glm::vec2> points) {
   for (const auto point : points) {
     for (i32 tick = 0; tick < 400 && glm::distance(run.player().position(), point) > 4; ++tick) run.step({.movement = point - run.player().position()});
     ASSERT_LE(glm::distance(run.player().position(), point), 4) << point.x << ' ' << point.y;
@@ -55,7 +55,7 @@ protected:
 
 TEST_F(MetroTest, FourteenthMorningBeginsInTheGownOfTheHospital) {
   EXPECT_EQ(chapterInfo(Chapter::Assault).intro, RoomId::FourteenthHomeHall);
-  WalkRun run(rooms / "rmSequence12.room");
+  GameRun run(rooms / "rmSequence12.room");
   run.startMission(rooms / "rmSequence13Downstairs.room");
   EXPECT_EQ(run.music(), Music::TurfIntro);
   ASSERT_TRUE(run.player().dateFade()) << "The day begins in the hall";
@@ -366,7 +366,7 @@ TEST_F(StationTest, DoorsDoNotKnockAnInspectorOut) {
 }
 
 TEST_F(StationTest, ChiefSpeaksToHisMenBeforeTheElevatorOpens) {
-  WalkRun run(rooms / "rmPoliceHQFloor3.room");
+  GameRun run(rooms / "rmPoliceHQFloor3.room");
   const auto place = run.player().position();
   EXPECT_EQ(place, run.room().elevators.front().floor.position);
   for (i32 tick = 0; tick < 60 && !run.player().talking(); ++tick) run.step({.movement = {-1, 0}});
@@ -515,12 +515,12 @@ TEST_F(StationTest, KeysLieOnTheTable) {
 
 class CellTest : public StationTest {
 protected:
-  std::unique_ptr<WalkRun> run;
+  std::unique_ptr<GameRun> run;
 
   void SetUp() override {
     StationTest::SetUp();
     if (IsSkipped()) return;
-    run = std::make_unique<WalkRun>(rooms / "rmPoliceHQFloor3.room");
+    run = std::make_unique<GameRun>(rooms / "rmPoliceHQFloor3.room");
     // The run itself starts in front of the open cell, so R comes back here.
     auto state = quiet(run->room());
     findScene<StationScene>(state.scenes)->prison->keysTaken = true;
@@ -687,7 +687,7 @@ TEST_F(StationTest, MasksBringTheRightWeaponToTheStation) {
 }
 
 TEST_F(StationTest, RichterLiesInTheLaboratory) {
-  WalkRun run(rooms / "rmPoliceHQFloor3.room");
+  GameRun run(rooms / "rmPoliceHQFloor3.room");
   ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
   EXPECT_EQ(run.room().hiddenMasks.front().mask, richterMask);
   EXPECT_FALSE(run.room().maskSlipCovers[richterMask].empty());
@@ -732,7 +732,7 @@ TEST_F(MetroTest, ZackWaitsLongerForTheNextKill) {
 }
 
 // The office of the chief has no door. The player shoots through its windows.
-void clearOffice(WalkRun& run) {
+void clearOffice(GameRun& run) {
   MissionBot bot(run);
   for (const auto& [place, aim] : {std::pair{glm::vec2(304, 430), glm::vec2(304, 304)}, std::pair{glm::vec2(276, 430), glm::vec2(276, 300)},
                                    std::pair{glm::vec2(328, 430), glm::vec2(328, 300)}, std::pair{glm::vec2(276, 190), glm::vec2(276, 300)},
@@ -752,7 +752,7 @@ void clearOffice(WalkRun& run) {
 }
 
 TEST_F(StationTest, AssaultLeadsFromTheEntranceToTheFilesAndBack) {
-  WalkRun run(rooms / "rmPoliceHQFloor1.room", {.totalScore = 100'000, .masks = 0b1111111111111, .mask = tonyMask});
+  GameRun run(rooms / "rmPoliceHQFloor1.room", {.totalScore = 100'000, .masks = 0b1111111111111, .mask = tonyMask});
   EXPECT_EQ(run.music(), Music::Knock);
   EXPECT_EQ(run.room().token->letter, 3u);
   MissionBot bot(run);

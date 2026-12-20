@@ -10,7 +10,7 @@ namespace oh::test {
 namespace {
 
 // Walks straight from one point to the next one.
-void walkAlong(WalkRun& run, std::initializer_list<glm::vec2> points) {
+void walkAlong(GameRun& run, std::initializer_list<glm::vec2> points) {
   for (const auto point : points) {
     for (i32 tick = 0; tick < 400 && glm::distance(run.player().position(), point) > 4; ++tick) run.step({.movement = point - run.player().position()});
     ASSERT_LE(glm::distance(run.player().position(), point), 4) << point.x << ' ' << point.y;
@@ -21,7 +21,7 @@ void walkAlong(WalkRun& run, std::initializer_list<glm::vec2> points) {
 constexpr std::initializer_list<glm::vec2> wayOut{{265, 296}, {336, 296}, {336, 230}, {352, 122}, {550, 122}, {550, 60}};
 
 TEST_F(MetroTest, FifteenthMorningLeadsToTheClub) {
-  WalkRun run(rooms / "rmSequence14.room");
+  GameRun run(rooms / "rmSequence14.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
   EXPECT_EQ(findArt<HomeArt>(run.room().scenes)->papers.front().note, HomeNote::PoliceFiles);
@@ -68,7 +68,7 @@ TEST_F(MetroTest, FifteenthMorningLeadsToTheClub) {
 }
 
 TEST_F(MetroTest, CarOfTheFifteenthMorningWaitsForTheFiles) {
-  WalkRun run(rooms / "rmSequence14.room");
+  GameRun run(rooms / "rmSequence14.room");
   for (i32 tick = 0; tick < 300; ++tick) run.step({});
   walkAlong(run, {{472, 384}, {472, 312}, {336, 296}});
   walkAlong(run, wayOut);
@@ -103,9 +103,9 @@ TEST_F(MetroTest, NightFallsWhenOscarPutsOnHisMask) {
   EXPECT_TRUE(dark(player));
 
   // The next floor is dark from the beginning, and nobody wears a mask at home.
-  WalkRun run(rooms / "rmBossClubFloor2.room", {.masks = 1U << oscarMask, .mask = oscarMask});
+  GameRun run(rooms / "rmBossClubFloor2.room", {.masks = 1U << oscarMask, .mask = oscarMask});
   EXPECT_TRUE(dark(run.player()));
-  WalkRun home(rooms / "rmSequence14.room", {.masks = 1U << oscarMask, .mask = oscarMask});
+  GameRun home(rooms / "rmSequence14.room", {.masks = 1U << oscarMask, .mask = oscarMask});
   home.step({});
   EXPECT_FALSE(home.player().gloom());
   // objEffectorHouse rules in the mansion as well.
@@ -134,7 +134,7 @@ class ClubOwnerTest : public MetroTest {
 protected:
   // Puts the player in front of the door to the office. Only the enemies whose number is below this one are alive.
   void enter(PlayerInventory inventory = {}, usize alive = 0, i32 mask = richardMask) {
-    run = std::make_unique<WalkRun>(rooms / "rmBossClubFloor3.room", GameProgress{.masks = UnlockedMasks{}.set(), .mask = mask});
+    run = std::make_unique<GameRun>(rooms / "rmBossClubFloor3.room", GameProgress{.masks = UnlockedMasks{}.set(), .mask = mask});
     auto state = player().state();
     for (usize index = alive; index < state.enemies.size(); ++index) state.enemies[index].active = false;
     run->setTrial(RoomSession(run->room(), {512, 130}, std::move(state), inventory, 90));
@@ -176,7 +176,7 @@ protected:
   }
   usize count(Sound sound) const { return static_cast<usize>(std::ranges::count(heard, sound)); }
 
-  std::unique_ptr<WalkRun> run;
+  std::unique_ptr<GameRun> run;
   std::vector<Sound> heard;
 };
 
@@ -401,7 +401,7 @@ TEST_F(MetroTest, DoorOfTheWashroomLeavesABat) {
 TEST_F(MetroTest, VengeanceLeadsOverThreeFloorsAndBackToTheCar) {
   EXPECT_EQ(loadRoom(rooms / "rmSequence14Downstairs.room").car->destination.filename(), "rmBossClubFloor1.room");
   const GameProgress before{.totalScore = 100'000, .weapons = 2, .masks = 0b111111111111, .mask = tonyMask};
-  WalkRun run(rooms / "rmBossClubFloor1.room", before);
+  GameRun run(rooms / "rmBossClubFloor1.room", before);
   EXPECT_EQ(run.music(), Music::InnerAnimal);
   EXPECT_EQ(run.player().hud().title(), chapterText(Chapter::Vengeance).street);
   MissionBot bot(run);

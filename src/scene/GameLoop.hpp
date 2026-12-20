@@ -101,7 +101,7 @@ public:
   bool advance();
 
   Mode mode() const { return front_ ? Mode::Menu : pause_ ? Mode::Pause : Mode::Game; }
-  const WalkRun& run() const { return run_; }
+  const GameRun& run() const { return run_; }
   const FrontEnd* menu() const { return front_ ? &*front_ : nullptr; }
   const PauseMenu* pause() const { return pause_ ? &pause_->menu : nullptr; }
   const Settings& settings() const { return settings_; }
@@ -162,7 +162,7 @@ private:
   std::optional<RoomId> start_;
   Settings settings_;
   FrontEndArt frontArt_;
-  WalkRun run_;
+  GameRun run_;
   std::optional<FrontEnd> front_;
   std::optional<Pause> pause_;
 

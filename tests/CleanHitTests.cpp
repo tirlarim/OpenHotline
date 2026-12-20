@@ -276,7 +276,7 @@ TEST_F(HotelTest, ElevatorStaysShutUntilEverybodyIsDead) {
 
 TEST_F(HotelTest, CleanHitLeadsThroughBothFloorsToTheVideoStore) {
   const GameProgress before{.totalScore = 100'000, .masks = 0b1111111, .mask = tonyMask};
-  WalkRun run(rooms / "rmHotelEntrance.room", before);
+  GameRun run(rooms / "rmHotelEntrance.room", before);
   EXPECT_EQ(run.music(), Music::Hotline);
   MissionBot bot(run);
   walkTo(run, {0, -1}, 330);

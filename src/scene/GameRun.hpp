@@ -18,12 +18,12 @@
 
 namespace oh {
 
-class WalkRun {
+class GameRun {
 public:
   // With a seed, each room gets other weapons and enemies every time. Without one a run always plays out the same way.
-  explicit WalkRun(std::filesystem::path path, GameProgress progress = {}, std::optional<u32> seed = {});
-  WalkRun(const WalkRun&) = delete;
-  WalkRun& operator=(const WalkRun&) = delete;
+  explicit GameRun(std::filesystem::path path, GameProgress progress = {}, std::optional<u32> seed = {});
+  GameRun(const GameRun&) = delete;
+  GameRun& operator=(const GameRun&) = delete;
 
   const Room& room() const { return room_; }
   const RoomSession& player() const { return player_; }

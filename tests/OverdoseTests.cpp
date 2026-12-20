@@ -17,7 +17,7 @@ protected:
   }
 
   // Walks around the walls and turns corners in their middle.
-  static void walkAround(WalkRun& run, glm::vec2 target, i32 steps = 900) {
+  static void walkAround(GameRun& run, glm::vec2 target, i32 steps = 900) {
     for (i32 tick = 0; tick < steps && glm::distance(run.player().position(), target) > 6; ++tick) {
       const auto& player = run.player();
       const auto path = run.room().geometry(player.state()).navigation.path(player.position(), target);
@@ -59,7 +59,7 @@ TEST_F(OverdoseTest, EveryStairwayLeadsToItsCounterpart) {
   ASSERT_EQ(lower.stairs.size(), 2u);
   for (const auto& stairs : lower.stairs) {
     SCOPED_TRACE(stairs.direction.x);
-    WalkRun run(rooms / entrance);
+    GameRun run(rooms / entrance);
     run.setTrial(alone(run.room(), stairs.arrow.position - stairs.direction * 40.0F));
     for (i32 tick = 0; tick < 200 && run.room().id == RoomId::ClinicEntrance; ++tick) run.step({.movement = stairs.direction});
     ASSERT_EQ(run.room().id, RoomId::ClinicFloor);
@@ -85,7 +85,7 @@ TEST_F(OverdoseTest, TheFrontDoorClosesBehindThePlayer) {
 
 TEST_F(OverdoseTest, WholeMissionCountsForTheProfile) {
   const GameProgress before{.totalScore = 40'000, .chapters = {{{20'000, 10, true}, {20'000, 10, true}}}, .masks = 0b111, .mask = tonyMask};
-  WalkRun run(rooms / entrance, before);
+  GameRun run(rooms / entrance, before);
   // Goes to the closest enemy with the fists of Tony until nobody is left.
   const auto clearFloor = [&] {
     for (i32 tick = 0; tick < 30'000 && run.player().remainingEnemies() > 0; ++tick) {
@@ -340,7 +340,7 @@ TEST_F(PotTest, UnarmedEnemyLeavesAPotOnTheFloor) {
 }
 
 TEST_F(OverdoseTest, DeadManInTheLivingRoomHasTheMaskOfEarl) {
-  WalkRun run(rooms / upstairs);
+  GameRun run(rooms / upstairs);
   ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
   EXPECT_EQ(run.room().hiddenMasks.front().mask, earlMask);
   const auto heads = [](const RoomSession& player) {
@@ -417,7 +417,7 @@ TEST_F(OverdoseTest, AubreyFindsOnlyGuns) {
 }
 
 TEST_F(OverdoseTest, MissionLeadsBackToTheCar) {
-  WalkRun run(rooms / entrance);
+  GameRun run(rooms / entrance);
   EXPECT_EQ(run.music(), Music::Hotline);
   run.setTrial(alone(run.room(), run.room().spawn));
   EXPECT_FALSE(run.player().carReady());

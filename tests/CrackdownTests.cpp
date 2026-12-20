@@ -454,7 +454,7 @@ TEST_F(CrackdownTest, PoliceWaitDownstairs) {
 
 // Plays the upper floor until the player stands on the stairs with the police behind him.
 TEST_F(CrackdownTest, RetryStartsTheFloorAgain) {
-  WalkRun run(rooms / "rmSwatUpstairs.room");
+  GameRun run(rooms / "rmSwatUpstairs.room");
   EXPECT_EQ(run.music(), Music::Crystals);
   EXPECT_EQ(run.sirenVolume(), 0);
   const auto all = run.player().remainingEnemies();
@@ -469,7 +469,7 @@ TEST_F(CrackdownTest, RetryStartsTheFloorAgain) {
   EXPECT_EQ(run.music(), Music::Release);
   EXPECT_EQ(run.sirenVolume(), 1);
 
-  WalkRun fresh(rooms / "rmSwatUpstairs.room");
+  GameRun fresh(rooms / "rmSwatUpstairs.room");
   auto state = fresh.player().state();
   for (usize index = 3; index < state.enemies.size(); ++index) state.enemies[index].active = false;
   const glm::vec2 place{300, 400};
@@ -489,7 +489,7 @@ TEST_F(CrackdownTest, RetryStartsTheFloorAgain) {
 
 TEST_F(CrackdownTest, StairsWaitForThePolice) {
   // Everybody is dead before the police come. The player cannot leave for an entrance where nothing has happened.
-  WalkRun run(rooms / "rmSwatDownstairs.room");
+  GameRun run(rooms / "rmSwatDownstairs.room");
   const auto clear = [&] {
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
@@ -566,7 +566,7 @@ TEST_F(CrackdownTest, DoorsSwingOnBehindTheCar) {
 
 TEST_F(CrackdownTest, NobodyDiesOnTheWayOut) {
   // Three officers shoot at a player who has just reached the stairs. He used to fall and to stand up again on the next floor.
-  WalkRun run(rooms / "rmSwatUpstairs.room");
+  GameRun run(rooms / "rmSwatUpstairs.room");
   const auto stairs = run.room().stairs.front();
   auto state = facing(stairs.arrival - stairs.direction * 34.0F, stairs.arrival).state();
   state.missionDone = true;
@@ -609,20 +609,20 @@ TEST(CrackdownRewardTest, GoodResultGivesTheMaskOfRami) {
 
 class CrackdownStoryTest : public MetroTest {
 protected:
-  static void walkTo(WalkRun& run, glm::vec2 target) {
+  static void walkTo(GameRun& run, glm::vec2 target) {
     for (i32 tick = 0; tick < 400 && glm::distance(run.player().position(), target) >= 4; ++tick) {
       run.step({.movement = glm::normalize(target - run.player().position())});
     }
     ASSERT_LT(glm::distance(run.player().position(), target), 4) << target.x << ' ' << target.y;
   }
-  static void click(WalkRun& run, glm::vec2 target) {
+  static void click(GameRun& run, glm::vec2 target) {
     run.step({.look = cursorOver(run.player(), target)});
     run.step({.look = cursorOver(run.player(), target), .attackPressed = true});
   }
 };
 
 TEST_F(CrackdownStoryTest, CrackdownFromTheMorningToTheDriveHome) {
-  WalkRun run(rooms / "rmSequence10.room", {.totalScore = 100'000, .masks = 0b1111111111, .mask = tonyMask});
+  GameRun run(rooms / "rmSequence10.room", {.totalScore = 100'000, .masks = 0b1111111111, .mask = tonyMask});
   EXPECT_EQ(run.music(), Music::DeepCover);
   EXPECT_TRUE(findArt<HomeArt>(run.room().scenes)->papers.empty());
   run.startWithMaskMenu();
@@ -697,7 +697,7 @@ TEST_F(CrackdownStoryTest, CrackdownFromTheMorningToTheDriveHome) {
 }
 
 TEST_F(CrackdownStoryTest, SomebodyElseStandsBehindTheCounterOfTheThirdPizzaShop) {
-  WalkRun run(rooms / "rmPizzaHut3.room");
+  GameRun run(rooms / "rmPizzaHut3.room");
   EXPECT_EQ(run.music(), Music::Daisuke);
   const auto face = [&](std::string_view sprite) {
     std::vector<SpriteDraw> draws;

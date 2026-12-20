@@ -293,7 +293,7 @@ TEST_F(FrontEndTest, ControlsGetNewKeysOneAfterTheOther) {
 }
 
 TEST_F(MetroTest, HintsNameTheBoundKeys) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   run.step({});
   const auto letters = [&] {
     std::vector<SpriteDraw> draws;
@@ -308,7 +308,7 @@ TEST_F(MetroTest, HintsNameTheBoundKeys) {
 }
 
 TEST_F(MetroTest, AnotherMissionStartsFromItsFirstRoom) {
-  WalkRun run(rooms / "rmAlley.room");
+  GameRun run(rooms / "rmAlley.room");
   run.startWithMaskMenu();
   run.startMission(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(run.room().id, RoomId::StationEntrance);

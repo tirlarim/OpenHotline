@@ -103,7 +103,7 @@ TEST_F(MetroTest, EnemyAttackAndDeathAreHeard) {
 }
 
 TEST_F(MetroTest, TrainAndCarAreHeardOnce) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Train);
   run.setInvulnerable(true);
   i32 doors = 0;
@@ -113,7 +113,7 @@ TEST_F(MetroTest, TrainAndCarAreHeardOnce) {
   }
   EXPECT_EQ(doors, 1);
 
-  WalkRun departure(rooms / "rmAlley.room");
+  GameRun departure(rooms / "rmAlley.room");
   startTrial(departure, RunTrial::AlleyDeparture);
   Sounds car;
   bool results = false;
@@ -128,7 +128,7 @@ TEST_F(MetroTest, TrainAndCarAreHeardOnce) {
 }
 
 TEST_F(MetroTest, TrainPassesAfterTheBriefcaseIsTaken) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(startTrial(run, RunTrial::Briefcase));
   run.step({.attackPressed = true});
   for (i32 tick = 0; tick < 24; ++tick) run.step({});

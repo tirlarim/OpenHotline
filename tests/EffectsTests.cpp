@@ -55,7 +55,7 @@ TEST_F(MetroTest, PunchShakesWithoutBloodUntilTheExecution) {
 }
 
 TEST_F(MetroTest, BloodStaysWhenReturningToAFloor) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Stairs);
   for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {0, -1}});
   run.step({.movement = {1, 0}, .attackPressed = true});

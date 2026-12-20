@@ -1,4 +1,4 @@
-#include "WalkRun.hpp"
+#include "GameRun.hpp"
 #include "errors/RuntimeError.hpp"
 #include <glm/common.hpp>
 #include <algorithm>
@@ -22,7 +22,7 @@ struct Overloaded : Functions... {
 
 }
 
-WalkRun::WalkRun(std::filesystem::path path, GameProgress progress, std::optional<u32> seed)
+GameRun::GameRun(std::filesystem::path path, GameProgress progress, std::optional<u32> seed)
     : luck_(seed ? std::optional<std::mt19937>(*seed) : std::nullopt), missionPath_(std::move(path)), path_(missionPath_), room_(loadRoom(path_)),
       player_(room_, room_.spawn, std::nullopt, room_.spawnInventory, 0, {}, nextSeed()), retry_(player_), progress_(progress) {
   applyProgress(player_);
@@ -30,11 +30,11 @@ WalkRun::WalkRun(std::filesystem::path path, GameProgress progress, std::optiona
   showTitle();
 }
 
-u32 WalkRun::nextSeed() {
+u32 GameRun::nextSeed() {
   return luck_ ? static_cast<u32>((*luck_)()) : RoomState::fixedSeed;
 }
 
-void WalkRun::applyProgress(RoomSession& session) const {
+void GameRun::applyProgress(RoomSession& session) const {
   session.tellPassword(progress_.puzzleSolved);
   // The biker has a helmet. His visits do not touch the mask of the profile.
   session.removeHiddenMasks(progress_.masks);
@@ -46,12 +46,12 @@ void WalkRun::applyProgress(RoomSession& session) const {
   if (room_.token && progress_.letters.test(room_.token->letter)) session.removeLetter();
 }
 
-void WalkRun::startWithMaskMenu() {
+void GameRun::startWithMaskMenu() {
   maskMenu_ = true;
   beginMission();
 }
 
-void WalkRun::beginMission() {
+void GameRun::beginMission() {
   // This day begins in the hall. The source has its date as well but never shows it.
   if (atHome(room_.id) || room_.id == RoomId::HospitalFloor || room_.id == RoomId::FourteenthHomeHall) player_.showDate();
   // Nobody wears a mask in the hospital, and the biker has none.
@@ -62,13 +62,13 @@ void WalkRun::beginMission() {
   player_.chooseMask(progress_.masks, progress_.mask);
 }
 
-void WalkRun::showTitle() {
+void GameRun::showTitle() {
   // The text appears over the first steps of the chapter and not again on a retry.
   const auto chapter = chapterOf(room_.id);
   if (room_.id == chapterInfo(chapter).mission) player_.showTitle(chapterText(chapter).street);
 }
 
-bool WalkRun::step(const WalkInput& input) {
+bool GameRun::step(const WalkInput& input) {
   if (!results()) previous_ = player_;
   previousFade_ = fade_;
   previousResultsLeaving_ = resultsLeaving_;
@@ -79,28 +79,28 @@ bool WalkRun::step(const WalkInput& input) {
   return reload;
 }
 
-RoomSession WalkRun::view(f32 amount, std::optional<glm::vec2> look) const {
+RoomSession GameRun::view(f32 amount, std::optional<glm::vec2> look) const {
   auto session = player_.between(previous_ ? *previous_ : player_, amount);
   if (look && !leaving_) session.aimAt(*look);
   session.showKeys(settings_);
   return session;
 }
 
-f32 WalkRun::fade(f32 amount) const {
+f32 GameRun::fade(f32 amount) const {
   return glm::mix(static_cast<f32>(previousFade_), static_cast<f32>(fade_), amount) / fadeLimit;
 }
 
-f32 WalkRun::roomFade(f32 amount) const {
+f32 GameRun::roomFade(f32 amount) const {
   return leaving_ || player_.car().phase == CarPhase::Departing || player_.storyOver() || player_.caught() || player_.storyEnds() ? -fade(amount) : fade(amount);
 }
 
-f32 WalkRun::resultsFade(f32 amount) const {
+f32 GameRun::resultsFade(f32 amount) const {
   // The sign changes at the cut between two pages.
   const auto value = fade(resultsLeaving_ == previousResultsLeaving_ ? amount : 1);
   return resultsLeaving_ ? -value : value;
 }
 
-GmxScene WalkRun::scene(f32 amount, f32 visibleWidth) const {
+GmxScene GameRun::scene(f32 amount, f32 visibleWidth) const {
   return std::visit(Overloaded{
     [](std::monostate) -> GmxScene { throw RuntimeError("The room fills the view, not a scene"); },
     [&](const ResultsScreen& results) { return results.scene(resultsFade(amount), amount, visibleWidth, settings_); },
@@ -108,7 +108,7 @@ GmxScene WalkRun::scene(f32 amount, f32 visibleWidth) const {
   }, screen_);
 }
 
-std::span<const Sound> WalkRun::sounds() const {
+std::span<const Sound> GameRun::sounds() const {
   using Sounds = std::span<const Sound>;
   static constexpr Sound typewriter[]{Sound::Typewriter};
   static constexpr Sound splash[]{Sound::Splash};
@@ -122,7 +122,7 @@ std::span<const Sound> WalkRun::sounds() const {
   }, screen_);
 }
 
-std::optional<Music> WalkRun::music() const {
+std::optional<Music> GameRun::music() const {
   using Track = std::optional<Music>;
   return std::visit(Overloaded{
     [&](std::monostate) { return roomMusic(); },
@@ -140,7 +140,7 @@ std::optional<Music> WalkRun::music() const {
   }, screen_);
 }
 
-std::optional<Music> WalkRun::roomMusic() const {
+std::optional<Music> GameRun::roomMusic() const {
   // The scenes that change the track of their room.
   for (const auto& scene : player_.state().scenes) {
     if (const auto track = scene->music(player_.state())) return track;
@@ -153,7 +153,7 @@ std::optional<Music> WalkRun::roomMusic() const {
   return std::nullopt;
 }
 
-f32 WalkRun::musicVolume() const {
+f32 GameRun::musicVolume() const {
   return std::visit(Overloaded{
     [&](std::monostate) { return roomMusicVolume(); },
     [&](const ResultsScreen& results) {
@@ -171,7 +171,7 @@ f32 WalkRun::musicVolume() const {
   }, screen_);
 }
 
-f32 WalkRun::roomMusicVolume() const {
+f32 GameRun::roomMusicVolume() const {
   // The same track goes on from the shop on the way home.
   if (inShop(room_.id)) return 1;
   const auto volume = player_.musicVolume();
@@ -179,20 +179,20 @@ f32 WalkRun::roomMusicVolume() const {
   return changes ? (1 - fade()) * volume : volume;
 }
 
-f32 WalkRun::sirenVolume() const {
+f32 GameRun::sirenVolume() const {
   if (showsScene() || !inDen(room_.id)) return 0;
   const auto sounds = [](const RoomState& state) { return progressOf(state).siren; };
   if (!sounds(player_.state()) && std::ranges::none_of(savedRooms_, [&](const auto& saved) { return sounds(saved.second); })) return 0;
   return player_.car().phase == CarPhase::Departing ? 1 - fade() : 1;
 }
 
-void WalkRun::cutView() {
+void GameRun::cutView() {
   previous_.reset();
   previousFade_ = fade_;
   previousResultsLeaving_ = resultsLeaving_;
 }
 
-bool WalkRun::advance(const WalkInput& input) {
+bool GameRun::advance(const WalkInput& input) {
   const bool pressed = input.attackPressed || input.executePressed;
   // What follows a scene replaces it, so nothing may use the old one after that.
   return std::visit(Overloaded{
@@ -237,7 +237,7 @@ bool WalkRun::advance(const WalkInput& input) {
   }, screen_);
 }
 
-bool WalkRun::stepRoom(const WalkInput& input) {
+bool GameRun::stepRoom(const WalkInput& input) {
   if (player_.storyEnds()) {
     // The music goes on, so this takes longer than any other way out.
     player_.step({});
@@ -323,18 +323,18 @@ bool WalkRun::stepRoom(const WalkInput& input) {
   return false;
 }
 
-bool WalkRun::clearBefore(RoomId floor) const {
+bool GameRun::clearBefore(RoomId floor) const {
   const auto saved = savedRooms_.find(roomPath(path_.parent_path(), floor));
   return saved != savedRooms_.end() && remainingEnemies(saved->second) == 0;
 }
 
-bool WalkRun::floorsClear() const {
+bool GameRun::floorsClear() const {
   const auto floors = chapterInfo(chapterOf(room_.id)).floors;
   return std::ranges::contains(floors, room_.id) && player_.stageClear() &&
          std::ranges::all_of(floors, [&](RoomId floor) { return floor == room_.id || clearBefore(floor); });
 }
 
-void WalkRun::endStory() {
+void GameRun::endStory() {
   if (room_.id == RoomId::Tutorial) {
     openChapter(Chapter::Metro);
   } else if (room_.id == RoomId::Homecoming) {
@@ -353,7 +353,7 @@ void WalkRun::endStory() {
   }
 }
 
-void WalkRun::leaveHospital() {
+void GameRun::leaveHospital() {
   // objHospitalTransition opens the next chapter and gives the best grade for this one. Nobody has counted any points.
   if (!trial_) {
     auto& record = progress_.record(Chapter::Trauma);
@@ -364,30 +364,30 @@ void WalkRun::leaveHospital() {
   screen_.emplace<WalkHome>(loadCityArt(path_.parent_path()));
 }
 
-void WalkRun::saveCheckpoint() {
+void GameRun::saveCheckpoint() {
   retry_ = player_;
   retrySteps_ = elapsedSteps_;
 }
 
-void WalkRun::returnToCheckpoint() {
+void GameRun::returnToCheckpoint() {
   player_ = retry_;
   player_.forgive();
   if (settings_.skipBossTalk) player_.cutBossTalk();
   elapsedSteps_ = retrySteps_;
 }
 
-void WalkRun::sendBack() {
+void GameRun::sendBack() {
   returnToCheckpoint();
   cutView();
 }
 
-bool WalkRun::leaveWithoutResults() {
+bool GameRun::leaveWithoutResults() {
   if (room_.id == RoomId::JanitorsHouse) return startLastRide();
   if (!trial_) progress_.record(chapterOf(room_.id)).cleared = true;
   return openNextChapter();
 }
 
-bool WalkRun::startLastRide() {
+bool GameRun::startLastRide() {
   if (!trial_) {
     // objBikeEnding gives the best grade, and a mask for each of the two ends.
     auto& record = progress_.record(Chapter::Resolution);
@@ -402,7 +402,7 @@ bool WalkRun::startLastRide() {
   return true;
 }
 
-bool WalkRun::endLastRide() {
+bool GameRun::endLastRide() {
   if (foundMasks_.empty()) return openNextChapter();
   closeScenes();
   screen_.emplace<ResultsScreen>(std::exchange(foundMasks_, {}), progress_, loadResultsArt(path_.parent_path()));
@@ -410,20 +410,20 @@ bool WalkRun::endLastRide() {
   return true;
 }
 
-void WalkRun::solvePuzzle() {
+void GameRun::solvePuzzle() {
   progress_.puzzleSolved = true;
   player_.tellPassword(true);
   retry_.tellPassword(true);
 }
 
-bool WalkRun::openNextChapter() {
+bool GameRun::openNextChapter() {
   const auto next = static_cast<usize>(chapterOf(room_.id)) + 1;
   finished_ = next >= playableChapters || chapterInfo(chapterOf(room_.id)).bonus || chapterInfo(static_cast<Chapter>(next)).bonus;
   if (!finished_) openChapter(static_cast<Chapter>(next));
   return !finished_;
 }
 
-void WalkRun::openChapter(Chapter chapter) {
+void GameRun::openChapter(Chapter chapter) {
   if (!chapterInfo(chapter).part) {
     // A chapter without a morning opens with its title.
     if (chapterInfo(chapter).intro == chapterInfo(chapter).mission) startChapter(chapter);
@@ -434,25 +434,25 @@ void WalkRun::openChapter(Chapter chapter) {
   screen_.emplace<PartTitle>(loadPartTitleArt(path_.parent_path()), chapter);
 }
 
-void WalkRun::showCredits() {
+void GameRun::showCredits() {
   closeScenes();
   // This chapter has no results, so nothing else tells that it is done.
   if (!trial_) progress_.record(chapterOf(room_.id)).cleared = true;
   screen_.emplace<EndCredits>(loadEndCreditsArt(path_.parent_path()));
 }
 
-void WalkRun::leaveCredits() {
+void GameRun::leaveCredits() {
   if (auto* const credits = std::get_if<EndCredits>(&screen_)) credits->leave();
   else if (auto* const ride = std::get_if<LastRide>(&screen_)) ride->leave();
 }
 
-void WalkRun::closeScenes() {
+void GameRun::closeScenes() {
   screen_.emplace<std::monostate>();
   resultsLeaving_ = false;
   finished_ = false;
 }
 
-void WalkRun::startStory(Chapter chapter) {
+void GameRun::startStory(Chapter chapter) {
   if (chapter != Chapter::Safehouse) {
     startMission(roomPath(path_.parent_path(), chapterInfo(chapter).intro));
     return;
@@ -461,19 +461,19 @@ void WalkRun::startStory(Chapter chapter) {
   screen_.emplace<Rewind>(loadRewindArt(path_.parent_path()));
 }
 
-void WalkRun::startChapter(Chapter chapter) {
+void GameRun::startChapter(Chapter chapter) {
   closeScenes();
   foundMasks_.clear();
   heardTalks_.reset();
   screen_.emplace<ChapterTitle>(loadChapterTitleArt(path_.parent_path()), chapter);
 }
 
-void WalkRun::enterMission(RoomId room) {
+void GameRun::enterMission(RoomId room) {
   startMission(roomPath(path_.parent_path(), room));
   fade_ = fadeLimit;
 }
 
-void WalkRun::showResults(const std::filesystem::path& path, MissionResults summary, std::optional<GameProgress> preview) {
+void GameRun::showResults(const std::filesystem::path& path, MissionResults summary, std::optional<GameProgress> preview) {
   summary.chapter = chapterOf(room_.id);
   summary.foundMasks = std::exchange(foundMasks_, {});
   screen_.emplace<ResultsScreen>(std::move(summary), preview.value_or(progress_), preview.has_value(),
@@ -481,7 +481,7 @@ void WalkRun::showResults(const std::filesystem::path& path, MissionResults summ
   resultsLeaving_ = false;
 }
 
-bool WalkRun::stepResults(ResultsScreen& results, const WalkInput& input) {
+bool GameRun::stepResults(ResultsScreen& results, const WalkInput& input) {
   if (resultsLeaving_) {
     results.step(false, false);
     fade_ = std::min(fadeLimit, fade_ + 5);
@@ -506,7 +506,7 @@ bool WalkRun::stepResults(ResultsScreen& results, const WalkInput& input) {
   return false;
 }
 
-void WalkRun::travel(std::filesystem::path nextPath) {
+void GameRun::travel(std::filesystem::path nextPath) {
   auto nextRoom = loadRoom(nextPath);
   const bool climbs = leaving_ && player_.climbs();
   const auto* const ride = leaving_ ? player_.ride() : nullptr;
@@ -548,7 +548,7 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   player_.setWounds(wounds);
 }
 
-void WalkRun::setTrial(RoomSession session) {
+void GameRun::setTrial(RoomSession session) {
   player_ = std::move(session);
   applyProgress(player_);
   saveCheckpoint();
@@ -559,7 +559,7 @@ void WalkRun::setTrial(RoomSession session) {
   cutView();
 }
 
-void WalkRun::resetRoom() {
+void GameRun::resetRoom() {
   if (path_ == missionPath_) {
     restartMission();
     return;
@@ -574,13 +574,13 @@ void WalkRun::resetRoom() {
   setTrial(RoomSession(room_, room_.spawn, std::nullopt, inventory, 0, {}, nextSeed()));
 }
 
-void WalkRun::startMission(std::filesystem::path path) {
+void GameRun::startMission(std::filesystem::path path) {
   missionPath_ = std::move(path);
   closeScenes();
   restartMission();
 }
 
-void WalkRun::restartMission() {
+void GameRun::restartMission() {
   // A title belongs to a chapter that has not started yet.
   if (const auto title = chapterTitle()) {
     startChapter(title->chapter());
@@ -606,7 +606,7 @@ void WalkRun::restartMission() {
   beginMission();
 }
 
-void WalkRun::retry() {
+void GameRun::retry() {
   const auto mission = results();
   // Of all scenes only the results of a mission let the player try again.
   if (mission ? mission->onlyMasks() : showsScene()) return;

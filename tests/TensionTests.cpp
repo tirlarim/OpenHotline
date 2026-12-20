@@ -112,7 +112,7 @@ TEST_F(BombTest, HidesTheLetter) {
 TEST_F(MetroTest, TensionLeadsThroughTheBombToTheSecondStore) {
   const GameProgress before{.totalScore = 80'000, .chapters = {{{20'000, 10, true}, {20'000, 10, true}, {20'000, 10, true}, {20'000, 10, true}}},
                             .masks = 0b11111, .mask = tonyMask};
-  WalkRun run(rooms / entrance, before);
+  GameRun run(rooms / entrance, before);
   EXPECT_EQ(run.music(), Music::Paris2);
   MissionBot bot(run);
   walkTo(run, {0, -1}, 420);

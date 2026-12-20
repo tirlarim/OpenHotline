@@ -18,7 +18,7 @@ protected:
   }
 
   // Steps into the elevator at the lower end of the floor and waits there.
-  static void ride(WalkRun& run, RoomId next) {
+  static void ride(GameRun& run, RoomId next) {
     for (i32 tick = 0; tick < 300 && run.room().id != next; ++tick) run.step({.movement = {0, tick < 40 ? 1.0F : 0.0F}});
     ASSERT_EQ(run.room().id, next);
   }
@@ -28,7 +28,7 @@ protected:
   static bool besieged(const RoomSession& player) { return attack(player) && !attack(player)->over; }
 
   // Fights until the driver is dead or until he does something else. Returns the number of his men.
-  static i32 fightVan(WalkRun& run, VanPhase last = VanPhase::Burning) {
+  static i32 fightVan(GameRun& run, VanPhase last = VanPhase::Burning) {
     MissionBot bot(run);
     bot.carry({.weapon = WeaponKind::Rifle, .ammo = 1'000'000});
     for (i32 tick = 0; tick < 20'000 && besieged(run.player()); ++tick) {
@@ -55,7 +55,7 @@ protected:
 };
 
 // Walks straight from one point to the next one.
-void walkAlong(WalkRun& run, std::initializer_list<glm::vec2> points) {
+void walkAlong(GameRun& run, std::initializer_list<glm::vec2> points) {
   for (const auto point : points) {
     for (i32 tick = 0; tick < 400 && glm::distance(run.player().position(), point) > 4; ++tick) {
       run.step({.movement = run.player().talking() ? glm::vec2(0) : point - run.player().position(), .attackPressed = run.player().talking() && tick % 15 == 0});
@@ -65,7 +65,7 @@ void walkAlong(WalkRun& run, std::initializer_list<glm::vec2> points) {
 }
 
 TEST_F(MetroTest, TwelfthMorningHasADeadManInTheKitchen) {
-  WalkRun run(rooms / "rmSequence12.room");
+  GameRun run(rooms / "rmSequence12.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   EXPECT_TRUE(findArt<HomeArt>(run.room().scenes)->papers.empty());
   EXPECT_GT(roomDraws(run.player(), "sprGirlfriendEating_").size(), 0u);
@@ -107,7 +107,7 @@ TEST_F(MetroTest, TwelfthMorningHasADeadManInTheKitchen) {
 }
 
 TEST_F(MetroTest, ThirdVisitToTheBarEndsTheTwelfthChapter) {
-  WalkRun run(rooms / "rmBar3.room");
+  GameRun run(rooms / "rmBar3.room");
   EXPECT_EQ(chapterOf(run.room().id), Chapter::Deadline);
   EXPECT_EQ(run.music(), Music::Daisuke);
   const auto& table = findArt<ShopArt>(run.room().scenes)->deadTable;
@@ -161,7 +161,7 @@ TEST_F(MetroTest, ShotsOfPeterAreHeardOnlyNearby) {
 }
 
 TEST_F(OfficeTest, ElevatorPastTheEdgeOfTheRoomTakesThePlayerToItsMiddle) {
-  WalkRun run(rooms / "rmOfficeEntrance.room");
+  GameRun run(rooms / "rmOfficeEntrance.room");
   run.setTrial(RoomSession(run.room(), {464, 430}, emptied(run.room())));
   ride(run, RoomId::OfficeFloor2);
   EXPECT_LT(glm::distance(run.player().position(), cabin), 3);
@@ -179,7 +179,7 @@ TEST_F(OfficeTest, ElevatorPastTheEdgeOfTheRoomTakesThePlayerToItsMiddle) {
 }
 
 TEST_F(OfficeTest, ElevatorWaitsUntilThePlayerLetsGoOfHisShield) {
-  WalkRun run(rooms / "rmOfficeFloor2.room");
+  GameRun run(rooms / "rmOfficeFloor2.room");
   auto state = emptied(run.room());
   auto& man = state.enemies.front();
   man = spawnEnemy({EnemyKind::Guard, {464, 410}, 90}, state.random);
@@ -220,7 +220,7 @@ class VanTest : public OfficeTest {
 protected:
   void SetUp() override {
     OfficeTest::SetUp();
-    if (!IsSkipped()) run = std::make_unique<WalkRun>(rooms / "rmOfficeEntrance.room");
+    if (!IsSkipped()) run = std::make_unique<GameRun>(rooms / "rmOfficeEntrance.room");
   }
 
   const RoomSession& player() const { return run->player(); }
@@ -266,7 +266,7 @@ protected:
 
   usize count(Sound sound) const { return static_cast<usize>(std::ranges::count(heard, sound)); }
 
-  std::unique_ptr<WalkRun> run;
+  std::unique_ptr<GameRun> run;
   std::vector<Sound> heard;
 };
 
@@ -487,7 +487,7 @@ TEST_F(VanTest, RetryRepeatsTheFightAlsoInTheLastScene) {
 
 TEST_F(OfficeTest, DeadlineLeadsOverThreeFloorsBackToTheCar) {
   EXPECT_EQ(loadRoom(rooms / "rmSequence12Downstairs.room").car->destination.filename(), "rmOfficeEntrance.room");
-  WalkRun run(rooms / "rmOfficeEntrance.room", {.totalScore = 100'000, .masks = 0b111111111111, .mask = tonyMask});
+  GameRun run(rooms / "rmOfficeEntrance.room", {.totalScore = 100'000, .masks = 0b111111111111, .mask = tonyMask});
   EXPECT_EQ(run.music(), Music::Hydrogen);
   MissionBot bot(run);
   walkTo(run, {0, 1}, 60);

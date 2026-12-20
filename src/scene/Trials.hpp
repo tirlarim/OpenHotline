@@ -1,5 +1,5 @@
 #pragma once
-#include "WalkRun.hpp"
+#include "GameRun.hpp"
 #include <types/types.h>
 
 namespace oh {
@@ -19,6 +19,6 @@ RoomSession makeCombatTrial(const Room& room, CombatTrial trial, WeaponKind weap
 enum class RunTrial { Stairs, Briefcase, Train, Car, Alley, AlleyDeparture, Score, Unlock, Recording, Bodyguard, LastBoss, OldMan };
 
 // Returns true when the renderer needs to load a different room or the results screen.
-bool startTrial(WalkRun& run, RunTrial trial);
+bool startTrial(GameRun& run, RunTrial trial);
 
 }

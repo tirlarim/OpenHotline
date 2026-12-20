@@ -31,7 +31,7 @@ TEST_F(MetroTest, RufusSurvivesOneBullet) {
 
 // In the source the same player goes to the next floor. Only a restart heals him.
 TEST_F(MetroTest, WoundGoesAlongToTheNextFloor) {
-  WalkRun run(rooms / "rmHouse3Downstairs.room", {.masks = 1U << rufusMask | 1U, .mask = rufusMask});
+  GameRun run(rooms / "rmHouse3Downstairs.room", {.masks = 1U << rufusMask | 1U, .mask = rufusMask});
   const auto place = run.room().stairs.front().arrival;
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
@@ -85,7 +85,7 @@ TEST_F(MetroTest, DrillKnocksOutAndFinishesOnTheFloor) {
 }
 
 TEST_F(MetroTest, CarlStartsWithADrill) {
-  WalkRun run(rooms / "rmApartment1Entrance.room", {.masks = 1U << carlMask | 1U, .mask = carlMask});
+  GameRun run(rooms / "rmApartment1Entrance.room", {.masks = 1U << carlMask | 1U, .mask = carlMask});
   run.startWithMaskMenu();
   EXPECT_EQ(run.player().inventory().weapon, WeaponKind::None);
   for (i32 tick = 0; tick < 60; ++tick) run.step({});
@@ -196,7 +196,7 @@ TEST_F(ClubTest, ManWithThePhoneDropsItAndDrawsAGun) {
 }
 
 TEST_F(ClubTest, DeadManOnTheDanceFloorHasTheMaskOfCarl) {
-  WalkRun run(rooms / "rmHouse3Downstairs.room");
+  GameRun run(rooms / "rmHouse3Downstairs.room");
   ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
   EXPECT_EQ(run.room().hiddenMasks.front().mask, carlMask);
   const auto place = run.room().hiddenMasks.front().head.position;
@@ -308,13 +308,13 @@ TEST_F(ClubTest, LampsThrowBeamsAndFlash) {
 
 
 // Walks through these places one after the other.
-void follow(WalkRun& run, std::initializer_list<glm::vec2> places) {
+void follow(GameRun& run, std::initializer_list<glm::vec2> places) {
   MissionBot bot(run);
   for (const auto place : places) bot.go(place, 400);
 }
 
 TEST_F(MetroTest, ThirdDreamEndsWithThreePredictions) {
-  WalkRun run(rooms / "rmBar2.room");
+  GameRun run(rooms / "rmBar2.room");
   run.startMission(rooms / "rmDream3.room");
   ASSERT_EQ(run.room().id, RoomId::ThirdDream);
   EXPECT_EQ(run.music(), Music::SilverLights);
@@ -348,7 +348,7 @@ TEST_F(MetroTest, ThirdDreamEndsWithThreePredictions) {
 }
 
 TEST_F(MetroTest, NinthMorningLeadsToTheClub) {
-  WalkRun run(rooms / "rmDream3.room", {.masks = 0b111111111});
+  GameRun run(rooms / "rmDream3.room", {.masks = 0b111111111});
   run.startWithMaskMenu();
   run.startMission(rooms / "rmSequence9.room");
   ASSERT_EQ(run.room().id, RoomId::NinthHome);
@@ -383,18 +383,18 @@ class ThirdStoreTest : public MetroTest {
 protected:
   using Phase = DelusionState::Phase;
 
-  static void act(WalkRun& run) { run.step({.attackPressed = true}); }
-  static Phase phase(const WalkRun& run) { return findScene<DelusionScene>(run.player().state().scenes)->delusion.phase; }
+  static void act(GameRun& run) { run.step({.attackPressed = true}); }
+  static Phase phase(const GameRun& run) { return findScene<DelusionScene>(run.player().state().scenes)->delusion.phase; }
 
   // Reads one speech to its end and stops at the first step of the next one.
-  static void listen(WalkRun& run) {
+  static void listen(GameRun& run) {
     const auto before = phase(run);
     for (i32 tick = 0; tick < 200 && phase(run) == before; ++tick) run.step({.attackPressed = true});
   }
 
-  static usize seen(const WalkRun& run, std::string_view sprite) { return roomDraws(run.player(), sprite).size(); }
+  static usize seen(const GameRun& run, std::string_view sprite) { return roomDraws(run.player(), sprite).size(); }
 
-  static usize noise(const WalkRun& run) {
+  static usize noise(const GameRun& run) {
     std::vector<SpriteDraw> draws;
     run.player().appendHudDraws(draws, {480, 270}, glm::vec2(0));
     return static_cast<usize>(std::ranges::count_if(draws, [](const SpriteDraw& draw) { return draw.texture.string().starts_with("sprNoise_"); }));
@@ -402,7 +402,7 @@ protected:
 };
 
 TEST_F(ThirdStoreTest, ClerkMakesTheDeadManDisappear) {
-  WalkRun run(rooms / "rmStore3.room");
+  GameRun run(rooms / "rmStore3.room");
   EXPECT_EQ(run.music(), Music::Daisuke);
   EXPECT_FALSE(run.player().masked());
   ASSERT_TRUE(findArt<DelusionArt>(run.room().scenes));
@@ -479,7 +479,7 @@ TEST_F(ThirdStoreTest, ClerkMakesTheDeadManDisappear) {
 }
 
 TEST_F(ThirdStoreTest, RestartBringsTheDeadManBack) {
-  WalkRun run(rooms / "rmStore3.room");
+  GameRun run(rooms / "rmStore3.room");
   for (const auto last : {Phase::Gurgle, Phase::Vanished}) {
     run.setTrial(RoomSession(run.room(), {338, 350}));
     act(run);
@@ -496,7 +496,7 @@ TEST_F(ThirdStoreTest, RestartBringsTheDeadManBack) {
 }
 
 TEST_F(ThirdStoreTest, PlayerCanLeaveWithoutAWord) {
-  WalkRun run(rooms / "rmStore3.room");
+  GameRun run(rooms / "rmStore3.room");
   follow(run, {{124, 304}, {124, 352}});
   for (i32 tick = 0; tick < 300 && !run.drive(); ++tick) run.step({.movement = {-1, 0}});
   EXPECT_TRUE(run.drive());
@@ -523,7 +523,7 @@ class ClubMissionTest : public MetroTest, public testing::WithParamInterface<std
 
 TEST_P(ClubMissionTest, EndsWhenAllThreeFloorsAreClear) {
   const GameProgress before{.totalScore = 100'000, .masks = 0b111111111};
-  WalkRun run(rooms / "rmHouse3Downstairs.room", before);
+  GameRun run(rooms / "rmHouse3Downstairs.room", before);
   EXPECT_EQ(run.music(), Music::Perturbator);
   MissionBot bot(run);
   const auto take = [&](RoomId next) {
@@ -578,7 +578,7 @@ INSTANTIATE_TEST_SUITE_P(BothOrders, ClubMissionTest, testing::Values(std::array
 
 TEST_F(MetroTest, ClubGivesTheMaskOfRufusAndHidesALetter) {
   EXPECT_EQ(chapterInfo(Chapter::PushIt).mask, rufusMask);
-  WalkRun run(rooms / "rmHouse3Basement.room");
+  GameRun run(rooms / "rmHouse3Basement.room");
   ASSERT_TRUE(run.room().token);
   const auto place = run.room().token->frames.front().position;
   auto state = run.player().state();

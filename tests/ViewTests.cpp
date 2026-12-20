@@ -26,7 +26,7 @@ void expectSameDraws(const RoomSession& first, const RoomSession& second) {
 }
 
 TEST_F(MetroTest, ViewBlendsMovementBetweenTwoSteps) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   for (i32 tick = 0; tick < 8; ++tick) run.step({.movement = {1, 0}});
   const auto before = run.player();
   run.step({.movement = {1, 0}});
@@ -43,7 +43,7 @@ TEST_F(MetroTest, ViewBlendsMovementBetweenTwoSteps) {
 TEST_F(MetroTest, DrawingMoreFramesDoesNotChangeTheSimulation) {
   // The same inputs with one, two and five frames per step must end in the same state.
   const auto play = [&](i32 framesPerStep) {
-    auto owner = std::make_unique<WalkRun>(rooms / "rmTrainstationDownstairs.room");
+    auto owner = std::make_unique<GameRun>(rooms / "rmTrainstationDownstairs.room");
     auto& run = *owner;
     run.setInvulnerable(true);
     for (i32 tick = 0; tick < 600; ++tick) {
@@ -76,7 +76,7 @@ TEST_F(MetroTest, ViewDoesNotSlideAcrossJumpsAndCuts) {
   EXPECT_EQ(far.between(before, 0.25F).position(), far.position()) << "A jump must not be drawn as movement";
 
   // Fighters that appear in this step have no previous position.
-  WalkRun train(rooms / "rmTrainstationEntrance.room");
+  GameRun train(rooms / "rmTrainstationEntrance.room");
   startTrial(train, RunTrial::Train);
   while (!findScene<SubwayScene>(train.player().state().scenes)->train->enemiesSpawned()) train.step({});
   EXPECT_EQ(train.view(0).state().enemies.back().position, train.player().state().enemies.back().position);
@@ -86,7 +86,7 @@ TEST_F(MetroTest, ViewDoesNotSlideAcrossJumpsAndCuts) {
   const RoomSession other(alley, alley.spawn);
   EXPECT_EQ(other.between(before, 0).position(), alley.spawn);
 
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   for (i32 tick = 0; tick < 20; ++tick) run.step({.movement = {1, 0}});
   run.retry();
   EXPECT_EQ(run.view(0).position(), run.player().position()) << "Retry must cut to the checkpoint";
@@ -120,7 +120,7 @@ TEST_F(MetroTest, ViewTurnsTheShortWayAndFollowsTheCursor) {
   after.aimAt({0, -50});
   EXPECT_NEAR(after.facing(), 90, 0.001F);
 
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   run.step({.look = glm::vec2(50, 0)});
   const auto facing = run.player().facing();
   EXPECT_NEAR(run.view(0.5F, glm::vec2(0, -50)).facing(), 90, 5.0F);
@@ -228,7 +228,7 @@ TEST(ScreenFadeTest, GoesFromClearToBlackAndSweepsBothWays) {
 }
 
 TEST_F(MetroTest, RoomFadeChangesDirectionWithTheRoom) {
-  WalkRun run(rooms / "rmAlley.room");
+  GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::AlleyDeparture);
   f32 deepest = 0;
   for (i32 tick = 0; tick < 400 && !run.results(); ++tick) {

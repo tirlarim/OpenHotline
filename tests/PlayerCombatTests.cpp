@@ -220,7 +220,7 @@ TEST_F(MetroTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
   EXPECT_FALSE(player.lockedEnemy());
   EXPECT_EQ(released, 1);
 
-  WalkRun alley(rooms / "rmAlley.room");
+  GameRun alley(rooms / "rmAlley.room");
   startTrial(alley, RunTrial::Alley);
   alley.step({.attackPressed = true});
   for (i32 tick = 0; tick < 12; ++tick) alley.step({});

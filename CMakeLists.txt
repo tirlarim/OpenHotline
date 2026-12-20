@@ -223,7 +223,7 @@ if(BUILD_TESTING)
   target_include_directories(metro_walk_test PRIVATE resources)
   target_precompile_headers(metro_walk_test PRIVATE "${PCH_HEADER}")
   target_compile_options(metro_walk_test PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
-  # Clang 21 takes std::optional<T&> for the owner of its object and warns about every reference from WalkRun::results().
+  # Clang 21 takes std::optional<T&> for the owner of its object and warns about every reference from GameRun::results().
   target_compile_options(metro_walk_test PRIVATE -Wno-dangling-gsl)
   target_link_libraries(metro_walk_test PRIVATE project_core GTest::gtest_main "-framework CoreGraphics" "-framework ImageIO")
   add_dependencies(metro_walk_test openhotline_icon)

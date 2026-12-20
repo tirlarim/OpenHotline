@@ -83,7 +83,7 @@ TEST_F(MetroTest, BriefcaseExecutionUsesBagSpritesAndKeepsTheCase) {
 }
 
 TEST_F(MetroTest, ReturningUpstairsWithTheBriefcaseStartsTheTrain) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   ASSERT_TRUE(startTrial(run, RunTrial::Briefcase));
   ASSERT_TRUE(run.room().briefcaseArt);
   EXPECT_EQ(run.player().remainingEnemies(), 1u);

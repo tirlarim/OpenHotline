@@ -63,7 +63,7 @@ TEST_F(MetroTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
 }
 
 TEST_F(MetroTest, BannersFollowTheMission) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(run.player().hud().title(), chapterText(Chapter::Metro).street);
   EXPECT_TRUE(run.player().hud().bannerText().empty());
   startTrial(run, RunTrial::Stairs);
@@ -74,7 +74,7 @@ TEST_F(MetroTest, BannersFollowTheMission) {
   for (i32 tick = 0; tick < 80; ++tick) run.step({});
   EXPECT_TRUE(run.player().hud().bannerText().empty()) << "The banner appears once";
 
-  WalkRun alley(rooms / "rmAlley.room");
+  GameRun alley(rooms / "rmAlley.room");
   startTrial(alley, RunTrial::Alley);
   alley.step({.attackPressed = true});
   for (i32 tick = 0; tick < 12; ++tick) alley.step({});

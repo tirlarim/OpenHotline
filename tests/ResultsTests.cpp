@@ -10,7 +10,7 @@ bool depositing(const RoomSession& player) {
 }
 
 TEST_F(MetroTest, ResultsCountStationKillsAndTheActualAlleyExecutionOnce) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Car);
   auto station = run.player().state();
   MissionScore score;
@@ -127,7 +127,7 @@ TEST(ResultsTest, KnockoutExtendsAnExistingChainAndUnarmedKillsAddBoldness) {
 }
 
 TEST_F(MetroTest, ScorePreviewShowsKnownGmxBonusesWithoutChangingTheRun) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Score);
   ASSERT_TRUE(run.results());
   const auto& preview = run.results()->summary;
@@ -154,7 +154,7 @@ TEST_F(MetroTest, RecordingPreviewReproducesTheScoreAndDetailsFromTheReference) 
   EXPECT_EQ(scanlines.tile.source.height, 32);
   EXPECT_EQ(scanlines.tile.texture.filename(), "sprScanlines_0");
 
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Recording);
   ASSERT_TRUE(run.results());
   const auto& results = *run.results();
@@ -280,7 +280,7 @@ TEST(ResultsTest, UnlocksUseGradeAndStrictCareerThresholds) {
 
 TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) {
   const GameProgress saved{.totalScore = 2'000, .chapters = {{{2'000, 2}}}};
-  WalkRun run(rooms / "rmTrainstationEntrance.room", saved);
+  GameRun run(rooms / "rmTrainstationEntrance.room", saved);
   startTrial(run, RunTrial::Unlock);
   ASSERT_TRUE(run.results());
   const auto& results = *run.results();
@@ -347,7 +347,7 @@ TEST_F(MetroTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) 
 
 TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
   const GameProgress before{.totalScore = 49'950};
-  WalkRun run(rooms / "rmAlley.room", before);
+  GameRun run(rooms / "rmAlley.room", before);
   walkTo(run, {0, 1}, 205);
   walkTo(run, {-1, 0}, 52);
   walkTo(run, {0, 1}, 391);
@@ -402,17 +402,17 @@ TEST_F(MetroTest, NormalAlleyCompletionCommitsTheCareerRewardOnce) {
 }
 
 TEST_F(MetroTest, ResetOutsideTheFirstRoomKeepsResultsAsAPreview) {
-  const auto finish = [](WalkRun& run) {
+  const auto finish = [](GameRun& run) {
     startTrial(run, RunTrial::AlleyDeparture);
     for (i32 tick = 0; tick < 400 && !run.results(); ++tick) run.step({.movement = {0, -1}});
   };
-  WalkRun alley(rooms / "rmAlley.room");
+  GameRun alley(rooms / "rmAlley.room");
   finish(alley);
   ASSERT_TRUE(alley.results());
   EXPECT_TRUE(alley.results()->preview());
 
   // Skip the station with the car trial, then reset in the alley.
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Car);
   for (i32 tick = 0; tick < 400 && !findArt<AlleyArt>(run.room().scenes); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(findArt<AlleyArt>(run.room().scenes));
@@ -420,7 +420,7 @@ TEST_F(MetroTest, ResetOutsideTheFirstRoomKeepsResultsAsAPreview) {
   run.resetRoom();
   EXPECT_TRUE(run.trial()) << "A partial mission must not reach the saved profile";
 
-  WalkRun first(rooms / "rmTrainstationEntrance.room");
+  GameRun first(rooms / "rmTrainstationEntrance.room");
   startTrial(first, RunTrial::Train);
   EXPECT_TRUE(first.trial());
   first.resetRoom();

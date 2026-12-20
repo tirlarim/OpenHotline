@@ -11,21 +11,21 @@ protected:
   std::filesystem::path fair() const { return rooms / "rmEurogamer.room"; }
 
   // The player stands here, and nobody else is left.
-  static void place(WalkRun& run, glm::vec2 position) {
+  static void place(GameRun& run, glm::vec2 position) {
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.weapons.clear();
     run.setTrial(RoomSession(run.room(), position, std::move(state)));
   }
 
-  static void take(WalkRun& run, glm::vec2 look) {
+  static void take(GameRun& run, glm::vec2 look) {
     run.step({.look = look, .secondaryPressed = true, .secondaryHeld = true});
     run.step({.look = look, .secondaryReleased = true});
   }
 };
 
 TEST_F(ExpoTest, ChapterPlaysFromItsTitleToTheTitleScreen) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   run.startChapter(Chapter::Exposed);
   ASSERT_TRUE(run.chapterTitle());
@@ -63,7 +63,7 @@ TEST_F(ExpoTest, ChapterPlaysFromItsTitleToTheTitleScreen) {
 }
 
 TEST_F(ExpoTest, ThreeDeadMenHaveTheirMasks) {
-  WalkRun run(fair());
+  GameRun run(fair());
   ASSERT_EQ(run.room().hiddenMasks.size(), 3u);
   // The first two lie on the floor. Earl sits against a machine and is solid.
   for (const auto& [mask, sprite, from, look] :
@@ -80,7 +80,7 @@ TEST_F(ExpoTest, ThreeDeadMenHaveTheirMasks) {
 }
 
 TEST_F(ExpoTest, FoundMasksStayInTheProfile) {
-  WalkRun run(fair());
+  GameRun run(fair());
   MissionBot bot(run);
   EXPECT_FALSE(run.progress().masks.test(carlMask));
   bot.go({280, 352});
@@ -93,7 +93,7 @@ TEST_F(ExpoTest, FoundMasksStayInTheProfile) {
   EXPECT_EQ(roomDraws(run.player(), "sprLocustDead_0").size(), 1u) << "The body stays there";
   EXPECT_EQ(roomDraws(run.player(), "sprCobraDead_1").size(), 1u);
 
-  WalkRun again(fair(), run.progress());
+  GameRun again(fair(), run.progress());
   EXPECT_TRUE(roomDraws(again.player(), "sprLocustDead_1").empty());
 }
 
@@ -117,7 +117,7 @@ TEST_F(ExpoTest, PeopleSeeAndShootOverTheFencesButNotThroughTheStands) {
 TEST_F(ExpoTest, NobodyIsSafeBesideTheHall) {
   constexpr glm::vec2 outside{-21, 430};
   const auto fight = [&](const auto& chosen) {
-    WalkRun run(fair());
+    GameRun run(fair());
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.active = false;
     const auto man = std::ranges::find_if(state.enemies, chosen);

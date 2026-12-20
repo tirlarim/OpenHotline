@@ -238,7 +238,7 @@ TEST_F(MetroTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
 }
 
 TEST_F(MetroTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Stairs);
   ASSERT_FALSE(run.room().stairs.empty());
   constexpr WalkInput up{.movement = {0, -1}};

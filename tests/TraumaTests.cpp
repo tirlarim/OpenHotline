@@ -11,12 +11,12 @@ constexpr glm::vec2 couch{262, 204};
 
 class TraumaTest : public MetroTest {
 protected:
-  static const HospitalState& ward(const WalkRun& run) { return findScene<HospitalScene>(run.player().state().scenes)->ward; }
+  static const HospitalState& ward(const GameRun& run) { return findScene<HospitalScene>(run.player().state().scenes)->ward; }
   static const HospitalArt& hospital(const RoomSession& player) { return findScene<HospitalScene>(player.state().scenes)->art(); }
   static HospitalState& ward(RoomState& state) { return findScene<HospitalScene>(state.scenes)->ward; }
 
   // A run in a room of the hospital where nobody looks at the patient.
-  static void dismissStaff(WalkRun& run, glm::vec2 place) {
+  static void dismissStaff(GameRun& run, glm::vec2 place) {
     auto state = run.player().state();
     ward(state).staff.clear();
     run.setTrial(RoomSession(run.room(), place, std::move(state)));
@@ -29,7 +29,7 @@ protected:
     return {axis(target.x - ahead.x), axis(target.y - ahead.y)};
   }
 
-  static void walk(WalkRun& run, std::initializer_list<glm::vec2> points) {
+  static void walk(GameRun& run, std::initializer_list<glm::vec2> points) {
     for (const auto point : points) {
       auto before = run.player().position();
       for (i32 tick = 0; tick < 900 && glm::distance(run.player().position(), point) > 6; ++tick) {
@@ -47,7 +47,7 @@ protected:
     glm::vec2 place;
   };
 
-  static void sneak(WalkRun& run, i32& clock, std::span<const Stop> stops) {
+  static void sneak(GameRun& run, i32& clock, std::span<const Stop> stops) {
     auto before = run.player().position();
     for (usize index = 1; index < stops.size(); ++index) {
       const auto& from = stops[index - 1];
@@ -62,7 +62,7 @@ protected:
     }
   }
 
-  static void leaveByTheWindow(WalkRun& run) {
+  static void leaveByTheWindow(GameRun& run) {
     run.step({.attackPressed = true});
     ASSERT_EQ(ward(run).window, HospitalState::WindowPhase::Out);
     for (i32 tick = 0; tick < 400 && run.player().position().y < 528; ++tick) run.step({.movement = {0, 1}});
@@ -75,7 +75,7 @@ protected:
 };
 
 TEST_F(TraumaTest, ChapterBeginsAtHomeAndEndsWithTheWalkHome) {
-  WalkRun run(rooms / "rmSequence12bDownstairs.room");
+  GameRun run(rooms / "rmSequence12bDownstairs.room");
   EXPECT_EQ(run.room().id, chapterInfo(Chapter::Trauma).intro);
   EXPECT_EQ(run.music(), Music::TurfIntro);
   EXPECT_FALSE(run.player().dateFade());
@@ -230,7 +230,7 @@ TEST_F(TraumaTest, ChapterBeginsAtHomeAndEndsWithTheWalkHome) {
 }
 
 TEST_F(TraumaTest, MurdererWaitsForThePlayerAndNobodyElse) {
-  WalkRun run(rooms / "rmSequence12b.room");
+  GameRun run(rooms / "rmSequence12b.room");
   auto& player = run.player();
   // Invulnerable trials must not keep the story from going on.
   run.setInvulnerable(true);
@@ -283,7 +283,7 @@ TEST_F(TraumaTest, MurdererWaitsForThePlayerAndNobodyElse) {
 }
 
 TEST_F(TraumaTest, DreamKeepsItsDoorsShutUntilTheSpeechIsOver) {
-  WalkRun run(rooms / "rmSequence12c.room");
+  GameRun run(rooms / "rmSequence12c.room");
   const auto& room = run.room();
   EXPECT_EQ(run.player().viewLights({480, 270}).size(), 1u);
   run.step({});
@@ -337,7 +337,7 @@ TEST_F(TraumaTest, DreamKeepsItsDoorsShutUntilTheSpeechIsOver) {
 }
 
 TEST_F(TraumaTest, PatientWalksSlowlyAndGetsAHeadache) {
-  WalkRun run(rooms / "rmHospitalTopFloor.room");
+  GameRun run(rooms / "rmHospitalTopFloor.room");
   EXPECT_FALSE(run.player().choosingMask());
   run.startWithMaskMenu();
   EXPECT_FALSE(run.player().choosingMask());
@@ -380,7 +380,7 @@ TEST_F(TraumaTest, PatientWalksSlowlyAndGetsAHeadache) {
 }
 
 TEST_F(TraumaTest, WindowIsTheOnlyWayPastThePoliceman) {
-  WalkRun run(rooms / "rmHospitalTopFloor.room");
+  GameRun run(rooms / "rmHospitalTopFloor.room");
   for (i32 tick = 0; tick < 110; ++tick) run.step({});
   walk(run, {{160, 400}});
   for (i32 tick = 0; tick < 10; ++tick) run.step({});
@@ -415,7 +415,7 @@ TEST_F(TraumaTest, WindowIsTheOnlyWayPastThePoliceman) {
 }
 
 TEST_F(TraumaTest, CardOpensTheLockedDoor) {
-  WalkRun run(rooms / "rmHospitalTopFloor.room");
+  GameRun run(rooms / "rmHospitalTopFloor.room");
   dismissStaff(run, {276, 170});
   const auto& room = run.room();
   const auto door = *hospital(run.player()).lockedDoor;
@@ -482,7 +482,7 @@ TEST_F(TraumaTest, StaffSeesOnlyWhatIsInFrontOfIt) {
 
 // Whoever is sent back must be able to go on, wherever the doctors are at that moment.
 TEST_F(TraumaTest, PatientIsNotCaughtAgainAtOnce) {
-  WalkRun run(rooms / "rmHospitalEntrance.room");
+  GameRun run(rooms / "rmHospitalEntrance.room");
   auto state = run.player().state();
   ward(state).staff.resize(1);
   run.setTrial(RoomSession(run.room(), {360, 160}, std::move(state)));
@@ -518,7 +518,7 @@ TEST_F(TraumaTest, PatientIsNotCaughtAgainAtOnce) {
 }
 
 TEST_F(TraumaTest, ElevatorAndGlassDoorsLetThePatientOut) {
-  WalkRun run(rooms / "rmHospitalTopFloor.room");
+  GameRun run(rooms / "rmHospitalTopFloor.room");
   dismissStaff(run, {600, 300});
   const auto closed = run.player().state().elevators.front().frame;
   EXPECT_EQ(closed, 0);
@@ -545,7 +545,7 @@ TEST_F(TraumaTest, ElevatorAndGlassDoorsLetThePatientOut) {
 
 // The elevator must not carry a player away from somebody who has just found him.
 TEST_F(TraumaTest, ElevatorDoesNotSaveAPatientWhoWasSeen) {
-  WalkRun run(rooms / "rmHospitalTopFloor.room");
+  GameRun run(rooms / "rmHospitalTopFloor.room");
   for (i32 tick = 0; tick < 130; ++tick) run.step({});
   auto state = run.player().state();
   ward(state).staff = {{.position = {640, 304}, .direction = 0}};
@@ -564,7 +564,7 @@ TEST_F(TraumaTest, ElevatorDoesNotSaveAPatientWhoWasSeen) {
 }
 
 TEST_F(TraumaTest, NewStartOfTheMissionBeginsAtTheBed) {
-  WalkRun run(rooms / "rmHospitalCutscene.room");
+  GameRun run(rooms / "rmHospitalCutscene.room");
   EXPECT_EQ(run.room().id, chapterInfo(Chapter::Trauma).mission);
   EXPECT_FALSE(run.player().dizzyView());
   std::vector<SpriteDraw> draws;
@@ -579,7 +579,7 @@ TEST_F(TraumaTest, NewStartOfTheMissionBeginsAtTheBed) {
 
 TEST_F(TraumaTest, TitleHasItsOwnTips) {
   EXPECT_EQ(texts().trauma_tips.size(), 11u);
-  WalkRun run(rooms / "rmHospitalCutscene.room");
+  GameRun run(rooms / "rmHospitalCutscene.room");
   run.startChapter(Chapter::Trauma);
   for (i32 tick = 0; tick < 100; ++tick) run.step({});
   const auto scene = run.scene(1, 480);

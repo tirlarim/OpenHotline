@@ -418,7 +418,7 @@ TEST_F(SaunaTest, ChairFloatsInItsPool) {
 TEST_F(SaunaTest, DeadManHasTheMaskOfJake) {
   ASSERT_EQ(left.hiddenMasks.size(), 1u);
   EXPECT_EQ(left.hiddenMasks.front().mask, jakeMask);
-  WalkRun run(rooms / "rmHouse4Left.room");
+  GameRun run(rooms / "rmHouse4Left.room");
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.active = false;
   state.weapons.clear();
@@ -438,7 +438,7 @@ TEST_F(SaunaTest, DeadManHasTheMaskOfJake) {
 }
 
 // Walks from place to place in the rooms without enemies.
-bool stroll(WalkRun& run, std::initializer_list<glm::vec2> places) {
+bool stroll(GameRun& run, std::initializer_list<glm::vec2> places) {
   for (const auto place : places) {
     i32 tick = 0;
     for (; tick < 400 && glm::distance(run.player().position(), place) > 4; ++tick) {
@@ -450,7 +450,7 @@ bool stroll(WalkRun& run, std::initializer_list<glm::vec2> places) {
 }
 
 TEST_F(MetroTest, EleventhMorningLeadsOverTheHallToTheSauna) {
-  WalkRun run(rooms / "rmSequence11.room");
+  GameRun run(rooms / "rmSequence11.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   EXPECT_EQ(chapterOf(run.room().id), Chapter::HotAndHeavy);
   EXPECT_TRUE(findArt<HomeArt>(run.room().scenes)->papers.empty());
@@ -482,7 +482,7 @@ TEST_F(MetroTest, EleventhMorningLeadsOverTheHallToTheSauna) {
 
 class SaunaMissionTest : public SaunaTest {
 protected:
-  static void take(WalkRun& run, MissionBot& bot, RoomId next) {
+  static void take(GameRun& run, MissionBot& bot, RoomId next) {
     const auto stairs = *std::ranges::find(run.room().stairs, next, [](const auto& stairway) { return roomIdOf(stairway.destination); });
     bot.go(stairs.arrival);
     bot.leave(stairs.direction, next);
@@ -493,7 +493,7 @@ protected:
     i32 stage = 0;
     i32 chapter = 0;
   };
-  static Banners wait(WalkRun& run, i32 steps) {
+  static Banners wait(GameRun& run, i32 steps) {
     Banners result;
     auto before = std::string(run.player().hud().bannerText());
     for (i32 tick = 0; tick < steps; ++tick) {
@@ -511,7 +511,7 @@ TEST_F(SaunaMissionTest, HotAndHeavyLeadsThroughFourPartsToTheVideoStore) {
   const GameProgress before{.totalScore = 100'000, .masks = 0b111, .mask = tonyMask};
   for (const auto& order : {std::array{RoomId::SaunaLeft, RoomId::SaunaRight, RoomId::SaunaUpstairs},
                             std::array{RoomId::SaunaUpstairs, RoomId::SaunaLeft, RoomId::SaunaRight}}) {
-    WalkRun run(rooms / "rmHouse4Middle.room", before);
+    GameRun run(rooms / "rmHouse4Middle.room", before);
     EXPECT_EQ(run.music(), Music::Hotline);
     MissionBot bot(run);
     walkTo(run, {0, -1}, 540);
@@ -546,7 +546,7 @@ TEST_F(SaunaMissionTest, HotAndHeavyLeadsThroughFourPartsToTheVideoStore) {
 }
 
 TEST_F(SaunaMissionTest, RetryOnTheLastFloorKeepsTheOthersClear) {
-  WalkRun run(rooms / "rmHouse4Middle.room");
+  GameRun run(rooms / "rmHouse4Middle.room");
   MissionBot bot(run);
   const auto clear = [&] {
     auto state = run.player().state();
@@ -594,7 +594,7 @@ TEST_F(SaunaMissionTest, RetryOnTheLastFloorKeepsTheOthersClear) {
 // The player and the last enemy kill each other: the thrown bat arrives after the bullets.
 TEST_F(SaunaMissionTest, DeadPlayerDoesNotClearTheMission) {
   for (const bool survives : {true, false}) {
-    WalkRun run(rooms / "rmHouse4Middle.room", {.mask = jakeMask});
+    GameRun run(rooms / "rmHouse4Middle.room", {.mask = jakeMask});
     MissionBot bot(run);
     const auto clear = [&](glm::vec2 place) {
       auto state = run.player().state();
@@ -629,7 +629,7 @@ TEST_F(SaunaMissionTest, DeadPlayerDoesNotClearTheMission) {
 }
 
 TEST_F(SaunaMissionTest, WeaponsStayWhereTheyFell) {
-  WalkRun run(rooms / "rmHouse4Middle.room");
+  GameRun run(rooms / "rmHouse4Middle.room");
   MissionBot bot(run);
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;
@@ -649,7 +649,7 @@ TEST_F(SaunaMissionTest, WeaponsStayWhereTheyFell) {
 }
 
 TEST_F(MetroTest, StrangerInTheVideoStoreHasNothingToGiveAway) {
-  WalkRun run(rooms / "rmVideoStore3.room");
+  GameRun run(rooms / "rmVideoStore3.room");
   EXPECT_EQ(run.music(), Music::Daisuke);
   EXPECT_EQ(chapterOf(run.room().id), Chapter::HotAndHeavy);
   ASSERT_TRUE(findArt<ShopArt>(run.room().scenes));
@@ -675,7 +675,7 @@ TEST_F(MetroTest, StrangerInTheVideoStoreHasNothingToGiveAway) {
 }
 
 TEST_F(MetroTest, PlayerMayLeaveTheStrangerWithoutAWord) {
-  WalkRun run(rooms / "rmVideoStore3.room");
+  GameRun run(rooms / "rmVideoStore3.room");
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
   EXPECT_TRUE(run.drive());
 }

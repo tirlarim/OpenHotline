@@ -10,7 +10,7 @@ bool depositing(const RoomSession& player) {
 }
 
 TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
-  WalkRun run(rooms / "rmAlley.room");
+  GameRun run(rooms / "rmAlley.room");
   ASSERT_TRUE(findArt<AlleyArt>(run.room().scenes));
   const WalkInput attack{.attackPressed = true};
   run.step(attack);
@@ -54,7 +54,7 @@ TEST_F(MetroTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
 }
 
 TEST_F(MetroTest, WalkFromAlleyEntranceToDumpsterAndRetryTheActualAmbush) {
-  WalkRun run(rooms / "rmAlley.room");
+  GameRun run(rooms / "rmAlley.room");
   walkTo(run, {0, 1}, 205);
   walkTo(run, {-1, 0}, 52);
   walkTo(run, {0, 1}, 391);
@@ -86,7 +86,7 @@ TEST_F(MetroTest, WalkFromAlleyEntranceToDumpsterAndRetryTheActualAmbush) {
 }
 
 TEST_F(MetroTest, HoboDropsOnlyOneBatAndFistsNeedMultipleExecutionClicks) {
-  WalkRun run(rooms / "rmAlley.room");
+  GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Alley);
   run.step({.attackPressed = true});
   for (i32 tick = 0; tick < 10; ++tick) run.step({});
@@ -126,7 +126,7 @@ TEST_F(MetroTest, HoboDropsOnlyOneBatAndFistsNeedMultipleExecutionClicks) {
 }
 
 TEST_F(MetroTest, HoboRecoversAndCanFinishWithHisOwnBat) {
-  WalkRun run(rooms / "rmAlley.room");
+  GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Alley);
   run.step({.attackHeld = true});
   for (i32 tick = 0; tick < 10; ++tick) run.step({});
@@ -167,7 +167,7 @@ TEST_F(MetroTest, HoboRecoversAndCanFinishWithHisOwnBat) {
 }
 
 TEST_F(MetroTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
-  WalkRun run(rooms / "rmAlley.room");
+  GameRun run(rooms / "rmAlley.room");
   const auto& room = run.room();
   ASSERT_EQ(room.exitBarriers.size(), 3u);
   RoomSession arriving(room, room.spawn, std::nullopt, room.spawnInventory);
@@ -193,7 +193,7 @@ TEST_F(MetroTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
 }
 
 TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
-  WalkRun run(rooms / "rmAlley.room");
+  GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::AlleyDeparture);
   ASSERT_TRUE(run.player().carReady());
   const auto& car = run.player().car();
@@ -260,7 +260,7 @@ TEST_F(MetroTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
 }
 
 // Runs the ambush up to the end of the execution with fists or with a bat. The hobo can wait somewhere else.
-RoomSession afterHoboExecution(WalkRun& run, bool bat, std::optional<glm::vec2> place = std::nullopt) {
+RoomSession afterHoboExecution(GameRun& run, bool bat, std::optional<glm::vec2> place = std::nullopt) {
   startTrial(run, RunTrial::Alley);
   run.step({.attackPressed = true});
   for (i32 tick = 0; tick < 10; ++tick) run.step({});
@@ -280,7 +280,7 @@ RoomSession afterHoboExecution(WalkRun& run, bool bat, std::optional<glm::vec2> 
 TEST_F(MetroTest, PlayerIsSickAfterTheHobo) {
   for (const bool bat : {false, true}) {
     SCOPED_TRACE(bat ? "bat" : "fists");
-    WalkRun run(rooms / "rmAlley.room");
+    GameRun run(rooms / "rmAlley.room");
     auto player = afterHoboExecution(run, bat);
     i32 delay = 0;
     while (!player.vomiting() && delay < 400) {
@@ -315,7 +315,7 @@ TEST_F(MetroTest, PlayerIsSickAfterTheHobo) {
 }
 
 TEST_F(MetroTest, PlayerWhoReachesTheCarInTimeIsNotSick) {
-  WalkRun run(rooms / "rmAlley.room");
+  GameRun run(rooms / "rmAlley.room");
   ASSERT_TRUE(run.room().car);
   const auto& car = *run.room().car;
   auto player = afterHoboExecution(run, false, car.frames.front().position - car.boardingDirection * 96.0F);
@@ -330,7 +330,7 @@ TEST_F(MetroTest, PlayerWhoReachesTheCarInTimeIsNotSick) {
 TEST_F(MetroTest, HoboRepeatsHisWordsOnlyIfThePlayerWants) {
   for (const bool skip : {false, true}) {
     SCOPED_TRACE(skip);
-    WalkRun run(rooms / "rmAlley.room");
+    GameRun run(rooms / "rmAlley.room");
     Settings settings;
     settings.skipBossTalk = skip;
     run.setSettings(settings);
@@ -351,7 +351,7 @@ TEST_F(MetroTest, HoboRepeatsHisWordsOnlyIfThePlayerWants) {
 }
 
 TEST_F(MetroTest, HoboSpeaksBeforeTheFight) {
-  WalkRun run(rooms / "rmAlley.room");
+  GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::Alley);
   run.step({.attackPressed = true});
   ASSERT_TRUE(run.player().talking());
@@ -415,7 +415,7 @@ TEST_F(MetroTest, ConversationTurnsPagesAndCanBeSkipped) {
 
 TEST_F(MetroTest, ConversationTimeIsNotPartOfTheMission) {
   const auto seconds = [&](i32 waiting) {
-    WalkRun run(rooms / "rmAlley.room");
+    GameRun run(rooms / "rmAlley.room");
     startTrial(run, RunTrial::Alley);
     run.step({.attackPressed = true});
     for (i32 tick = 0; tick < waiting; ++tick) run.step({});

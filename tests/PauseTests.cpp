@@ -75,7 +75,7 @@ TEST_F(MetroTest, PauseMenuFillsEveryWindowShape) {
 }
 
 TEST_F(MetroTest, RestartFromThePauseBeginsTheMissionAgain) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   startTrial(run, RunTrial::Car);
   bool alley = false;
@@ -90,7 +90,7 @@ TEST_F(MetroTest, RestartFromThePauseBeginsTheMissionAgain) {
 
 // The title belongs to the new chapter. The mission before it is over.
 TEST_F(MetroTest, RestartDuringTheTitleShowsItAgain) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   run.startChapter(Chapter::Deadline);
   for (i32 tick = 0; tick < 100; ++tick) run.step({});

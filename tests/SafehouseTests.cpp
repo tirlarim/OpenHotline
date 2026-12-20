@@ -13,7 +13,7 @@ class RiderTest : public MetroTest {
 protected:
   // The restaurant with nobody but the enemies that the change adds, or puts elsewhere.
   template <std::invocable<RoomState&> Change>
-  void place(WalkRun& run, glm::vec2 position, f32 facing, Change change) {
+  void place(GameRun& run, glm::vec2 position, f32 facing, Change change) {
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.knives.clear();
@@ -28,20 +28,20 @@ protected:
   }
 
   // The flats and the bar have no enemies, so nobody needs a map there. The player walks straight from place to place.
-  static void follow(WalkRun& run, std::initializer_list<glm::vec2> places) {
+  static void follow(GameRun& run, std::initializer_list<glm::vec2> places) {
     for (const auto place : places) {
       for (i32 tick = 0; tick < 400 && glm::distance(run.player().position(), place) > 4; ++tick) run.step({.movement = (place - run.player().position()) * 0.25F});
       EXPECT_LE(glm::distance(run.player().position(), place), 4) << place.x << " " << place.y << " from " << run.player().position().x << " " << run.player().position().y;
     }
   }
 
-  static bool hears(const WalkRun& run, Sound sound) { return std::ranges::contains(run.sounds(), sound); }
+  static bool hears(const GameRun& run, Sound sound) { return std::ranges::contains(run.sounds(), sound); }
 
   std::filesystem::path shop() const { return rooms / "rmNoodleShop.room"; }
 };
 
 TEST_F(RiderTest, StoryGoesOnAfterTheCredits) {
-  WalkRun run(rooms / "rmMansionBalcony.room");
+  GameRun run(rooms / "rmMansionBalcony.room");
   for (i32 tick = 0; tick < 600 && findScene<BalconyScene>(run.player().state().scenes)->balcony.phase == BalconyPhase::Entry; ++tick) run.step({.movement = {0, -1}});
   for (i32 tick = 0; tick < 6'000 && !run.credits(); ++tick) run.step({.attackPressed = tick % 12 == 0});
   ASSERT_TRUE(run.credits());
@@ -71,7 +71,7 @@ TEST_F(RiderTest, StoryGoesOnAfterTheCredits) {
 }
 
 TEST_F(RiderTest, SafehousePlaysFromTheBarToTheFlat) {
-  WalkRun run(rooms / "rmMCBar.room");
+  GameRun run(rooms / "rmMCBar.room");
   run.startWithMaskMenu();
   EXPECT_FALSE(run.player().choosingMask());
   EXPECT_FALSE(run.player().masked());
@@ -124,7 +124,7 @@ TEST_F(RiderTest, SafehousePlaysFromTheBarToTheFlat) {
 }
 
 TEST_F(RiderTest, FunAndGamesPlaysFromTheFlatToTheEnd) {
-  WalkRun run(rooms / "rmMCSequence2.room");
+  GameRun run(rooms / "rmMCSequence2.room");
   run.startWithMaskMenu();
   EXPECT_TRUE(run.player().dateFade());
   for (i32 tick = 0; tick < 300; ++tick) run.step({});
@@ -174,7 +174,7 @@ TEST_F(RiderTest, TelephoneIsInReachOnlyBesideIt) {
   };
   for (const auto& [position, look, answers] : {Place{{372, 151}, {0, 60}, true}, {{393, 172}, {-60, 0}, true}, {{372, 192}, {0, -60}, true},
                                               {{372, 151}, {0, -60}, false}, {{372, 130}, {0, 60}, false}}) {
-    WalkRun run(rooms / "rmMCSequence2.room");
+    GameRun run(rooms / "rmMCSequence2.room");
     for (i32 tick = 0; tick < 300; ++tick) run.step({});
     run.setTrial(RoomSession(run.room(), position, run.player().state()));
     for (i32 tick = 0; tick < 60; ++tick) run.step({.look = cursorOver(run.player(), run.player().position() + look)});
@@ -187,7 +187,7 @@ TEST_F(RiderTest, BikeTakesHimAlongItsWholeSideAndOnlyWithTheHelmetOn) {
   for (const f32 side : {-20.0F, 0.0F, 20.0F}) {
     for (const bool below : {false, true}) {
       SCOPED_TRACE(testing::Message() << side << (below ? " below" : " above"));
-      WalkRun run(rooms / "rmMCSequence2Downstairs.room");
+      GameRun run(rooms / "rmMCSequence2Downstairs.room");
       const auto bike = run.room().bike->pose.position;
       const glm::vec2 start = bike + glm::vec2(side, below ? 45 : -38);
       run.setTrial(RoomSession(run.room(), start, run.player().state(), {.order = true}, 0));
@@ -213,7 +213,7 @@ TEST_F(RiderTest, BikeTakesHimAlongItsWholeSideAndOnlyWithTheHelmetOn) {
 }
 
 TEST_F(RiderTest, CleaverKillsAtOnceButNotABrute) {
-  WalkRun run(shop());
+  GameRun run(shop());
   for (const auto kind : {EnemyKind::Gunman, EnemyKind::Dog, EnemyKind::Brute}) {
     SCOPED_TRACE(static_cast<i32>(kind));
     place(run, {528, 210}, 180, [&](RoomState& state) { stand(state, kind, {504, 210}); });
@@ -225,7 +225,7 @@ TEST_F(RiderTest, CleaverKillsAtOnceButNotABrute) {
 }
 
 TEST_F(RiderTest, KnivesKillAndComeBack) {
-  WalkRun run(shop());
+  GameRun run(shop());
   place(run, {528, 220}, 180, [&](RoomState& state) { stand(state, EnemyKind::Stationary, {400, 220}); });
   run.setInvulnerable(true);
   run.step({.look = glm::vec2(-40, 0), .secondaryHeld = true});
@@ -248,7 +248,7 @@ TEST_F(RiderTest, KnivesKillAndComeBack) {
 }
 
 TEST_F(RiderTest, KnifeFliesPastDogs) {
-  WalkRun run(shop());
+  GameRun run(shop());
   place(run, {528, 220}, 180, [&](RoomState& state) { stand(state, EnemyKind::Dog, {490, 220}); });
   run.setInvulnerable(true);
   run.step({.look = glm::vec2(-40, 0), .secondaryHeld = true});
@@ -257,7 +257,7 @@ TEST_F(RiderTest, KnifeFliesPastDogs) {
 }
 
 TEST_F(RiderTest, KnivesRunOut) {
-  WalkRun run(shop());
+  GameRun run(shop());
   place(run, {528, 220}, 180, [](RoomState&) {});
   usize thrown = 0;
   for (i32 tick = 0; tick < 300; ++tick) {
@@ -271,7 +271,7 @@ TEST_F(RiderTest, KnivesRunOut) {
 TEST_F(RiderTest, FinishesWhoeverLiesOnTheFloor) {
   std::set<WeaponKind> bodies;
   for (u32 seed = 0; seed < 12; ++seed) {
-    WalkRun run(shop());
+    GameRun run(shop());
     place(run, {528, 220}, 180, [&](RoomState& state) {
       auto& enemy = stand(state, EnemyKind::Stationary, {520, 220});
       enemy.knockedOut = true;
@@ -293,7 +293,7 @@ TEST_F(RiderTest, FinishesWhoeverLiesOnTheFloor) {
 }
 
 TEST_F(RiderTest, LeavesWeaponsAndDiesWithoutAMask) {
-  WalkRun run(shop());
+  GameRun run(shop());
   place(run, {528, 220}, 180, [](RoomState& state) { state.weapons.push_back({WeaponKind::Shotgun, {528, 220}, 0, 0, 0, 1, 1, 6}); });
   EXPECT_EQ(run.player().cursorAction(), CursorAction::None);
   run.step({.secondaryPressed = true, .secondaryHeld = true});
@@ -310,7 +310,7 @@ TEST_F(RiderTest, LeavesWeaponsAndDiesWithoutAMask) {
 
 // The door of the last room is locked until everybody is dead.
 TEST_F(RiderTest, HideoutOpensAfterTheFight) {
-  WalkRun run(shop());
+  GameRun run(shop());
   const auto locked = [&] {
     const auto& doors = run.player().doors();
     usize count = 0;
@@ -324,7 +324,7 @@ TEST_F(RiderTest, HideoutOpensAfterTheFight) {
 }
 
 TEST_F(RiderTest, MaskOfCharlieLiesInTheKitchen) {
-  WalkRun run(shop(), {.masks = 1});
+  GameRun run(shop(), {.masks = 1});
   ASSERT_EQ(run.room().hiddenMasks.size(), 1u);
   EXPECT_EQ(run.room().hiddenMasks.front().mask, charlieMask);
   place(run, run.room().hiddenMasks.front().head.position + glm::vec2(0, 10), 90, [](RoomState&) {});
@@ -334,7 +334,7 @@ TEST_F(RiderTest, MaskOfCharlieLiesInTheKitchen) {
 }
 
 TEST_F(RiderTest, CurtainsSwingBack) {
-  WalkRun run(shop());
+  GameRun run(shop());
   ASSERT_EQ(run.room().banners.size(), 6u);
   place(run, {344, 220}, 180, [](RoomState&) {});
   f32 furthest = 0;
@@ -348,7 +348,7 @@ TEST_F(RiderTest, CurtainsSwingBack) {
 }
 
 TEST_F(RiderTest, StoryOfSafehouseBeginsWithTheTape) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   run.startStory(Chapter::Safehouse);
   EXPECT_TRUE(run.rewind());
   run.restartMission();

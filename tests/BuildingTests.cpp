@@ -48,7 +48,7 @@ TEST_F(MetroTest, GuardWalksAlongTheWallsWithoutGettingStuck) {
 }
 
 TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
-  WalkRun run(rooms / entrance);
+  GameRun run(rooms / entrance);
   EXPECT_EQ(run.music(), Music::Crystals);
   EXPECT_FALSE(run.player().carReady());
   const auto stairArrow = [](const RoomSession& player) {
@@ -111,14 +111,14 @@ TEST_F(MetroTest, MissionInTheBuildingLeadsToTheCarAndLeavesTheProfileAlone) {
 }
 
 TEST_F(MetroTest, BuildingStartsWithTheChoiceOfAMask) {
-  WalkRun run(rooms / entrance, {.masks = 0b11});
+  GameRun run(rooms / entrance, {.masks = 0b11});
   run.startWithMaskMenu();
   EXPECT_TRUE(run.player().choosingMask());
 }
 
 TEST_F(MetroTest, NoTalkCountsForTheProfileAndGoesHome) {
   const GameProgress before{.totalScore = 20'000, .chapters = {{{20'000, 10, true}}}, .masks = 0b111, .mask = tonyMask};
-  WalkRun run(rooms / entrance, before);
+  GameRun run(rooms / entrance, before);
   run.setInvulnerable(true);
   // Finds the way around the walls and turns corners in their middle.
   const auto approach = [&](glm::vec2 target) {
@@ -220,7 +220,7 @@ TEST_F(MetroTest, AquariumBurstsFromAShotOrAThrownWeapon) {
 
 TEST_F(MetroTest, RunWithASeedHasItsOwnLuck) {
   const auto weapons = [&](std::optional<u32> seed) {
-    WalkRun run(rooms / "rmApartment1Upstairs.room", {}, seed);
+    GameRun run(rooms / "rmApartment1Upstairs.room", {}, seed);
     std::vector<WeaponKind> result;
     for (i32 visit = 0; visit < 6; ++visit) {
       for (const auto& weapon : run.player().state().weapons) result.push_back(weapon.kind);
@@ -266,7 +266,7 @@ TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
 }
 
 TEST_F(MetroTest, MissionWithSeveralFloorsEndsWhenAllOfThemAreClear) {
-  WalkRun run(rooms / "rmHouse4Middle.room");
+  GameRun run(rooms / "rmHouse4Middle.room");
   const auto clear = [&](glm::vec2 place) {
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.active = false;
@@ -304,7 +304,7 @@ TEST_F(MetroTest, MissionWithSeveralFloorsEndsWhenAllOfThemAreClear) {
 }
 
 TEST_F(MetroTest, PlayerCanTurnBackOnTheStairsAtOnce) {
-  WalkRun run(rooms / "rmHouse2Upstairs.room");
+  GameRun run(rooms / "rmHouse2Upstairs.room");
   for (i32 way = 0; way < 4; ++way) {
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.active = false;
@@ -323,7 +323,7 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
     // The restaurant and the bowling alley have only one floor.
     if (!inEntrance(room) || room == RoomId::NoodleShop || onOnlyFloor(room)) continue;
     SCOPED_TRACE(roomName(room));
-    WalkRun run(roomPath(rooms, room));
+    GameRun run(roomPath(rooms, room));
     const auto clear = [&] {
       auto state = run.player().state();
       for (auto& enemy : state.enemies) enemy.corpse = EnemySprite::BackBlunt;

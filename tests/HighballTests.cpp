@@ -12,7 +12,7 @@ protected:
   std::filesystem::path alley() const { return rooms / "rmHighballer.room"; }
 
   // Puts the player somewhere with a rifle. The last enemy stands in front of it.
-  static void shootLast(WalkRun& run, glm::vec2 place) {
+  static void shootLast(GameRun& run, glm::vec2 place) {
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.active = false;
     state.enemies.front() = spawnEnemy({EnemyKind::Stationary, place + glm::vec2(0, -40), 90}, state.random);
@@ -23,9 +23,9 @@ protected:
     ASSERT_TRUE(run.player().missionDone());
   }
 
-  static RitualPhase phase(const WalkRun& run) { return findScene<RitualScene>(run.player().state().scenes)->ritual.phase; }
+  static RitualPhase phase(const GameRun& run) { return findScene<RitualScene>(run.player().state().scenes)->ritual.phase; }
 
-  static void click(WalkRun& run, RitualPhase last) {
+  static void click(GameRun& run, RitualPhase last) {
     for (i32 tick = 0; tick < 2'000 && phase(run) != last; ++tick) run.step({.attackPressed = tick % 15 == 0});
     ASSERT_EQ(phase(run), last);
     // The picture of the last one leaves the view.
@@ -44,7 +44,7 @@ protected:
 };
 
 TEST_F(HighballTest, ChapterPlaysFromItsTitleToTheMenu) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  GameRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
   run.startChapter(Chapter::Highball);
   ASSERT_TRUE(run.chapterTitle());
@@ -83,7 +83,7 @@ TEST_F(HighballTest, RealRunRemembersTheChapter) {
   GameProgress progress;
   progress.masks.set(static_cast<usize>(tonyMask));
   progress.mask = tonyMask;
-  WalkRun run(alley(), progress);
+  GameRun run(alley(), progress);
   MissionBot bot(run);
   bot.clearFloor();
   bot.waitForTheEnd();
@@ -113,7 +113,7 @@ TEST_F(HighballTest, ChapterOpensWithShowdown) {
 }
 
 TEST_F(HighballTest, TwoMenSpeakAfterTheBanner) {
-  WalkRun run(alley());
+  GameRun run(alley());
   constexpr glm::vec2 place{404, 110};
   shootLast(run, place);
   const auto ammo = run.player().inventory().ammo;
@@ -172,7 +172,7 @@ TEST_F(HighballTest, TwoMenSpeakAfterTheBanner) {
 
 // He must not drive away with the last face still in the view.
 TEST_F(HighballTest, PlayerAtTheCarHearsThemToTheEnd) {
-  WalkRun run(alley());
+  GameRun run(alley());
   shootLast(run, {682, 40});
   for (i32 tick = 0; tick < 600 && run.player().car().phase == CarPhase::Parked; ++tick) run.step({.movement = {0, -1}, .attackPressed = tick % 15 == 0});
   EXPECT_NE(run.player().car().phase, CarPhase::Parked);
@@ -181,7 +181,7 @@ TEST_F(HighballTest, PlayerAtTheCarHearsThemToTheEnd) {
 }
 
 TEST_F(HighballTest, TheyWaitForAHostage) {
-  WalkRun run(alley());
+  GameRun run(alley());
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.active = false;
   state.enemies.front() = spawnEnemy({EnemyKind::Stationary, {404, 110}, 0}, state.random);
@@ -206,7 +206,7 @@ TEST_F(HighballTest, TheyWaitForAHostage) {
 }
 
 TEST_F(HighballTest, DeadPlayerStartsAgainWithEverybodyAlive) {
-  WalkRun run(alley());
+  GameRun run(alley());
   const auto everybody = run.player().remainingEnemies();
   for (i32 tick = 0; tick < 20'000 && !run.player().dead(); ++tick) run.step({.movement = tick < 60 ? glm::vec2(-1, 0) : glm::vec2(0, 1)});
   // Somebody near the door sees him.

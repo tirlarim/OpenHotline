@@ -10,7 +10,7 @@ namespace {
 // Plays the tutorial with simple rules, like a person who does what the man says.
 class Pupil {
 public:
-  explicit Pupil(WalkRun& run) : run_(run) {}
+  explicit Pupil(GameRun& run) : run_(run) {}
 
   void listen() { finishConversation(run_); }
 
@@ -56,11 +56,11 @@ public:
   }
 
 private:
-  WalkRun& run_;
+  GameRun& run_;
 };
 
 TEST_F(MetroTest, NewGameLeadsThroughTheTutorialAndTheDreamToTheApartment) {
-  WalkRun run(rooms / "rmTrainstationEntrance.room", {.masks = 0b11, .mask = rasmusMask});
+  GameRun run(rooms / "rmTrainstationEntrance.room", {.masks = 0b11, .mask = rasmusMask});
   run.startWithMaskMenu();
   run.startMission(rooms / "rmTutorial.room");
   ASSERT_EQ(run.room().id, RoomId::Tutorial);
@@ -138,7 +138,7 @@ TEST_F(MetroTest, NewGameLeadsThroughTheTutorialAndTheDreamToTheApartment) {
 }
 
 TEST_F(MetroTest, ApartmentLeadsToTheMission) {
-  WalkRun run(rooms / "rmDream1.room", {.masks = 0b11, .mask = rasmusMask});
+  GameRun run(rooms / "rmDream1.room", {.masks = 0b11, .mask = rasmusMask});
   run.startWithMaskMenu();
   run.startMission(rooms / "rmSequence1.room");
   ASSERT_EQ(run.room().id, RoomId::Apartment);
@@ -223,7 +223,7 @@ TEST_F(MetroTest, CarStaysShutWithoutTheOrder) {
 }
 
 TEST_F(MetroTest, HomeRemembersWhatThePlayerDid) {
-  WalkRun run(rooms / "rmSequence1.room");
+  GameRun run(rooms / "rmSequence1.room");
   auto state = run.player().state();
   findScene<HomeScene>(state.scenes)->home.machineOn = false;
   findScene<HomeScene>(state.scenes)->home.package = PackageState::Empty;
@@ -241,7 +241,7 @@ TEST_F(MetroTest, HomeRemembersWhatThePlayerDid) {
 }
 
 TEST_F(MetroTest, HoldingTheRightButtonSkipsTheDream) {
-  WalkRun run(rooms / "rmDream1.room");
+  GameRun run(rooms / "rmDream1.room");
   for (i32 tick = 0; tick < 30; ++tick) run.step({.secondaryHeld = true});
   EXPECT_FALSE(run.player().storyOver());
   run.step({.secondaryHeld = true});
@@ -261,7 +261,7 @@ TEST_F(MetroTest, DarkRoomsHaveLightsAroundPeople) {
 }
 
 TEST_F(MetroTest, RetryInTheTutorialLocksTheDoorsAgain) {
-  WalkRun run(rooms / "rmTutorial.room");
+  GameRun run(rooms / "rmTutorial.room");
   Pupil pupil(run);
   pupil.waitForWords(40);
   pupil.listen();
@@ -276,7 +276,7 @@ TEST_F(MetroTest, RetryInTheTutorialLocksTheDoorsAgain) {
 }
 
 TEST_F(MetroTest, ResultsLeadToTheStoreAndTheDriveHome) {
-  WalkRun run(rooms / "rmAlley.room");
+  GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::AlleyDeparture);
   for (i32 tick = 0; tick < 400 && !run.results(); ++tick) run.step({.movement = {0, -1}});
   ASSERT_TRUE(run.results());
@@ -345,7 +345,7 @@ TEST_F(MetroTest, ClerkOffersBeerOnlyAfterTheTalk) {
 }
 
 TEST_F(MetroTest, SecondMorningLeadsToNoTalk) {
-  WalkRun run(rooms / "rmDream1.room", {.masks = 0b11});
+  GameRun run(rooms / "rmDream1.room", {.masks = 0b11});
   run.startWithMaskMenu();
   run.startMission(rooms / "rmSequence2.room");
   ASSERT_EQ(run.room().id, RoomId::SecondHome);
@@ -400,7 +400,7 @@ TEST_F(MetroTest, SecondMorningLeadsToNoTalk) {
 }
 
 TEST_F(MetroTest, ThirdMorningLeadsToOverdose) {
-  WalkRun run(rooms / "rmDream1.room", {.masks = 0b111});
+  GameRun run(rooms / "rmDream1.room", {.masks = 0b111});
   run.startWithMaskMenu();
   run.startMission(rooms / "rmSequence3.room");
   ASSERT_EQ(run.room().id, RoomId::ThirdHome);
@@ -458,7 +458,7 @@ TEST_F(MetroTest, ThirdMorningLeadsToOverdose) {
 }
 
 TEST_F(MetroTest, VideoClerkGivesAFilmAway) {
-  WalkRun run(rooms / "rmVideoStore1.room");
+  GameRun run(rooms / "rmVideoStore1.room");
   EXPECT_EQ(run.music(), Music::Daisuke);
   EXPECT_FALSE(run.player().masked());
   Pupil pupil(run);
@@ -481,7 +481,7 @@ TEST_F(MetroTest, VideoClerkGivesAFilmAway) {
 }
 
 TEST_F(MetroTest, FourthMorningHasACuttingAndACall) {
-  WalkRun run(rooms / "rmSequence4.room");
+  GameRun run(rooms / "rmSequence4.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   Pupil pupil(run);
   const auto act = [&](glm::vec2 target) {
@@ -505,7 +505,7 @@ TEST_F(MetroTest, FourthMorningHasACuttingAndACall) {
 }
 
 TEST_F(MetroTest, BarkeeperMixesADrinkAfterTheTalk) {
-  WalkRun run(rooms / "rmBar1.room");
+  GameRun run(rooms / "rmBar1.room");
   EXPECT_EQ(run.music(), Music::Daisuke);
   Pupil pupil(run);
   for (const auto point : {glm::vec2{590, 220}, {560, 172}, {432, 172}, {430, 100}}) ASSERT_TRUE(pupil.walkTo(point));
@@ -544,7 +544,7 @@ TEST_F(MetroTest, BarkeeperMixesADrinkAfterTheTalk) {
 }
 
 TEST_F(MetroTest, SecondDreamEndsWithFourQuestions) {
-  WalkRun run(rooms / "rmDream2.room");
+  GameRun run(rooms / "rmDream2.room");
   EXPECT_EQ(run.music(), Music::SilverLights);
   EXPECT_FALSE(run.player().masked());
   ASSERT_EQ(run.room().lights.size(), 3u);
@@ -564,7 +564,7 @@ TEST_F(MetroTest, SecondDreamEndsWithFourQuestions) {
 }
 
 TEST_F(MetroTest, FifthMorningTellsAboutTheProducer) {
-  WalkRun run(rooms / "rmSequence5.room");
+  GameRun run(rooms / "rmSequence5.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
   const auto& paper = findArt<HomeArt>(run.room().scenes)->papers.front();
@@ -592,7 +592,7 @@ TEST_F(MetroTest, ArrowOverThePhoneIsAboveTheWalls) {
 }
 
 TEST_F(MetroTest, SixthMorningTellsAboutTheBomb) {
-  WalkRun run(rooms / "rmSequence6.room");
+  GameRun run(rooms / "rmSequence6.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
   EXPECT_EQ(findArt<HomeArt>(run.room().scenes)->papers.front().note, HomeNote::Bomb);
@@ -607,7 +607,7 @@ TEST_F(MetroTest, SixthMorningTellsAboutTheBomb) {
 }
 
 TEST_F(MetroTest, SecondVisitToThePizzaShopEndsTheSixthChapter) {
-  WalkRun run(rooms / "rmPizzaHut2.room");
+  GameRun run(rooms / "rmPizzaHut2.room");
   EXPECT_EQ(run.music(), Music::Daisuke);
   Pupil pupil(run);
   for (const auto point : {glm::vec2{220, 240}, {200, 236}, {200, 140}, {236, 136}}) ASSERT_TRUE(pupil.walkTo(point));
@@ -629,7 +629,7 @@ TEST_F(MetroTest, SecondVisitToThePizzaShopEndsTheSixthChapter) {
 }
 
 TEST_F(MetroTest, SeventhMorningTellsAboutTheMaskMurders) {
-  WalkRun run(rooms / "rmSequence7.room");
+  GameRun run(rooms / "rmSequence7.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
   EXPECT_EQ(findArt<HomeArt>(run.room().scenes)->papers.front().note, HomeNote::MaskMurders);
@@ -642,7 +642,7 @@ TEST_F(MetroTest, SeventhMorningTellsAboutTheMaskMurders) {
 }
 
 TEST_F(MetroTest, JanitorLooksAtThePlayerOnce) {
-  WalkRun run(rooms / "rmSequence7Downstairs.room");
+  GameRun run(rooms / "rmSequence7Downstairs.room");
   ASSERT_TRUE(findArt<HotelArt>(run.room().scenes)->janitor);
   EXPECT_EQ(run.room().car->destination.filename(), "rmHotelEntrance.room");
   auto state = run.player().state();
@@ -658,7 +658,7 @@ TEST_F(MetroTest, JanitorLooksAtThePlayerOnce) {
 }
 
 TEST_F(MetroTest, SecondVisitToTheVideoStoreEndsTheSeventhChapter) {
-  WalkRun run(rooms / "rmVideoStore2.room");
+  GameRun run(rooms / "rmVideoStore2.room");
   EXPECT_EQ(run.music(), Music::Daisuke);
   EXPECT_EQ(chapterOf(run.room().id), Chapter::CleanHit);
   ASSERT_TRUE(findArt<ShopArt>(run.room().scenes));
@@ -685,7 +685,7 @@ TEST_F(MetroTest, SecondVisitToTheVideoStoreEndsTheSeventhChapter) {
 }
 
 TEST_F(MetroTest, EighthMorningTellsAboutTheShootOut) {
-  WalkRun run(rooms / "rmSequence8.room");
+  GameRun run(rooms / "rmSequence8.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
   EXPECT_EQ(findArt<HomeArt>(run.room().scenes)->papers.front().note, HomeNote::ShootOut);
@@ -699,7 +699,7 @@ TEST_F(MetroTest, EighthMorningTellsAboutTheShootOut) {
 }
 
 TEST_F(MetroTest, SecondVisitToTheBarEndsTheEighthChapter) {
-  WalkRun run(rooms / "rmBar2.room");
+  GameRun run(rooms / "rmBar2.room");
   EXPECT_EQ(chapterOf(run.room().id), Chapter::Neighbors);
   ASSERT_FALSE(findArt<ShopArt>(run.room().scenes)->serve.empty()) << "He mixes a drink, as on the first visit";
   auto state = run.player().state();

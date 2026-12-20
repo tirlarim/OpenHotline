@@ -31,7 +31,7 @@ inline void walk(RoomSession& player, glm::vec2 direction, i32 steps) {
   for (i32 i = 0; i < steps; ++i) player.step({direction});
 }
 
-inline void walkTo(WalkRun& run, glm::vec2 direction, f32 coordinate) {
+inline void walkTo(GameRun& run, glm::vec2 direction, f32 coordinate) {
   for (i32 tick = 0; tick < 170; ++tick) {
     const auto position = run.player().position();
     const f32 distance = direction.x != 0 ? (coordinate - position.x) * direction.x :
@@ -43,7 +43,7 @@ inline void walkTo(WalkRun& run, glm::vec2 direction, f32 coordinate) {
 }
 
 // Clicks through everything that somebody says to the player.
-inline void finishConversation(WalkRun& run) {
+inline void finishConversation(GameRun& run) {
   for (i32 tick = 0; tick < 200 && run.player().talking(); ++tick) run.step({.attackPressed = true});
   EXPECT_FALSE(run.player().talking());
 }

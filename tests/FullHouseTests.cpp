@@ -113,7 +113,7 @@ TEST_F(ManholeTest, OpensOnlyForACrowbarAfterTheMission) {
 TEST_F(MetroTest, FullHouseLeadsThroughTheSewerToThePizzaShop) {
   const GameProgress before{.totalScore = 100'000, .chapters = {{{20'000, 10, true}, {20'000, 10, true}, {20'000, 10, true}, {20'000, 10, true}, {20'000, 10, true}}},
                             .masks = 0b111111, .mask = tonyMask};
-  WalkRun run(rooms / "rmHouse2Downstairs.room", before);
+  GameRun run(rooms / "rmHouse2Downstairs.room", before);
   EXPECT_EQ(run.music(), Music::Crystals);
   MissionBot bot(run);
   walkTo(run, {0, 1}, 130);
