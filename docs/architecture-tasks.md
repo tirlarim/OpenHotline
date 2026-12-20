@@ -19,7 +19,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 ### Stage 2. The main rebuild
 
 - [x] 8. [The player as a separate entity](#8-the-player-as-a-separate-entity) — `8f2daba`, `2cacb69`, `7a15057`, `45bcb7f`, `5e404b8`
-- [ ] 9. [The scene interface and two pilot scenes](#9-the-scene-interface-and-two-pilot-scenes)
+- [x] 9. [The scene interface and two pilot scenes](#9-the-scene-interface-and-two-pilot-scenes) — `23d90fb`, `8e34869`, `4b995aa`, `2376d22`, `4a67c07`, `8896595`, `6142697`
 - [ ] 10. [The other scenes](#10-the-other-scenes)
 - [ ] 11. [Render layers without a list of scenes](#11-render-layers-without-a-list-of-scenes)
 - [ ] 12. [A loader split by scene](#12-a-loader-split-by-scene)
@@ -395,9 +395,9 @@ A scene becomes a module that lies in its own files and answers one set of quest
 Steps:
 
 - [x] Write the design of the interface in "Result" of this task: the declarations, the storage, the list of the stages of the step. Do not change code yet. Show it to the maintainer and wait for an agreement.
-- [ ] Move the van (`src/scene/Van.cpp`): medium complexity, with its own projectiles and fire.
-- [ ] Move the hospital (`src/scene/Hospital.cpp`): it replaces the control of the player and the camera.
-- [ ] Write in "Result" which special cases were necessary, and refine the list of scenes in task 10.
+- [x] Move the van (`src/scene/Van.cpp`): medium complexity, with its own projectiles and fire.
+- [x] Move the hospital (`src/scene/Hospital.cpp`): it replaces the control of the player and the camera.
+- [x] Write in "Result" which special cases were necessary, and refine the list of scenes in task 10.
 
 The design must decide these points:
 
@@ -410,9 +410,9 @@ When to stop: if two scenes need clearly more methods than the table above has q
 Done when:
 
 - [x] The maintainer agreed to the design of the interface.
-- [ ] The names `van` and `hospital` do not occur in `WalkSession.hpp`, `stepWorld`, `between` and the constructor of `WalkSession`.
-- [ ] To remove a pilot scene from the game, it is enough to delete its files and one line that registers it.
-- [ ] The tests pass without changes.
+- [x] The names `van` and `hospital` do not occur in `WalkSession.hpp`, `stepWorld`, `between` and the constructor of `WalkSession`.
+- [x] To remove a pilot scene from the game, it is enough to delete its files and one line that registers it.
+- [x] The tests pass. (Their access to the state of the two scenes changed, as agreed in the design. What they check did not.)
 
 Result:
 
@@ -550,11 +550,42 @@ The order of the work, each step a commit of its own, compared with `scripts/com
 4. Add `Scene`, `SceneArt` and the calls of the session, and move the van.
 5. Move the hospital.
 
+**What came out of it, 2026-12-20.** The idea works: both scenes fit the ten functions of the design, and no function exists for only one scene. `WalkSession.hpp` went from 582 to 537 lines, `WalkSession.cpp` from 792 to 754, `WalkRoomLoader.mm` from 2185 to 2053.
+
+Checked:
+
+- All 570 tests pass after every commit, and `scripts/compare_simulation.py` found every commit the same as the one before it, over 3.1 million steps.
+- The script found one mistake on the way: at the entrance of the hospital the faint light of the player had moved to another depth.
+- Without the four files of the van and without its entry in `SceneArtLoader.cpp`, the game still builds. The same is true for the hospital. The entry is two lines, because its header has to be included.
+- `--profile` passes through all rooms. It does not show the fight with the van, so nobody has looked at its pictures on the screen since the change.
+
+Differences from the design:
+
+- `SceneArt::start` does not get the state of the room, because neither pilot needs it.
+- `SceneHold` has 31 fields and not 32. `hidesWay` already had the meaning of the planned `hidesWayOut`.
+- The picture of a crushed glass panel lies in the panel and not in the room.
+
+Special cases that were necessary:
+
+- `PlayerPose::lightDepth`: the patient has a light of his own at the entrance.
+- `WalkRoom::dizzy`: the renderer needs to know before the first frame whether it has to prepare a second picture.
+- Nobody but the hospital reads `WalkRoomState::mercy`. Only the hospital sets `sendsBack` and `vision`, and only the van sets `shutsElevators` and `speaker`. The last two get more scenes in task 10. The first three stay the price of the hospital.
+- `WalkRun` still knows the rooms of the hospital by their `RoomId`. That is the way through the chapters and not the scene.
+
 ### 10. The other scenes
 
 Medium risk, much work. Depends on task 9.
 
-Move every scene in one commit, then build and run the tests. The list below comes from the fields of `WalkRoomState` and is refined from the result of task 9. The order goes from the simple scenes to those that take the control.
+Move every scene in one commit, then build, run the tests and compare with `scripts/compare_simulation.py`. Split its long functions in a second commit. The list below comes from the fields of `WalkRoomState`. The order goes from the simple scenes to those that take the control.
+
+What the pilots showed about the work:
+
+- A scene brings its loader: move its `place*` function into a file beside `VanLoader.cpp`, and add it to the list in `SceneArtLoader.cpp`. This leaves only the rest of the loader for task 12. The depths of its layers move to `SceneArt::depths`, which is most of task 11.
+- A stage of the design is added to `SceneStage` together with the first scene that needs it.
+- Scenes that hurt the player (producer, biker, phone raid) need a place for the blow in `SceneWorld`.
+- Some rules of the player and of the bullets look at a scene by name: the aim (`hall`), the bullets (`producer`), his death (`murder`), the knives of the biker (`phoneRaid`). Look for one question that answers them all, "who can be hit here", before the first of these scenes moves.
+- `musicVolume` asks three scenes. It becomes a field or a function like `music`.
+- No room has more than five of these scenes. The fullest are the sewer of the janitors (hatch, rider, motorcycle, cleaner, terminal) and the hotel suite (ledge, janitor, case of the axe).
 
 - [ ] Briefcase (`briefcase`)
 - [ ] Subway train (`train`)
@@ -583,7 +614,7 @@ Done when:
 - [ ] `WalkRoomState` and `WalkRoom` have no fields of separate scenes.
 - [ ] `stepWorld`, `between`, `appendRoomDraws` and the constructor of `WalkSession` have no names of scenes.
 - [ ] `WalkRoom.hpp` does not include the headers of scenes.
-- [ ] The tests pass without changes.
+- [ ] The tests pass. Only their access to the state of the scenes may change.
 
 Result:
 

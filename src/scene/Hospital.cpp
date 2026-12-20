@@ -559,7 +559,7 @@ std::optional<PlayerPose> HospitalScene::playerPose(const SceneFacts& facts) con
     return pose;
   }
   pose.light = 0.0F;
-  // At the entrance, the room has another object for the player, with another depth.
+  // The room of the entrance has no patient among its objects, so its body is the ordinary player, at another depth.
   pose.lightDepth = art.walk.front().depth;
   if (!ward.headache) pose.parts.push_back({.sprite = &frameOf(art.legs, facts.player.stride), .direction = facts.player.strideDirection});
   const auto& frames = ward.headache ? art.headache : ward.unlocking ? art.unlock : art.walk;
