@@ -31,30 +31,31 @@ enum class EnemySprite {
   Officer, OfficerDown, GiveUp, Count
 };
 // The values are the frames of sprWeapons.
-enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Uzi = 9, SubmachineGun = 12, Cue = 13, BrokenCue = 14, Axe = 15, Crowbar = 17, Drill = 21, Pan = 22, BoilingPot = 23, Pot = 24 };
+enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Uzi = 9, SubmachineGun = 12, Cue = 13, BrokenCue = 14, Axe = 15, NightStick = 16, Crowbar = 17, Drill = 21, Pan = 22, BoilingPot = 23, Pot = 24, SilencedUzi = 25 };
 constexpr bool isGun(WeaponKind weapon) {
   return weapon == WeaponKind::Rifle || weapon == WeaponKind::Shotgun || weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol ||
-         weapon == WeaponKind::Uzi || weapon == WeaponKind::SubmachineGun;
+         weapon == WeaponKind::Uzi || weapon == WeaponKind::SubmachineGun || weapon == WeaponKind::SilencedUzi;
 }
 // The shots in a full gun.
 constexpr i32 magazine(WeaponKind weapon) {
   return weapon == WeaponKind::Rifle ? 24 : weapon == WeaponKind::Shotgun ? 6 : weapon == WeaponKind::DoubleBarrel ? 2 :
-         weapon == WeaponKind::Pistol ? 13 : weapon == WeaponKind::Uzi ? 30 : weapon == WeaponKind::SubmachineGun ? 32 : 0;
+         weapon == WeaponKind::Pistol ? 13 : weapon == WeaponKind::Uzi || weapon == WeaponKind::SilencedUzi ? 30 :
+         weapon == WeaponKind::SubmachineGun ? 32 : 0;
 }
-// The pistol has a silencer, so nobody comes to look where it was fired.
-constexpr bool isLoud(WeaponKind weapon) { return weapon != WeaponKind::Pistol; }
+// The pistol and one of the Uzis have a silencer, so nobody comes to look where they were fired.
+constexpr bool isLoud(WeaponKind weapon) { return weapon != WeaponKind::Pistol && weapon != WeaponKind::SilencedUzi; }
 // These guns leave a hand free for a human shield.
 constexpr bool oneHanded(WeaponKind weapon) {
   return weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol || weapon == WeaponKind::Uzi || weapon == WeaponKind::SubmachineGun;
 }
 // Enemies know only the first weapons and leave everything else on the floor.
 constexpr bool enemiesUse(WeaponKind weapon) { return weapon <= WeaponKind::Pistol; }
-// Empty hands and eighteen weapons without gaps.
+// Empty hands and twenty weapons without gaps.
 constexpr usize weaponSlot(WeaponKind weapon) {
-  const auto skipped = weapon >= WeaponKind::Drill ? 7 : weapon >= WeaponKind::Crowbar ? 4 : weapon >= WeaponKind::SubmachineGun ? 3 : weapon >= WeaponKind::Uzi ? 1 : 0;
+  const auto skipped = weapon >= WeaponKind::Drill ? 6 : weapon >= WeaponKind::SubmachineGun ? 3 : weapon >= WeaponKind::Uzi ? 1 : 0;
   return static_cast<usize>(static_cast<i32>(weapon) + 1 - skipped);
 }
-inline constexpr usize weaponSlots = 19;
+inline constexpr usize weaponSlots = 21;
 
 struct PlayerInventory {
   WeaponKind weapon = WeaponKind::None;

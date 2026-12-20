@@ -33,6 +33,7 @@ inline constexpr i32 earlMask = 21;
 inline constexpr i32 jonesMask = 22;
 inline constexpr i32 carlMask = 23;
 inline constexpr i32 jakeMask = 24;
+inline constexpr i32 richterMask = 25;
 
 // The masks that the player owns, by mask number.
 using UnlockedMasks = std::bitset<maskCount>;

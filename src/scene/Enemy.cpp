@@ -613,11 +613,13 @@ EnemySprite EnemyState::sprite() const {
     case WeaponKind::Cue:
     case WeaponKind::BrokenCue:
     case WeaponKind::Axe:
+    case WeaponKind::NightStick:
     case WeaponKind::Crowbar:
     case WeaponKind::Drill:
     case WeaponKind::Pan:
     case WeaponKind::BoilingPot:
     case WeaponKind::Pot:
+    case WeaponKind::SilencedUzi:
     case WeaponKind::None: return EnemySprite::Unarmed;
   }
   return EnemySprite::Unarmed;

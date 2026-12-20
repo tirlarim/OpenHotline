@@ -23,7 +23,8 @@ struct AttackTiming {
   i32 reload;
 };
 
-// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, two submachine guns, two cues, axe, crowbar, drill, pan and two pots.
+// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, two submachine guns, two cues, axe, night stick, crowbar, drill, pan, two pots
+// and the silenced Uzi.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
 
 // What Rami makes of a number of shots, from scrPatchAmmo_ExtraPerk.
@@ -33,7 +34,7 @@ i32 moreAmmo(i32 ammo) {
 // The frame of the execution in which the water comes out of the pot.
 constexpr f32 pourFrame = 4;
 constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
-    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {0, 1, 1}, {0, 1, 2}, {1, 0.7F, 20}, {1, 0.7F, 20}, {1, 0.35F, 30}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 25}, {1, 0.5F, 25}
+    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {0, 1, 1}, {0, 1, 2}, {1, 0.7F, 20}, {1, 0.7F, 20}, {1, 0.35F, 30}, {1, 0.7F, 15}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 25}, {1, 0.5F, 25}, {0, 1, 2}
 }};
 
 }
@@ -507,8 +508,8 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   const auto frame = attacking_ ? static_cast<usize>(attackFrame_) : static_cast<usize>(stride_ * 0.5F);
   const auto attack = inventory_.briefcase ? MaskPose::Walk : inventory_.weapon == WeaponKind::None ? MaskPose::Punch :
                       inventory_.weapon == WeaponKind::Knife ? MaskPose::Stab :
-                      inventory_.weapon == WeaponKind::Uzi ? MaskPose::Aim :
-                      !enemiesUse(inventory_.weapon) && inventory_.weapon != WeaponKind::Crowbar ? MaskPose::Walk :
+                      inventory_.weapon == WeaponKind::Uzi || inventory_.weapon == WeaponKind::SilencedUzi ? MaskPose::Aim :
+                      !enemiesUse(inventory_.weapon) && inventory_.weapon != WeaponKind::Crowbar && inventory_.weapon != WeaponKind::NightStick ? MaskPose::Walk :
                       inventory_.weapon == WeaponKind::Rifle ? MaskPose::Burst :
                       inventory_.weapon == WeaponKind::Pistol ? MaskPose::Aim :
                       isGun(inventory_.weapon) ? MaskPose::Shoot : MaskPose::Swing;

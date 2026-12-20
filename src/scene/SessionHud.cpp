@@ -77,9 +77,11 @@ void WalkSession::wearMask(i32 mask) {
 }
 
 void WalkSession::takeStartWeapon() {
-  if ((mask_ != dennisMask && mask_ != carlMask) || !inventory_.unarmed()) return;
-  inventory_.weapon = mask_ == carlMask ? WeaponKind::Drill : WeaponKind::Knife;
-  inventory_.ammo = 0;
+  if ((mask_ != dennisMask && mask_ != carlMask && mask_ != richterMask) || !inventory_.unarmed()) return;
+  // A night stick gets past the metal detectors of the police.
+  inventory_.weapon = mask_ == carlMask ? WeaponKind::Drill : mask_ == richterMask ? WeaponKind::SilencedUzi :
+                      room_->id == RoomId::PoliceEntrance ? WeaponKind::NightStick : WeaponKind::Knife;
+  inventory_.ammo = magazine(inventory_.weapon);
 }
 
 const std::vector<SpriteDraw>& WalkSession::maskCovers() const {

@@ -230,7 +230,7 @@ void WalkSession::step(const WalkInput& input) {
   if (trainPasses(state_.effects)) state_.sounds.push_back(Sound::Train);
   stepWorld(input);
   for (const auto& [points, position] : score_.takeAwards()) hud_.addPoints(points, position - glm::vec2(0, 12));
-  if (const auto combo = score_.advanceCombo(); combo > 1) {
+  if (const auto combo = score_.advanceCombo(masked_ && mask_ == zackMask); combo > 1) {
     flashBackground(state_.effects, 10 + combo * 5, true);
     if (!dead()) hud_.addCombo(combo, MissionScore::comboPoints(combo), position_ - glm::vec2(0, 32));
   }

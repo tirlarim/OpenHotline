@@ -34,6 +34,7 @@ const Gun* playerGun(WeaponKind weapon) {
   static constexpr Gun pistol{1, 3, 16, 16, 10, 12, 2, Sound::Silencer};
   static constexpr Gun uzi{1, 5, 16, 16, 1, 12, 3, Sound::Uzi, 20, 16, 1};
   static constexpr Gun submachineGun{1, 5, 16, 16, 2, 12, 3, Sound::SubmachineGun, 20, 16, 1};
+  static constexpr Gun silencedUzi{1, 5, 16, 16, 2, 12, 3, Sound::Silencer, 20, 16, 1};
   switch (weapon) {
     case WeaponKind::Rifle: return &rifle;
     case WeaponKind::Shotgun: return &shotgun;
@@ -41,6 +42,7 @@ const Gun* playerGun(WeaponKind weapon) {
     case WeaponKind::Pistol: return &pistol;
     case WeaponKind::Uzi: return &uzi;
     case WeaponKind::SubmachineGun: return &submachineGun;
+    case WeaponKind::SilencedUzi: return &silencedUzi;
     default: return nullptr;
   }
 }
