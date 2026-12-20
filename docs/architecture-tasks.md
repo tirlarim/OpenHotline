@@ -217,8 +217,8 @@ Low risk. Review: the last paragraph of ["`WalkSession` is responsible for every
 Steps:
 
 - [x] Move `stageClear`, `objectiveDone`, `completeMission` and the part of `stepHud` that decides the outcome of the mission from `src/scene/SessionHud.cpp` to a separate file of mission rules.
-- [ ] Move `wearMask`, `chooseMask`, `stepMask`, `takeStartWeapon` and `maskCovers` to the masks: `src/scene/Mask.cpp` or a new file beside it.
-- [ ] Add the new files to the project map in the README.
+- [x] Move `wearMask`, `chooseMask`, `stepMask`, `takeStartWeapon` and `maskCovers` to the masks: `src/scene/Mask.cpp` or a new file beside it.
+- [x] Add the new files to the project map in the README.
 
 Do not change: the bodies of the functions. This only moves code between files.
 

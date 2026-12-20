@@ -473,6 +473,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/TitleScreen.cpp`](src/scene/TitleScreen.cpp), [`ChapterScreen.cpp`](src/scene/ChapterScreen.cpp), [`CreditsScreen.cpp`](src/scene/CreditsScreen.cpp) | The three pages of the front end |
 | [`src/scene/Settings.cpp`](src/scene/Settings.cpp), [`ControlsScreen.cpp`](src/scene/ControlsScreen.cpp) | Volume and keys, and the page that changes the keys |
 | [`src/scene/PauseMenu.cpp`](src/scene/PauseMenu.cpp) | Pause menu over the frozen game |
+| [`src/scene/WornMask.cpp`](src/scene/WornMask.cpp) | Choosing and pulling on a mask, and what it changes in the game |
 | [`src/scene/MaskMenu.cpp`](src/scene/MaskMenu.cpp) | Mask selection at the start of the mission |
 | [`src/scene/SceneHold.hpp`](src/scene/SceneHold.hpp) | What a scene takes from the player and from his view: every scene sets these flags beside its own code |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
