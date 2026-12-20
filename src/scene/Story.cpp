@@ -402,6 +402,11 @@ void WalkSession::stepDream(const WalkInput& input) {
 }
 
 std::optional<glm::vec2> WalkSession::speakerPosition() const {
+  if (state_.prison) {
+    const auto chief = std::ranges::find(state_.enemies, EnemyKind::Chief, &EnemyState::kind);
+    const bool speech = state_.prison->chief == PrisonState::Chief::Speech && chief != state_.enemies.end();
+    return speech ? chief->position : state_.prison->prisoner;
+  }
   if (const auto& producer = state_.producer) {
     return producer->phase == ProducerPhase::Dead ? room_->producer->girl.front().position : producer->position - glm::vec2(0, 32);
   }

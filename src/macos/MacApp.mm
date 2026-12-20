@@ -680,8 +680,9 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
         } else if (back) {
           const bool frozen = inspector.paused() && !run.showsScene();
           pause = Pause{.menu = PauseMenu(run.progress().letters), .amount = frozen ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step), .look = look};
-          // Nothing steps behind the menu, so nothing else ends the noise there.
+          // Nothing steps behind the menu, so nothing else ends the noise and the alarm there.
           sounds.stop(Sound::Noise);
+          sounds.stop(Sound::Alarm);
           pending = {};
           needsFrame = true;
         }
@@ -729,6 +730,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
           const bool reload = run.step(input);
           sounds.play(run.sounds(), static_cast<f32>(settings.sound) / 100);
           if (!run.noisy()) sounds.stop(Sound::Noise);
+          if (!run.ringing()) sounds.stop(Sound::Alarm);
           if (reload) {
             if (run.showsScene()) renderer.showScenes();
             else renderer.showWalkRoom(room);

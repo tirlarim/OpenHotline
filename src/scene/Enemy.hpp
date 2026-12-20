@@ -14,8 +14,8 @@ namespace openhotline {
 // A gunman wanders about. A guard walks along the walls. A sentry keeps his place. An ambusher kneels
 // behind a barricade and rises to shoot. A doorman stands at a door. The guests of the hotel only give up. A brute
 // has fists that kill, and only bullets stop him. Two guests of the club sit with a bottle or talk on the phone. An
-// officer of the police is nobody's victim, see Raid.hpp.
-enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher, Doorman, Waiter, EatingGuest, CallingGuest, ToiletGuest, Brute, Drinking, Phoning, Officer };
+// officer of the police is nobody's victim, see Raid.hpp. The chief of the police fires two guns, see Station.hpp.
+enum class EnemyKind { Pee, Smoke, Mobile, Stationary, Briefcase, Unarmed, Hobo, Gunman, Guard, Sentry, Sitting, Dog, Ambusher, Doorman, Waiter, EatingGuest, CallingGuest, ToiletGuest, Brute, Drinking, Phoning, Officer, Chief };
 enum class EnemySprite {
   Pee, Smoke, Club, Pipe, Bat, Knife, Briefcase, Unarmed, KnockedOut,
   AttackClub, AttackPipe, AttackBat, AttackKnife,
@@ -28,7 +28,10 @@ enum class EnemySprite {
   Doorman, WaiterBottle, WaiterTray, WaiterGun, WaiterShotgun, WaiterRifle, EatingGuest, EatingSurrender, EatingDead,
   CallingGuest, CallingSurrender, CallingDead, ToiletGuest, ToiletSurrender, ToiletDead, ToiletBeheaded,
   Brute, BruteAttack, BruteSearch, BruteDying, BruteDead, Drinking, Phoning, BackDrilled,
-  Officer, OfficerDown, GiveUp, Count
+  Officer, OfficerDown, GiveUp,
+  PoliceRifle, PoliceShotgun, PoliceStick, PoliceUnarmed, PoliceAttack, PoliceSearchRifle, PoliceSearchShotgun, PoliceSearchStick, PoliceDown,
+  PoliceBackBlunt, PoliceFrontBlunt, PoliceBackShotgun, PoliceFrontShotgun, PoliceBackRifle, PoliceFrontRifle, PoliceBluntKill, PoliceBashed, PoliceDrilled,
+  Inspector, InspectorAttack, InspectorSearch, InspectorDying, InspectorDead, ChiefTalk, ChiefArm, ChiefShoot, ChiefDying, ChiefDead, Count
 };
 // The values are the frames of sprWeapons.
 enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Uzi = 9, SubmachineGun = 12, Cue = 13, BrokenCue = 14, Axe = 15, NightStick = 16, Crowbar = 17, Drill = 21, Pan = 22, BoilingPot = 23, Pot = 24, SilencedUzi = 25 };
@@ -77,6 +80,8 @@ struct EnemySpawn {
   WeaponKind weapon = WeaponKind::Rifle;
   // A waiter carries a tray instead of a bottle.
   bool tray = false;
+  // He works at the police station. A brute in this uniform is an inspector.
+  bool police = false;
 };
 
 struct EnemyArt {
@@ -93,6 +98,7 @@ struct EnemyAssets {
   std::vector<SpriteDraw> bruteLegs;
   std::vector<SpriteDraw> kneelingLegs;
   std::vector<SpriteDraw> drinkingLegs;
+  std::vector<SpriteDraw> policeLegs;
   std::vector<SpriteDraw> hoboBash;
   std::vector<SpriteDraw> weapons;
   CollisionBox weaponMask{};
@@ -136,6 +142,7 @@ struct EnemyState {
   bool executing = false;
   bool bled = false;
   bool tray = false;
+  bool police = false;
   // A bullet has hit him already. The next one kills.
   bool wounded = false;
   // The bullets in a brute, the blood that is left, and the steps until he bleeds and walks again.

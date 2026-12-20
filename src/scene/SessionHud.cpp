@@ -15,6 +15,7 @@ bool WalkSession::stageClear() const {
   if (state_.train) return state_.train->cleared;
   if (state_.alley) return alleyCleared();
   // On the lower floor of a building this tells the player that the stairs are open. They can be out of sight.
+  if (state_.prison && !state_.prison->filesTaken) return false;
   if (inBuilding(room_->id)) {
     return remainingEnemies() == 0 && std::ranges::none_of(state_.bullets, &Bullet::hostile);
   }
@@ -119,7 +120,7 @@ void WalkSession::stepHud() {
   const bool clear = stageClear();
   // Nobody counts any more when the mission is done, also when the van comes after that.
   if (clear && !wasClear_ && !state_.missionDone && !state_.van) {
-    if (onUpperFloor(room_->id)) completeMission();
+    if (onUpperFloor(room_->id) || state_.prison) completeMission();
     else if (room_->dumpster) hud_.showChapterClear();
     else hud_.showStageClear();
   }

@@ -182,6 +182,12 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
       recordComboKill(500 + 20 * bullets, 150 * exposure, position);
       recordExposure(exposure);
       break;
+    case CombatAward::ChiefShot: {
+      // Everybody who hunts the player makes the whole kill worth as much again.
+      const auto base = 2'000 + 20 * bullets;
+      recordComboKill(base, base * (std::max(1, exposure) - 1), position);
+      break;
+    }
     case CombatAward::GuestShot: recordComboKill(100 + 20 * bullets, 80 * exposure, position); break;
     case CombatAward::DogShot:
       recordComboKill(100 + 20 * bullets, 200 * exposure, position);

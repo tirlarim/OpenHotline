@@ -765,6 +765,11 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* draw : {&art.top, &art.floor, &art.bottle.front(), &art.burst.front(), &art.burningWalk.front(), &art.burnt.front(), &art.leaf.front(),
                              &art.crushedGlass, &art.pillars.front(), &art.walk.front(), &art.kneel.front(), &art.corpse}) layers.try_emplace(draw->depth);
   }
+  if (!room.detectors.empty()) layers.try_emplace(room.detectors.front().gate.depth);
+  if (room.prison) {
+    const auto& art = *room.prison;
+    for (const auto* draw : {&art.keys, &art.files, &art.walk.front(), &art.beaten, &art.strangle.front(), &art.dead.front(), &art.arrow, &room.doors[art.door].draw}) layers.try_emplace(draw->depth);
+  }
   if (room.wardrobe) {
     const auto& art = *room.wardrobe;
     if (art.tape) layers.try_emplace(art.tape->whole.depth);

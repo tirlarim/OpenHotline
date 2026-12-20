@@ -38,6 +38,10 @@ constexpr glm::vec2 bikerFinish[]{{0, 0}, {0, 0}, {0, 0}, {0, -2}, {0, -2}, {0, 
 constexpr glm::vec2 drillExecution[]{{9, 0}, {9, 0}, {9, 0}, {9, -1}, {9, 0}, {9, -1}, {9, 0}, {9, -1}, {9, 0}, {9, -1},
                                      {9, 0}, {9, -1}, {9, 0}, {9, -1}, {9, 0}, {9, -1}, {9, 0}};
 
+constexpr glm::vec2 strangle[]{{8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0},
+                               {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0},
+                               {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {8, 0}};
+
 std::span<const glm::vec2> offsets(MaskPose pose) {
   switch (pose) {
     case MaskPose::Walk: return walk;
@@ -63,6 +67,7 @@ std::span<const glm::vec2> offsets(MaskPose pose) {
     case MaskPose::ClimbOver: return climbOver;
     case MaskPose::BikerFinish: return bikerFinish;
     case MaskPose::DrillExecution: return drillExecution;
+    case MaskPose::Strangle: return strangle;
   }
   return walk;
 }

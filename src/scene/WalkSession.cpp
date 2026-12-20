@@ -55,6 +55,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.sounds.clear();
     state_.clearedFloors.clear();
     for (auto& elevator : state_.elevators) elevator.wait = ElevatorState::arrivalWait;
+    std::ranges::fill(state_.alarms, 0);
     auto enemyCount = room.enemies.size();
     if (state_.train && !room.train) throw RuntimeError("Saved train does not match the room");
     if (state_.train && state_.train->enemiesSpawned()) {
@@ -83,6 +84,8 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.brokenGlass.resize(room.glass.size());
     state_.aquariumBursts.resize(room.aquariums.size());
     state_.elevators.resize(room.elevators.size());
+    state_.alarms.resize(room.detectors.size());
+    if (room.prison) state_.prison = PrisonState{.prisoner = room.prison->prisoner};
     if (room.wardrobe) {
       // He comes in from the street only when the day begins.
       state_.wardrobe = WardrobeState{.arrived = !inHomeHall(room.id) || spawn != room.spawn};
@@ -284,6 +287,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   openAxeCase();
   stepTelephone();
   stepVan();
+  stepStation();
   if (stepHatch()) {
     stepEnemies(*room_, std::nullopt, state_, score_);
     camera_.center = glm::mix(camera_.center, position_, 0.1F);
@@ -308,9 +312,9 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepConversation(requestedInput);
   stepStory(requestedInput);
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || wardrobeHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || stationHoldsPlayer() || wardrobeHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || wardrobeHoldsPlayer()) && !depositLocked);
+  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || stationHoldsPlayer() || wardrobeHoldsPlayer()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
@@ -350,7 +354,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   const auto aim = aimOffset(input.look).value_or(direction);
   if (requestedInput.look) crosshair_ = position_ + *aimOffset(requestedInput.look);
-  if (!executing() && !finishesProducer() && !(state_.biker && state_.biker->holdsPlayer()) && glm::length(aim) > 0.5F) {
+  if (!executing() && !finishesProducer() && !(state_.biker && state_.biker->holdsPlayer()) && !stranglesPrisoner() && !(state_.prison && state_.prison->unlocking) && glm::length(aim) > 0.5F) {
     const auto target = directionOf(aim);
     // The body slows every turn.
     facing_ = shield_ ? facing_ + std::clamp(std::remainder(target - facing_, 360.0F), -6.0F, 6.0F) : target;
@@ -608,6 +612,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendRaidDraws(draws);
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
   appendVanDraws(draws);
+  appendStationDraws(draws);
   appendWardrobeDraws(draws);
   appendShopDraws(draws);
   appendDeadTableDraws(draws);
@@ -770,7 +775,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
   for (const auto& enemy : state_.enemies) {
     if (!enemy.active || enemy.executing) continue;
     const auto& art = assets.art(enemy.sprite());
-    const bool guest = isGuest(enemy.kind);
+    const bool guest = isGuest(enemy.kind) || enemy.kind == EnemyKind::Chief;
     const bool glows = enemy.mode != EnemyMode::Eat && enemy.mode != EnemyMode::Surrender && enemy.kind != EnemyKind::Waiter && !guest;
     if (!enemy.corpse && !enemy.knockedOut && glows) {
       appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1, enemy.light);
@@ -779,7 +784,8 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
       const auto& legFrames = enemy.kind == EnemyKind::Briefcase ? room_->legs :
                               enemy.kind == EnemyKind::Hobo ? assets.hoboLegs :
                               enemy.kind == EnemyKind::Waiter ? assets.waiterLegs :
-                              enemy.kind == EnemyKind::Brute ? assets.bruteLegs : assets.legs;
+                              enemy.kind == EnemyKind::Brute ? assets.bruteLegs :
+                              enemy.police ? assets.policeLegs : assets.legs;
       const auto index = static_cast<usize>(enemy.frame * 2) % legFrames.size();
       auto legs = legFrames[index];
       legs.position = enemy.position;

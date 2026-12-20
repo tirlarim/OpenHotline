@@ -133,6 +133,49 @@ constexpr std::array raidArt{
     ActorArt{EnemySprite::GiveUp, "objEGiveUp", "sprEGiveUp", false},
 };
 
+constexpr std::array stationArt{
+    ActorArt{EnemySprite::PoliceRifle, "objPolice", "sprPoliceWalkM16", true},
+    ActorArt{EnemySprite::PoliceShotgun, "objPolice", "sprPoliceWalkShotgun", true},
+    ActorArt{EnemySprite::PoliceStick, "objPoliceMelee", "sprPoliceWalkNightStick", true},
+    ActorArt{EnemySprite::PoliceUnarmed, "objPolice", "sprPoliceWalkUnarmed", true},
+    ActorArt{EnemySprite::PoliceAttack, "objPoliceMelee", "sprPoliceAttackNightStick", true},
+    ActorArt{EnemySprite::PoliceSearchRifle, "objPolice", "sprPoliceSearchM16", false},
+    ActorArt{EnemySprite::PoliceSearchShotgun, "objPolice", "sprPoliceSearchShotgun", false},
+    ActorArt{EnemySprite::PoliceSearchStick, "objPoliceMelee", "sprPoliceSearchNightStick", false},
+    ActorArt{EnemySprite::PoliceDown, "objKnockedOut", "sprPoliceGetUp", false},
+    ActorArt{EnemySprite::PoliceBackBlunt, "objDeadBody", "sprPoliceBackBlunt", false},
+    ActorArt{EnemySprite::PoliceFrontBlunt, "objDeadBody", "sprPoliceFrontBlunt", false},
+    ActorArt{EnemySprite::PoliceBackShotgun, "objDeadBody", "sprPoliceBackShotgun", false},
+    ActorArt{EnemySprite::PoliceFrontShotgun, "objDeadBody", "sprPoliceFrontShotgun", false},
+    ActorArt{EnemySprite::PoliceBackRifle, "objDeadBody", "sprPoliceBackMachinegun", false},
+    ActorArt{EnemySprite::PoliceFrontRifle, "objDeadBody", "sprPoliceFrontMachinegun", false},
+    ActorArt{EnemySprite::PoliceBluntKill, "objDeadBody", "sprPoliceBluntKill", false},
+    ActorArt{EnemySprite::PoliceBashed, "objDeadBody", "sprPoliceBackBashed", false},
+    ActorArt{EnemySprite::PoliceDrilled, "objDeadBody", "sprPoliceDeadDrill", false},
+    ActorArt{EnemySprite::Inspector, "objInspector", "sprPInspectorWalk", true},
+    ActorArt{EnemySprite::InspectorAttack, "objInspector", "sprPInspectorAttack", true},
+    ActorArt{EnemySprite::InspectorSearch, "objInspector", "sprPInspectorSearch", false},
+    ActorArt{EnemySprite::InspectorDying, "objInspector", "sprPInspectorDie", false},
+    ActorArt{EnemySprite::InspectorDead, "objDeadBody", "sprPInspectorDead", false},
+    ActorArt{EnemySprite::ChiefTalk, "objChief", "sprChiefTalk", false},
+    ActorArt{EnemySprite::ChiefArm, "objChief", "sprChiefArm", false},
+    ActorArt{EnemySprite::ChiefShoot, "objChief", "sprChiefShoot", false},
+    ActorArt{EnemySprite::ChiefDying, "objChief", "sprChiefDie", false},
+    ActorArt{EnemySprite::ChiefDead, "objDeadBody", "sprChiefDead", false},
+};
+
+// The people of the police station. All of them but the chief wear a uniform.
+std::optional<EnemyKind> policeKind(std::string_view name) {
+  if (name == "objPolice") return EnemyKind::Gunman;
+  if (name == "objPolicePatrol") return EnemyKind::Guard;
+  if (name == "objPoliceStationary") return EnemyKind::Sentry;
+  if (name == "objPoliceMelee") return EnemyKind::Mobile;
+  if (name == "objPoliceMeleeStationary") return EnemyKind::Stationary;
+  if (name == "objInspector") return EnemyKind::Brute;
+  if (name == "objChief") return EnemyKind::Chief;
+  return std::nullopt;
+}
+
 std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprite) {
   // Other sprites of objEnemy carry guns.
   if (name == "objEnemy") return sprite == "sprEWalkUnarmed" ? EnemyKind::Unarmed : EnemyKind::Gunman;
@@ -157,11 +200,17 @@ std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprit
   return std::nullopt;
 }
 
-// These couches go around a corner, and people stand between their two halves. Their square mask would cover that place.
+// These couches and desks go around a corner, and people stand between their parts. Their square mask would cover that place.
 std::span<const CollisionBox> cornerCouch(std::string_view name) {
   static constexpr std::array office{CollisionBox{-32, -32, -8, 32}, CollisionBox{-8, 8, 32, 32}};
   static constexpr std::array black{CollisionBox{-32, -32, 32, -13}, CollisionBox{-32, -32, -13, 32}};
   static constexpr std::array pink{CollisionBox{-32, -32, 32, -13}, CollisionBox{13, -32, 32, 32}};
+  // The front desk is a ring with two gates, and the other one is open at its lower side.
+  static constexpr std::array frontDesk{CollisionBox{-96, -48, 96, -30}, CollisionBox{-96, -30, -79, -17}, CollisionBox{79, -30, 96, -17},
+                                        CollisionBox{-96, 11, -79, 31}, CollisionBox{79, 11, 96, 31}, CollisionBox{-96, 31, 96, 48}};
+  static constexpr std::array entryDesk{CollisionBox{-63, -16, 62, 1}, CollisionBox{-63, 1, -46, 21}, CollisionBox{45, 1, 62, 21}};
+  if (name == "objPoliceFrontDesk") return frontDesk;
+  if (name == "objPoliceEntryDesk") return entryDesk;
   if (name == "objAndersCouch") return office;
   if (name == "objKaraokeCouchBlack") return black;
   if (name == "objKaraokeCouchPink") return pink;
@@ -238,6 +287,7 @@ private:
   bool placeRaid(const RoomInstance& instance);
   bool placeSauna(const RoomInstance& instance);
   bool placeVan(const RoomInstance& instance);
+  bool placeStation(const RoomInstance& instance);
   bool placeWardrobe(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
@@ -269,7 +319,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeWardrobe(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeStation(instance) || placeWardrobe(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -309,7 +359,8 @@ bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placeEnemy(const RoomInstance& instance) {
-  const auto kind = enemyKind(instance.name, instance.sprite);
+  const auto police = policeKind(instance.name);
+  const auto kind = police ? police : enemyKind(instance.name, instance.sprite);
   if (!kind || !instance.visible) return false;
   // The source turns the men at the suite in its room, but draws them in a random direction.
   const auto direction = *kind == EnemyKind::Doorman ? flatbuffers::Optional<f32>(instance.draw.rotation) : instance.placement.direction();
@@ -318,7 +369,8 @@ bool WalkRoomBuilder::placeEnemy(const RoomInstance& instance) {
                            room_.id == RoomId::StationEntrance && (*kind == EnemyKind::Pee || *kind == EnemyKind::Smoke) ? WeaponKind::None :
                            instance.sprite == "sprEWalkSilencer" ? WeaponKind::Pistol :
                            instance.sprite == "sprEWalkDoubleBarrel" ? WeaponKind::DoubleBarrel :
-                           instance.sprite == "sprEWalkShotgun" ? WeaponKind::Shotgun : WeaponKind::Rifle, instance.sprite == "sprWaiterWalkFood"});
+                           instance.sprite == "sprEWalkShotgun" || instance.sprite == "sprPoliceWalkShotgun" ? WeaponKind::Shotgun : WeaponKind::Rifle, instance.sprite == "sprWaiterWalkFood",
+                           police && *police != EnemyKind::Chief});
   return true;
 }
 
@@ -740,6 +792,60 @@ bool WalkRoomBuilder::placeVan(const RoomInstance& instance) {
   return true;
 }
 
+bool WalkRoomBuilder::placeStation(const RoomInstance& instance) {
+  const auto& draw = instance.draw;
+  const auto placed = [&](std::string_view sprite, f32 rotation = 0) {
+    auto frames = resources_.animation(sprite, draw.depth);
+    for (auto& frame : frames) {
+      frame.position = draw.position;
+      frame.rotation = rotation;
+    }
+    return frames;
+  };
+  if (instance.name == "objMetalDetector") {
+    room_.detectors.push_back({placed(instance.sprite).front(), placed("sprMetalDetectorAlarm"), maskBounds(instance)});
+    return true;
+  }
+  const bool keys = instance.name == "objKeys";
+  const bool files = instance.name == "objFiles";
+  const bool door = instance.name == "objCellDoor";
+  if (!keys && !files && !door && instance.name != "objPrisoner") return false;
+  if (!room_.prison) room_.prison.emplace();
+  auto& prison = *room_.prison;
+  // The keys and the files turn by a random angle. A fixed one looks the same on every visit.
+  constexpr f32 angle = 20;
+  if (keys || files) {
+    auto thing = placed(instance.sprite, angle).front();
+    const auto bounds = placedMask(resources_.sprite(instance.sprite).mask, thing);
+    (keys ? prison.keys : prison.files) = std::move(thing);
+    (keys ? prison.keysBounds : prison.filesBounds) = bounds;
+    return true;
+  }
+  if (door) {
+    const auto bounds = maskBounds(instance);
+    prison.door = room_.doors.size();
+    // The prisoner answers to somebody above the door who has passed its left end.
+    prison.cell = {488, 192};
+    auto leaf = draw;
+    resources_.setSprite(leaf, instance.sprite, 0);
+    room_.doors.push_back({std::move(leaf), bounds, resources_.sprite(instance.sprite).mask, true, true, true});
+    room_.obstacles.push_back(bounds);
+    return true;
+  }
+  const auto art = [&](std::string_view sprite, std::string_view object) { return resources_.animation(sprite, resources_.object(object).depth); };
+  prison.prisoner = draw.position;
+  prison.prisonerMask = resources_.sprite(instance.sprite).mask;
+  prison.walk = art(instance.sprite, "objPrisoner");
+  prison.beaten = art("sprAssassinTalk", "objAssassinGround").front();
+  prison.shot = art("sprAssassinTalkShot", "objAssassinGround").front();
+  prison.strangle = art("sprPStrangleAssassin", "objAssassinDie");
+  prison.dead = art("sprAssassinDead", "objDeadBody");
+  prison.unlock = art("sprPUnlockDoor", "objPlayerMouse");
+  // No wall hides an arrow.
+  prison.arrow = art("sprArrow", "objEffectorHouse").front();
+  return true;
+}
+
 // The flat of the fourteenth chapter and the hall below it.
 bool WalkRoomBuilder::placeWardrobe(const RoomInstance& instance) {
   if (room_.id != RoomId::FourteenthHome && room_.id != RoomId::FourteenthHomeHall) return false;
@@ -826,7 +932,8 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   const auto bounds = maskBounds(instance);
   std::vector<CollisionBox> parts{bounds};
   if (const auto halves = cornerCouch(instance.name); !halves.empty()) {
-    parts = {placedMask(halves[0], instance.draw), placedMask(halves[1], instance.draw)};
+    parts.clear();
+    for (const auto& half : halves) parts.push_back(placedMask(half, instance.draw));
   }
   for (const auto& part : parts) {
     if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(part);
@@ -1357,6 +1464,13 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::SmallFlame, "sprFlameSmall1", "objFlameParticle");
   load(EffectSprite::TinyFlame, "sprFlameSmall2", "objFlameParticle");
   load(EffectSprite::Scorch, "sprBombGround", "objBombGround");
+  load(EffectSprite::PoliceHat, "sprPoliceHat", "objPoliceHat");
+  load(EffectSprite::InspectorHat, "sprInspectorHat", "objPoliceHat");
+  load(EffectSprite::Spark, "sprSpark1", "objSpark1");
+  load(EffectSprite::SparkDust, "sprSpark2", "objSpark2");
+  // The flash of the sparks shrinks in ten steps.
+  room_.effectArt[static_cast<usize>(EffectSprite::SparkLight)].assign(
+      10, {.texture = lightTexture, .origin = glm::vec2(static_cast<f32>(lightTextureSize) * 0.5F), .depth = resources_.object("objElectricLight").depth});
   load(EffectSprite::Bottle, "sprBreakingBottle", "objWineBottle");
   load(EffectSprite::Tray, "sprFoodTray", "objFoodTray");
   load(EffectSprite::CellPhone, "sprCellPhone", "objCellPhone");
@@ -1384,7 +1498,8 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0),
                             resources_.animation("sprBikerDestroyedFace", 0), resources_.animation("sprAssassinBloodyFace", 0),
                             resources_.animation("sprDogCorpseFace", 0), resources_.animation("sprDogFace", 0),
-                            resources_.animation("sprFatCorpseFace", 0), resources_.animation("sprDeadGuyFace", 0), resources_.animation("sprBoss3Face", 0)}};
+                            resources_.animation("sprFatCorpseFace", 0), resources_.animation("sprDeadGuyFace", 0), resources_.animation("sprBoss3Face", 0),
+                            resources_.animation("sprChiefFace", 0), resources_.animation("sprAssassinFace", 0), resources_.animation("sprAssassinBruisedFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
@@ -1414,6 +1529,16 @@ void WalkRoomBuilder::loadArt() {
     assets.waiterLegs = resources_.animation("sprWaiterLegs", resources_.object("objWaiter").depth);
     assets.kneelingLegs = resources_.animation("sprEM16CourchingLegs", resources_.object("objEHideM16").depth);
     assets.drinkingLegs = resources_.animation("sprEDrinkingLegs", resources_.object("objEnemySitDrink").depth);
+  }
+  if (std::ranges::contains(room_.enemies, true, &EnemySpawn::police)) {
+    loadActors(stationArt);
+    // The pistols in his hands are no part of the chief.
+    for (const auto pose : {EnemySprite::ChiefArm, EnemySprite::ChiefShoot}) {
+      assets.actors[static_cast<usize>(pose)].mask = assets.art(EnemySprite::ChiefTalk).mask;
+    }
+    assets.policeLegs = resources_.animation("sprPoliceLegs", resources_.object("objPolice").depth);
+    room_.policeBash = resources_.animation("sprPAttackBashPolice", resources_.object("objEnemyBash").depth);
+    room_.policeDrill = resources_.animation("sprPDrillKillPolice", resources_.object("objPDrillKill").depth);
   }
   if (room_.raid) {
     loadActors(raidArt);

@@ -38,6 +38,7 @@ const char* enemyName(EnemyKind kind) {
     case EnemyKind::Drinking: return "Sitting with a bottle";
     case EnemyKind::Phoning: return "On the phone";
     case EnemyKind::Officer: return "Police officer";
+    case EnemyKind::Chief: return "Chief of the police";
   }
   return "";
 }

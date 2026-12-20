@@ -15,13 +15,20 @@ void shoot(const EnemyEnvironment& world, EnemyState& enemy, f32 aim, WalkRoomSt
   else if (enemy.ammo > 0) fireEnemyGun(world.room, enemy, aim, state);
 }
 
+// objPolicePatrol goes around the furniture and the windows. Everybody else shoots over them.
+bool walksAround(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player) {
+  return enemy.police && enemy.kind == EnemyKind::Guard && startPath(world, enemy, player, EnemyMode::Navigate);
+}
+
 // scrChargeSearch runs in every step of an attack.
 void keepSight(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player) {
   switch (look(world, enemy, player)) {
     case Sight::Clear:
       if (enemy.mode != EnemyMode::Charge) startCharge(enemy);
       break;
-    case Sight::ThroughFurniture: enemy.mode = EnemyMode::Aim; break;
+    case Sight::ThroughFurniture:
+      if (!walksAround(world, enemy, player)) enemy.mode = EnemyMode::Aim;
+      break;
     case Sight::Blocked:
       enemy.speed = 0;
       if (!startPath(world, enemy, player, EnemyMode::Navigate)) resumePost(world, enemy);
@@ -75,7 +82,7 @@ void notice(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player) 
       if (sight == Sight::ThroughFurniture) {
         stopPath(enemy);
         enemy.alertDelay = -1;
-        enemy.mode = EnemyMode::Aim;
+        if (!walksAround(world, enemy, player)) enemy.mode = EnemyMode::Aim;
         return;
       }
     }
@@ -151,6 +158,12 @@ void stepGunman(const EnemyEnvironment& world, EnemyState& enemy, std::optional<
   }
   if (player && (enemy.mode == EnemyMode::Patrol || enemy.mode == EnemyMode::Return)) notice(world, enemy, *player);
   if (enemy.mode == EnemyMode::Navigate || enemy.mode == EnemyMode::Return) leaveWall(world, enemy);
+  if (enemy.mode == EnemyMode::Patrol && enemy.police && enemy.kind != EnemyKind::Gunman) {
+    // Two of the police stand with their masks in a wall and in a cabinet. In the source one of them never sees the player.
+    const auto before = enemy.position;
+    leaveWall(world, enemy);
+    if (enemy.kind == EnemyKind::Sentry && enemy.position != before) enemy.spawn = enemy.position;
+  }
   switch (enemy.mode) {
     case EnemyMode::Charge: charge(world, enemy, *player, state); break;
     case EnemyMode::Aim: aimOver(world, enemy, *player, state); break;

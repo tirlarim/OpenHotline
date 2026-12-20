@@ -860,6 +860,42 @@
     "driver_gives_up": [
       "I give up! You win!\n..."
     ],
+    "chief_orders": [
+      "Ok, boys! The bastard will\nbe here any second now.",
+      "It's time for us to show\nhim what we're made of...",
+      "Remember your training,\nand play it safe!",
+      "Follow protocol and we'll\nall make it out alive."
+    ],
+    "prisoner_excuses": [
+      "YOU GOTTA BE SHITTING ME!\nWHY ARE YOU..?",
+      "...\nLook, man...",
+      "I'm sorry about your girl.\nIt wasn't anything personal.",
+      "I know you made it all the\nway here but...",
+      "I think you're in for a\ndisappointment.",
+      "I don't really have any\nanswers for you."
+    ],
+    "prisoner_beaten": [
+      "Damn, that hurt.\n... *Cough*",
+      "You know, we might not be\nthat different you and I.",
+      "Have you also been getting\nthose weird phonecalls?",
+      "...\n*COUGH*",
+      "I wish I had something to\ntell you... But I don't.",
+      "The police might know more\nabout this mess than I do.",
+      "They should have a file on\nthe case here somewhere.",
+      "I'd ask you to spare my\nlife, but... *Cough*",
+      "You look like you've made\nup your mind..."
+    ],
+    "prisoner_shot": [
+      "Damn, that hurt.\n... *Cough*",
+      "You know, I think we might not\nbe that different you and I.",
+      "Have you also been getting\nthose weird phonecalls?",
+      "...\n*COUGH*",
+      "I wish I had something to\ntell you... But I don't.",
+      "The police seem to know more\nabout this mess than I do.",
+      "They probably have a file on\nthe case around here somewhere.",
+      "I'd ask you to spare my life,\nbut... *Cough*",
+      "You look like you've made up\nyour mind..."
+    ],
     "janitor": [
       "..."
     ],

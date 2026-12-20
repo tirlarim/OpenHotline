@@ -21,6 +21,7 @@
 #include "RoomId.hpp"
 #include "Sauna.hpp"
 #include "Sound.hpp"
+#include "Station.hpp"
 #include "Story.hpp"
 #include "Telephone.hpp"
 #include "Van.hpp"
@@ -349,6 +350,9 @@ struct WalkRoomState {
   std::optional<RaidState> raid;
   // Empty until the van breaks in.
   std::optional<VanState> van;
+  // The steps that each metal detector still rings.
+  std::vector<i32> alarms;
+  std::optional<PrisonState> prison;
   std::optional<WardrobeState> wardrobe;
   bool clubTaken = false;
   std::vector<SpotlightState> spotlights;
@@ -426,6 +430,9 @@ struct WalkRoom {
   std::array<std::vector<SpriteDraw>, weaponSlots> executions;
   // The other barrel of the double-barrelled shotgun.
   std::vector<SpriteDraw> secondBarrel;
+  // The player with somebody from the police below him. Only fists and the drill have the victim in their pictures.
+  std::vector<SpriteDraw> policeBash;
+  std::vector<SpriteDraw> policeDrill;
   // By weapon slot. Only guns for one hand have them.
   std::array<ShieldArt, weaponSlots> shields;
   // The player kills somebody on his feet, and somebody who crawls.
@@ -463,6 +470,8 @@ struct WalkRoom {
   std::optional<RaidArt> raid;
   std::optional<Steam> steam;
   std::optional<VanArt> van;
+  std::vector<MetalDetector> detectors;
+  std::optional<Prison> prison;
   std::optional<Wardrobe> wardrobe;
   std::optional<KitchenCorpse> kitchenCorpse;
   std::optional<DeadTable> deadTable;

@@ -234,6 +234,10 @@ table Speeches {
   biker_despairs:[string] (required);
   // The end of Deadline.
   driver_gives_up:[string] (required);
+  chief_orders:[string] (required);
+  prisoner_excuses:[string] (required);
+  prisoner_beaten:[string] (required);
+  prisoner_shot:[string] (required);
   // Two men who say nothing.
   janitor:[string] (required);
   // The dead who talk: one in the kitchen of the player, and one at a table of the bar.
