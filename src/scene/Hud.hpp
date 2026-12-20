@@ -62,7 +62,7 @@ struct ScorePopup {
   f32 phase = 0;
 };
 
-enum class CursorAction { None, Execute, PickUp };
+enum class CursorAction : u8 { None, Execute, PickUp };
 
 // The interface of objEffector and objScore. It follows the game and never changes it.
 class Hud {

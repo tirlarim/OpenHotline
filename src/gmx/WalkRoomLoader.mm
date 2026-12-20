@@ -272,7 +272,6 @@ private:
   bool placeVilla(const RoomInstance& instance);
   bool placeSewer(const RoomInstance& instance);
   bool placeHotel(const RoomInstance& instance);
-  bool placeNeighbors(const RoomInstance& instance);
   bool placeClub(const RoomInstance& instance);
   bool placeRaid(const RoomInstance& instance);
   bool placeSauna(const RoomInstance& instance);
@@ -325,7 +324,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
-         placeBarrier(instance) || placeVilla(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeBarrier(instance) || placeVilla(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -535,39 +534,6 @@ bool WalkRoomBuilder::placeHotel(const RoomInstance& instance) {
     return true;
   }
   return false;
-}
-
-bool WalkRoomBuilder::placeNeighbors(const RoomInstance& instance) {
-  const auto& draw = instance.draw;
-  const auto signs = resources_.object("objEffectorHouse").depth;
-  const auto placed = [&](std::string_view sprite, f32 rotation) {
-    auto frames = resources_.animation(sprite, draw.depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = rotation;
-    }
-    return frames;
-  };
-  const auto arrow = [&] {
-    auto sign = resources_.animation("sprArrow", signs).front();
-    sign.position = draw.position;
-    return sign;
-  };
-  if (instance.name == "objGolfBag") {
-    auto frames = placed(instance.sprite, 20);
-    const auto bounds = enclosingBox(collisionShape(resources_.sprite(instance.sprite).mask, draw.position, 20));
-    room_.golfBag = GolfBag{std::move(frames), bounds, arrow()};
-    return true;
-  }
-  if (instance.name != "objBoss2") return false;
-  const auto art = [&](std::string_view sprite, std::string_view object) { return resources_.animation(sprite, resources_.object(object).depth); };
-  room_.biker = BikerArt{.position = draw.position, .computer = art("sprBoss2Computer", "objBoss2"), .legs = art("sprBikerLegs", "objBoss2"),
-                         .walk = art("sprBoss2Walk", "objBoss2"), .draw = art("sprBoss2WalkCleaver", "objBoss2"), .swing = art("sprBoss2AttackCleaver", "objBoss2"),
-                         .toss = art("sprBoss2Throw", "objBoss2"), .dodge = art("sprBoss2Dodge", "objBoss2"), .pry = art("sprBoss2Pry", "objBoss2Pry"),
-                         .rise = art("sprBoss2GetUp2", "objBoss2GetUp"), .fall = art("sprBoss2CrawlStart", "objBoss2Crawl"), .crawl = art("sprBoss2Crawl", "objBoss2Crawl"),
-                         .finish = art("sprPClubBoss2", "objPClubBoss2"), .clubbed = art("sprBoss2Clubbed", "objPClubBoss2"), .cleaver = art("sprCleaver", "objCleaver").front(),
-                         .pryMask = resources_.sprite("sprBoss2Pry").mask, .pryRoom = resources_.sprite("sprBoss2PryMask").mask, .arrow = arrow()};
-  return true;
 }
 
 bool WalkRoomBuilder::placeClub(const RoomInstance& instance) {

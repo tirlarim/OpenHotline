@@ -61,6 +61,14 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   state.opened = std::move(next);
 }
 
+void WalkRoom::barDoors(WalkRoomState& state, bool barred) const {
+  for (auto& door : state.doors) {
+    if (barred) door = {};
+    door.barred = barred;
+  }
+  updateGeometry(state);
+}
+
 bool WalkRoom::low(const CollisionBox& obstacle) const {
   // The boss has pushed his chair back, so it is not in the list any more.
   if (hall && obstacle.left == hall->chairBounds.left && obstacle.right == hall->chairBounds.right) return true;

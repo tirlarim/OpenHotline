@@ -83,7 +83,6 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     }
     if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
     if (room.owner) state_.owner = ClubOwnerState{.position = room.owner->position, .previous = room.owner->position, .direction = room.owner->direction};
-    if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
     if (room.hall) {
       state_.hall = HallState{.boss = room.hall->boss, .previousBoss = room.hall->boss, .panthers = {}, .guard = {.position = room.hall->bodyguard, .previous = room.hall->bodyguard}, .knives = {}};
       for (const auto place : room.hall->panthers) {
@@ -181,7 +180,7 @@ PlayerWorld WalkSession::world() { return {*room_, state_, score_, hud_, talk_.c
 
 SceneFacts WalkSession::sceneFacts() const { return {*room_, state_, player_, view_, talk_}; }
 
-SceneWorld WalkSession::sceneWorld(const WalkInput& input) { return {*room_, state_, player_, view_, score_, hud_, talk_, date_, ride_, input}; }
+SceneWorld WalkSession::sceneWorld(const WalkInput& input) { return {*room_, state_, player_, view_, score_, hud_, talk_, date_, ride_, input, blow_}; }
 
 bool WalkSession::stepScenesAt(SceneStage stage, const WalkInput& input) {
   const auto world = sceneWorld(input);
@@ -198,7 +197,6 @@ SceneHold WalkSession::sceneHold() const {
   homecomingHolds(hold);
   wardrobeHolds(hold);
   producerHolds(hold);
-  bikerHolds(hold);
   ownerHolds(hold);
   stationHolds(hold);
   hallHolds(hold);
@@ -296,7 +294,6 @@ void WalkSession::stepAfterDeath(const WalkInput& input) {
   feedDogs(player_, state_);
   stepEnemies(*room_, std::nullopt, state_, score_);
   stepProducer();
-  stepBiker();
   stepOfficeWorkers();
   stepIntruder();
   stepRaid();
@@ -392,7 +389,7 @@ bool WalkSession::useRoom(const WalkInput& input) {
   if ((input.attackPressed || input.secondaryPressed || input.executePressed) && unlockCell()) return true;
   if (input.attackPressed) takeKeys();
   // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
-  if (input.secondaryReleased && player_.secondaryHold < Player::dropHoldSteps && (takeHiddenLetter(player_, world()) || takeHiddenMask(player_, world()) || takeClub() || takeKeys())) {
+  if (input.secondaryReleased && player_.secondaryHold < Player::dropHoldSteps && (takeHiddenLetter(player_, world()) || takeHiddenMask(player_, world()) || takeKeys())) {
     player_.secondaryHold = 0;
     return true;
   }
@@ -402,15 +399,14 @@ bool WalkSession::useRoom(const WalkInput& input) {
 
 bool WalkSession::stepOpponents(const WalkInput& input) {
   strikeJanitors();
-  auto hit = sceneHold().enemiesWait ? std::nullopt : stepEnemies(*room_, player_.position, state_, score_, !player_.invulnerable);
-  if (const auto blow = stepProducer(); !hit) hit = blow;
-  if (const auto blow = stepBiker(); !hit) hit = blow;
+  blow_ = sceneHold().enemiesWait ? std::nullopt : stepEnemies(*room_, player_.position, state_, score_, !player_.invulnerable);
+  if (const auto blow = stepProducer(); !blow_) blow_ = blow;
   stepOfficeWorkers();
-  if (const auto blow = stepIntruder(); !hit) hit = blow;
+  if (const auto blow = stepIntruder(); !blow_) blow_ = blow;
   stepClubOwner();
   stepScenesAt(SceneStage::Opponents, input);
-  if (!hit || player_.invulnerable) return true;
-  die(player_, world(), *hit);
+  if (!blow_ || player_.invulnerable) return true;
+  die(player_, world(), *blow_);
   return false;
 }
 
@@ -491,7 +487,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendHatchDraws(draws);
   appendElevatorDraws(draws);
   for (const auto& scene : state_.scenes) scene->draw(draws, sceneFacts());
-  appendBikerDraws(draws);
   appendDanceFloorDraws(draws);
   appendDelusionDraws(draws);
   appendRaidDraws(draws);

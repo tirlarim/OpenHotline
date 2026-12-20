@@ -256,7 +256,7 @@ void WalkSession::stepPhoneRaid(const WalkInput& input) {
       raid.frame += 0.25F;
       if (raid.intruder->position.y < player_.position.y - talkingDistance) break;
       raid.phase = Phase::Warning;
-      barDoors(true);
+      room_->barDoors(state_, true);
       talk_.sayAsBoss(player_, BossTalk::BikerWarns, {texts().speeches->biker_warns, Face::Biker});
       break;
     case Phase::Warning:
@@ -323,7 +323,7 @@ void WalkSession::stepPhoneRaid(const WalkInput& input) {
       raid.handsFree = false;
       player_.reload = sceneReload;
       if (!placeFree(player_, ground(), player_.position)) player_.position = raid.kickPlace;
-      barDoors(false);
+      room_->barDoors(state_, false);
       completeMission();
       break;
     }

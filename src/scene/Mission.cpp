@@ -78,13 +78,13 @@ bool WalkSession::floorDone() const {
 
 f32 WalkSession::musicVolume() const {
   if (state_.balcony) return balconyVolume();
-  return bikerWaits() ? state_.biker->volume : janitorVolume_ * sceneHold().musicVolume;
+  return janitorVolume_ * sceneHold().musicVolume;
 }
 
-void WalkSession::completeMission() {
-  finishMission();
-  state_.sounds.push_back(Sound::MissionClear);
-  hud_.showChapterClear();
+void completeMission(WalkRoomState& state, Hud& hud) {
+  state.missionDone = true;
+  state.sounds.push_back(Sound::MissionClear);
+  hud.showChapterClear();
 }
 
 void WalkSession::stepOutcome() {

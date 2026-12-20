@@ -35,7 +35,7 @@ CursorAction WalkSession::cursorAction() const {
   if (room_->rider) return CursorAction::None;
   if (reachesLastGun()) return CursorAction::PickUp;
   if (hallHoldsPlayer()) return CursorAction::None;
-  if (offersClub() && overlaps(shape, room_->golfBag->bounds)) return CursorAction::PickUp;
+  if (const auto action = sceneHold().cursor) return *action;
   const auto near = [&](const WeaponDrop& weapon) { return weapon.speed == 0 && glm::distance(player_.position, weapon.position) < 32; };
   return std::ranges::any_of(state_.weapons, near) ? CursorAction::PickUp : CursorAction::None;
 }

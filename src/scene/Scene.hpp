@@ -24,6 +24,7 @@ namespace oh {
 class DateTitle;
 class Hud;
 class MissionScore;
+struct EnemyHit;
 struct Player;
 struct PlayerView;
 struct PlayerWorld;
@@ -77,6 +78,8 @@ struct SceneWorld {
   // The elevator that takes the player away.
   std::optional<usize>& ride;
   const WalkInput& input;
+  // The first blow that hits the player in this step. He falls when everybody has had his turn.
+  std::optional<EnemyHit>& blow;
 
   // For the rules of the player.
   PlayerWorld players() const;

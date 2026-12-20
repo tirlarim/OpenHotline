@@ -137,7 +137,7 @@ void WalkSession::returnFromScene(i32 reload) {
 std::optional<WalkSession::ScriptedStep> WalkSession::mansionStep() {
   if (state_.hall && state_.hall->phase == HallPhase::Walk) {
     if (player_.position.y > deskLine) return ScriptedStep{{0, -2}, 0.3F};
-    barDoors(true);
+    room_->barDoors(state_, true);
     state_.hall->phase = HallPhase::Greeting;
     talk_.sayAsBoss(player_, BossTalk::BossGreets, {texts().speeches->boss_greets, Face::Boss});
     return ScriptedStep{};

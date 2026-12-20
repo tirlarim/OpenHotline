@@ -16,6 +16,8 @@ usize remainingEnemies(const WalkRoomState& state);
 // The player has the girl of the producer in his arms.
 bool carriesGirl(const WalkRoomState& state);
 bool missionDone(const WalkRoomState& state);
+// Opens the way to the car after everybody is dead, with a banner and a sound.
+void completeMission(WalkRoomState& state, Hud& hud);
 // The player may drive away. Somebody may still talk to him.
 bool carReady(const WalkRoom& room, const WalkRoomState& state, const PlayerInventory& inventory, bool talks);
 bool stairsOpen(const WalkRoom& room, const WalkRoomState& state);

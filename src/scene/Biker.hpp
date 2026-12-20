@@ -2,16 +2,26 @@
 
 #include "Collision.hpp"
 #include "GmxScene.hpp"
+#include "Scene.hpp"
 
 #include <types/types.h>
 
+#include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 // The end of Neighbors. A biker waits in the office of the telephone company and fights with a cleaver.
 namespace oh {
 
-struct BikerArt {
+// The player finds his club here.
+struct GolfBag {
+  std::vector<SpriteDraw> frames;
+  CollisionBox bounds;
+  SpriteDraw arrow;
+};
+
+struct BikerArt final : SceneArt {
   glm::vec2 position;
   std::vector<SpriteDraw> computer;
   std::vector<SpriteDraw> legs;
@@ -33,13 +43,10 @@ struct BikerArt {
   // The place that he needs to stand next to his cleaver.
   CollisionBox pryRoom{};
   SpriteDraw arrow;
-};
+  GolfBag bag;
 
-// The player finds his club here.
-struct GolfBag {
-  std::vector<SpriteDraw> frames;
-  CollisionBox bounds;
-  SpriteDraw arrow;
+  xyz::polymorphic<Scene> start() const override;
+  void depths(std::vector<i32>& depths) const override;
 };
 
 enum class BikerPhase : u8 { Computer, Entrance, Threat, Fight, Toss, Pry, Stunned, Fall, Crawl, Finish, Dead };
@@ -79,6 +86,38 @@ struct BikerState {
   bool fights() const { return phase >= BikerPhase::Fight && phase <= BikerPhase::Stunned; }
   // The player cannot act while the biker comes or dies.
   bool holdsPlayer() const { return phase == BikerPhase::Entrance || phase == BikerPhase::Threat || phase == BikerPhase::Finish; }
+};
+
+class BikerScene final : public Scene {
+public:
+  explicit BikerScene(std::shared_ptr<const BikerArt> pictures) : art_(std::move(pictures)) {}
+
+  BikerState biker;
+  bool clubTaken = false;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void report(Progress& progress, const WalkRoomState& state) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+  void blend(const Scene& previous, f32 amount) override;
+  std::optional<Music> music(const WalkRoomState& state) const override;
+
+  const BikerArt& art() const { return *art_; }
+
+private:
+  std::optional<EnemyHit> act(const SceneWorld& world);
+  std::optional<EnemyHit> fight(const SceneWorld& world);
+  // Returns true when it hits the player.
+  bool moveCleaver(const SceneWorld& world);
+  void toss(const SceneWorld& world);
+  void takeStrike(const SceneWorld& world);
+  void resume(const SceneWorld& world);
+  bool takeClub(const SceneWorld& world);
+  bool offersClub(const Player& player) const;
+  void drawBag(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const;
+
+  std::shared_ptr<const BikerArt> art_;
 };
 
 }

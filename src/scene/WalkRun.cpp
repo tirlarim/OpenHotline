@@ -154,11 +154,6 @@ std::optional<Music> WalkRun::roomMusic() const {
       if (player_.missionDone() && producer && producer->phase != ProducerPhase::Arrival) return Music::Release;
       break;
     }
-    case RoomId::PhoneCompanyOffice: {
-      const auto& biker = player_.state().biker;
-      if (biker && biker->phase != BikerPhase::Computer && biker->phase != BikerPhase::Dead) return Music::Release;
-      break;
-    }
     case RoomId::DenEntrance:
     case RoomId::DenFloor:
       if (player_.missionDone()) return Music::Release;
@@ -328,7 +323,6 @@ bool WalkRun::stepRoom(const WalkInput& input) {
   }
 
   fade_ = std::max(0, fade_ - 5);
-  const bool alone = player_.bikerWaits();
   const bool undisturbed = !player_.intruderCame();
   player_.step(input);
   heardTalks_ = player_.heardTalks();
@@ -347,8 +341,6 @@ bool WalkRun::stepRoom(const WalkInput& input) {
   }
   if (player_.reachedCheckpoint()) saveCheckpoint();
   if (floorsClear() && !player_.missionDone()) player_.completeMission();
-  // The biker has seen the player. From here on he starts again in front of him.
-  if (alone && !player_.bikerWaits()) saveCheckpoint();
   // objPlayerBoss does the same.
   if (undisturbed && player_.intruderCame()) saveCheckpoint();
   if (player_.climbs() || player_.ride()) {

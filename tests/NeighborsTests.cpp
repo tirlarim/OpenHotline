@@ -1,6 +1,7 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Biker.hpp"
 #include "scene/Telephone.hpp"
 
 namespace oh::test {
@@ -90,7 +91,8 @@ protected:
     if (!IsSkipped()) office = loadWalkRoom(rooms / "rmPhoneHomUpstairs.room");
   }
 
-  static const BikerState& biker(const WalkRun& run) { return *run.player().state().biker; }
+  static bool waits(const WalkRun& run) { return biker(run).phase == BikerPhase::Computer; }
+  static const BikerState& biker(const WalkRun& run) { return findScene<BikerScene>(run.player().state().scenes)->biker; }
 
   // Comes through the door and listens to the biker.
   static void enter(WalkRun& run) {
@@ -104,13 +106,13 @@ protected:
 
   // Plays the fight: takes the club, waits for the cleaver to stick and strikes then.
   static void fight(WalkRun& run) {
-    const auto bag = run.room().golfBag->frames.front().position;
+    const auto bag = findArt<BikerArt>(run.room().scenes)->bag.frames.front().position;
     for (i32 tick = 0; tick < 20'000 && biker(run).phase != BikerPhase::Dead; ++tick) {
       run.setInvulnerable(true);
       const auto& player = run.player();
       const auto& boss = biker(run);
       WalkInput input;
-      if (!player.state().clubTaken) {
+      if (!findScene<BikerScene>(player.state().scenes)->clubTaken) {
         input.movement = bag - player.position();
         input.secondaryPressed = input.secondaryHeld = tick % 10 == 0;
         input.secondaryReleased = tick % 10 == 1;
@@ -130,18 +132,18 @@ protected:
 
 TEST_F(BikerTest, ThreatensAndLocksTheDoor) {
   WalkRun run(rooms / "rmPhoneHomUpstairs.room");
-  ASSERT_TRUE(run.player().state().biker);
-  EXPECT_TRUE(run.player().bikerWaits());
+  ASSERT_TRUE(findScene<BikerScene>(run.player().state().scenes));
+  EXPECT_TRUE(waits(run));
   EXPECT_EQ(run.music(), Music::Static);
   for (i32 tick = 0; tick < 200; ++tick) run.step({});
-  EXPECT_TRUE(run.player().bikerWaits()) << "He does not see through the wall";
+  EXPECT_TRUE(waits(run)) << "He does not see through the wall";
   EXPECT_LT(run.player().musicVolume(), 0.7F);
   enter(run);
   EXPECT_EQ(run.music(), Music::Release);
   EXPECT_TRUE(std::ranges::all_of(run.player().doors(), &DoorState::barred));
   EXPECT_FALSE(run.player().missionDone());
   run.retry();
-  EXPECT_FALSE(run.player().bikerWaits()) << "A retry starts in front of him";
+  EXPECT_FALSE(waits(run)) << "A retry starts in front of him";
   EXPECT_NE(biker(run).phase, BikerPhase::Dead);
 }
 
@@ -186,9 +188,9 @@ TEST_F(BikerTest, DiesOfTwoHitsAndOneLastBlow) {
 
 TEST_F(BikerTest, BagHasAnotherClubForAPlayerWhoLostHis) {
   auto state = WalkSession(office, office.spawn).state();
-  state.clubTaken = true;
-  state.biker->phase = BikerPhase::Fight;
-  const auto bag = office.golfBag->frames.front().position;
+  findScene<BikerScene>(state.scenes)->clubTaken = true;
+  findScene<BikerScene>(state.scenes)->biker.phase = BikerPhase::Fight;
+  const auto bag = findArt<BikerArt>(office.scenes)->bag.frames.front().position;
   const auto take = [&](WeaponKind weapon) {
     WalkSession player(office, bag, state, {.weapon = weapon});
     player.step({.secondaryPressed = true, .secondaryHeld = true});

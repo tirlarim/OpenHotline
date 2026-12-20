@@ -1,12 +1,15 @@
 #include "Biker.hpp"
 
 #include "Angles.hpp"
+#include "Blend.hpp"
 #include "EnemyRules.hpp"
+#include "Hud.hpp"
+#include "Mission.hpp"
 #include "Palette.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
+#include "Talk.hpp"
 #include "Texts.hpp"
-#include "WalkSession.hpp"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -53,53 +56,80 @@ glm::vec2 besideCleaver(const Cleaver& cleaver) {
 
 }
 
-bool WalkSession::finishesBiker() const {
-  return state_.biker && state_.biker->phase == BikerPhase::Finish;
+xyz::polymorphic<Scene> BikerArt::start() const {
+  auto scene = makeScene<BikerScene>(*this);
+  dynamic_cast<BikerScene&>(*scene).biker = {.position = position, .previous = position};
+  return scene;
 }
 
-void WalkSession::bikerHolds(SceneHold& hold) const {
-  if (!state_.biker) return;
-  if (state_.biker->holdsPlayer()) hold.locked = hold.turned = hold.keepsFacing = true;
-  if (finishesBiker()) hold.pinned = true;
+void BikerArt::depths(std::vector<i32>& depths) const {
+  for (const auto* picture : {&walk.front(), &pry.front(), &rise.front(), &crawl.front(), &finish.front(), &cleaver, &arrow, &bag.frames.front(), &bag.arrow}) depths.push_back(picture->depth);
 }
 
-void WalkSession::barDoors(bool barred) {
-  for (auto& door : state_.doors) {
-    if (barred) door = {};
-    door.barred = barred;
+void BikerScene::hold(SceneHold& hold, const SceneFacts& facts) const {
+  if (biker.holdsPlayer()) hold.locked = hold.turned = hold.keepsFacing = true;
+  if (biker.phase == BikerPhase::Finish) hold.pinned = true;
+  if (biker.phase == BikerPhase::Computer) hold.musicVolume = biker.volume;
+  if (offersClub(facts.player) && overlaps(collisionShape(facts.room.playerMask, facts.player.position), art_->bag.bounds)) hold.cursor = CursorAction::PickUp;
+}
+
+// He does not let the player leave before his fight is over.
+void BikerScene::report(Progress& progress, const WalkRoomState&) const { progress.shutsElevators = biker.phase != BikerPhase::Dead; }
+
+std::optional<Music> BikerScene::music(const WalkRoomState&) const {
+  return biker.phase != BikerPhase::Computer && biker.phase != BikerPhase::Dead ? std::optional(Music::Release) : std::nullopt;
+}
+
+void BikerScene::blend(const Scene&, f32 amount) {
+  biker.position = blendPosition(biker.previous, biker.position, amount);
+  if (biker.cleaver) biker.cleaver->position = blendPosition(biker.cleaver->previous, biker.cleaver->position, amount);
+}
+
+std::optional<PlayerPose> BikerScene::playerPose(const SceneFacts& facts) const {
+  if (biker.phase != BikerPhase::Finish) return std::nullopt;
+  PlayerPose pose;
+  play(pose, facts.room, facts.player, art_->finish, biker.frame, MaskPose::BikerFinish);
+  return pose;
+}
+
+Turn BikerScene::step(SceneStage stage, const SceneWorld& world) {
+  if (stage == SceneStage::Use && world.input.secondaryReleased && world.player.secondaryHold < Player::dropHoldSteps && takeClub(world)) {
+    world.player.secondaryHold = 0;
+    return Turn::Taken;
   }
-  room_->updateGeometry(state_);
+  if (stage != SceneStage::Opponents) return Turn::Open;
+  if (const auto blow = act(world); !world.blow) world.blow = blow;
+  return Turn::Open;
 }
 
-bool WalkSession::stepCleaver() {
-  auto& biker = *state_.biker;
+bool BikerScene::moveCleaver(const SceneWorld& world) {
   if (!biker.cleaver) return false;
   auto& cleaver = *biker.cleaver;
   cleaver.previous = cleaver.position;
   if (cleaver.speed <= 0) return false;
-  const EnemyEnvironment world{*room_, room_->geometry(state_), state_.doors};
+  const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
   cleaver.angle += 23;
   const auto along = directionVector(cleaver.direction);
   const auto steps = std::max(1, static_cast<i32>(std::ceil(cleaver.speed)));
   const auto part = along * cleaver.speed / static_cast<f32>(steps);
   for (i32 step = 0; step < steps; ++step) {
     const auto next = cleaver.position + part;
-    if (!solid(world, collisionShape(blade, next))) {
+    if (!solid(around, collisionShape(blade, next))) {
       cleaver.position = next;
-      if (!dead() && overlaps(collisionShape(blade, next), collisionShape(room_->playerMask, player_.position))) return true;
+      if (!world.player.death && overlaps(collisionShape(blade, next), collisionShape(world.room.playerMask, world.player.position))) return true;
       continue;
     }
-    const bool sideways = solid(world, collisionShape(blade, cleaver.position + glm::vec2(part.x, 0)));
+    const bool sideways = solid(around, collisionShape(blade, cleaver.position + glm::vec2(part.x, 0)));
     const auto wall = sideways ? (along.x > 0 ? 0.0F : 180.0F) : (along.y < 0 ? 90.0F : 270.0F);
-    const auto pryRoom = collisionShape(room_->biker->pryRoom, cleaver.position - 2.0F * directionVector(wall), wall);
-    if (!cleaver.bounced && freePosition(world, pryRoom)) {
+    const auto pryRoom = collisionShape(art_->pryRoom, cleaver.position - 2.0F * directionVector(wall), wall);
+    if (!cleaver.bounced && freePosition(around, pryRoom)) {
       cleaver.angle = wall;
       cleaver.speed = 0;
-      shakeCamera(state_.effects, 2);
-      state_.sounds.push_back(Sound::WallHit);
+      shakeCamera(world.state.effects, 2);
+      world.state.sounds.push_back(Sound::WallHit);
       return false;
     }
-    if (!cleaver.bounced) state_.sounds.push_back(Sound::Parry);
+    if (!cleaver.bounced) world.state.sounds.push_back(Sound::Parry);
     cleaver.bounced = true;
     cleaver.direction = directionOf(sideways ? glm::vec2(-along.x, along.y) : glm::vec2(along.x, -along.y));
     cleaver.speed *= 0.5F;
@@ -109,10 +139,9 @@ bool WalkSession::stepCleaver() {
   return false;
 }
 
-std::optional<EnemyHit> WalkSession::fightBiker() {
-  auto& biker = *state_.biker;
-  const auto& art = *room_->biker;
-  if (dead()) return std::nullopt;
+std::optional<EnemyHit> BikerScene::fight(const SceneWorld& world) {
+  const auto& art = *art_;
+  if (world.player.death) return std::nullopt;
   if (biker.turnWait > 0) --biker.turnWait;
   biker.wait = biker.wait > 0 ? biker.wait - 1 : fightClock;
   const auto pose = [&](BikerPose next, f32 frame = 0) {
@@ -121,11 +150,11 @@ std::optional<EnemyHit> WalkSession::fightBiker() {
   };
   const auto swing = [&] {
     pose(BikerPose::Swing);
-    state_.sounds.push_back(Sound::Swing);
+    world.state.sounds.push_back(Sound::Swing);
   };
   if (biker.wait == 515 || biker.wait == 315) {
     pose(BikerPose::Draw);
-    state_.sounds.push_back(Sound::DrawKnife);
+    world.state.sounds.push_back(Sound::DrawKnife);
   }
   if (biker.wait == 500 || biker.wait == 300) swing();
   if (biker.wait == 16) pose(BikerPose::Draw);
@@ -133,29 +162,29 @@ std::optional<EnemyHit> WalkSession::fightBiker() {
     pose(BikerPose::Toss, 1);
     biker.phase = BikerPhase::Toss;
     biker.tossed = false;
-    state_.sounds.push_back(Sound::DrawKnife);
+    world.state.sounds.push_back(Sound::DrawKnife);
     return std::nullopt;
   }
   if (biker.pose == BikerPose::Draw) return std::nullopt;
 
-  const EnemyEnvironment world{*room_, room_->geometry(state_), state_.doors};
+  const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
   const auto shape = collisionShape(body, biker.position);
-  if (biker.pose == BikerPose::Walk && std::ranges::any_of(state_.weapons, [&](const WeaponDrop& weapon) {
-        return weapon.speed > 0 && overlaps(shape, collisionShape(room_->enemyAssets.weaponMask, weapon.position, weapon.angle));
+  if (biker.pose == BikerPose::Walk && std::ranges::any_of(world.state.weapons, [&](const WeaponDrop& weapon) {
+        return weapon.speed > 0 && overlaps(shape, collisionShape(world.room.enemyAssets.weaponMask, weapon.position, weapon.angle));
       })) pose(BikerPose::Dodge);
-  if (biker.pose != BikerPose::Swing && glm::distance(biker.position, player_.position) < tooClose) swing();
+  if (biker.pose != BikerPose::Swing && glm::distance(biker.position, world.player.position) < tooClose) swing();
   const bool swings = biker.pose == BikerPose::Swing;
   const bool dodges = biker.pose == BikerPose::Dodge;
-  const auto target = player_.position + (swings ? 0.0F : orbit) * directionVector(biker.circle);
+  const auto target = world.player.position + (swings ? 0.0F : orbit) * directionVector(biker.circle);
   const auto way = target - biker.position;
   const auto distance = glm::length(way);
   const auto speed = dodges ? 6.0F : std::min(swings ? 4.0F : 3.0F, (swings ? 3.0F : 0.0F) + distance * 0.1F);
-  biker.direction = directionOf(player_.position - biker.position);
+  biker.direction = directionOf(world.player.position - biker.position);
   const auto before = biker.position;
   if (distance > 0) {
     const auto move = way / distance * speed;
     for (const auto step : {glm::vec2(move.x, 0), glm::vec2(0, move.y)}) {
-      if (freePosition(world, collisionShape(body, biker.position + step))) biker.position += step;
+      if (freePosition(around, collisionShape(body, biker.position + step))) biker.position += step;
     }
   }
   if (glm::round(before) == glm::round(biker.position) && biker.turnWait == 0) {
@@ -169,24 +198,23 @@ std::optional<EnemyHit> WalkSession::fightBiker() {
     if (swings || dodges) pose(BikerPose::Walk);
     else biker.frame -= length;
   }
-  if (!swings || !overlaps(collisionShape(body, biker.position + 6.0F * directionVector(biker.direction)), collisionShape(room_->playerMask, player_.position))) {
+  if (!swings || !overlaps(collisionShape(body, biker.position + 6.0F * directionVector(biker.direction)), collisionShape(world.room.playerMask, world.player.position))) {
     return std::nullopt;
   }
   return EnemyHit{WeaponKind::Knife, biker.position};
 }
 
-void WalkSession::tossCleaver() {
-  auto& biker = *state_.biker;
+void BikerScene::toss(const SceneWorld& world) {
   if (biker.pose == BikerPose::Toss) {
-    if (!dead()) biker.direction = directionOf(player_.position - biker.position);
+    if (!world.player.death) biker.direction = directionOf(world.player.position - biker.position);
     biker.frame += swingSpeed;
     if (biker.frame >= 2 && !biker.tossed) {
       biker.tossed = true;
       const auto hand = biker.position + 16.0F * directionVector(biker.direction);
       biker.cleaver = Cleaver{.position = hand, .previous = hand, .direction = biker.direction};
-      state_.sounds.push_back(Sound::Throw);
+      world.state.sounds.push_back(Sound::Throw);
     }
-    if (biker.frame < static_cast<f32>(room_->biker->toss.size())) return;
+    if (biker.frame < static_cast<f32>(art_->toss.size())) return;
     biker.pose = BikerPose::Walk;
     biker.frame = 0;
     return;
@@ -198,38 +226,36 @@ void WalkSession::tossCleaver() {
   if (distance >= 5) {
     biker.direction = directionOf(way);
     biker.position += way / distance * std::min(3.0F, distance);
-    biker.frame = std::fmod(biker.frame + 0.3F, static_cast<f32>(room_->biker->walk.size()));
+    biker.frame = std::fmod(biker.frame + 0.3F, static_cast<f32>(art_->walk.size()));
     return;
   }
   if (biker.cleaver->bounced) {
-    resumeBikerFight();
+    resume(world);
     return;
   }
   biker.phase = BikerPhase::Pry;
   biker.frame = 1;
 }
 
-void WalkSession::resumeBikerFight() {
-  auto& biker = *state_.biker;
+void BikerScene::resume(const SceneWorld& world) {
   biker.cleaver.reset();
   biker.phase = BikerPhase::Fight;
   biker.pose = BikerPose::Walk;
   biker.frame = 0;
   biker.wait = fightClock;
-  biker.circle = directionOf(biker.position - player_.position);
+  biker.circle = directionOf(biker.position - world.player.position);
 }
 
-void WalkSession::strikeBiker() {
-  auto& biker = *state_.biker;
+void BikerScene::takeStrike(const SceneWorld& world) {
   const auto& cleaver = *biker.cleaver;
-  const auto reach = collisionShape(room_->playerMask, player_.position + 16.0F * directionVector(player_.facing));
-  if (!player_.attacking || player_.inventory.weapon != WeaponKind::Club ||
-      !overlaps(reach, collisionShape(room_->biker->pryMask, cleaver.position, cleaver.angle))) return;
-  state_.sounds.insert(state_.sounds.end(), {Sound::Hit, Sound::WallHit});
-  shakeCamera(state_.effects, 5);
+  const auto reach = collisionShape(world.room.playerMask, world.player.position + 16.0F * directionVector(world.player.facing));
+  if (!world.player.attacking || world.player.inventory.weapon != WeaponKind::Club ||
+      !overlaps(reach, collisionShape(art_->pryMask, cleaver.position, cleaver.angle))) return;
+  world.state.sounds.insert(world.state.sounds.end(), {Sound::Hit, Sound::WallHit});
+  shakeCamera(world.state.effects, 5);
   biker.position = besideCleaver(cleaver);
-  const auto away = directionOf(biker.position - player_.position);
-  spillBlood(state_.effects, biker.position, away, {.sprays = 4, .drops = 3, .clouds = 3});
+  const auto away = directionOf(biker.position - world.player.position);
+  spillBlood(world.state.effects, biker.position, away, {.sprays = 4, .drops = 3, .clouds = 3});
   biker.frame = 0;
   if (--biker.energy > 0) {
     biker.phase = BikerPhase::Stunned;
@@ -239,56 +265,56 @@ void WalkSession::strikeBiker() {
     biker.phase = BikerPhase::Fall;
     biker.direction = cleaver.angle;
     biker.wait = 30;
-    breakHelmet(state_.effects, cleaver.position, cleaver.angle + (player_.scaleY > 0 ? 90.0F : -90.0F));
+    breakHelmet(world.state.effects, cleaver.position, cleaver.angle + (world.player.scaleY > 0 ? 90.0F : -90.0F));
   }
   biker.cleaver.reset();
 }
 
-std::optional<EnemyHit> WalkSession::stepBiker() {
-  if (!state_.biker) return std::nullopt;
-  auto& biker = *state_.biker;
-  const auto& art = *room_->biker;
+std::optional<EnemyHit> BikerScene::act(const SceneWorld& world) {
+  const auto& art = *art_;
   biker.previous = biker.position;
-  if (stepCleaver()) return EnemyHit{WeaponKind::Knife, biker.cleaver->position - directionVector(biker.cleaver->direction)};
+  if (moveCleaver(world)) return EnemyHit{WeaponKind::Knife, biker.cleaver->position - directionVector(biker.cleaver->direction)};
   switch (biker.phase) {
     case BikerPhase::Computer: {
       biker.volume = std::max(0.0F, biker.volume - 0.0019F);
       biker.frame = std::fmod(biker.frame + 0.25F, static_cast<f32>(art.computer.size()));
-      const EnemyEnvironment world{*room_, room_->geometry(state_), state_.doors};
-      if (dead() || !sees(world, biker.position, player_.position)) break;
+      const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
+      if (world.player.death || !sees(around, biker.position, world.player.position)) break;
       biker.phase = BikerPhase::Entrance;
+      // From here on the player starts again in front of him.
+      world.state.checkpoint = true;
       biker.position.y -= 4;
       biker.direction = 90;
       biker.frame = 0;
       break;
     }
     case BikerPhase::Entrance:
-      if (player_.position.y < arenaLine) {
-        player_.position.y += 2;
-        player_.facing = player_.strideDirection = 270;
-        player_.stride = std::fmod(player_.stride + 0.25F, static_cast<f32>(room_->legs.size()));
+      if (world.player.position.y < arenaLine) {
+        world.player.position.y += 2;
+        world.player.facing = world.player.strideDirection = 270;
+        world.player.stride = std::fmod(world.player.stride + 0.25F, static_cast<f32>(world.room.legs.size()));
         break;
       }
-      talk_.sayAsBoss(player_, BossTalk::BikerThreatens, {texts().speeches->biker_threatens, Face::Biker});
+      world.talk.sayAsBoss(world.player, BossTalk::BikerThreatens, {texts().speeches->biker_threatens, Face::Biker});
       biker.phase = BikerPhase::Threat;
       break;
     case BikerPhase::Threat:
-      if (talking()) break;
-      barDoors(true);
+      if (world.talk.talking()) break;
+      world.room.barDoors(world.state, true);
       biker.phase = BikerPhase::Fight;
       break;
-    case BikerPhase::Fight: return fightBiker();
-    case BikerPhase::Toss: tossCleaver(); break;
+    case BikerPhase::Fight: return fight(world);
+    case BikerPhase::Toss: toss(world); break;
     case BikerPhase::Pry:
       biker.frame += 0.15F;
-      strikeBiker();
+      takeStrike(world);
       if (biker.phase != BikerPhase::Pry || biker.frame < static_cast<f32>(art.pry.size())) break;
       biker.position = besideCleaver(*biker.cleaver);
-      resumeBikerFight();
+      resume(world);
       break;
     case BikerPhase::Stunned:
       if (biker.wait > 0) --biker.wait;
-      else if ((biker.frame += 0.25F) >= static_cast<f32>(art.rise.size() - 1)) resumeBikerFight();
+      else if ((biker.frame += 0.25F) >= static_cast<f32>(art.rise.size() - 1)) resume(world);
       break;
     case BikerPhase::Fall: {
       if (biker.wait > 0) {
@@ -303,50 +329,50 @@ std::optional<EnemyHit> WalkSession::stepBiker() {
       biker.phase = BikerPhase::Crawl;
       biker.frame = 0;
       biker.wait = 70;
-      talk_.sayAsBoss(player_, BossTalk::BikerDespairs, {texts().speeches->biker_despairs, Face::BikerHurt});
+      world.talk.sayAsBoss(world.player, BossTalk::BikerDespairs, {texts().speeches->biker_despairs, Face::BikerHurt});
       break;
     }
     case BikerPhase::Crawl: {
-      if (talking() || dead()) break;
-      const EnemyEnvironment world{*room_, room_->geometry(state_), state_.doors};
+      if (world.talk.talking() || world.player.death) break;
+      const EnemyEnvironment around{world.room, world.room.geometry(world.state), world.state.doors};
       biker.frame = std::fmod(biker.frame + crawlSpeed, static_cast<f32>(art.crawl.size()));
       const auto along = directionVector(biker.direction + 90);
       const bool pulls = (biker.frame > 0 && biker.frame < 3) || (biker.frame > 5 && biker.frame < 9) || biker.frame > 12;
       if (pulls) {
-        if (!freePosition(world, collisionShape(body, biker.position + 16.0F * along))) biker.direction += 10;
-        if (freePosition(world, collisionShape(body, biker.position + 0.5F * along))) biker.position += 0.5F * along;
+        if (!freePosition(around, collisionShape(body, biker.position + 16.0F * along))) biker.direction += 10;
+        if (freePosition(around, collisionShape(body, biker.position + 0.5F * along))) biker.position += 0.5F * along;
       }
       if (biker.wait > 0) --biker.wait;
-      if (biker.wait > 0 || player_.inventory.weapon != WeaponKind::Club || glm::distance(biker.position, player_.position) >= finishDistance) break;
+      if (biker.wait > 0 || world.player.inventory.weapon != WeaponKind::Club || glm::distance(biker.position, world.player.position) >= finishDistance) break;
       biker.phase = BikerPhase::Finish;
       biker.frame = 0;
-      player_.position = biker.position;
-      player_.facing = biker.direction + 90;
-      player_.velocity = {0, 0};
-      player_.attacking = false;
-      player_.secondaryHold = 0;
+      world.player.position = biker.position;
+      world.player.facing = biker.direction + 90;
+      world.player.velocity = {0, 0};
+      world.player.attacking = false;
+      world.player.secondaryHold = 0;
       break;
     }
     case BikerPhase::Finish: {
       const auto before = biker.frame;
-      const auto face = player_.position + 18.0F * directionVector(player_.facing);
+      const auto face = world.player.position + 18.0F * directionVector(world.player.facing);
       biker.frame += 0.2F;
       if (before < 11 && biker.frame >= 11) {
-        state_.sounds.insert(state_.sounds.end(), {Sound::Punch, Sound::DoorHit, Sound::Neck, Sound::Hit});
-        shakeCamera(state_.effects, 5);
-        pierceBody(state_.effects, face, 4);
-        splashBlood(state_.effects, face, 16);
+        world.state.sounds.insert(world.state.sounds.end(), {Sound::Punch, Sound::DoorHit, Sound::Neck, Sound::Hit});
+        shakeCamera(world.state.effects, 5);
+        pierceBody(world.state.effects, face, 4);
+        splashBlood(world.state.effects, face, 16);
         biker.hurt = 1;
       }
       if (biker.hurt > 0) biker.hurt = std::min(3.0F, biker.hurt + 0.25F);
       if (biker.frame < static_cast<f32>(art.finish.size() - 1)) break;
-      addBloodPool(state_.effects, face);
+      addBloodPool(world.state.effects, face);
       biker.phase = BikerPhase::Dead;
-      biker.direction = player_.facing;
-      player_.reload = 20;
-      for (i32 pixel = 0; pixel < 16 && !placeFree(player_, ground(), player_.position); ++pixel) player_.position -= directionVector(player_.facing);
-      barDoors(false);
-      completeMission();
+      biker.direction = world.player.facing;
+      world.player.reload = 20;
+      for (i32 pixel = 0; pixel < 16 && !placeFree(world.player, world.players().ground(), world.player.position); ++pixel) world.player.position -= directionVector(world.player.facing);
+      world.room.barDoors(world.state, false);
+      completeMission(world.state, world.hud);
       break;
     }
     case BikerPhase::Dead: break;
@@ -355,37 +381,36 @@ std::optional<EnemyHit> WalkSession::stepBiker() {
 }
 
 // The source has only one club. Thrown under the big table it is out of reach, and then nothing can end the fight.
-bool WalkSession::offersClub() const {
-  return room_->golfBag && (!state_.clubTaken || player_.inventory.unarmed());
-}
+bool BikerScene::offersClub(const Player& player) const { return !clubTaken || player.inventory.unarmed(); }
 
-bool WalkSession::takeClub() {
-  if (!offersClub() || !overlaps(collisionShape(room_->playerMask, player_.position), room_->golfBag->bounds)) return false;
-  if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(player_, state_, 1);
-  state_.clubTaken = true;
-  player_.inventory = {WeaponKind::Club, 0};
-  player_.reload = 10;
-  player_.attacking = false;
-  state_.sounds.push_back(Sound::PickUp);
+bool BikerScene::takeClub(const SceneWorld& world) {
+  if (!offersClub(world.player) || !overlaps(collisionShape(world.room.playerMask, world.player.position), art_->bag.bounds)) return false;
+  if (world.player.inventory.weapon != WeaponKind::None) letGoOfWeapon(world.player, world.state, 1);
+  clubTaken = true;
+  world.player.inventory = {WeaponKind::Club, 0};
+  world.player.reload = 10;
+  world.player.attacking = false;
+  world.state.sounds.push_back(Sound::PickUp);
   return true;
 }
 
-void WalkSession::appendBikerDraws(std::vector<SpriteDraw>& draws) const {
-  const auto ticks = static_cast<f32>(state_.effects.ticks);
-  if (const auto& bag = room_->golfBag) {
-    const auto& picture = bag->frames[state_.clubTaken ? 1 : 0];
-    if (!offersClub() || dead()) {
-      draws.push_back(picture);
-    } else {
-      appendTreasure(draws, picture, ticks * 4);
-      auto arrow = bag->arrow;
-      arrow.position += glm::vec2(0, 4 * gm::cosine(ticks * 8) - 12);
-      draws.push_back(std::move(arrow));
-    }
+void BikerScene::drawBag(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
+  const auto ticks = static_cast<f32>(facts.state.effects.ticks);
+  const auto& picture = art_->bag.frames[clubTaken ? 1 : 0];
+  if (!offersClub(facts.player) || facts.player.death) {
+    draws.push_back(picture);
+    return;
   }
-  if (!state_.biker) return;
-  const auto& biker = *state_.biker;
-  const auto& art = *room_->biker;
+  appendTreasure(draws, picture, ticks * 4);
+  auto arrow = art_->bag.arrow;
+  arrow.position += glm::vec2(0, 4 * gm::cosine(ticks * 8) - 12);
+  draws.push_back(std::move(arrow));
+}
+
+void BikerScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
+  drawBag(draws, facts);
+  const auto ticks = static_cast<f32>(facts.state.effects.ticks);
+  const auto& art = *art_;
   const auto shaded = [&](SpriteDraw pose, glm::vec2 position, f32 rotation) {
     pose.position = position;
     pose.rotation = rotation;
@@ -400,7 +425,7 @@ void WalkSession::appendBikerDraws(std::vector<SpriteDraw>& draws) const {
   };
   // The player must not lose his only weapon in this fight.
   if (biker.phase != BikerPhase::Computer && biker.phase != BikerPhase::Dead) {
-    for (const auto& weapon : state_.weapons) {
+    for (const auto& weapon : facts.state.weapons) {
       if (weapon.speed > 0) continue;
       auto arrow = art.arrow;
       arrow.position = weapon.position + glm::vec2(0, 4 * gm::cosine(ticks * 8) - 8);
@@ -414,11 +439,11 @@ void WalkSession::appendBikerDraws(std::vector<SpriteDraw>& draws) const {
     case BikerPhase::Stunned: shaded(at(art.rise, biker.frame), biker.position, biker.direction); return;
     case BikerPhase::Fall: shaded(at(art.fall, biker.frame), biker.position, biker.direction); return;
     case BikerPhase::Crawl: shaded(at(art.crawl, biker.frame), biker.position, biker.direction); return;
-    case BikerPhase::Finish: shaded(at(art.clubbed, biker.hurt), player_.position, player_.facing); return;
+    case BikerPhase::Finish: shaded(at(art.clubbed, biker.hurt), facts.player.position, facts.player.facing); return;
     case BikerPhase::Dead: shaded(art.clubbed.back(), biker.position, biker.direction); return;
     default: break;
   }
-  appendLight(draws, state_.effects, biker.position, art.walk.front().depth, 1'000);
+  appendLight(draws, facts.state.effects, biker.position, art.walk.front().depth, 1'000);
   shaded(at(art.legs, std::fmod(biker.frame * 2, static_cast<f32>(art.legs.size()))), biker.position, biker.direction);
   const auto& frames = biker.pose == BikerPose::Draw ? art.draw : biker.pose == BikerPose::Swing ? art.swing :
                        biker.pose == BikerPose::Toss ? art.toss : biker.pose == BikerPose::Dodge ? art.dodge : art.walk;

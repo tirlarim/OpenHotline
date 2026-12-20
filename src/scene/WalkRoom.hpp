@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Biker.hpp"
 #include "ClubOwner.hpp"
 #include "GmxScene.hpp"
 #include "Hatch.hpp"
@@ -316,7 +315,6 @@ struct WalkRoomState {
   std::optional<ProducerState> producer;
   HatchState hatch;
   std::vector<ElevatorState> elevators;
-  std::optional<BikerState> biker;
   std::optional<RaidState> raid;
   std::optional<ClubOwnerState> owner;
   // The steps that each metal detector still rings.
@@ -335,7 +333,6 @@ struct WalkRoomState {
   std::optional<RitualState> ritual;
   // The frame of each banner.
   std::vector<f32> banners;
-  bool clubTaken = false;
   std::vector<SpotlightState> spotlights;
   std::optional<DelusionState> delusion;
   std::optional<MurderState> murder;
@@ -463,8 +460,6 @@ struct WalkRoom {
   std::optional<Hatch> hatch;
   std::optional<Crocodile> crocodile;
   std::vector<Elevator> elevators;
-  std::optional<BikerArt> biker;
-  std::optional<GolfBag> golfBag;
   std::optional<DanceFloor> danceFloor;
   std::optional<Delusion> delusion;
   std::optional<RaidArt> raid;
@@ -495,6 +490,8 @@ struct WalkRoom {
   WalkGeometry geometry(const WalkRoomState& state) const;
   // Call this after a door was unlocked or locked, or after a gate was opened.
   void updateGeometry(WalkRoomState& state) const;
+  // Closes or opens all doors.
+  void barDoors(WalkRoomState& state, bool barred) const;
   bool low(const CollisionBox& obstacle) const;
   // The room with the cabins of its elevators, which can lie past its edge.
   CollisionBox area() const;

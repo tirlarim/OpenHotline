@@ -77,10 +77,6 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
     view.state_.scenes[index]->blend(*previous.state_.scenes[index], amount);
   }
   for (auto& spot : view.state_.spotlights) spot.position = glm::mix(spot.previous, spot.position, amount);
-  if (auto& biker = view.state_.biker) {
-    biker->position = blendPosition(biker->previous, biker->position, amount);
-    if (biker->cleaver) biker->cleaver->position = blendPosition(biker->cleaver->previous, biker->cleaver->position, amount);
-  }
   if (auto& raid = view.state_.phoneRaid) {
     for (auto& person : raid->people) person.position = blendPosition(person.previous, person.position, amount);
     if (raid->intruder) raid->intruder->position = blendPosition(raid->intruder->previous, raid->intruder->position, amount);

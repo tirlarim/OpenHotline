@@ -71,8 +71,6 @@ std::optional<PlayerPose> WalkSession::scenePose() const {
     play(pose, *room_, player_, room_->hatch->climb, climb_->frame, room_->hatch->down ? MaskPose::ClimbDown : MaskPose::ClimbUp);
   } else if (state_.hatch.opening) {
     play(pose, *room_, player_, room_->hatch->open, *state_.hatch.opening, MaskPose::Still);
-  } else if (finishesBiker()) {
-    play(pose, *room_, player_, room_->biker->finish, state_.biker->frame, MaskPose::BikerFinish);
   } else if (hiddenInHall()) {
     const bool chokes = state_.hall->phase == HallPhase::Choke;
     pose.light = 0;

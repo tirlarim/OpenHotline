@@ -18,7 +18,7 @@ bool WalkSession::elevatorsRun() const {
   // The biker does not leave before his fight is over.
   if (state_.phoneRaid && state_.phoneRaid->phase != PhoneRaidPhase::Open) return false;
   // The files of the police have to come along.
-  return remainingEnemies() == 0 && !(state_.prison && !state_.prison->filesTaken) && !((room_->car || room_->bike) && missionDone()) && !(state_.biker && state_.biker->phase != BikerPhase::Dead);
+  return remainingEnemies() == 0 && !(state_.prison && !state_.prison->filesTaken) && !((room_->car || room_->bike) && missionDone());
 }
 
 void WalkSession::stepElevators() {

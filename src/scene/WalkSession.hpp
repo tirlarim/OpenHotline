@@ -68,8 +68,6 @@ public:
   const Elevator* ride() const { return ride_ ? &room_->elevators[*ride_] : nullptr; }
   // Nobody is left who keeps the player on this floor, and he does not have to come back.
   bool floorDone() const;
-  // The biker sits at his computer and has not seen the player.
-  bool bikerWaits() const { return state_.biker && state_.biker->phase == BikerPhase::Computer; }
   // The first player has come for the biker.
   bool intruderCame() const { return state_.phoneRaid && state_.phoneRaid->arrived(); }
   // A metal detector of this floor rings.
@@ -92,7 +90,7 @@ public:
   // Opens the way to the car after everybody upstairs is dead.
   void finishMission() { state_.missionDone = true; }
   // The same with the banner and the sound.
-  void completeMission();
+  void completeMission() { oh::completeMission(state_, hud_); }
   // Nothing is left to do on this floor, so the arrows do not lead there.
   void forgetFloor(RoomId floor) { state_.clearedFloors.push_back(floor); }
   void appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) const;
@@ -259,7 +257,6 @@ private:
   void homecomingHolds(SceneHold& hold) const;
   void wardrobeHolds(SceneHold& hold) const;
   void producerHolds(SceneHold& hold) const;
-  void bikerHolds(SceneHold& hold) const;
   void ownerHolds(SceneHold& hold) const;
   void stationHolds(SceneHold& hold) const;
   void hallHolds(SceneHold& hold) const;
@@ -303,14 +300,6 @@ private:
   bool takeGirl(const WalkInput& input);
   void finishProducer();
   bool finishesProducer() const;
-  // The biker and his cleaver. Each of them can hit the player.
-  std::optional<EnemyHit> stepBiker();
-  std::optional<EnemyHit> fightBiker();
-  bool stepCleaver();
-  void tossCleaver();
-  void strikeBiker();
-  void resumeBikerFight();
-  bool finishesBiker() const;
   // The player is the biker himself.
   bool riderArmed() const;
   void stepRider(const WalkInput& input);
@@ -409,11 +398,6 @@ private:
   f32 randomAngle();
   void appendBalconyDraws(std::vector<SpriteDraw>& draws) const;
   bool addBalconyPose(PlayerPose& pose) const;
-  // Closes or opens all doors of the room.
-  void barDoors(bool barred);
-  bool takeClub();
-  bool offersClub() const;
-  void appendBikerDraws(std::vector<SpriteDraw>& draws) const;
   void appendDanceFloorDraws(std::vector<SpriteDraw>& draws) const;
   // The third visit to the store.
   void stepDelusion(bool acts);
@@ -484,6 +468,8 @@ private:
   const Settings* settings_ = &defaultSettings();
   std::optional<Climb> climb_;
   std::optional<usize> ride_;
+  // Of this step.
+  std::optional<EnemyHit> blow_;
   // The biker at home, and the frame in which he puts on his helmet.
   bool bareheaded_ = false;
   std::optional<f32> helmetFrame_;
