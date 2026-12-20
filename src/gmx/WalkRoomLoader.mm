@@ -272,6 +272,7 @@ public:
       : room_(room), directory_(path.parent_path()), bounds_(bounds), resources_(resources) {}
 
   bool place(RoomInstance& instance);
+  void placeRailPosts(const roomdata::Room& room);
   void loadArt();
 
 private:
@@ -324,6 +325,7 @@ private:
   std::filesystem::path directory_;
   PixelRect bounds_;
   Resources& resources_;
+  std::vector<CollisionBox> rails_;
   // The floor of glass looks the same on every visit.
   std::mt19937 sparkle_;
 };
@@ -1182,6 +1184,8 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
     if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(part);
   }
 
+  if (instance.name.starts_with("objRail")) rails_.push_back(bounds);
+
   const bool card = instance.name == "objLockedDoor";
   const bool horizontal = instance.name == "objDoorH" || instance.name == "objDoorH2";
   const bool mirrored = instance.name == "objDoorH2" || instance.name == "objDoorV2";
@@ -1191,6 +1195,25 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   room_.doors.push_back({instance.draw, bounds, resources_.sprite(instance.mask).mask, horizontal, solid, instance.visible, mirrored, instance.sprite.starts_with("sprBombDoor")});
   if (card) room_.doors.back().openTexture = resources_.animation(instance.sprite, 0).at(1).texture;
   return true;
+}
+
+// The posts at the ends of the rails are only tiles in the source, and the player put his shoulder through them.
+void WalkRoomBuilder::placeRailPosts(const roomdata::Room& room) {
+  // The red post in the picture of the corners.
+  constexpr PixelRect picture{16, 0, 8, 8};
+  for (const auto* layer : *room.tile_layers()) {
+    if (layer->tileset()->string_view() != "tlCorners1") continue;
+    for (const auto* tile : *layer->tiles()) {
+      const auto source = roomRect(tile->source());
+      if (source.x != picture.x || source.y != picture.y || source.width != picture.width || source.height != picture.height) continue;
+      const glm::vec2 place(tile->position().x(), tile->position().y());
+      const CollisionBox post{place.x, place.y, place.x + static_cast<f32>(picture.width), place.y + static_cast<f32>(picture.height)};
+      const auto touches = [&](const CollisionBox& rail) {
+        return rail.left <= post.right && rail.right >= post.left && rail.top <= post.bottom && rail.bottom >= post.top;
+      };
+      if (std::ranges::any_of(rails_, touches)) room_.obstacles.push_back(post);
+    }
+  }
 }
 
 bool WalkRoomBuilder::placeStory(const RoomInstance& instance) {
@@ -1893,6 +1916,7 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
     WalkRoomBuilder builder(room, path, roomRect(*data.bounds()), resources);
     room.scenery = loadScene(data, path, SceneView::Room, resources,
                              [&](RoomInstance& instance) { return builder.place(instance); });
+    builder.placeRailPosts(data);
     builder.loadArt();
     hideTiles(room);
     keepOuterScenery(room);

@@ -192,7 +192,7 @@ TEST_F(MetroTest, ApartmentLeadsToTheMission) {
   EXPECT_FALSE(run.player().masked());
   EXPECT_EQ(run.music(), Music::DeepCover);
 
-  for (const auto point : {glm::vec2{392, 60}, {392, 100}, {520, 100}, {520, 160}, {536, 204}, {600, 204}, {600, 156}}) {
+  for (const auto point : {glm::vec2{380, 60}, {380, 100}, {520, 100}, {520, 160}, {520, 204}, {600, 204}, {600, 156}}) {
     ASSERT_TRUE(pupil.walkTo(point));
   }
   arrived = false;
@@ -382,7 +382,7 @@ TEST_F(MetroTest, SecondMorningLeadsToNoTalk) {
   for (i32 tick = 0; tick < 100 && !arrived; ++tick) arrived = run.step({.movement = {-1, 0}});
   ASSERT_EQ(run.room().id, RoomId::SecondHomeHall);
   EXPECT_TRUE(run.player().carReady());
-  for (const auto point : {glm::vec2{392, 60}, {392, 100}, {520, 100}, {520, 160}, {536, 204}, {600, 204}, {600, 156}}) {
+  for (const auto point : {glm::vec2{380, 60}, {380, 100}, {520, 100}, {520, 160}, {520, 204}, {600, 204}, {600, 156}}) {
     ASSERT_TRUE(pupil.walkTo(point));
   }
   arrived = false;
@@ -440,7 +440,7 @@ TEST_F(MetroTest, ThirdMorningLeadsToOverdose) {
   bool arrived = false;
   for (i32 tick = 0; tick < 100 && !arrived; ++tick) arrived = run.step({.movement = {-1, 0}});
   ASSERT_EQ(run.room().id, RoomId::ThirdHomeHall);
-  for (const auto point : {glm::vec2{392, 60}, {392, 100}, {520, 100}, {520, 160}, {536, 204}, {600, 204}, {600, 156}}) {
+  for (const auto point : {glm::vec2{380, 60}, {380, 100}, {520, 100}, {520, 160}, {520, 204}, {600, 204}, {600, 156}}) {
     ASSERT_TRUE(pupil.walkTo(point));
   }
   arrived = false;

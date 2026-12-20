@@ -633,7 +633,7 @@ TEST_F(CrackdownStoryTest, CrackdownFromTheMorningToTheDriveHome) {
   for (const auto point : {glm::vec2{265, 290}, {336, 290}, {336, 242}, {346, 200}, {380, 120}, {560, 120}, {560, 60}}) walkTo(run, point);
   for (i32 tick = 0; tick < 100 && run.room().id == RoomId::TenthHome; ++tick) run.step({.movement = {-1, 0}});
   ASSERT_EQ(run.room().id, RoomId::TenthHomeHall);
-  for (const auto point : {glm::vec2{392, 60}, {392, 100}, {520, 100}, {520, 160}, {536, 204}, {600, 204}, {600, 156}}) walkTo(run, point);
+  for (const auto point : {glm::vec2{380, 60}, {380, 100}, {520, 100}, {520, 160}, {520, 204}, {600, 204}, {600, 156}}) walkTo(run, point);
   for (i32 tick = 0; tick < 300 && !run.chapterTitle(); ++tick) run.step({.movement = {1, 0}});
   ASSERT_TRUE(run.chapterTitle());
   EXPECT_EQ(run.chapterTitle()->chapter(), Chapter::Crackdown);

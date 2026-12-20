@@ -104,6 +104,18 @@ TEST(RoomChoiceTest, RejectsEverythingElse) {
   for (const auto* choice : {"", "0", "-1", "99", "2x", "rooms/rmAlley.room", "score"}) EXPECT_FALSE(findRoom(choice)) << choice;
 }
 
+// The picture of a rail ends with a red post.
+TEST_F(MetroTest, RailsOfTheStairsEndWithTheirPosts) {
+  const auto home = loadWalkRoom(rooms / "rmSequence5.room");
+  auto player = movementSession(home, {556, 93});
+  walk(player, {-1, 0}, 30);
+  EXPECT_GE(player.position().x, 544) << "His body stays beside the post";
+  EXPECT_LT(player.position().x, 548);
+  walk(player, {0, -1}, 14);
+  for (i32 tick = 0; tick < 30 && !player.stairsContact(); ++tick) player.step({.movement = {-1, 0}});
+  EXPECT_TRUE(player.stairsContact()) << "The way to the stairs is open";
+}
+
 TEST_F(MetroTest, PlayerWalksAroundWallsToReachStairs) {
   const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_EQ(room.view.width, 480);

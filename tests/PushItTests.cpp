@@ -367,7 +367,7 @@ TEST_F(MetroTest, NinthMorningLeadsToTheClub) {
   for (i32 tick = 0; tick < 100 && run.room().id == RoomId::NinthHome; ++tick) run.step({.movement = {-1, 0}});
   ASSERT_EQ(run.room().id, RoomId::NinthHomeHall);
   EXPECT_TRUE(run.player().carReady());
-  follow(run, {{392, 60}, {392, 100}, {520, 100}, {520, 160}, {536, 204}, {600, 204}, {600, 156}});
+  follow(run, {{380, 60}, {380, 100}, {520, 100}, {520, 160}, {520, 204}, {600, 204}, {600, 156}});
   for (i32 tick = 0; tick < 300 && !run.chapterTitle(); ++tick) run.step({.movement = {1, 0}});
   ASSERT_TRUE(run.chapterTitle());
   EXPECT_EQ(run.chapterTitle()->chapter(), Chapter::PushIt);
