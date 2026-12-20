@@ -186,6 +186,10 @@ Media findMedia(const fs::path& resources, const std::vector<fs::path>& baked) {
     }
     if (file.extension() == ".text" || file.extension() == ".m4a") continue;
     const auto bytes = gmx::readBinaryFile(file);
+    // Files with another schema are no catalogs. Read as one, they can seem to have billions of sprites.
+    if (bytes.size() >= 2 * sizeof(flatbuffers::uoffset_t) && !catalogdata::CatalogBufferHasIdentifier(bytes.data())) continue;
+    flatbuffers::Verifier verifier(bytes.data(), bytes.size());
+    if (!catalogdata::VerifyCatalogBuffer(verifier)) throw RuntimeError("Invalid game catalog: {}", file.string());
     const auto& catalog = *catalogdata::GetCatalog(bytes.data());
     if (catalog.sprites()) {
       for (const auto* sprite : *catalog.sprites()) {
