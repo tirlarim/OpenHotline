@@ -107,7 +107,11 @@ TEST_F(RiderTest, SafehousePlaysFromTheBarToTheFlat) {
   EXPECT_EQ(man.phase, HideoutState::Phase::Noticed);
   for (i32 tick = 0; tick < 200 && !man.held(); ++tick) run.step({.movement = man.position - run.player().position()});
   ASSERT_TRUE(man.held());
-  for (i32 tick = 0; tick < 2'000 && !run.player().missionDone(); ++tick) run.step({.attackPressed = tick % 12 == 0});
+  const auto view = run.player().camera().center;
+  for (i32 tick = 0; tick < 2'000 && !run.player().missionDone(); ++tick) {
+    if (man.held()) EXPECT_EQ(run.player().camera().center, view) << "The mouse does not move the picture of a scene";
+    run.step({.look = glm::vec2(tick % 100 < 50 ? 200 : -200, 0), .lookFurther = tick % 80 < 40, .attackPressed = tick % 12 == 0});
+  }
   ASSERT_TRUE(run.player().missionDone());
   EXPECT_FALSE(run.player().attacking()) << "He has put the cleaver away";
   EXPECT_EQ(run.music(), Music::Static);

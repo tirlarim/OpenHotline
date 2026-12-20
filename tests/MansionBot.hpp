@@ -55,7 +55,7 @@ private:
       return input;
     }
     const auto& state = hall();
-    const auto aim = [&](glm::vec2 target) { input.look = target - player.position(); };
+    const auto aim = [&](glm::vec2 target) { input.look = cursorOver(player, target); };
     const auto weapon = player.inventory().weapon;
     switch (state.phase) {
       case HallPhase::Entry: input.movement = {0, -1}; break;
@@ -104,8 +104,7 @@ private:
         break;
       case HallPhase::Ringing:
         input.movement = toward({244, 204});
-        // The view rests near the middle of the hall, and the crosshair is under the mouse.
-        input.look = glm::vec2(240, 180) - player.camera().center;
+        aim({240, 180});
         input.attackPressed = tick_ % 20 == 0;
         break;
       case HallPhase::GunLeft:

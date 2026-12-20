@@ -110,6 +110,8 @@ public:
   glm::vec2 position() const { return position_; }
   f32 facing() const { return facing_; }
   const FollowCamera& camera() const { return camera_; }
+  // The place of the crosshair from the player while the mouse is in the middle of the view.
+  glm::vec2 cursorLean() const { return cursorLean_; }
   const Hud& hud() const { return hud_; }
   // The index of the enemy that the player aims at without the mouse. In the hall of the mansion, it is the index of a hallTarget.
   std::optional<usize> lockedEnemy() const { return lock_; }
@@ -249,6 +251,7 @@ private:
   void appendHotelDraws(std::vector<SpriteDraw>& draws) const;
   // The view of somebody who does not aim.
   void centerCamera();
+  bool viewStands(bool listening) const;
   void appendHatchDraws(std::vector<SpriteDraw>& draws) const;
   void explode();
   void dieOfBlast();

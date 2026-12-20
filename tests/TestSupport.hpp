@@ -53,7 +53,7 @@ inline void finishConversation(WalkRun& run) {
 
 // The mouse position that points at a place in the room. It is relative to the player.
 inline glm::vec2 cursorOver(const WalkSession& player, glm::vec2 target) {
-  return target - player.position();
+  return target - player.position() - player.cursorLean();
 }
 
 // Where a place in the room appears in the view, from its center.

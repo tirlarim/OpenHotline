@@ -160,6 +160,26 @@ TEST_F(MetroTest, CrosshairRunsAlongWithThePlayer) {
   EXPECT_FLOAT_EQ(player.facing(), facing);
 }
 
+// objPlayerMouseHouse does not look ahead like objPlayerMouse.
+TEST_F(MetroTest, MouseMovesTheViewOnlyWhereThereIsSomethingToAimAt) {
+  const auto shift = [&](const char* name, bool further) {
+    const auto room = loadWalkRoom(rooms / name);
+    const auto viewFor = [&](glm::vec2 mouse) {
+      auto player = movementSession(room, room.spawn);
+      for (i32 tick = 0; tick < 200; ++tick) player.step({.look = mouse, .lookFurther = further});
+      return player.camera().center;
+    };
+    return glm::distance(viewFor({100, 0}), viewFor({-100, 0}));
+  };
+  EXPECT_NEAR(shift("rmTrainstationEntrance.room", false), 48, 0.1F);
+  EXPECT_NEAR(shift("rmMCSequence2.room", false), 48, 0.1F) << "The biker looks ahead at home too";
+  for (const auto* name : {"rmSequence2.room", "rmSequence2Downstairs.room", "rmStore1.room", "rmDream2.room", "rmBar1.room"}) {
+    EXPECT_NEAR(shift(name, false), 0, 0.01F) << name;
+    EXPECT_GT(shift(name, true), 150) << name << ": Shift still moves it";
+  }
+  EXPECT_NEAR(shift("rmMCBar.room", false), 0, 0.01F);
+}
+
 // The view stays near the middle of the room then, so the player is not in the middle of the picture.
 TEST_F(MetroTest, CrosshairIsUnderTheMouseWhileTheViewRests) {
   const auto room = loadWalkRoom(rooms / "rmMansionMainHall.room");

@@ -450,7 +450,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (vomitFrame_ || (state_.coma && state_.coma->ends())) return;
 
   viewAway_ = followPhoto() || followIntruder() || followCleaner();
-  if (viewAway_) return;
+  if (viewAway_ || viewStands(listening)) return;
 
   // Use the GMX camera's look-ahead distance and per-step easing.
   // Looking further moves the view to the mouse, also while the aim is locked.
@@ -462,10 +462,15 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const auto subject = trainLocked ? room_->train->draw.position : framed ? *speaker : position_;
   const auto offset = subject - (framed ? roomCenter - panelFraming : roomCenter);
   // objPlayerMouseHouse pans to the visible train or to the speaker, with an 88-pixel horizontal framing offset.
-  const bool centered = (shield_ || (state_.van && state_.van->calm()) || (state_.hall && state_.hall->calm()) || (state_.balcony && state_.balcony->holdsPlayer())) && !input.lookFurther;
+  // Nothing leads the view in peaceful rooms and in scenes, so the mouse does not move it there. In the source it still did
+  // in two talks of the biker at the telephone company.
+  const bool scene = onlyLooks || (peaceful(room_->id) && !room_->rider) || (state_.van && state_.van->calm()) || (state_.hall && state_.hall->calm());
+  const bool centered = (shield_ || scene) && !input.lookFurther;
   const auto target = framed ? subject - offset * 0.2F + panelFraming : centered ? position_ - offset * 0.2F : position_ + lookAhead;
   // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
-  const bool still = !framed && (depositLocked || depositingBriefcase() || menu_);
+  // objMCBartender holds it like that too.
+  const bool inBar = state_.bar && state_.bar->phase != BarState::Phase::Over;
+  const bool still = !framed && (depositLocked || depositingBriefcase() || menu_ || inBar);
   viewAway_ = framed;
   if (still) {
     cursorLean_ = offset * -0.2F;
@@ -476,6 +481,14 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   }
   camera_.angle = glm::length(offset) * std::sin(2 * std::atan2(offset.y, offset.x)) / 160;
   stepParkedCar();
+}
+
+// The source takes the biker out of the room while a scene shows him with somebody else, and then nobody moves the view.
+bool WalkSession::viewStands(bool listening) const {
+  if (!room_->rider || (state_.bar && state_.bar->phase != BarState::Phase::Over)) return false;
+  // Here he stays, and the view comes back to him.
+  if (const auto& raid = state_.phoneRaid; raid && (raid->phase == PhoneRaidPhase::Plea || raid->phase == PhoneRaidPhase::Warning)) return false;
+  return riderHeld() || listening;
 }
 
 void WalkSession::centerCamera() {
