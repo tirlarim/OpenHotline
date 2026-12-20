@@ -1,39 +1,39 @@
-# Обзор архитектуры OpenHotline
+# Architecture review of OpenHotline
 
-Документ сводит два независимых обзора кода в одно целое. Обзоры сделаны на коммите `a021987`, 20 декабря 2026 года, и код не меняли. Задача о таблице комнат с тех пор выполнена в коммите `0b48df8`.
+This document joins two independent reviews of the code. Both describe commit `a021987` of 20 December 2026, and neither changed the code. The task about the table of rooms was done after them, in commit `0b48df8`.
 
-## Цель
+## Goal
 
-Проект должен годиться в пример: его можно опубликовать и показывать как образец того, как писать такую игру. Поэтому вопрос не в том, окупится ли рефакторинг для законченной игры, а в том, станет ли код правильным и понятным. Трудоёмкость — не довод против. Доводов против два: риск сломать готовую игру и случаи, когда приём просто не подходит этой игре.
+The project must be fit to serve as an example: it can be published and shown as a model of how to write such a game. So the question is not whether a refactoring pays off for a finished game. The question is whether the code becomes correct and clear. The amount of work is not an argument against a change. Two arguments are: the risk to break a finished game, and a technique that does not fit this game.
 
-## Итог
+## Verdict
 
-Верхний уровень уже образцовый: слои, фиксированный шаг, копируемое состояние, тесты. Плохо выглядит один большой узел: класс `WalkSession` на 313 методов и всё, что из него следует. Его надо разобрать полностью, а не подправить.
+The top level is already exemplary: the layers, the fixed step, the state that can be copied, the tests. One large knot looks bad: the class `WalkSession` with 313 methods, and everything that follows from it. It must be taken apart completely, not patched.
 
-Работа делится на два этапа. Первый — исправления и подготовка, которые безопасны сами по себе. Второй — главная перестройка: игрок как отдельная сущность и сценарные сцены как самостоятельные модули. ECS и иерархия классов врагов не нужны и при этой цели: они сделали бы пример хуже.
+The work has two stages. The first one has fixes and preparation that are safe on their own. The second one is the main rebuild: the player as a separate entity, and the scripted scenes as independent modules. ECS and a class hierarchy of enemies are not necessary for this goal either: they would make the example worse.
 
-## Что сохранить
+## What to keep
 
-- **Слои.** `src/scene` — правила игры, `src/render` — Metal, `src/gmx` — загрузка ресурсов, `src/audio` — звук, `src/macos` — связь с системой. `src/scene` не включает ни рендер, ни SDL, ни Metal.
-- **Фиксированный шаг 60 Гц и интерполяцию между шагами.**
-- **Плоское копируемое состояние.** `WalkRoomState` хранит отдельные массивы врагов, дверей, оружия, пуль и эффектов. Поэтому контрольная точка, повтор и кадр между шагами — это копия `WalkSession`.
-- **Тесты.** 539 тестов GoogleTest на 14 тыс. строк. Они играют через публичный API (`WalkRun::step` с вводом), поэтому перестройка внутренностей их не ломает. Это главная страховка всей работы.
-- **`EnemyEnvironment`** в `src/scene/EnemyRules.hpp` как способ передавать зависимости правилам врагов.
+- **The layers.** `src/scene` has the rules of the game, `src/render` has Metal, `src/gmx` loads the resources, `src/audio` has the sound, and `src/macos` connects the game to the system. `src/scene` includes neither the renderer nor SDL nor Metal.
+- **The fixed step of 60 Hz and the interpolation between steps.**
+- **The flat state that can be copied.** `WalkRoomState` keeps separate arrays of enemies, doors, weapons, bullets and effects. So a checkpoint, a retry and a frame between two steps are each a copy of `WalkSession`.
+- **The tests.** 539 GoogleTest cases in 14 thousand lines. They play through the public API (`WalkRun::step` with input), so a rebuild of the internals does not break them. They are the main safety net of all this work.
+- **`EnemyEnvironment`** in `src/scene/EnemyRules.hpp`, as the way to pass dependencies to the rules of the enemies.
 
-## Цифры
+## Numbers
 
-| Метрика | Значение |
+| Metric | Value |
 |---|---:|
-| Строк кода в `src/` без комментариев и пустых строк | 27 461 |
-| Строк кода в тестах | 14 134 |
-| Игровых комнат | 107 |
-| Методов `WalkSession` | 313 |
-| Файлов, в которых они реализованы | 34 |
-| Коммитов, которые правили `WalkSession.cpp` | 103 из 336 |
+| Lines of code in `src/`, without comments and empty lines | 27,461 |
+| Lines of code in the tests | 14,134 |
+| Game rooms | 107 |
+| Methods of `WalkSession` | 313 |
+| Files that implement them | 34 |
+| Commits that changed `WalkSession.cpp` | 103 of 336 |
 
-Самые сложные функции по измерению Lizard на коммите `a021987`:
+The most complex functions, measured with Lizard at commit `a021987`:
 
-| Функция | Строк | Цикломатическая сложность |
+| Function | Lines | Cyclomatic complexity |
 |---|---:|---:|
 | `WalkSession::stepWorld` | 193 | 169 |
 | `runWalkApp` | 292 | 135 |
@@ -45,107 +45,107 @@
 | `WalkRun::advance` | 149 | 69 |
 | `stepBullets` | 138 | 69 |
 
-В этом списке были ещё `WalkRun::music` (149) и `chapterOf` (116). Коммит `0b48df8` заменил их таблицей комнат.
+The list also had `WalkRun::music` (149) and `chapterOf` (116). Commit `0b48df8` replaced them with the table of rooms.
 
-## Ошибки
+## Bugs
 
-Обе исправлены в задаче 1. Описание ниже относится к коммиту `a021987`. Они возникали из-за того, что состояние игры и состояние рендерера согласовывались вручную в нескольких местах.
+Both are fixed in task 1. The text below describes commit `a021987`. Both came from the same cause: several places kept the state of the game and the state of the renderer in step by hand.
 
-### Перезапуск из паузы во время заставки главы
+### A restart from the pause menu during the title of a chapter
 
-Игра падала. Найдено чтением кода и подтверждено запуском: перезапуск ронял игру во время заставки главы, заставки части и перемотки.
+The game crashed. The bug was found in the code and confirmed in the running game: a restart crashed the game during the title of a chapter, the title of a part and the rewind.
 
-1. Игрок открывает паузу во время заставки главы и выбирает перезапуск. Пауза доступна во всех сценах, кроме титров и последней поездки.
-2. `WalkRun::restartMission` при активной заставке вызывает `startChapter`, то есть показывает заставку снова.
-3. `src/macos/MacApp.mm`, строка 870, после этого безусловно вызывает `renderer.showWalkRoom(room)`.
-4. `MetalView::showWalkRoom` уничтожает `sceneRenderer_`.
-5. Следующий кадр рисует заставку, и `MetalView::encodeContent` обращается к пустому `sceneRenderer_`.
+1. The player opens the pause menu during the title of a chapter and selects the restart. The pause is available in all scenes except the credits and the last ride.
+2. `WalkRun::restartMission` calls `startChapter` when a title is active, so the title starts again.
+3. Line 870 of `src/macos/MacApp.mm` then calls `renderer.showWalkRoom(room)` without a condition.
+4. `MetalView::showWalkRoom` destroys `sceneRenderer_`.
+5. The next frame draws the title, and `MetalView::encodeContent` uses the empty `sceneRenderer_`.
 
-То же относится к двум другим веткам `restartMission`: заставке части и перемотке. Тест `RestartDuringTheTitleShowsItAgain` в `tests/PauseTests.cpp` проверяет только правила игры, без рендерера.
+The same applies to the two other branches of `restartMission`: the title of a part and the rewind. The test `RestartDuringTheTitleShowsItAgain` in `tests/PauseTests.cpp` checks only the rules of the game, without the renderer.
 
-### Профилировщик падает на двух комнатах
+### The profiler fails on two rooms
 
-Подтверждено запуском:
+Confirmed by a run:
 
 ```sh
 ./cmake-build-release-arm64-apple/OpenHotline.app/Contents/MacOS/OpenHotline --profile --room homecoming
 ```
 
-Комнаты `homecoming` и `apartment-14` завершаются ошибкой `A sprite depth is missing from the walk render layers`. `profileRooms` в `src/render/Profile.mm` создаёт `WalkRenderer` один раз на комнату и не смотрит на результат `run.step()`, который сообщает о смене комнаты. Один из обзоров подтвердил отладчиком, что перед ошибкой игра переходит в другую комнату. В обычной игре этот переход обрабатывается.
+The rooms `homecoming` and `apartment-14` ended with the error `A sprite depth is missing from the walk render layers`. `profileRooms` in `src/render/Profile.mm` created a `WalkRenderer` once for each room and ignored the result of `run.step()`, which reports a change of the room. One of the reviews confirmed in the debugger that the game moved to another room before the error. The normal game handles this change.
 
-## Где сложность
+## Where the complexity is
 
-### `WalkSession` отвечает за всё
+### `WalkSession` is responsible for everything
 
-Заголовок `src/scene/WalkSession.hpp` занимает 655 строк. В одном классе лежат движение и столкновения игрока, камера и прицел, оружие и добивания, диалоги, боссы, машина, поезд, лифты, правила отдельных уровней, интерфейс и подбор спрайтов. Реализации разложены по 34 файлам, но остаются методами одного класса и видят всё его состояние.
+The header `src/scene/WalkSession.hpp` has 655 lines. One class holds the movement and the collisions of the player, the camera and the crosshair, weapons and executions, dialogs, bosses, the car, the train, the elevators, the rules of separate levels, the interface and the choice of sprites. The implementations lie in 34 files, but they stay methods of one class and see all of its state.
 
-Сценарная сцена (фургон, байкер, больница, особняк) в коде не существует как единица. Она размазана по девяти местам:
+A scripted scene (the van, the biker, the hospital, the mansion) does not exist in the code as a unit. It is spread over nine places:
 
-| Что | Где |
+| What | Where |
 |---|---|
-| Состояние | `optional` в `WalkRoomState` |
-| Картинки | `optional` в `WalkRoom` |
-| Правила | приватные методы `WalkSession` |
-| Создание | конструктор `WalkSession` |
-| Место в шаге и запреты игроку | `stepWorld` |
-| Рисование | `appendRoomDraws`, `appendPlayerDraws` |
-| Интерполяция | `WalkSession::between` |
-| Слои рендера | конструктор `WalkRenderer` |
-| Загрузка | `WalkRoomBuilder` в `WalkRoomLoader.mm` |
+| State | `optional` in `WalkRoomState` |
+| Pictures | `optional` in `WalkRoom` |
+| Rules | private methods of `WalkSession` |
+| Creation | the constructor of `WalkSession` |
+| Place in the step and what it forbids the player | `stepWorld` |
+| Drawing | `appendRoomDraws`, `appendPlayerDraws` |
+| Interpolation | `WalkSession::between` |
+| Render layers | the constructor of `WalkRenderer` |
+| Loading | `WalkRoomBuilder` in `WalkRoomLoader.mm` |
 
-Из этого следуют почти все остальные замечания: сорок `optional` в `WalkRoom.hpp`, цепочки условий в `stepWorld`, конструктор `WalkRenderer` на 246 строк, загрузчик на 2185 строк.
+Almost all other remarks follow from this: forty `optional` fields in `WalkRoom.hpp`, the chains of conditions in `stepWorld`, the constructor of `WalkRenderer` with 246 lines, the loader with 2185 lines.
 
-Файлы названы не по содержимому. В `src/scene/SessionHud.cpp` рядом с интерфейсом лежат правила завершения миссии (`stageClear`, `objectiveDone`, `completeMission`) и маски (`wearMask`, `chooseMask`, `stepMask`, `takeStartWeapon`).
+Some files are not named after their contents. `src/scene/SessionHud.cpp` has the interface, and beside it the rules that end a mission (`stageClear`, `objectiveDone`, `completeMission`) and the masks (`wearMask`, `chooseMask`, `stepMask`, `takeStartWeapon`).
 
-### Цепочки условий про сцены
+### Chains of conditions about scenes
 
-В `stepWorld` (`src/scene/WalkSession.cpp`, строки 296–488) возможность управлять игроком определяется одним выражением из 17 условий на строке 378. Через две строки значительная часть повторяется с отличиями. Дальше идут похожие проверки: можно ли повернуть игрока, можно ли атаковать, можно ли получить урон, двигается ли камера. Та же семья условий есть в `WalkSession::aimAt` (`src/scene/SessionView.cpp`) и в аргументе `.story` внутри `stepHud`.
+In `stepWorld` (`src/scene/WalkSession.cpp`, lines 296–488), one expression of 17 conditions on line 378 decides whether the player can be controlled. Two lines below, a large part of it repeats with differences. Similar checks follow: whether the player can turn, can attack, can take damage, whether the camera moves. The same family of conditions is in `WalkSession::aimAt` (`src/scene/SessionView.cpp`) and in the argument `.story` inside `stepHud`.
 
-Каждая сцена должна вписать себя в каждую цепочку. Если она забыла, получается ошибка вида «во время сцены виден прицел». В истории таких исправлений десятки: «Hide the crosshair in scenes», «Keep the view still in scenes and peaceful rooms».
+Every scene must add itself to every chain. If it forgets one, the result is a bug like "the crosshair is visible during a scene". The history has tens of such fixes: "Hide the crosshair in scenes", "Keep the view still in scenes and peaceful rooms".
 
-### Полноэкранные сцены `WalkRun`
+### Full-screen scenes of `WalkRun`
 
-В `src/scene/WalkRun.hpp` восемь `std::optional`: результаты, название части, название главы, поездка, дорога домой, титры, перемотка, последняя поездка. Активна не больше чем одна, но это держится вручную в `showsScene`, `closeScenes`, `advance`, `music`, `sounds`, `musicVolume` и `scene`. В проекте уже есть образец правильного решения: `FrontEnd` хранит активный экран в `std::variant` (`src/scene/FrontEnd.hpp`, поле `screen_`).
+`src/scene/WalkRun.hpp` has eight `std::optional` fields: the results, the title of a part, the title of a chapter, the drive, the walk home, the credits, the rewind, the last ride. At most one is active, but manual code keeps it so in `showsScene`, `closeScenes`, `advance`, `music`, `sounds`, `musicVolume` and `scene`. The project already has a model of the right solution: `FrontEnd` keeps the active screen in a `std::variant` (`src/scene/FrontEnd.hpp`, the field `screen_`).
 
-В `WalkRun::advance` пять раз повторяется пара «`retry_ = player_; retrySteps_ = elapsedSteps_;`».
+`WalkRun::advance` repeats the pair `retry_ = player_; retrySteps_ = elapsedSteps_;` five times.
 
-### Главный цикл
+### The main loop
 
-`runWalkApp` в `src/macos/MacApp.mm` — одна функция на 292 строки. Она читает события, ведёт главное меню и паузу, шагает симуляцию, управляет звуком, сохраняет прогресс, меняет заголовок и курсор, рисует кадр. Режим рендерера (`showWalkRoom` или `showScenes`) переключается в шести местах, и в одном из них сидит первая ошибка.
+`runWalkApp` in `src/macos/MacApp.mm` is one function of 292 lines. It reads the events, runs the main menu and the pause menu, steps the simulation, controls the sound, saves the progress, changes the window title and the cursor, and draws the frame. Six places switched the mode of the renderer (`showWalkRoom` or `showScenes`), and one of them had the first bug.
 
-### Остальное
+### The rest
 
-- **`src/scene/Enemy.cpp`**, 1383 строки: поведение врагов, пули, удары игрока, выбор спрайтов, оружие, смерть и двери в одном файле. Часть уже вынесена в `Dog.cpp`, `Gunman.cpp`, `HotelStaff.cpp`, `EnemyRules.cpp`.
-- **`src/render/StaticRenderer.mm`**, 1265 строк: семь разных рендереров в одном файле, и имя файла не говорит ни об одном из них.
-- **Имена из истории проекта.** Порт начинался с прогулки по станции метро, и это осталось в именах: `WalkSession`, `WalkRun`, `WalkRoom`, тестовый класс `MetroTest` для тестов всех глав (247 упоминаний).
-- **Нет описания архитектуры.** README объясняет, как собрать и как играть, но не как устроен шаг симуляции и как добавить сцену.
+- **`src/scene/Enemy.cpp`**, 1383 lines: the behavior of the enemies, the bullets, the hits of the player, the choice of sprites, weapons, death and doors in one file. A part is already in `Dog.cpp`, `Gunman.cpp`, `HotelStaff.cpp` and `EnemyRules.cpp`.
+- **`src/render/StaticRenderer.mm`**, 1265 lines: seven different renderers in one file, and the name of the file names none of them.
+- **Names from the history of the project.** The port began as a walk through a subway station, and the names still say so: `WalkSession`, `WalkRun`, `WalkRoom`, and the test fixture `MetroTest` for the tests of all chapters (247 occurrences).
+- **No description of the architecture.** The README explains how to build and how to play, but not how the simulation step works and how to add a scene.
 
-## Задачи
+## Tasks
 
-Работа делится на два этапа. Постановки задач, порядок работы и отметки о сделанном лежат в отдельном файле: [Задачи по архитектуре](architecture-tasks.md). Номера задач в этом обзоре относятся к нему.
+The work has two stages. The tasks themselves, the order of work and the marks of what is done are in a separate file: [Architecture tasks](architecture-tasks.md). The task numbers in this review refer to it.
 
-| Этап | Задачи | Что даёт |
+| Stage | Tasks | What it gives |
 |---|---|---|
-| 1. Исправления и подготовка | 1–7 | Две ошибки рендерера, сцены `WalkRun`, флаги запретов в `stepWorld`, правила миссии, главный цикл, отображение игрока, файл врагов |
-| 2. Главная перестройка | 8–15 | Игрок как отдельная сущность, сцена как модуль с одним интерфейсом, слои рендера и загрузчик по сценам, рендереры по файлам, имена, описание архитектуры |
+| 1. Fixes and preparation | 1–7 | The two renderer bugs, the scenes of `WalkRun`, the hold flags in `stepWorld`, the mission rules, the main loop, the drawing of the player, the file of the enemies |
+| 2. The main rebuild | 8–15 | The player as a separate entity, a scene as a module with one interface, render layers and a loader split by scene, one file for each renderer, the names, a description of the architecture |
 
-Второй этап описан как направление, а не как готовый проект. Интерфейс сцены сначала проверяется на двух непохожих сценах, фургоне и больнице, и только потом на него переносятся остальные.
+The second stage describes a direction, not a finished design. The scene interface is first tried on two unlike scenes, the van and the hospital. Only then do the other scenes move to it.
 
-## Чего не делать
+## What not to do
 
-- **ECS.** Причина не в трудоёмкости. ECS хорош, когда много сущностей собираются из повторяющихся частей. Здесь сущностей в комнате десятки, а сложность — в одноразовых сценарных сценах и порядке правил. В ECS те же условия переедут в системы, порядок правил станет неявным, а копируемое состояние, на котором держатся контрольные точки и тесты, усложнится. Для примера это был бы урок «как применить модный приём не по месту».
-- **Иерархия классов врагов.** Враг меняет роль по ходу игры: после нокаута он становится безоружным, а заметив игрока, получает оружие и другое поведение (`stepKnockedOut` и `takeArms` в `src/scene/Enemy.cpp`). Объект не может сменить свой класс, поэтому наследование здесь врёт о модели. Плоская структура и выбор поведения по `EnemyKind` — правильное решение, а не недоделка.
-- **Оптимизация скорости.** Профилировщик на Apple M3 Max при 2880 × 1620 показывает: шаг симуляции — 0,005 мс по медиане и 0,054 мс в худшей комнате, подготовка кадра — 0,017 и 0,065 мс, GPU — 0,327 и 1,121 мс. Бюджет кадра при 60 Гц — 16,67 мс. Копирование `WalkSession` на каждый шаг и кадр (`WalkRun::step`, `WalkSession::between`) — простое и верное решение при таких числах.
+- **ECS.** The reason is not the amount of work. ECS is good when many entities are built from repeating parts. Here a room has tens of entities, and the complexity is in one-off scripted scenes and in the order of the rules. With ECS the same conditions move into systems, the order of the rules becomes implicit, and the state that can be copied, on which the checkpoints and the tests rest, becomes more complex. As an example, it would teach how to use a fashionable technique in the wrong place.
+- **A class hierarchy of enemies.** An enemy changes its role during the game: after a knockout it becomes unarmed, and when it takes a weapon it gets another behavior (`stepKnockedOut` and `takeArms` in `src/scene/Enemy.cpp`). An object cannot change its class, so inheritance would lie about the model here. A flat structure with the behavior picked by `EnemyKind` is the right solution, not unfinished work.
+- **Speed optimization.** The profiler on an Apple M3 Max at 2880 × 1620 shows: the simulation step takes 0.005 ms at the median and 0.054 ms in the worst room, the encoding of a frame 0.017 and 0.065 ms, the GPU 0.327 and 1.121 ms. The budget of a frame at 60 Hz is 16.67 ms. A copy of `WalkSession` on every step and frame (`WalkRun::step`, `WalkSession::between`) is a simple and correct solution with such numbers.
 
-## В чём обзоры расходились
+## Where the reviews differed
 
-| Вопрос | Первый обзор | Второй обзор | Решение |
+| Question | First review | Second review | Decision |
 |---|---|---|---|
-| Ошибки рендерера | Не нашёл | Нашёл обе | Задача 1 |
-| Таблица комнат | Первой, как дешёвую | Последней | Выполнена в `0b48df8` |
-| Разделение `WalkSession` | Не делать: игра закончена | Приоритет 1, пять компонентов игрока | Делать полностью, и дальше второго обзора: не только игрок (задача 8), но и сцены как модули (задачи 9 и 10) |
-| `Enemy.cpp` | Не трогать | Разнести по файлам | Задача 7, модель данных не менять |
-| `runWalkApp` | Разбить целиком | Только общее переключение рендерера | Задачи 1 и 5 |
-| ECS, наследование, скорость | Не нужно | Не нужно | Согласны, и цель «образцовый код» этого не меняет |
+| Renderer bugs | Did not find them | Found both | Task 1 |
+| Table of rooms | First, as a cheap task | Last | Done in `0b48df8` |
+| Split of `WalkSession` | Do not: the game is finished | Priority 1, five components of the player | Do it completely, and further than the second review: not only the player (task 8), but also scenes as modules (tasks 9 and 10) |
+| `Enemy.cpp` | Leave it | Split it into files | Task 7, without a change of the data model |
+| `runWalkApp` | Split all of it | Only a common switch of the renderer | Tasks 1 and 5 |
+| ECS, inheritance, speed | Not necessary | Not necessary | Both agree, and the goal of exemplary code does not change it |
 
-Первый обзор отвергал крупные задачи доводом «игра закончена, не окупится». При цели из начала документа этот довод не действует, и этап 2 появился после его снятия.
+The first review rejected the large tasks with the argument "the game is finished, it will not pay off". With the goal from the start of this document, the argument does not apply, and stage 2 appeared when it was dropped.

@@ -1,440 +1,440 @@
-# Задачи по архитектуре
+# Architecture tasks
 
-Список работ из [обзора архитектуры](architecture-review.md). Обзор объясняет, что не так и почему. Этот файл говорит, что делать, и хранит ход работ: исполнитель берёт отсюда задачу и здесь же отмечает сделанное.
+The list of work from the [architecture review](architecture-review.md). The review explains what is wrong and why. This file says what to do and keeps the progress: take a task from here, and mark here what is done.
 
-## Ход работ
+## Progress
 
-Отметка ставится, когда отмечены все пункты задачи. После названия записываются коммиты.
+Tick a task when all of its items are ticked. Write its commits after the title.
 
-### Этап 1. Исправления и подготовка
+### Stage 1. Fixes and preparation
 
-- [x] 1. [Ошибки рассинхронизации рендерера](#1-ошибки-рассинхронизации-рендерера) — `acb818d`, `21fce3f`
-- [ ] 2. [Одно поле для полноэкранных сцен](#2-одно-поле-для-полноэкранных-сцен)
-- [ ] 3. [Флаги запретов сцен и этапы шага](#3-флаги-запретов-сцен-и-этапы-шага)
-- [ ] 4. [Правила миссии и маски](#4-правила-миссии-и-маски)
-- [ ] 5. [Главный цикл](#5-главный-цикл)
-- [ ] 6. [Отображение игрока](#6-отображение-игрока)
-- [ ] 7. [Файл врагов](#7-файл-врагов)
+- [x] 1. [Desync of the renderer](#1-desync-of-the-renderer) — `acb818d`, `21fce3f`
+- [ ] 2. [One field for the full-screen scenes](#2-one-field-for-the-full-screen-scenes)
+- [ ] 3. [Hold flags of scenes and stages of the step](#3-hold-flags-of-scenes-and-stages-of-the-step)
+- [ ] 4. [Mission rules and masks](#4-mission-rules-and-masks)
+- [ ] 5. [The main loop](#5-the-main-loop)
+- [ ] 6. [Drawing of the player](#6-drawing-of-the-player)
+- [ ] 7. [The file of the enemies](#7-the-file-of-the-enemies)
 
-### Этап 2. Главная перестройка
+### Stage 2. The main rebuild
 
-- [ ] 8. [Игрок как отдельная сущность](#8-игрок-как-отдельная-сущность)
-- [ ] 9. [Интерфейс сцены и две пробные сцены](#9-интерфейс-сцены-и-две-пробные-сцены)
-- [ ] 10. [Остальные сцены](#10-остальные-сцены)
-- [ ] 11. [Слои рендера без списка сцен](#11-слои-рендера-без-списка-сцен)
-- [ ] 12. [Загрузчик по сценам](#12-загрузчик-по-сценам)
-- [ ] 13. [Рендереры по файлам](#13-рендереры-по-файлам)
-- [ ] 14. [Имена](#14-имена)
-- [ ] 15. [Описание архитектуры](#15-описание-архитектуры)
+- [ ] 8. [The player as a separate entity](#8-the-player-as-a-separate-entity)
+- [ ] 9. [The scene interface and two pilot scenes](#9-the-scene-interface-and-two-pilot-scenes)
+- [ ] 10. [The other scenes](#10-the-other-scenes)
+- [ ] 11. [Render layers without a list of scenes](#11-render-layers-without-a-list-of-scenes)
+- [ ] 12. [A loader split by scene](#12-a-loader-split-by-scene)
+- [ ] 13. [One file for each renderer](#13-one-file-for-each-renderer)
+- [ ] 14. [Names](#14-names)
+- [ ] 15. [Description of the architecture](#15-description-of-the-architecture)
 
-## Как работать с этим файлом
+## How to work with this file
 
-1. Взять первую неотмеченную задачу из списка выше. Задачи идут по порядку, одна за раз. Следующую не начинать, пока об этом не попросят.
-2. Прочитать задачу целиком и раздел обзора, на который она ссылается. Потом прочитать код: обзор написан на коммите `a021987`, и строки с тех пор сдвинулись. Если задача и код расходятся, верить коду и записать расхождение в «Итог».
-3. Выполнять шаги по порядку. Шаг отмечается в том же коммите, который его выполняет.
-4. Каждый коммит проходит сборку и тесты:
+1. Take the first task without a tick in the list above. The tasks go in order, one at a time. Do not start the next one until you are asked to.
+2. Read the whole task and the section of the review that it links to. Then read the code: the review describes commit `a021987`, and the lines have moved since. If the task and the code disagree, trust the code and write the difference in "Result".
+3. Do the steps in order. Tick a step in the same commit that does it.
+4. Every commit passes the build and the tests:
 
    ```sh
    ./scripts/build.sh release-arm64-apple
    ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
    ```
 
-5. Отметить пункты «Готово, когда» только после проверки, а не по памяти. Пункт, который проверить не удалось, остаётся пустым, и причина записывается в «Итог». Задача с пустым пунктом не закрыта.
-6. Закрыть задачу: заполнить «Итог», отметить строку в «Ходе работ» и дописать к ней коммиты.
-7. Остановиться и сообщить, что сделано и что не проверено.
+5. Tick an item of "Done when" only after you have checked it, not from memory. An item that you could not check stays empty, and "Result" says why. A task with an empty item is not closed.
+6. Close the task: fill in "Result", tick its line in "Progress" and add the commits to that line.
+7. Stop and report what is done and what is not checked.
 
-Когда остановиться раньше:
+Stop earlier in these cases:
 
-- Задача требует изменить поведение игры, чтобы её выполнить.
-- Задача помечена «нужно решение пользователя», и решения ещё нет.
-- Код устроен не так, как предполагает задача, и шаги теряют смысл.
+- The task cannot be done without a change in the behavior of the game.
+- The task says "needs a decision of the maintainer", and there is no decision yet.
+- The code is not built the way the task assumes, and the steps no longer make sense.
 
-В этих случаях записать причину в «Итог» задачи и спросить пользователя. Ничего не делать в обход.
+Then write the reason in "Result" of the task and ask the maintainer. Do not work around it.
 
-Что нашлось по ходу и не относится к задаче, записывается в [«Найдено по ходу»](#найдено-по-ходу), а не исправляется попутно.
+Write what you notice outside your task in ["Found along the way"](#found-along-the-way). Do not fix it in passing.
 
-## Общие требования
+## Rules for every task
 
-- Поведение игры не меняется: порядок шагов симуляции, последовательность случайных чисел, контрольные точки, картинка. Это перестройка кода, а не правка правил.
-- Тесты не ослабляются. Тест можно менять, только если он проверял внутреннее устройство, которое задача убирает. Каждое такое изменение записывается в «Итог».
-- Порядок вызовов `step*` в `stepWorld` повторяет порядок событий оригинала. Его не трогает ни одна задача.
-- ECS и иерархию классов врагов не вводить. Причины — в разделе обзора [«Чего не делать»](architecture-review.md#чего-не-делать).
-- Перенос кода и изменение кода — разные коммиты. Коммит, который переносит функцию в другой файл, не меняет её тело.
-- Ориентир длины функции — до 60 строк. Функция длиннее допустима, если деление ухудшит чтение. Тогда причина записывается в «Итог».
+- The behavior of the game does not change: the order of the simulation steps, the sequence of random numbers, the checkpoints, the picture. This is a rebuild of the code, not a change of the rules.
+- Do not weaken the tests. Change a test only if it checked an internal detail that the task removes. Write every such change in "Result".
+- The order of the `step*` calls in `stepWorld` repeats the order of the events of the original. No task changes it.
+- Do not introduce ECS or a class hierarchy of enemies. The reasons are in the section ["What not to do"](architecture-review.md#what-not-to-do) of the review.
+- Moving code and changing code are separate commits. A commit that moves a function to another file does not change its body.
+- The guideline for the length of a function is 60 lines. A longer function is acceptable if a split makes it harder to read. Then write the reason in "Result".
 
-## Этап 1
+## Stage 1
 
-### 1. Ошибки рассинхронизации рендерера
+### 1. Desync of the renderer
 
-Риск низкий. Обзор: [«Ошибки»](architecture-review.md#ошибки).
+Low risk. Review: ["Bugs"](architecture-review.md#bugs).
 
-Шаги:
+Steps:
 
-- [x] В `runWalkApp` одна функция выбирает режим рендерера по состоянию `run`, и её вызывают после каждого действия, которое могло сменить комнату или сцену.
-- [x] `profileRooms` учитывает результат `run.step()`.
+- [x] One function in `runWalkApp` picks the mode of the renderer from the state of `run`. It is called after every action that may change the room or the scene.
+- [x] `profileRooms` uses the result of `run.step()`.
 
-Готово, когда:
+Done when:
 
-- [x] `showWalkRoom` и `showScenes` вызываются в `runWalkApp` в одном месте.
-- [x] `--profile --room homecoming` и `--profile --room apartment-14` проходят без ошибки.
-- [x] Перезапуск из паузы во время заставки главы, заставки части и перемотки не роняет игру.
+- [x] `runWalkApp` calls `showWalkRoom` and `showScenes` in one place.
+- [x] `--profile --room homecoming` and `--profile --room apartment-14` pass without an error.
+- [x] A restart from the pause menu during the title of a chapter, the title of a part and the rewind does not crash the game.
 
-Итог: коммиты `acb818d` и `21fce3f`. Выбор режима — лямбда `showCurrent` в `src/macos/MacApp.mm`. Профилировщик заканчивает замер комнаты, когда игрок из неё вышел, и показывает число измеренных кадров.
+Result: commits `acb818d` and `21fce3f`. The lambda `showCurrent` in `src/macos/MacApp.mm` picks the mode. The profiler ends the measurement of a room when the player leaves it, and shows the number of measured frames.
 
-### 2. Одно поле для полноэкранных сцен
+### 2. One field for the full-screen scenes
 
-Риск низкий. Обзор: [«Полноэкранные сцены `WalkRun`»](architecture-review.md#полноэкранные-сцены-walkrun).
+Low risk. Review: ["Full-screen scenes of `WalkRun`"](architecture-review.md#full-screen-scenes-of-walkrun).
 
-Сейчас в `src/scene/WalkRun.hpp` восемь `std::optional`: `results_`, `partTitle_`, `chapterTitle_`, `drive_`, `walkHome_`, `credits_`, `rewind_`, `lastRide_`. Активна не больше чем одна, но это держится вручную. Образец решения — поле `screen_` в `src/scene/FrontEnd.hpp`.
+`src/scene/WalkRun.hpp` has eight `std::optional` fields: `results_`, `partTitle_`, `chapterTitle_`, `drive_`, `walkHome_`, `credits_`, `rewind_`, `lastRide_`. At most one is active, but only manual code keeps it so. The field `screen_` in `src/scene/FrontEnd.hpp` is the model of the solution.
 
-Шаги:
+Steps:
 
-- [ ] Проверить по коду, что две сцены никогда не активны одновременно. Если бывают, остановиться и записать, какие.
-- [ ] Заменить восемь полей одним `std::variant` с `std::monostate`. Поле `fallen_` — не сцена, оно остаётся.
-- [ ] Переписать через это поле `scene`, `sounds`, `music`, `musicVolume`, `showsScene`, `closeScenes`, `advance`, `restartMission`.
-- [ ] Сохранить аксессоры `results()`, `credits()`, `lastRide()` и остальные или заменить равноценными: ими пользуются `MacApp.mm`, рендер и тесты.
-- [ ] Свести повторы «`retry_ = player_; retrySteps_ = elapsedSteps_;`» в одну функцию сохранения контрольной точки.
+- [ ] Check in the code that two scenes are never active at the same time. If they can be, stop and write which ones.
+- [ ] Replace the eight fields with one `std::variant` that has `std::monostate`. The field `fallen_` is not a scene and stays.
+- [ ] Rewrite `scene`, `sounds`, `music`, `musicVolume`, `showsScene`, `closeScenes`, `advance` and `restartMission` on top of this field.
+- [ ] Keep the accessors `results()`, `credits()`, `lastRide()` and the others, or replace them with equal ones: `MacApp.mm`, the renderer and the tests use them.
+- [ ] Put the repeated pair `retry_ = player_; retrySteps_ = elapsedSteps_;` into one function that saves the checkpoint.
 
-Не менять:
+Do not change:
 
-- Порядок действий в `advance` и моменты, когда `step` возвращает `true`.
-- Разные сигнатуры: `step` у `EndCredits` и `LastRide` принимает нажатие, `ResultsScreen::scene` — больше аргументов. Не подгонять сцены под общий интерфейс ради `std::visit`.
+- The order of the actions in `advance` and the moments when `step` returns `true`.
+- The different signatures: `step` of `EndCredits` and `LastRide` takes a press, and `ResultsScreen::scene` takes more arguments. Do not force the scenes into one interface for the sake of `std::visit`.
 
-Готово, когда:
+Done when:
 
-- [ ] В `WalkRun.hpp` одно поле хранит текущую полноэкранную сцену.
-- [ ] В `WalkRun.cpp` нет цепочек вида `if (results_) … else if (partTitle_) …` по всем сценам.
-- [ ] Пара `retry_ = player_` и `retrySteps_ = elapsedSteps_` записана в одном месте.
-- [ ] Тесты проходят без изменений.
+- [ ] One field in `WalkRun.hpp` holds the current full-screen scene.
+- [ ] `WalkRun.cpp` has no chains like `if (results_) … else if (partTitle_) …` over all scenes.
+- [ ] The pair `retry_ = player_` and `retrySteps_ = elapsedSteps_` is written in one place.
+- [ ] The tests pass without changes.
 
-Итог:
+Result:
 
-### 3. Флаги запретов сцен и этапы шага
+### 3. Hold flags of scenes and stages of the step
 
-Риск средний. Обзор: [«Цепочки условий про сцены»](architecture-review.md#цепочки-условий-про-сцены).
+Medium risk. Review: ["Chains of conditions about scenes"](architecture-review.md#chains-of-conditions-about-scenes).
 
-В `WalkSession::stepWorld` (`src/scene/WalkSession.cpp`) три длинных выражения — `exposed`, `locked`, `onlyLooks` — и ещё несколько проверок ниже перечисляют сцены поимённо. Та же семья условий есть в `WalkSession::aimAt` (`src/scene/SessionView.cpp`) и в аргументе `.story` внутри `stepHud`.
+`WalkSession::stepWorld` in `src/scene/WalkSession.cpp` has three long expressions, `exposed`, `locked` and `onlyLooks`, and several more checks below them that name the scenes one by one. The same family of conditions is in `WalkSession::aimAt` (`src/scene/SessionView.cpp`) and in the argument `.story` inside `stepHud`.
 
-Шаги:
+Steps:
 
-- [ ] До правки составить таблицу «условие → сцена → смысл» для всех цепочек в `stepWorld`, `aimAt` и `stepHud`. Записать её в «Итог». По ней вывести набор флагов.
-- [ ] Ввести структуру флагов. Ожидаемый набор: игрок заблокирован; может только осматриваться; неуязвим для пуль; сцена сама поворачивает игрока; бой запрещён; камера стоит. Разные по смыслу условия не сливать, даже если сейчас они совпадают.
-- [ ] Каждая сцена сообщает свои флаги одной функцией рядом со своим кодом. Туда переходят `vanHoldsPlayer`, `stationHoldsPlayer`, `wardrobeHoldsPlayer`, `hallHoldsPlayer`, `riderHeld`, `ritualHoldsPlayer`, `heldByOwner`, `safeInMansion` и подобные.
-- [ ] `stepWorld` складывает флаги сцен и больше не называет сцены в условиях.
-- [ ] `aimAt` и `stepHud` берут те же флаги.
-- [ ] Разделить `stepWorld` на именованные этапы: приватные методы, которые вызываются по порядку.
+- [ ] Before any change, make a table "condition → scene → meaning" for all chains in `stepWorld`, `aimAt` and `stepHud`. Write it in "Result". Derive the set of flags from it.
+- [ ] Add a structure of flags. The expected set: the player is locked; the player can only look around; bullets cannot hurt the player; the scene turns the player itself; combat is off; the camera stands still. Do not merge conditions with different meanings, even if they are equal now.
+- [ ] Every scene reports its flags from one function beside its own code. `vanHoldsPlayer`, `stationHoldsPlayer`, `wardrobeHoldsPlayer`, `hallHoldsPlayer`, `riderHeld`, `ritualHoldsPlayer`, `heldByOwner`, `safeInMansion` and the like move there.
+- [ ] `stepWorld` combines the flags of the scenes and no longer names a scene in a condition.
+- [ ] `aimAt` and `stepHud` use the same flags.
+- [ ] Split `stepWorld` into named stages: private methods that are called in order.
 
-Ловушки:
+Traps:
 
-- Условия вычисляются в разные моменты шага: `exposed` — до шагов сцен, `locked` и `onlyLooks` — после `stepStory`, `stepBar`, `stepHideout`, `stepPhoneRaid`, `stepJanitors`, `stepRitual`, поворот игрока — после движения. Флаги должны собираться в те же моменты. Один сбор в начале шага изменит поведение.
-- Наличие диалога запоминается до его шага, чтобы щелчок, который закрывает диалог, не стал атакой. Такие места сохранить.
+- The conditions are computed at different moments of the step: `exposed` before the steps of the scenes; `locked` and `onlyLooks` after `stepStory`, `stepBar`, `stepHideout`, `stepPhoneRaid`, `stepJanitors` and `stepRitual`; the turn of the player after the movement. Collect the flags at the same moments. One collection at the start of the step changes the behavior.
+- The code remembers that a dialog is open before the step of the dialog, so that the click that closes it does not become an attack. Keep such places.
 
-Готово, когда:
+Done when:
 
-- [ ] В `stepWorld`, `aimAt` и `stepHud` нет условий с именами отдельных сцен.
-- [ ] Каждый этап `stepWorld` укладывается в ориентир длины.
-- [ ] Таблица соответствия записана в «Итог».
-- [ ] Тесты проходят без изменений.
+- [ ] `stepWorld`, `aimAt` and `stepHud` have no conditions with the names of separate scenes.
+- [ ] Every stage of `stepWorld` fits the guideline for the length.
+- [ ] The table is written in "Result".
+- [ ] The tests pass without changes.
 
-Итог:
+Result:
 
-### 4. Правила миссии и маски
+### 4. Mission rules and masks
 
-Риск низкий. Обзор: [«`WalkSession` отвечает за всё»](architecture-review.md#walksession-отвечает-за-всё), последний абзац.
+Low risk. Review: the last paragraph of ["`WalkSession` is responsible for everything"](architecture-review.md#walksession-is-responsible-for-everything).
 
-Шаги:
+Steps:
 
-- [ ] Перенести `stageClear`, `objectiveDone`, `completeMission` и часть `stepHud`, которая решает исход миссии, из `src/scene/SessionHud.cpp` в отдельный файл правил миссии.
-- [ ] Перенести `wearMask`, `chooseMask`, `stepMask`, `takeStartWeapon`, `maskCovers` к маскам (`src/scene/Mask.cpp` или новый файл рядом).
-- [ ] Добавить новые файлы в карту проекта в README.
+- [ ] Move `stageClear`, `objectiveDone`, `completeMission` and the part of `stepHud` that decides the outcome of the mission from `src/scene/SessionHud.cpp` to a separate file of mission rules.
+- [ ] Move `wearMask`, `chooseMask`, `stepMask`, `takeStartWeapon` and `maskCovers` to the masks: `src/scene/Mask.cpp` or a new file beside it.
+- [ ] Add the new files to the project map in the README.
 
-Не менять: тела функций. Это перенос между файлами.
+Do not change: the bodies of the functions. This only moves code between files.
 
-Готово, когда:
+Done when:
 
-- [ ] В `SessionHud.cpp` остались только интерфейс и его отрисовка.
-- [ ] Тесты проходят без изменений.
+- [ ] `SessionHud.cpp` has only the interface and its drawing.
+- [ ] The tests pass without changes.
 
-Итог:
+Result:
 
-### 5. Главный цикл
+### 5. The main loop
 
-Риск средний: автотестов на этот код нет. Обзор: [«Главный цикл»](architecture-review.md#главный-цикл).
+Medium risk: no automatic test covers this code. Review: ["The main loop"](architecture-review.md#the-main-loop).
 
-`runWalkApp` в `src/macos/MacApp.mm` — одна функция почти на 300 строк.
+`runWalkApp` in `src/macos/MacApp.mm` is one function of almost 300 lines.
 
-Шаги:
+Steps:
 
-- [ ] Превратить цикл в класс: поля вместо локальных переменных и лямбд.
-- [ ] Выделить методы по одной ответственности: события и ввод; шаг главного меню; шаг паузы; шаг игры; звук; заголовок и курсор; кадр.
-- [ ] Режим (меню, пауза, игра) определяется в одном месте.
-- [ ] Выбор режима рендерера из задачи 1 (`showCurrent`) остаётся единственным.
+- [ ] Turn the loop into a class: fields in place of local variables and lambdas.
+- [ ] Give every method one responsibility: events and input; the step of the main menu; the step of the pause menu; the step of the game; sound; the window title and the cursor; the frame.
+- [ ] One place decides the mode: menu, pause or game.
+- [ ] The choice of the renderer mode from task 1 (`showCurrent`) stays the only one.
 
-Не менять: расчёт времени — шаг 16 666 667 нс, ограничение в шесть шагов за кадр, возобновление с момента паузы.
+Do not change: the timing. The step is 16 666 667 ns, a frame runs at most six steps, and the game continues from the moment of the pause.
 
-Готово, когда:
+Done when:
 
-- [ ] Каждый метод класса укладывается в ориентир длины.
-- [ ] Тесты проходят.
-- [ ] Проверено в игре: главное меню и настройки.
-- [ ] Проверено в игре: запуск главы, пауза, перезапуск из паузы и клавишей **R**.
-- [ ] Проверено в игре: экран результатов и переход к следующей главе.
-- [ ] Проверено в игре: потеря и возврат фокуса окна.
-- [ ] Проверено в игре: инспектор по **F1**, его пауза и пошаговый режим.
+- [ ] Every method of the class fits the guideline for the length.
+- [ ] The tests pass.
+- [ ] Checked in the game: the main menu and the settings.
+- [ ] Checked in the game: the start of a chapter, the pause, a restart from the pause menu and with the **R** key.
+- [ ] Checked in the game: the results screen and the way to the next chapter.
+- [ ] Checked in the game: the window loses the focus and gets it back.
+- [ ] Checked in the game: the inspector on **F1**, its pause and its single steps.
 
-Проверки в игре требуют фокуса окна. Если исполнитель не может их сделать, пункты остаются пустыми, и в «Итог» записывается, что проверяет пользователь.
+The checks in the game need the focus of the window. If you cannot do them, leave the items empty and write in "Result" that the maintainer checks them.
 
-Итог:
+Result:
 
-### 6. Отображение игрока
+### 6. Drawing of the player
 
-Риск низкий.
+Low risk.
 
-`WalkSession::appendPlayerDraws` на 223 строки лежит в `src/scene/PlayerCombat.cpp` рядом с правилами боя.
+`WalkSession::appendPlayerDraws` has 223 lines and lies in `src/scene/PlayerCombat.cpp`, beside the rules of combat.
 
-Шаги:
+Steps:
 
-- [ ] Перенести функцию в отдельный файл отображения игрока. Тело не менять.
-- [ ] Отдельным коммитом разделить её на две части: какая сейчас поза (спрайт, кадр, смещение) и как её нарисовать.
-- [ ] Обновить строку о `PlayerCombat.cpp` в карте проекта в README: сейчас она называет выбор позы.
+- [ ] Move the function to a separate file for the drawing of the player. Do not change its body.
+- [ ] In a separate commit, split it into two parts: which pose the player has now (sprite, frame, offset) and how to draw it.
+- [ ] Update the row of `PlayerCombat.cpp` in the project map in the README: it names the choice of the pose now.
 
-Не менять: правила боя и порядок отрисовки.
+Do not change: the rules of combat and the order of the draws.
 
-Готово, когда:
+Done when:
 
-- [ ] В `PlayerCombat.cpp` нет кода отрисовки.
-- [ ] Выбор позы не добавляет спрайты в список, а отрисовка не решает, какая поза.
-- [ ] Тесты проходят, включая тест с кадром вне экрана.
+- [ ] `PlayerCombat.cpp` has no drawing code.
+- [ ] The choice of the pose adds no sprites to the list, and the drawing does not decide the pose.
+- [ ] The tests pass, the offscreen frame test included.
 
-Итог:
+Result:
 
-### 7. Файл врагов
+### 7. The file of the enemies
 
-Риск низкий.
+Low risk.
 
-`src/scene/Enemy.cpp` на 1383 строки хранит поведение врагов, пули, удары игрока, выбор спрайтов, смерть и двери.
+`src/scene/Enemy.cpp` has 1383 lines: the behavior of the enemies, the bullets, the hits of the player, the choice of sprites, death and doors.
 
-Шаги:
+Steps:
 
-- [ ] Вынести пули (`stepBullets`) в свой файл.
-- [ ] Вынести удары и урон (`playerMelee`, `finishEnemy`, `killEnemy`) в свой файл.
-- [ ] Вынести выбор спрайта (`EnemyState::sprite`) в свой файл.
-- [ ] Отдельным коммитом выделить в `stepEnemies` общую обработку состояний (труп, нокаут) и по функции на поведение.
-- [ ] Обновить карту проекта в README.
+- [ ] Move the bullets (`stepBullets`) to their own file.
+- [ ] Move the hits and the damage (`playerMelee`, `finishEnemy`, `killEnemy`) to their own file.
+- [ ] Move the choice of the sprite (`EnemyState::sprite`) to its own file.
+- [ ] In a separate commit, split `stepEnemies` into the common handling of states (corpse, knocked out) and one function for each behavior.
+- [ ] Update the project map in the README.
 
-Не менять: модель данных. `EnemyState` остаётся плоской структурой, поведение выбирается по `EnemyKind`.
+Do not change: the data model. `EnemyState` stays a flat structure, and `EnemyKind` picks the behavior.
 
-Готово, когда:
+Done when:
 
-- [ ] `Enemy.cpp` содержит только поведение врагов. Число строк до и после записано в «Итог».
-- [ ] `stepEnemies` укладывается в ориентир длины.
-- [ ] Тесты проходят без изменений.
+- [ ] `Enemy.cpp` has only the behavior of the enemies. "Result" gives its number of lines before and after.
+- [ ] `stepEnemies` fits the guideline for the length.
+- [ ] The tests pass without changes.
 
-Итог:
+Result:
 
-## Этап 2
+## Stage 2
 
-Здесь описано направление, а не готовый проект. До задачи 9 неизвестно, каким выйдет интерфейс сцены, поэтому задачи 10–12 уточняются по её итогу.
+This stage describes a direction, not a finished design. Until task 9 is done, nobody knows the final shape of the scene interface. So tasks 10–12 are refined from its result.
 
-### 8. Игрок как отдельная сущность
+### 8. The player as a separate entity
 
-Риск средний. Зависит от задач 3 и 6.
+Medium risk. Depends on tasks 3 and 6.
 
-Шаги:
+Steps:
 
-- [ ] Составить список полей `WalkSession`, которые описывают игрока: положение, скорость, направление, шаг, инвентарь, маску, раны, смерть, добивание, живой щит. Записать в «Итог», что уходит в `Player`, а что остаётся.
-- [ ] Вынести эти поля в структуру `Player`.
-- [ ] Перевести движение и столкновения в функции, которые получают `Player`, комнату и состояние комнаты явно.
-- [ ] То же для боя и добиваний.
-- [ ] То же для камеры, прицела и захвата цели.
+- [ ] List the fields of `WalkSession` that describe the player: position, speed, direction, step, inventory, mask, wounds, death, execution, human shield. Write in "Result" what goes to `Player` and what stays.
+- [ ] Move these fields to a structure `Player`.
+- [ ] Turn movement and collision into functions that get `Player`, the room and the state of the room explicitly.
+- [ ] Do the same for combat and executions.
+- [ ] Do the same for the camera, the crosshair and the target lock.
 
-Не менять: `WalkSession` остаётся владельцем состояния комнаты и порядка шага. Его публичный API сохраняется, чтобы тесты остались прежними.
+Do not change: `WalkSession` still owns the state of the room and the order of the step. Its public API stays, so that the tests stay as they are.
 
-Готово, когда:
+Done when:
 
-- [ ] Правила игрока не являются методами `WalkSession` и не объявлены его друзьями.
-- [ ] `src/scene/WalkSession.hpp` заметно короче 655 строк. Число строк до и после записано в «Итог».
-- [ ] Тесты проходят без изменений.
+- [ ] The rules of the player are not methods of `WalkSession` and are not its friends.
+- [ ] `src/scene/WalkSession.hpp` is clearly shorter than 655 lines. "Result" gives the number of lines before and after.
+- [ ] The tests pass without changes.
 
-Итог:
+Result:
 
-### 9. Интерфейс сцены и две пробные сцены
+### 9. The scene interface and two pilot scenes
 
-Риск высокий: здесь решается, годится ли замысел. **Нужно решение пользователя** после первого шага. Зависит от задач 3 и 8. Обзор: таблица в разделе [«`WalkSession` отвечает за всё»](architecture-review.md#walksession-отвечает-за-всё).
+High risk: this task decides whether the idea works. **Needs a decision of the maintainer** after the first step. Depends on tasks 3 and 8. Review: the table in ["`WalkSession` is responsible for everything"](architecture-review.md#walksession-is-responsible-for-everything).
 
-Сцена должна стать модулем, который целиком лежит в своих файлах и отвечает на один набор вопросов:
+A scene becomes a module that lies in its own files and answers one set of questions:
 
-| Вопрос | Где ответ сейчас |
+| Question | Where the answer is now |
 |---|---|
-| Какое у меня состояние и картинки | `optional` в `WalkRoomState` и `WalkRoom` |
-| Как создать меня для комнаты | конструктор `WalkSession` |
-| Что я делаю на каждом этапе шага | вызовы в `stepWorld` |
-| Что я запрещаю игроку | флаги из задачи 3 |
-| Что я рисую в комнате и рисую ли игрока сама | `appendRoomDraws`, `appendPlayerDraws` |
-| Как смешать два моих состояния для кадра | `WalkSession::between` |
-| Какие глубины слоёв мне нужны | конструктор `WalkRenderer` |
-| Меняю ли я музыку комнаты | `WalkRun::music` |
+| What are my state and my pictures | `optional` fields in `WalkRoomState` and `WalkRoom` |
+| How to create me for a room | the constructor of `WalkSession` |
+| What I do at every stage of the step | calls in `stepWorld` |
+| What I forbid the player | the flags from task 3 |
+| What I draw in the room, and whether I draw the player myself | `appendRoomDraws`, `appendPlayerDraws` |
+| How to blend two of my states for a frame | `WalkSession::between` |
+| Which layer depths I need | the constructor of `WalkRenderer` |
+| Whether I change the music of the room | `WalkRun::music` |
 
-Шаги:
+Steps:
 
-- [ ] Написать проект интерфейса в «Итог» этой задачи: объявления, способ хранения, список этапов шага. Кода пока не менять. Показать пользователю и дождаться согласия.
-- [ ] Перенести фургон (`src/scene/Van.cpp`): средняя сложность, свои снаряды и огонь.
-- [ ] Перенести больницу (`src/scene/Hospital.cpp`): заменяет управление игроком и камеру.
-- [ ] Записать в «Итог», какие особые случаи понадобились, и уточнить список сцен в задаче 10.
+- [ ] Write the design of the interface in "Result" of this task: the declarations, the storage, the list of the stages of the step. Do not change code yet. Show it to the maintainer and wait for an agreement.
+- [ ] Move the van (`src/scene/Van.cpp`): medium complexity, with its own projectiles and fire.
+- [ ] Move the hospital (`src/scene/Hospital.cpp`): it replaces the control of the player and the camera.
+- [ ] Write in "Result" which special cases were necessary, and refine the list of scenes in task 10.
 
-Что проект должен решить:
+The design must decide these points:
 
-- **Этапы шага.** Сцены вызываются в разных местах `stepWorld`: до игрока (фургон, участок, телефон), вместе с диалогами (бар, убежище, ритуал), после врагов (продюсер, байкер, зал особняка). Больница, карниз и люк забирают шаг игрока целиком. Нужны именованные этапы, и порядок сцен внутри этапа должен остаться прежним.
-- **Копируемость.** Контрольные точки и интерполяция копируют состояние. Сцену нельзя хранить за обычным указателем на базовый класс. Подходят `std::variant` со списком сцен в одном месте или копируемая полиморфная обёртка. В C++26 это `std::polymorphic`: проверить, есть ли она в libc++ из используемого SDK.
-- **Доступ к игроку.** Сцена получает `Player` и состояние комнаты явно, не через `friend` и не как метод `WalkSession`.
+- **Stages of the step.** `stepWorld` calls the scenes in different places: before the player (van, station, telephone), together with the dialogs (bar, hideout, ritual), after the enemies (producer, biker, mansion hall). The hospital, the ledge and the hatch take the whole step of the player. The interface needs named stages, and the order of the scenes inside a stage must stay the same.
+- **Copies.** Checkpoints and interpolation copy the state. A scene cannot live behind a plain pointer to a base class. Two options fit: a `std::variant` with the list of scenes in one place, or a polymorphic wrapper that can be copied. In C++26 this is `std::polymorphic`: check whether the libc++ of the SDK in use has it.
+- **Access to the player.** A scene gets `Player` and the state of the room explicitly, not through `friend` and not as a method of `WalkSession`.
 
-Когда остановиться: если для двух сцен интерфейсу нужно заметно больше методов, чем вопросов в таблице выше, или особые случаи под одну сцену, замысел не годится в этом виде. Записать, что помешало, и спросить пользователя до задачи 10.
+When to stop: if two scenes need clearly more methods than the table above has questions, or special cases for one scene, the idea does not work in this form. Write what was in the way and ask the maintainer before task 10.
 
-Готово, когда:
+Done when:
 
-- [ ] Пользователь согласовал проект интерфейса.
-- [ ] Имена `van` и `hospital` не встречаются в `WalkSession.hpp`, `stepWorld`, `between` и конструкторе `WalkSession`.
-- [ ] Чтобы убрать пробную сцену из игры, достаточно удалить её файлы и одну строку регистрации.
-- [ ] Тесты проходят без изменений.
+- [ ] The maintainer agreed to the design of the interface.
+- [ ] The names `van` and `hospital` do not occur in `WalkSession.hpp`, `stepWorld`, `between` and the constructor of `WalkSession`.
+- [ ] To remove a pilot scene from the game, it is enough to delete its files and one line that registers it.
+- [ ] The tests pass without changes.
 
-Итог:
+Result:
 
-### 10. Остальные сцены
+### 10. The other scenes
 
-Риск средний, работа большая. Зависит от задачи 9.
+Medium risk, much work. Depends on task 9.
 
-Каждая сцена переносится одним коммитом, после него — сборка и тесты. Список ниже составлен по полям `WalkRoomState` и уточняется по итогу задачи 9. Порядок — от простых к тем, что забирают управление.
+Move every scene in one commit, then build and run the tests. The list below comes from the fields of `WalkRoomState` and is refined from the result of task 9. The order goes from the simple scenes to those that take the control.
 
-- [ ] Портфель (`briefcase`)
-- [ ] Поезд метро (`train`)
-- [ ] Переулок (`alley`)
-- [ ] Сюжетные диалоги (`story`)
-- [ ] Бар (`bar`)
-- [ ] Убежище (`hideout`)
-- [ ] Налёт по телефону (`phoneRaid`)
-- [ ] Уборщик и дворники (`cleaner`, `janitors`, файл `Janitors.cpp`)
-- [ ] Ритуал (`ritual`)
-- [ ] Продюсер (`producer`)
-- [ ] Байкер (`biker`)
-- [ ] Облава (`raid`)
-- [ ] Владелец клуба (`owner`)
-- [ ] Участок (`prison`, файл `Station.cpp`)
-- [ ] Гардероб (`wardrobe`)
-- [ ] Зал особняка (`hall`)
-- [ ] Балкон особняка (`balcony`)
-- [ ] Бомба (`bomb`)
-- [ ] Бред (`delusion`)
-- [ ] Убийство и кома (`murder`, `coma`, файл `Homecoming.cpp`)
-- [ ] Сцены, состояние которых лежит в полях самого `WalkSession`: машина (`car_`), допрос (`interrogation_`), подъём и карниз (`climb_`, `ledgeWalk_`), мотоцикл (`ride_`, `mount_`) и остальные. Список уточнить по коду и разбить на пункты.
+- [ ] Briefcase (`briefcase`)
+- [ ] Subway train (`train`)
+- [ ] Alley (`alley`)
+- [ ] Story dialogs (`story`)
+- [ ] Bar (`bar`)
+- [ ] Hideout (`hideout`)
+- [ ] Phone raid (`phoneRaid`)
+- [ ] Cleaner and janitors (`cleaner`, `janitors`, file `Janitors.cpp`)
+- [ ] Ritual (`ritual`)
+- [ ] Producer (`producer`)
+- [ ] Biker (`biker`)
+- [ ] Raid (`raid`)
+- [ ] Club owner (`owner`)
+- [ ] Station (`prison`, file `Station.cpp`)
+- [ ] Wardrobe (`wardrobe`)
+- [ ] Mansion hall (`hall`)
+- [ ] Mansion balcony (`balcony`)
+- [ ] Bomb (`bomb`)
+- [ ] Delusion (`delusion`)
+- [ ] Murder and coma (`murder`, `coma`, file `Homecoming.cpp`)
+- [ ] Scenes with their state in the fields of `WalkSession` itself: the car (`car_`), the interrogation (`interrogation_`), the climb and the ledge (`climb_`, `ledgeWalk_`), the motorcycle (`ride_`, `mount_`) and the others. Refine the list from the code and split it into items.
 
-Готово, когда:
+Done when:
 
-- [ ] В `WalkRoomState` и `WalkRoom` нет полей отдельных сцен.
-- [ ] В `stepWorld`, `between`, `appendRoomDraws` и конструкторе `WalkSession` нет имён сцен.
-- [ ] `WalkRoom.hpp` не включает заголовки сцен.
-- [ ] Тесты проходят без изменений.
+- [ ] `WalkRoomState` and `WalkRoom` have no fields of separate scenes.
+- [ ] `stepWorld`, `between`, `appendRoomDraws` and the constructor of `WalkSession` have no names of scenes.
+- [ ] `WalkRoom.hpp` does not include the headers of scenes.
+- [ ] The tests pass without changes.
 
-Итог:
+Result:
 
-### 11. Слои рендера без списка сцен
+### 11. Render layers without a list of scenes
 
-Риск низкий. Зависит от задачи 10.
+Low risk. Depends on task 10.
 
-Конструктор `WalkRenderer` в `src/render/StaticRenderer.mm` на 246 строк перечисляет глубины картинок каждой сцены.
+The constructor of `WalkRenderer` in `src/render/StaticRenderer.mm` has 246 lines and lists the depths of the pictures of every scene.
 
-Шаги:
+Steps:
 
-- [ ] Глубины собираются при загрузке картинок комнаты или запрашиваются у сцен через интерфейс из задачи 9.
-- [ ] Ошибка `A sprite depth is missing from the walk render layers` возникает при загрузке комнаты, а не посреди игры.
+- [ ] Collect the depths when the pictures of the room are loaded, or ask the scenes for them through the interface from task 9.
+- [ ] The error `A sprite depth is missing from the walk render layers` occurs when the room is loaded, not in the middle of the game.
 
-Готово, когда:
+Done when:
 
-- [ ] В конструкторе `WalkRenderer` нет имён сцен.
-- [ ] `--profile` проходит по всем комнатам.
-- [ ] Тесты проходят.
+- [ ] The constructor of `WalkRenderer` has no names of scenes.
+- [ ] `--profile` passes through all rooms.
+- [ ] The tests pass.
 
-Итог:
+Result:
 
-### 12. Загрузчик по сценам
+### 12. A loader split by scene
 
-Риск низкий. Зависит от задачи 10.
+Low risk. Depends on task 10.
 
-`WalkRoomBuilder` в `src/gmx/WalkRoomLoader.mm` занимает 2185 строк: 28 функций `place*` в одной цепочке.
+`WalkRoomBuilder` in `src/gmx/WalkRoomLoader.mm` takes 2185 lines: 28 `place*` functions in one chain.
 
-Шаги:
+Steps:
 
-- [ ] Каждая сцена сама знает, какие объекты GMX её: вынести её `place*` в файл загрузки этой сцены в `src/gmx/`.
-- [ ] Общие части — стены, двери, игрок, враги, оружие, декорации — остаются в загрузчике комнаты.
+- [ ] Every scene knows which GMX objects are its own: move its `place*` function to a file that loads this scene, in `src/gmx/`.
+- [ ] The common parts stay in the loader of the room: walls, doors, the player, enemies, weapons, scenery.
 
-Не менять: слои. `src/scene` по-прежнему не включает `src/gmx`.
+Do not change: the layers. `src/scene` still does not include `src/gmx`.
 
-Готово, когда:
+Done when:
 
-- [ ] В `WalkRoomLoader.mm` нет имён объектов отдельных сцен.
-- [ ] Число строк `WalkRoomLoader.mm` до и после записано в «Итог».
-- [ ] `--profile` проходит по всем комнатам, тесты проходят.
+- [ ] `WalkRoomLoader.mm` has no names of the objects of separate scenes.
+- [ ] "Result" gives the number of lines of `WalkRoomLoader.mm` before and after.
+- [ ] `--profile` passes through all rooms, and the tests pass.
 
-Итог:
+Result:
 
-### 13. Рендереры по файлам
+### 13. One file for each renderer
 
-Риск низкий. От других задач не зависит.
+Low risk. Does not depend on other tasks.
 
-Шаги:
+Steps:
 
-- [ ] Разделить `src/render/StaticRenderer.mm` на файлы: `ScanlineRenderer`, `DarknessRenderer`, `PauseRenderer`, `DizzinessRenderer`, `TrailRenderer`, `SceneRenderer`, `WalkRenderer`.
-- [ ] Общий код из начала файла вынести туда, где им пользуются все рендереры.
-- [ ] Обновить карту проекта в README, если она называет этот файл.
+- [ ] Split `src/render/StaticRenderer.mm` into files: `ScanlineRenderer`, `DarknessRenderer`, `PauseRenderer`, `DizzinessRenderer`, `TrailRenderer`, `SceneRenderer`, `WalkRenderer`.
+- [ ] Move the common code from the start of the file to a place that all renderers use.
+- [ ] Update the project map in the README if it names this file.
 
-Не менять: тела функций.
+Do not change: the bodies of the functions.
 
-Готово, когда:
+Done when:
 
-- [ ] Файла `StaticRenderer.mm` нет, у каждого рендерера свой файл.
-- [ ] Тесты проходят, включая тест с кадром вне экрана.
+- [ ] `StaticRenderer.mm` is gone, and every renderer has its own file.
+- [ ] The tests pass, the offscreen frame test included.
 
-Итог:
+Result:
 
-### 14. Имена
+### 14. Names
 
-Риск низкий, правок много. **Нужно решение пользователя** о новых именах. Делать после задач 8–13.
+Low risk, many edits. **Needs a decision of the maintainer** about the new names. Do it after tasks 8–13.
 
-Шаги:
+Steps:
 
-- [ ] Предложить пользователю новые имена для `WalkSession`, `WalkRun`, `WalkRoom`, `WalkRoomState`, `WalkRenderer`, `runWalkApp`, `WalkInput` и тестового класса `MetroTest`. Имена — по тому, чем эти классы стали. Дождаться согласия.
-- [ ] Переименовать по одному имени на коммит, без других правок.
-- [ ] Переименовать файлы вслед за классами.
-- [ ] Обновить README и остальные документы.
+- [ ] Propose new names to the maintainer for `WalkSession`, `WalkRun`, `WalkRoom`, `WalkRoomState`, `WalkRenderer`, `runWalkApp`, `WalkInput` and the test fixture `MetroTest`. A name says what the class has become. Wait for an agreement.
+- [ ] Rename one name in each commit, with no other changes.
+- [ ] Rename the files after their classes.
+- [ ] Update the README and the other documents.
 
-Не менять: ключи сохранений `MetroProgress.v1` и `Settings.v1` в `MacApp.mm`. По ним игра находит прогресс игрока.
+Do not change: the save keys `MetroProgress.v1` and `Settings.v1` in `MacApp.mm`. The game finds the progress of the player by them.
 
-Готово, когда:
+Done when:
 
-- [ ] Поиск по `src/` и `tests/` не находит старых имён из первого шага.
-- [ ] Сохранённый прогресс со старой сборки читается новой.
-- [ ] Тесты проходят.
+- [ ] A search in `src/` and `tests/` does not find the old names from the first step.
+- [ ] The new build reads the progress that an old build saved.
+- [ ] The tests pass.
 
-Итог:
+Result:
 
-### 15. Описание архитектуры
+### 15. Description of the architecture
 
-Риска нет. Делать после задачи 10, когда описываемое уже существует.
+No risk. Do it after task 10, when the things to describe exist.
 
-Шаги:
+Steps:
 
-- [ ] Написать `docs/architecture.md`: слои и что куда нельзя включать; шаг симуляции по этапам; что такое сцена и как добавить новую; контрольные точки и интерполяция; как тесты играют в игру.
-- [ ] Добавить ссылку из README.
-- [ ] Перенести в описание то из обзора, что осталось верным, и отметить в обзоре, что он описывает прошлое состояние.
+- [ ] Write `docs/architecture.md`: the layers and what must not include what; the simulation step by stages; what a scene is and how to add a new one; checkpoints and interpolation; how the tests play the game.
+- [ ] Add a link from the README.
+- [ ] Move to the description what is still true in the review, and note in the review that it describes a past state.
 
-Готово, когда:
+Done when:
 
-- [ ] По описанию можно добавить новую сцену, не читая чужие сцены.
-- [ ] Каждое имя файла и класса в описании существует в коде.
+- [ ] The description is enough to add a new scene without reading the other scenes.
+- [ ] Every name of a file and a class in the description exists in the code.
 
-Итог:
+Result:
 
-## Найдено по ходу
+## Found along the way
 
-Сюда исполнитель записывает то, что заметил вне своей задачи: ошибку, странное место, идею. Формат: дата, файл, что замечено. Пользователь решает, станет ли запись задачей.
+Write here what you notice outside your task: a bug, a strange place, an idea. The format: the date, the file, what you noticed. The maintainer decides whether an entry becomes a task.
 
-- Пока пусто.
+- Nothing yet.
