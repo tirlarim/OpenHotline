@@ -502,7 +502,7 @@ The answers to the questions of the table:
 
 That is ten functions for a table with eight rows. The two new questions belong to several scenes each, so the condition to stop is not met.
 
-**Storage: `xyz::polymorphic`.** The declarations above compile with the headers of the game and a stand-in for this type. The libc++ of the SDK (Apple clang 21) does not have `std::polymorphic`, also not with `-fexperimental-library`. Abseil has nothing that copies an object behind its base class. The port `jbcoe-value-types` 1.0.1 is in the vcpkg baseline of this project. It is the reference implementation of the same proposal and has only headers, so it suits iOS too. The first step of the work is to build it with our compiler.
+**Storage: `xyz::polymorphic`.** The libc++ of the SDK (Apple clang 21) does not have `std::polymorphic`, also not with `-fexperimental-library`. Abseil has nothing that copies an object behind its base class. The port `jbcoe-value-types` 1.0.1 is in the vcpkg baseline of this project. It is the reference implementation of the same proposal and has only headers, so it suits iOS too. The declarations above compile with it.
 
 The other option is `std::variant<VanScene, HospitalScene, …>`. It needs no library, and a new scene is one line as well. But `WalkRoomState` contains it by value, so `WalkRoom.hpp` would have to include the header of every scene, which task 10 forbids, and a change in one scene would rebuild the whole game.
 

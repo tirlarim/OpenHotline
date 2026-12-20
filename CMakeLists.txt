@@ -96,6 +96,7 @@ find_package(backtrace CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
 find_package(absl CONFIG REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
+find_package(xyz_value_types CONFIG REQUIRED)
 find_package(flatbuffers CONFIG REQUIRED)
 find_package(magic_enum CONFIG REQUIRED)
 find_package(Taskflow CONFIG REQUIRED)
@@ -132,6 +133,7 @@ target_link_libraries(project_core
     fmt::fmt
     glm::glm
     flatbuffers::flatbuffers
+    xyz_value_types::xyz_value_types
   PRIVATE
     CLI11::CLI11
     magic_enum::magic_enum
