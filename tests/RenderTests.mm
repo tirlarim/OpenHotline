@@ -256,6 +256,41 @@ TEST_F(RenderTest, OscarSeesOnlyRed) {
   EXPECT_GT(brightest(player, 3).other, 150);
 }
 
+// Without a crosshair nothing follows the darkness but the vignette. It reads the atlas, so it must not keep the arguments
+// of the darkness, which have no texture. The GPU hangs on that now and then. The validation of Metal stops the test every time.
+TEST_F(RenderTest, VignetteOfADarkRoomNeedsNoInterface) {
+  constexpr NSUInteger width = 480;
+  constexpr NSUInteger height = 270;
+  loadTexts(game, "en");
+  const auto room = loadWalkRoom(std::filesystem::path(OPENHOTLINE_TEST_ROOMS) / "rmTutorial.room");
+  ASSERT_FALSE(room.lights.empty());
+  WalkSession player(room, room.spawn);
+  const auto showsInterface = [&] {
+    std::vector<SpriteDraw> draws;
+    player.appendPopupDraws(draws);
+    player.appendHudDraws(draws, {width, height}, std::nullopt);
+    return !draws.empty();
+  };
+  for (i32 tick = 0; tick < 600 && showsInterface(); ++tick) player.step({});
+  ASSERT_FALSE(showsInterface());
+
+  WalkRenderer renderer(room, *atlas, sprites, shadows, darkness);
+  auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat width:width height:height mipmapped:NO];
+  descriptor.usage = MTLTextureUsageRenderTarget;
+  id<MTLTexture> picture = [device newTextureWithDescriptor:descriptor];
+  id<MTL4CommandBuffer> commands = [device newCommandBuffer];
+  [commands beginCommandBufferWithAllocator:[device newCommandAllocator]];
+  auto* pass = [MTL4RenderPassDescriptor new];
+  pass.colorAttachments[0].texture = picture;
+  pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+  pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+  id<MTL4RenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
+  // The validation checks each draw while it is encoded, so the frame does not need to reach the GPU.
+  renderer.encode(encoder, player, false, {width, height}, std::nullopt, 0, {0, 1});
+  [encoder endEncoding];
+  [commands endCommandBuffer];
+}
+
 // The atlas has no transparent edges, so the sprite must keep its place and its origin.
 TEST_F(RenderTest, SpriteKeepsItsTransparentEdges) {
   const auto& image = atlas->image("sprWeapons_27");

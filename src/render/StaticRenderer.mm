@@ -1257,6 +1257,11 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
   }
   if (resources.darkness) resources.darkness->encode(encoder, player.viewLights(viewSize), player.viewBeams(viewSize), viewSize, time);
   encodeQuads(encoder, resources.roomQuads, resources.darkQuads);
+  // Without an interface, the arguments of the darkness or of the dizzy picture are still set. The shader of the vignette
+  // reads the atlas, and a texture that is not there can hang the GPU.
+  id<MTL4ArgumentTable> arguments = resources.atlas.arguments();
+  [arguments setAddress:resources.address atIndex:0];
+  [encoder setArgumentTable:arguments atStages:MTLRenderStageVertex | MTLRenderStageFragment];
   [encoder setRenderPipelineState:resources.subtract];
   [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:resources.spriteVertices vertexCount:resources.frame.size() - resources.spriteVertices];
   encodeQuads(encoder, resources.darkQuads, resources.bindings.size());

@@ -227,5 +227,6 @@ if(BUILD_TESTING)
     set_tests_properties(gmx-importer steam-importer PROPERTIES TIMEOUT 30)
   endif()
   include(GoogleTest)
-  gtest_discover_tests(metro_walk_test DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 30)
+  # The validation of Metal ends a test at the first wrong command, which the GPU may forgive or answer with a hang.
+  gtest_discover_tests(metro_walk_test DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 30 ENVIRONMENT MTL_DEBUG_LAYER=1)
 endif()
