@@ -11,7 +11,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 - [x] 1. [Desync of the renderer](#1-desync-of-the-renderer) — `acb818d`, `21fce3f`
 - [x] 2. [One field for the full-screen scenes](#2-one-field-for-the-full-screen-scenes) — `8b4e41b`, `379f367`
 - [x] 3. [Hold flags of scenes and stages of the step](#3-hold-flags-of-scenes-and-stages-of-the-step) — `7194f84`, `a58d432`, `a516486`
-- [ ] 4. [Mission rules and masks](#4-mission-rules-and-masks)
+- [x] 4. [Mission rules and masks](#4-mission-rules-and-masks) — `148310f`, `0faf239`
 - [ ] 5. [The main loop](#5-the-main-loop)
 - [ ] 6. [Drawing of the player](#6-drawing-of-the-player)
 - [ ] 7. [The file of the enemies](#7-the-file-of-the-enemies)
@@ -224,10 +224,15 @@ Do not change: the bodies of the functions. This only moves code between files.
 
 Done when:
 
-- [ ] `SessionHud.cpp` has only the interface and its drawing.
-- [ ] The tests pass without changes.
+- [x] `SessionHud.cpp` has only the interface and its drawing.
+- [x] The tests pass without changes.
 
-Result:
+Result: commits `148310f` and `0faf239`.
+
+- The rules of the mission are in `src/scene/Mission.cpp`. The part of `stepHud` is the function `stepOutcome` since task 3, so it moved as it was.
+- The masks are in the new file `src/scene/WornMask.cpp`. `Mask.cpp` describes the masks and does not know `WalkSession`, so it stays like that.
+- Three functions that the task does not name moved with the masks: `maskMenuHolds`, and `seesDarkness` with `gloom`, the darkness of Oscar's mask.
+- The bodies are the same: the three files together have exactly the lines of the old `SessionHud.cpp`, except for the includes and the comments at the top.
 
 ### 5. The main loop
 
