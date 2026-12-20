@@ -464,7 +464,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/AppOptions.cpp`](src/AppOptions.cpp) | Command-line options |
 | [`src/App.cpp`](src/App.cpp) | Mode selection |
 | [`src/gmx/SceneLoader.mm`](src/gmx/SceneLoader.mm) | Room scenery: backgrounds, tiles, and placed instances |
-| [`src/gmx/WalkRoomLoader.mm`](src/gmx/WalkRoomLoader.mm) | Loading a room: the order in which its objects find their loaders, walls, doors, glass, weapons, lights and the ways of the enemies |
+| [`src/gmx/RoomLoader.mm`](src/gmx/RoomLoader.mm) | Loading a room: the order in which its objects find their loaders, walls, doors, glass, weapons, lights and the ways of the enemies |
 | [`src/gmx/RoomDraft.hpp`](src/gmx/RoomDraft.hpp) | The room that is being loaded, for all loaders |
 | [`src/gmx/EnemyLoader.cpp`](src/gmx/EnemyLoader.cpp) | The enemies and their pictures |
 | [`src/gmx/ExitLoader.cpp`](src/gmx/ExitLoader.cpp) | The ways out: stairs, elevators, the car and the motorcycle |

@@ -50,9 +50,9 @@ CollisionBox stairTrigger(const Stairway& stairs, std::span<const CollisionBox> 
 }
 
 // Takes the gameplay instances out of the scenery and loads the art that they need.
-class WalkRoomBuilder {
+class RoomBuilder {
 public:
-  WalkRoomBuilder(Room& room, const std::filesystem::path& path, PixelRect bounds, Resources& resources)
+  RoomBuilder(Room& room, const std::filesystem::path& path, PixelRect bounds, Resources& resources)
       : room_(room), directory_(path.parent_path()), bounds_(bounds), resources_(resources) {}
 
   bool place(RoomInstance& instance);
@@ -88,7 +88,7 @@ private:
   std::vector<std::unique_ptr<SceneArtLoader>> scenes_ = sceneArtLoaders();
 };
 
-bool WalkRoomBuilder::place(RoomInstance& instance) {
+bool RoomBuilder::place(RoomInstance& instance) {
   if (instance.name == "objBackgroundColor") room_.gradient = true;
   if (instance.name == "objBackgroundColorClear") room_.gradient = room_.brightGradient = true;
   // The scenery of the scenes and everything that moves comes before the furniture, because some of it has a mask that stops nobody.
@@ -100,21 +100,21 @@ bool WalkRoomBuilder::place(RoomInstance& instance) {
   return taken;
 }
 
-bool WalkRoomBuilder::placeScene(RoomInstance& instance) {
+bool RoomBuilder::placeScene(RoomInstance& instance) {
   return std::ranges::any_of(scenes_, [&](const auto& scene) { return scene->place(instance, draft()); });
 }
 
-void WalkRoomBuilder::hideTiles() {
+void RoomBuilder::hideTiles() {
   for (const auto& scene : scenes_) scene->takeTiles(draft());
 }
 
-void WalkRoomBuilder::finishScenes() {
+void RoomBuilder::finishScenes() {
   for (const auto& scene : scenes_) {
     if (auto art = scene->finish(draft())) room_.scenes.push_back(std::move(art));
   }
 }
 
-bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
+bool RoomBuilder::placePlayer(const RoomInstance& instance) {
   if (instance.name != "objPlayerMouse" && instance.name != "objPlayerMouseHouse") return false;
   room_.spawn = instance.draw.position;
   room_.spawnInventory.briefcase = instance.sprite == "sprPWalkBag";
@@ -125,7 +125,7 @@ bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
   return true;
 }
 
-bool WalkRoomBuilder::placeBarrier(const RoomInstance& instance) {
+bool RoomBuilder::placeBarrier(const RoomInstance& instance) {
   const bool sideways = instance.name == "objVertBarrier";
   if ((sideways || instance.name == "objHorBarrier") && instance.placement.exit_barrier()) {
     room_.exitBarriers.push_back({maskBounds(instance), instance.placement.exit_barrier(), sideways});
@@ -134,7 +134,7 @@ bool WalkRoomBuilder::placeBarrier(const RoomInstance& instance) {
   return false;
 }
 
-bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
+bool RoomBuilder::placeSolid(RoomInstance& instance) {
   if (instance.mask.empty()) return false;
   const bool solid = instance.placement.solid().value_or(instance.object.solid) || becomesSolid(instance.name);
   const auto bounds = maskBounds(instance);
@@ -160,7 +160,7 @@ bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
 }
 
 // The posts at the ends of the rails are only tiles in the source, and the player put his shoulder through them.
-void WalkRoomBuilder::placeRailPosts(const roomdata::Room& room) {
+void RoomBuilder::placeRailPosts(const roomdata::Room& room) {
   // The red post in the picture of the corners.
   constexpr PixelRect picture{16, 0, 8, 8};
   for (const auto* layer : *room.tile_layers()) {
@@ -178,7 +178,7 @@ void WalkRoomBuilder::placeRailPosts(const roomdata::Room& room) {
   }
 }
 
-bool WalkRoomBuilder::placeLight(const RoomInstance& instance) {
+bool RoomBuilder::placeLight(const RoomInstance& instance) {
   if (instance.name != "objLight") return false;
   const auto* light = instance.placement.light();
   if (!light) throw RuntimeError("A light needs a color and a radius");
@@ -187,7 +187,7 @@ bool WalkRoomBuilder::placeLight(const RoomInstance& instance) {
   return true;
 }
 
-bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
+bool RoomBuilder::placeWeapon(const RoomInstance& instance) {
   if (instance.name == "objWeapon") {
     room_.randomWeapons.push_back({instance.draw.position, {}, instance.draw.depth});
     return true;
@@ -207,7 +207,7 @@ bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
   return true;
 }
 
-bool WalkRoomBuilder::placeAquarium(const RoomInstance& instance) {
+bool RoomBuilder::placeAquarium(const RoomInstance& instance) {
   if (instance.name != "objAquarium") return false;
   const auto placed = [&](std::string_view sprite, i32 depth, u32 color) {
     auto frames = resources_.animation(sprite, depth);
@@ -224,7 +224,7 @@ bool WalkRoomBuilder::placeAquarium(const RoomInstance& instance) {
   return true;
 }
 
-bool WalkRoomBuilder::placeGlass(const RoomInstance& instance) {
+bool RoomBuilder::placeGlass(const RoomInstance& instance) {
   const bool upright = instance.name == "objGlassPanelV";
   if (!upright && instance.name != "objGlassPanelH") return false;
   GlassPanel panel{.intact = instance.draw, .broken = instance.draw, .bounds = maskBounds(instance)};
@@ -237,7 +237,7 @@ bool WalkRoomBuilder::placeGlass(const RoomInstance& instance) {
 }
 
 // Nobody gets to a place where the player cannot follow him. Then the mission could not end.
-void WalkRoomBuilder::closeHouse() {
+void RoomBuilder::closeHouse() {
   // objTeleporter and objTransitioner are solid for everybody while somebody is alive.
   for (const auto& stairs : room_.stairs) room_.enemyFences.push_back(stairs.trigger);
   if (!inSauna(room_.id)) return;
@@ -254,14 +254,14 @@ void WalkRoomBuilder::closeHouse() {
   }
 }
 
-void WalkRoomBuilder::loadBriefcaseArt() {
+void RoomBuilder::loadBriefcaseArt() {
   const auto& object = resources_.object("objBriefcase");
   room_.briefcaseArt = BriefcaseArt{resources_.animation(object.sprite, object.depth).front(),
                                     resources_.animation("sprArrow", object.depth).front(),
                                     resources_.sprite(object.sprite).mask};
 }
 
-void WalkRoomBuilder::loadArt() {
+void RoomBuilder::loadArt() {
   for (auto& stairs : room_.stairs) stairs.trigger = stairTrigger(stairs, room_.obstacles);
   closeHouse();
   if (room_.body.empty() && (!room_.stairs.empty() || !room_.elevators.empty())) {
@@ -334,7 +334,7 @@ Room loadRoom(const std::filesystem::path& path) {
     const auto& data = file.data();
     room.view = roomRect(*data.camera());
     Resources resources(path.parent_path().parent_path());
-    WalkRoomBuilder builder(room, path, roomRect(*data.bounds()), resources);
+    RoomBuilder builder(room, path, roomRect(*data.bounds()), resources);
     room.scenery = loadScene(data, path, SceneView::Room, resources,
                              [&](RoomInstance& instance) { return builder.place(instance); });
     builder.placeRailPosts(data);
