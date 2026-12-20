@@ -46,7 +46,6 @@ bool metal(const PlayerInventory& inventory) {
   }
 }
 
-// Objects of the rooms turn by a random angle. A fixed one looks the same on every visit.
 void appendShadowed(std::vector<SpriteDraw>& draws, SpriteDraw pose, glm::vec2 shift) {
   auto shade = pose;
   shade.position += shift;
@@ -292,11 +291,11 @@ bool WalkSession::unlockCell() {
   letGoOfWeapon(1);
   state_.prison->unlocking = 0;
   facing_ = 90;
-  velocity_ = {0, 0};
-  attacking_ = false;
   // He steps back, so his hand reaches the lock and not through the bars.
   constexpr glm::vec2 back{0, 5};
   if (placeFree(position_ + back)) position_ += back;
+  velocity_ = {0, 0};
+  attacking_ = false;
   secondaryHold_ = 0;
   state_.sounds.push_back(Sound::PickUp);
   return true;
@@ -339,7 +338,9 @@ void WalkSession::appendStationDraws(std::vector<SpriteDraw>& draws) const {
               prison.phase < PrisonerPhase::Falling ? art.walk[static_cast<usize>(prison.frame) % art.walk.size()] : prison.wasShot ? art.shot : art.beaten;
   body.position = prison.prisoner;
   body.rotation = prison.direction;
-  appendShadowed(draws, std::move(body), {1, 1});
+  // Only the dead body has a shadow in the source.
+  if (prison.phase == PrisonerPhase::Dead) appendShadowed(draws, std::move(body), {1, 1});
+  else draws.push_back(std::move(body));
 }
 
 }

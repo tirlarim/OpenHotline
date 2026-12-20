@@ -625,6 +625,18 @@ TEST_F(CellTest, BarsStopBulletsAndNothingHitsHimBeforeHisExcuses) {
   EXPECT_EQ(phaseAfterShots(inside, PrisonerPhase::Pacing), PrisonerPhase::Excuses);
 }
 
+// The source draws his shadow at the same place as him, so nobody sees it.
+TEST_F(CellTest, OnlyTheDeadPrisonerHasAShadow) {
+  const auto draws = [&](PrisonerPhase phase, std::string_view sprite) {
+    auto state = run->player().state();
+    state.prison->phase = phase;
+    return roomDraws(WalkSession(run->room(), cellDoor, std::move(state)), sprite).size();
+  };
+  EXPECT_EQ(draws(PrisonerPhase::Pacing, "sprAssassinWalk_"), 1u);
+  EXPECT_EQ(draws(PrisonerPhase::Lying, "sprAssassinTalk_"), 1u);
+  EXPECT_EQ(draws(PrisonerPhase::Dead, "sprAssassinDead_"), 2u);
+}
+
 TEST_F(StationTest, StationHasTwoAquariums) {
   const auto room = loadWalkRoom(rooms / "rmPoliceHQFloor3.room");
   ASSERT_EQ(room.aquariums.size(), 2u);
