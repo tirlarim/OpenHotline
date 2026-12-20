@@ -24,7 +24,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 - [x] 11. [Render layers without a list of scenes](#11-render-layers-without-a-list-of-scenes) — `2f43a37`
 - [x] 12. [A loader split by scene](#12-a-loader-split-by-scene) — `3ff91ac`, `6459edc`
 - [x] 13. [One file for each renderer](#13-one-file-for-each-renderer) — `65ef51c`
-- [ ] 14. [Names](#14-names)
+- [x] 14. [Names](#14-names) — `6dec03d`, `c8c1a75`, `828d4ea`, `8ac6a16`, `ab26747`, `8e7da24`, `a94c33f`, `abf8f4b`, `a5fc832`, `c534dec`, `11f69c1`, `ef52c7e`, `e1c11e3`
 - [ ] 15. [Description of the architecture](#15-description-of-the-architecture)
 
 ## How to work with this file
@@ -787,20 +787,43 @@ Low risk, many edits. **Needs a decision of the maintainer** about the new names
 
 Steps:
 
-- [ ] Propose new names to the maintainer for `WalkSession`, `WalkRun`, `WalkRoom`, `WalkRoomState`, `WalkRenderer`, `runWalkApp`, `WalkInput` and the test fixture `MetroTest`. A name says what the class has become. Wait for an agreement.
-- [ ] Rename one name in each commit, with no other changes.
-- [ ] Rename the files after their classes.
-- [ ] Update the README and the other documents.
+- [x] Propose new names to the maintainer for `WalkSession`, `WalkRun`, `WalkRoom`, `WalkRoomState`, `WalkRenderer`, `runWalkApp`, `WalkInput` and the test fixture `MetroTest`. A name says what the class has become. Wait for an agreement.
+- [x] Rename one name in each commit, with no other changes.
+- [x] Rename the files after their classes.
+- [x] Update the README and the other documents.
 
 Do not change: the save keys `MetroProgress.v1` and `Settings.v1` in `MacApp.mm`. The game finds the progress of the player by them.
 
 Done when:
 
-- [ ] A search in `src/` and `tests/` does not find the old names from the first step.
-- [ ] The new build reads the progress that an old build saved.
-- [ ] The tests pass.
+- [x] A search in `src/` and `tests/` does not find the old names from the first step.
+- [x] The new build reads the progress that an old build saved.
+- [x] The tests pass.
 
-Result:
+Result: the maintainer agreed to these names, 2026-12-20. "Walk" came from a time when the game could only walk through a room.
+
+| Before | Now | What it is |
+| --- | --- | --- |
+| `WalkRoom`, `loadWalkRoom`, `walkRooms` | `Room`, `loadRoom`, `storyRooms` | A room as it is loaded |
+| `WalkRoomState` | `RoomState` | What has changed in it |
+| `WalkSession` | `RoomSession` | The player in one room |
+| `WalkRun` | `GameRun` | The way through the rooms: stairs, retries, saved floors |
+| `WalkInput` | `PlayerInput` | What the player presses in one step |
+| `WalkRenderer` | `RoomRenderer` | The picture of a room |
+| `runWalkApp`, `WalkAppOptions` | `runGame`, `GameOptions` | The start of the game |
+| `MetroTest` | `GameTest` | The fixture of the tests |
+| `WalkRoomBuilder`, `WalkRoomLoader.mm` | `RoomBuilder`, `RoomLoader.mm` | |
+| `WalkGeometry` | `RoomGeometry` | |
+| `WalkInspector` | `Inspector` | |
+| `WalkTrials` | `Trials` | |
+
+`WalkHome` keeps its name: it is the walk home from the hospital. The results above and the [review](architecture-review.md) describe their own time, so the old names stay there. This table translates them.
+
+Checked:
+
+- The tests pass after each of the commits, and a search in `src/` and `tests/` finds none of the old names.
+- `scripts/compare_simulation.py` finds the same game as before the first renaming over 3.1 million steps. The fixture came last, because the script finds the tests by their names: it skips the tests of `MetroTest` in a comparison with an older commit. That commit changes nothing but the name.
+- `Storage.mm` is the same file as before, and two new tests read a profile as older versions have saved it, with the keys `MetroProgress.v1` and `Settings.v1`.
 
 ### 15. Description of the architecture
 
