@@ -1,0 +1,29 @@
+// The settings of the player. The game keeps them in settings.json, and a missing value stays as in a new game.
+namespace oh.savedata;
+
+// USB keyboard codes, so the layout of the language does not matter.
+table Keys {
+  up:int = null;
+  left:int = null;
+  down:int = null;
+  right:int = null;
+  look:int = null;
+  execute:int = null;
+  lock:int = null;
+  restart:int = null;
+}
+
+table Settings {
+  // Grows when the meaning of a value changes. A new value does not need it.
+  version:int;
+  // Percent.
+  music:int = null;
+  sound:int = null;
+  background_sound:bool = null;
+  skip_boss_talk:bool = null;
+  // The code of the language. An empty one follows the system.
+  language:string;
+  keys:Keys;
+}
+
+root_type Settings;

@@ -1,0 +1,31 @@
+// The progress of the player. The game keeps it in progress.json. Chapters and masks have names there, so their order
+// in the code can change.
+namespace oh.savedata;
+
+table ChapterRecord {
+  // The name for the command line, such as "the-metro".
+  chapter:string;
+  high_score:int;
+  // From 1 for the worst to 15 for the best. 0 is for a chapter without a grade.
+  best_grade:int;
+  cleared:bool;
+}
+
+table Progress {
+  // Grows when the meaning of a value changes. A new value does not need it.
+  version:int;
+  total_score:long;
+  // How many weapons the total score has unlocked.
+  weapons:int;
+  chapters:[ChapterRecord];
+  // The masks that the player owns, such as "rasmus".
+  masks:[string];
+  // The last mask chosen in the menu.
+  mask:string;
+  // The places of the found letters in the secret sentence. The first place is 0.
+  letters:[ubyte];
+  // The player has put all letters into their places once.
+  puzzle_solved:bool;
+}
+
+root_type Progress;
