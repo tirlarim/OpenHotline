@@ -122,7 +122,7 @@ Medium risk. Review: ["Chains of conditions about scenes"](architecture-review.m
 
 Steps:
 
-- [ ] Before any change, make a table "condition → scene → meaning" for all chains in `stepWorld`, `aimAt` and `stepHud`. Write it in "Result". Derive the set of flags from it.
+- [x] Before any change, make a table "condition → scene → meaning" for all chains in `stepWorld`, `aimAt` and `stepHud`. Write it in "Result". Derive the set of flags from it.
 - [ ] Add a structure of flags. The expected set: the player is locked; the player can only look around; bullets cannot hurt the player; the scene turns the player itself; combat is off; the camera stands still. Do not merge conditions with different meanings, even if they are equal now.
 - [ ] Every scene reports its flags from one function beside its own code. `vanHoldsPlayer`, `stationHoldsPlayer`, `wardrobeHoldsPlayer`, `hallHoldsPlayer`, `riderHeld`, `ritualHoldsPlayer`, `heldByOwner`, `safeInMansion` and the like move there.
 - [ ] `stepWorld` combines the flags of the scenes and no longer names a scene in a condition.
@@ -138,10 +138,68 @@ Done when:
 
 - [ ] `stepWorld`, `aimAt` and `stepHud` have no conditions with the names of separate scenes.
 - [ ] Every stage of `stepWorld` fits the guideline for the length.
-- [ ] The table is written in "Result".
+- [x] The table is written in "Result".
 - [ ] The tests pass without changes.
 
 Result:
+
+The table of all conditions, made before the change. "Step" is the chain in `stepWorld`: `exposed` (before the scenes), `locked` and `onlyLooks` (after them), then the walk, the turn, the combat and the view. "Aim" is `aimAt`. "Hud" is `stepHud` with `seesDarkness`, which it calls. The flags are the fields of `SceneHold`.
+
+| Condition | Scene | Meaning where it was | Flags |
+|---|---|---|---|
+| `state_.train->controlsLocked()` | Subway train arrives | Step: locked without looking, the view goes to the train. Aim: no turn | `locked`, `keepsFacing`, `subject` |
+| `depositingBriefcase()` before the lid moves, or now | Briefcase at the dumpster | Step: locked, and no other scene lets him look; the enemies wait; the view stays close | `locked`, `blind`, `enemiesWait`, `viewFixed` |
+| `depositingBriefcase()` now | The same | Aim: no turn | `keepsFacing` |
+| `vomitFrame_` | Sickness after the alley | Step: locked without looking, nothing moves the camera. Aim: no turn | `locked`, `keepsFacing`, `cameraStops` |
+| `menu_` | Choice of a mask | Step: locked, looks around, the view stays close | `locked`, `looks`, `viewFixed` |
+| `*dateSteps_ < dateHold` | Date on black | Step: locked without looking | `locked` |
+| `state_.story` | Any story room | Hud: the interface of a story; Oscar sees | `storyHud`, `lit` |
+| `story->over`, or a dream after its first stage | Dreams and the end of a story | Step: locked, looks around | `locked`, `looks` |
+| `state_.murder` | Murderer in the apartment | Step: bullets kill also an invulnerable player. Hud: quiet | `mortal`, `quietHud` |
+| `murder->phase != Waiting` | The same | Step: locked, looks around | `locked`, `looks` |
+| `coma->patient()` | Dream in the coma | Step: walks slowly | `pace` |
+| `coma->ends()` | The same | Step: locked, looks around, does not turn, nothing moves the camera. Aim: no turn, no crosshair | `locked`, `looks`, `turned`, `keepsFacing`, `cameraStops`, `hidesCrosshair` |
+| `state_.producer` | Producer | Hud: the interface of a story; Oscar sees | `storyHud`, `lit` |
+| `finishesProducer()` | The same | Step: locked without looking, stays in place, does not turn. Aim: no turn | `locked`, `pinned`, `turned`, `keepsFacing` |
+| `carriesGirl()` | The same | Step: walks slowly | `pace` |
+| `heldByOwner()` | Club owner | Step: safe from bullets, locked, looks around. Hud: the interface of a story; Oscar sees | `safe`, `locked`, `looks`, `storyHud`, `lit` |
+| `finishesOwner()` | The same | Step: safe, locked without looking, stays in place, does not turn. Aim: no turn | `safe`, `locked`, `pinned`, `turned`, `keepsFacing` |
+| `biker->holdsPlayer()` | Biker | Step: locked without looking, does not turn. Aim: no turn | `locked`, `turned`, `keepsFacing` |
+| `finishesBiker()` | The same | Step: stays in place | `pinned` |
+| `state_.van` | Van | Hud: the interface of a story; Oscar sees | `storyHud`, `lit` |
+| `van->calm()` | The same | Step: no combat, the view rests at the player | `noCombat`, `centered` |
+| `vanHoldsPlayer()` | The same | Step: locked, looks around | `locked`, `looks` |
+| `hiddenByVan()` | The same | Aim: no turn | `keepsFacing` |
+| `stationHoldsPlayer()` | Police station | Step: locked, looks around. Hud: Oscar sees | `locked`, `looks`, `lit` |
+| `stranglesPrisoner()`, `prison->unlocking` | The same | Step: does not turn. Not in Aim, see "Found along the way" | `turned` |
+| `wardrobeHoldsPlayer()` | Wardrobe | Step: locked, looks around | `locked`, `looks` |
+| `wearsGown()` | The same | Step: walks slowly | `pace` |
+| `state_.hall` | Mansion hall | Hud: the interface of a story; Oscar sees | `storyHud`, `lit` |
+| `hall->holdsPlayer()` | The same | Step: safe, locked, looks around | `safe`, `locked`, `looks` |
+| `hall->shotHimself` | The same | Step: safe | `safe` |
+| `hiddenInHall()` | The same | Step: does not turn. Aim: no turn | `turned`, `keepsFacing` |
+| `hall->calm()` | The same | Step: no combat, the view rests at the player | `noCombat`, `centered` |
+| `hall->looksAtPhone()` | The same | Step: the view goes to the telephone without a talk | `showsSpeaker` |
+| `state_.balcony` | Mansion balcony | Step: no combat. Hud: the interface of a story; Oscar sees | `noCombat`, `storyHud`, `lit` |
+| `balcony->holdsPlayer()` | The same | Step: safe, locked, looks around, does not turn. Aim: no turn, no crosshair | `safe`, `locked`, `looks`, `turned`, `keepsFacing`, `hidesCrosshair` |
+| `bar->phase != Over` | Bar of the biker | Step: locked, looks around; the view stays close, also during a talk | `locked`, `looks`, `viewFixed`, `viewReturns` |
+| `hideout->held()` | Hideout | Step: safe, locked, looks around, the view stands | `safe`, `locked`, `looks`, `viewStands` |
+| `helmetFrame_` | Biker puts on his helmet | Step: locked, looks around, the view stands | `locked`, `looks`, `viewStands` |
+| `raidHoldsPlayer()` | Phone raid | Step: locked, looks around, the view stands | `locked`, `looks`, `viewStands` |
+| Phase `Plea` or `Warning` | The same | Step: the view comes back, although he is held or listens | `viewReturns` |
+| `raidTurnsPlayer()` | The same | Step: does not turn. Aim: no turn | `turned`, `keepsFacing` |
+| `RoomId::PhoneRaidOffice` | The same | Hud: the interface of a story, and the sign for the cleaver | `storyHud`, `showsArms` |
+| `janitorsHoldPlayer()` | Cleaner, terminal and janitors | Step: locked, looks around, the view stands | `locked`, `looks`, `viewStands` |
+| `janitorsHoldAim()` | Terminal and janitors | Step: does not turn. Aim: no turn | `turned`, `keepsFacing` |
+| `ritualHoldsPlayer()` | Ritual | Step: locked, looks around, the view goes to them also between their words. Aim: no crosshair. Hud: no sign to the car; Oscar sees | `locked`, `looks`, `showsSpeaker`, `hidesCrosshair`, `hidesWay`, `lit` |
+| `telephone.call` | Call in Neighbors | Hud: Oscar sees | `lit` |
+| `ledgeWalk_` | Ledge | Step: safe. Aim: no turn | `safe`, `keepsFacing` |
+| `climb_`, `hatch.opening` | Hatch | Aim: no turn | `keepsFacing` |
+| `car_.phase != Parked` | Car and motorcycle | Step: safe. Aim: no turn, no crosshair | `safe`, `keepsFacing`, `hidesCrosshair` |
+| `hospital->talk` | Talk at the hospital bed | Aim: no turn, no crosshair | `keepsFacing`, `hidesCrosshair` |
+| `!patientTurns()` | Hospital | Aim: no turn | `keepsFacing` |
+
+Not scenes, so not flags: `talking()`, `dead()`, `executing()`, `shield_`, `maskSlip_`, the kind of the room and the mask.
 
 ### 4. Mission rules and masks
 
@@ -442,4 +500,4 @@ Result:
 
 Write here what you notice outside your task: a bug, a strange place, an idea. The format: the date, the file, what you noticed. The maintainer decides whether an entry becomes a task.
 
-- Nothing yet.
+- 2026-12-20, `src/scene/SessionView.cpp`: `stepWorld` keeps the direction of the player while he unlocks the cell or strangles the prisoner, but `aimAt` does not. So a frame between two steps turns his picture to the cursor. `aimAt` probably forgets these two scenes. The fix is one flag, `keepsFacing`, in the report of the station.
