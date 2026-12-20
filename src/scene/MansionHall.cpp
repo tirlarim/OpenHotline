@@ -135,7 +135,7 @@ void HallScene::walkIn(const SceneWorld& world) {
   }
   world.room.barDoors(world.state, true);
   hall.phase = HallPhase::Greeting;
-  world.talk.sayAsBoss(world.player, BossTalk::BossGreets, {texts().speeches->boss_greets, Face::Boss});
+  world.talk.sayOpening(world.player, Opening::Boss, {texts().speeches->boss_greets, Face::Boss});
 }
 
 void HallScene::goOn(const SceneWorld& world) const { returnFromScene(world.player, world.players().ground(), 20, hall.place); }
@@ -240,7 +240,7 @@ void HallScene::act(const SceneWorld& world) {
       world.player.attacking = false;
       world.player.secondaryHold = 0;
       hall.phase = HallPhase::Challenge;
-      world.talk.sayAsBoss(world.player, BossTalk::BodyguardStepsIn, {texts().speeches->bodyguard_steps_in, Face::Bodyguard});
+      world.talk.say(world.player, {texts().speeches->bodyguard_steps_in, Face::Bodyguard});
       break;
     }
     case HallPhase::Challenge:
@@ -644,7 +644,7 @@ void HallScene::beatBodyguard(const SceneWorld& world, bool pressed) {
   world.player.facing = guard.direction + 180;
   returnFromScene(world.player, world.players().ground(), 30, hall.place);
   hall.phase = HallPhase::Impressed;
-  world.talk.sayAsBoss(world.player, BossTalk::BossIsImpressed, {texts().speeches->boss_is_impressed, Face::Boss});
+  world.talk.say(world.player, {texts().speeches->boss_is_impressed, Face::Boss});
 }
 
 void HallScene::stepBoss(const SceneWorld& world) {
@@ -712,7 +712,7 @@ void HallScene::stepBoss(const SceneWorld& world) {
       if (hall.frame < static_cast<f32>(art.hitAgain.size() - 1)) break;
       letGoForScene(world.player, world.state);
       hall.phase = HallPhase::Despair;
-      world.talk.sayAsBoss(world.player, BossTalk::BossGivesUp, {texts().speeches->boss_gives_up, Face::BossMad});
+      world.talk.say(world.player, {texts().speeches->boss_gives_up, Face::BossMad});
       break;
     case BossPose::Idle:
     case BossPose::Die: break;

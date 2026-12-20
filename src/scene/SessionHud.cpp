@@ -51,7 +51,7 @@ void RoomSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
 // objEffectorHouse with its variable brus. It paints the black bars again, but not the words.
 void RoomSession::appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
   if (!noisy()) return;
-  appendTiles(draws, room_->noise[static_cast<usize>(state_.effects.ticks / 2) % room_->noise.size()], viewSize);
+  appendTiles(draws, room_->hudArt.noise[static_cast<usize>(state_.effects.ticks / 2) % room_->hudArt.noise.size()], viewSize);
   if (sceneHold().picture.keepsBars) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
   else if (talk_.conversation) Conversation::appendBars(draws, viewSize, talk_.conversation->bars());
 }

@@ -146,14 +146,14 @@ public:
   // The lights of a dark room, from the top-left corner of the view. A bright room has none.
   std::vector<ViewLight> viewLights(glm::vec2 viewSize) const;
   std::vector<ViewBeam> viewBeams(glm::vec2 viewSize) const;
-  // What the bosses have said so far, and whether they leave it out from now on.
-  const BossTalks& heardTalks() const { return talk_.heard; }
-  void rememberTalks(const BossTalks& heard, bool skip) {
+  // Which bosses have spoken so far, and whether noise takes the place of their words from now on.
+  const Openings& heardOpenings() const { return talk_.heard; }
+  void rememberOpenings(const Openings& heard, bool rewinds) {
     talk_.heard = heard;
-    talk_.skipsHeard = skip;
+    talk_.rewindsHeard = rewinds;
   }
-  // Ends the words of a boss that a checkpoint has kept.
-  void cutBossTalk() { talk_.cutBoss(); }
+  void rewindOpening() { talk_.rewindOpening(); }
+  bool rewinding() const { return talk_.rewinding(); }
   // Somebody speaks to the player, who can only look around.
   bool talking() const { return talk_.talking(); }
   const std::optional<Conversation>& conversation() const { return talk_.conversation; }
@@ -178,7 +178,7 @@ public:
   // How much of the picture fades in one step at the end of the story of this room.
   i32 fadeSpeed() const { return progressOf(state_).fadeSpeed.value_or(5); }
   // Noise covers the view, as on a broken television.
-  bool noisy() const { return state_.noisy(); }
+  bool noisy() const { return state_.noisy() || rewinding(); }
   // Fills the view behind the room.
   void appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 

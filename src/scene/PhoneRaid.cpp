@@ -287,7 +287,7 @@ void PhoneRaidScene::direct(const SceneWorld& world) {
       if (raid.intruder->position.y < world.player.position.y - talkingDistance) break;
       raid.phase = Phase::Warning;
       world.room.barDoors(world.state, true);
-      world.talk.sayAsBoss(world.player, BossTalk::BikerWarns, {texts().speeches->biker_warns, Face::Biker});
+      world.talk.sayOpening(world.player, Opening::Intruder, {texts().speeches->biker_warns, Face::Biker});
       break;
     case Phase::Warning:
       if (world.talk.talking()) break;
@@ -365,7 +365,7 @@ void PhoneRaidScene::kick(const SceneWorld& world) {
       }
       raid.phase = Phase::Mockery;
       raid.frame = 0;
-      world.talk.sayAsBoss(world.player, BossTalk::BikerMocks, {texts().speeches->biker_mocks, Face::Biker});
+      world.talk.say(world.player, {texts().speeches->biker_mocks, Face::Biker});
       break;
     }
     case Phase::Mockery:

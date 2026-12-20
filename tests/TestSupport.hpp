@@ -48,6 +48,38 @@ inline void finishConversation(GameRun& run) {
   EXPECT_FALSE(run.player().talking());
 }
 
+// The option that rewinds what a boss has already said before his fight.
+inline void rewindOpenings(GameRun& run, bool rewinds = true) {
+  Settings settings;
+  settings.skipBossTalk = rewinds;
+  run.setSettings(settings);
+}
+
+// Waits for the noise that takes the place of an opening and lets it pass. Nobody speaks, and nobody can act meanwhile.
+inline void expectRewind(GameRun& run, i32 limit = 300) {
+  for (i32 tick = 0; tick < limit && !run.player().rewinding(); ++tick) run.step({});
+  ASSERT_TRUE(run.player().rewinding());
+  const auto place = run.player().position();
+  i32 steps = 0;
+  isize sounds = 0;
+  for (; steps < 100 && run.player().rewinding(); ++steps) {
+    EXPECT_TRUE(run.noisy());
+    EXPECT_TRUE(run.player().talking());
+    EXPECT_FALSE(run.player().conversation());
+    std::vector<SpriteDraw> draws;
+    run.player().appendHudDraws(draws, {480, 270}, glm::vec2(0));
+    EXPECT_TRUE(std::ranges::any_of(draws, [](const SpriteDraw& draw) { return draw.texture.string().starts_with("sprNoise_"); }));
+    run.step({.movement = {1, 0}, .attackPressed = true});
+    sounds += std::ranges::count(run.sounds(), Sound::Noise);
+  }
+  EXPECT_NEAR(steps, 24, 1) << "Some bosses have their turn before the talk and some after it";
+  EXPECT_EQ(sounds, 1);
+  EXPECT_EQ(run.player().position(), place);
+  EXPECT_FALSE(run.player().dead());
+  run.step({});
+  EXPECT_FALSE(run.noisy()) << "The fight begins with a clear picture";
+}
+
 // The mouse position that points at a place in the room. It is relative to the player.
 inline glm::vec2 cursorOver(const RoomSession& player, glm::vec2 target) {
   return target - player.position() - player.cursorLean();

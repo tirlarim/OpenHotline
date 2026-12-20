@@ -76,7 +76,7 @@ bool AlleyScene::deposit(const SceneWorld& world) {
   world.player.facing = directionOf(bin + glm::vec2(20, 12) - world.player.position);
   encounter.emplace();
   world.state.enemies.push_back(spawnEnemy({EnemyKind::Hobo, {52, 304}, std::nullopt}, world.state.random));
-  world.talk.sayAsBoss(world.player, BossTalk::Hobo, {texts().speeches->alley_hobo, Face::Hobo});
+  world.talk.sayOpening(world.player, Opening::Hobo, {texts().speeches->alley_hobo, Face::Hobo});
   return true;
 }
 

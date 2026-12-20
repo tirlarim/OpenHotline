@@ -146,7 +146,7 @@ std::optional<EnemyHit> ProducerScene::act(const SceneWorld& world) {
   switch (producer->phase) {
     case ProducerPhase::Arrival:
       if (--producer->wait > 0) break;
-      world.talk.sayAsBoss(world.player, BossTalk::ProducerGreets, {texts().speeches->producer_greets, Face::Producer});
+      world.talk.sayOpening(world.player, Opening::Producer, {texts().speeches->producer_greets, Face::Producer});
       producer->phase = ProducerPhase::Greeting;
       break;
     case ProducerPhase::Greeting:
@@ -252,7 +252,7 @@ void ProducerScene::slide(const SceneWorld& world) {
   } else if (producer->speed == 0 && producer->wait == 0) {
     producer->phase = producer->beaten ? ProducerPhase::Beg : ProducerPhase::Rise;
     producer->frame = 0;
-    if (producer->beaten && !world.player.death) world.talk.sayAsBoss(world.player, BossTalk::ProducerPleads, {texts().speeches->producer_pleads, Face::ProducerHurt});
+    if (producer->beaten && !world.player.death) world.talk.say(world.player, {texts().speeches->producer_pleads, Face::ProducerHurt});
   }
 }
 

@@ -337,19 +337,14 @@ TEST_F(PrankCallTest, DeathLeadsBackToTheDoor) {
   EXPECT_FALSE(run.player().doors().front().barred);
 }
 
-TEST_F(PrankCallTest, BikerSaysEverythingOnlyOnce) {
+TEST_F(PrankCallTest, BikerWarnsOnlyOnceIfThePlayerWants) {
   GameRun run(office());
-  Settings settings;
-  settings.skipBossTalk = true;
-  run.setSettings(settings);
+  rewindOpenings(run);
   meetIntruder(run);
   run.setInvulnerable(false);
   for (i32 tick = 0; tick < 600 && !run.player().dead(); ++tick) run.step({});
   run.retry();
-  for (i32 tick = 0; tick < 600 && raid(run).phase != Phase::Arming; ++tick) {
-    run.step({});
-    ASSERT_FALSE(run.player().talking());
-  }
+  expectRewind(run, 600);
   EXPECT_EQ(raid(run).phase, Phase::Arming);
 }
 

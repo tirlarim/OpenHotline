@@ -148,15 +148,10 @@ TEST_F(BikerTest, ThreatensAndLocksTheDoor) {
 
 TEST_F(BikerTest, ThreatensOnlyOnceIfThePlayerWants) {
   GameRun run(rooms / "rmPhoneHomUpstairs.room");
-  Settings settings;
-  settings.skipBossTalk = true;
-  run.setSettings(settings);
+  rewindOpenings(run);
   enter(run);
   run.retry();
-  for (i32 tick = 0; tick < 300 && biker(run).phase != BikerPhase::Fight; ++tick) {
-    run.step({});
-    EXPECT_FALSE(run.player().talking());
-  }
+  expectRewind(run);
   EXPECT_EQ(biker(run).phase, BikerPhase::Fight);
   EXPECT_TRUE(std::ranges::all_of(run.player().doors(), &DoorState::barred));
 }

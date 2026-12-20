@@ -137,6 +137,29 @@ TEST_F(VillaTest, ProducerWaitsBehindTheGateUntilTheMissionIsDone) {
   EXPECT_FALSE(back.carReady());
 }
 
+TEST_F(VillaTest, ProducerSpeaksOnlyOnceIfThePlayerWants) {
+  auto state = RoomSession(room, {288, 240}).state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  GameRun run(rooms / entrance);
+  rewindOpenings(run);
+  run.setTrial(RoomSession(run.room(), {288, 240}, std::move(state)));
+  const auto meet = [&] {
+    RoomSession back = run.player();
+    back.finishMission();
+    back.arrive();
+    run.setTrial(std::move(back));
+  };
+  const auto before = run.player();
+  meet();
+  for (i32 tick = 0; tick < 60 && !run.player().talking(); ++tick) run.step({});
+  ASSERT_TRUE(run.player().conversation());
+  finishConversation(run);
+  run.setTrial(before);
+  meet();
+  expectRewind(run);
+  EXPECT_EQ(producer(run.player()).phase, ProducerPhase::Fight);
+}
+
 TEST_F(VillaTest, ProducerRunsToThePlayerAndKillsHimWithHisFists) {
   auto player = fight({288, 300});
   i32 ticks = 0;

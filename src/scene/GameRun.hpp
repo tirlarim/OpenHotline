@@ -167,7 +167,7 @@ private:
   GameProgress progress_;
   Settings settings_;
   // A chapter that starts with its title forgets them.
-  BossTalks heardTalks_;
+  Openings heardOpenings_;
   i32 elapsedSteps_ = 0;
   i32 retrySteps_ = 0;
   // Masks from the mission that the results have not shown yet.

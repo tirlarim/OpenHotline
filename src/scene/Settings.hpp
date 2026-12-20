@@ -26,7 +26,7 @@ struct Settings {
   i32 sound = 100;
   // The game can be heard while the player uses another app.
   bool backgroundSound = false;
-  // Bosses say everything again after each death, as in the source. With this they say it once in a chapter.
+  // A boss repeats his words before the fight after each death, as in the source. With this, noise takes their place.
   bool skipBossTalk = false;
   // The code of the language. Until the player chooses one, it is empty and the game follows the system.
   std::string language;

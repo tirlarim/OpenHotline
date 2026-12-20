@@ -23,6 +23,8 @@ struct HudArt {
   // Large masks for the menu.
   std::vector<SpriteDraw> masks;
   SpriteDraw phoneLine;
+  // Covers the whole view when the player loses a piece of time.
+  std::vector<SpriteDraw> noise;
   // Talking heads, by Face.
   std::array<std::vector<SpriteDraw>, 46> faces;
 };

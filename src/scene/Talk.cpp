@@ -7,6 +7,9 @@
 namespace oh {
 namespace {
 
+// More than twice as long as the cuts of GMX, because it stands for a whole talk.
+constexpr i32 rewindSteps = 24;
+
 // Everything that people say during the missions of the first player. The man in the secret sewer speaks no French, and neither
 // does the one who chants at the pentagram, because GMX gives his place to the other one.
 struct Translation {
@@ -51,18 +54,19 @@ void Talk::say(const Player& player, const Speech& original) {
   const auto speech = player.masked && player.mask == philMask ? inFrench(original) : original;
   if (conversation) conversation->say(speech);
   else conversation.emplace(speech);
-  bossSpeaks = false;
+  opens = false;
 }
 
-void Talk::sayAsBoss(const Player& player, BossTalk talk, const Speech& speech) {
-  const auto index = static_cast<usize>(talk);
-  if (skipsHeard && heard.test(index)) return;
+void Talk::sayOpening(const Player& player, Opening opening, const Speech& speech) {
+  const auto index = static_cast<usize>(opening);
+  if (rewindsHeard && heard.test(index)) rewind = rewindSteps;
+  else say(player, speech);
   heard.set(index);
-  say(player, speech);
-  bossSpeaks = true;
+  opens = true;
 }
 
 void Talk::step(Player& player, const PlayerInput& input) {
+  if (rewind > 0) --rewind;
   if (!conversation) return;
   const bool talked = conversation->talking();
   conversation->step(input.attackPressed || input.executePressed, input.secondaryHeld);
@@ -71,8 +75,10 @@ void Talk::step(Player& player, const PlayerInput& input) {
   if (conversation->finished()) conversation.reset();
 }
 
-void Talk::cutBoss() {
-  if (bossSpeaks) conversation.reset();
+void Talk::rewindOpening() {
+  if (!opens) return;
+  conversation.reset();
+  rewind = rewindSteps;
 }
 
 }

@@ -151,7 +151,7 @@ void StationScene::stepSpeech(const SceneWorld& world) {
     if (prison->wait > 0 || world.player.death || world.player.execution || world.player.shield) return;
     prison->chief = PrisonState::Chief::Speech;
     prison->wait = silence;
-    world.talk.sayAsBoss(world.player, BossTalk::ChiefOrders, {texts().speeches->chief_orders, Face::Chief});
+    world.talk.sayOpening(world.player, Opening::Chief, {texts().speeches->chief_orders, Face::Chief});
     return;
   }
   if (world.talk.talking()) return;

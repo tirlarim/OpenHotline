@@ -73,7 +73,7 @@ bool GameRun::step(const PlayerInput& input) {
   previousFade_ = fade_;
   previousResultsLeaving_ = resultsLeaving_;
   // A retry and a new floor replace the player, but he remembers what he has heard.
-  player_.rememberTalks(heardTalks_, settings_.skipBossTalk);
+  player_.rememberOpenings(heardOpenings_, settings_.skipBossTalk);
   const bool reload = advance(input);
   if (reload) cutView();
   return reload;
@@ -298,7 +298,7 @@ bool GameRun::stepRoom(const PlayerInput& input) {
 
   fade_ = std::max(0, fade_ - 5);
   player_.step(input);
-  heardTalks_ = player_.heardTalks();
+  heardOpenings_ = player_.heardOpenings();
   if (const auto date = player_.dateFade()) fade_ = static_cast<i32>(*date * fadeLimit);
   // The profile keeps a letter at once, so a death does not bring it back. Trials leave the profile alone.
   if (!trial_ && room_.token && player_.state().letterTaken) {
@@ -372,7 +372,7 @@ void GameRun::saveCheckpoint() {
 void GameRun::returnToCheckpoint() {
   player_ = retry_;
   player_.forgive();
-  if (settings_.skipBossTalk) player_.cutBossTalk();
+  if (settings_.skipBossTalk) player_.rewindOpening();
   elapsedSteps_ = retrySteps_;
 }
 
@@ -464,7 +464,7 @@ void GameRun::startStory(Chapter chapter) {
 void GameRun::startChapter(Chapter chapter) {
   closeScenes();
   foundMasks_.clear();
-  heardTalks_.reset();
+  heardOpenings_.reset();
   screen_.emplace<ChapterTitle>(loadChapterTitleArt(path_.parent_path()), chapter);
 }
 

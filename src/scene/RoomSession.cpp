@@ -78,6 +78,7 @@ void RoomSession::step(const PlayerInput& requested) {
   }
   if (room_->danceFloor) stepSpotlights(*room_->danceFloor, state_.spotlights, state_.effects.random);
   if (state_.noise > 0) --state_.noise;
+  if (rewinding()) state_.startNoise(talk_.rewind);
   if (trainPasses(state_.effects)) state_.sounds.push_back(Sound::Train);
   stepWorld(input);
   for (const auto& [points, position] : score_.takeAwards()) hud_.addPoints(points, position - glm::vec2(0, 12));
@@ -136,8 +137,11 @@ void RoomSession::stepWorld(const PlayerInput& input) {
   stepHelmet();
   // The click that ends the conversation belongs to it, so the player stays locked for that step.
   const bool listening = talking();
+  const bool rewound = rewinding();
   stepScenes(input);
-  const auto control = takeControl(input, listening);
+  auto control = takeControl(input, listening);
+  // Behind the noise nobody speaks, so the view has nobody to turn to.
+  if (rewound) control.listening = false;
   stepLock(player_, view_, *room_, state_, control.input);
   stepWalk(control);
   if (input.look) view_.crosshair = player_.position + *aimOffset(player_, view_, state_, input.look);

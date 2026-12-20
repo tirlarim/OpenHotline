@@ -8,26 +8,29 @@
 
 namespace oh {
 
-// Who speaks to the player now, and what he has heard from the bosses so far.
+// Who speaks to the player now, and which bosses have already spoken to him.
 struct Talk {
   std::optional<Conversation> conversation;
   // The last talk of the biker.
   std::optional<Interrogation> interrogation;
-  BossTalks heard;
-  // The player does not want to hear the bosses again.
-  bool skipsHeard = false;
-  // The words on the screen belong to a boss.
-  bool bossSpeaks = false;
+  Openings heard;
+  // The player wants to hear every opening only once. After that, noise takes its place like the pieces of time that he
+  // forgets in the story.
+  bool rewindsHeard = false;
+  // The last words are an opening.
+  bool opens = false;
+  // Steps until the rewound words are over. The scenes wait for them as for spoken ones.
+  i32 rewind = 0;
 
+  bool rewinding() const { return rewind > 0; }
   // The player can only look around.
-  bool talking() const { return interrogation || (conversation && conversation->talking()); }
+  bool talking() const { return rewinding() || interrogation || (conversation && conversation->talking()); }
   // A player with the mask of Phil hears French.
   void say(const Player& player, const Speech& speech);
-  // Says nothing if the player has heard it and does not want to hear it again.
-  void sayAsBoss(const Player& player, BossTalk talk, const Speech& speech);
+  void sayOpening(const Player& player, Opening opening, const Speech& speech);
   void step(Player& player, const PlayerInput& input);
-  // Ends the words of a boss that a checkpoint has kept.
-  void cutBoss();
+  // For a checkpoint in the middle of an opening.
+  void rewindOpening();
 };
 
 }

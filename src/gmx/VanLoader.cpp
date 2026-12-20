@@ -67,7 +67,6 @@ bool VanLoader::place(RoomInstance& instance, const RoomDraft& draft) {
   van.burning = art("sprBoss3Burning", "objBoss3Dead");
   van.ash = art("sprBoss3Ash", "objBoss3Dead").front();
   van.lighter = art("sprPlayerLighter", "objBoss3Dead");
-  draft.room.noise = resources.animation("sprNoise", 0);
   for (const auto& frame : van.burst) {
     const auto bounds = opaqueBounds(draft.atlas, frame);
     van.reach.push_back(std::min(bounds.right - bounds.left, bounds.bottom - bounds.top) * 0.5F);
