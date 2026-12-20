@@ -143,6 +143,9 @@ std::optional<Music> WalkRun::music() const {
 
 std::optional<Music> WalkRun::roomMusic() const {
   // The scenes that change the track of their room.
+  for (const auto& scene : player_.state().scenes) {
+    if (const auto track = scene->music()) return track;
+  }
   switch (room_.id) {
     case RoomId::Alley:
       if (player_.state().alley && !player_.alleyCleared()) return Music::Release;
@@ -160,9 +163,6 @@ std::optional<Music> WalkRun::roomMusic() const {
     case RoomId::DenEntrance:
     case RoomId::DenFloor:
       if (player_.missionDone()) return Music::Release;
-      break;
-    case RoomId::OfficeEntrance:
-      if (const auto& van = player_.state().van) return van->fights() ? Music::Release : Music::Static;
       break;
     case RoomId::MansionHall:
       if (player_.state().hall->shotHimself) return Music::Static;

@@ -1,6 +1,7 @@
 #include "WalkSession.hpp"
 
 #include "Angles.hpp"
+#include "Blend.hpp"
 #include "Palette.hpp"
 
 #include <glm/common.hpp>
@@ -11,18 +12,6 @@
 
 namespace oh {
 namespace {
-
-// The fastest regular movement is a thrown weapon at 8 pixels per step. Anything above this limit is a jump,
-// such as the start of an execution or an enemy standing up beside a wall, and must not slide.
-constexpr f32 jumpDistance = 10.0F;
-
-glm::vec2 blendPosition(glm::vec2 from, glm::vec2 to, f32 amount) {
-  return glm::distance(from, to) > jumpDistance ? to : glm::mix(from, to, amount);
-}
-
-f32 blendDirection(f32 from, f32 to, f32 amount) {
-  return to - std::remainder(to - from, 360.0F) * (1 - amount);
-}
 
 void blendEnemies(std::vector<EnemyState>& enemies, const std::vector<EnemyState>& previous, f32 amount) {
   // Enemies keep their index. New ones are appended and appear in place.
@@ -84,6 +73,9 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
   for (usize index = 0; index < doors; ++index) {
     view.state_.doors[index].angle = glm::mix(previous.state_.doors[index].angle, state_.doors[index].angle, amount);
   }
+  for (usize index = 0; index < std::min(state_.scenes.size(), previous.state_.scenes.size()); ++index) {
+    view.state_.scenes[index]->blend(*previous.state_.scenes[index], amount);
+  }
   for (auto& spot : view.state_.spotlights) spot.position = glm::mix(spot.previous, spot.position, amount);
   if (auto& biker = view.state_.biker) {
     biker->position = blendPosition(biker->previous, biker->position, amount);
@@ -104,17 +96,6 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
       body.position = blendPosition(past.position, body.position, amount);
       if (body.knockedOut == past.knockedOut) body.direction = blendDirection(past.direction, body.direction, amount);
     }
-  }
-  if (auto& van = view.state_.van) {
-    van->position = glm::mix(van->previous, van->position, amount);
-    van->angle = glm::mix(van->previousAngle, van->angle, amount);
-    van->driver = blendPosition(van->previousDriver, van->driver, amount);
-    const auto blend = [&](auto& things) {
-      for (auto& thing : things) thing.position = glm::mix(thing.previous, thing.position, amount);
-    };
-    blend(van->bottles);
-    blend(van->burning);
-    blend(van->leaves);
   }
   if (auto& ward = view.state_.hospital; ward && previous.state_.hospital) {
     const auto& before = *previous.state_.hospital;

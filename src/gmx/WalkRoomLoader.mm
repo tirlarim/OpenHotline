@@ -1,6 +1,6 @@
 #include "AtlasIndex.hpp"
 #include "Catalog.hpp"
-#include "SceneLoader.hpp"
+#include "SceneArtLoader.hpp"
 #include "errors/RuntimeError.hpp"
 
 #include "scene/Angles.hpp"
@@ -268,14 +268,6 @@ CollisionBox stairTrigger(const Stairway& stairs, std::span<const CollisionBox> 
   return widened(position);
 }
 
-// The bounds of the opaque pixels in a sprite frame.
-CollisionBox opaqueBounds(const AtlasIndex& atlas, const SpriteDraw& frame) {
-  // The atlas leaves out the transparent edges.
-  const auto& image = atlas.image(frame.texture);
-  const auto corner = glm::vec2(image.offset) - frame.origin;
-  return {corner.x, corner.y, corner.x + static_cast<f32>(image.place.width), corner.y + static_cast<f32>(image.place.height)};
-}
-
 // Takes the gameplay instances out of the scenery and loads the art that they need.
 class WalkRoomBuilder {
 public:
@@ -285,6 +277,7 @@ public:
   bool place(RoomInstance& instance);
   void placeRailPosts(const roomdata::Room& room);
   void loadArt();
+  void finishScenes();
 
 private:
   bool placeTransition(RoomInstance& instance);
@@ -300,7 +293,7 @@ private:
   bool placeClub(const RoomInstance& instance);
   bool placeRaid(const RoomInstance& instance);
   bool placeSauna(const RoomInstance& instance);
-  bool placeVan(const RoomInstance& instance);
+  bool placeScene(RoomInstance& instance);
   bool placeHomecoming(const RoomInstance& instance);
   bool placeHospital(RoomInstance& instance);
   HospitalArt& hospital();
@@ -333,9 +326,8 @@ private:
   void loadEffectArt();
   void loadHudArt();
 
-  CollisionBox maskBounds(const RoomInstance& instance) {
-    return placedMask(resources_.sprite(instance.mask).mask, instance.draw);
-  }
+  RoomDraft draft() { return {room_, resources_, AtlasIndex::of(directory_.parent_path())}; }
+  CollisionBox maskBounds(const RoomInstance& instance) { return draft().maskBounds(instance); }
 
   WalkRoom& room_;
   std::filesystem::path directory_;
@@ -347,12 +339,23 @@ private:
   std::pair<glm::vec2, CollisionBox> desk_;
   // The floor of glass looks the same on every visit.
   std::mt19937 sparkle_;
+  std::vector<std::unique_ptr<SceneArtLoader>> scenes_ = sceneArtLoaders();
 };
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeHomecoming(instance) || placeHospital(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeHospital(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
+}
+
+bool WalkRoomBuilder::placeScene(RoomInstance& instance) {
+  return std::ranges::any_of(scenes_, [&](const auto& scene) { return scene->place(instance, draft()); });
+}
+
+void WalkRoomBuilder::finishScenes() {
+  for (const auto& scene : scenes_) {
+    if (auto art = scene->finish(draft())) room_.scenes.push_back(std::move(art));
+  }
 }
 
 bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
@@ -806,32 +809,6 @@ bool WalkRoomBuilder::placeSauna(const RoomInstance& instance) {
     room_.lowObstacles.push_back(maskBounds(instance));
   }
   return false;
-}
-
-bool WalkRoomBuilder::placeVan(const RoomInstance& instance) {
-  if (instance.name != "objBoss3Spawn") return false;
-  const auto art = [&](std::string_view sprite, std::string_view object) { return resources_.animation(sprite, resources_.object(object).depth); };
-  const auto mask = [&](std::string_view sprite) { return resources_.sprite(sprite).mask; };
-  VanArt van{.body = mask("sprVanTop"), .drive = art("sprVan", "objVan"), .open = art("sprVanOpenDoor", "objVan"), .top = art("sprVanTop", "objVan").front(),
-             .crew = art("sprVanDoorsOpen", "objVan"), .floor = art("sprVanBottom", "objVanBottom").front(), .door = art("sprVanDoor", "objVan").front(),
-             .head = art("sprBoss3Head", "objVan").front(), .bottle = art("sprMolotov", "objMolotov"), .bottleMask = mask("sprMolotov"),
-             .burst = art("sprBottleExplode", "objBottleExplosion"), .spray = art("sprBottleExplodeFlame", "objBottleExplosion"),
-             .flames = art("sprBottleFlames", "objBottleExplosion"), .reach = {}, .burningWalk = art("sprBurningWalk", "objBurningGuy"),
-             .burningLegs = art("sprBurningLegs", "objBurningGuy"), .burnt = art("sprBurningDie", "objDeadBurning"),
-             .leaf = art("sprDestroyedDoor", "objOfficeDoor"), .leafMasks = {}, .pillars = {},
-             .walk = art("sprBoss3Walk", "objBoss3"), .legs = art("sprBoss3Legs", "objBoss3"), .kneel = art("sprBoss3GiveUp", "objBoss3Kneel"),
-             .kneelMask = mask("sprBoss3GiveUp"), .beating = art("sprBoss3Bash", "objBoss3Dead"), .breaking = art("sprBoss3BreakArm", "objBoss3Dead"),
-             .corpse = art("sprBoss3Dead", "objBoss3Dead").front(), .burning = art("sprBoss3Burning", "objBoss3Dead"),
-             .ash = art("sprBoss3Ash", "objBoss3Dead").front(), .lighter = art("sprPlayerLighter", "objBoss3Dead")};
-  room_.noise = resources_.animation("sprNoise", 0);
-  const auto& atlas = AtlasIndex::of(directory_.parent_path());
-  for (const auto& frame : van.burst) {
-    const auto bounds = opaqueBounds(atlas, frame);
-    van.reach.push_back(std::min(bounds.right - bounds.left, bounds.bottom - bounds.top) * 0.5F);
-  }
-  for (const auto& frame : van.leaf) van.leafMasks.push_back(opaqueBounds(atlas, frame));
-  room_.van = std::move(van);
-  return true;
 }
 
 bool WalkRoomBuilder::placeHomecoming(const RoomInstance& instance) {
@@ -2107,30 +2084,6 @@ void keepOuterScenery(WalkRoom& room, const AtlasIndex& atlas) {
   });
 }
 
-// The van knocks down three pillars of the corridor behind the door.
-void loosenPillars(WalkRoom& room) {
-  if (!room.van) return;
-  constexpr i32 pillarDepth = -99;
-  constexpr std::array places{glm::vec2(320, 128), glm::vec2(384, 128), glm::vec2(320, 192)};
-  std::erase_if(room.scenery.draws, [&](SpriteDraw& draw) {
-    if (draw.depth != pillarDepth || !std::ranges::contains(places, draw.position)) return false;
-    room.van->pillars.push_back(std::move(draw));
-    return true;
-  });
-}
-
-// It also runs over the windows.
-void loosenGlass(WalkRoom& room, Resources& resources) {
-  if (!room.van) return;
-  const auto picture = [&](std::string_view sprite, std::string_view object) { return resources.animation(sprite, resources.object(object).depth).front(); };
-  const auto flat = picture("sprGlassPanelDestroyedH", "objGlassPanelDestroyedH");
-  const auto upright = picture("sprGlassPanelDestroyedV", "objGlassPanelDestroyedV");
-  for (auto& panel : room.glass) {
-    panel.crushed = panel.bounds.upright() ? upright : flat;
-    panel.crushed->position = panel.intact.position;
-  }
-}
-
 // A ladder brings the player to the place where he starts in this room.
 void placeLadder(WalkRoom& room) {
   if (room.hatch && !room.hatch->down) room.hatch->arrival = room.spawn;
@@ -2181,8 +2134,7 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
     builder.loadArt();
     hideTiles(room);
     keepOuterScenery(room, AtlasIndex::of(path.parent_path().parent_path()));
-    loosenPillars(room);
-    loosenGlass(room, resources);
+    builder.finishScenes();
     placeLadder(room);
     buildNavigation(room);
 

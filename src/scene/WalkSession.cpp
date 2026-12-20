@@ -53,17 +53,11 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.clearedFloors.clear();
     for (auto& elevator : state_.elevators) elevator.wait = ElevatorState::arrivalWait;
     std::ranges::fill(state_.alarms, 0);
-    auto enemyCount = room.enemies.size();
     if (state_.train && !room.train) throw RuntimeError("Saved train does not match the room");
-    if (state_.train && state_.train->enemiesSpawned()) {
-      enemyCount += static_cast<usize>(std::ranges::count(room.train->doors, true, &SubwayDoor::opens));
-    }
-    if (state_.alley) {
-      if (!room.dumpster) throw RuntimeError("Saved alley encounter does not match the room");
-      ++enemyCount;
-    }
-    if (state_.van) enemyCount += state_.van->landed;
-    if (state_.elevators.size() != room.elevators.size() || state_.doors.size() != room.doors.size() || state_.enemies.size() != enemyCount) {
+    if (state_.alley && !room.dumpster) throw RuntimeError("Saved alley encounter does not match the room");
+    // Some rooms get more enemies later, but nobody leaves the list.
+    if (state_.elevators.size() != room.elevators.size() || state_.doors.size() != room.doors.size() || state_.scenes.size() != room.scenes.size() ||
+        state_.enemies.size() < room.enemies.size()) {
       throw RuntimeError("Saved instances do not match the room");
     }
   } else {
@@ -83,6 +77,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.aquariumBursts.resize(room.aquariums.size());
     state_.elevators.resize(room.elevators.size());
     state_.alarms.resize(room.detectors.size());
+    for (const auto& art : room.scenes) state_.scenes.push_back(art->start());
     if (room.prison) state_.prison = PrisonState{.prisoner = room.prison->prisoner};
     if (room.wardrobe) {
       // He comes in from the street only when the day begins.
@@ -192,8 +187,19 @@ Ground WalkSession::ground() const { return {*room_, state_, talk_.conversation.
 
 PlayerWorld WalkSession::world() { return {*room_, state_, score_, hud_, talk_.conversation.has_value()}; }
 
+SceneFacts WalkSession::sceneFacts() const { return {*room_, state_, player_, view_, talk_}; }
+
+SceneWorld WalkSession::sceneWorld(const WalkInput& input) { return {*room_, state_, player_, view_, score_, hud_, talk_, date_, ride_, input}; }
+
+bool WalkSession::stepScenesAt(SceneStage stage, const WalkInput& input) {
+  const auto world = sceneWorld(input);
+  return std::ranges::any_of(state_.scenes, [&](auto& scene) { return scene->step(stage, world) == Turn::Taken; });
+}
+
 SceneHold WalkSession::sceneHold() const {
   SceneHold hold;
+  const auto facts = sceneFacts();
+  for (const auto& scene : state_.scenes) scene->hold(hold, facts);
   maskMenuHolds(hold);
   dateHolds(hold);
   trainHolds(hold);
@@ -204,7 +210,6 @@ SceneHold WalkSession::sceneHold() const {
   hospitalHolds(hold);
   producerHolds(hold);
   bikerHolds(hold);
-  vanHolds(hold);
   ownerHolds(hold);
   stationHolds(hold);
   hallHolds(hold);
@@ -237,7 +242,7 @@ void WalkSession::stepWorld(const WalkInput& input) {
     restAt(view_, *room_, player_.position);
     return;
   }
-  stepFixtures();
+  stepFixtures(input);
   if (stepHatch()) {
     stepEnemies(*room_, std::nullopt, state_, score_);
     view_.camera.center = glm::mix(view_.camera.center, player_.position, 0.1F);
@@ -299,11 +304,11 @@ void WalkSession::stepSurroundings() {
   watchExits(player_, *room_, state_);
 }
 
-void WalkSession::stepFixtures() {
+void WalkSession::stepFixtures(const WalkInput& input) {
   stepElevators();
   openAxeCase();
   stepTelephone();
-  stepVan();
+  stepScenesAt(SceneStage::Fixtures, input);
   stepStation();
   stepKnives();
   stepBanners();
@@ -518,7 +523,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendDelusionDraws(draws);
   appendRaidDraws(draws);
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
-  appendVanDraws(draws);
+  for (const auto& scene : state_.scenes) scene->draw(draws, sceneFacts());
   appendClubOwnerDraws(draws);
   appendStationDraws(draws);
   appendWardrobeDraws(draws);

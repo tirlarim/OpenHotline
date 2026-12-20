@@ -7,7 +7,7 @@
 #include "PlayerView.hpp"
 #include "WalkRoom.hpp"
 #include "Results.hpp"
-#include "SceneHold.hpp"
+#include "Scene.hpp"
 #include "Settings.hpp"
 #include "Talk.hpp"
 #include "WalkInput.hpp"
@@ -233,7 +233,7 @@ private:
   bool stepDeparture();
   void stepSurroundings();
   // Whatever goes on without the player, also when he is dead.
-  void stepFixtures();
+  void stepFixtures(const WalkInput& input);
   void stepAfterDeath();
   // The talks and the scenes that lock the player before he moves.
   void stepScenes(const WalkInput& input);
@@ -253,6 +253,10 @@ private:
   // The surroundings of the player for his rules.
   Ground ground() const;
   PlayerWorld world();
+  SceneFacts sceneFacts() const;
+  SceneWorld sceneWorld(const WalkInput& input);
+  // Gives every scene of the room its turn. Returns true when one of them has taken the rest of the step.
+  bool stepScenesAt(SceneStage stage, const WalkInput& input);
   void maskMenuHolds(SceneHold& hold) const;
   void dateHolds(SceneHold& hold) const;
   void trainHolds(SceneHold& hold) const;
@@ -266,7 +270,6 @@ private:
   void hospitalHolds(SceneHold& hold) const;
   void producerHolds(SceneHold& hold) const;
   void bikerHolds(SceneHold& hold) const;
-  void vanHolds(SceneHold& hold) const;
   void ownerHolds(SceneHold& hold) const;
   void stationHolds(SceneHold& hold) const;
   void hallHolds(SceneHold& hold) const;
@@ -380,18 +383,6 @@ private:
   bool ritualHoldsPlayer() const { return state_.ritual && state_.ritual->holdsPlayer(); }
   void appendRiderDraws(std::vector<SpriteDraw>& draws) const;
   void appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const;
-  // The van comes for a player who is on his way to the car.
-  void stepVan();
-  void driveVan();
-  void stepAsideOfVan();
-  void runOverPlayer();
-  void defendVan();
-  void stepFires();
-  void surrenderVan();
-  void finishDriver();
-  bool vanHoldsPlayer() const;
-  bool hiddenByVan() const { return state_.van && state_.van->hidesPlayer(); }
-  void appendVanDraws(std::vector<SpriteDraw>& draws) const;
   // The man who runs the mafia club speaks to the player, falls and dies.
   void stepClubOwner();
   void openOffice();
@@ -411,7 +402,6 @@ private:
   bool wearsGown() const;
   void stepWardrobe(const WalkInput& input, bool acts);
   void appendWardrobeDraws(std::vector<SpriteDraw>& draws) const;
-  void appendFireDraws(std::vector<SpriteDraw>& draws) const;
   // The fights and the scenes in the mansion.
   struct ScriptedStep {
     glm::vec2 move{0, 0};

@@ -22,7 +22,13 @@ usize callFrame(i32 steps) { return static_cast<usize>(static_cast<f32>(steps) *
 }
 
 void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
-  if (dead() || car_.phase == CarPhase::Departing || hiddenByVan()) return;
+  if (dead() || car_.phase == CarPhase::Departing) return;
+  for (const auto& scene : state_.scenes) {
+    if (const auto pose = scene->playerPose(sceneFacts())) {
+      appendPose(draws, *pose);
+      return;
+    }
+  }
   // These have pictures of their own for him.
   if (room_->rider) appendRiderDraws(draws);
   else if (player_.shield) appendShieldDraws(draws);

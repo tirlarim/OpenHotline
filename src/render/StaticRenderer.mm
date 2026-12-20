@@ -979,11 +979,9 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     if (!art.sign.empty()) layers.try_emplace(art.sign.front().depth);
   }
   if (room.steam) layers.try_emplace(room.steam->clouds.front().depth);
-  if (room.van) {
-    const auto& art = *room.van;
-    for (const auto* draw : {&art.top, &art.floor, &art.bottle.front(), &art.burst.front(), &art.burningWalk.front(), &art.burnt.front(), &art.leaf.front(),
-                             &art.pillars.front(), &art.walk.front(), &art.kneel.front(), &art.corpse}) layers.try_emplace(draw->depth);
-  }
+  std::vector<i32> depths;
+  for (const auto& art : room.scenes) art->depths(depths);
+  for (const auto depth : depths) layers.try_emplace(depth);
   if (room.rider) {
     const auto& art = *room.rider;
     for (const auto* draw : {&art.slit.front(), &art.chop.front(), &art.stomp.front(), &art.knife}) layers.try_emplace(draw->depth);

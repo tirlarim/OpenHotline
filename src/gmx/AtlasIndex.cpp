@@ -36,4 +36,11 @@ const AtlasImage& AtlasIndex::image(const std::filesystem::path& name) const {
   return found->second;
 }
 
+CollisionBox opaqueBounds(const AtlasIndex& atlas, const SpriteDraw& frame) {
+  // The atlas leaves out the transparent edges.
+  const auto& image = atlas.image(frame.texture);
+  const auto corner = glm::vec2(image.offset) - frame.origin;
+  return {corner.x, corner.y, corner.x + static_cast<f32>(image.place.width), corner.y + static_cast<f32>(image.place.height)};
+}
+
 }

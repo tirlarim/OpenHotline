@@ -39,6 +39,9 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   if (wardrobe && wardrobe->tape && state.wardrobe && state.wardrobe->tapeTorn) open.push_back(wardrobe->tape->bounds);
   // Nobody runs into a man who is not there yet.
   if (delusion && state.delusion && !state.delusion->vanished()) open.push_back(delusion->strangerBounds);
+  RoomShape shape;
+  for (const auto& scene : state.scenes) scene->reshape(shape);
+  open.append_range(shape.opened);
   auto next = std::make_shared<OpenedGeometry>();
   std::ranges::remove_copy_if(obstacles, std::back_inserter(next->obstacles), [&](const CollisionBox& box) {
     return std::ranges::contains(open, box);
@@ -51,7 +54,7 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
     std::ranges::copy(hospital->exit->leaves(static_cast<usize>(state.hospital->exitFrame)), std::back_inserter(next->obstacles));
   }
   if (raid && state.raid->phase != RaidPhase::Waiting) std::ranges::transform(raid->vehicles, std::back_inserter(next->obstacles), &RaidArt::Vehicle::bounds);
-  if (van && state.van && state.van->parked()) next->obstacles.push_back(van->parkedBounds(*state.van));
+  next->obstacles.append_range(shape.closed);
   if (hall && state.hall && state.hall->chairShift != 0) {
     const auto& chair = hall->chairBounds;
     std::erase(next->obstacles, chair);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "scene/Collision.hpp"
 #include "scene/GmxScene.hpp"
 
 #include <absl/container/flat_hash_map.h>
@@ -36,5 +37,8 @@ private:
 
   absl::flat_hash_map<std::string, AtlasImage> images_;
 };
+
+// The bounds of the opaque pixels in a sprite frame.
+CollisionBox opaqueBounds(const AtlasIndex& atlas, const SpriteDraw& frame);
 
 }

@@ -1,0 +1,126 @@
+#pragma once
+
+#include "Collision.hpp"
+#include "GmxScene.hpp"
+#include "PlayerPose.hpp"
+#include "SceneHold.hpp"
+#include "Sound.hpp"
+
+#include <polymorphic.h>
+#include <types/types.h>
+
+#include <glm/vec2.hpp>
+
+#include <concepts>
+#include <memory>
+#include <optional>
+#include <vector>
+
+// A scene is something that a few rooms have and all others do not: the van, the hospital. It lies in files of its own and
+// answers the questions below. Nobody else knows its name.
+namespace oh {
+
+class DateTitle;
+class Hud;
+class MissionScore;
+struct Player;
+struct PlayerView;
+struct PlayerWorld;
+struct Talk;
+struct WalkInput;
+struct WalkRoom;
+struct WalkRoomState;
+
+// Where in the step a scene has its turn.
+enum class SceneStage : u8 {
+  // After the bullets, the water and the doors.
+  Opening,
+  // Goes on when the player is dead.
+  Fixtures
+};
+
+// Taken: the scene has done everything that was left of the step.
+enum class Turn : u8 { Open, Taken };
+
+// What a scene can read while somebody asks it.
+struct SceneFacts {
+  const WalkRoom& room;
+  const WalkRoomState& state;
+  const Player& player;
+  const PlayerView& view;
+  const Talk& talk;
+};
+
+// What a scene can change in its turn. It must not touch the list of the scenes.
+struct SceneWorld {
+  const WalkRoom& room;
+  WalkRoomState& state;
+  Player& player;
+  PlayerView& view;
+  MissionScore& score;
+  Hud& hud;
+  Talk& talk;
+  DateTitle& date;
+  // The elevator that takes the player away.
+  std::optional<usize>& ride;
+  const WalkInput& input;
+
+  // For the rules of the player.
+  PlayerWorld players() const;
+};
+
+// Obstacles of the room that are gone, and those that have come.
+struct RoomShape {
+  std::vector<CollisionBox> opened;
+  std::vector<CollisionBox> closed;
+};
+
+// The state of a scene. Checkpoints and drawing copy it with the state of the room.
+class Scene {
+public:
+  virtual ~Scene() = default;
+
+  virtual Turn step(SceneStage, const SceneWorld&) { return Turn::Open; }
+  virtual void hold(SceneHold&, const SceneFacts&) const {}
+  // WalkRoom::updateGeometry asks for it, so the scene calls that after a change.
+  virtual void reshape(RoomShape&) const {}
+  virtual void draw(std::vector<SpriteDraw>&, const SceneFacts&) const {}
+  // Over the room and below the interface, from the top-left corner of the view.
+  virtual void drawOver(std::vector<SpriteDraw>&, const SceneFacts&, glm::vec2 /*viewSize*/) const {}
+  // Empty if the scene leaves the player alone. A pose without parts hides him.
+  virtual std::optional<PlayerPose> playerPose(const SceneFacts&) const { return std::nullopt; }
+  // Moves this state back towards the previous one, which is always of the same type. An amount of 1 changes nothing.
+  virtual void blend(const Scene& /*previous*/, f32 /*amount*/) {}
+  virtual std::optional<Music> music() const { return std::nullopt; }
+};
+
+using Scenes = std::vector<xyz::polymorphic<Scene>>;
+
+// The pictures and the places of a scene, loaded once with the room.
+class SceneArt : public std::enable_shared_from_this<SceneArt> {
+public:
+  virtual ~SceneArt() = default;
+  // The scene keeps these pictures, because its state can outlive the room.
+  virtual xyz::polymorphic<Scene> start() const = 0;
+  // The layers of everything that the scene draws.
+  virtual void depths(std::vector<i32>& depths) const = 0;
+};
+
+// For the rare places that know which scene they want, such as tests.
+template <std::derived_from<Scene> Wanted>
+std::optional<Wanted&> findScene(Scenes& scenes) {
+  for (auto& scene : scenes) {
+    if (auto* const found = dynamic_cast<Wanted*>(&*scene)) return *found;
+  }
+  return std::nullopt;
+}
+
+template <std::derived_from<Scene> Wanted>
+std::optional<const Wanted&> findScene(const Scenes& scenes) {
+  for (const auto& scene : scenes) {
+    if (const auto* const found = dynamic_cast<const Wanted*>(&*scene)) return *found;
+  }
+  return std::nullopt;
+}
+
+}

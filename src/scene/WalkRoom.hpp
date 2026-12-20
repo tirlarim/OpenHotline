@@ -28,11 +28,11 @@
 #include "Ritual.hpp"
 #include "Rooms.hpp"
 #include "Sauna.hpp"
+#include "Scene.hpp"
 #include "Sound.hpp"
 #include "Station.hpp"
 #include "Story.hpp"
 #include "Telephone.hpp"
-#include "Van.hpp"
 #include "Wardrobe.hpp"
 #include "Water.hpp"
 
@@ -329,6 +329,8 @@ struct WalkGeometry {
 };
 
 struct WalkRoomState {
+  // In the order of WalkRoom::scenes.
+  Scenes scenes;
   std::vector<DoorState> doors;
   std::vector<EnemyState> enemies;
   std::vector<WeaponDrop> weapons;
@@ -367,8 +369,6 @@ struct WalkRoomState {
   TelephoneState telephone;
   std::optional<BikerState> biker;
   std::optional<RaidState> raid;
-  // Empty until the van breaks in.
-  std::optional<VanState> van;
   std::optional<ClubOwnerState> owner;
   // The steps that each metal detector still rings.
   std::vector<i32> alarms;
@@ -450,6 +450,7 @@ struct WalkRoom {
   // Stairs that nobody but the player and the dogs may pass, because he could not follow.
   std::vector<CollisionBox> enemyFences;
   std::optional<Street> street;
+  std::vector<std::shared_ptr<const SceneArt>> scenes;
   std::vector<DoorDefinition> doors;
   std::vector<GlassPanel> glass;
   std::vector<Aquarium> aquariums;
@@ -529,7 +530,6 @@ struct WalkRoom {
   std::optional<Delusion> delusion;
   std::optional<RaidArt> raid;
   std::optional<Steam> steam;
-  std::optional<VanArt> van;
   std::optional<ClubOwnerArt> owner;
   std::vector<MetalDetector> detectors;
   std::optional<Prison> prison;

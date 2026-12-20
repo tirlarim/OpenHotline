@@ -1,0 +1,34 @@
+#pragma once
+
+#include "AtlasIndex.hpp"
+#include "SceneLoader.hpp"
+#include "scene/WalkRoom.hpp"
+
+#include <memory>
+#include <vector>
+
+namespace oh::gmx {
+
+// The room that is being loaded, and where its pictures come from.
+struct RoomDraft {
+  WalkRoom& room;
+  Resources& resources;
+  const AtlasIndex& atlas;
+
+  CollisionBox maskBounds(const RoomInstance& instance) const { return placedMask(resources.sprite(instance.mask).mask, instance.draw); }
+};
+
+// Takes the objects of one scene out of a room.
+class SceneArtLoader {
+public:
+  virtual ~SceneArtLoader() = default;
+  // Returns true if the instance belongs to the scene and not to the scenery. It can also change the instance for the others.
+  virtual bool place(RoomInstance& instance, const RoomDraft& draft) = 0;
+  // After everything else is in its place. Returns nothing if the room does not have this scene.
+  virtual std::shared_ptr<const SceneArt> finish(const RoomDraft& draft) = 0;
+};
+
+// One loader for every scene of the game. The scenes of a room have their turns in this order.
+std::vector<std::unique_ptr<SceneArtLoader>> sceneArtLoaders();
+
+}

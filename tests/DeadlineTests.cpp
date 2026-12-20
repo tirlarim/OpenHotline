@@ -2,6 +2,7 @@
 
 #include "scene/Angles.hpp"
 #include "scene/Mask.hpp"
+#include "scene/Van.hpp"
 
 namespace oh::test {
 namespace {
@@ -22,16 +23,17 @@ protected:
   }
 
   // The van stands in the entrance, and its driver is alive.
-  static bool besieged(const WalkSession& player) { return player.state().van && !player.state().van->over; }
+  static const std::optional<VanState>& attack(const WalkSession& player) { return findScene<VanScene>(player.state().scenes)->attack; }
+  static bool besieged(const WalkSession& player) { return attack(player) && !attack(player)->over; }
 
   // Fights until the driver is dead or until he does something else. Returns the number of his men.
   static i32 fightVan(WalkRun& run, VanPhase last = VanPhase::Burning) {
     MissionBot bot(run);
     bot.carry({.weapon = WeaponKind::Rifle, .ammo = 1'000'000});
     for (i32 tick = 0; tick < 20'000 && besieged(run.player()); ++tick) {
-      if (last != VanPhase::Burning && run.player().state().van->phase == last) break;
+      if (last != VanPhase::Burning && attack(run.player())->phase == last) break;
       run.setInvulnerable(true);
-      const auto& van = *run.player().state().van;
+      const auto& van = *attack(run.player());
       if (van.fights() && run.player().remainingEnemies() > 0) {
         bot.clearFloor();
         continue;
@@ -42,8 +44,8 @@ protected:
       else if (van.fights() && glm::distance(run.player().position(), field) > 5) input.movement = bot.toward(field);
       run.step(input);
     }
-    EXPECT_EQ(run.player().state().van->phase, last);
-    return static_cast<i32>(run.player().state().van->landed);
+    EXPECT_EQ(attack(run.player())->phase, last);
+    return static_cast<i32>(attack(run.player())->landed);
   }
 
   static constexpr glm::vec2 cabin{464, 488};
@@ -221,7 +223,7 @@ protected:
   }
 
   const WalkSession& player() const { return run->player(); }
-  const VanState& van() const { return *player().state().van; }
+  const VanState& van() const { return *attack(player()); }
 
   void put(glm::vec2 place, WalkRoomState state, PlayerInventory inventory = {}) {
     run->setTrial(WalkSession(run->room(), place, std::move(state), inventory, 90, player().score()));
@@ -232,8 +234,8 @@ protected:
     auto state = emptied(run->room());
     state.missionDone = true;
     put({place.x, 296}, std::move(state), inventory);
-    for (i32 tick = 0; tick < 60 && !player().state().van; ++tick) run->step({.movement = {0, -1}});
-    ASSERT_TRUE(player().state().van);
+    for (i32 tick = 0; tick < 60 && !attack(player()); ++tick) run->step({.movement = {0, -1}});
+    ASSERT_TRUE(attack(player()));
   }
 
   // Waits without dying.
@@ -271,12 +273,12 @@ TEST_F(VanTest, WaitsUntilThePlayerWalksUpAfterTheMission) {
   auto state = emptied(run->room());
   put({352, 60}, state);
   for (i32 tick = 0; tick < 30; ++tick) run->step({});
-  EXPECT_FALSE(player().state().van) << "The other floors are not clear yet";
+  EXPECT_FALSE(attack(player())) << "The other floors are not clear yet";
 
   state.missionDone = true;
   put({464, 420}, state);
   for (i32 tick = 0; tick < 60; ++tick) run->step({});
-  EXPECT_FALSE(player().state().van);
+  EXPECT_FALSE(attack(player()));
   EXPECT_EQ(run->music(), Music::Static);
 
   comeBack(field);
@@ -302,7 +304,7 @@ TEST_F(VanTest, BreaksTheDoorTheWindowsAndThePillars) {
   EXPECT_GE(count(Sound::Glass), 6u);
   // The van is an obstacle now, and the windows are none any more.
   const auto& obstacles = run->room().geometry(player().state()).obstacles;
-  EXPECT_EQ(std::ranges::count(obstacles, run->room().van->parkedBounds(van())), 1);
+  EXPECT_EQ(std::ranges::count(obstacles, findScene<VanScene>(player().state().scenes)->art().parkedBounds(van())), 1);
   for (usize index = 0; index < glass; ++index) EXPECT_EQ(std::ranges::contains(obstacles, run->room().glass[index].bounds), !player().state().crushedGlass[index]);
 }
 
@@ -319,7 +321,7 @@ TEST_F(VanTest, RunsThePlayerOver) {
   // A retry starts when the van comes, not at the elevator.
   run->retry();
   EXPECT_FALSE(player().dead());
-  ASSERT_TRUE(player().state().van);
+  ASSERT_TRUE(attack(player()));
   EXPECT_EQ(van().phase, VanPhase::Drive);
   EXPECT_LT(player().position().y, 288);
   for (i32 tick = 0; tick < 70; ++tick) run->step({.movement = {-1, 0}});
@@ -340,7 +342,7 @@ TEST_F(VanTest, DriverShootsAtWhoeverRunsBackToTheElevator) {
       put({x, y}, state);
       for (i32 tick = 0; tick < 120 && !player().dead(); ++tick) run->step({});
       EXPECT_TRUE(player().dead()) << x << ' ' << y;
-      EXPECT_EQ(player().state().van->landed, 0u);
+      EXPECT_EQ(attack(player())->landed, 0u);
     }
   }
   EXPECT_GT(places, 60);
@@ -374,18 +376,17 @@ TEST_F(VanTest, BottlesBurnThePlayerAndHisEnemiesButNoBrute) {
   waitFor(VanPhase::FirstMen, 200);
   auto state = player().state();
   const glm::vec2 place{330, 290};
-  state.van->bottles.push_back({.position = {420, 290}, .previous = {420, 290}, .direction = 180, .angle = 0, .limit = 90});
+  findScene<VanScene>(state.scenes)->attack->bottles.push_back({.position = {420, 290}, .previous = {420, 290}, .direction = 180, .angle = 0, .limit = 90});
   for (const auto kind : {EnemyKind::Guard, EnemyKind::Brute}) {
     auto enemy = spawnEnemy({kind, place, 90, WeaponKind::Shotgun}, state.random);
     enemy.checkDelay = 600;
     enemy.mode = EnemyMode::Idle;
     enemy.speed = 0;
     state.enemies.push_back(std::move(enemy));
-    ++state.van->landed;
   }
   state.weapons.clear();
   // Nobody else gets out meanwhile.
-  state.van->wait = 1'000;
+  findScene<VanScene>(state.scenes)->attack->wait = 1'000;
   put(place + glm::vec2(0, 4), std::move(state));
   for (i32 tick = 0; tick < 40 && !player().dead(); ++tick) {
     run->step({});
@@ -406,7 +407,7 @@ TEST_F(VanTest, BottlesBurstAtTheFeetOfThePlayer) {
   comeBack(field);
   waitFor(VanPhase::FirstMen, 200);
   auto state = player().state();
-  state.van->wait = 10'000;
+  findScene<VanScene>(state.scenes)->attack->wait = 10'000;
   for (const auto place : {glm::vec2(300, 300), glm::vec2(352, 260), glm::vec2(420, 220), glm::vec2(500, 230)}) {
     put(place, state);
     for (i32 tick = 0; tick < 300 && van().fires.empty(); ++tick) {
@@ -471,7 +472,7 @@ TEST_F(VanTest, RetryRepeatsTheFightAlsoInTheLastScene) {
     comeBack(field, {.weapon = WeaponKind::Rifle, .ammo = 1'000'000});
     fightVan(*run, phase);
     run->retry();
-    ASSERT_TRUE(player().state().van);
+    ASSERT_TRUE(attack(player()));
     EXPECT_EQ(van().phase, VanPhase::Drive);
     EXPECT_EQ(van().landed, 0u);
     EXPECT_EQ(player().remainingEnemies(), 0u);
@@ -509,8 +510,8 @@ TEST_F(OfficeTest, DeadlineLeadsOverThreeFloorsBackToTheCar) {
   for (i32 tick = 0; tick < 140; ++tick) run.step({.movement = {0, tick > 100 ? -1.0F : 0.0F}});
   EXPECT_EQ(run.room().id, RoomId::OfficeEntrance) << "The elevator only lets him out";
   bot.go({464, 310});
-  for (i32 tick = 0; tick < 60 && !run.player().state().van; ++tick) run.step({.movement = {0, -1}});
-  ASSERT_TRUE(run.player().state().van);
+  for (i32 tick = 0; tick < 60 && !attack(run.player()); ++tick) run.step({.movement = {0, -1}});
+  ASSERT_TRUE(attack(run.player()));
   kills += fightVan(run);
   bot.go({352, 60});
   for (i32 tick = 0; tick < 100 && run.player().position().y > -12; ++tick) run.step({.movement = {0, -1}});

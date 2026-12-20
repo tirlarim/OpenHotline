@@ -2,6 +2,7 @@
 
 #include "errors/RuntimeError.hpp"
 #include "gmx/RoomFile.hpp"
+#include "scene/Van.hpp"
 
 namespace oh::test {
 namespace {
@@ -45,7 +46,7 @@ TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
       state.missionDone = ready;
       if (ready && state.train) state.train->cleared = true;
       // The van would come first.
-      if (ready && room.van) state.van = VanState{.phase = VanPhase::Burning, .over = true};
+      if (const auto van = findScene<VanScene>(state.scenes); ready && van) van->attack = VanState{.phase = VanPhase::Burning, .over = true};
       // The two men at the pentagram would speak first.
       if (ready && state.ritual) state.ritual->phase = RitualPhase::Over;
       PlayerInventory inventory;

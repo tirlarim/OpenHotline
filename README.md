@@ -465,6 +465,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/App.cpp`](src/App.cpp) | Mode selection |
 | [`src/gmx/SceneLoader.mm`](src/gmx/SceneLoader.mm) | Room scenery: backgrounds, tiles, and placed instances |
 | [`src/gmx/WalkRoomLoader.mm`](src/gmx/WalkRoomLoader.mm) | Gameplay instances, collision bounds, actor art, and Metro room links |
+| [`src/gmx/SceneArtLoader.cpp`](src/gmx/SceneArtLoader.cpp) | The list of all scenes. Each of them has a loader beside it, which takes its objects out of a room |
 | [`src/gmx/`](src/gmx) | The baked rooms and the catalog of sprites, objects, fonts and sounds, and the art of the menus |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
 | [`src/scene/Effects.cpp`](src/scene/Effects.cpp) | Blood, smoke, camera shake, and background flashes |
@@ -485,6 +486,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/PauseMenu.cpp`](src/scene/PauseMenu.cpp) | Pause menu over the frozen game |
 | [`src/scene/WornMask.cpp`](src/scene/WornMask.cpp) | Choosing and pulling on a mask, and what it changes in the game |
 | [`src/scene/MaskMenu.cpp`](src/scene/MaskMenu.cpp) | Mask selection at the start of the mission |
+| [`src/scene/Scene.hpp`](src/scene/Scene.hpp) | The questions that every scene of a room answers, such as the van: its turn in the step, its pictures, its music, and what it takes from the player |
 | [`src/scene/SceneHold.hpp`](src/scene/SceneHold.hpp) | What a scene takes from the player and from his view: every scene sets these flags beside its own code |
 | [`src/scene/SessionView.cpp`](src/scene/SessionView.cpp) | Motion between two simulation steps for drawing |
 | [`src/scene/GameLoop.cpp`](src/scene/GameLoop.cpp) | The main loop without the system: the menus, the pause, the 60 Hz steps, and what to show and to play |

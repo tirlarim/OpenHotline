@@ -2,10 +2,13 @@
 
 #include "Collision.hpp"
 #include "GmxScene.hpp"
+#include "Scene.hpp"
 
 #include <types/types.h>
 
+#include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 // The end of Deadline. A van breaks through the front door of the office. Its driver shoots and throws burning bottles
@@ -14,7 +17,7 @@ namespace oh {
 
 struct VanState;
 
-struct VanArt {
+struct VanArt final : SceneArt {
   CollisionBox body{};
   // The van comes to rest almost level. This is the obstacle that it makes then.
   CollisionBox parkedBounds(const VanState& van) const;
@@ -57,6 +60,9 @@ struct VanArt {
   SpriteDraw ash;
   // The player beside him.
   std::vector<SpriteDraw> lighter;
+
+  xyz::polymorphic<Scene> start() const override;
+  void depths(std::vector<i32>& depths) const override;
 };
 
 enum class VanPhase : u8 { Drive, Open, FirstMen, OtherMen, Empty, Surrender, Kneel, Beating, Breaking, Lighter, Burning };
@@ -131,6 +137,39 @@ struct VanState {
   // The player has no weapon and only walks. At first he does not even walk.
   bool calm() const { return !fights() && !over; }
   bool hidesPlayer() const { return calm() && phase >= VanPhase::Beating; }
+};
+
+class VanScene final : public Scene {
+public:
+  explicit VanScene(std::shared_ptr<const VanArt> pictures) : art_(std::move(pictures)) {}
+
+  // Empty until the player is on his way to the car and the van breaks in.
+  std::optional<VanState> attack;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void reshape(RoomShape& shape) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+  void blend(const Scene& previous, f32 amount) override;
+  std::optional<Music> music() const override;
+
+  const VanArt& art() const { return *art_; }
+
+private:
+  void drive(const SceneWorld& world);
+  // Nobody may stay in the corner of an obstacle that was not there a moment ago.
+  void stepAside(const SceneWorld& world) const;
+  void runOver(const SceneWorld& world) const;
+  // The driver shoots and throws bottles while his men get out.
+  void defend(const SceneWorld& world);
+  void stepFires(const SceneWorld& world);
+  void surrender(const SceneWorld& world);
+  void finishDriver(const SceneWorld& world);
+  bool holdsPlayer(const Talk& talk) const;
+  void drawFires(std::vector<SpriteDraw>& draws, i32 ticks) const;
+
+  std::shared_ptr<const VanArt> art_;
 };
 
 }
