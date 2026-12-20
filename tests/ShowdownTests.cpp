@@ -478,6 +478,12 @@ TEST_F(ShowdownTest, OldManWaitsAtTheBalcony) {
   for (i32 tick = 0; tick < 440; ++tick) run.step({});
   EXPECT_LT(glm::distance(run.player().camera().center, state.balcony->photo->position), 20) << "The view follows the photograph";
   EXPECT_LT(state.balcony->photo->position.y, -200);
+  // It leaves the view behind while the picture fades.
+  for (i32 tick = 0; tick < 80 && !run.credits(); ++tick) run.step({});
+  ASSERT_FALSE(run.credits());
+  const auto photo = roomDraws(run.player(), "sprPhotoFlip");
+  ASSERT_EQ(photo.size(), 1u);
+  EXPECT_LT(photo.front().position.y, run.player().camera().center.y - 50);
 }
 
 TEST_F(ShowdownTest, CreditsShowAllNamesAndWaitForAClick) {

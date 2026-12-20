@@ -20,6 +20,7 @@ constexpr glm::vec2 railing{224, 28};
 constexpr f32 animationSpeed = 0.15F;
 constexpr f32 shotFrame = 9;
 constexpr f32 throwFrame = 16;
+constexpr f32 lastSmokeFrame = 7.7F;
 constexpr i32 musicFade = 60;
 
 // One pixel in both directions until he is there, so he walks diagonally at first.
@@ -161,8 +162,8 @@ void WalkSession::stepPhoto() {
   photo.direction += 2 * std::cos(glm::radians(photo.turn));
   photo.turn += 2;
   photo.position += 1.5F * directionVector(photo.direction);
-  // It rises faster while the picture fades.
-  if (state_.balcony->over()) photo.position.y -= 1;
+  // It rises faster than the view while the picture fades.
+  if (state_.balcony->over()) ++photo.lift;
   photo.frame += animationSpeed;
   const auto& flips = room_->balcony->photo;
   if (photo.frame < static_cast<f32>(flips[photo.flip].size())) return;
@@ -237,12 +238,12 @@ void WalkSession::appendBalconyDraws(std::vector<SpriteDraw>& draws) const {
   if (balcony.revolver) shaded(room_->lastGun->gun, balcony.revolver->position, balcony.revolver->angle);
   for (usize index = 0; index < balcony.smoke.size(); ++index) {
     const auto& cloud = balcony.smoke[index];
-    if (!cloud || *cloud >= static_cast<f32>(art.smoke.size())) continue;
+    if (!cloud || *cloud > lastSmokeFrame) continue;
     shaded(art.smoke[static_cast<usize>(*cloud)], position_ + (index == 0 ? 8.0F : 12.0F) * directionVector(facing_), facing_);
   }
   if (balcony.photo) {
     auto photo = art.photo[balcony.photo->flip][static_cast<usize>(balcony.photo->frame)];
-    photo.position = balcony.photo->position;
+    photo.position = balcony.photo->position - glm::vec2(0, balcony.photo->lift);
     draws.push_back(std::move(photo));
   }
 }

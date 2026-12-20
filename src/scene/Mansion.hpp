@@ -222,6 +222,8 @@ struct BalconyState {
     glm::vec2 previous;
     f32 turn = 180;
     f32 direction = 90;
+    // How far it has risen above this place.
+    f32 lift = 0;
     usize flip = 0;
     f32 frame = 0;
     i32 steps = 0;
