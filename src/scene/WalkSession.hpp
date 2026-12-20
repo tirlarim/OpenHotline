@@ -99,7 +99,7 @@ public:
   f32 facing() const { return facing_; }
   const FollowCamera& camera() const { return camera_; }
   const Hud& hud() const { return hud_; }
-  // The index of the enemy that the player aims at without the mouse.
+  // The index of the enemy that the player aims at without the mouse. In the hall of the mansion, it is the index of a hallTarget.
   std::optional<usize> lockedEnemy() const { return lock_; }
   // What a click or Space would do here.
   CursorAction cursorAction() const;
@@ -259,6 +259,10 @@ private:
   void stepLastBoss();
   void endLastBoss();
   void slideRevolver(Revolver& gun) const;
+  // The panthers, the bodyguard and the boss, in this order. Empty when the player cannot aim at this one any more.
+  std::optional<glm::vec2> hallTarget(usize index) const;
+  usize hallTargets() const { return state_.hall->panthers.size() + 2; }
+  std::optional<glm::vec2> lockedPlace() const;
   bool reachesLastGun() const;
   bool takeLastGun(const WalkInput& input);
   bool clearInHall(glm::vec2 from, glm::vec2 to) const;

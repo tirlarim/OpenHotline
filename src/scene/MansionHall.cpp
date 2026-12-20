@@ -713,6 +713,19 @@ void WalkSession::endLastBoss() {
   hall.wait = 180;
 }
 
+std::optional<glm::vec2> WalkSession::hallTarget(usize index) const {
+  const auto& hall = *state_.hall;
+  if (index < hall.panthers.size()) return hall.panthers[index].pose == PantherPose::Dead ? std::nullopt : std::optional(hall.panthers[index].position);
+  const bool guard = index == hall.panthers.size();
+  if (guard) return hall.phase < HallPhase::Choke ? std::optional(hall.guard.position) : std::nullopt;
+  return hall.phase < HallPhase::Silence ? std::optional(hall.boss) : std::nullopt;
+}
+
+std::optional<glm::vec2> WalkSession::lockedPlace() const {
+  if (!lock_) return std::nullopt;
+  return state_.hall ? hallTarget(*lock_) : std::optional(state_.enemies[*lock_].position);
+}
+
 bool WalkSession::reachesLastGun() const {
   constexpr f32 distance = 20;
   return state_.hall && state_.hall->phase == HallPhase::GunLeft && glm::distance(state_.hall->revolver->position, position_) < distance;

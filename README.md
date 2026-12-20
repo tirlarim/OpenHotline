@@ -208,7 +208,7 @@ The boss of the mafia sits behind a desk in the hall. The player walks up to him
 - The bodyguard runs at the player with a sword. Wait for her in the open with the trophy in your hands, and throw it at her. Nobody can hide from her knives. When she is on the floor, walk up to her, and again when she crawls away. Then click until she is dead.
 - The boss gets up with two submachine guns. Three small knives lie around the bodyguard. Each knife that hits him while he shoots or reloads costs him one hand. He turns slowly, so stand beside the desk. A knife that misses can be picked up again.
 
-A weapon that falls into the pool drifts back to its edge. When the boss has lost, the telephone on his desk rings. Answer it with a click. Then take his revolver, and step into the elevator in the upper left corner.
+The lock works on the panthers, the bodyguard and the boss. A weapon that falls into the pool drifts back to its edge. When the boss has lost, the telephone on his desk rings. Answer it with a click. Then take his revolver, and step into the elevator in the upper left corner.
 
 An old man waits upstairs in front of his balcony. Walk into his room and listen. The rest happens without the player: a shot, a walk to the railing, a cigarette, and a photograph that flies away. The credits follow. **Esc** ends them, and so does a click when the whole list has passed. Then the title screen appears. The list of chapters shows no points and no mask for this chapter. In every room of it, the inspector has buttons for the bodyguard, the boss and the old man.
 

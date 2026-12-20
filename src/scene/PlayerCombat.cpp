@@ -39,7 +39,7 @@ constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
 }
 
 void WalkSession::stepLock(const WalkInput& input) {
-  if (lock_ && !lockTarget(state_.enemies[*lock_])) {
+  if (lock_ && !(state_.hall ? hallTarget(*lock_).has_value() : lockTarget(state_.enemies[*lock_]))) {
     lock_.reset();
     state_.sounds.push_back(Sound::Release);
   }
@@ -62,6 +62,12 @@ void WalkSession::stepLock(const WalkInput& input) {
     if (distance >= nearest || !overlaps(reach, collisionShape(mask, enemy.position, enemy.direction, {1, enemy.scaleY}))) continue;
     lock_ = index;
     nearest = distance;
+  }
+  for (usize index = 0; state_.hall && index < hallTargets(); ++index) {
+    const auto target = hallTarget(index);
+    if (!target || glm::distance(*target, cursor) >= nearest || !overlaps(reach, collisionShape(room_->playerMask, *target))) continue;
+    lock_ = index;
+    nearest = glm::distance(*target, cursor);
   }
   if (lock_) state_.sounds.push_back(Sound::Lock);
 }

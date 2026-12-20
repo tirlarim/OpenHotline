@@ -1,5 +1,6 @@
 #include "MansionBot.hpp"
 
+#include "scene/Angles.hpp"
 #include "scene/FrontEnd.hpp"
 
 namespace openhotline::test {
@@ -196,6 +197,44 @@ TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
   run.setInvulnerable(true);
   for (i32 tick = 0; tick < 100; ++tick) run.step({.look = glm::vec2(0, -20), .attackHeld = true});
   EXPECT_FALSE(cats[0].wounded);
+}
+
+// The panthers, the bodyguard and the boss are no ordinary enemies, but the lock works on all of them.
+TEST_F(ShowdownTest, LockKeepsTheAimInTheHall) {
+  WalkRun run(hall());
+  place(run, {300, 330}, {}, [&](WalkRoomState& state) {
+    barDoors(run, state);
+    state.hall->phase = HallPhase::Panthers;
+    state.hall->wait = 10'000;
+    state.hall->guard.wait = 10'000;
+  });
+  const auto& player = run.player();
+  const auto& state = *player.state().hall;
+  const auto lock = [&](glm::vec2 target) {
+    run.step({.look = cursorOver(player, target), .lockPressed = true});
+    for (i32 tick = 0; tick < 5; ++tick) run.step({.movement = {-1, 0}, .look = glm::vec2(0, 60)});
+    return std::abs(std::remainder(player.facing() - directionOf(target - player.position()), 360.0F)) < 1;
+  };
+  for (const auto target : {state.panthers[0].position, state.guard.position, state.boss}) {
+    EXPECT_TRUE(lock(target)) << target.x;
+    run.step({.look = glm::vec2(0, 60), .lockPressed = true});
+    EXPECT_FALSE(player.lockedEnemy());
+  }
+
+  // It ends with its target.
+  place(run, {224, 330}, {WeaponKind::Trophy, 0}, [](WalkRoomState& next) {
+    next.hall->panthers[0] = {.position = {224, 290}, .previous = {224, 290}, .awake = true, .wounded = true};
+  });
+  run.step({.look = cursorOver(player, {224, 290}), .lockPressed = true});
+  ASSERT_EQ(player.lockedEnemy(), 0u);
+  i32 released = 0;
+  for (i32 tick = 0; tick < 60; ++tick) {
+    run.step({.look = glm::vec2(0, 60), .attackHeld = true});
+    released += hears(run, Sound::Release) ? 1 : 0;
+  }
+  EXPECT_EQ(state.panthers[0].pose, PantherPose::Dead) << "The locked blows hit although the mouse points away";
+  EXPECT_FALSE(player.lockedEnemy());
+  EXPECT_EQ(released, 1);
 }
 
 // Somebody who knows what to do needs no help and no luck.

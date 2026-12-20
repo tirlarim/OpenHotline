@@ -148,7 +148,7 @@ glm::vec2 WalkSession::viewPosition(glm::vec2 position, glm::vec2 viewSize) cons
 }
 
 std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) const {
-  if (lock_) return state_.enemies[*lock_].position - position_;
+  if (const auto target = lockedPlace()) return *target - position_;
   return look ? std::optional(cursorOffset(*look)) : std::nullopt;
 }
 
