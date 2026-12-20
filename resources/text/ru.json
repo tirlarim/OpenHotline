@@ -199,15 +199,23 @@
     },
     {
       "number": "CHAPTER TWELVE",
-      "title": "TRAUMA"
+      "title": "TRAUMA",
+      "opening": "TWELFTH CHAPTER",
+      "date": "21 июля 1989 г."
     },
     {
       "number": "CHAPTER THIRTEEN",
-      "title": "ASSAULT"
+      "title": "ASSAULT",
+      "opening": "THIRTEENTH CHAPTER",
+      "street": "Запад, 25-я улица",
+      "date": "22 июля 1989 г."
     },
     {
       "number": "CHAPTER FOURTEEN",
-      "title": "VENGEANCE"
+      "title": "VENGEANCE",
+      "opening": "FOURTEENTH CHAPTER",
+      "street": "Юг, 86-я улица",
+      "date": "23 июля 1989 г."
     },
     {
       "number": "FINAL CHAPTER",
@@ -226,6 +234,10 @@
   "part_three": [
     "PART THREE.",
     "VISITATIONS."
+  ],
+  "part_four": [
+    "PART FOUR.",
+    "CONNECTIONS."
   ],
   "tips": [
     "СОВЕТ: ХОЛОДНОЕ ОРУЖИЕ БЕСШУМНО",
@@ -930,7 +942,17 @@
       "sauna_upstairs": "Hot & Heavy — Наверху",
       "office_entrance": "Deadline — Вход",
       "office_2": "Deadline — Этаж 2",
-      "office_3": "Deadline — Этаж 3"
+      "office_3": "Deadline — Этаж 3",
+      "coma": "Trauma — Кома",
+      "hospital_room": "Trauma — Палата",
+      "hospital_upstairs": "Trauma — Наверху",
+      "hospital_entrance": "Trauma — Выход",
+      "police_1": "Assault — Этаж 1",
+      "police_2": "Assault — Этаж 2",
+      "police_3": "Assault — Этаж 3",
+      "mafia_club_1": "Vengeance — Этаж 1",
+      "mafia_club_2": "Vengeance — Этаж 2",
+      "mafia_club_3": "Vengeance — Этаж 3"
     },
     "results": "Результаты",
     "retry": "{restart}: Заново",

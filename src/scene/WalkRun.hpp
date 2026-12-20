@@ -92,6 +92,8 @@ private:
   // Goes on from the tutorial to the first dream, and from a dream to the apartment.
   void endStory();
   // Shows the title of the part if the chapter opens one, and then its first room.
+  // Returns false after the last chapter that is ported.
+  bool openNextChapter();
   void openChapter(Chapter chapter);
   void enterMission(RoomId room);
   // The player has left nobody alive on this other floor.

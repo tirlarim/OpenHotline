@@ -14,7 +14,7 @@
 namespace openhotline {
 
 // In their order in the game.
-enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence, Tension, FullHouse, CleanHit, Neighbors, PushIt, Crackdown, HotAndHeavy, Deadline };
+enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence, Tension, FullHouse, CleanHit, Neighbors, PushIt, Crackdown, HotAndHeavy, Deadline, Trauma, Assault, Vengeance };
 // The port of the chapters after these is not finished.
 inline constexpr usize playableChapters = 12;
 
@@ -24,12 +24,12 @@ struct ChapterInfo {
   // The story before the mission starts here.
   RoomId intro;
   RoomId mission;
-  // The player stops here on his way home.
+  // The player stops here on his way home. Without a shop, the next chapter follows the results at once.
   RoomId shop;
   Music music;
   // The score that counts as perfect, from scrGetMaxpoints.
   i32 maxPoints;
-  // The reward for a good result, and the letter that is hidden in the mission.
+  // The reward for a good result, if there is one, and the letter that is hidden in the mission.
   i32 mask;
   usize letter;
   // The title of the part that the chapter opens.

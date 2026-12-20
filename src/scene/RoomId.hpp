@@ -32,6 +32,12 @@ enum class RoomId {
   EleventhHome, EleventhHomeHall, SaunaEntrance, SaunaLeft, SaunaRight, SaunaUpstairs, ThirdVideoStore,
   // The twelfth chapter: an office with three floors.
   TwelfthHome, TwelfthHomeHall, OfficeEntrance, OfficeFloor2, OfficeFloor3, ThirdBar,
+  // The thirteenth chapter: the player comes home to a murderer, dreams in a coma, and leaves the hospital.
+  HomecomingHall, Homecoming, Coma, HospitalTalk, HospitalFloor, HospitalEntrance,
+  // The fourteenth chapter: a police station with three floors.
+  FourteenthHome, FourteenthHomeHall, PoliceEntrance, PoliceFloor2, PoliceFloor3,
+  // The fifteenth chapter: the club of the mafia, with three floors.
+  FifteenthHome, FifteenthHomeHall, MafiaClubEntrance, MafiaClubFloor2, MafiaClubFloor3,
   // The game reads only the size and the view of these rooms.
   Startup, ScoreDetails, MaskUnlock, WeaponUnlock
 };
@@ -61,13 +67,15 @@ constexpr bool inDream(RoomId room) {
 constexpr bool atHome(RoomId room) {
   return room == RoomId::Apartment || room == RoomId::SecondHome || room == RoomId::ThirdHome || room == RoomId::FourthHome ||
          room == RoomId::FifthHome || room == RoomId::SixthHome || room == RoomId::SeventhHome || room == RoomId::EighthHome ||
-         room == RoomId::NinthHome || room == RoomId::TenthHome || room == RoomId::EleventhHome || room == RoomId::TwelfthHome;
+         room == RoomId::NinthHome || room == RoomId::TenthHome || room == RoomId::EleventhHome || room == RoomId::TwelfthHome ||
+         room == RoomId::FourteenthHome || room == RoomId::FifteenthHome;
 }
 constexpr bool inHomeHall(RoomId room) {
   return room == RoomId::ApartmentHall || room == RoomId::SecondHomeHall || room == RoomId::ThirdHomeHall ||
          room == RoomId::FourthHomeHall || room == RoomId::FifthHomeHall || room == RoomId::SixthHomeHall ||
          room == RoomId::SeventhHomeHall || room == RoomId::EighthHomeHall || room == RoomId::NinthHomeHall ||
-         room == RoomId::TenthHomeHall || room == RoomId::EleventhHomeHall || room == RoomId::TwelfthHomeHall;
+         room == RoomId::TenthHomeHall || room == RoomId::EleventhHomeHall || room == RoomId::TwelfthHomeHall ||
+         room == RoomId::FourteenthHomeHall || room == RoomId::FifteenthHomeHall;
 }
 
 // The place that the player visits after a mission.
@@ -88,7 +96,8 @@ constexpr bool inEntrance(RoomId room) {
   return room == RoomId::BuildingEntrance || room == RoomId::ClinicEntrance || room == RoomId::VillaEntrance ||
          room == RoomId::BombHouseEntrance || room == RoomId::HouseEntrance || room == RoomId::HotelEntrance ||
          room == RoomId::CondoFloor1 || room == RoomId::PhoneCompanyEntrance || room == RoomId::ClubEntrance ||
-         room == RoomId::DenEntrance || room == RoomId::SaunaEntrance || room == RoomId::OfficeEntrance;
+         room == RoomId::DenEntrance || room == RoomId::SaunaEntrance || room == RoomId::OfficeEntrance ||
+         room == RoomId::PoliceEntrance || room == RoomId::MafiaClubEntrance;
 }
 constexpr bool onUpperFloor(RoomId room) {
   return room == RoomId::BuildingFloor || room == RoomId::ClinicFloor || room == RoomId::VillaFloor ||
@@ -108,7 +117,8 @@ constexpr bool inCondo(RoomId room) {
 // Other missions end when every floor of the building is clear, in any order. These are the floors without a car.
 constexpr bool onOtherFloor(RoomId room) {
   return room == RoomId::ClubBasement || room == RoomId::ClubUpstairs || room == RoomId::SaunaLeft || room == RoomId::SaunaRight ||
-         room == RoomId::SaunaUpstairs || room == RoomId::OfficeFloor2 || room == RoomId::OfficeFloor3;
+         room == RoomId::SaunaUpstairs || room == RoomId::OfficeFloor2 || room == RoomId::OfficeFloor3 ||
+         room == RoomId::PoliceFloor2 || room == RoomId::PoliceFloor3 || room == RoomId::MafiaClubFloor2 || room == RoomId::MafiaClubFloor3;
 }
 constexpr bool inSauna(RoomId room) {
   return room == RoomId::SaunaEntrance || room == RoomId::SaunaLeft || room == RoomId::SaunaRight || room == RoomId::SaunaUpstairs;

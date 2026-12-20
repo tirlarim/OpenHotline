@@ -199,15 +199,23 @@
     },
     {
       "number": "CHAPTER TWELVE",
-      "title": "TRAUMA"
+      "title": "TRAUMA",
+      "opening": "TWELFTH CHAPTER",
+      "date": "July 21st, 1989"
     },
     {
       "number": "CHAPTER THIRTEEN",
-      "title": "ASSAULT"
+      "title": "ASSAULT",
+      "opening": "THIRTEENTH CHAPTER",
+      "street": "West 25th St",
+      "date": "July 22nd, 1989"
     },
     {
       "number": "CHAPTER FOURTEEN",
-      "title": "VENGEANCE"
+      "title": "VENGEANCE",
+      "opening": "FOURTEENTH CHAPTER",
+      "street": "South 86th St",
+      "date": "July 23rd, 1989"
     },
     {
       "number": "FINAL CHAPTER",
@@ -226,6 +234,10 @@
   "part_three": [
     "PART THREE.",
     "VISITATIONS."
+  ],
+  "part_four": [
+    "PART FOUR.",
+    "CONNECTIONS."
   ],
   "tips": [
     "TIP: MELEE WEAPONS ARE SILENT",
@@ -930,7 +942,17 @@
       "sauna_upstairs": "Hot & Heavy — Upstairs",
       "office_entrance": "Deadline — Entrance",
       "office_2": "Deadline — Floor 2",
-      "office_3": "Deadline — Floor 3"
+      "office_3": "Deadline — Floor 3",
+      "coma": "Trauma — Coma",
+      "hospital_room": "Trauma — Hospital room",
+      "hospital_upstairs": "Trauma — Upstairs",
+      "hospital_entrance": "Trauma — Entrance",
+      "police_1": "Assault — Floor 1",
+      "police_2": "Assault — Floor 2",
+      "police_3": "Assault — Floor 3",
+      "mafia_club_1": "Vengeance — Floor 1",
+      "mafia_club_2": "Vengeance — Floor 2",
+      "mafia_club_3": "Vengeance — Floor 3"
     },
     "results": "Results",
     "retry": "{restart}: Retry",

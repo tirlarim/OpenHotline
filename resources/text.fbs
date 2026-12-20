@@ -293,6 +293,16 @@ table Rooms {
   office_entrance:string (required);
   office_2:string (required);
   office_3:string (required);
+  coma:string (required);
+  hospital_room:string (required);
+  hospital_upstairs:string (required);
+  hospital_entrance:string (required);
+  police_1:string (required);
+  police_2:string (required);
+  police_3:string (required);
+  mafia_club_1:string (required);
+  mafia_club_2:string (required);
+  mafia_club_3:string (required);
 }
 
 table Window {
@@ -318,6 +328,7 @@ table Texts {
   part_one:[string] (required);
   part_two:[string] (required);
   part_three:[string] (required);
+  part_four:[string] (required);
   // One of them stands under the title of a chapter.
   tips:[string] (required);
   hud:Hud (required);

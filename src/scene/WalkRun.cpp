@@ -129,7 +129,17 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::EleventhHome:
     case RoomId::EleventhHomeHall:
     case RoomId::TwelfthHome:
-    case RoomId::TwelfthHomeHall: return Music::DeepCover;
+    case RoomId::TwelfthHomeHall:
+    case RoomId::FourteenthHome:
+    case RoomId::FourteenthHomeHall:
+    case RoomId::FifteenthHome:
+    case RoomId::FifteenthHomeHall: return Music::DeepCover;
+    case RoomId::HomecomingHall:
+    case RoomId::Homecoming: return Music::TurfIntro;
+    case RoomId::Coma: return Music::SilverLights;
+    case RoomId::HospitalTalk:
+    case RoomId::HospitalFloor:
+    case RoomId::HospitalEntrance: return chapterInfo(Chapter::Trauma).music;
     case RoomId::Store:
     case RoomId::PizzaShop:
     case RoomId::VideoStore:
@@ -171,7 +181,13 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::SaunaRight:
     case RoomId::SaunaUpstairs:
     case RoomId::OfficeFloor2:
-    case RoomId::OfficeFloor3: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::OfficeFloor3:
+    case RoomId::PoliceEntrance:
+    case RoomId::PoliceFloor2:
+    case RoomId::PoliceFloor3:
+    case RoomId::MafiaClubEntrance:
+    case RoomId::MafiaClubFloor2:
+    case RoomId::MafiaClubFloor3: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
     case RoomId::DenEntrance:
     case RoomId::DenFloor: return player_.missionDone() ? Music::Release : chapterInfo(Chapter::Crackdown).music;
     case RoomId::OfficeEntrance: {
@@ -198,9 +214,11 @@ f32 WalkRun::musicVolume() const {
   if (partTitle_ || chapterTitle_) return 1;
   if (drive_) return drive_->volume();
   // The same track goes on from the results to the shop and on the way home.
-  if (results_ ? results_->page() == ResultsPage::Complete : inShop(room_.id)) return 1;
+  const bool complete = results_ && results_->page() == ResultsPage::Complete;
+  const bool visits = chapterInfo(chapterOf(room_.id)).shop != RoomId::Other;
+  if (results_ ? complete && visits : inShop(room_.id)) return 1;
   const auto volume = results_ ? 1.0F : player_.musicVolume();
-  const bool changes = results_ ? resultsLeaving_ && results_->followingPage() == ResultsPage::Complete
+  const bool changes = results_ ? resultsLeaving_ && (complete || results_->followingPage() == ResultsPage::Complete)
                                 : player_.car().phase == CarPhase::Departing || player_.storyOver();
   return changes ? (1 - fade()) * volume : volume;
 }
@@ -222,12 +240,7 @@ bool WalkRun::advance(const WalkInput& input) {
   if (results_) return stepResults(input);
   if (drive_) {
     drive_->step();
-    if (!drive_->finished()) return false;
-    const auto next = static_cast<usize>(chapterOf(room_.id)) + 1;
-    finished_ = next == playableChapters;
-    if (finished_) return false;
-    openChapter(static_cast<Chapter>(next));
-    return true;
+    return drive_->finished() && openNextChapter();
   }
   if (partTitle_) {
     partTitle_->step();
@@ -340,6 +353,13 @@ void WalkRun::endStory() {
   else enterMission(room_.id == RoomId::SecondDream ? RoomId::FifthHome : room_.id == RoomId::ThirdDream ? RoomId::NinthHome : RoomId::Apartment);
 }
 
+bool WalkRun::openNextChapter() {
+  const auto next = static_cast<usize>(chapterOf(room_.id)) + 1;
+  finished_ = next == playableChapters;
+  if (!finished_) openChapter(static_cast<Chapter>(next));
+  return !finished_;
+}
+
 void WalkRun::openChapter(Chapter chapter) {
   if (!chapterInfo(chapter).part) {
     enterMission(chapterInfo(chapter).intro);
@@ -382,7 +402,9 @@ bool WalkRun::stepResults(const WalkInput& input) {
     results_->step(false, false);
     fade_ = std::min(fadeLimit, fade_ + 5);
     if (fade_ == fadeLimit && results_->page() == ResultsPage::Complete) {
-      enterMission(chapterInfo(chapterOf(room_.id)).shop);
+      const auto shop = chapterInfo(chapterOf(room_.id)).shop;
+      if (shop == RoomId::Other) return openNextChapter();
+      enterMission(shop);
       return true;
     }
     if (fade_ == fadeLimit) {

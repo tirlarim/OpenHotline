@@ -12,6 +12,8 @@ namespace openhotline {
 // Masks are numbered like the frames of the GMX mask sprites. Russell, the last one, is exclusive
 // to the console versions, and GMX has no pictures of him.
 inline constexpr i32 maskCount = 26;
+// For a chapter without a reward.
+inline constexpr i32 noMask = -1;
 inline constexpr i32 richardMask = 0;
 inline constexpr i32 rasmusMask = 1;
 inline constexpr i32 tonyMask = 2;
@@ -25,6 +27,8 @@ inline constexpr i32 rufusMask = 9;
 inline constexpr i32 ramiMask = 10;
 inline constexpr i32 willemMask = 11;
 inline constexpr i32 peterMask = 12;
+inline constexpr i32 zackMask = 13;
+inline constexpr i32 oscarMask = 14;
 inline constexpr i32 earlMask = 21;
 inline constexpr i32 jonesMask = 22;
 inline constexpr i32 carlMask = 23;
