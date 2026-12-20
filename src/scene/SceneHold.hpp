@@ -72,6 +72,8 @@ struct SceneHold {
   // The player sees everything twice.
   std::optional<DizzyView> vision;
 
+  // How loud the music of this room is.
+  f32 musicVolume = 1;
   // The player goes back to the last checkpoint, because somebody has caught him.
   bool sendsBack = false;
   // How much of the picture fades in one step when the story of this room is over.

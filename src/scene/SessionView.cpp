@@ -113,10 +113,6 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
     if (balcony->revolver) balcony->revolver->position = glm::mix(balcony->revolver->previous, balcony->revolver->position, amount);
   }
   if (auto& producer = view.state_.producer) producer->position = blendPosition(producer->previous, producer->position, amount);
-  if (auto& bomb = view.state_.bomb) {
-    for (auto* const body : {&bomb->tinker, &bomb->guard}) body->position = glm::mix(body->previous, body->position, amount);
-    for (auto& leaf : bomb->leaves) leaf.body.position = glm::mix(leaf.body.previous, leaf.body.position, amount);
-  }
   if (view.state_.briefcase && previous.state_.briefcase) {
     auto& item = *view.state_.briefcase;
     const auto& before = *previous.state_.briefcase;

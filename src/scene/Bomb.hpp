@@ -2,15 +2,19 @@
 
 #include "Collision.hpp"
 #include "GmxScene.hpp"
+#include "Scene.hpp"
 
 #include <types/types.h>
 
+#include <memory>
+#include <optional>
+#include <utility>
 #include <vector>
 
 namespace oh {
 
 // A room with a bomb behind two doors. Whoever moves one of them sets it off.
-struct BombArt {
+struct BombArt final : SceneArt {
   // objExplosion: the flames fill the room and come out of its doorways, and the smoke stays for a while.
   glm::vec2 position{0, 0};
   std::vector<SpriteDraw> flames;
@@ -31,6 +35,9 @@ struct BombArt {
   SpriteDraw window;
   std::vector<SpriteDraw> brokenWindow;
   std::vector<SpriteDraw> leaf;
+
+  xyz::polymorphic<Scene> start() const override;
+  void depths(std::vector<i32>& depths) const override;
 };
 
 struct BombState {
@@ -55,6 +62,25 @@ struct BombState {
 
   // The music is quiet for four seconds and comes back slowly.
   f32 musicVolume() const;
+};
+
+class BombScene final : public Scene {
+public:
+  explicit BombScene(std::shared_ptr<const BombArt> pictures) : art_(std::move(pictures)) {}
+
+  // Empty until the bomb goes off.
+  std::optional<BombState> blast;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  void blend(const Scene& previous, f32 amount) override;
+
+private:
+  void explode(const SceneWorld& world);
+  void killPlayer(const SceneWorld& world) const;
+
+  std::shared_ptr<const BombArt> art_;
 };
 
 }

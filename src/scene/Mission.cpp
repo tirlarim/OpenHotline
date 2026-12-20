@@ -72,6 +72,11 @@ bool WalkSession::objectiveDone() const {
   return player_.inventory.briefcase;
 }
 
+f32 WalkSession::musicVolume() const {
+  if (state_.balcony) return balconyVolume();
+  return bikerWaits() ? state_.biker->volume : janitorVolume_ * sceneHold().musicVolume;
+}
+
 void WalkSession::completeMission() {
   finishMission();
   state_.sounds.push_back(Sound::MissionClear);

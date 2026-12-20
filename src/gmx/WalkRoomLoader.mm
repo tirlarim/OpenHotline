@@ -270,7 +270,6 @@ private:
   bool placeEnemy(const RoomInstance& instance);
   bool placeBarrier(const RoomInstance& instance);
   bool placeVilla(const RoomInstance& instance);
-  bool placeBomb(const RoomInstance& instance);
   bool placeSewer(const RoomInstance& instance);
   bool placeHotel(const RoomInstance& instance);
   bool placeNeighbors(const RoomInstance& instance);
@@ -326,7 +325,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
-         placeBarrier(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeBarrier(instance) || placeVilla(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -447,56 +446,6 @@ bool WalkRoomBuilder::placeVilla(const RoomInstance& instance) {
   art.finish = resources_.animation("sprBoss1Finish", resources_.object("objBoss1Die").depth);
   art.corpse = resources_.animation("sprBoss1Dead", resources_.object("objDeadBody").depth).front();
   art.carry = resources_.animation("sprPWalkGirlfriend", resources_.object("objPlayerMouse").depth);
-  return true;
-}
-
-bool WalkRoomBuilder::placeBomb(const RoomInstance& instance) {
-  // objExplosion breaks the window at this place.
-  const bool window = room_.id == RoomId::BombHouseFloor && instance.name == "objWindowV" && instance.draw.position == glm::vec2(64, 224);
-  const bool tinker = instance.name == "objEBombTinker";
-  const bool guard = instance.name == "objEStandGuardBomb";
-  const bool carrier = instance.name == "objBombGuy";
-  const bool cables = instance.name == "objBombCables";
-  const bool explosion = instance.name == "objExplosion";
-  if (!window && !tinker && !guard && !carrier && !cables && !explosion) return false;
-  if (!room_.bomb) room_.bomb.emplace();
-  auto& art = *room_.bomb;
-  const auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite, i32 depth, f32 angle = 0) {
-    auto frames = resources_.animation(sprite, depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = angle;
-    }
-    return frames;
-  };
-  if (explosion) {
-    art.position = draw.position;
-    art.flames = placed("sprRoomExplosion", draw.depth);
-    art.smoke = placed("sprExplosionSmoke", draw.depth);
-    const auto& leaf = resources_.object("objDestroyedDoor");
-    art.leaf = resources_.animation(leaf.sprite, leaf.depth);
-  } else if (window) {
-    art.window = placed(instance.sprite, draw.depth).front();
-    art.brokenWindow = placed("sprWindowExplode", resources_.object("objWindowExplode").depth);
-    room_.obstacles.push_back(maskBounds(instance));
-  } else if (carrier) {
-    art.carrier = placed(instance.sprite, draw.depth);
-    art.remains = placed("sprBombGuyDie", resources_.object("objBombGuyDie").depth);
-    art.crater = placed("sprBombGround", resources_.object("objBombGround").depth).front();
-    room_.furniture.push_back(maskBounds(instance));
-  } else if (cables) {
-    art.cables = placed(instance.sprite, draw.depth).front();
-    art.brokenCables = placed("sprBombCablesBroken", draw.depth);
-  } else if (tinker) {
-    art.tinker = placed(instance.sprite, draw.depth, -45);
-    art.tinkerBody = placed("sprExplodedBody2", draw.depth, 45).front();
-    art.tinkerMask = resources_.sprite("sprExplodedBody2").mask;
-  } else {
-    art.guard = placed(instance.sprite, draw.depth, draw.rotation).front();
-    art.guardBody = placed("sprExplodedBody1", draw.depth, -90).front();
-    art.guardMask = resources_.sprite("sprExplodedBody1").mask;
-  }
   return true;
 }
 

@@ -295,7 +295,6 @@ private:
   CollisionShape reach() const;
   std::optional<EnemyHit> stepProducer();
   void stepGirl();
-  void stepBomb();
   // Returns true while the player opens the manhole or climbs.
   bool stepHatch();
   bool hatchReady() const;
@@ -314,9 +313,6 @@ private:
   void openAxeCase();
   void appendHotelDraws(std::vector<SpriteDraw>& draws) const;
   void appendHatchDraws(std::vector<SpriteDraw>& draws) const;
-  void explode();
-  void dieOfBlast();
-  void appendBombDraws(std::vector<SpriteDraw>& draws) const;
   // Returns true when the fight with the producer is over. The player only walks then.
   bool takeGirl(const WalkInput& input);
   void finishProducer();

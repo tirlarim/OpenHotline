@@ -1,5 +1,7 @@
 #include "MissionBot.hpp"
 
+#include "scene/Bomb.hpp"
+
 namespace oh::test {
 namespace {
 
@@ -26,7 +28,7 @@ protected:
   WalkSession blast() const {
     auto shooter = at({144, 70}, {.weapon = WeaponKind::Shotgun, .ammo = 6}, 270);
     shooter.step({.look = glm::vec2(0, 60), .attackHeld = true, .attackPressed = true});
-    for (i32 tick = 0; tick < 30 && !shooter.state().bomb; ++tick) shooter.step({.look = glm::vec2(0, 60)});
+    for (i32 tick = 0; tick < 30 && !findScene<BombScene>(shooter.state().scenes)->blast; ++tick) shooter.step({.look = glm::vec2(0, 60)});
     return shooter;
   }
 
@@ -53,14 +55,14 @@ TEST_F(MetroTest, BombHouseHasItsDogItsGuardsAndItsTraps) {
   EXPECT_EQ(count(upper, EnemyKind::Ambusher), 2u);
   EXPECT_TRUE(std::ranges::any_of(upper.enemies, [](const auto& enemy) { return enemy.kind == EnemyKind::Sentry && enemy.weapon == WeaponKind::Shotgun; }));
   EXPECT_EQ(std::ranges::count(upper.doors, true, &DoorDefinition::trapped), 2);
-  EXPECT_TRUE(upper.bomb);
+  EXPECT_TRUE(findArt<BombArt>(upper.scenes));
   ASSERT_TRUE(upper.token);
   EXPECT_EQ(upper.token->letter, chapterInfo(Chapter::Tension).letter);
 }
 
 TEST_F(BombTest, AShotAtTheDoorSetsItOffFromASafeDistance) {
   auto player = blast();
-  ASSERT_TRUE(player.state().bomb);
+  ASSERT_TRUE(findScene<BombScene>(player.state().scenes)->blast);
   EXPECT_TRUE(std::ranges::contains(player.state().sounds, Sound::Explosion));
   EXPECT_FALSE(player.dead());
   EXPECT_NEAR(player.musicVolume(), 0.1F, 0.001F);
@@ -86,7 +88,7 @@ TEST_F(BombTest, KillsWhoeverOpensTheDoor) {
   auto player = at({144, 130}, {.weapon = WeaponKind::Bat});
   for (i32 tick = 0; tick < 40 && !player.dead(); ++tick) player.step({.movement = {0, 1}});
   ASSERT_TRUE(player.dead());
-  EXPECT_TRUE(player.state().bomb);
+  EXPECT_TRUE(findScene<BombScene>(player.state().scenes)->blast);
   std::vector<SpriteDraw> draws;
   player.appendEnemyDraws(draws);
   EXPECT_TRUE(std::ranges::any_of(draws, [](const auto& draw) { return draw.texture.filename().string().starts_with("sprPDeadExploded_"); }));
@@ -123,7 +125,7 @@ TEST_F(MetroTest, TensionLeadsThroughTheBombToTheSecondStore) {
   EXPECT_EQ(run.player().remainingEnemies(), 2u) << "The barricades protect the ambushers";
   EXPECT_FALSE(run.player().missionDone());
   bot.go({144, 360}, 4'000);
-  EXPECT_TRUE(run.player().state().bomb);
+  EXPECT_TRUE(findScene<BombScene>(run.player().state().scenes)->blast);
   auto state = run.player().state();
   WalkSession armed(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 0, run.player().score());
   run.setTrial(std::move(armed));

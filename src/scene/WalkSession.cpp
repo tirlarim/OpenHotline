@@ -286,7 +286,6 @@ void WalkSession::stepSurroundings(const WalkInput& input) {
   stepScenesAt(SceneStage::Surroundings, input);
   stepBriefcase();
   if (stairsOpen() || !room_->enemyAssets.hoboLegs.empty()) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
-  stepBomb();
   quietJanitor();
   watchExits(player_, *room_, state_);
 }
@@ -499,7 +498,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendStoryDraws(draws);
   appendHomeDraws(draws);
   appendProducerDraws(draws);
-  appendBombDraws(draws);
   appendHatchDraws(draws);
   appendElevatorDraws(draws);
   for (const auto& scene : state_.scenes) scene->draw(draws, sceneFacts());

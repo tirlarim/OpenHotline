@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Biker.hpp"
-#include "Bomb.hpp"
 #include "ClubOwner.hpp"
 #include "GmxScene.hpp"
 #include "Hatch.hpp"
@@ -345,8 +344,6 @@ struct WalkRoomState {
   std::optional<DelusionState> delusion;
   std::optional<MurderState> murder;
   std::optional<ComaState> coma;
-  // Empty until the bomb goes off.
-  std::optional<BombState> bomb;
   // A mask makes every door kill.
   bool lethalDoors = false;
   // Another one calms the dogs.
@@ -467,7 +464,6 @@ struct WalkRoom {
   std::optional<Speaker> speaker;
   std::optional<Home> home;
   std::optional<ProducerArt> producer;
-  std::optional<BombArt> bomb;
   std::optional<Hatch> hatch;
   std::optional<Crocodile> crocodile;
   std::vector<Elevator> elevators;

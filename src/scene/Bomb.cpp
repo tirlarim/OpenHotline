@@ -4,7 +4,6 @@
 #include "Palette.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
-#include "WalkSession.hpp"
 
 #include <glm/common.hpp>
 
@@ -40,16 +39,33 @@ f32 BombState::musicVolume() const {
   return std::clamp(0.1F + 0.01F * static_cast<f32>(steps - 240), 0.1F, 1.0F);
 }
 
-void WalkSession::stepBomb() {
-  if (!room_->bomb) return;
-  if (!state_.bomb) {
+xyz::polymorphic<Scene> BombArt::start() const { return makeScene<BombScene>(*this); }
+
+void BombArt::depths(std::vector<i32>& depths) const {
+  for (const auto* draw : {&flames.front(), &smoke.front(), &carrier.front(), &remains.front(), &crater, &tinker.front(), &tinkerBody, &guard,
+                           &guardBody, &cables, &brokenCables.front(), &window, &brokenWindow.front(), &leaf.front()}) depths.push_back(draw->depth);
+}
+
+void BombScene::hold(SceneHold& hold, const SceneFacts&) const {
+  if (blast) hold.musicVolume = blast->musicVolume();
+}
+
+void BombScene::blend(const Scene&, f32 amount) {
+  if (!blast) return;
+  for (auto* const body : {&blast->tinker, &blast->guard}) body->position = glm::mix(body->previous, body->position, amount);
+  for (auto& leaf : blast->leaves) leaf.body.position = glm::mix(leaf.body.previous, leaf.body.position, amount);
+}
+
+Turn BombScene::step(SceneStage stage, const SceneWorld& world) {
+  if (stage != SceneStage::Surroundings) return Turn::Open;
+  if (!blast) {
     bool touched = false;
-    for (usize index = 0; index < state_.doors.size(); ++index) touched |= room_->doors[index].trapped && state_.doors[index].angle != 0;
-    if (!touched) return;
-    explode();
+    for (usize index = 0; index < world.state.doors.size(); ++index) touched |= world.room.doors[index].trapped && world.state.doors[index].angle != 0;
+    if (!touched) return Turn::Open;
+    explode(world);
   }
-  auto& bomb = *state_.bomb;
-  auto& effects = state_.effects;
+  auto& bomb = *blast;
+  auto& effects = world.state.effects;
   ++bomb.steps;
   shakeCamera(effects, std::max(effects.shake, (20 - flameFrame(bomb.steps)) * 2));
 
@@ -61,12 +77,12 @@ void WalkSession::stepBomb() {
     body.position += body.speed * directionVector(body.direction);
     body.speed = std::max(0.0F, body.speed - friction);
     const auto shape = collisionShape(mask, body.position, angle);
-    if (std::ranges::none_of(room_->geometry(state_).obstacles, [&](const auto& box) { return overlaps(shape, box); })) return;
+    if (std::ranges::none_of(world.room.geometry(world.state).obstacles, [&](const auto& box) { return overlaps(shape, box); })) return;
     body.speed = 0;
     addBloodPool(effects, body.position);
   };
-  slide(bomb.tinker, room_->bomb->tinkerMask, room_->bomb->tinkerBody.rotation, 0.1F);
-  slide(bomb.guard, room_->bomb->guardMask, room_->bomb->guardBody.rotation, 0);
+  slide(bomb.tinker, art_->tinkerMask, art_->tinkerBody.rotation, 0.1F);
+  slide(bomb.guard, art_->guardMask, art_->guardBody.rotation, 0);
 
   for (auto& [body, frame, broken] : bomb.leaves) {
     body.previous = body.position;
@@ -82,50 +98,45 @@ void WalkSession::stepBomb() {
       addDebris(effects, place, directionOf(place - middle), between(0, 4), 0.2F);
     }
   }
+  return Turn::Open;
 }
 
-void WalkSession::explode() {
-  const auto& art = *room_->bomb;
-  auto& effects = state_.effects;
+void BombScene::explode(const SceneWorld& world) {
+  const auto& art = *art_;
+  auto& effects = world.state.effects;
   const auto between = [&](f32 minimum, f32 maximum) { return std::uniform_real_distribution<f32>(minimum, maximum)(effects.random); };
   const auto body = [](glm::vec2 position, f32 direction, f32 speed) { return BombState::Body{position, position, direction, speed}; };
-  state_.sounds.push_back(Sound::Explosion);
+  world.state.sounds.push_back(Sound::Explosion);
   BombState bomb{.tinker = body(art.tinkerBody.position, 45, 2.5F), .guard = body(art.guardBody.position, 270, 3)};
-  for (usize index = 0; index < state_.doors.size(); ++index) {
-    const auto& door = room_->doors[index];
+  for (usize index = 0; index < world.state.doors.size(); ++index) {
+    const auto& door = world.room.doors[index];
     if (!door.trapped) continue;
-    state_.doors[index].destroyed = true;
+    world.state.doors[index].destroyed = true;
     bomb.leaves.push_back({body(door.draw.position, door.horizontal ? 90.0F : 0.0F, between(3, 4))});
   }
   const auto middle = art.carrier.front().position;
   for (i32 index = 0; index < 12; ++index) addDebris(effects, middle, between(0, 360), between(2, 5), 0.1F);
   splashBlood(effects, middle, 24);
-  state_.bomb = std::move(bomb);
+  blast = std::move(bomb);
 
-  if (player_.death || player_.invulnerable) return;
-  const auto player = collisionShape(room_->playerMask, player_.position - art.position);
-  if (std::ranges::any_of(deadly, [&](const auto& box) { return overlaps(player, box); })) dieOfBlast();
+  if (world.player.death || world.player.invulnerable) return;
+  const auto player = collisionShape(world.room.playerMask, world.player.position - art.position);
+  if (std::ranges::any_of(deadly, [&](const auto& box) { return overlaps(player, box); })) killPlayer(world);
 }
 
-void WalkSession::dieOfBlast() {
-  const auto direction = directionOf(player_.position - room_->bomb->position - glm::vec2(85));
-  if (player_.shield) dropShield(player_, world(), EnemySprite::BackShotgun, 3, direction, 4);
-  fall(player_, *room_, state_, 6, 0, direction, 5, 1);
-  player_.death->shot = true;
-  player_.inventory.weapon = WeaponKind::None;
-  player_.inventory.ammo = 0;
-  splashBlood(state_.effects, player_.position, 24);
+void BombScene::killPlayer(const SceneWorld& world) const {
+  const auto direction = directionOf(world.player.position - art_->position - glm::vec2(85));
+  if (world.player.shield) dropShield(world.player, world.players(), EnemySprite::BackShotgun, 3, direction, 4);
+  fall(world.player, world.room, world.state, 6, 0, direction, 5, 1);
+  world.player.death->shot = true;
+  world.player.inventory.weapon = WeaponKind::None;
+  world.player.inventory.ammo = 0;
+  splashBlood(world.state.effects, world.player.position, 24);
 }
 
-f32 WalkSession::musicVolume() const {
-  if (state_.balcony) return balconyVolume();
-  return state_.bomb ? state_.bomb->musicVolume() : bikerWaits() ? state_.biker->volume : janitorVolume_;
-}
-
-void WalkSession::appendBombDraws(std::vector<SpriteDraw>& draws) const {
-  if (!room_->bomb) return;
-  const auto& art = *room_->bomb;
-  const auto ticks = state_.effects.ticks;
+void BombScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
+  const auto& art = *art_;
+  const auto ticks = facts.state.effects.ticks;
   const auto shaded = [&](const SpriteDraw& pose) {
     auto shade = pose;
     shade.position += glm::vec2(2, 3);
@@ -136,7 +147,7 @@ void WalkSession::appendBombDraws(std::vector<SpriteDraw>& draws) const {
   const auto looped = [&](const std::vector<SpriteDraw>& frames, f32 speed) -> const SpriteDraw& {
     return frames[static_cast<usize>(static_cast<f32>(ticks) * speed) % frames.size()];
   };
-  if (!state_.bomb) {
+  if (!blast) {
     draws.push_back(art.cables);
     draws.push_back(looped(art.tinker, 0.1F));
     draws.push_back(art.guard);
@@ -145,7 +156,7 @@ void WalkSession::appendBombDraws(std::vector<SpriteDraw>& draws) const {
     return;
   }
 
-  const auto& bomb = *state_.bomb;
+  const auto& bomb = *blast;
   const auto steps = static_cast<usize>(bomb.steps);
   const auto lying = [&](SpriteDraw pose, const BombState::Body& body) {
     pose.position = body.position;

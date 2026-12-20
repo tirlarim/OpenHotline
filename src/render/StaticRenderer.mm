@@ -933,12 +933,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* draw : {&art.idle, &art.chair, &art.jacket, &art.gate, &art.corpse, &art.walk.front(), &art.shot.front(), &art.finish.front(),
                              &art.girl.front(), &art.carry.front()}) layers.try_emplace(draw->depth);
   }
-  if (room.bomb) {
-    const auto& art = *room.bomb;
-    for (const auto* draw : {&art.flames.front(), &art.smoke.front(), &art.carrier.front(), &art.remains.front(), &art.crater, &art.tinker.front(),
-                             &art.tinkerBody, &art.guard, &art.guardBody, &art.cables, &art.brokenCables.front(), &art.window,
-                             &art.brokenWindow.front(), &art.leaf.front()}) layers.try_emplace(draw->depth);
-  }
   if (room.hatch) {
     layers.try_emplace(room.hatch->climb.front().depth);
     if (room.hatch->down) {
