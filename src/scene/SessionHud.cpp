@@ -122,7 +122,7 @@ void WalkSession::stepHud() {
     else hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value(), .hint = hint(),
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .quiet = state_.murder.has_value(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value(), .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt});
 }
 
@@ -138,7 +138,12 @@ void WalkSession::startNoise(i32 steps) {
 // objEffectorHouse with its variable brus. It paints the black bars again, but not the words.
 void WalkSession::appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
   if (!noisy()) return;
-  const auto& picture = room_->noise[static_cast<usize>(state_.effects.ticks / 2) % room_->noise.size()];
+  appendTiles(draws, room_->noise[static_cast<usize>(state_.effects.ticks / 2) % room_->noise.size()], viewSize);
+  if (state_.van || (state_.coma && !conversation_)) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
+  else if (conversation_) Conversation::appendBars(draws, viewSize, conversation_->bars());
+}
+
+void WalkSession::appendTiles(std::vector<SpriteDraw>& draws, const SpriteDraw& picture, glm::vec2 viewSize) {
   const glm::vec2 size{picture.source.width, picture.source.height};
   for (f32 y = 0; y < viewSize.y; y += size.y) {
     for (f32 x = 0; x < viewSize.x; x += size.x) {
@@ -149,15 +154,14 @@ void WalkSession::appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize
       tile.position = {x, y};
     }
   }
-  if (state_.van) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
-  else if (conversation_) Conversation::appendBars(draws, viewSize, conversation_->bars());
 }
 
 void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const {
+  if (dizzyView()) appendDizzyDraws(draws, viewSize);
   hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
-  if (cursor) {
+  if (cursor && showsCrosshair()) {
     const auto place = lock_ ? state_.enemies[*lock_].position :
                        dead() && crosshair_ ? *crosshair_ : position_ + cursorOffset(*cursor);
     hud_.appendCursor(draws, room_->hudArt, viewPosition(place, viewSize), cursorAction(), lock_.has_value());

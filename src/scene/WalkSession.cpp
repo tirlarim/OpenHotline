@@ -103,6 +103,18 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
         state_.delusion.emplace();
         room.updateGeometry(state_);
       }
+      if (room.murderer) state_.murder.emplace();
+      if (room.coma) {
+        state_.coma.emplace();
+        // Nobody switches the lights of the dream.
+        for (auto& light : state_.story->lights) light.target = 1;
+      }
+      if (room.hospital) {
+        state_.hospital.emplace();
+        for (const auto& [place, direction, police] : room.hospital->staff) {
+          state_.hospital->staff.push_back({.position = place, .direction = direction, .police = police});
+        }
+      }
     }
   }
   hud_ = Hud(score_.points());
@@ -242,7 +254,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   else muzzleLight_ = 0;
   // Bullets pass a player who holds somebody by the throat.
   const bool ambush = execution_ && execution_->style != ExecutionStyle::Finish;
-  const bool exposed = !death_ && !invulnerable_ && !ambush && !ledgeWalk_ && car_.phase == CarPhase::Parked;
+  const bool exposed = !death_ && (!invulnerable_ || state_.murder) && !ambush && !ledgeWalk_ && car_.phase == CarPhase::Parked;
   if (const auto hit = stepBullets(*room_, exposed ? std::optional(position_) : std::nullopt, state_, score_)) {
     if (shield_) takeBulletsWithShield(*hit);
     else takeBullets(*hit);
@@ -251,6 +263,10 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   steamPots();
   for (usize index = 0; index < state_.doors.size(); ++index) {
     state_.doors[index].step(room_->doors[index], room_->furniture);
+  }
+  if (state_.hospital) {
+    stepHospital(requestedInput);
+    return;
   }
   if (car_.phase != CarPhase::Parked) {
     stepCarRide();
@@ -315,7 +331,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   stepLock(input);
 
-  const f32 walkSpeed = carriesGirl() ? 1.5F : masked_ && mask_ == grahamMask ? 3.5F : 3.0F;
+  const f32 walkSpeed = carriesGirl() ? 1.5F : state_.coma && state_.coma->patient() ? 2.0F : masked_ && mask_ == grahamMask ? 3.5F : 3.0F;
   constexpr f32 acceleration = 0.5F;
   auto direction = input.movement;
   if (glm::length(direction) > 1) direction = glm::normalize(direction);
@@ -337,11 +353,11 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const auto movement = position_ - previousPosition;
   const f32 travel = glm::length(movement);
   if (travel > 0 && !shield_) strideDirection_ = directionOf(movement);
-  stride_ = travel > 0 ? std::fmod(stride_ + travel * 0.12F, static_cast<f32>(room_->legs.size())) : 0;
+  stride_ = travel > 0 ? std::fmod(stride_ + travel * 0.12F, static_cast<f32>(state_.coma && state_.coma->patient() ? room_->coma->legs.size() : room_->legs.size())) : 0;
 
   const auto aim = aimOffset(input.look).value_or(direction);
   if (requestedInput.look) crosshair_ = position_ + *aimOffset(requestedInput.look);
-  if (!executing() && !finishesProducer() && !(state_.biker && state_.biker->holdsPlayer()) && glm::length(aim) > 0.5F) {
+  if (!executing() && !finishesProducer() && !(state_.biker && state_.biker->holdsPlayer()) && !(state_.coma && state_.coma->ends()) && glm::length(aim) > 0.5F) {
     const auto target = directionOf(aim);
     // The body slows every turn.
     facing_ = shield_ ? facing_ + std::clamp(std::remainder(target - facing_, 360.0F), -6.0F, 6.0F) : target;
@@ -364,8 +380,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepRaid();
   if (dead()) return;
 
-  // objPVomit replaces the player, so nothing moves the camera.
-  if (vomitFrame_) return;
+  // objPVomit replaces the player, so nothing moves the camera. The end of the dream holds it as well.
+  if (vomitFrame_ || (state_.coma && state_.coma->ends())) return;
 
   // Use the GMX camera's look-ahead distance and per-step easing.
   // Looking further moves the view to the mouse, also while the aim is locked.
@@ -498,6 +514,11 @@ void WalkSession::takeBullets(const BulletHit& hit) {
   death_->shot = true;
   inventory_ = {};
   if (masked_) dropMask(state_.effects, position_, hit.direction, mask_);
+  if (state_.murder) {
+    // He falls like this in the dream, too.
+    death_->sprite = 4;
+    death_->frame = 0;
+  }
 }
 
 void WalkSession::stepDead() {
@@ -601,6 +622,8 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendVanDraws(draws);
   appendShopDraws(draws);
   appendDeadTableDraws(draws);
+  appendHomecomingDraws(draws);
+  appendHospitalDraws(draws);
   if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
   for (const auto& stairs : room_->stairs) {
     const bool sideways = stairs.direction.x != 0;
@@ -732,6 +755,13 @@ void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec
     draws.push_back({.texture = texture, .source = {0, 0, 1, 1}, .position = camera_.center - size * 0.5F, .scale = size,
                      .color = pack(top), .gradient = Gradient{pack(bottom), false}});
   };
+  if (room_->brightGradient || (state_.coma && state_.coma->patient())) {
+    // objBackgroundColorClear, behind the hospital: pale yellow, pink and blue.
+    constexpr glm::vec3 white{1, 1, 1};
+    const auto tint = glm::mix(glm::mix(yellow, pink, 0.5F + 0.5F * sine(phase * 3.12F + 90)), aqua, 0.125F - 0.125F * sine(phase * 1.73F));
+    fill(solidTexture, glm::mix(white, tint, 0.75F - 0.25F * sine(phase * 1.73F)), glm::mix(white, yellow, 0.5F + 0.5F * sine(phase * 2.1245F + 90)));
+    return;
+  }
   fill(solidTexture, hue * (0.75F - 0.25F * sine(phase * 1.73F)), glm::vec3(0));
   if (effects.flash == 0) return;
   const auto fade = std::fmod(static_cast<f32>(effects.flash) * 0.25F, 1.0F);
@@ -819,6 +849,11 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     pose.scale.y = death_->scaleY;
     appendWithShadow(std::move(pose));
   }
+}
+
+bool WalkSession::waitForDate() {
+  if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
+  return dateSteps_ && *dateSteps_ < dateHold;
 }
 
 std::optional<f32> WalkSession::dateFade() const {

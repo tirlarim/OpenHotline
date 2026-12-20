@@ -236,6 +236,21 @@ table Speeches {
   driver_gives_up:[string] (required);
   // Two men who say nothing.
   janitor:[string] (required);
+  // The murderer of the girl waits on the couch. She herself says nothing.
+  murderer_waits:[string] (required);
+  dead_girl:[string] (required);
+  // The last words of the dream in the coma.
+  dream_player_leaves:[string] (required);
+  // The policeman and the doctor beside the bed, in turns.
+  police_asks:[string] (required);
+  doctor_answers:[string] (required);
+  police_insists:[string] (required);
+  doctor_sighs:[string] (required);
+  police_complains:[string] (required);
+  doctor_doubts:[string] (required);
+  // They find the patient outside of his room.
+  doctor_stops_patient:[string] (required);
+  police_stops_patient:[string] (required);
   // The dead who talk: one in the kitchen of the player, and one at a table of the bar.
   kitchen_corpse:[string] (required);
   dead_drinker:[string] (required);
@@ -331,6 +346,8 @@ table Texts {
   part_four:[string] (required);
   // One of them stands under the title of a chapter.
   tips:[string] (required);
+  // Trauma has its own ones.
+  trauma_tips:[string] (required);
   hud:Hud (required);
   // By mask number.
   masks:[Mask] (required);

@@ -41,6 +41,7 @@ constexpr std::array recordings{
     // The van brakes in its 33rd step.
     Recording{Sound::CarThrottle, "sndCarThrottle", 32 / 60.0F}, Recording{Sound::CarSkid, "sndCarSkid"}, Recording{Sound::BreakDoor, "sndBreakDoor"},
     Recording{Sound::Molotov, "sndMolotov"}, Recording{Sound::Lighter, "sndLighter"},
+    Recording{Sound::Tinnitus, "sndTinnitusHospital"}, Recording{Sound::Keycard, "sndKeycard"},
 };
 
 }

@@ -21,6 +21,7 @@ struct ChapterTitleArt {
 ChapterTitleArt loadChapterTitleArt(const std::filesystem::path& directory);
 
 // objLevelTitle: the name of the chapter burns into the night while the city passes by.
+// Trauma has a pale title in a bright evening, objHospitalTitle, and tips of its own.
 class ChapterTitle {
 public:
   ChapterTitle(ChapterTitleArt art, Chapter chapter);
@@ -39,7 +40,7 @@ private:
   i32 steps_ = 0;
   f32 fade_ = 1;
   f32 previousFade_ = 1;
-  usize tip_;
+  std::string_view tip_;
   // Each letter flickers in every step.
   std::vector<f32> flicker_;
   std::mt19937 random_{std::random_device{}()};

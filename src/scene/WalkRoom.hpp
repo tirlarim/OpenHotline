@@ -4,6 +4,8 @@
 #include "Bomb.hpp"
 #include "GmxScene.hpp"
 #include "Hatch.hpp"
+#include "Homecoming.hpp"
+#include "Hospital.hpp"
 #include "Collision.hpp"
 #include "Corpses.hpp"
 #include "DanceFloor.hpp"
@@ -46,6 +48,8 @@ struct DoorDefinition {
   bool mirrored = false;
   // Its first move sets off the bomb of the room.
   bool trapped = false;
+  // The picture of a door that a card has opened. Other doors keep theirs.
+  std::filesystem::path openTexture{};
 };
 
 struct DoorState {
@@ -351,6 +355,9 @@ struct WalkRoomState {
   bool clubTaken = false;
   std::vector<SpotlightState> spotlights;
   std::optional<DelusionState> delusion;
+  std::optional<MurderState> murder;
+  std::optional<ComaState> coma;
+  std::optional<HospitalState> hospital;
   // Empty until the bomb goes off.
   std::optional<BombState> bomb;
   // A mask makes every door kill.
@@ -463,6 +470,9 @@ struct WalkRoom {
   std::optional<VanArt> van;
   std::optional<KitchenCorpse> kitchenCorpse;
   std::optional<DeadTable> deadTable;
+  std::optional<Murderer> murderer;
+  std::optional<ComaArt> coma;
+  std::optional<HospitalArt> hospital;
   std::optional<Shop> shop;
   // Covers the whole view now and then in the store and at the end of Deadline.
   std::vector<SpriteDraw> noise;
@@ -470,6 +480,8 @@ struct WalkRoom {
   HudArt hudArt;
   // The room has the pulsing GMX gradient behind its tiles.
   bool gradient = false;
+  // The gradient is white and yellow, as in the hospital.
+  bool brightGradient = false;
 
   WalkGeometry geometry(const WalkRoomState& state) const;
   // Call this after a door was unlocked or locked, or after a gate was opened.

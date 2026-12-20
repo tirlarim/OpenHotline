@@ -150,6 +150,21 @@ public:
   bool talking() const { return conversation_ && conversation_->talking(); }
   const std::optional<Conversation>& conversation() const { return conversation_; }
   bool vomiting() const { return vomitFrame_.has_value(); }
+  // The murderer has shot the player. The story goes on in a dream, and the key to restart begins it.
+  bool murdered() const;
+  void fallAsleep();
+  Fallen fallen() const;
+  // The body lies at the same place in the dream.
+  void layDown(const Fallen& body);
+  // Somebody has found the patient and has said what he thinks of that.
+  bool caught() const;
+  // The player goes on from here after that. He gets a moment to hide.
+  bool reachedCheckpoint() const;
+  void forgive();
+  // The patient sees everything twice.
+  std::optional<DizzyView> dizzyView() const;
+  // How much of the picture fades in one step at the end of the story of this room.
+  i32 fadeSpeed() const;
   // Noise covers the view, as on a broken television.
   bool noisy() const { return state_.noise > 0; }
   // Fills the view behind the room.
@@ -242,10 +257,40 @@ private:
   void appendDanceFloorDraws(std::vector<SpriteDraw>& draws) const;
   // The third visit to the store.
   void stepDelusion(bool acts);
+  // The murder of the player and his dream after that.
+  void stepMurder();
+  void stepComa();
+  void appendHomecomingDraws(std::vector<SpriteDraw>& draws) const;
+  void appendDreamerDraws(std::vector<SpriteDraw>& draws) const;
+  // Nothing but furniture and glass is between the player and somebody at this place.
+  bool noticedFrom(glm::vec2 watcher, CollisionBox mask, f32 reach) const;
+  // The hospital has rules of its own for the player, the staff and the view.
+  void stepHospital(const WalkInput& input);
+  void stepVision();
+  void stepStaff();
+  void walkDizzily(glm::vec2 direction);
+  void reachOut();
+  void stepUnlocking();
+  void stepOutside(const WalkInput& input);
+  void stepHospitalElevators();
+  void stepExit();
+  void stepBedsideTalk(const WalkInput& input);
+  void stepDizzyCamera(const WalkInput& input);
+  glm::vec2 framedCenter() const;
+  void frameSpeaker(glm::vec2 speaker);
+  bool patientTurns() const;
+  bool showsCrosshair() const;
+  void appendHospitalDraws(std::vector<SpriteDraw>& draws) const;
+  void appendPatientDraws(std::vector<SpriteDraw>& draws) const;
+  void appendDizzyDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
+  // One step of the date on the black screen. Returns true while nothing else happens.
+  bool waitForDate();
   void appendDelusionDraws(std::vector<SpriteDraw>& draws) const;
   // Noise covers the view for some steps. The sound ends with it.
   void startNoise(i32 steps);
   void appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
+  // Covers the view with copies of a picture.
+  static void appendTiles(std::vector<SpriteDraw>& draws, const SpriteDraw& picture, glm::vec2 viewSize);
   // The circles of the spotlights.
   void appendSpots(std::vector<ViewLight>& lights, glm::vec2 viewSize) const;
   void stepRaid();

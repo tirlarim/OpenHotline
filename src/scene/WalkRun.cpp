@@ -23,6 +23,7 @@ void WalkRun::applyProgress(WalkSession& session) const {
   // The tutorial has no choice of masks, and nobody wears one in his own dream.
   session.wearMask(room_.id == RoomId::Tutorial ? richardMask : progress_.mask);
   if (peaceful(room_.id) && room_.id != RoomId::Sewer) session.removeMask();
+  if (fallen_) session.layDown(*fallen_);
   if (room_.token && progress_.letters.test(room_.token->letter)) session.removeLetter();
   if (room_.hiddenMask && progress_.masks.test(static_cast<usize>(room_.hiddenMask->mask))) session.removeHiddenMask();
 }
@@ -33,8 +34,9 @@ void WalkRun::startWithMaskMenu() {
 }
 
 void WalkRun::beginMission() {
-  if (atHome(room_.id)) player_.showDate();
-  if (!maskMenu_ || room_.id != chapterInfo(chapterOf(room_.id)).mission) {
+  if (atHome(room_.id) || room_.id == RoomId::HospitalFloor) player_.showDate();
+  // Nobody wears a mask in the hospital.
+  if (!maskMenu_ || room_.id != chapterInfo(chapterOf(room_.id)).mission || peaceful(room_.id)) {
     showTitle();
     return;
   }
@@ -68,7 +70,7 @@ f32 WalkRun::fade(f32 amount) const {
 }
 
 f32 WalkRun::roomFade(f32 amount) const {
-  return leaving_ || player_.car().phase == CarPhase::Departing || player_.storyOver() ? -fade(amount) : fade(amount);
+  return leaving_ || player_.car().phase == CarPhase::Departing || player_.storyOver() || player_.caught() ? -fade(amount) : fade(amount);
 }
 
 f32 WalkRun::resultsFade(f32 amount) const {
@@ -81,6 +83,7 @@ GmxScene WalkRun::scene(f32 amount, f32 visibleWidth) const {
   if (partTitle_) return partTitle_->scene(amount, visibleWidth);
   if (chapterTitle_) return chapterTitle_->scene(amount, visibleWidth);
   if (drive_) return drive_->scene(amount, visibleWidth);
+  if (walkHome_) return walkHome_->scene(amount, visibleWidth);
   return results_->scene(resultsFade(amount), amount, visibleWidth, settings_);
 }
 
@@ -89,7 +92,7 @@ std::span<const Sound> WalkRun::sounds() const {
   if (partTitle_) return partTitle_->typed() ? std::span(typewriter) : std::span<const Sound>{};
   static constexpr Sound splash[]{Sound::Splash};
   if (results_) return results_->splashes() ? std::span(splash) : std::span<const Sound>{};
-  if (chapterTitle_ || drive_) return {};
+  if (chapterTitle_ || drive_ || walkHome_) return {};
   return player_.state().sounds;
 }
 
@@ -97,6 +100,7 @@ std::optional<Music> WalkRun::music() const {
   if (partTitle_) return std::nullopt;
   if (chapterTitle_) return chapterInfo(chapterTitle_->chapter()).music;
   if (drive_) return Music::Daisuke;
+  if (walkHome_) return Music::TurfIntro;
   if (results_) return results_->page() == ResultsPage::Complete ? Music::Daisuke : Music::Miami2;
   switch (room_.id) {
     case RoomId::StationEntrance:
@@ -211,7 +215,7 @@ std::optional<Music> WalkRun::music() const {
 }
 
 f32 WalkRun::musicVolume() const {
-  if (partTitle_ || chapterTitle_) return 1;
+  if (partTitle_ || chapterTitle_ || walkHome_) return 1;
   if (drive_) return drive_->volume();
   // The same track goes on from the results to the shop and on the way home.
   const bool complete = results_ && results_->page() == ResultsPage::Complete;
@@ -219,7 +223,7 @@ f32 WalkRun::musicVolume() const {
   if (results_ ? complete && visits : inShop(room_.id)) return 1;
   const auto volume = results_ ? 1.0F : player_.musicVolume();
   const bool changes = results_ ? resultsLeaving_ && (complete || results_->followingPage() == ResultsPage::Complete)
-                                : player_.car().phase == CarPhase::Departing || player_.storyOver();
+                                : player_.car().phase == CarPhase::Departing || (player_.storyOver() && !inHospital(room_.id));
   return changes ? (1 - fade()) * volume : volume;
 }
 
@@ -242,6 +246,10 @@ bool WalkRun::advance(const WalkInput& input) {
     drive_->step();
     return drive_->finished() && openNextChapter();
   }
+  if (walkHome_) {
+    walkHome_->step();
+    return walkHome_->finished() && openNextChapter();
+  }
   if (partTitle_) {
     partTitle_->step();
     if (!partTitle_->finished()) return false;
@@ -256,10 +264,16 @@ bool WalkRun::advance(const WalkInput& input) {
   }
   if (player_.storyOver()) {
     player_.step({});
-    fade_ = std::min(fadeLimit, fade_ + 5);
+    fade_ = std::min(fadeLimit, fade_ + player_.fadeSpeed());
     if (fade_ < fadeLimit) return false;
     endStory();
     return true;
+  }
+  if (player_.caught()) {
+    player_.step({});
+    fade_ = std::min(fadeLimit, fade_ + 10);
+    if (fade_ == fadeLimit) sendBack();
+    return false;
   }
   if (player_.choosingMask()) {
     fade_ = std::max(0, fade_ - 5);
@@ -312,6 +326,10 @@ bool WalkRun::advance(const WalkInput& input) {
     progress_.masks.set(static_cast<usize>(mask));
     retry_.removeHiddenMask();
   }
+  if (player_.reachedCheckpoint()) {
+    retry_ = player_;
+    retrySteps_ = elapsedSteps_;
+  }
   if (floorsClear() && !player_.missionDone() && !player_.besieged()) player_.completeMission();
   // objHobo replaces the alley-entry checkpoint once the encounter begins.
   if (depositing && !player_.depositingBriefcase()) {
@@ -349,8 +367,40 @@ bool WalkRun::floorsClear() const {
 }
 
 void WalkRun::endStory() {
-  if (room_.id == RoomId::Tutorial) openChapter(Chapter::Metro);
-  else enterMission(room_.id == RoomId::SecondDream ? RoomId::FifthHome : room_.id == RoomId::ThirdDream ? RoomId::NinthHome : RoomId::Apartment);
+  if (room_.id == RoomId::Tutorial) {
+    openChapter(Chapter::Metro);
+  } else if (room_.id == RoomId::Homecoming) {
+    fallen_ = player_.fallen();
+    enterMission(RoomId::Coma);
+  } else if (room_.id == RoomId::Coma) {
+    startChapter(Chapter::Trauma);
+  } else if (room_.id == RoomId::HospitalTalk) {
+    // A new start of the mission begins with the talk again.
+    travel(roomPath(path_.parent_path(), RoomId::HospitalFloor));
+    player_.showDate();
+  } else if (room_.id == RoomId::HospitalEntrance) {
+    leaveHospital();
+  } else {
+    enterMission(room_.id == RoomId::SecondDream ? RoomId::FifthHome : room_.id == RoomId::ThirdDream ? RoomId::NinthHome : RoomId::Apartment);
+  }
+}
+
+void WalkRun::leaveHospital() {
+  // objHospitalTransition opens the next chapter and gives the best grade for this one. Nobody has counted any points.
+  if (!trial_) {
+    auto& record = progress_.record(Chapter::Trauma);
+    record.cleared = true;
+    record.bestGrade = 15;
+  }
+  closeScenes();
+  walkHome_.emplace(loadCityArt(path_.parent_path()));
+}
+
+void WalkRun::sendBack() {
+  player_ = retry_;
+  player_.forgive();
+  elapsedSteps_ = retrySteps_;
+  cutView();
 }
 
 bool WalkRun::openNextChapter() {
@@ -375,6 +425,7 @@ void WalkRun::closeScenes() {
   partTitle_.reset();
   chapterTitle_.reset();
   drive_.reset();
+  walkHome_.reset();
   finished_ = false;
 }
 
@@ -520,12 +571,18 @@ void WalkRun::restartMission() {
 }
 
 void WalkRun::retry() {
-  if (player_.choosingMask() || partTitle_ || chapterTitle_ || drive_) return;
+  if (player_.choosingMask() || partTitle_ || chapterTitle_ || drive_ || walkHome_) return;
+  // The dead player does not get another try. He dreams.
+  if (player_.murdered()) {
+    player_.fallAsleep();
+    return;
+  }
   if (results_ && results_->page() == ResultsPage::Complete && !results_->preview()) {
     restartMission();
     return;
   }
   player_ = retry_;
+  player_.forgive();
   elapsedSteps_ = retrySteps_;
   // The results that follow show a new mask again.
   if (results_ && !results_->preview()) foundMasks_ = results_->summary.foundMasks;

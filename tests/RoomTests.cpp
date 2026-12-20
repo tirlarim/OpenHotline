@@ -55,6 +55,11 @@ TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
     const auto front = door - 45.0F * direction;
     // The villa needs the girl, and the first two rooms have an encounter of their own.
     if (room.producer || room.dumpster || room.id == RoomId::StationEntrance) continue;
+    // The player has come home from the murder in the bar and does not drive again that night.
+    if (room.id == RoomId::HomecomingHall) {
+      EXPECT_FALSE(boards(front, true));
+      continue;
+    }
     EXPECT_TRUE(boards(front, true));
     EXPECT_FALSE(boards(front - 28.0F * side, true));
     EXPECT_FALSE(boards(front + 28.0F * side, true));

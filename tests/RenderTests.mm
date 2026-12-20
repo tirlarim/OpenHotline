@@ -1,5 +1,6 @@
 #include "render/StaticRenderer.hpp"
 #include "render/TextureAtlas.hpp"
+#include "scene/Hospital.hpp"
 #include "scene/Story.hpp"
 
 #include <types/types.h>
@@ -28,6 +29,7 @@ protected:
     id<MTL4Compiler> compiler = [device newCompilerWithDescriptor:[MTL4CompilerDescriptor new] error:nil];
     ASSERT_TRUE(library && compiler);
     darkness = makePipeline(compiler, library, @"darknessVertex", @"darknessFragment", BlendMode::Subtract);
+    dizziness = makePipeline(compiler, library, @"dizzinessVertex", @"dizzinessFragment", BlendMode::Replace);
     sprites = makePipeline(compiler, library, @"staticSpriteVertex", @"staticSpriteFragment", BlendMode::PremultipliedAlpha);
     shadows = makePipeline(compiler, library, @"staticSpriteVertex", @"staticShadowFragment", BlendMode::Subtract);
     atlas = std::make_unique<TextureAtlas>(device, [device newMTL4CommandQueue], game);
@@ -45,6 +47,7 @@ protected:
   id<MTLRenderPipelineState> sprites;
   id<MTLRenderPipelineState> shadows;
   id<MTLRenderPipelineState> darkness;
+  id<MTLRenderPipelineState> dizziness;
   std::unique_ptr<TextureAtlas> atlas;
 };
 
@@ -130,6 +133,56 @@ TEST_F(RenderTest, DuskLeavesTheColorsOfTheLights) {
   EXPECT_LT(at(58, 48)[0], 135);
   EXPECT_EQ(at(32, 48)[2], 127);
   EXPECT_EQ(at(32, 62)[0], 127) << "The beam is narrow at its start";
+}
+
+// The patient sees a white half and a black half of the room. One ghost has moved to the right, so a strip has its color.
+TEST_F(RenderTest, DizzinessShowsTheRoomInTwoColors) {
+  constexpr NSUInteger size = 64;
+  auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat width:size height:size mipmapped:NO];
+  descriptor.usage = MTLTextureUsageRenderTarget;
+  descriptor.storageMode = MTLStorageModeShared;
+  id<MTLTexture> picture = [device newTextureWithDescriptor:descriptor];
+  id<MTL4CommandQueue> queue = atlas->queue();
+  id<MTLResidencySet> residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
+  [residency addAllocation:picture];
+  [residency commit];
+  DizzinessRenderer renderer(device, queue, dizziness);
+  id<MTL4CommandAllocator> allocator = [device newCommandAllocator];
+  id<MTL4CommandBuffer> commands = [device newCommandBuffer];
+  [commands beginCommandBufferWithAllocator:allocator];
+  [commands useResidencySet:residency];
+  const auto begin = [&](id<MTLTexture> target) {
+    auto* pass = [MTL4RenderPassDescriptor new];
+    pass.colorAttachments[0].texture = target;
+    pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+    return [commands renderCommandEncoderWithDescriptor:pass];
+  };
+  SceneRenderer room(*atlas, sprites, shadows);
+  id<MTL4RenderCommandEncoder> encoder = begin(renderer.picture({size, size}, 0));
+  room.encode(encoder, {{0, 0, size, size}, 0xff000000, {{.source = {0, 0, 32, 64}}}, {}}, {0, 1});
+  [encoder endEncoding];
+  encoder = begin(picture);
+  renderer.encode(encoder, {.ghosts = {DizzyView::Ghost{{16, 0}, {1, 0, 0}}, DizzyView::Ghost{{0, 0}, {0, 1, 1}}}, .dizziness = 1}, glm::vec2(size), 0);
+  [encoder endEncoding];
+  [commands endCommandBuffer];
+  id<MTLSharedEvent> finished = [device newSharedEvent];
+  id<MTL4CommandBuffer> list[] = {commands};
+  [queue commit:list count:1];
+  [queue signalEvent:finished value:1];
+  ASSERT_TRUE([finished waitUntilSignaledValue:1 timeoutMS:3000]);
+
+  const auto at = [&](NSUInteger x, NSUInteger y) {
+    std::array<u8, 4> bytes{};
+    [picture getBytes:bytes.data() bytesPerRow:4 fromRegion:MTLRegionMake2D(x, y, 1, 1) mipmapLevel:0];
+    return std::array<i32, 3>{bytes[2], bytes[1], bytes[0]};
+  };
+  EXPECT_GT(at(24, 32)[1], 250) << "Both ghosts together are white";
+  const auto strip = at(40, 32);
+  EXPECT_GT(strip[0], strip[1] + 80) << "Only the red ghost is here";
+  EXPECT_EQ(strip[1], strip[2]);
+  EXPECT_GT(at(63, 63)[1], at(52, 32)[1] + 40) << "The edge of the picture glows";
 }
 
 // The atlas has no transparent edges, so the sprite must keep its place and its origin.

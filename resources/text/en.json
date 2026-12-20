@@ -255,6 +255,19 @@
     "TIP: YOU CAN SHOOT THROUGH SOME WALLS",
     "TIP: FINISH OFF FALLEN ENEMIES"
   ],
+  "trauma_tips": [
+    "TIP: YOU'VE DONE ENOUGH",
+    "TIP: WAKE UP",
+    "TIP: TIME TO LET GO",
+    "TIP: DON'T DO ANYTHING RASH",
+    "TIP: THINK THINGS OVER",
+    "TIP: CONFESS TO THE POLICE",
+    "TIP: PAY FOR YOUR CRIMES",
+    "TIP: STOP BREATHING",
+    "TIP: SHE'S ALREADY DEAD",
+    "TIP: YOU'RE ALL ALONE NOW",
+    "TIP: NO MORE PAIN"
+  ],
   "hud": {
     "points": "{points}pts",
     "award": "+{points}pts",
@@ -862,6 +875,58 @@
     ],
     "janitor": [
       "..."
+    ],
+    "murderer_waits": [
+      "Ah, there you are!\n...",
+      "I was wondering when\nyou'd be getting back.",
+      "Well, let's get this\nover with then..."
+    ],
+    "dead_girl": [
+      "..."
+    ],
+    "dream_player_leaves": [
+      "Looks like it's only\nyou and me left now...",
+      "I'm sure you know by now,\nthat this won't end well.",
+      "Soon you will be all alone.\nBut that's okay.",
+      "Before we say goodbye, I'll\nlet you in on a secret...",
+      "What you do from here on,\nwon't serve any purpose.",
+      "You will never see the\nwhole picture...",
+      "And it's all your own fault.\n...",
+      "Now it's time for\nyou to leave.",
+      "There's a warm bed across\nthe hall from here...",
+      "And you look like you\ncould use some rest."
+    ],
+    "police_asks": [
+      "Hey, doc! When's this\nbastard going to wake up?"
+    ],
+    "doctor_answers": [
+      "I don't know... He's been\nin a coma for weeks now."
+    ],
+    "police_insists": [
+      "But he is going to\nwake up... right?",
+      "This guy is a prime suspect\nin a major case!"
+    ],
+    "doctor_sighs": [
+      "Look, my guess is as good\nas yours!",
+      "Though I can say that it\nmight be a while. *sigh*",
+      "He's still not even fully\nhealed from the surgery..."
+    ],
+    "police_complains": [
+      "Is there nothing you can\ndo? We need this guy!",
+      "You people weren't able to\nsave his girlfriend...",
+      "I mean, we've got the perp\nwho shot 'em in the locker.",
+      "But that asshole ain't\nsaying shit!"
+    ],
+    "doctor_doubts": [
+      "And what makes you think\nthis guy will..?"
+    ],
+    "doctor_stops_patient": [
+      "Hey! Hold it right there!\nYou're not allowed out here.",
+      "Get back to your room, now!\nBefore I call security!"
+    ],
+    "police_stops_patient": [
+      "Hey! Where do you think\nyou're going, prick?",
+      "I guess we better put\nrestraints on you!"
     ],
     "kitchen_corpse": [
       "Get out of my face,\nasshole!",

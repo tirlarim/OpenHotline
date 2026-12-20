@@ -108,6 +108,19 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
     blend(van->burning);
     blend(van->leaves);
   }
+  if (auto& ward = view.state_.hospital; ward && previous.state_.hospital) {
+    const auto& before = *previous.state_.hospital;
+    const auto staff = std::min(ward->staff.size(), before.staff.size());
+    for (usize index = 0; index < staff; ++index) {
+      ward->staff[index].position = blendPosition(before.staff[index].position, ward->staff[index].position, amount);
+      ward->staff[index].direction = blendDirection(before.staff[index].direction, ward->staff[index].direction, amount);
+    }
+    ward->vision.dizziness = glm::mix(before.vision.dizziness, ward->vision.dizziness, amount);
+    for (usize index = 0; index < ward->vision.ghosts.size(); ++index) {
+      auto& ghost = ward->vision.ghosts[index];
+      ghost.offset = glm::mix(before.vision.ghosts[index].offset, ghost.offset, amount);
+    }
+  }
   if (auto& producer = view.state_.producer) producer->position = blendPosition(producer->previous, producer->position, amount);
   if (auto& bomb = view.state_.bomb) {
     for (auto* const body : {&bomb->tinker, &bomb->guard}) body->position = glm::mix(body->previous, body->position, amount);
@@ -121,6 +134,11 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
     item.phase = blendDirection(before.phase, item.phase, amount);
   }
   return view;
+}
+
+bool WalkSession::showsCrosshair() const {
+  // Nobody plays beside the hospital bed, and the end of the dream is out of the hands of the player.
+  return !(room_->hospital && room_->hospital->talk) && !(state_.coma && state_.coma->ends());
 }
 
 glm::vec2 WalkSession::cursorOffset(glm::vec2 look) const {
@@ -143,6 +161,7 @@ std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) c
 
 void WalkSession::aimAt(glm::vec2 look) {
   const bool trainLocked = state_.train && state_.train->controlsLocked();
+  if (!showsCrosshair() || (state_.hospital && !patientTurns())) return;
   if (dead() || executing() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || hiddenByVan() || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
   const auto aim = *aimOffset(look);
   if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);

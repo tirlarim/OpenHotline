@@ -13,6 +13,7 @@ namespace openhotline {
 struct CityArt {
   std::vector<SpriteDraw> houses;
   std::vector<SpriteDraw> palms;
+  std::vector<SpriteDraw> noise;
 };
 
 CityArt loadCityArt(const std::filesystem::path& directory);
@@ -23,7 +24,11 @@ public:
   explicit CityStreet(std::mt19937& random);
 
   // The distance grows with the time. A negative direction moves the city to the left.
-  void append(std::vector<SpriteDraw>& draws, const CityArt& art, glm::vec2 view, f32 steps, f32 direction) const;
+  void append(std::vector<SpriteDraw>& draws, const CityArt& art, glm::vec2 view, f32 steps, f32 direction) const {
+    append(draws, art, view, steps, direction * 3, direction * 8);
+  }
+  // The same with the speeds of the houses and the palms.
+  void append(std::vector<SpriteDraw>& draws, const CityArt& art, glm::vec2 view, f32 steps, f32 houses, f32 palms) const;
 
 private:
   struct House {

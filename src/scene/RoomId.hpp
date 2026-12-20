@@ -56,7 +56,8 @@ inline constexpr std::array walkRooms{
     RoomId::ThirdDream, RoomId::NinthHome, RoomId::NinthHomeHall, RoomId::ClubEntrance, RoomId::ClubBasement, RoomId::ClubUpstairs, RoomId::ThirdStore,
     RoomId::TenthHome, RoomId::TenthHomeHall, RoomId::DenEntrance, RoomId::DenFloor, RoomId::ThirdPizzaShop,
     RoomId::EleventhHome, RoomId::EleventhHomeHall, RoomId::SaunaEntrance, RoomId::SaunaLeft, RoomId::SaunaRight, RoomId::SaunaUpstairs, RoomId::ThirdVideoStore,
-    RoomId::TwelfthHome, RoomId::TwelfthHomeHall, RoomId::OfficeEntrance, RoomId::OfficeFloor2, RoomId::OfficeFloor3, RoomId::ThirdBar};
+    RoomId::TwelfthHome, RoomId::TwelfthHomeHall, RoomId::OfficeEntrance, RoomId::OfficeFloor2, RoomId::OfficeFloor3, RoomId::ThirdBar,
+    RoomId::HomecomingHall, RoomId::Homecoming, RoomId::Coma, RoomId::HospitalTalk, RoomId::HospitalFloor, RoomId::HospitalEntrance};
 
 // The player walks up to three people with masks, who talk to him.
 constexpr bool inDream(RoomId room) {
@@ -86,9 +87,15 @@ constexpr bool inShop(RoomId room) {
          room == RoomId::ThirdBar;
 }
 
+// The player is a patient with a headache, and nobody may see him.
+constexpr bool inHospital(RoomId room) {
+  return room == RoomId::HospitalTalk || room == RoomId::HospitalFloor || room == RoomId::HospitalEntrance;
+}
+
 // The player only walks, looks and listens here. GMX uses objPlayerMouseHouse.
 constexpr bool peaceful(RoomId room) {
-  return inDream(room) || room == RoomId::Sewer || inShop(room) || atHome(room) || inHomeHall(room);
+  return inDream(room) || room == RoomId::Sewer || inShop(room) || atHome(room) || inHomeHall(room) ||
+         room == RoomId::HomecomingHall || room == RoomId::Homecoming || room == RoomId::Coma || inHospital(room);
 }
 
 // Most buildings have two floors. The car waits at the entrance, and the mission ends upstairs.

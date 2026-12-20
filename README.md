@@ -196,7 +196,23 @@ The office has three floors. Kill everybody on a floor, step into the elevator a
 
 On the way back to the car a van breaks through the front door and runs over whoever stands in its way, so stay out of the middle of the hall. It stops in front of the elevator. Two men get out, and after them three more. Until the first two are dead, the driver shoots at a player who runs back to the elevator. Two of the five are brutes, and the others bring shotguns. Every few seconds the driver throws a burning bottle at the player. Its fire kills everybody except the brutes, and it burns until the end of the fight. When nobody is left, the driver gets out without a weapon. Walk up to him to end it, and then go to the car. **R** repeats only this fight.
 
-A good result unlocks the mask of Peter. The bar follows. A stranger behind the counter sends the player away, so there is no drink this time, and one of the two dead men at a table has something to say on the way out. The car drives home. The title screen follows, because the next chapters are not ported yet.
+A good result unlocks the mask of Peter. The bar follows. A stranger behind the counter sends the player away, so there is no drink this time, and one of the two dead men at a table has something to say on the way out. The car drives home.
+
+### Trauma
+
+Part four begins with the thirteenth chapter, and nothing in it is like the others: no masks, no weapons, no points and no results. The player comes home from the bar. The girl lies dead in the bathroom, and a man with the mask of a rat sits on the couch. Walk up to him. He shoots the player, and there is no other try: **R** leads into a dream.
+
+In the dream the player walks through the dark apartment, past his own body, and listens to the man on the couch for the last time. After that the doors open. The way leads past the stairs to a hospital bed behind the next door. Then the title of the chapter follows.
+
+A doctor and a policeman talk at the bed on July 21st, 1989. When they are gone, the player wakes up and has to leave the hospital unseen. He walks slowly, and the longer he walks, the more the picture leans, glows and doubles. After about four seconds without a rest he gets a headache and cannot move for two seconds. Stand still now and then, and the picture calms down.
+
+- The doctors walk along the walls and see only what is in front of them. The two policemen read newspapers. They look up every few seconds, and they hear everybody who comes close.
+- Whoever is seen hears a few words and starts again from the last moment that the game remembers: the bed, the lower ward, or the keycard.
+- A policeman sits behind the door of the ward. The red arrow shows another way out: click at the window, go down along the wall to the open window, and click again.
+- The keycard lies in the office with the arrow. Click to take it. It opens the locked door across the corridor, so the player can go through the rooms of the staff instead of the long corridor.
+- The letter lies in the toilet near the elevator. The elevator is at the right end of the corridor.
+
+On the lower floor the glass doors on the left side lead out. The player walks home with heavy eyelids, and the next chapter opens. The title screen follows, because the next chapters are not ported yet.
 
 ### Masks
 
@@ -370,6 +386,9 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Telephone.cpp`](src/scene/Telephone.cpp) | The call on the last floor of Neighbors |
 | [`src/scene/DanceFloor.cpp`](src/scene/DanceFloor.cpp) | The dance floor of the club and the lights above it |
 | [`src/scene/Delusion.cpp`](src/scene/Delusion.cpp) | The third visit to the store, with the man who disappears |
+| [`src/scene/Homecoming.cpp`](src/scene/Homecoming.cpp) | The murderer in the apartment and the dream in the coma |
+| [`src/scene/Hospital.cpp`](src/scene/Hospital.cpp) | Trauma: the dizzy patient, the doctors and the policemen, the window, the keycard and the way out |
+| [`src/scene/WalkHome.cpp`](src/scene/WalkHome.cpp) | The walk home from the hospital |
 | [`src/scene/Raid.cpp`](src/scene/Raid.cpp) | The police in Crackdown: the kicked door, the officers and the sniper |
 | [`src/scene/Sauna.cpp`](src/scene/Sauna.cpp) | The steam in the sauna |
 | [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel and of the office |

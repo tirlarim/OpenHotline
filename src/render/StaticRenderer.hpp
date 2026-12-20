@@ -19,6 +19,7 @@ struct WalkRoom;
 struct PausePicture;
 struct ViewLight;
 struct ViewBeam;
+struct DizzyView;
 
 inline constexpr auto scenePixelFormat = MTLPixelFormatBGRA8Unorm;
 
@@ -84,8 +85,8 @@ private:
   std::unique_ptr<Resources> resources_;
 };
 
-// At night a room is black and full of dust. At dusk it is half as bright.
-enum class Darkness { Night, Dusk };
+// At night a room is black and full of dust. At dusk it is half as bright. In a coma the darkness lets some light through.
+enum class Darkness { Night, Dusk, Coma };
 
 // Covers a dark room except around its lights.
 class DarknessRenderer {
@@ -101,11 +102,31 @@ private:
   std::unique_ptr<Resources> resources_;
 };
 
+// Draws the picture of the room as a dizzy player sees it.
+class DizzinessRenderer {
+public:
+  DizzinessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline);
+  ~DizzinessRenderer();
+
+  // A render target for the room in this frame. Its slot must be finished.
+  id<MTLTexture> picture(glm::uvec2 size, usize slot);
+  void encode(id<MTL4RenderCommandEncoder> encoder, const DizzyView& look, glm::vec2 view, usize slot);
+
+private:
+  struct Resources;
+  std::unique_ptr<Resources> resources_;
+};
+
 class WalkRenderer {
 public:
   WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
-               id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness);
+               id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness, id<MTLRenderPipelineState> dizziness = nil);
   ~WalkRenderer();
+
+  // Call this before the pass of a frame. If the player is dizzy, it draws the room into a picture of its own, and the
+  // next encode shows that picture instead of the room. The arguments are the same as there.
+  void prepare(id<MTL4CommandBuffer> commands, glm::uvec2 pixels, const WalkSession& player, bool leaving, glm::vec2 viewSize,
+               std::optional<glm::vec2> cursor, f32 fade, FrameTime time);
 
   // The cursor is relative to the center of the view. Without one, only the rest of the interface is drawn.
   // See screenFade for the fade.
@@ -113,6 +134,10 @@ public:
               std::optional<glm::vec2> cursor, f32 fade, FrameTime time);
 
 private:
+  // Collects the vertices of a frame.
+  void build(const WalkSession& player, bool leaving, glm::vec2 viewSize, std::optional<glm::vec2> cursor, f32 fade, FrameTime time);
+  void encodeQuads(id<MTL4RenderCommandEncoder> encoder, usize first, usize last) const;
+
   struct Resources;
   std::unique_ptr<Resources> resources_;
 };

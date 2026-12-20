@@ -219,6 +219,7 @@ public:
     shadowPipeline_ = makePipeline(compiler, library, @"staticSpriteVertex",
         @"staticShadowFragment", BlendMode::Subtract);
     darknessPipeline_ = makePipeline(compiler, library, @"darknessVertex", @"darknessFragment", BlendMode::Subtract);
+    dizzinessPipeline_ = makePipeline(compiler, library, @"dizzinessVertex", @"dizzinessFragment", BlendMode::Replace);
 
     if (!layer_) return;
     layer_.device = device_;
@@ -281,7 +282,7 @@ public:
       presentArguments_ = nil;
       scene_ = nil;
     }
-    walker_ = std::make_unique<WalkRenderer>(room, *atlas_, spritePipeline_, shadowPipeline_, darknessPipeline_);
+    walker_ = std::make_unique<WalkRenderer>(room, *atlas_, spritePipeline_, shadowPipeline_, darknessPipeline_, dizzinessPipeline_);
     view_ = room.view;
   }
 
@@ -329,6 +330,11 @@ public:
                              scene ? ViewMode::ExtendWidth : walk ? ViewMode::Fill : ViewMode::Contain);
     const MTLViewport viewport{fit.origin.x, fit.origin.y, fit.size.x, fit.size.y, 0, 1};
     const FrameTime time{slot, step};
+    // The picture of a dizzy player needs a pass of its own before the others.
+    const auto prepare = [&] {
+      if (!walk) return;
+      walker_->prepare(commands_, glm::uvec2(fit.size), *walk, leaving, fit.view, cursor, fade, time);
+    };
 
     if (!pause) {
       if (pauseRenderer_) {
@@ -339,6 +345,7 @@ public:
       // The game stands still, so one picture lasts until the window changes.
       waitForFrame(submitted_);
       if (!pauseRenderer_) pauseRenderer_ = std::make_unique<PauseRenderer>(device_, queue_, pausePipeline_);
+      prepare();
       id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:
           renderPass(pauseRenderer_->createPicture(pixels))];
       if (!encoder) throw RuntimeError("Could not encode the pause picture");
@@ -347,6 +354,7 @@ public:
       [encoder endEncoding];
     }
 
+    if (!pause) prepare();
     auto* pass = renderPass(drawable.texture);
     id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
     if (!encoder) throw RuntimeError("Could not encode the Metal 4 render pass");
@@ -421,6 +429,7 @@ private:
   id<MTLRenderPipelineState> spritePipeline_;
   id<MTLRenderPipelineState> shadowPipeline_;
   id<MTLRenderPipelineState> darknessPipeline_;
+  id<MTLRenderPipelineState> dizzinessPipeline_;
   id<MTLRenderPipelineState> presentPipeline_;
   id<MTL4ArgumentTable> presentArguments_;
   id<MTLResidencySet> residency_;

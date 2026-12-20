@@ -5,6 +5,7 @@
 #include "CityDrive.hpp"
 #include "PartTitle.hpp"
 #include "Results.hpp"
+#include "WalkHome.hpp"
 
 #include <types/types.h>
 
@@ -28,8 +29,9 @@ public:
   const std::optional<PartTitle>& partTitle() const { return partTitle_; }
   const std::optional<ChapterTitle>& chapterTitle() const { return chapterTitle_; }
   const std::optional<CityDrive>& drive() const { return drive_; }
+  const std::optional<WalkHome>& walkHome() const { return walkHome_; }
   // The results, the titles and the drive home fill the view instead of the room.
-  bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_; }
+  bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_ || walkHome_; }
   GmxScene scene(f32 amount, f32 visibleWidth) const;
   const GameProgress& progress() const { return progress_; }
   // The mission time. Menus and conversations do not count.
@@ -91,6 +93,10 @@ private:
   void closeScenes();
   // Goes on from the tutorial to the first dream, and from a dream to the apartment.
   void endStory();
+  // Goes back to the last moment that the game remembers, as after a death.
+  void sendBack();
+  // The player leaves the hospital, which is the end of his chapter.
+  void leaveHospital();
   // Shows the title of the part if the chapter opens one, and then its first room.
   // Returns false after the last chapter that is ported.
   bool openNextChapter();
@@ -115,6 +121,9 @@ private:
   std::optional<PartTitle> partTitle_;
   std::optional<ChapterTitle> chapterTitle_;
   std::optional<CityDrive> drive_;
+  std::optional<WalkHome> walkHome_;
+  // How the murderer has left the player.
+  std::optional<Fallen> fallen_;
   GameProgress progress_;
   Settings settings_;
   i32 elapsedSteps_ = 0;
