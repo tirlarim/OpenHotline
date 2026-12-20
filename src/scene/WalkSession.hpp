@@ -395,6 +395,7 @@ private:
   bool objectiveDone() const;
   std::string_view hint() const;
   // The vector from the player to the crosshair. The mouse position is relative to the center of the view.
+  void reachFurther(f32 reach);
   glm::vec2 cursorOffset(glm::vec2 look) const;
   // These stairs stop the player and the briefcase like walls until everybody is dead.
   std::span<const Stairway> blockedStairs() const;

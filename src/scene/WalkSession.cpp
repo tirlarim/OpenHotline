@@ -350,7 +350,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   // George looks twice as far. The source forgets to move his crosshair with the view.
   const f32 viewReach = masked_ && mask_ == georgeMask ? 2.0F : 1.0F;
-  cursorReach_ = requestedInput.lookFurther ? viewReach + 0.8F : 1.0F;
+  reachFurther(requestedInput.lookFurther ? viewReach + 0.8F : 1.0F);
 
   stepLock(input);
 

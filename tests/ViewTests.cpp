@@ -145,6 +145,14 @@ TEST_F(MetroTest, CrosshairRunsAlongWithThePlayer) {
   EXPECT_LT(glm::distance(crosshair(), viewOffset(player, player.position() + mouse)), 0.01F);
   EXPECT_GT(crosshair().x, standing.x + 20) << "The player runs ahead of the camera and takes the crosshair with him";
 
+  // A touch of Shift does not shake the crosshair.
+  for (i32 tick = 0; tick < 120; ++tick) player.step({.look = mouse});
+  for (i32 tick = 0; tick < 60; ++tick) {
+    const auto before = crosshair();
+    player.step({.look = mouse, .lookFurther = tick % 6 < 3});
+    EXPECT_LT(glm::distance(crosshair(), before), 5);
+  }
+
   // Shift moves the crosshair further out, and the view follows the mouse itself.
   for (i32 tick = 0; tick < 200; ++tick) player.step({.look = mouse, .lookFurther = true});
   EXPECT_LT(glm::distance(crosshair(), viewOffset(player, player.position() + mouse * 1.8F)), 0.01F);

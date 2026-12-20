@@ -73,6 +73,7 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
   for (auto& bullet : view.state_.bullets) bullet.position = glm::mix(bullet.previous, bullet.position, amount);
   for (auto& drop : view.state_.water) drop.position = glm::mix(drop.previous, drop.position, amount);
   view.camera_.angle = glm::mix(previous.camera_.angle, camera_.angle, amount);
+  view.cursorReach_ = glm::mix(previous.cursorReach_, cursorReach_, amount);
   view.car_.departureSteps = glm::mix(previous.car_.departureSteps, car_.departureSteps, amount);
 
   blendEnemies(view.state_.enemies, previous.state_.enemies, amount);
@@ -153,6 +154,12 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
 bool WalkSession::showsCrosshair() const {
   // Nobody plays beside the hospital bed, and the end of the dream is out of the hands of the player.
   return !(room_->hospital && room_->hospital->talk) && !(state_.coma && state_.coma->ends());
+}
+
+// The source moves the crosshair at once. It jumped out and came back with the view, and each touch of Shift shook it.
+void WalkSession::reachFurther(f32 reach) {
+  // As fast as the camera, so the two movements cancel each other on the screen.
+  cursorReach_ = glm::mix(cursorReach_, reach, 0.1F);
 }
 
 glm::vec2 WalkSession::cursorOffset(glm::vec2 look) const {

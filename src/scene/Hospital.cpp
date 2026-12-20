@@ -94,7 +94,7 @@ void WalkSession::stepHospital(const WalkInput& input) {
   stepHospitalElevators();
   stepExit();
   const bool held = listening || talking() || ward.witness || state_.story->over || ride_;
-  cursorReach_ = input.lookFurther ? 1.8F : 1.0F;
+  reachFurther(input.lookFurther ? 1.8F : 1.0F);
   if (ward.headache) {
     // He holds his head and neither walks nor turns. Rest helps.
     *ward.headache += headacheSpeed;
