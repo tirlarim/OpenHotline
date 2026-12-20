@@ -12,7 +12,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 - [x] 2. [One field for the full-screen scenes](#2-one-field-for-the-full-screen-scenes) — `8b4e41b`, `379f367`
 - [x] 3. [Hold flags of scenes and stages of the step](#3-hold-flags-of-scenes-and-stages-of-the-step) — `7194f84`, `a58d432`, `a516486`
 - [x] 4. [Mission rules and masks](#4-mission-rules-and-masks) — `148310f`, `0faf239`
-- [ ] 5. [The main loop](#5-the-main-loop)
+- [x] 5. [The main loop](#5-the-main-loop) — `8730e76`, `100667a`, `9c77fc1`
 - [ ] 6. [Drawing of the player](#6-drawing-of-the-player)
 - [ ] 7. [The file of the enemies](#7-the-file-of-the-enemies)
 
@@ -261,11 +261,13 @@ Done when:
 
 These items asked for checks by hand at first. The maintainer decided that they have to be tests, so that everybody can repeat them.
 
-Result: commit `8730e76`. **Not closed yet: the maintainer does the checks in the game.**
+Result: commits `8730e76` (the class), `100667a` (the saved data) and `9c77fc1` (the loop without the system).
 
-- The class `MainLoop` in `src/macos/MacApp.mm` has the loop, and `runWalkApp` only runs it. The longest method is `stepPause` with 29 lines.
-- `mode()` decides between the menu, the pause and the game. `stepAll` picks the step by it. `showCurrent` is still the only place that picks the mode of the renderer.
-- A step returns what follows it: the next step, the rest of the frame, or the end of the program. These are the `continue`, `break` and `return` of the old loop.
+- `GameLoop` in `src/scene/GameLoop.cpp` is the whole logic. It knows neither SDL nor Metal, and reaches the system through the interface `GameHost`. `MacGame` in `src/macos/MacApp.mm` implements it with the window, the renderer and the speakers.
+- `GameLoop::mode` decides between the menu, the pause and the game. `showCurrent` is still the only place that picks the mode of the renderer. The longest method is `stepPause`.
+- `tests/GameLoopTests.cpp` plays the loop with a host of its own. After every frame it checks that the renderer holds what the frame needs. 14 errors were put into the loop one by one, and the tests caught each of them.
+- `tests/StorageTests.mm` checks the saved settings and the saved progress in an empty store.
+- The tests do not cover `Window`: how macOS itself gives the focus and draws the cursor. This task did not change that code.
 
 ### 6. Drawing of the player
 
