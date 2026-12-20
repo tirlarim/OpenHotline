@@ -27,7 +27,7 @@ struct HudArt {
   std::vector<SpriteDraw> masks;
   SpriteDraw phoneLine;
   // Talking heads, by Face.
-  std::array<std::vector<SpriteDraw>, 29> faces;
+  std::array<std::vector<SpriteDraw>, 32> faces;
 };
 
 // What the rest of the interface needs to know about the game in one step.
@@ -78,6 +78,8 @@ public:
   void appendPopups(std::vector<SpriteDraw>& draws, const HudArt& art, f32 amount) const;
   // Everything fixed to the view, with the origin in its top-left corner.
   void appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings) const;
+  // The big letters in the middle, such as STAGE CLEAR.
+  void appendBanner(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const;
   void appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 position, CursorAction action, bool locked) const;
 
   const std::vector<ScorePopup>& popups() const { return popups_; }
@@ -98,7 +100,6 @@ private:
   };
 
   std::string ammoText() const;
-  void appendBanner(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const;
 
   HudStatus status_;
   std::vector<ScorePopup> popups_;

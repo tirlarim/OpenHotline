@@ -192,7 +192,11 @@ TEST_F(VillaTest, TheGirlLeavesInTheArmsOfThePlayer) {
     const bool ready = producer(player).standing() && glm::distance(producer(player).position, player.position()) < 100 && tick % 2 == 0;
     player.step({.movement = down && producer(player).weak ? producer(player).position - player.position() : glm::vec2(0),
                  .look = cursorOver(player, producer(player).position), .attackHeld = ready, .attackPressed = ready || player.talking()});
-    if (producer(player).phase == ProducerPhase::Finish) EXPECT_TRUE(bodySprite(player).starts_with("sprBoss1Finish_"));
+    if (producer(player).phase != ProducerPhase::Finish) continue;
+    EXPECT_TRUE(bodySprite(player).starts_with("sprBoss1Finish_"));
+    auto drawn = player;
+    drawn.aimAt({0, 60});
+    EXPECT_EQ(drawn.facing(), producer(player).direction) << "The picture does not follow the mouse";
   }
   ASSERT_EQ(producer(player).phase, ProducerPhase::Dead);
   EXPECT_TRUE(player.inventory().unarmed());

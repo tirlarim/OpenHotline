@@ -570,6 +570,17 @@ void dropPhone(EffectState& effects, glm::vec2 position) {
   effects.stains.push_back(phone);
 }
 
+void dropGlasses(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  auto glasses = effectAt(EffectSprite::Glasses, position);
+  glasses.direction = direction;
+  glasses.speed = dice.between(1, 2);
+  glasses.friction = 0.1F;
+  glasses.angle = dice.below(360);
+  glasses.spin = dice.between(-8, 8);
+  effects.stains.push_back(glasses);
+}
+
 void hitWall(EffectState& effects, glm::vec2 position, f32 direction) {
   const Dice dice{effects.random};
   auto flash = effectAt(EffectSprite::Impact, position);
@@ -766,7 +777,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
   };
   for (const auto& stain : effects.stains) {
     append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::Helmet ||
-                  stain.sprite == EffectSprite::BrokenCleaver || stain.sprite == EffectSprite::CellPhone || stain.sprite == EffectSprite::WallDebris ||
+                  stain.sprite == EffectSprite::BrokenCleaver || stain.sprite == EffectSprite::CellPhone || stain.sprite == EffectSprite::Glasses || stain.sprite == EffectSprite::WallDebris ||
                   bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }
   for (const auto& effect : effects.particles) append(effect, !squirting(effect) && !flaming(effect) && effect.sprite != EffectSprite::Steam);

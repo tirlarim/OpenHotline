@@ -1,7 +1,10 @@
 #include "render/StaticRenderer.hpp"
 #include "render/TextureAtlas.hpp"
 #include "scene/Hospital.hpp"
+#include "scene/Mask.hpp"
 #include "scene/Story.hpp"
+#include "scene/Texts.hpp"
+#include "scene/WalkSession.hpp"
 
 #include <types/types.h>
 
@@ -9,8 +12,10 @@
 
 #import <Metal/Metal.h>
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
+#include <vector>
 
 namespace openhotline {
 namespace {
@@ -183,6 +188,72 @@ TEST_F(RenderTest, DizzinessShowsTheRoomInTwoColors) {
   EXPECT_GT(strip[0], strip[1] + 80) << "Only the red ghost is here";
   EXPECT_EQ(strip[1], strip[2]);
   EXPECT_GT(at(63, 63)[1], at(52, 32)[1] + 40) << "The edge of the picture glows";
+}
+
+// Nothing but red light is left for Oscar, also on the interface. Only a banner keeps its colors.
+TEST_F(RenderTest, OscarSeesOnlyRed) {
+  constexpr NSUInteger width = 480;
+  constexpr NSUInteger height = 270;
+  loadTexts(game, "en");
+  const auto room = loadWalkRoom(std::filesystem::path(OPENHOTLINE_TEST_ROOMS) / "rmBossClubFloor2.room");
+  WalkRenderer renderer(room, *atlas, sprites, shadows, darkness);
+  auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat width:width height:height mipmapped:NO];
+  descriptor.usage = MTLTextureUsageRenderTarget;
+  descriptor.storageMode = MTLStorageModeShared;
+  id<MTLTexture> picture = [device newTextureWithDescriptor:descriptor];
+  id<MTLResidencySet> residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
+  [residency addAllocation:picture];
+  [residency commit];
+  struct Light {
+    i32 red = 0;
+    i32 other = 0;
+  };
+  const auto brightest = [&](const WalkSession& player, u64 step) {
+    id<MTL4CommandAllocator> allocator = [device newCommandAllocator];
+    id<MTL4CommandBuffer> commands = [device newCommandBuffer];
+    [commands beginCommandBufferWithAllocator:allocator];
+    [commands useResidencySet:residency];
+    auto* pass = [MTL4RenderPassDescriptor new];
+    pass.colorAttachments[0].texture = picture;
+    pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTL4RenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
+    renderer.encode(encoder, player, false, {width, height}, glm::vec2(40, 0), 0, {0, step});
+    [encoder endEncoding];
+    [commands endCommandBuffer];
+    id<MTLSharedEvent> finished = [device newSharedEvent];
+    id<MTL4CommandBuffer> list[] = {commands};
+    [atlas->queue() commit:list count:1];
+    [atlas->queue() signalEvent:finished value:1];
+    EXPECT_TRUE([finished waitUntilSignaledValue:1 timeoutMS:3000]);
+    std::vector<std::array<u8, 4>> pixels(width * height);
+    [picture getBytes:pixels.data() bytesPerRow:width * 4 fromRegion:MTLRegionMake2D(0, 0, width, height) mipmapLevel:0];
+    Light light;
+    for (const auto& pixel : pixels) {
+      light.red = std::max<i32>(light.red, pixel[2]);
+      light.other = std::max<i32>(light.other, std::max(pixel[0], pixel[1]));
+    }
+    return light;
+  };
+  auto state = WalkSession(room, room.spawn).state();
+  for (usize index = 1; index < state.enemies.size(); ++index) state.enemies[index].active = false;
+  WalkSession player(room, room.spawn, std::move(state));
+  player.wearMask(oscarMask);
+  for (i32 tick = 0; tick < 90; ++tick) player.step({});
+  const auto dark = brightest(player, 1);
+  EXPECT_GT(dark.red, 60);
+  EXPECT_LE(dark.other, 8);
+
+  WalkSession clear(room, room.spawn, player.state());
+  clear.wearMask(oscarMask);
+  clear.completeMission();
+  for (i32 tick = 0; tick < 45; ++tick) clear.step({});
+  ASSERT_FALSE(clear.hud().bannerText().empty());
+  EXPECT_GT(brightest(clear, 2).other, 150) << "The banner is yellow";
+
+  player.wearMask(richardMask);
+  player.step({});
+  EXPECT_GT(brightest(player, 3).other, 150);
 }
 
 // The atlas has no transparent edges, so the sprite must keep its place and its origin.

@@ -83,6 +83,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.brokenGlass.resize(room.glass.size());
     state_.elevators.resize(room.elevators.size());
     if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
+    if (room.owner) state_.owner = ClubOwnerState{.position = room.owner->position, .previous = room.owner->position, .direction = room.owner->direction};
     if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
     if (room.raid) {
       state_.raid.emplace();
@@ -94,6 +95,8 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       state_.story.emplace();
       if (room.id == RoomId::Tutorial) state_.story->wait = 30;
       state_.story->lights.resize(room.lights.size());
+      // The phone is silent after the murder.
+      state_.story->machineOn = room.id != RoomId::FifteenthHome;
       if (room.shop && !room.shop->gang.empty()) {
         // objVictimWall removes itself and the others in one case of four.
         if (std::uniform_int_distribution<i32>(0, 3)(state_.random) > 0) state_.story->threat = StoryState::Threat::Present;
@@ -254,7 +257,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   else muzzleLight_ = 0;
   // Bullets pass a player who holds somebody by the throat.
   const bool ambush = execution_ && execution_->style != ExecutionStyle::Finish;
-  const bool exposed = !death_ && (!invulnerable_ || state_.murder) && !ambush && !ledgeWalk_ && car_.phase == CarPhase::Parked;
+  const bool exposed = !death_ && (!invulnerable_ || state_.murder) && !ambush && !ledgeWalk_ && !heldByOwner() && !finishesOwner() && car_.phase == CarPhase::Parked;
   if (const auto hit = stepBullets(*room_, exposed ? std::optional(position_) : std::nullopt, state_, score_)) {
     if (shield_) takeBulletsWithShield(*hit);
     else takeBullets(*hit);
@@ -315,9 +318,9 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepConversation(requestedInput);
   stepStory(requestedInput);
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || heldByOwner() || finishesOwner() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer()) && !depositLocked);
+  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || heldByOwner()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
@@ -337,7 +340,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   if (glm::length(direction) > 1) direction = glm::normalize(direction);
   const auto previousPosition = position_;
   if (shield_) moveWithShield(input.movement);
-  if (!executing() && !finishesProducer() && !finishesBiker()) {
+  if (!executing() && !finishesProducer() && !finishesBiker() && !finishesOwner()) {
     if (!shield_) velocity_ += glm::clamp(direction * walkSpeed - velocity_, -acceleration, acceleration);
     if (!shield_) {
       moveAxis(true, walkSpeed);
@@ -357,7 +360,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   const auto aim = aimOffset(input.look).value_or(direction);
   if (requestedInput.look) crosshair_ = position_ + *aimOffset(requestedInput.look);
-  if (!executing() && !finishesProducer() && !(state_.biker && state_.biker->holdsPlayer()) && !(state_.coma && state_.coma->ends()) && glm::length(aim) > 0.5F) {
+  if (!executing() && !finishesProducer() && !finishesOwner() && !(state_.biker && state_.biker->holdsPlayer()) && !(state_.coma && state_.coma->ends()) && glm::length(aim) > 0.5F) {
     const auto target = directionOf(aim);
     // The body slows every turn.
     facing_ = shield_ ? facing_ + std::clamp(std::remainder(target - facing_, 360.0F), -6.0F, 6.0F) : target;
@@ -372,6 +375,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
                    stepEnemies(*room_, position_, state_, score_, !invulnerable_);
   if (const auto blow = stepProducer(); !hit) hit = blow;
   if (const auto blow = stepBiker(); !hit) hit = blow;
+  stepClubOwner();
   updateTrain();
   if (hit && !invulnerable_) {
     die(*hit);
@@ -552,7 +556,7 @@ bool WalkSession::stairsOpen() const {
   // The police drive the player out of the den, whoever is left there. In the source the stairs also open when everybody
   // is dead before the police come. Then the player stood in front of a closed car and did not know why.
   if (room_->id == RoomId::DenFloor) return !state_.raid->officers.empty();
-  return !room_->stairs.empty() && !state_.train && !state_.producer && remainingEnemies() == 0;
+  return !room_->stairs.empty() && !state_.train && !state_.producer && (!state_.owner || state_.owner->phase == ClubOwnerPhase::Dead) && remainingEnemies() == 0;
 }
 
 std::span<const Stairway> WalkSession::blockedStairs() const {
@@ -571,7 +575,7 @@ std::optional<usize> WalkSession::stairsContact() const {
 bool WalkSession::wrongWay(const Stairway& stairs) const {
   const auto destination = roomIdOf(stairs.destination);
   // In a house with several floors a gray arrow marks the way back.
-  if (inCondo(room_->id) || inDen(room_->id)) return destination < room_->id != missionDone();
+  if (inCondo(room_->id) || inDen(room_->id) || inMafiaClub(room_->id)) return destination < room_->id != missionDone();
   const auto& chapter = chapterInfo(chapterOf(room_->id));
   if (chapter.floors.empty()) return state_.stairsUsed;
   // Nothing is left to do behind these stairs.
@@ -620,6 +624,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendRaidDraws(draws);
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
   appendVanDraws(draws);
+  appendClubOwnerDraws(draws);
   appendShopDraws(draws);
   appendDeadTableDraws(draws);
   appendHomecomingDraws(draws);

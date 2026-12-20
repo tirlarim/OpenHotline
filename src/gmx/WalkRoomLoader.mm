@@ -177,6 +177,7 @@ std::optional<HomeNote> paperNote(std::string_view name) {
   if (name == "objKitchenCounterClip2") return HomeNote::Bomb;
   if (name == "objKitchenShelfClip") return HomeNote::MaskMurders;
   if (name == "objBedClip") return HomeNote::ShootOut;
+  if (name == "objInvestigationFileSpread") return HomeNote::PoliceFiles;
   return std::nullopt;
 }
 
@@ -241,6 +242,7 @@ private:
   bool placeHomecoming(const RoomInstance& instance);
   bool placeHospital(RoomInstance& instance);
   HospitalArt& hospital();
+  bool placeClubOwner(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
@@ -271,7 +273,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeHomecoming(instance) || placeHospital(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeHomecoming(instance) || placeHospital(instance) || placeClubOwner(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -866,6 +868,16 @@ bool WalkRoomBuilder::placeHospital(RoomInstance& instance) {
   return true;
 }
 
+bool WalkRoomBuilder::placeClubOwner(const RoomInstance& instance) {
+  if (instance.name != "objClubOwner") return false;
+  const auto depth = instance.draw.depth;
+  // The source turns him to the door in his room, but draws him in another direction.
+  room_.owner = ClubOwnerArt{.position = instance.draw.position, .direction = instance.draw.rotation, .talk = resources_.animation("sprClubOwnerTalk", depth),
+                             .fall = resources_.animation(instance.sprite, depth), .finish = resources_.animation("sprClubOwnerDie", resources_.object("objPKillOwner").depth),
+                             .corpse = resources_.animation("sprOwnerDead", resources_.object("objDeadBody").depth).front()};
+  return true;
+}
+
 bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   if (instance.name != "objPlayerCarEnter") return false;
   if (room_.car) throw RuntimeError("The Metro walk-through supports one car per room");
@@ -1045,7 +1057,7 @@ void WalkRoomBuilder::placeHome(const RoomInstance& instance) {
   // objBox and the papers turn by a random angle. A fixed one looks the same on every visit.
   constexpr f32 angle = 20;
   if (const auto note = paperNote(instance.name)) {
-    auto sheet = placed(instance.sprite, draw.depth, angle).front();
+    auto sheet = placed(instance.sprite, draw.depth, note == HomeNote::PoliceFiles ? 0 : angle).front();
     const auto bounds = placedMask(resources_.sprite(instance.sprite).mask, sheet);
     home.papers.push_back({*note, std::move(sheet), bounds});
     return;
@@ -1365,7 +1377,7 @@ void WalkRoomBuilder::loadPlayerArt() {
   constexpr std::array covers{std::pair{richardMask, "sprRoosterMask"}, std::pair{rasmusMask, "sprOwlMask"}, std::pair{tonyMask, "sprTigerMask"},
                               std::pair{aubreyMask, "sprPigMask"}, std::pair{donJuanMask, "sprHorseMask"},
                               std::pair{grahamMask, "sprRabbitMask"}, std::pair{dennisMask, "sprWolfMask"}, std::pair{georgeMask, "sprGiraffeMask"}, std::pair{tedMask, "sprCollieMask"},
-                              std::pair{rufusMask, "sprElephantMask"}, std::pair{ramiMask, "sprCamelMask"}, std::pair{willemMask, "sprMonkeyMask"}, std::pair{peterMask, "sprUnicornMask"},
+                              std::pair{rufusMask, "sprElephantMask"}, std::pair{ramiMask, "sprCamelMask"}, std::pair{willemMask, "sprMonkeyMask"}, std::pair{peterMask, "sprUnicornMask"}, std::pair{oscarMask, "sprMoleMask"},
                               std::pair{earlMask, "sprWalrusMask"}, std::pair{jonesMask, "sprCrocodileMask"}, std::pair{carlMask, "sprLocustMask"}, std::pair{jakeMask, "sprCobraMask"}};
   for (const auto& [mask, sprite] : covers) room_.maskSlipCovers[static_cast<usize>(mask)] = resources_.animation(sprite, depth);
   room_.bagWalk = resources_.animation("sprPWalkBag", depth);
@@ -1441,6 +1453,7 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::Bottle, "sprBreakingBottle", "objWineBottle");
   load(EffectSprite::Tray, "sprFoodTray", "objFoodTray");
   load(EffectSprite::CellPhone, "sprCellPhone", "objCellPhone");
+  load(EffectSprite::Glasses, "sprOwnerGlasses", "objMCHelmet");
   load(EffectSprite::MaskFront, "sprMaskDropFront", "objMaskDrop");
   load(EffectSprite::MaskBack, "sprMaskDropBack", "objMaskDrop");
 }
@@ -1467,7 +1480,8 @@ void WalkRoomBuilder::loadHudArt() {
                             resources_.animation("sprDogCorpseFace", 0), resources_.animation("sprDogFace", 0),
                             resources_.animation("sprFatCorpseFace", 0), resources_.animation("sprDeadGuyFace", 0), resources_.animation("sprBoss3Face", 0),
                             resources_.animation("sprAssassinRatFace", 0), resources_.animation("sprGirlfriendDeadFace", 0),
-                            resources_.animation("sprDoctorFace", 0), resources_.animation("sprPoliceFace", 0)}};
+                            resources_.animation("sprDoctorFace", 0), resources_.animation("sprPoliceFace", 0), resources_.animation("sprFilesBig", 0),
+                            resources_.animation("sprClubOwnerFace", 0), resources_.animation("sprClubOwnerScaredFace", 0)}};
   // The space of this font is one pixel wide, which runs the words together.
   room_.hudArt.description.glyphs.at(' ').advance = 4;
 }
@@ -1577,6 +1591,8 @@ void buildNavigation(WalkRoom& room) {
   if (room.exitBarriers.empty() || room.dumpster) return;
   auto closed = room.obstacles;
   std::ranges::transform(room.exitBarriers, std::back_inserter(closed), &ExitBarrier::bounds);
+  // A wall is missing behind the stairs of the mafia club. Nobody gets there, so it is no way around the house.
+  std::ranges::transform(room.stairs, std::back_inserter(closed), &Stairway::trigger);
   Street street{NavigationGrid(bounds.width, bounds.height, closed, clearance), {}};
   street.cells = street.grid.region(room.spawn);
   room.street = std::move(street);

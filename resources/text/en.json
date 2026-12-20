@@ -745,6 +745,14 @@
       "...HEAVY BLOW FOR THE RUSO-\nAMERICAN COALITION...",
       "...SEVERAL VICTIMS TIED TO\nCRIMINAL NETWORK..."
     ],
+    "police_files": [
+      "...SUSPECTS CLAIM TO HAVE\nBEEN THREATENED INTO...",
+      "...INSTRUCTED TO KILL BY\nMESSAGES ON THEIR...",
+      "...PHONE CALLS TRACED TO A\nCLUB ON SOUTH 86TH STREET...",
+      "...TIES TO UNDERGROUND\nRUSSIAN MAFIA NETWORK...",
+      "...MULTIPLE ACCOUNTS OF\nILLEGAL ACTIVITY REPORTED...",
+      "...INSUFFICIENT EVIDENCE\nFOR A WARRANT..."
+    ],
     "store_clerk": [
       "Hi there, man!\nHaven't seen you around.",
       "Thought something might\nhave happened to you.",
@@ -872,6 +880,18 @@
     ],
     "driver_gives_up": [
       "I give up! You win!\n..."
+    ],
+    "club_owner_denies": [
+      "Look man, I don't want\nno trouble here...",
+      "The safe is open, just take\nwhat you want and go.",
+      "...",
+      "LOOK, I'M NOT THE OWNER,\nHE'S NOT HERE...",
+      "I JUST RUN THE CLUB!\nLET'S BE CIVIL ABOUT THIS!"
+    ],
+    "club_owner_pleads": [
+      "ALRIGHT! ALRIGHT!\nI'LL GIVE YOU HIS ADDRESS!",
+      "JUST... PLEASE DON'T\nHURT ME, OK?",
+      "HE'S ON NE 114TH PLACE.\nPLEASE JUST GO NOW, OK?"
     ],
     "janitor": [
       "..."

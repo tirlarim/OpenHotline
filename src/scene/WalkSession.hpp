@@ -116,6 +116,9 @@ public:
   void appendPopupDraws(std::vector<SpriteDraw>& draws) const;
   // The interface, with the origin in the top-left corner of the view. The cursor is relative to the center.
   void appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const;
+  // Oscar sees almost nothing. This circle takes the light out of the whole picture, and a banner lies over it.
+  std::optional<SceneVignette> gloom() const;
+  void appendBannerDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
   void showTitle(std::string_view title) { hud_.showTitle(title); }
   // Shows the date on a black screen. The room appears behind it later.
   void showDate() { dateSteps_ = 0; }
@@ -176,6 +179,7 @@ private:
   void stepWorld(const WalkInput& input);
   void stepHud();
   void stepMask(const WalkInput& input);
+  bool seesDarkness() const;
   void stepLock(const WalkInput& input);
   // The vector from the player to whatever he aims at, if there is a target or a cursor.
   std::optional<glm::vec2> aimOffset(std::optional<glm::vec2> look) const;
@@ -248,6 +252,13 @@ private:
   bool vanHoldsPlayer() const;
   bool hiddenByVan() const { return state_.van && state_.van->hidesPlayer(); }
   void appendVanDraws(std::vector<SpriteDraw>& draws) const;
+  // The man who runs the mafia club speaks to the player, falls and dies.
+  void stepClubOwner();
+  void openOffice();
+  void finishOwner();
+  bool heldByOwner() const;
+  bool finishesOwner() const;
+  void appendClubOwnerDraws(std::vector<SpriteDraw>& draws) const;
   void appendFireDraws(std::vector<SpriteDraw>& draws) const;
   // Closes or opens all doors of the room.
   void barDoors(bool barred);
@@ -437,6 +448,8 @@ private:
   bool masked_ = true;
   // The animation frame of pulling the mask on.
   std::optional<f32> maskSlip_;
+  // How dark it is for Oscar. Night falls when he puts on his mask, and a new floor is dark at once.
+  f32 gloom_ = 1;
   // The first murder by hand makes the player sick. Steps until then, and the animation frame after that.
   std::optional<i32> sicknessDelay_;
   std::optional<f32> vomitFrame_;

@@ -1,5 +1,6 @@
 #include "WalkSession.hpp"
 
+#include "Palette.hpp"
 #include "Texts.hpp"
 
 #include <glm/common.hpp>
@@ -76,6 +77,20 @@ void WalkSession::wearMask(i32 mask) {
   }
 }
 
+// objEffectorHouse, which takes over during talks and in the last fights, does not know this mask.
+bool WalkSession::seesDarkness() const {
+  return masked_ && mask_ == oscarMask && !state_.story && !state_.producer && !state_.van && !state_.telephone.call && !heldByOwner();
+}
+
+std::optional<SceneVignette> WalkSession::gloom() const {
+  if (!seesDarkness() || gloom_ == 0) return std::nullopt;
+  // Only the red light in the middle of the view is left, and it comes and goes.
+  const auto wave = 0.6F + 0.4F * gm::cosine(static_cast<f32>(state_.effects.ticks) * 4);
+  const auto edge = gm::pack(gm::white * gloom_);
+  return SceneVignette{.view = viewVignette.view, .radius = viewVignette.radius, .radiusVariation = viewVignette.radiusVariation,
+                       .edgeColor = edge, .maxEdgeColor = edge, .centerColor = gm::pack(glm::mix(gm::white, gm::aqua, wave) * gloom_)};
+}
+
 void WalkSession::takeStartWeapon() {
   if ((mask_ != dennisMask && mask_ != carlMask) || !inventory_.unarmed()) return;
   inventory_.weapon = mask_ == carlMask ? WeaponKind::Drill : WeaponKind::Knife;
@@ -114,15 +129,17 @@ void WalkSession::completeMission() {
 }
 
 void WalkSession::stepHud() {
+  gloom_ = seesDarkness() ? std::min(1.0F, gloom_ + 0.05F) : 0.0F;
   const bool clear = stageClear();
   // Nobody counts any more when the mission is done, also when the van comes after that.
   if (clear && !wasClear_ && !state_.missionDone && !state_.van) {
     if (onUpperFloor(room_->id)) completeMission();
     else if (room_->dumpster) hud_.showChapterClear();
-    else hud_.showStageClear();
+    // The way into the office opens without a word.
+    else if (!state_.owner) hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .quiet = state_.murder.has_value(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value(), .hint = hint(),
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .quiet = state_.murder.has_value(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value() || heldByOwner(), .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt});
 }
 
@@ -156,9 +173,14 @@ void WalkSession::appendTiles(std::vector<SpriteDraw>& draws, const SpriteDraw& 
   }
 }
 
+void WalkSession::appendBannerDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
+  hud_.appendBanner(draws, room_->hudArt, viewSize);
+}
+
 void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const {
   if (dizzyView()) appendDizzyDraws(draws, viewSize);
   hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
+  if (!gloom()) appendBannerDraws(draws, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
   if (cursor && showsCrosshair()) {

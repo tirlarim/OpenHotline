@@ -129,7 +129,7 @@ TEST_F(MetroTest, ThirdVisitToTheBarEndsTheTwelfthChapter) {
   ASSERT_TRUE(run.drive());
   for (i32 tick = 0; tick < 400 && run.drive(); ++tick) run.step({});
   EXPECT_FALSE(run.finished());
-  ASSERT_TRUE(run.partTitle());
+  ASSERT_TRUE(run.partTitle()) << "The thirteenth chapter opens the fourth part";
   EXPECT_EQ(run.partTitle()->chapter(), Chapter::Trauma);
 }
 

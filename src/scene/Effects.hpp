@@ -14,7 +14,7 @@ namespace openhotline {
 enum class EnemySprite;
 
 enum class EffectSprite { BloodDrop, BloodSpray, BloodSmoke, BloodStain, BloodPool, ShortSquirt, LongSquirt, Smoke, MaskFront, MaskBack, Vomit, Shell, RifleShell, PistolShell, Steam, Puddle, Shard, Impact, Debris,
-  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Helmet, BrokenCleaver, CellPhone, WallDebris, LargeFlame, SmallFlame, TinyFlame, Scorch, Count };
+  GoreDrop, GoreSmoke, GoreHit, GoreStain, Skin, Brains, BrainChunk, Guts, GoreCut, BulletWound, Limb, Head, Bottle, Tray, Helmet, BrokenCleaver, CellPhone, Glasses, WallDebris, LargeFlame, SmallFlame, TinyFlame, Scorch, Count };
 
 // One frame list per EffectSprite.
 using EffectArt = std::array<std::vector<SpriteDraw>, static_cast<usize>(EffectSprite::Count)>;
@@ -94,6 +94,8 @@ void breakHelmet(EffectState& effects, glm::vec2 position, f32 direction);
 void dropCrockery(EffectState& effects, bool tray, glm::vec2 position, f32 direction);
 // A phone falls out of a hand and stays on the floor.
 void dropPhone(EffectState& effects, glm::vec2 position);
+// The glasses of the club owner fly off his face.
+void dropGlasses(EffectState& effects, glm::vec2 position, f32 direction);
 void cutThroat(EffectState& effects, glm::vec2 position, f32 direction);
 
 // What else a deadly hit tears out with the mask of Jones. It depends on the picture of the body.

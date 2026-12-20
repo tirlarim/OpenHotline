@@ -218,9 +218,10 @@ TEST_F(TraumaTest, ChapterBeginsAtHomeAndEndsWithTheWalkHome) {
   EXPECT_EQ(run.progress().record(Chapter::Trauma).bestGrade, 15);
   EXPECT_EQ(run.progress().record(Chapter::Trauma).highScore, 0);
   i32 steps = 0;
-  for (; steps < 2'000 && run.walkHome() && !run.finished(); ++steps) run.step({});
+  for (; steps < 2'000 && run.walkHome(); ++steps) run.step({});
   EXPECT_NEAR(steps, 895, 10);
-  EXPECT_TRUE(run.finished()) << "Nothing after the thirteenth chapter is ported yet";
+  EXPECT_FALSE(run.finished());
+  EXPECT_EQ(run.room().id, RoomId::FourteenthHomeHall) << "The next chapter begins in front of his apartment";
 }
 
 TEST_F(TraumaTest, MurdererWaitsForThePlayerAndNobodyElse) {

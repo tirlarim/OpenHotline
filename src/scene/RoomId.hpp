@@ -57,7 +57,8 @@ inline constexpr std::array walkRooms{
     RoomId::TenthHome, RoomId::TenthHomeHall, RoomId::DenEntrance, RoomId::DenFloor, RoomId::ThirdPizzaShop,
     RoomId::EleventhHome, RoomId::EleventhHomeHall, RoomId::SaunaEntrance, RoomId::SaunaLeft, RoomId::SaunaRight, RoomId::SaunaUpstairs, RoomId::ThirdVideoStore,
     RoomId::TwelfthHome, RoomId::TwelfthHomeHall, RoomId::OfficeEntrance, RoomId::OfficeFloor2, RoomId::OfficeFloor3, RoomId::ThirdBar,
-    RoomId::HomecomingHall, RoomId::Homecoming, RoomId::Coma, RoomId::HospitalTalk, RoomId::HospitalFloor, RoomId::HospitalEntrance};
+    RoomId::HomecomingHall, RoomId::Homecoming, RoomId::Coma, RoomId::HospitalTalk, RoomId::HospitalFloor, RoomId::HospitalEntrance,
+    RoomId::FifteenthHome, RoomId::FifteenthHomeHall, RoomId::MafiaClubEntrance, RoomId::MafiaClubFloor2, RoomId::MafiaClubFloor3};
 
 // The player walks up to three people with masks, who talk to him.
 constexpr bool inDream(RoomId room) {
@@ -129,6 +130,10 @@ constexpr bool onOtherFloor(RoomId room) {
 }
 constexpr bool inSauna(RoomId room) {
   return room == RoomId::SaunaEntrance || room == RoomId::SaunaLeft || room == RoomId::SaunaRight || room == RoomId::SaunaUpstairs;
+}
+// Three floors, one above the other. The mission ends on the last one, in the office.
+constexpr bool inMafiaClub(RoomId room) {
+  return room == RoomId::MafiaClubEntrance || room == RoomId::MafiaClubFloor2 || room == RoomId::MafiaClubFloor3;
 }
 constexpr bool inBuilding(RoomId room) {
   return inEntrance(room) || onUpperFloor(room) || inCondo(room) || inDen(room) || onOtherFloor(room) || room == RoomId::PhoneCompanyOffice;

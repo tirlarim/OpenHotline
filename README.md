@@ -214,9 +214,19 @@ A doctor and a policeman talk at the bed on July 21st, 1989. When they are gone,
 
 On the lower floor the glass doors on the left side lead out. The player walks home with heavy eyelids, and the next chapter opens. The title screen follows, because the next chapters are not ported yet.
 
+### Vengeance
+
+The fifteenth chapter starts at home on July 23rd, 1989. The girl is dead, the flat is in ruins, and nobody calls any more. The files of the police lie on the floor of the living room. Step on them and press **LMB**, **RMB** or **Space** to read them. They name a club on South 86th Street and open the car.
+
+The club of the mafia has three floors, one above the other. Two men wait at the entrance. A monster truck stands in the middle of the second floor, and the third one has a stage, two bars and two rows of modern art. Each of the two upper floors has a brute, and only bullets stop him. The letter lies in the washroom on the third floor.
+
+Nothing on the screen tells that the third floor is clear, as in the original. Go to the double door between the two white panthers. It opens when nobody is left, and the man who runs the club waits behind it. He speaks, falls to the floor and begs. Walk up to him to end it. He waits as long as the player likes, but the stairs stay closed until he is dead. Then go back to the car.
+
+A good result unlocks the mask of Oscar. No shop follows. The title screen comes after the results, because the next chapters are not ported yet.
+
 ### Masks
 
-The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Dogs do not attack Ted, the reward of Neighbors, unless they hear a shot. Rufus, the reward of Push It, survives one single bullet. Rami, the reward of Crackdown, finds a third more ammunition in every gun. Willem, the reward of Hot & Heavy, keeps the weapon of an enemy whose throat he cuts. Only guards within 100 pixels hear the shots of Peter, the reward of Deadline. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. Carl, the mask from the club, starts with a drill. It knocks enemies out like a fist, and **Space** kills with it. With Jake, the mask from the sauna, every thrown weapon kills. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
+The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Dogs do not attack Ted, the reward of Neighbors, unless they hear a shot. Rufus, the reward of Push It, survives one single bullet. Rami, the reward of Crackdown, finds a third more ammunition in every gun. Willem, the reward of Hot & Heavy, keeps the weapon of an enemy whose throat he cuts. Only guards within 100 pixels hear the shots of Peter, the reward of Deadline. Oscar, the reward of Vengeance, sees almost nothing: only a dim red light in the middle of the view comes and goes. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. Carl, the mask from the club, starts with a drill. It knocks enemies out like a fist, and **Space** kills with it. With Jake, the mask from the sauna, every thrown weapon kills. The other masks belong to later chapters and stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
 
 ### Hidden letter
 
@@ -383,6 +393,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Hatch.cpp`](src/scene/Hatch.cpp) | The manhole behind the house, the climb, and the man in the sewer |
 | [`src/scene/Biker.cpp`](src/scene/Biker.cpp) | The fight with the biker |
 | [`src/scene/Van.cpp`](src/scene/Van.cpp) | The fight with the van at the end of Deadline |
+| [`src/scene/ClubOwner.cpp`](src/scene/ClubOwner.cpp) | The man in the office at the end of Vengeance |
 | [`src/scene/Telephone.cpp`](src/scene/Telephone.cpp) | The call on the last floor of Neighbors |
 | [`src/scene/DanceFloor.cpp`](src/scene/DanceFloor.cpp) | The dance floor of the club and the lights above it |
 | [`src/scene/Delusion.cpp`](src/scene/Delusion.cpp) | The third visit to the store, with the man who disappears |

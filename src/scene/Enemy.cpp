@@ -124,9 +124,11 @@ void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
   enemy.spawn = enemy.position;
 }
 
+enum class Arms : u8 { Any, Gun, Melee };
+
 // An idle enemy has noticed the player. He has a gun or a melee weapon now.
-void takeArms(EnemyState& enemy, std::mt19937& random, bool gunOnly = false) {
-  if (gunOnly || randomInt(random, 0, 1) == 0) {
+void takeArms(EnemyState& enemy, std::mt19937& random, Arms arms = Arms::Any) {
+  if (arms == Arms::Gun || (arms == Arms::Any && randomInt(random, 0, 1) == 0)) {
     enemy.kind = EnemyKind::Gunman;
     enemy.weapon = randomGun(random);
     enemy.ammo = magazine(enemy.weapon);
@@ -172,8 +174,8 @@ void stepSitting(const EnemyEnvironment& world, EnemyState& enemy, std::optional
   }
   enemy.frame += 0.5F;
   if (enemy.frame < static_cast<f32>(world.room.enemyAssets.art(EnemySprite::Rise).frames.size())) return;
-  // Everybody in the hotel has a gun.
-  takeArms(enemy, random, world.room.id == RoomId::HotelEntrance);
+  // Everybody in the hotel has a gun, and the man at the entrance of the mafia club never does.
+  takeArms(enemy, random, world.room.id == RoomId::HotelEntrance ? Arms::Gun : world.room.id == RoomId::MafiaClubEntrance ? Arms::Melee : Arms::Any);
   enemy.position += 16.0F * directionVector(enemy.direction);
   placeRecoveredEnemy(world, enemy);
   enemy.spawn = enemy.position;
@@ -200,8 +202,9 @@ void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<gl
   enemy.checkDelay = enemy.kind == EnemyKind::Pee ? 20 : 15;
   if (player && glm::distance(enemy.position, *player) < 220 && clearSight(world, enemy, *player, 3)) {
     if (enemy.weapon != WeaponKind::None) {
-      // The man with the phone always draws a gun.
-      takeArms(enemy, random, enemy.kind == EnemyKind::Phoning);
+      // The man with the phone always draws a gun, and the one at the toilet of the mafia club never does.
+      const bool toilet = enemy.kind == EnemyKind::Pee && room.id == RoomId::MafiaClubFloor3;
+      takeArms(enemy, random, enemy.kind == EnemyKind::Phoning ? Arms::Gun : toilet ? Arms::Melee : Arms::Any);
       // The man at the toilet stands in it, and from there he would see only porcelain.
       leaveWall(world, enemy);
       return;
@@ -1216,8 +1219,8 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
       if (contact == DoorState::EnemyContact::KnockedOut) {
         score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam,
                      room.doors[index].draw.position, exposureFactor(state));
-        // objDoorH gives a bat to everybody who idles behind a door at the entrance of the club, as in the Metro.
-        if (room.id == RoomId::ClubEntrance && room.doors[index].horizontal && isIdle(enemy)) enemy.weapon = WeaponKind::None;
+        // objDoorH gives a bat to everybody who idles behind a door at the entrance of the club, as in the Metro, and in the washroom of the mafia.
+        if ((room.id == RoomId::ClubEntrance || room.id == RoomId::MafiaClubFloor3) && room.doors[index].horizontal && isIdle(enemy)) enemy.weapon = WeaponKind::None;
         knockOut(enemy, room.doors[index], state.doors[index], state.weapons, state.random);
         if (state.lethalDoors) {
           const auto sprite = randomInt(state.random, 0, 2) == 2 ? EnemySprite::FrontBlunt : EnemySprite::BackBlunt;

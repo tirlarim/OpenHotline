@@ -48,7 +48,10 @@ public:
         nearest = distance;
       }
       if (!target) return;
-      run_.step({.movement = toward(approach(target->position)), .look = cursorOver(player, target->position), .attackHeld = true,
+      // A shot begins in front of the player, so it cannot hit somebody who stands in the same place.
+      const auto apart = player.position() - target->position;
+      const bool tooClose = isGun(player.inventory().weapon) && !target->corpse && !target->knockedOut && glm::length(apart) < 8;
+      run_.step({.movement = tooClose ? apart + glm::vec2(0.1F) : toward(approach(target->position)), .look = cursorOver(player, target->position), .attackHeld = true,
                  .attackPressed = tick % 20 == 0, .executePressed = target->knockedOut && tick % 10 == 0});
     }
     FAIL() << run_.player().remainingEnemies() << " enemies are left";

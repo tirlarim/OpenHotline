@@ -435,6 +435,12 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     appendMasked(frames[frame], MaskPose::ProducerFinish, frame, 1);
     return;
   }
+  if (finishesOwner()) {
+    const auto& frames = room_->owner->finish;
+    const auto frame = std::min(static_cast<usize>(state_.owner->frame), frames.size() - 1);
+    appendMasked(frames[frame], MaskPose::OwnerFinish, frame, 1);
+    return;
+  }
   if (depositingBriefcase()) {
     const auto frame = static_cast<usize>(1 + state_.alley->ticks / 2);
     appendMasked(room_->dumpster->depositFrames[frame], MaskPose::Walk, frame, 1);

@@ -2,6 +2,7 @@
 
 #include "Biker.hpp"
 #include "Bomb.hpp"
+#include "ClubOwner.hpp"
 #include "GmxScene.hpp"
 #include "Hatch.hpp"
 #include "Homecoming.hpp"
@@ -352,6 +353,7 @@ struct WalkRoomState {
   std::optional<RaidState> raid;
   // Empty until the van breaks in.
   std::optional<VanState> van;
+  std::optional<ClubOwnerState> owner;
   bool clubTaken = false;
   std::vector<SpotlightState> spotlights;
   std::optional<DelusionState> delusion;
@@ -468,6 +470,7 @@ struct WalkRoom {
   std::optional<RaidArt> raid;
   std::optional<Steam> steam;
   std::optional<VanArt> van;
+  std::optional<ClubOwnerArt> owner;
   std::optional<KitchenCorpse> kitchenCorpse;
   std::optional<DeadTable> deadTable;
   std::optional<Murderer> murderer;

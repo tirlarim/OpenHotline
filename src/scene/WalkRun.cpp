@@ -6,6 +6,14 @@
 #include <utility>
 
 namespace openhotline {
+namespace {
+
+// Without a shop the next chapter follows the results at once.
+bool visitsShop(RoomId room) {
+  return chapterInfo(chapterOf(room)).shop != RoomId::Other;
+}
+
+}
 
 WalkRun::WalkRun(std::filesystem::path path, GameProgress progress, std::optional<u32> seed)
     : luck_(seed ? std::optional<std::mt19937>(*seed) : std::nullopt), missionPath_(std::move(path)), path_(missionPath_), room_(loadWalkRoom(path_)),
@@ -101,7 +109,7 @@ std::optional<Music> WalkRun::music() const {
   if (chapterTitle_) return chapterInfo(chapterTitle_->chapter()).music;
   if (drive_) return Music::Daisuke;
   if (walkHome_) return Music::TurfIntro;
-  if (results_) return results_->page() == ResultsPage::Complete ? Music::Daisuke : Music::Miami2;
+  if (results_) return results_->page() == ResultsPage::Complete && visitsShop(room_.id) ? Music::Daisuke : Music::Miami2;
   switch (room_.id) {
     case RoomId::StationEntrance:
     case RoomId::StationDownstairs: return chapterInfo(Chapter::Metro).music;
@@ -219,10 +227,10 @@ f32 WalkRun::musicVolume() const {
   if (drive_) return drive_->volume();
   // The same track goes on from the results to the shop and on the way home.
   const bool complete = results_ && results_->page() == ResultsPage::Complete;
-  const bool visits = chapterInfo(chapterOf(room_.id)).shop != RoomId::Other;
+  const bool visits = visitsShop(room_.id);
   if (results_ ? complete && visits : inShop(room_.id)) return 1;
   const auto volume = results_ ? 1.0F : player_.musicVolume();
-  const bool changes = results_ ? resultsLeaving_ && (complete || results_->followingPage() == ResultsPage::Complete)
+  const bool changes = results_ ? resultsLeaving_ && (complete || (visits && results_->followingPage() == ResultsPage::Complete))
                                 : player_.car().phase == CarPhase::Departing || (player_.storyOver() && !inHospital(room_.id));
   return changes ? (1 - fade()) * volume : volume;
 }

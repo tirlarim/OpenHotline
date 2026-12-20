@@ -409,7 +409,7 @@ TEST_F(MetroTest, PlayerGoesBackToAnEnemyInFrontOfTheHouse) {
       EXPECT_EQ(glm::dot(player.position() - barrier.bounds.center(), out) > 0, outside);
     }
   }
-  EXPECT_EQ(houses, 10);
+  EXPECT_EQ(houses, 11);
 }
 
 }

@@ -146,12 +146,13 @@ public:
     const auto radius = (vignette.radius + radius_ * vignette.radiusVariation) * 2.0F / vignette.view;
     const auto start = rgba(vignette.edgeColor);
     const auto color = start + (rgba(vignette.maxEdgeColor) - start) * tint_;
+    const auto center = rgba(vignette.centerColor);
     const auto edge = [&](usize segment) {
       const auto angle = glm::radians(360.0F * static_cast<f32>(segment) / static_cast<f32>(segments));
       return SpriteVertex{{std::cos(angle) * radius.x, std::sin(angle) * radius.y}, {}, color, 1, 0, 0, 0};
     };
     for (usize segment = 0; segment < segments; ++segment) {
-      vertices.push_back({{}, {}, {0, 0, 0, 1}, 1, 0, 0, 0});
+      vertices.push_back({{}, {}, center, 1, 0, 0, 0});
       vertices.push_back(edge(segment));
       vertices.push_back(edge(segment + 1));
     }
@@ -729,6 +730,7 @@ struct WalkRenderer::Resources {
   id<MTLRenderPipelineState> pipeline;
   id<MTLRenderPipelineState> subtract;
   VignetteFlicker vignette;
+  VignetteFlicker gloom;
   FrameVertices vertices;
   id<MTLResidencySet> residency;
   std::vector<Layer> layers;
@@ -752,6 +754,8 @@ struct WalkRenderer::Resources {
   bool prepared = false;
   // The quads of the room come first, then the interface and the vignette.
   usize roomQuads = 0;
+  // The banners that stay bright over the darkness of Oscar begin here.
+  usize darkQuads = 0;
   usize spriteVertices = 0;
   MTLGPUAddress address = 0;
 };
@@ -866,6 +870,9 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     if (art.window) {
       for (const auto* draw : {&art.window->window, &art.window->casement.front(), &art.window->walk.front()}) layers.try_emplace(draw->depth);
     }
+  }
+  if (room.owner) {
+    for (const auto* draw : {&room.owner->fall.front(), &room.owner->finish.front(), &room.owner->corpse}) layers.try_emplace(draw->depth);
   }
   if (room.axeCase) layers.try_emplace(room.axeCase->frames.front().depth);
   if (room.ledge) {
@@ -1017,7 +1024,16 @@ void WalkRenderer::build(const WalkSession& player, bool leaving, glm::vec2 view
   resources.actorDraws.clear();
   player.appendDateDraws(resources.actorDraws, viewSize);
   for (const auto& draw : resources.actorDraws) appendFlat(draw);
+  // The darkness of Oscar lies over the interface, but a banner stays bright.
+  resources.darkQuads = resources.bindings.size();
+  const auto gloom = player.gloom();
+  if (gloom) {
+    resources.actorDraws.clear();
+    player.appendBannerDraws(resources.actorDraws, viewSize);
+    for (const auto& draw : resources.actorDraws) appendFlat(draw);
+  }
   resources.spriteVertices = resources.frame.size();
+  if (gloom) resources.gloom.append(resources.frame, *gloom, time.step);
   // objEffector draws this circle last. It stretches with the window, like the edges it darkens.
   resources.vignette.append(resources.frame, viewVignette, time.step);
   resources.address = resources.vertices.upload(resources.frame, time.slot);
@@ -1067,9 +1083,10 @@ void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const WalkSessio
     encodeQuads(encoder, 0, resources.roomQuads);
   }
   if (resources.darkness) resources.darkness->encode(encoder, player.viewLights(viewSize), player.viewBeams(viewSize), viewSize, time);
-  encodeQuads(encoder, resources.roomQuads, resources.bindings.size());
+  encodeQuads(encoder, resources.roomQuads, resources.darkQuads);
   [encoder setRenderPipelineState:resources.subtract];
   [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:resources.spriteVertices vertexCount:resources.frame.size() - resources.spriteVertices];
+  encodeQuads(encoder, resources.darkQuads, resources.bindings.size());
 }
 
 }
