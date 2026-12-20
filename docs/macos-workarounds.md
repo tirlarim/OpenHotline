@@ -35,9 +35,9 @@ The game avoids the problems below. It does not solve them, because their causes
 
 **What happens without the workaround.** A full-screen window has a space of its own. If the game closes there, macOS draws the app from another full-screen space, such as a browser, over the desktop. The window stays there until you minimize and restore it.
 
-**The workaround.** `~Window` in [`MacApp.mm`](../src/macos/MacApp.mm) leaves full screen first and closes the window after that. This is a good way to close in any case, so it can stay even if macOS gets better.
+**The workaround.** `~Window` in [`MacApp.mm`](../src/macos/MacApp.mm) leaves full screen first and closes the window after that. The window is invisible while it does so, because it would show up as a small window for a moment. This is a good way to close in any case, so it can stay even if macOS gets better.
 
-**Check it after changes to the window.** Put a browser in full screen and then start the game with `--full-screen`. Press **Cmd+Q**. The desktop must not show the browser.
+**Check it after changes to the window.** Put a browser in full screen and then start the game with `--full-screen`. Press **Cmd+Q**. The desktop must show neither the browser nor a small window of the game.
 
 ## Arrow over the game
 
