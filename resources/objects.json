@@ -105,6 +105,7 @@
     {"name": "objClubOwner", "sprite": "sprClubOwnerFall", "parent": "objBoss"},
     {"name": "objClubRegister", "sprite": "sprClubRegister", "parent": "objFurniture", "solid": true},
     {"name": "objClubSafe", "sprite": "sprClubSafe", "parent": "objFurniture", "solid": true},
+    {"name": "objClubSafePapers", "sprite": "sprClubSafePapers", "depth": 3},
     {"name": "objCobraDead", "sprite": "sprCobraDead", "depth": 2},
     {"name": "objCocaineBox", "sprite": "sprCocaineBox", "parent": "objFurniture", "solid": true},
     {"name": "objCocaineCrate", "sprite": "sprCocaineCrate", "parent": "objFurniture", "solid": true},

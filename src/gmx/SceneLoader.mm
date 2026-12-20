@@ -81,6 +81,14 @@ void appendDreamMask(std::vector<SpriteDraw>& draws, i32 mask, SpriteDraw pose, 
   draws.push_back(std::move(pose));
 }
 
+// The open safe of the club throws its papers on the floor in its Create event.
+void appendSafePapers(std::vector<SpriteDraw>& draws, SpriteDraw pose, Resources& resources) {
+  const auto& papers = resources.object("objClubSafePapers");
+  resources.setSprite(pose, papers.sprite, 0);
+  pose.depth = papers.depth;
+  draws.push_back(std::move(pose));
+}
+
 void appendInstances(std::vector<SpriteDraw>& draws, const roomdata::Room& room, Resources& resources,
                      const InstancePlacer& place) {
   // A fixed seed gives a room the same litter on every visit and in every capture.
@@ -121,6 +129,7 @@ void appendInstances(std::vector<SpriteDraw>& draws, const roomdata::Room& room,
     const auto seat = instance.draw;
     appendInstance(draws, instance, resources);
     if (name == "objDreamPeople") appendDreamMask(draws, placement->mask(), seat, resources);
+    if (name == "objClubSafe") appendSafePapers(draws, seat, resources);
   }
 }
 

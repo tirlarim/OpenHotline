@@ -163,6 +163,7 @@
     {"name": "sprClubOwnerFall", "size": {"width": 60, "height": 40}, "origin": {"x": 42, "y": 20}, "mask": {"x": 1, "y": 5, "width": 50, "height": 32}, "frames": 16},
     {"name": "sprClubRegister", "size": {"width": 30, "height": 80}, "origin": {"x": 15, "y": 40}, "mask": {"x": 6, "y": 0, "width": 24, "height": 80}, "frames": 1},
     {"name": "sprClubSafe", "size": {"width": 32, "height": 50}, "origin": {"x": 16, "y": 12}, "mask": {"x": 4, "y": 0, "width": 25, "height": 39}, "frames": 1},
+    {"name": "sprClubSafePapers", "size": {"width": 32, "height": 50}, "origin": {"x": 16, "y": 12}, "mask": {"x": 5, "y": 18, "width": 26, "height": 31}, "frames": 1},
     {"name": "sprClueBig", "size": {"width": 120, "height": 100}, "origin": {"x": 65, "y": 43}, "mask": {"x": 29, "y": 10, "width": 70, "height": 68}, "frames": 1},
     {"name": "sprCobraDead", "size": {"width": 50, "height": 30}, "origin": {"x": 25, "y": 15}, "mask": {"x": 0, "y": 0, "width": 50, "height": 27}, "frames": 2},
     {"name": "sprCobraMask", "size": {"width": 28, "height": 28}, "origin": {"x": 14, "y": 14}, "mask": {"x": 13, "y": 8, "width": 12, "height": 12}, "frames": 4},

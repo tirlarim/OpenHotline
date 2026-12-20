@@ -24,14 +24,16 @@ constexpr std::array varieties{
     Variety{"objCopyMachine", 5}, Variety{"objFileCabinetOffice", 4}, Variety{"objHotelNightStandLight", 4}, Variety{"objMinibar", 6},
     Variety{"objHotelNightStand", 5}, Variety{"objVendingMachine", 9}, Variety{"objHospitalPlant", 2}, Variety{"objCandleTable", 3},
     Variety{"objOfficeDesk", 9}, Variety{"objPhoneHom", 12}, Variety{"objWorkerdDead", 12}, Variety{"objEmployeeDeadWall", 12}, Variety{"objDrugCabinet", 3}, Variety{"objCyanPlant", 2},
-    Variety{"objGymBench", 5}, Variety{"objSaunaBench", 5}, Variety{"objMassageTable", 3}, Variety{"objSaunaCounter", 7}};
+    Variety{"objGymBench", 5}, Variety{"objSaunaBench", 5}, Variety{"objMassageTable", 3}, Variety{"objSaunaCounter", 7},
+    Variety{"objGoldenBarBooth", 9}, Variety{"objSmallTable", 5}};
 
 // Small things that lie on the floor in every direction.
 constexpr std::array litter{
     Variety{"objPizza", 5}, Variety{"objVinylRecord", 7}, Variety{"objShirts", 12}, Variety{"objJackets", 8},
     Variety{"objPlant", 1}, Variety{"objBarPlant", 1}, Variety{"objBarStool", 1}, Variety{"objToyBall", 8}, Variety{"objToyLego", 8}, Variety{"objToyBear", 8},
     Variety{"objToyTurtle", 8}, Variety{"objToyM16", 1}, Variety{"objToyMP5", 1}, Variety{"objVHSTape", 12}, Variety{"objPelletPlant", 2}, Variety{"objShoes", 12},
-    Variety{"objUnderwear", 12}, Variety{"objEmployeeDead", 1}, Variety{"objEmployeeDeadPiece", 1}, Variety{"objCeoDead", 12}, Variety{"objPhoneHomPainting", 12}, Variety{"objTowels", 12}, Variety{"objLaundryBasket", 1}};
+    Variety{"objUnderwear", 12}, Variety{"objEmployeeDead", 1}, Variety{"objEmployeeDeadPiece", 1}, Variety{"objCeoDead", 12}, Variety{"objPhoneHomPainting", 12}, Variety{"objTowels", 12}, Variety{"objLaundryBasket", 1},
+    Variety{"objWhiteBarStool", 1}, Variety{"objCouchCushion", 1}};
 
 }
 
@@ -148,7 +150,7 @@ std::optional<glm::vec2> shadowOffset(std::string_view object, bool furniture) {
   if (object == "objPizzaDisplay" || object == "objPlayerLivingRoomTable" || object == "objSunChair") return glm::vec2(1, 2);
   if (object.starts_with("objPellets")) return std::nullopt;
   if (object == "objJanitorClean" || object == "objJanitorVacuum" || object == "objStroller" || object == "objHatRack" ||
-      object == "objDogPetCorpse" || object == "objLaundryBasket") return glm::vec2(1, 1);
+      object == "objDogPetCorpse" || object == "objLaundryBasket" || object == "objFancyBar" || object == "objTruck" || object.starts_with("objGoldenBar")) return glm::vec2(1, 1);
   if (object == "objPeterCloset") return std::nullopt;
   if (object == "objFatCorpseEat") return glm::vec2(1, 1);
   if (object == "objWindowH" || object == "objWallSoftH") return glm::vec2(0, 3);
