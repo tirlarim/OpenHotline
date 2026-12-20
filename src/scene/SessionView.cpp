@@ -97,19 +97,6 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
       if (body.knockedOut == past.knockedOut) body.direction = blendDirection(past.direction, body.direction, amount);
     }
   }
-  if (auto& ward = view.state_.hospital; ward && previous.state_.hospital) {
-    const auto& before = *previous.state_.hospital;
-    const auto staff = std::min(ward->staff.size(), before.staff.size());
-    for (usize index = 0; index < staff; ++index) {
-      ward->staff[index].position = blendPosition(before.staff[index].position, ward->staff[index].position, amount);
-      ward->staff[index].direction = blendDirection(before.staff[index].direction, ward->staff[index].direction, amount);
-    }
-    ward->vision.dizziness = glm::mix(before.vision.dizziness, ward->vision.dizziness, amount);
-    for (usize index = 0; index < ward->vision.ghosts.size(); ++index) {
-      auto& ghost = ward->vision.ghosts[index];
-      ghost.offset = glm::mix(before.vision.ghosts[index].offset, ghost.offset, amount);
-    }
-  }
   if (auto& cleaner = view.state_.cleaner) cleaner->position = blendPosition(cleaner->previous, cleaner->position, amount);
   if (auto& janitors = view.state_.janitors; janitors && janitors->body) janitors->body->position = glm::mix(janitors->body->previous, janitors->body->position, amount);
   if (auto& owner = view.state_.owner) owner->position = blendPosition(owner->previous, owner->position, amount);

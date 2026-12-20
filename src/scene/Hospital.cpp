@@ -1,13 +1,16 @@
 #include "Hospital.hpp"
 
 #include "Angles.hpp"
+#include "Blend.hpp"
+#include "DateTitle.hpp"
 #include "EnemyRules.hpp"
 #include "Film.hpp"
 #include "Palette.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
+#include "PlayerView.hpp"
+#include "Talk.hpp"
 #include "Texts.hpp"
-#include "WalkSession.hpp"
 
 // The colors of GameMaker have a hue, a saturation and a value.
 #define GLM_ENABLE_EXPERIMENTAL
@@ -18,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace oh {
 namespace {
@@ -68,6 +72,17 @@ const SpriteDraw& frameOf(const std::vector<SpriteDraw>& frames, f32 frame) {
   return frames[static_cast<usize>(frame) % frames.size()];
 }
 
+glm::vec2 framedCenter(const WalkRoom& room) {
+  // The panel with the head of the speaker covers the right side of the view.
+  constexpr f32 panel = 88;
+  return glm::vec2(room.scenery.camera.width, room.scenery.camera.height) * 0.5F - glm::vec2(panel, 0);
+}
+
+void frameSpeaker(const SceneWorld& world, glm::vec2 speaker) {
+  constexpr glm::vec2 panel{88, 0};
+  world.view.camera.center = glm::mix(world.view.camera.center, speaker - 0.2F * (speaker - framedCenter(world.room)) + panel, 0.1F);
+}
+
 }
 
 std::array<CollisionBox, 2> SlidingDoors::leaves(usize frame) const {
@@ -80,18 +95,32 @@ std::array<CollisionBox, 2> SlidingDoors::leaves(usize frame) const {
           CollisionBox{bounds.left, bounds.bottom + open - length, bounds.right, bounds.bottom + open}};
 }
 
-void WalkSession::hospitalHolds(SceneHold& hold) const {
-  if (!state_.hospital) return;
-  const auto& ward = *state_.hospital;
+xyz::polymorphic<Scene> HospitalArt::start() const {
+  HospitalScene scene(std::static_pointer_cast<const HospitalArt>(shared_from_this()));
+  for (const auto& [place, direction, police] : staff) scene.ward.staff.push_back({.position = place, .direction = direction, .police = police});
+  return xyz::polymorphic<Scene>(std::in_place_type<HospitalScene>, std::move(scene));
+}
+
+void HospitalArt::depths(std::vector<i32>& depths) const {
+  for (const auto* draw : {&walk.front(), &doctorWalk.front(), &policeRead.front()}) depths.push_back(draw->depth);
+  if (keycard) depths.push_back(keycard->card.depth);
+  if (exit) depths.push_back(exit->frames.front().depth);
+  if (talk) depths.push_back(talk->doctor.front().depth);
+  if (window) {
+    for (const auto* draw : {&window->window, &window->casement.front(), &window->walk.front()}) depths.push_back(draw->depth);
+  }
+}
+
+void HospitalScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (!patientTurns()) hold.keepsFacing = true;
   // Nothing shows the patient the way to the elevator.
   hold.hidesWay = true;
   // Whoever has found him has said what he thinks of that.
-  hold.sendsBack = ward.witness && !talking();
+  hold.sendsBack = ward.witness && !facts.talk.talking();
   // He walks slowly out of the hospital.
-  hold.fadeSpeed = room_->hospital->exit ? 1 : 10;
+  hold.fadeSpeed = art_->exit ? 1 : 10;
   // Nobody plays beside the hospital bed.
-  if (room_->hospital->talk) {
+  if (art_->talk) {
     hold.hidesCrosshair = true;
     return;
   }
@@ -102,179 +131,196 @@ void WalkSession::hospitalHolds(SceneHold& hold) const {
   }
 }
 
-bool WalkSession::stepHospital(const WalkInput& input) {
-  if (!state_.hospital) return false;
-  auto& ward = *state_.hospital;
-  // The world waits until the date is gone.
-  date_.step();
-  if (date_.black()) return true;
-  if (room_->hospital->talk) {
-    stepBedsideTalk(input);
-    return true;
+void HospitalScene::reshape(RoomShape& shape) const {
+  if (!art_->exit) return;
+  shape.opened.push_back(art_->exit->bounds);
+  shape.closed.append_range(art_->exit->leaves(static_cast<usize>(ward.exitFrame)));
+}
+
+void HospitalScene::blend(const Scene& previous, f32 amount) {
+  const auto& before = dynamic_cast<const HospitalScene&>(previous).ward;
+  const auto staff = std::min(ward.staff.size(), before.staff.size());
+  for (usize index = 0; index < staff; ++index) {
+    ward.staff[index].position = blendPosition(before.staff[index].position, ward.staff[index].position, amount);
+    ward.staff[index].direction = blendDirection(before.staff[index].direction, ward.staff[index].direction, amount);
   }
+  ward.vision.dizziness = glm::mix(before.vision.dizziness, ward.vision.dizziness, amount);
+  for (usize index = 0; index < ward.vision.ghosts.size(); ++index) {
+    auto& ghost = ward.vision.ghosts[index];
+    ghost.offset = glm::mix(before.vision.ghosts[index].offset, ghost.offset, amount);
+  }
+}
+
+Turn HospitalScene::step(SceneStage stage, const SceneWorld& world) {
+  if (stage != SceneStage::Opening) return Turn::Open;
+  // The world waits until the date is gone.
+  world.date.step();
+  if (world.date.black()) return Turn::Taken;
+  if (art_->talk) stepBedsideTalk(world);
+  else stepPlay(world);
+  return Turn::Taken;
+}
+
+void HospitalScene::stepPlay(const SceneWorld& world) {
+  const auto& input = world.input;
   // The click that ends the conversation belongs to it.
-  const bool listening = talking();
-  talk_.step(player_, input);
-  stepVision();
-  stepStaff();
-  stepHospitalElevators();
-  stepExit();
-  const bool held = listening || talking() || ward.witness || state_.story->over || ride_;
-  reachFurther(view_, input.lookFurther ? 1.8F : 1.0F);
+  const bool listening = world.talk.talking();
+  world.talk.step(world.player, world.input);
+  stepVision(world);
+  stepStaff(world);
+  stepElevators(world);
+  stepExit(world);
+  const bool held = listening || world.talk.talking() || ward.witness || world.state.story->over || world.ride;
+  reachFurther(world.view, input.lookFurther ? 1.8F : 1.0F);
   if (ward.headache) {
     // He holds his head and neither walks nor turns. Rest helps.
     *ward.headache += headacheSpeed;
     ward.shake = std::min(6.0F, ward.shake + 0.25F);
-    if (*ward.headache >= static_cast<f32>(room_->hospital->headache.size())) ward.headache.reset();
+    if (*ward.headache >= static_cast<f32>(art_->headache.size())) ward.headache.reset();
   } else {
     ward.shake = std::max(0.0F, ward.shake - 0.5F);
   }
   // The source adds the whole shake to the view in every step, so the picture only moves aside. Its random part is missing.
-  if (ward.shake > 0) shakeCamera(state_.effects, ward.shake + 0.5F);
+  if (ward.shake > 0) shakeCamera(world.state.effects, ward.shake + 0.5F);
 
   if (ward.outside()) {
-    stepOutside(held ? WalkInput{} : input);
+    stepOutside(world, held ? WalkInput{} : input);
   } else if (ward.unlocking) {
-    stepUnlocking();
+    stepUnlocking(world);
   } else {
     if (!held && !ward.headache) {
-      walkDizzily(input.movement);
-      if (acts(input)) reachOut();
+      walkDizzily(world, input.movement);
+      if (acts(input)) reachOut(world);
     } else {
-      player_.velocity = {0, 0};
+      world.player.velocity = {0, 0};
     }
-    for (usize index = 0; index < state_.doors.size(); ++index) {
-      auto& door = state_.doors[index];
+    for (usize index = 0; index < world.state.doors.size(); ++index) {
+      auto& door = world.state.doors[index];
       const bool quiet = std::abs(door.swingSpeed) < DoorState::quietSpeed;
-      door.contactPlayer(room_->doors[index], player_.position, room_->playerMask);
-      if (quiet && std::abs(door.swingSpeed) > DoorState::quietSpeed) state_.sounds.push_back(Sound::DoorOpen);
+      door.contactPlayer(world.room.doors[index], world.player.position, world.room.playerMask);
+      if (quiet && std::abs(door.swingSpeed) > DoorState::quietSpeed) world.state.sounds.push_back(Sound::DoorOpen);
     }
     if (input.look && patientTurns()) {
-      const auto aim = cursorOffset(view_, *input.look);
-      if (glm::length(aim) > 0.5F) player_.facing = directionOf(aim);
+      const auto aim = cursorOffset(world.view, *input.look);
+      if (glm::length(aim) > 0.5F) world.player.facing = directionOf(aim);
     } else if (!input.look && patientTurns() && glm::length(input.movement) > 0 && !held) {
-      player_.facing = directionOf(input.movement);
+      world.player.facing = directionOf(input.movement);
     }
   }
-  if (ward.checkpointWait > 0 && --ward.checkpointWait == 0 && !ward.witness) state_.checkpoint = true;
-  stepDizzyCamera(input);
-  return true;
+  if (ward.checkpointWait > 0 && --ward.checkpointWait == 0 && !ward.witness) world.state.checkpoint = true;
+  stepCamera(world);
 }
 
 // The picture turns like the deck of a ship, and its two ghosts drift away from it.
-void WalkSession::stepVision() {
-  auto& vision = state_.hospital->vision;
-  auto& random = state_.effects.random;
+void HospitalScene::stepVision(const SceneWorld& world) {
+  auto& vision = ward.vision;
+  auto& random = world.state.effects.random;
   const auto level = vision.dizziness;
   const auto between = [&](f32 limit) { return std::uniform_real_distribution<f32>(-limit, limit)(random); };
   for (auto& ghost : vision.ghosts) {
     ghost.hue = std::fmod(ghost.hue + between(10 * level) + 255, 255.0F);
     for (auto* const axis : {&ghost.offset.x, &ghost.offset.y}) {
-      *axis = chance(state_.effects, 100) ? between(20 * level) : *axis + between(2 * level);
+      *axis = chance(world.state.effects, 100) ? between(20 * level) : *axis + between(2 * level);
       // The walk of the ghosts has no end in the source. They stay near the picture here.
       *axis = std::clamp(*axis, -20 * level, 20 * level);
     }
   }
-  if (vision.dizziness > restingDizziness) vision.dizziness = std::max(restingDizziness, vision.dizziness - (state_.hospital->headache ? 0.01F : 0.005F));
+  if (vision.dizziness > restingDizziness) vision.dizziness = std::max(restingDizziness, vision.dizziness - (ward.headache ? 0.01F : 0.005F));
 }
 
-void WalkSession::walkDizzily(glm::vec2 direction) {
-  auto& ward = *state_.hospital;
+void HospitalScene::walkDizzily(const SceneWorld& world, glm::vec2 direction) {
   if (direction == glm::vec2(0)) {
     const auto rest = [](f32 speed) { return speed > 0 ? speed - acceleration : speed < -acceleration ? speed + acceleration : 0; };
-    player_.velocity = {rest(player_.velocity.x), rest(player_.velocity.y)};
+    world.player.velocity = {rest(world.player.velocity.x), rest(world.player.velocity.y)};
   } else {
     // The keys follow the screen, whatever way the picture leans.
-    player_.velocity += acceleration * (glm::transpose(view_.camera.rotation()) * glm::sign(direction));
+    world.player.velocity += acceleration * (glm::transpose(world.view.camera.rotation()) * glm::sign(direction));
   }
-  const auto phase = static_cast<f32>(state_.effects.ticks) * 3;
+  const auto phase = static_cast<f32>(world.state.effects.ticks) * 3;
   const glm::vec2 drift{stagger * gm::cosine(phase), -stagger * gm::sine(phase)};
-  player_.velocity = glm::clamp(player_.velocity, drift - walkSpeed, drift + walkSpeed);
+  world.player.velocity = glm::clamp(world.player.velocity, drift - walkSpeed, drift + walkSpeed);
 
-  if (player_.velocity == glm::vec2(0)) {
-    player_.stride = 0;
+  if (world.player.velocity == glm::vec2(0)) {
+    world.player.stride = 0;
   } else {
-    const auto pace = std::abs(player_.velocity.x) + std::abs(player_.velocity.y);
-    player_.stride = std::fmod(player_.stride + std::min(0.3F, pace * 0.1F), static_cast<f32>(room_->hospital->legs.size()));
-    ward.walkFrame = std::fmod(ward.walkFrame + pace * 0.05F, static_cast<f32>(room_->hospital->walk.size()));
-    player_.strideDirection = directionOf(player_.velocity);
+    const auto pace = std::abs(world.player.velocity.x) + std::abs(world.player.velocity.y);
+    world.player.stride = std::fmod(world.player.stride + std::min(0.3F, pace * 0.1F), static_cast<f32>(art_->legs.size()));
+    ward.walkFrame = std::fmod(ward.walkFrame + pace * 0.05F, static_cast<f32>(art_->walk.size()));
+    world.player.strideDirection = directionOf(world.player.velocity);
     if (ward.vision.dizziness < headacheDizziness) {
       ward.vision.dizziness += 0.01F;
     } else {
-      player_.velocity = {0, 0};
-      player_.stride = 0;
+      world.player.velocity = {0, 0};
+      world.player.stride = 0;
       ward.headache = 0;
-      state_.sounds.push_back(Sound::Tinnitus);
+      world.state.sounds.push_back(Sound::Tinnitus);
       return;
     }
   }
-  if (placeFree(player_, ground(), player_.position + glm::vec2(player_.velocity.x, 0))) player_.position.x += player_.velocity.x;
-  if (placeFree(player_, ground(), player_.position + glm::vec2(0, player_.velocity.y))) player_.position.y += player_.velocity.y;
+  if (placeFree(world.player, world.players().ground(), world.player.position + glm::vec2(world.player.velocity.x, 0))) world.player.position.x += world.player.velocity.x;
+  if (placeFree(world.player, world.players().ground(), world.player.position + glm::vec2(0, world.player.velocity.y))) world.player.position.y += world.player.velocity.y;
 }
 
 // Either mouse button opens the window, takes the letter or the card, and opens the door with the card.
-void WalkSession::reachOut() {
-  auto& ward = *state_.hospital;
-  const auto& art = *room_->hospital;
-  const auto body = collisionShape(room_->playerMask, player_.position);
+void HospitalScene::reachOut(const SceneWorld& world) {
+  const auto& art = *art_;
+  const auto body = collisionShape(world.room.playerMask, world.player.position);
   if (art.window && ward.window == HospitalState::WindowPhase::Closed && overlaps(body, art.window->touch)) {
     ward.window = HospitalState::WindowPhase::Out;
     ward.windowFrame = 0;
-    player_.position = art.window->start;
-    player_.velocity = {0, 0};
-    player_.stride = 0;
+    world.player.position = art.window->start;
+    world.player.velocity = {0, 0};
+    world.player.stride = 0;
     return;
   }
-  if (takeHiddenLetter(player_, world())) return;
+  if (takeHiddenLetter(world.player, world.players())) return;
   if (art.keycard && !ward.hasCard && overlaps(body, art.keycard->bounds)) {
     ward.hasCard = true;
     ward.checkpointWait = 1;
-    state_.sounds.push_back(Sound::PickUp);
+    world.state.sounds.push_back(Sound::PickUp);
     return;
   }
-  if (!art.lockedDoor || !ward.hasCard || !state_.doors[*art.lockedDoor].locked(room_->doors[*art.lockedDoor])) return;
-  const auto& door = room_->doors[*art.lockedDoor];
-  if (!overlaps(collisionShape(door.mask, door.draw.position - glm::vec2(8, 0)), collisionShape(room_->playerMask, player_.position))) return;
+  if (!art.lockedDoor || !ward.hasCard || !world.state.doors[*art.lockedDoor].locked(world.room.doors[*art.lockedDoor])) return;
+  const auto& door = world.room.doors[*art.lockedDoor];
+  if (!overlaps(collisionShape(door.mask, door.draw.position - glm::vec2(8, 0)), collisionShape(world.room.playerMask, world.player.position))) return;
   // He stands in front of the lock.
-  player_.position = door.draw.position + glm::vec2(-16, 16);
-  player_.facing = 0;
-  player_.velocity = {0, 0};
-  player_.stride = 0;
+  world.player.position = door.draw.position + glm::vec2(-16, 16);
+  world.player.facing = 0;
+  world.player.velocity = {0, 0};
+  world.player.stride = 0;
   ward.unlocking = 0;
-  state_.sounds.push_back(Sound::Keycard);
+  world.state.sounds.push_back(Sound::Keycard);
 }
 
-void WalkSession::stepUnlocking() {
-  auto& ward = *state_.hospital;
+void HospitalScene::stepUnlocking(const SceneWorld& world) {
   *ward.unlocking += unlockSpeed;
-  if (*ward.unlocking < static_cast<f32>(room_->hospital->unlock.size() - 1)) return;
+  if (*ward.unlocking < static_cast<f32>(art_->unlock.size() - 1)) return;
   ward.unlocking.reset();
-  state_.doors[*room_->hospital->lockedDoor].unlocked = true;
-  room_->updateGeometry(state_);
+  world.state.doors[*art_->lockedDoor].unlocked = true;
+  world.room.updateGeometry(world.state);
 }
 
-void WalkSession::stepOutside(const WalkInput& input) {
+void HospitalScene::stepOutside(const SceneWorld& world, const WalkInput& input) {
   using Phase = HospitalState::WindowPhase;
-  auto& ward = *state_.hospital;
   ++ward.windowSteps;
-  player_.facing = 180;
+  world.player.facing = 180;
   switch (ward.window) {
     case Phase::Out:
       ward.windowFrame += 0.2F;
       if (ward.windowFrame < climbOutEnds) break;
       ward.window = Phase::Along;
       ward.windowFrame = 0;
-      player_.scaleY = 1;
+      world.player.scaleY = 1;
       break;
     case Phase::Along: {
       if (input.movement.y != 0) {
         const bool down = input.movement.y > 0;
-        const auto frames = static_cast<f32>(room_->hospital->window->walk.size());
+        const auto frames = static_cast<f32>(art_->window->walk.size());
         ward.windowFrame = std::fmod(ward.windowFrame + (down ? 0.2F : frames - 0.2F), frames);
-        player_.position.y = std::clamp(player_.position.y + (down ? 1.0F : -1.0F), wallTop, wallBottom);
-        player_.scaleY = down ? 1.0F : -1.0F;
+        world.player.position.y = std::clamp(world.player.position.y + (down ? 1.0F : -1.0F), wallTop, wallBottom);
+        world.player.scaleY = down ? 1.0F : -1.0F;
       }
-      if (!acts(input) || player_.position.y < wallBottom) break;
+      if (!acts(input) || world.player.position.y < wallBottom) break;
       ward.window = Phase::In;
       ward.windowFrame = 0;
       break;
@@ -283,26 +329,25 @@ void WalkSession::stepOutside(const WalkInput& input) {
       ward.windowFrame += 0.15F;
       if (ward.windowFrame < climbInEnds) break;
       ward.window = Phase::Open;
-      player_.position.x += 3;
-      player_.scaleY = 1;
+      world.player.position.x += 3;
+      world.player.scaleY = 1;
       ward.checkpointWait = 2;
       break;
     default: break;
   }
 }
 
-void WalkSession::stepStaff() {
-  auto& ward = *state_.hospital;
-  const auto& art = *room_->hospital;
+void HospitalScene::stepStaff(const SceneWorld& world) {
+  const auto& art = *art_;
   const auto free = [&](glm::vec2 place) {
     const auto shape = collisionShape(art.staffMask, place);
-    return std::ranges::none_of(room_->geometry(state_).obstacles, [&](const auto& box) { return overlaps(shape, box); });
+    return std::ranges::none_of(world.room.geometry(world.state).obstacles, [&](const auto& box) { return overlaps(shape, box); });
   };
   // Nobody sees the player outside of the window, on his way down or behind the front door. A trial can hide him as well.
-  const bool hidden = ward.outside() || state_.mercy > 0 || player_.invulnerable || state_.story->over || player_.position.x < exitLine;
+  const bool hidden = ward.outside() || world.state.mercy > 0 || world.player.invulnerable || world.state.story->over || world.player.position.x < exitLine;
   for (usize index = 0; index < ward.staff.size(); ++index) {
     auto& person = ward.staff[index];
-    const auto way = player_.position - person.position;
+    const auto way = world.player.position - person.position;
     if (person.alarmed) {
       person.direction = turnToward(person.direction, directionOf(way), turnSpeed);
       person.frame = std::min(6.0F, person.frame + pointSpeed);
@@ -315,8 +360,8 @@ void WalkSession::stepStaff() {
         person.wait = person.looksUp ? 100 : 200;
       }
       person.frame = std::clamp(person.frame + (person.looksUp ? 0.25F : -0.25F), 0.0F, 3.0F);
-      noticed = (glm::length(way) < policeHearing && player_.position.x > corridor) ||
-                (person.frame >= 3 && noticedFrom(player_, ground(), person.position, art.staffMask, policeSight));
+      noticed = (glm::length(way) < policeHearing && world.player.position.x > corridor) ||
+                (person.frame >= 3 && noticedFrom(world.player, world.players().ground(), person.position, art.staffMask, policeSight));
     } else {
       // scrPatrol: he goes straight ahead and turns where he gets no further. Doors do not stop him.
       for (i32 turn = 0; turn < 20 && !free(person.position); ++turn) {
@@ -326,7 +371,7 @@ void WalkSession::stepStaff() {
       if (!free(person.position + 8.0F * directionVector(person.direction)) || std::abs(std::remainder(person.direction, 90.0F)) > 0.01F) {
         person.direction = std::fmod(person.direction + 10, 360.0F);
       }
-      noticed = std::abs(std::remainder(directionOf(way) - person.direction, 360.0F)) <= 90 && noticedFrom(player_, ground(), person.position, art.staffMask, doctorSight);
+      noticed = std::abs(std::remainder(directionOf(way) - person.direction, 360.0F)) <= 90 && noticedFrom(world.player, world.players().ground(), person.position, art.staffMask, doctorSight);
       if (hidden || !noticed) person.position += directionVector(person.direction);
       person.frame = std::fmod(person.frame + 0.1F, static_cast<f32>(art.doctorWalk.size()));
     }
@@ -337,18 +382,18 @@ void WalkSession::stepStaff() {
     ward.unlocking.reset();
     if (ward.witness) continue;
     ward.witness = index;
-    if (person.police) talk_.say(player_, {.pages = texts().speeches->police_stops_patient, .face = Face::Police});
-    else talk_.say(player_, {.pages = texts().speeches->doctor_stops_patient, .face = Face::Doctor});
+    if (person.police) world.talk.say(world.player, {.pages = texts().speeches->police_stops_patient, .face = Face::Police});
+    else world.talk.say(world.player, {.pages = texts().speeches->doctor_stops_patient, .face = Face::Doctor});
   }
 }
 
-void WalkSession::stepHospitalElevators() {
+void HospitalScene::stepElevators(const SceneWorld& world) {
   constexpr f32 near = 96;
   constexpr f32 pull = 2;
-  const auto shape = collisionShape(room_->playerMask, player_.position);
-  for (usize index = 0; index < room_->elevators.size(); ++index) {
-    const auto& elevator = room_->elevators[index];
-    auto& state = state_.elevators[index];
+  const auto shape = collisionShape(world.room.playerMask, world.player.position);
+  for (usize index = 0; index < world.room.elevators.size(); ++index) {
+    const auto& elevator = world.room.elevators[index];
+    auto& state = world.state.elevators[index];
     const bool inside = overlaps(shape, elevator.inside);
     const bool wasOpen = state.open();
     const auto open = [&] { state.frame = std::min(ElevatorState::openFrame, state.frame + 0.5F); };
@@ -360,50 +405,48 @@ void WalkSession::stepHospitalElevators() {
       else if (state.frame < ElevatorState::openFrame) open();
       else state.wait = 30;
     } else if (inside) {
-      const auto target = player_.position + glm::clamp(elevator.floor.position - player_.position, -pull, pull);
-      if (placeFree(player_, ground(), target)) player_.position = target;
-      if (state_.hospital->boardingWait > 0) {
-        --state_.hospital->boardingWait;
-      } else if (!state_.hospital->witness) {
+      const auto target = world.player.position + glm::clamp(elevator.floor.position - world.player.position, -pull, pull);
+      if (placeFree(world.player, world.players().ground(), target)) world.player.position = target;
+      if (ward.boardingWait > 0) {
+        --ward.boardingWait;
+      } else if (!ward.witness) {
         // In the source the elevator cuts off the words of a doctor, and the patient cannot move any more downstairs.
-        ride_ = index;
+        world.ride = index;
         close();
       }
-    } else if (glm::distance(player_.position, elevator.floor.position) < near) {
+    } else if (glm::distance(world.player.position, elevator.floor.position) < near) {
       if (state.wait > 0) --state.wait;
       else open();
     } else {
       close();
       state.wait = 10;
     }
-    if (state.open() != wasOpen) room_->updateGeometry(state_);
+    if (state.open() != wasOpen) world.room.updateGeometry(world.state);
   }
 }
 
 // The glass doors of the entrance, and the way out of the hospital.
-void WalkSession::stepExit() {
-  if (!room_->hospital->exit) return;
+void HospitalScene::stepExit(const SceneWorld& world) {
+  if (!art_->exit) return;
   constexpr f32 near = 80;
-  auto& ward = *state_.hospital;
-  const auto& doors = *room_->hospital->exit;
+  const auto& doors = *art_->exit;
   const auto before = static_cast<usize>(ward.exitFrame);
-  if (glm::distance(player_.position, doors.bounds.center()) < near || player_.position.x < exitLine) ward.exitFrame = std::min(9.0F, ward.exitFrame + 0.5F);
+  if (glm::distance(world.player.position, doors.bounds.center()) < near || world.player.position.x < exitLine) ward.exitFrame = std::min(9.0F, ward.exitFrame + 0.5F);
   else ward.exitFrame = std::max(0.0F, ward.exitFrame - 0.5F);
-  if (static_cast<usize>(ward.exitFrame) != before) room_->updateGeometry(state_);
-  if (player_.position.x >= exitLine || ward.witness) return;
+  if (static_cast<usize>(ward.exitFrame) != before) world.room.updateGeometry(world.state);
+  if (world.player.position.x >= exitLine || ward.witness) return;
   // He walks out of the picture by himself.
-  player_.position.x -= exitSpeed;
-  player_.velocity = {0, 0};
-  player_.strideDirection = 180;
-  player_.stride = std::fmod(player_.stride + 0.3F, static_cast<f32>(room_->hospital->legs.size()));
-  ward.walkFrame = std::fmod(ward.walkFrame + 0.2F, static_cast<f32>(room_->hospital->walk.size()));
+  world.player.position.x -= exitSpeed;
+  world.player.velocity = {0, 0};
+  world.player.strideDirection = 180;
+  world.player.stride = std::fmod(world.player.stride + 0.3F, static_cast<f32>(art_->legs.size()));
+  ward.walkFrame = std::fmod(ward.walkFrame + 0.2F, static_cast<f32>(art_->walk.size()));
   ward.headache.reset();
-  if (player_.position.x < exitFade) state_.story->over = true;
+  if (world.player.position.x < exitFade) world.state.story->over = true;
 }
 
-void WalkSession::stepBedsideTalk(const WalkInput& input) {
-  auto& ward = *state_.hospital;
-  const auto& talk = *room_->hospital->talk;
+void HospitalScene::stepBedsideTalk(const SceneWorld& world) {
+  const auto& talk = *art_->talk;
   const auto& words = *texts().speeches;
   struct Line {
     const std::vector<std::string>& pages;
@@ -411,62 +454,44 @@ void WalkSession::stepBedsideTalk(const WalkInput& input) {
   };
   const std::array lines{Line{words.police_asks, Face::Police}, Line{words.doctor_answers, Face::Doctor}, Line{words.police_insists, Face::Police},
                          Line{words.doctor_sighs, Face::Doctor}, Line{words.police_complains, Face::Police}, Line{words.doctor_doubts, Face::Doctor}};
-  const bool speaks = talking();
-  talk_.step(player_, input);
+  const bool speaks = world.talk.talking();
+  world.talk.step(world.player, world.input);
   if (speaks) {
     const bool doctor = ward.words % 2 == 0;
     ward.speakerFrames[doctor ? 0 : 1] += 0.1F;
-    frameSpeaker((doctor ? talk.doctor : talk.police).front().position);
-    const auto offset = (doctor ? talk.doctor : talk.police).front().position - framedCenter();
-    view_.camera.tilt(offset);
+    frameSpeaker(world, (doctor ? talk.doctor : talk.police).front().position);
+    const auto offset = (doctor ? talk.doctor : talk.police).front().position - framedCenter(world.room);
+    world.view.camera.tilt(offset);
     return;
   }
-  if (state_.story->over || ward.wordWait-- > 0) return;
+  if (world.state.story->over || ward.wordWait-- > 0) return;
   ward.wordWait = pauseBetweenWords;
   if (ward.words < lines.size()) {
-    talk_.say(player_, {.pages = lines[ward.words].pages, .face = lines[ward.words].face});
+    world.talk.say(world.player, {.pages = lines[ward.words].pages, .face = lines[ward.words].face});
     ++ward.words;
   } else {
-    state_.story->over = true;
+    world.state.story->over = true;
   }
 }
 
-glm::vec2 WalkSession::framedCenter() const {
-  // The panel with the head of the speaker covers the right side of the view.
-  constexpr f32 panel = 88;
-  return glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F - glm::vec2(panel, 0);
-}
-
-void WalkSession::frameSpeaker(glm::vec2 speaker) {
-  constexpr glm::vec2 panel{88, 0};
-  view_.camera.center = glm::mix(view_.camera.center, speaker - 0.2F * (speaker - framedCenter()) + panel, 0.1F);
-}
-
-void WalkSession::stepDizzyCamera(const WalkInput& input) {
-  const auto& ward = *state_.hospital;
-  if (talking() && ward.witness) {
-    frameSpeaker(ward.staff[*ward.witness].position);
+void HospitalScene::stepCamera(const SceneWorld& world) const {
+  const auto& input = world.input;
+  if (world.talk.talking() && ward.witness) {
+    frameSpeaker(world, ward.staff[*ward.witness].position);
   } else if (ward.window == HospitalState::WindowPhase::Along) {
-    const auto offset = player_.position - glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
-    view_.camera.center = glm::mix(view_.camera.center, player_.position - offset * 0.2F, 0.1F);
+    const auto offset = world.player.position - glm::vec2(world.room.scenery.camera.width, world.room.scenery.camera.height) * 0.5F;
+    world.view.camera.center = glm::mix(world.view.camera.center, world.player.position - offset * 0.2F, 0.1F);
   } else if (!ward.outside()) {
-    const auto ahead = input.lookFurther && input.look && !talking() ? cursorOffset(view_, *input.look) : 24.0F * directionVector(player_.facing);
-    view_.camera.center = glm::mix(view_.camera.center, player_.position + ahead, 0.1F);
+    const auto ahead = input.lookFurther && input.look && !world.talk.talking() ? cursorOffset(world.view, *input.look) : 24.0F * directionVector(world.player.facing);
+    world.view.camera.center = glm::mix(world.view.camera.center, world.player.position + ahead, 0.1F);
   }
   const auto level = ward.vision.dizziness;
-  view_.camera.angle = -20 * level * gm::sine(30 * level * gm::cosine(static_cast<f32>(state_.effects.ticks) * 3));
+  world.view.camera.angle = -20 * level * gm::sine(30 * level * gm::cosine(static_cast<f32>(world.state.effects.ticks) * 3));
 }
 
-bool WalkSession::patientTurns() const {
-  const auto& ward = *state_.hospital;
-  return !room_->hospital->talk && !ward.headache && !ward.unlocking && !ward.outside();
-}
-
-void WalkSession::appendHospitalDraws(std::vector<SpriteDraw>& draws) const {
-  if (!state_.hospital) return;
-  const auto& art = *room_->hospital;
-  const auto& ward = *state_.hospital;
-  const auto ticks = static_cast<f32>(state_.effects.ticks);
+void HospitalScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
+  const auto& art = *art_;
+  const auto ticks = static_cast<f32>(facts.state.effects.ticks);
   if (art.talk) {
     appendWithShadow(draws, frameOf(art.talk->doctor, ward.speakerFrames[0]));
     appendWithShadow(draws, frameOf(art.talk->police, ward.speakerFrames[1]));
@@ -502,8 +527,8 @@ void WalkSession::appendHospitalDraws(std::vector<SpriteDraw>& draws) const {
     appendTreasure(draws, art.keycard->card, ticks * 4);
     if (!art.talk) arrow(art.keycard->card.position + glm::vec2(0, 4 * gm::cosine(ticks * 8) - 12), 0);
   }
-  if (art.lockedDoor && ward.hasCard && !ward.unlocking && state_.doors[*art.lockedDoor].locked(room_->doors[*art.lockedDoor])) {
-    arrow(room_->doors[*art.lockedDoor].draw.position + glm::vec2(sway - 12, 16), 90);
+  if (art.lockedDoor && ward.hasCard && !ward.unlocking && facts.state.doors[*art.lockedDoor].locked(facts.room.doors[*art.lockedDoor])) {
+    arrow(facts.room.doors[*art.lockedDoor].draw.position + glm::vec2(sway - 12, 16), 90);
   }
   for (usize index = 0; index < ward.staff.size(); ++index) {
     const auto& person = ward.staff[index];
@@ -513,7 +538,7 @@ void WalkSession::appendHospitalDraws(std::vector<SpriteDraw>& draws) const {
       return pose;
     };
     if (!person.police) {
-      appendLight(draws, state_.effects, person.position, art.doctorWalk.front().depth, index + 1);
+      appendLight(draws, facts.state.effects, person.position, art.doctorWalk.front().depth, index + 1);
       appendWithShadow(draws, place(frameOf(art.doctorLegs, person.alarmed ? 0 : person.frame * 2)));
     }
     const auto& frames = person.police ? person.alarmed ? art.policePoint : art.policeRead : person.alarmed ? art.doctorPoint : art.doctorWalk;
@@ -521,40 +546,37 @@ void WalkSession::appendHospitalDraws(std::vector<SpriteDraw>& draws) const {
   }
 }
 
-void WalkSession::appendPatientDraws(std::vector<SpriteDraw>& draws) const {
+std::optional<PlayerPose> HospitalScene::playerPose(const SceneFacts& facts) const {
   using Phase = HospitalState::WindowPhase;
-  const auto& art = *room_->hospital;
-  if (art.talk) return;
-  const auto& ward = *state_.hospital;
-  const auto add = [&](SpriteDraw pose, f32 angle, f32 scaleY = 1) {
-    pose.position = player_.position;
-    pose.rotation = angle;
-    pose.scale.y = scaleY;
-    appendWithShadow(draws, std::move(pose));
-  };
+  const auto& art = *art_;
+  PlayerPose pose;
+  if (art.talk) return pose;
   if (ward.outside()) {
     const auto& frames = ward.window == Phase::Out ? art.window->climbOut : ward.window == Phase::Along ? art.window->walk : art.window->climbIn;
-    const auto frame = std::min(static_cast<usize>(ward.windowFrame), frames.size() - 1);
-    if (ward.window == Phase::Along) add(frames[frame], 0, player_.scaleY);
-    else add(frames[frame], 180);
-    return;
+    const auto& frame = frames[std::min(static_cast<usize>(ward.windowFrame), frames.size() - 1)];
+    if (ward.window == Phase::Along) pose.parts.push_back({.sprite = &frame, .side = facts.player.scaleY});
+    else pose.parts.push_back({.sprite = &frame, .direction = 180});
+    return pose;
   }
-  appendLight(draws, state_.effects, player_.position, art.walk.front().depth, 0);
-  if (!ward.headache) add(frameOf(art.legs, player_.stride), player_.strideDirection);
+  pose.light = 0.0F;
+  // At the entrance, the room has another object for the player, with another depth.
+  pose.lightDepth = art.walk.front().depth;
+  if (!ward.headache) pose.parts.push_back({.sprite = &frameOf(art.legs, facts.player.stride), .direction = facts.player.strideDirection});
   const auto& frames = ward.headache ? art.headache : ward.unlocking ? art.unlock : art.walk;
-  add(frameOf(frames, ward.headache ? *ward.headache : ward.unlocking ? *ward.unlocking : ward.walkFrame), player_.facing);
+  pose.parts.push_back({.sprite = &frameOf(frames, ward.headache ? *ward.headache : ward.unlocking ? *ward.unlocking : ward.walkFrame), .direction = facts.player.facing});
+  return pose;
 }
 
-// The noise and the black bars of objDizzy lie over the room, below the words.
-void WalkSession::appendDizzyDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
-  const auto level = state_.hospital->vision.dizziness;
+void HospitalScene::drawOver(std::vector<SpriteDraw>& draws, const SceneFacts& facts, glm::vec2 viewSize) const {
+  if (art_->talk) return;
+  const auto level = ward.vision.dizziness;
   const auto first = draws.size();
-  appendTiles(draws, frameOf(room_->hospital->noise, static_cast<f32>(state_.effects.ticks) * 0.25F), viewSize);
+  appendTiles(draws, frameOf(art_->noise, static_cast<f32>(facts.state.effects.ticks) * 0.25F), viewSize);
   for (auto& tile : std::span(draws).subspan(first)) {
     tile.additive = true;
     tile.color = gm::pack(glm::mix(gm::black, gm::lightGray, std::min(1.0F, level * 0.5F)));
   }
-  Conversation::appendBars(draws, viewSize, std::max(Conversation::closedBars, talk_.conversation ? talk_.conversation->bars() : 0));
+  Conversation::appendBars(draws, viewSize, std::max(Conversation::closedBars, facts.talk.conversation ? facts.talk.conversation->bars() : 0));
 }
 
 }

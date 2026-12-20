@@ -1,17 +1,17 @@
 #pragma once
 
 #include "Collision.hpp"
-#include "Conversation.hpp"
 #include "GmxScene.hpp"
+#include "Scene.hpp"
 
 #include <types/types.h>
 
 #include <glm/vec2.hpp>
-#include <glm/vec3.hpp>
 
 #include <array>
+#include <memory>
 #include <optional>
-#include <string>
+#include <utility>
 #include <vector>
 
 // The hospital of Trauma. The player has no weapon there and must not be seen.
@@ -58,7 +58,7 @@ struct BedsideTalk {
   std::vector<SpriteDraw> police;
 };
 
-struct HospitalArt {
+struct HospitalArt final : SceneArt {
   std::vector<SpriteDraw> walk;
   std::vector<SpriteDraw> legs;
   std::vector<SpriteDraw> headache;
@@ -79,6 +79,9 @@ struct HospitalArt {
   std::optional<WardWindow> window;
   std::optional<SlidingDoors> exit;
   std::optional<BedsideTalk> talk;
+
+  xyz::polymorphic<Scene> start() const override;
+  void depths(std::vector<i32>& depths) const override;
 };
 
 struct StaffState {
@@ -132,6 +135,41 @@ struct HospitalState {
   std::array<f32, 2> speakerFrames{};
 
   bool outside() const { return window == WindowPhase::Out || window == WindowPhase::Along || window == WindowPhase::In; }
+};
+
+// The patient walks, turns and sees in his own way, so this scene takes the whole step of the player.
+class HospitalScene final : public Scene {
+public:
+  explicit HospitalScene(std::shared_ptr<const HospitalArt> pictures) : art_(std::move(pictures)) {}
+
+  HospitalState ward;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void reshape(RoomShape& shape) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  // The noise and the black bars of objDizzy lie over the room, below the words.
+  void drawOver(std::vector<SpriteDraw>& draws, const SceneFacts& facts, glm::vec2 viewSize) const override;
+  std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+  void blend(const Scene& previous, f32 amount) override;
+
+  const HospitalArt& art() const { return *art_; }
+
+private:
+  void stepPlay(const SceneWorld& world);
+  void stepVision(const SceneWorld& world);
+  void stepStaff(const SceneWorld& world);
+  void walkDizzily(const SceneWorld& world, glm::vec2 direction);
+  void reachOut(const SceneWorld& world);
+  void stepUnlocking(const SceneWorld& world);
+  void stepOutside(const SceneWorld& world, const WalkInput& input);
+  void stepElevators(const SceneWorld& world);
+  void stepExit(const SceneWorld& world);
+  void stepBedsideTalk(const SceneWorld& world);
+  void stepCamera(const SceneWorld& world) const;
+  bool patientTurns() const { return !art_->talk && !ward.headache && !ward.unlocking && !ward.outside(); }
+
+  std::shared_ptr<const HospitalArt> art_;
 };
 
 }

@@ -2,6 +2,7 @@
 
 #include "scene/Angles.hpp"
 #include "scene/FrontEnd.hpp"
+#include "scene/Hospital.hpp"
 
 namespace oh::test {
 namespace {
@@ -10,12 +11,14 @@ constexpr glm::vec2 couch{262, 204};
 
 class TraumaTest : public MetroTest {
 protected:
-  static const HospitalState& ward(const WalkRun& run) { return *run.player().state().hospital; }
+  static const HospitalState& ward(const WalkRun& run) { return findScene<HospitalScene>(run.player().state().scenes)->ward; }
+  static const HospitalArt& hospital(const WalkSession& player) { return findScene<HospitalScene>(player.state().scenes)->art(); }
+  static HospitalState& ward(WalkRoomState& state) { return findScene<HospitalScene>(state.scenes)->ward; }
 
   // A run in a room of the hospital where nobody looks at the patient.
   static void dismissStaff(WalkRun& run, glm::vec2 place) {
     auto state = run.player().state();
-    state.hospital->staff.clear();
+    ward(state).staff.clear();
     run.setTrial(WalkSession(run.room(), place, std::move(state)));
   }
 
@@ -172,11 +175,11 @@ TEST_F(TraumaTest, ChapterBeginsAtHomeAndEndsWithTheWalkHome) {
                           {1719, {205, 180}}, {1743, {245, 205}}, {1761, {275, 175}}};
   sneak(run, clock, toLock);
   ASSERT_FALSE(HasFatalFailure());
-  const auto& lock = run.player().doors()[*run.room().hospital->lockedDoor];
+  const auto& lock = run.player().doors()[*hospital(run.player()).lockedDoor];
   for (; clock < 1'800; ++clock) {
     run.step({.movement = lock.unlocked ? glm::vec2(0) : steer(run.player().position(), run.player().position(), {286, 176}), .attackPressed = clock % 8 == 0});
   }
-  EXPECT_FALSE(run.player().doors()[*run.room().hospital->lockedDoor].locked(run.room().doors[*run.room().hospital->lockedDoor]));
+  EXPECT_FALSE(run.player().doors()[*hospital(run.player()).lockedDoor].locked(run.room().doors[*hospital(run.player()).lockedDoor]));
   // Nobody comes into this room, so he can rest here.
   for (auto before = run.player().position(); clock < 2'050; ++clock) {
     const auto position = run.player().position();
@@ -363,7 +366,7 @@ TEST_F(TraumaTest, PatientWalksSlowlyAndGetsAHeadache) {
 
   // The keys follow the screen even if the picture leans.
   auto state = player.state();
-  state.hospital->vision.dizziness = 0.8F;
+  ward(state).vision.dizziness = 0.8F;
   run.setTrial(WalkSession(run.room(), {650, 300}, std::move(state)));
   for (i32 tick = 0; tick < 45; ++tick) {
     const auto before = player.position();
@@ -413,7 +416,7 @@ TEST_F(TraumaTest, CardOpensTheLockedDoor) {
   WalkRun run(rooms / "rmHospitalTopFloor.room");
   dismissStaff(run, {276, 170});
   const auto& room = run.room();
-  const auto door = *room.hospital->lockedDoor;
+  const auto door = *hospital(run.player()).lockedDoor;
   EXPECT_TRUE(run.player().doors()[door].locked(room.doors[door]));
   run.step({.attackPressed = true});
   EXPECT_FALSE(ward(run).unlocking) << "He has no card";
@@ -444,14 +447,16 @@ TEST_F(TraumaTest, StaffSeesOnlyWhatIsInFrontOfIt) {
   for (const auto* file : {"rmHospitalTopFloor.room", "rmHospitalEntrance.room"}) {
     const auto room = loadWalkRoom(rooms / file);
     SCOPED_TRACE(file);
-    for (usize index = 0; index < room.hospital->staff.size(); ++index) {
-      const auto& post = room.hospital->staff[index];
+    const WalkSession visitor(room, room.spawn);
+    const auto& staff = hospital(visitor).staff;
+    for (usize index = 0; index < staff.size(); ++index) {
+      const auto& post = staff[index];
       const auto found = [&](f32 angle, f32 distance, bool looksUp) {
         const auto place = post.position + distance * directionVector(angle);
         if (overlaps(room, place)) return false;
         auto state = WalkSession(room, place).state();
-        state.hospital->staff = {state.hospital->staff[index]};
-        auto& person = state.hospital->staff.front();
+        ward(state).staff = {ward(state).staff[index]};
+        auto& person = ward(state).staff.front();
         person.looksUp = looksUp;
         if (looksUp) person.frame = 3;
         WalkSession player(room, place, std::move(state));
@@ -477,7 +482,7 @@ TEST_F(TraumaTest, StaffSeesOnlyWhatIsInFrontOfIt) {
 TEST_F(TraumaTest, PatientIsNotCaughtAgainAtOnce) {
   WalkRun run(rooms / "rmHospitalEntrance.room");
   auto state = run.player().state();
-  state.hospital->staff.resize(1);
+  ward(state).staff.resize(1);
   run.setTrial(WalkSession(run.room(), {360, 160}, std::move(state)));
   // He comes along the corridor and finds the player here in the end.
   for (i32 tick = 0; tick < 1'500 && !run.player().talking(); ++tick) {
@@ -488,9 +493,9 @@ TEST_F(TraumaTest, PatientIsNotCaughtAgainAtOnce) {
   EXPECT_FALSE(ward(run).staff[*ward(run).witness].police);
   // The same moment once more, but now as the one that the game remembers.
   auto moment = run.player().state();
-  auto& doctor = moment.hospital->staff.front();
+  auto& doctor = ward(moment).staff.front();
   doctor.alarmed = false;
-  moment.hospital->witness.reset();
+  ward(moment).witness.reset();
   run.setTrial(WalkSession(run.room(), {360, 160}, std::move(moment)));
   const auto away = glm::sign(360 - doctor.position.x);
   for (i32 round = 0; round < 2; ++round) {
@@ -541,7 +546,7 @@ TEST_F(TraumaTest, ElevatorDoesNotSaveAPatientWhoWasSeen) {
   WalkRun run(rooms / "rmHospitalTopFloor.room");
   for (i32 tick = 0; tick < 130; ++tick) run.step({});
   auto state = run.player().state();
-  state.hospital->staff = {{.position = {640, 304}, .direction = 0}};
+  ward(state).staff = {{.position = {640, 304}, .direction = 0}};
   state.elevators.front() = {.frame = ElevatorState::openFrame, .wait = 0};
   run.room().updateGeometry(state);
   run.setTrial(WalkSession(run.room(), {722, 304}, std::move(state)));

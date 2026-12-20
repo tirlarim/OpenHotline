@@ -893,7 +893,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (!room.lights.empty() || room.danceFloor) {
     resources.darkness = std::make_unique<DarknessRenderer>(device, queue, darkness, room.danceFloor ? Darkness::Dusk : room.coma ? Darkness::Coma : Darkness::Night);
   }
-  if (room.hospital && dizziness) resources.dizziness = std::make_unique<DizzinessRenderer>(device, queue, dizziness);
+  if (room.dizzy && dizziness) resources.dizziness = std::make_unique<DizzinessRenderer>(device, queue, dizziness);
   std::map<i32, Resources::Layer, std::greater<>> layers;
   layers.try_emplace(room.body.front().depth);
   for (usize index = 0; index < room.doors.size(); ++index) {
@@ -1011,16 +1011,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (room.murderer) layers.try_emplace(room.murderer->sitting.depth);
   if (room.coma) {
     for (const auto* frames : {&room.coma->speaker, &room.coma->walk}) layers.try_emplace(frames->front().depth);
-  }
-  if (room.hospital) {
-    const auto& art = *room.hospital;
-    for (const auto* draw : {&art.walk.front(), &art.doctorWalk.front(), &art.policeRead.front()}) layers.try_emplace(draw->depth);
-    if (art.keycard) layers.try_emplace(art.keycard->card.depth);
-    if (art.exit) layers.try_emplace(art.exit->frames.front().depth);
-    if (art.talk) layers.try_emplace(art.talk->doctor.front().depth);
-    if (art.window) {
-      for (const auto* draw : {&art.window->window, &art.window->casement.front(), &art.window->walk.front()}) layers.try_emplace(draw->depth);
-    }
   }
   if (room.owner) {
     for (const auto* draw : {&room.owner->fall.front(), &room.owner->finish.front(), &room.owner->corpse}) layers.try_emplace(draw->depth);

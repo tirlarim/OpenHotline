@@ -295,8 +295,6 @@ private:
   bool placeSauna(const RoomInstance& instance);
   bool placeScene(RoomInstance& instance);
   bool placeHomecoming(const RoomInstance& instance);
-  bool placeHospital(RoomInstance& instance);
-  HospitalArt& hospital();
   bool placeClubOwner(const RoomInstance& instance);
   bool placeStation(const RoomInstance& instance);
   bool placeWardrobe(const RoomInstance& instance);
@@ -344,7 +342,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeHospital(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeClubOwner(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -384,14 +382,6 @@ bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
 }
 
 bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
-  if (instance.name == "objPlayerHospital" || instance.name == "objHospitalTalk") {
-    // The camera stands where nobody plays.
-    const auto& patient = resources_.object("objPlayerHospital");
-    room_.spawn = instance.draw.position;
-    room_.body = resources_.animation(patient.sprite, patient.depth);
-    room_.playerMask = resources_.sprite(patient.mask).mask;
-    return true;
-  }
   if (instance.name != "objPlayerMouse" && instance.name != "objPlayerMouseHouse") return false;
   room_.spawn = instance.draw.position;
   room_.spawnInventory.briefcase = instance.sprite == "sprPWalkBag";
@@ -837,92 +827,6 @@ bool WalkRoomBuilder::placeHomecoming(const RoomInstance& instance) {
   for (auto& frame : art.speaker) frame.position = draw.position;
   room_.coma = std::move(art);
   room_.noise = resources_.animation("sprNoise", 0);
-  return true;
-}
-
-HospitalArt& WalkRoomBuilder::hospital() {
-  if (room_.hospital) return *room_.hospital;
-  const auto& patient = resources_.object("objPlayerHospital");
-  const auto& doctor = resources_.object("objDoctorPatrol");
-  const auto& police = resources_.object("objPoliceRead");
-  const auto self = [&](std::string_view sprite) { return resources_.animation(sprite, patient.depth); };
-  auto& art = room_.hospital.emplace();
-  art.walk = self(patient.sprite);
-  art.legs = self("sprLegsLimp");
-  art.headache = self("sprPHospitalHeadache");
-  art.unlock = self("sprPKeyLockOpen");
-  art.staffMask = resources_.sprite(doctor.mask).mask;
-  art.doctorWalk = resources_.animation(doctor.sprite, doctor.depth);
-  art.doctorLegs = resources_.animation("sprELegs", doctor.depth);
-  art.doctorPoint = resources_.animation("sprDoctorPoint", doctor.depth);
-  art.policeRead = resources_.animation(police.sprite, police.depth);
-  art.policePoint = resources_.animation("sprPolicePoint", police.depth);
-  art.noise = resources_.animation("sprNoise", 0);
-  art.arrow = resources_.animation("sprArrow", patient.depth).front();
-  return art;
-}
-
-bool WalkRoomBuilder::placeHospital(RoomInstance& instance) {
-  if (!inHospital(room_.id)) return false;
-  auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite, i32 depth) {
-    auto frames = resources_.animation(sprite, depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = draw.rotation;
-    }
-    return frames;
-  };
-  if (instance.name == "objDoorH" || instance.name == "objDoorV") {
-    // The code of the rooms changes the picture of all doors. On the lower floor it gives the upright ones the wrong one.
-    instance.sprite = instance.name == "objDoorH" ? "sprHospitalDoorH" : "sprHospitalDoorV";
-    instance.mask = instance.sprite;
-    return false;
-  }
-  if (instance.name == "objLockedDoor") {
-    hospital().lockedDoor = room_.doors.size();
-    return false;
-  }
-  if (instance.name == "objDoctorPatrol" || instance.name == "objPoliceRead") {
-    hospital().staff.push_back({draw.position, instance.placement.direction().value_or(0), instance.name == "objPoliceRead"});
-    return true;
-  }
-  if (instance.name == "objKeycard") {
-    auto card = placed(instance.sprite, draw.depth).front();
-    // It lies in another direction every time. A fixed one looks the same on every visit.
-    card.rotation = 20;
-    const auto bounds = placedMask(resources_.sprite(instance.sprite).mask, card);
-    hospital().keycard = Keycard{std::move(card), bounds};
-    return true;
-  }
-  if (instance.name == "objDoctorTalk" || instance.name == "objPoliceTalk") {
-    auto& talk = hospital().talk;
-    if (!talk) talk.emplace();
-    (instance.name == "objDoctorTalk" ? talk->doctor : talk->police) = placed(instance.sprite, draw.depth);
-    return true;
-  }
-  if (instance.name == "objHospitalEntranceDoors") {
-    const auto bounds = maskBounds(instance);
-    hospital().exit = SlidingDoors{placed(instance.sprite, draw.depth), {bounds.left, draw.position.y, bounds.right, draw.position.y + 64}};
-    room_.obstacles.push_back(hospital().exit->bounds);
-    return true;
-  }
-  if (instance.name == "objWindowOpen") {
-    // This one has been open for a while.
-    draw.color = 0x66ffffff;
-    return false;
-  }
-  // The only window that the patient can open.
-  if (room_.id == RoomId::HospitalEntrance || instance.name != "objWindowV" || draw.position != glm::vec2(32, 352)) return false;
-  const auto depth = resources_.object("objPWalkWindow").depth;
-  auto touch = maskBounds(instance);
-  room_.obstacles.push_back(touch);
-  touch.left += 16;
-  touch.right += 16;
-  hospital().window = WardWindow{touch, placed(instance.sprite, draw.depth).front(), placed("sprWindowSill", draw.depth).front(),
-                                 placed("sprWindowOpen", resources_.object("objWindowOpen").depth), resources_.animation("sprArrow", draw.depth).front(),
-                                 draw.position + glm::vec2(16, 16), resources_.animation("sprPExitWindow", depth), resources_.animation("sprPWalkWindow", depth),
-                                 resources_.animation("sprEnterWindow", depth)};
   return true;
 }
 

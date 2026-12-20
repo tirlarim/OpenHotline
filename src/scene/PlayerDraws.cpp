@@ -32,14 +32,13 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   // These have pictures of their own for him.
   if (room_->rider) appendRiderDraws(draws);
   else if (player_.shield) appendShieldDraws(draws);
-  else if (state_.hospital) appendPatientDraws(draws);
   else if (state_.coma && state_.coma->patient()) appendDreamerDraws(draws);
   else if (ledgeWalk_) appendLedgePlayer(draws);
   else appendPose(draws, playerPose());
 }
 
 void WalkSession::appendPose(std::vector<SpriteDraw>& draws, const PlayerPose& pose) const {
-  if (pose.light) appendLight(draws, state_.effects, player_.position, room_->body.front().depth, 0, *pose.light);
+  if (pose.light) appendLight(draws, state_.effects, player_.position, pose.lightDepth.value_or(room_->body.front().depth), 0, *pose.light);
   for (const auto& part : pose.parts) {
     auto sprite = *part.sprite;
     if (!part.placed) {

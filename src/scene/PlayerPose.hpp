@@ -38,6 +38,8 @@ struct PlayerPose {
   std::vector<Part> parts;
   // A player who can act stands in a faint light. A shot makes it brighter by this.
   std::optional<f32> light;
+  // Another depth for it than the one of the body of this room.
+  std::optional<i32> lightDepth;
 };
 
 }

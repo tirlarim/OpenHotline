@@ -267,7 +267,6 @@ private:
   // The murder and the dream after it.
   void homecomingHolds(SceneHold& hold) const;
   void wardrobeHolds(SceneHold& hold) const;
-  void hospitalHolds(SceneHold& hold) const;
   void producerHolds(SceneHold& hold) const;
   void bikerHolds(SceneHold& hold) const;
   void ownerHolds(SceneHold& hold) const;
@@ -454,26 +453,7 @@ private:
   void stepComa();
   void appendHomecomingDraws(std::vector<SpriteDraw>& draws) const;
   void appendDreamerDraws(std::vector<SpriteDraw>& draws) const;
-  // The hospital has rules of its own for the player, the staff and the view.
-  // Returns false in every other room.
-  bool stepHospital(const WalkInput& input);
-  void stepVision();
-  void stepStaff();
-  void walkDizzily(glm::vec2 direction);
-  void reachOut();
-  void stepUnlocking();
-  void stepOutside(const WalkInput& input);
-  void stepHospitalElevators();
-  void stepExit();
-  void stepBedsideTalk(const WalkInput& input);
-  void stepDizzyCamera(const WalkInput& input);
-  glm::vec2 framedCenter() const;
-  void frameSpeaker(glm::vec2 speaker);
-  bool patientTurns() const;
   bool showsCrosshair() const;
-  void appendHospitalDraws(std::vector<SpriteDraw>& draws) const;
-  void appendPatientDraws(std::vector<SpriteDraw>& draws) const;
-  void appendDizzyDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
   void appendDelusionDraws(std::vector<SpriteDraw>& draws) const;
   void appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
   // The circles of the spotlights.

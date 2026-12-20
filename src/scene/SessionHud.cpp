@@ -67,7 +67,7 @@ void WalkSession::appendBannerDraws(std::vector<SpriteDraw>& draws, glm::vec2 vi
 }
 
 void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize, std::optional<glm::vec2> cursor) const {
-  if (dizzyView()) appendDizzyDraws(draws, viewSize);
+  for (const auto& scene : state_.scenes) scene->drawOver(draws, sceneFacts(), viewSize);
   hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (!gloom()) appendBannerDraws(draws, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);

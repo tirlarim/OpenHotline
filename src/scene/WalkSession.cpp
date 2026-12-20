@@ -138,12 +138,6 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
         // Nobody switches the lights of the dream.
         for (auto& light : state_.story->lights) light.target = 1;
       }
-      if (room.hospital) {
-        state_.hospital.emplace();
-        for (const auto& [place, direction, police] : room.hospital->staff) {
-          state_.hospital->staff.push_back({.position = place, .direction = direction, .police = police});
-        }
-      }
     }
   }
   if (room.rider) {
@@ -207,7 +201,6 @@ SceneHold WalkSession::sceneHold() const {
   storyHolds(hold);
   homecomingHolds(hold);
   wardrobeHolds(hold);
-  hospitalHolds(hold);
   producerHolds(hold);
   bikerHolds(hold);
   ownerHolds(hold);
@@ -234,8 +227,8 @@ void WalkSession::forgive() {
 
 void WalkSession::stepWorld(const WalkInput& input) {
   stepGunfire();
-  // The patient has rules of his own, and nobody is left in the room when the player drives away.
-  if (stepHospital(input) || stepDeparture()) return;
+  // Nobody is left in the room when the player drives away.
+  if (stepScenesAt(SceneStage::Opening, input) || stepDeparture()) return;
   stepSurroundings();
   if (stepLedge(input)) {
     stepEnemies(*room_, std::nullopt, state_, score_);
@@ -535,7 +528,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendShopDraws(draws);
   appendDeadTableDraws(draws);
   appendHomecomingDraws(draws);
-  appendHospitalDraws(draws);
   // The arrows of a flat are hidden, but the dressed player has to know that he can go now.
   const bool dressed = room_->wardrobe && room_->wardrobe->hasClothes() && player_.inventory.order;
   if (dead() || leaving || !stairsOpen() || (peaceful(room_->id) && !dressed)) return;
