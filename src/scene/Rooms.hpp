@@ -64,7 +64,7 @@ struct RoomRecord {
   Building building = Building::Other;
   // The player is the biker. He has his cleaver and three knives, and he takes no other weapon.
   bool biker = false;
-  // Without anything, the room has no music. GameRun::music() knows the scenes that change the track.
+  // Without anything, the room has no music. A scene can change the track, see Scene::music.
   std::variant<std::monostate, Music, ChapterMusic> music;
 };
 

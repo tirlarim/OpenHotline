@@ -20,8 +20,8 @@ struct PlayerWorld;
 
 class RoomSession;
 
-// Watches the steps of every session. Only scripts/compare_simulation.py has one, to find out whether two versions of the
-// game play the same.
+// Watches the steps of every session. Only the tests have one: scripts/compare_simulation.py finds out whether two versions
+// of the game play the same, and LayerTests.cpp looks at what is drawn.
 class StepProbe {
 public:
   virtual ~StepProbe() = default;
