@@ -111,6 +111,10 @@ class ImporterTest(unittest.TestCase):
         self.assertEqual((shadow["shadow_start"], shadow["scale"]), (0xFFFFFFFF, {"x": 6.0, "y": 6.0}))
         self.assertNotIn("shadow_end", shadow)
 
+    def test_a_blend_replaces_the_color(self):
+        door = self.place("sprite_index=sprLockedDoor\nimage_blend=c_gray\nsolid=1", "objDoorV")
+        self.assertEqual((door["color"], door["solid"]), (0xFF808080, True))
+
     def test_rejects_settings_that_a_room_would_lose(self):
         for code in ("wobble=3", "image_index=frames", "color1=c_lime", "depth=2\nif global.done instance_destroy()"):
             with self.subTest(code), self.assertRaises(import_gmx.ResourceError):

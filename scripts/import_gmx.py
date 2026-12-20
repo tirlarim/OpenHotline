@@ -31,7 +31,7 @@ LIGHT_COLORS = {"c_red": 0xFF0000FF, "c_yellow": 0xFF00FFFF, "c_aqua": 0xFFFFFF0
 NUMBER_SETTINGS = {"image_xscale", "image_yscale", "image_angle", "depth", "visible", "solid", "image_index",
                    "direction", "on", "xlimit", "ylimit", "letter", "maskindex", "radius", "offset_x", "offset_y", "turn", "movex", "movey", "dir",
                    "xlimit1", "ylimit1", "xlimit2", "ylimit2"}
-NAME_SETTINGS = {"sprite_index", "color", "color1", "color2", "nextroom", "addx", "addy"}
+NAME_SETTINGS = {"sprite_index", "color", "color1", "color2", "nextroom", "addx", "addy", "image_blend"}
 # GMX assigns the first two and never reads them. The lights of the port grow with the story.
 STAIRS = ("objTransitioner", "objTeleporter")
 # The port has a list of everything that moves, so a room does not have to stop the boss in his chair.
@@ -239,7 +239,8 @@ class Project:
         placement = {"object": name, "position": point(float(item.get("x")) + (setting("offset_x") or 0),
                                                          float(item.get("y")) + (setting("offset_y") or 0)),
                      "scale": point(*(item.get(f"scale{axis}") if value is None else value for axis, value in zip("XY", scale)))}
-        color = int(item.get("colour")) & 0xFFFFFFFF
+        blend = values.get("image_blend")
+        color = named_color(SHADOW_COLORS, blend, "blend") if blend else int(item.get("colour")) & 0xFFFFFFFF
         if color != 0xFFFFFFFF:
             placement["color"] = color
         rotation = middle_of_random(values.get("image_angle"))
