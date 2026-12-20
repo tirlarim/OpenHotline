@@ -29,7 +29,6 @@ struct Settings {
   // The game can be heard while the player uses another app.
   bool backgroundSound = false;
   // Bosses say everything again after each death, as in the source. With this they say it once in a chapter.
-  // Only the command line changes it so far.
   bool skipBossTalk = false;
   // The code of the language. Until the player chooses one, it is empty and the game follows the system.
   std::string language;

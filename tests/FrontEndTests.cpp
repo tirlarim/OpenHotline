@@ -198,6 +198,32 @@ TEST_F(FrontEndTest, VolumeChangesWhileTheKeyIsDown) {
   EXPECT_EQ(front.title()->line(), 2u);
 }
 
+TEST_F(FrontEndTest, BossesRepeatThemselvesUnlessTheOptionsSayNo) {
+  FrontEnd front(art, {});
+  settle(front);
+  for (const i32 line : {2, 3}) {
+    for (i32 press = 0; press < line; ++press) {
+      front.step(down);
+      front.step({});
+    }
+    if (line == 2) front.step(confirm);
+    front.step({});
+  }
+  ASSERT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
+  EXPECT_FALSE(front.settings().skipBossTalk) << "As in the source";
+  front.step(confirm);
+  EXPECT_TRUE(front.settings().skipBossTalk);
+  EXPECT_FALSE(settle(front));
+  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Options) << "The menu stays open";
+  for (i32 tick = 0; tick < 30; ++tick) front.step({.direction = {1, 0}});
+  EXPECT_FALSE(front.settings().skipBossTalk) << "A held key counts once";
+  front.step({});
+  front.step(down);
+  front.step({});
+  front.step(confirm);
+  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Main) << "The last line leads back";
+}
+
 TEST_F(FrontEndTest, LanguageChangesInTheOptions) {
   FrontEnd front(art, {});
   settle(front);

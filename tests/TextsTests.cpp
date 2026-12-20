@@ -1,6 +1,7 @@
 #include "TestSupport.hpp"
 
 #include "gmx/Catalog.hpp"
+#include "scene/FrontEnd.hpp"
 
 #include <fstream>
 
@@ -87,6 +88,19 @@ TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
           // The text begins 17 pixels from the left edge, and the view is 480 pixels wide.
           EXPECT_LE(textWidth(font, std::string_view(line)), 480 - 2 * 17) << language << ": " << page;
         }
+      }
+    }
+  }
+}
+
+TEST_F(LanguageTest, LinesWithAChoiceFitIntoTheTitle) {
+  for (const auto& [language, file] : files()) {
+    loadTexts(rooms.parent_path(), language);
+    const auto font = loadFrontEndArt(rooms).title.menu;
+    const auto& words = *texts().menu;
+    for (const auto& line : {words.background_sound, words.boss_talk}) {
+      for (const auto& state : {words.on, words.off}) {
+        EXPECT_LE(textWidth(font, withValue(line, "state", state)), 480 - 2 * 17) << language << ": " << line;
       }
     }
   }
