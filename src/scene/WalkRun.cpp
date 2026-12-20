@@ -223,10 +223,20 @@ std::optional<Music> WalkRun::music() const {
     }
     case RoomId::BikerBar:
     case RoomId::BikerHome:
-    case RoomId::BikerHomeHall: return Music::ItsSafeNow;
+    case RoomId::BikerHomeHall:
+    case RoomId::SecondBikerHome:
+    case RoomId::SecondBikerHomeHall:
+    case RoomId::ThirdBikerHome:
+    case RoomId::ThirdBikerHomeHall: return Music::ItsSafeNow;
     case RoomId::NoodleShop:
     case RoomId::ArcadeEntrance:
-    case RoomId::ArcadeFloor: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::ArcadeFloor:
+    case RoomId::PhoneRaidEntrance:
+    case RoomId::PhoneRaidOffice:
+    case RoomId::JanitorsHouse:
+    case RoomId::Hideout:
+    case RoomId::BowlingAlley:
+    case RoomId::GameExpo: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
     case RoomId::DenEntrance:
     case RoomId::DenFloor: return player_.missionDone() ? Music::Release : chapterInfo(Chapter::Crackdown).music;
     case RoomId::OfficeEntrance: {
@@ -356,6 +366,9 @@ bool WalkRun::advance(const WalkInput& input) {
       showResults(destination, player_.score().summary(elapsedSteps_), trial_ ? std::optional(progress_) : std::nullopt);
     } else if ((inHomeHall(room_.id) || room_.id == RoomId::BikerBar) && !leaving_) {
       startChapter(chapterOf(room_.id));
+    } else if (!leaving_ && !inShop(room_.id) && chapterInfo(chapterOf(room_.id)).maxPoints == 0) {
+      leaving_ = false;
+      return leaveWithoutResults();
     } else if (inShop(room_.id)) {
       drive_.emplace(loadCityArt(path_.parent_path()));
     } else {
@@ -465,9 +478,14 @@ void WalkRun::sendBack() {
   cutView();
 }
 
+bool WalkRun::leaveWithoutResults() {
+  if (!trial_) progress_.record(chapterOf(room_.id)).cleared = true;
+  return openNextChapter();
+}
+
 bool WalkRun::openNextChapter() {
   const auto next = static_cast<usize>(chapterOf(room_.id)) + 1;
-  finished_ = next == playableChapters;
+  finished_ = next >= playableChapters || chapterInfo(chapterOf(room_.id)).bonus || chapterInfo(static_cast<Chapter>(next)).bonus;
   if (!finished_) openChapter(static_cast<Chapter>(next));
   return !finished_;
 }

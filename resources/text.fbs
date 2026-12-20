@@ -368,6 +368,16 @@ table Rooms {
   biker_apartment_downstairs:string (required);
   arcade_entrance:string (required);
   arcade_upstairs:string (required);
+  biker_apartment_2:string (required);
+  biker_apartment_2_downstairs:string (required);
+  phone_raid_entrance:string (required);
+  phone_raid_office:string (required);
+  biker_apartment_3:string (required);
+  biker_apartment_3_downstairs:string (required);
+  janitors:string (required);
+  hideout:string (required);
+  bowling_alley:string (required);
+  game_expo:string (required);
 }
 
 table Window {

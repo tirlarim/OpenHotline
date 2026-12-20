@@ -239,6 +239,30 @@
       "opening": "SEVENTEENTH CHAPTER",
       "street": "Юго-Запад, 107-я площадь",
       "date": "16 мая 1989 г."
+    },
+    {
+      "number": "CHAPTER EIGHTEEN",
+      "title": "PRANKCALL",
+      "opening": "EIGHTEENTH CHAPTER",
+      "street": "Северо-Запад, 342-я улица",
+      "date": "23 мая 1989 г."
+    },
+    {
+      "number": "CHAPTER NINETEEN",
+      "title": "RESOLUTION",
+      "opening": "NINETEENTH CHAPTER",
+      "street": "Север, 87-я площадь",
+      "date": "24 мая 1989 г."
+    },
+    {
+      "number": "BONUS CHAPTER",
+      "title": "HIGHBALL",
+      "opening": "BONUS CHAPTER"
+    },
+    {
+      "number": "SPECIAL CHAPTER",
+      "title": "EXPOSED",
+      "opening": "SPECIAL CHAPTER"
     }
   ],
   "city": "Майами - Флорида",
@@ -1219,7 +1243,17 @@
       "biker_apartment": "Fun & Games — Квартира",
       "biker_apartment_downstairs": "Fun & Games — Внизу",
       "arcade_entrance": "Fun & Games — Вход",
-      "arcade_upstairs": "Fun & Games — Наверху"
+      "arcade_upstairs": "Fun & Games — Наверху",
+      "biker_apartment_2": "Prank Call — Квартира",
+      "biker_apartment_2_downstairs": "Prank Call — Внизу",
+      "phone_raid_entrance": "Prank Call — Вход",
+      "phone_raid_office": "Prank Call — Офис",
+      "biker_apartment_3": "Resolution — Квартира",
+      "biker_apartment_3_downstairs": "Resolution — Внизу",
+      "janitors": "Resolution — Дом уборщиков",
+      "hideout": "Resolution — Убежище",
+      "bowling_alley": "Highball — Боулинг",
+      "game_expo": "Exposed — Выставка"
     },
     "results": "Результаты",
     "retry": "{restart}: Заново",

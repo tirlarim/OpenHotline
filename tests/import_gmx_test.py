@@ -115,6 +115,13 @@ class ImporterTest(unittest.TestCase):
         door = self.place("sprite_index=sprLockedDoor\nimage_blend=c_gray\nsolid=1", "objDoorV")
         self.assertEqual((door["color"], door["solid"]), (0xFF808080, True))
 
+    def test_chooses_one_of_several_angles(self):
+        self.assertEqual(self.place("image_angle=choose(-45,45,135,315)")["rotation"], 315.0)
+
+    def test_keeps_somebody_who_does_not_act(self):
+        self.assertFalse(self.place("active=0", "objJanitor")["active"])
+        self.assertNotIn("active", self.place("active=1", "objJanitor"))
+
     def test_rejects_settings_that_a_room_would_lose(self):
         for code in ("wobble=3", "image_index=frames", "color1=c_lime", "depth=2\nif global.done instance_destroy()"):
             with self.subTest(code), self.assertRaises(import_gmx.ResourceError):

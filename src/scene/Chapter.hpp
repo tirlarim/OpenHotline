@@ -15,7 +15,7 @@
 namespace oh {
 
 // In their order in the game.
-enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence, Tension, FullHouse, CleanHit, Neighbors, PushIt, Crackdown, HotAndHeavy, Deadline, Trauma, Assault, Vengeance, Showdown, Safehouse, FunAndGames };
+enum class Chapter : u8 { Metro, NoTalk, Overdose, Decadence, Tension, FullHouse, CleanHit, Neighbors, PushIt, Crackdown, HotAndHeavy, Deadline, Trauma, Assault, Vengeance, Showdown, Safehouse, FunAndGames, PrankCall, Resolution, Highball, Exposed };
 // The chapters that the player can choose, from the first one on.
 inline constexpr usize playableChapters = 18;
 
@@ -28,7 +28,7 @@ struct ChapterInfo {
   // The player stops here on his way home. Without a shop, the next chapter follows the results at once.
   RoomId shop;
   Music music;
-  // The score that counts as perfect, from scrGetMaxpoints.
+  // The score that counts as perfect, from scrGetMaxpoints. A chapter without one has no results.
   i32 maxPoints;
   // The reward for a good result, if there is one, and the letter that is hidden in the mission. The biker finds none.
   i32 mask;
@@ -37,6 +37,8 @@ struct ChapterInfo {
   std::vector<std::string> textdata::TextsT::*part = nullptr;
   // A mission with a list of floors ends when all of them are clear. Other missions have an end of their own.
   std::span<const RoomId> floors = {};
+  // It belongs to no story. Nothing follows it, and it is open from the beginning.
+  bool bonus = false;
 };
 
 const ChapterInfo& chapterInfo(Chapter chapter);

@@ -592,7 +592,7 @@ TEST_F(ShowdownTest, ChapterOpensWithItsTitleInBothCases) {
     front.step({.confirm = true});
     wait();
     ASSERT_TRUE(front.chapters());
-    for (i32 page = 0; page < 3; ++page) {
+    for (usize page = 15; page < chapterCount; ++page) {
       front.step({.direction = {-1, 0}});
       front.step({});
     }
@@ -612,7 +612,7 @@ TEST_F(ShowdownTest, ListOfChaptersShowsNoMaskAndNoPoints) {
   for (auto& record : progress.chapters) record.cleared = true;
   ChapterScreen screen(progress);
   screen.step({});
-  for (i32 page = 0; page < 3; ++page) {
+  for (usize page = 15; page < chapterCount; ++page) {
     screen.step({.direction = {-1, 0}});
     screen.step({});
   }

@@ -44,6 +44,12 @@ enum class RoomId {
   BikerBar, NoodleShop,
   // The seventeenth chapter: his own flat, and an arcade with two floors.
   BikerHome, BikerHomeHall, ArcadeEntrance, ArcadeFloor,
+  // The eighteenth chapter: the telephone company again, and somebody comes for the biker.
+  SecondBikerHome, SecondBikerHomeHall, PhoneRaidEntrance, PhoneRaidOffice,
+  // The nineteenth chapter: the janitors behind all of this, and their hideout in the sewer.
+  ThirdBikerHome, ThirdBikerHomeHall, JanitorsHouse, Hideout,
+  // Two bonus chapters of the first player. They are open from the beginning.
+  BowlingAlley, GameExpo,
   // The game reads only the size and the view of these rooms.
   Startup, ScoreDetails, MaskUnlock, WeaponUnlock
 };
@@ -79,14 +85,16 @@ constexpr bool atHome(RoomId room) {
   return room == RoomId::Apartment || room == RoomId::SecondHome || room == RoomId::ThirdHome || room == RoomId::FourthHome ||
          room == RoomId::FifthHome || room == RoomId::SixthHome || room == RoomId::SeventhHome || room == RoomId::EighthHome ||
          room == RoomId::NinthHome || room == RoomId::TenthHome || room == RoomId::EleventhHome || room == RoomId::TwelfthHome ||
-         room == RoomId::FourteenthHome || room == RoomId::FifteenthHome || room == RoomId::BikerHome;
+         room == RoomId::FourteenthHome || room == RoomId::FifteenthHome || room == RoomId::BikerHome ||
+         room == RoomId::SecondBikerHome || room == RoomId::ThirdBikerHome;
 }
 constexpr bool inHomeHall(RoomId room) {
   return room == RoomId::ApartmentHall || room == RoomId::SecondHomeHall || room == RoomId::ThirdHomeHall ||
          room == RoomId::FourthHomeHall || room == RoomId::FifthHomeHall || room == RoomId::SixthHomeHall ||
          room == RoomId::SeventhHomeHall || room == RoomId::EighthHomeHall || room == RoomId::NinthHomeHall ||
          room == RoomId::TenthHomeHall || room == RoomId::EleventhHomeHall || room == RoomId::TwelfthHomeHall ||
-         room == RoomId::FourteenthHomeHall || room == RoomId::FifteenthHomeHall || room == RoomId::BikerHomeHall;
+         room == RoomId::FourteenthHomeHall || room == RoomId::FifteenthHomeHall || room == RoomId::BikerHomeHall ||
+         room == RoomId::SecondBikerHomeHall || room == RoomId::ThirdBikerHomeHall;
 }
 
 // The place that the player visits after a mission.
@@ -100,7 +108,9 @@ constexpr bool inShop(RoomId room) {
 // The player is the biker. He has his cleaver and three knives, and he takes no other weapon.
 constexpr bool withBiker(RoomId room) {
   return room == RoomId::BikerBar || room == RoomId::NoodleShop || room == RoomId::BikerHome || room == RoomId::BikerHomeHall ||
-         room == RoomId::ArcadeEntrance || room == RoomId::ArcadeFloor;
+         room == RoomId::ArcadeEntrance || room == RoomId::ArcadeFloor || room == RoomId::SecondBikerHome || room == RoomId::SecondBikerHomeHall ||
+         room == RoomId::PhoneRaidEntrance || room == RoomId::PhoneRaidOffice || room == RoomId::ThirdBikerHome || room == RoomId::ThirdBikerHomeHall ||
+         room == RoomId::JanitorsHouse || room == RoomId::Hideout;
 }
 
 // The player is a patient with a headache, and nobody may see him.
@@ -111,7 +121,8 @@ constexpr bool inHospital(RoomId room) {
 // The player only walks, looks and listens here. GMX uses objPlayerMouseHouse.
 constexpr bool peaceful(RoomId room) {
   return inDream(room) || room == RoomId::Sewer || inShop(room) || atHome(room) || inHomeHall(room) ||
-         room == RoomId::HomecomingHall || room == RoomId::Homecoming || room == RoomId::Coma || inHospital(room) || room == RoomId::BikerBar;
+         room == RoomId::HomecomingHall || room == RoomId::Homecoming || room == RoomId::Coma || inHospital(room) || room == RoomId::BikerBar ||
+         room == RoomId::JanitorsHouse || room == RoomId::Hideout;
 }
 
 // Most buildings have two floors. The car waits at the entrance, and the mission ends upstairs.
@@ -121,12 +132,16 @@ constexpr bool inEntrance(RoomId room) {
          room == RoomId::CondoFloor1 || room == RoomId::PhoneCompanyEntrance || room == RoomId::ClubEntrance ||
          room == RoomId::DenEntrance || room == RoomId::SaunaEntrance || room == RoomId::OfficeEntrance ||
          room == RoomId::PoliceEntrance || room == RoomId::MafiaClubEntrance || room == RoomId::MansionEntrance ||
-         room == RoomId::NoodleShop || room == RoomId::ArcadeEntrance;
+         room == RoomId::NoodleShop || room == RoomId::ArcadeEntrance || room == RoomId::PhoneRaidEntrance || room == RoomId::BowlingAlley || room == RoomId::GameExpo;
 }
 constexpr bool onUpperFloor(RoomId room) {
   return room == RoomId::BuildingFloor || room == RoomId::ClinicFloor || room == RoomId::VillaFloor ||
          room == RoomId::BombHouseFloor || room == RoomId::HouseFloor || room == RoomId::HotelSuite ||
          room == RoomId::ArcadeFloor;
+}
+// The whole mission happens on this floor.
+constexpr bool onOnlyFloor(RoomId room) {
+  return room == RoomId::BowlingAlley || room == RoomId::GameExpo;
 }
 constexpr bool inHotel(RoomId room) {
   return room == RoomId::HotelEntrance || room == RoomId::HotelSuite;
@@ -154,7 +169,7 @@ constexpr bool inMafiaClub(RoomId room) {
   return room == RoomId::MafiaClubEntrance || room == RoomId::MafiaClubFloor2 || room == RoomId::MafiaClubFloor3;
 }
 constexpr bool inBuilding(RoomId room) {
-  return inEntrance(room) || onUpperFloor(room) || inCondo(room) || inDen(room) || onOtherFloor(room) || room == RoomId::PhoneCompanyOffice;
+  return inEntrance(room) || onUpperFloor(room) || inCondo(room) || inDen(room) || onOtherFloor(room) || room == RoomId::PhoneCompanyOffice || room == RoomId::PhoneRaidOffice;
 }
 
 RoomId roomIdOf(const std::filesystem::path& room);

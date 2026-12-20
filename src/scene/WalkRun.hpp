@@ -111,7 +111,9 @@ private:
   // The player leaves the hospital, which is the end of his chapter.
   void leaveHospital();
   // Shows the title of the part if the chapter opens one, and then its first room.
-  // Returns false after the last chapter that is ported.
+  // The mission counts no points, so the next chapter follows at once.
+  bool leaveWithoutResults();
+  // Returns false after the last chapter that is ported, after the end of the story, and after a bonus chapter.
   bool openNextChapter();
   void openChapter(Chapter chapter);
   void enterMission(RoomId room);

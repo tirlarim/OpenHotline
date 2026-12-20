@@ -146,7 +146,7 @@ void WalkSession::stepHud() {
   const bool clear = stageClear();
   // Nobody counts any more when the mission is done, also when the van comes after that.
   if (clear && !wasClear_ && !state_.missionDone && !state_.van) {
-    if (onUpperFloor(room_->id) || state_.prison) completeMission();
+    if (onUpperFloor(room_->id) || onOnlyFloor(room_->id) || state_.prison) completeMission();
     else if (room_->dumpster) hud_.showChapterClear();
     // The way into the office opens without a word.
     else if (!state_.owner) hud_.showStageClear();

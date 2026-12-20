@@ -52,6 +52,8 @@ table Placement {
   frame_choices:[int];
   direction:float = null;
   train_door_opens:bool;
+  // Somebody else in the same room acts for this person.
+  active:bool = true;
   // The way out that a barrier closes: -1 leads up or to the left, and 1 leads down or to the right.
   exit_barrier:int;
   letter:int;

@@ -239,6 +239,30 @@
       "opening": "SEVENTEENTH CHAPTER",
       "street": "South West 107th Place",
       "date": "May 16th, 1989"
+    },
+    {
+      "number": "CHAPTER EIGHTEEN",
+      "title": "PRANKCALL",
+      "opening": "EIGHTEENTH CHAPTER",
+      "street": "North West 342nd St",
+      "date": "May 23rd, 1989"
+    },
+    {
+      "number": "CHAPTER NINETEEN",
+      "title": "RESOLUTION",
+      "opening": "NINETEENTH CHAPTER",
+      "street": "North 87th Place",
+      "date": "May 24th, 1989"
+    },
+    {
+      "number": "BONUS CHAPTER",
+      "title": "HIGHBALL",
+      "opening": "BONUS CHAPTER"
+    },
+    {
+      "number": "SPECIAL CHAPTER",
+      "title": "EXPOSED",
+      "opening": "SPECIAL CHAPTER"
     }
   ],
   "city": "Miami - Florida",
@@ -1219,7 +1243,17 @@
       "biker_apartment": "Fun & Games — Apartment",
       "biker_apartment_downstairs": "Fun & Games — Downstairs",
       "arcade_entrance": "Fun & Games — Entrance",
-      "arcade_upstairs": "Fun & Games — Upstairs"
+      "arcade_upstairs": "Fun & Games — Upstairs",
+      "biker_apartment_2": "Prank Call — Apartment",
+      "biker_apartment_2_downstairs": "Prank Call — Downstairs",
+      "phone_raid_entrance": "Prank Call — Entrance",
+      "phone_raid_office": "Prank Call — Office",
+      "biker_apartment_3": "Resolution — Apartment",
+      "biker_apartment_3_downstairs": "Resolution — Downstairs",
+      "janitors": "Resolution — House of the janitors",
+      "hideout": "Resolution — Hideout",
+      "bowling_alley": "Highball — Bowling alley",
+      "game_expo": "Exposed — Expo"
     },
     "results": "Results",
     "retry": "{restart}: Retry",

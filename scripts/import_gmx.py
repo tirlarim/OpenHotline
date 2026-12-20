@@ -30,7 +30,7 @@ LIGHT_COLORS = {"c_red": 0xFF0000FF, "c_yellow": 0xFF00FFFF, "c_aqua": 0xFFFFFF0
 
 NUMBER_SETTINGS = {"image_xscale", "image_yscale", "image_angle", "depth", "visible", "solid", "image_index",
                    "direction", "on", "xlimit", "ylimit", "letter", "maskindex", "radius", "offset_x", "offset_y", "turn", "movex", "movey", "dir",
-                   "xlimit1", "ylimit1", "xlimit2", "ylimit2"}
+                   "xlimit1", "ylimit1", "xlimit2", "ylimit2", "active"}
 NAME_SETTINGS = {"sprite_index", "color", "color1", "color2", "nextroom", "addx", "addy", "image_blend"}
 # GMX assigns the first two and never reads them. The lights of the port grow with the story.
 STAIRS = ("objTransitioner", "objTeleporter")
@@ -99,6 +99,12 @@ def choices(text):
     return [int(value) for value in match[1].split(",")] if match else None
 
 
+def angles(text):
+    """Read the angles in a call such as "choose(-45,45,135,315)"."""
+    match = re.fullmatch(r"choose\(\s*(-?\d+(?:\s*,\s*-?\d+)*)\s*\)", text or "")
+    return [float(value) for value in match[1].split(",")] if match else None
+
+
 def check_settings(name, values, rest):
     """Fail on a setting without a field in room.fbs, so a room cannot lose it in silence."""
     for key, value in values.items():
@@ -109,6 +115,8 @@ def check_settings(name, values, rest):
         if key == "image_index" and choices(value):
             continue
         if key in ("image_angle", "direction") and facing(value):
+            continue
+        if key == "image_angle" and angles(value):
             continue
         if number(value) is None and middle_of_random(value) is None:
             raise ResourceError(f"Unreadable setting of {name}: {key}={value}")
@@ -245,6 +253,10 @@ class Project:
             placement["color"] = color
         rotation = middle_of_random(values.get("image_angle"))
         rotation = float(item.get("rotation")) + (middle_of_random(values.get("turn")) or 0) if rotation is None else rotation
+        turns = angles(values.get("image_angle"))
+        if turns:
+            # Every visit shows the same room, but two neighbors do not always stand alike.
+            rotation = turns[int(float(item.get("x")) / 8 + float(item.get("y")) / 8 * 3) % len(turns)]
         # One of the men at the store sets only his direction, but they all look at the same victim.
         target = facing(values.get("image_angle")) or facing(values.get("direction"))
         if target:
@@ -266,6 +278,8 @@ class Project:
         direction = setting("direction") if setting("dir") is None else setting("dir")
         if direction is not None:
             placement["direction"] = direction
+        if setting("active") == 0:
+            placement["active"] = False
         if setting("on") == 0:
             placement["train_door_opens"] = True
         if choices(values.get("image_index")):
