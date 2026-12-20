@@ -66,7 +66,15 @@ TEST_F(MetroTest, FourteenthMorningBeginsInTheGownOfTheHospital) {
   EXPECT_EQ(bodySprite(run.player()).substr(0, 12), "sprPWalkHosp");
   for (i32 tick = 0; tick < 150; ++tick) run.step({});
   EXPECT_FALSE(run.player().carReady());
-  walkAlong(run, {{604, 208}, {380, 208}, {380, 60}});
+  walkAlong(run, {{604, 208}});
+  const auto pace = [&](glm::vec2 direction) {
+    for (i32 tick = 0; tick < 10; ++tick) run.step({.movement = direction});
+    const auto before = run.player().position();
+    run.step({.movement = direction});
+    return glm::distance(run.player().position(), before);
+  };
+  EXPECT_FLOAT_EQ(pace({-1, 0}), 2) << "He is still weak";
+  walkAlong(run, {{380, 208}, {380, 60}});
   for (i32 tick = 0; tick < 200 && run.room().id == RoomId::FourteenthHomeHall; ++tick) run.step({.movement = {1, 0}});
   ASSERT_EQ(run.room().id, RoomId::FourteenthHome);
 
@@ -109,7 +117,9 @@ TEST_F(MetroTest, FourteenthMorningBeginsInTheGownOfTheHospital) {
   for (i32 tick = 0; tick < 12; ++tick) run.step({});
   EXPECT_FALSE(run.noisy());
 
-  walkAlong(run, {{336, 296}, {336, 230}, {352, 122}, {550, 122}, {550, 60}});
+  walkAlong(run, {{336, 296}, {336, 230}, {352, 122}});
+  EXPECT_FLOAT_EQ(pace({1, 0}), 3) << "In his own clothes he walks as always";
+  walkAlong(run, {{550, 122}, {550, 60}});
   for (i32 tick = 0; tick < 200 && run.room().id == RoomId::FourteenthHome; ++tick) run.step({.movement = {-1, 0}});
   ASSERT_EQ(run.room().id, RoomId::FourteenthHomeHall);
   EXPECT_FALSE(run.player().dateFade());
