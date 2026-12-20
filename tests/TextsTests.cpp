@@ -51,7 +51,8 @@ TEST_F(LanguageTest, PlayableChaptersHaveAllTheirWords) {
     for (usize index = 0; index < playableChapters; ++index) {
       const auto& words = chapterText(static_cast<Chapter>(index));
       EXPECT_FALSE(words.opening.empty()) << language << " " << words.title;
-      EXPECT_FALSE(words.street.empty()) << language << " " << words.title;
+      // Trauma is no mission that leads to a street.
+      if (static_cast<Chapter>(index) != Chapter::Trauma) EXPECT_FALSE(words.street.empty()) << language << " " << words.title;
       EXPECT_FALSE(words.date.empty()) << language << " " << words.title;
     }
   }

@@ -125,8 +125,10 @@ void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
 }
 
 // An idle enemy has noticed the player. He has a gun or a melee weapon now.
-void takeArms(EnemyState& enemy, std::mt19937& random, bool gunOnly = false) {
-  if (gunOnly || randomInt(random, 0, 1) == 0) {
+enum class Arms : u8 { Any, Gun, Melee };
+
+void takeArms(EnemyState& enemy, std::mt19937& random, Arms arms = Arms::Any) {
+  if (arms == Arms::Gun || (arms == Arms::Any && randomInt(random, 0, 1) == 0)) {
     enemy.kind = EnemyKind::Gunman;
     enemy.weapon = randomGun(random);
     enemy.ammo = magazine(enemy.weapon);
@@ -172,8 +174,8 @@ void stepSitting(const EnemyEnvironment& world, EnemyState& enemy, std::optional
   }
   enemy.frame += 0.5F;
   if (enemy.frame < static_cast<f32>(world.room.enemyAssets.art(EnemySprite::Rise).frames.size())) return;
-  // Everybody in the hotel has a gun.
-  takeArms(enemy, random, world.room.id == RoomId::HotelEntrance);
+  // Everybody in the hotel has a gun, and the man at the entrance of the mafia club never does.
+  takeArms(enemy, random, world.room.id == RoomId::HotelEntrance ? Arms::Gun : world.room.id == RoomId::MafiaClubEntrance ? Arms::Melee : Arms::Any);
   enemy.position += 16.0F * directionVector(enemy.direction);
   placeRecoveredEnemy(world, enemy);
   enemy.spawn = enemy.position;
@@ -200,8 +202,9 @@ void stepIdle(const EnemyEnvironment& world, EnemyState& enemy, std::optional<gl
   enemy.checkDelay = enemy.kind == EnemyKind::Pee ? 20 : 15;
   if (player && glm::distance(enemy.position, *player) < 220 && clearSight(world, enemy, *player, 3)) {
     if (enemy.weapon != WeaponKind::None) {
-      // The man with the phone always draws a gun.
-      takeArms(enemy, random, enemy.kind == EnemyKind::Phoning);
+      // The man with the phone always draws a gun, and the one at the toilet of the mafia club never does.
+      const bool toilet = enemy.kind == EnemyKind::Pee && room.id == RoomId::MafiaClubFloor3;
+      takeArms(enemy, random, enemy.kind == EnemyKind::Phoning ? Arms::Gun : toilet ? Arms::Melee : Arms::Any);
       // The man at the toilet stands in it, and from there he would see only porcelain.
       leaveWall(world, enemy);
       return;

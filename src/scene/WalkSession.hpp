@@ -237,6 +237,13 @@ private:
   bool vanHoldsPlayer() const;
   bool hiddenByVan() const { return state_.van && state_.van->hidesPlayer(); }
   void appendVanDraws(std::vector<SpriteDraw>& draws) const;
+  // The man who runs the mafia club speaks to the player, falls and dies.
+  void stepClubOwner();
+  void openOffice();
+  void finishOwner();
+  bool heldByOwner() const;
+  bool finishesOwner() const;
+  void appendClubOwnerDraws(std::vector<SpriteDraw>& draws) const;
   void appendFireDraws(std::vector<SpriteDraw>& draws) const;
   // Closes or opens all doors of the room.
   void barDoors(bool barred);

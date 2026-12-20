@@ -239,6 +239,7 @@ private:
   bool placeRaid(const RoomInstance& instance);
   bool placeSauna(const RoomInstance& instance);
   bool placeVan(const RoomInstance& instance);
+  bool placeClubOwner(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
@@ -269,7 +270,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeClubOwner(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -736,6 +737,16 @@ bool WalkRoomBuilder::placeVan(const RoomInstance& instance) {
   }
   for (const auto& frame : van.leaf) van.leafMasks.push_back(opaqueBounds(atlas, frame));
   room_.van = std::move(van);
+  return true;
+}
+
+bool WalkRoomBuilder::placeClubOwner(const RoomInstance& instance) {
+  if (instance.name != "objClubOwner") return false;
+  const auto depth = instance.draw.depth;
+  // The source turns him to the door in his room, but draws him in another direction.
+  room_.owner = ClubOwnerArt{.position = instance.draw.position, .direction = instance.draw.rotation, .talk = resources_.animation("sprClubOwnerTalk", depth),
+                             .fall = resources_.animation(instance.sprite, depth), .finish = resources_.animation("sprClubOwnerDie", resources_.object("objPKillOwner").depth),
+                             .corpse = resources_.animation("sprOwnerDead", resources_.object("objDeadBody").depth).front()};
   return true;
 }
 
@@ -1312,6 +1323,7 @@ void WalkRoomBuilder::loadEffectArt() {
   load(EffectSprite::Bottle, "sprBreakingBottle", "objWineBottle");
   load(EffectSprite::Tray, "sprFoodTray", "objFoodTray");
   load(EffectSprite::CellPhone, "sprCellPhone", "objCellPhone");
+  load(EffectSprite::Glasses, "sprOwnerGlasses", "objMCHelmet");
   load(EffectSprite::MaskFront, "sprMaskDropFront", "objMaskDrop");
   load(EffectSprite::MaskBack, "sprMaskDropBack", "objMaskDrop");
 }

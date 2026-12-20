@@ -121,7 +121,9 @@ void ChapterScreen::append(std::vector<SpriteDraw>& draws, const ChapterArt& art
       pose.color = pack(found ? white : black);
       draws.push_back(std::move(pose));
     };
-    find(art.masks.at(chapter_ + 1), {6.5F, 32}, -90, !locked() && progress_.masks.test(chapter_ + 1));
+    // A chapter can have no mask.
+    const auto reward = chapter_ < playableChapters ? chapterInfo(static_cast<Chapter>(chapter_)).mask : noMask;
+    if (reward != noMask) find(art.masks.at(static_cast<usize>(reward)), {6.5F, 32}, -90, !locked() && progress_.masks.test(static_cast<usize>(reward)));
     find(art.letter, {17.5F, 32}, 0, !locked() && progress_.letters.test(chapterInfo(static_cast<Chapter>(chapter_)).letter));
   }
   appendBars(draws, view, 44);

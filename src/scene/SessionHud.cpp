@@ -79,7 +79,7 @@ void WalkSession::wearMask(i32 mask) {
 
 // objEffectorHouse, which takes over during talks and in the last fights, does not know this mask.
 bool WalkSession::seesDarkness() const {
-  return masked_ && mask_ == oscarMask && !state_.story && !state_.producer && !state_.van && !state_.telephone.call;
+  return masked_ && mask_ == oscarMask && !state_.story && !state_.producer && !state_.van && !state_.telephone.call && !heldByOwner();
 }
 
 std::optional<SceneVignette> WalkSession::gloom() const {
@@ -135,10 +135,11 @@ void WalkSession::stepHud() {
   if (clear && !wasClear_ && !state_.missionDone && !state_.van) {
     if (onUpperFloor(room_->id)) completeMission();
     else if (room_->dumpster) hud_.showChapterClear();
-    else hud_.showStageClear();
+    // The way into the office opens without a word.
+    else if (!state_.owner) hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value(), .hint = hint(),
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value() || heldByOwner(), .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt});
 }
 
@@ -177,6 +178,7 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (!gloom()) appendBannerDraws(draws, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
+  if (state_.owner && state_.owner->bars > 0) Conversation::appendBars(draws, viewSize, state_.owner->bars);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
   if (cursor) {
     const auto place = lock_ ? state_.enemies[*lock_].position :

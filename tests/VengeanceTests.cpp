@@ -118,5 +118,323 @@ TEST_F(MetroTest, OpenSafeHasThrownItsPapersOnTheFloor) {
   EXPECT_GT(papers.depth, safe.depth) << "The safe stands on them";
 }
 
+// The office of the man who runs the club, on the last floor.
+class ClubOwnerTest : public MetroTest {
+protected:
+  // Puts the player in front of the door to the office. Only the enemies whose number is below this one are alive.
+  void enter(PlayerInventory inventory = {}, usize alive = 0, i32 mask = richardMask) {
+    run = std::make_unique<WalkRun>(rooms / "rmBossClubFloor3.room", GameProgress{.masks = UnlockedMasks{}.set(), .mask = mask});
+    auto state = player().state();
+    for (usize index = alive; index < state.enemies.size(); ++index) state.enemies[index].active = false;
+    run->setTrial(WalkSession(run->room(), {512, 130}, std::move(state), inventory, 90));
+    run->setInvulnerable(true);
+  }
+
+  const WalkSession& player() const { return run->player(); }
+  const ClubOwnerState& owner() const { return *player().state().owner; }
+
+  void stepUntil(ClubOwnerPhase phase, const WalkInput& input = {}, i32 limit = 400) {
+    for (i32 tick = 0; tick < limit && owner().phase != phase; ++tick) {
+      run->step(input);
+      heard.insert(heard.end(), run->sounds().begin(), run->sounds().end());
+    }
+    ASSERT_EQ(owner().phase, phase);
+  }
+
+  // Listens to everything until the man begs for his life.
+  void listen() {
+    stepUntil(ClubOwnerPhase::Notice, {.movement = {0, -1}});
+    stepUntil(ClubOwnerPhase::Talk);
+    finishConversation(*run);
+    stepUntil(ClubOwnerPhase::Plea);
+    finishConversation(*run);
+    stepUntil(ClubOwnerPhase::Begging);
+  }
+
+  glm::vec2 chest() const { return owner().position - 14.0F * directionVector(owner().direction); }
+
+  // Walks around the desk to the man on the floor.
+  void grab() {
+    const MissionBot bot(*run);
+    for (i32 tick = 0; tick < 400 && owner().phase == ClubOwnerPhase::Begging; ++tick) run->step({.movement = bot.toward(chest())});
+    ASSERT_EQ(owner().phase, ClubOwnerPhase::Finish);
+  }
+
+  bool closed() const {
+    return std::ranges::any_of(std::views::iota(usize{0}, player().doors().size()), [&](usize index) { return player().doors()[index].locked(run->room().doors[index]); });
+  }
+  usize count(Sound sound) const { return static_cast<usize>(std::ranges::count(heard, sound)); }
+
+  std::unique_ptr<WalkRun> run;
+  std::vector<Sound> heard;
+};
+
+TEST_F(ClubOwnerTest, OfficeOpensOnlyWhenNobodyIsLeft) {
+  enter({.weapon = WeaponKind::Knife}, 1);
+  for (i32 tick = 0; tick < 60; ++tick) run->step({.movement = {0, -1}});
+  EXPECT_TRUE(closed());
+  EXPECT_GT(player().position().y, 103);
+  EXPECT_EQ(owner().phase, ClubOwnerPhase::Waiting);
+
+  // A man in the arms of the player is not dead.
+  auto state = player().state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  state.enemies.front() = spawnEnemy({EnemyKind::Unarmed, {512, 120}, 0}, state.random);
+  state.enemies.front().knockedOut = true;
+  state.enemies.front().recovery = 900;
+  run->setTrial(WalkSession(run->room(), {512, 124}, std::move(state), {.weapon = WeaponKind::Pistol, .ammo = 13}, 90));
+  run->step({.executePressed = true});
+  ASSERT_TRUE(player().shielded());
+  for (i32 tick = 0; tick < 30; ++tick) run->step({});
+  EXPECT_TRUE(closed());
+  for (i32 tick = 0; tick < 200 && (player().shielded() || player().remainingEnemies() > 0); ++tick) run->step({.secondaryPressed = tick == 0});
+  ASSERT_EQ(player().remainingEnemies(), 0u);
+  ASSERT_FALSE(player().shielded());
+  for (i32 tick = 0; tick < 5; ++tick) run->step({});
+  EXPECT_FALSE(closed());
+  EXPECT_TRUE(player().hud().bannerText().empty()) << "The source says nothing here";
+  EXPECT_FALSE(player().stairsOpen()) << "One man is left";
+  EXPECT_FALSE(player().missionDone());
+}
+
+TEST_F(ClubOwnerTest, HoldsThePlayerWhileHeSpeaks) {
+  enter({.weapon = WeaponKind::Rifle, .ammo = 12});
+  const auto home = owner().position;
+  stepUntil(ClubOwnerPhase::Notice, {.movement = {0, -1}});
+  const auto place = player().position();
+  EXPECT_LT(place.y, 96);
+  const WalkInput everything{.movement = {1, 1}, .look = glm::vec2(60, 0), .attackHeld = true, .secondaryReleased = true, .executePressed = true};
+  stepUntil(ClubOwnerPhase::Talk, everything);
+  ASSERT_TRUE(player().talking());
+  for (i32 tick = 0; tick < 60; ++tick) run->step({.movement = {1, 1}});
+  EXPECT_TRUE(player().talking());
+  finishConversation(*run);
+  EXPECT_EQ(owner().position, home);
+  stepUntil(ClubOwnerPhase::Plea, everything);
+  EXPECT_TRUE(player().talking());
+  EXPECT_NEAR(home.y - owner().position.y, 23.5F, 0.01F) << "He steps back before he falls";
+  finishConversation(*run);
+  stepUntil(ClubOwnerPhase::Begging);
+  EXPECT_LT(glm::distance(player().position(), place), 1);
+  EXPECT_EQ(player().inventory().weapon, WeaponKind::Rifle);
+  EXPECT_EQ(player().inventory().ammo, 12);
+  run->step({.movement = {1, 0}});
+  run->step({.movement = {1, 0}});
+  EXPECT_GT(player().position().x, place.x) << "The player walks again";
+}
+
+TEST_F(ClubOwnerTest, BegsForAsLongAsThePlayerLikes) {
+  enter({.weapon = WeaponKind::Rifle, .ammo = 24});
+  listen();
+  for (i32 tick = 0; tick < 900; ++tick) run->step({.look = cursorOver(player(), owner().position), .attackHeld = tick < 300});
+  EXPECT_EQ(player().inventory().ammo, 0) << "Shots go over him";
+  EXPECT_EQ(owner().phase, ClubOwnerPhase::Begging);
+  EXPECT_GE(owner().frame, 12);
+  MissionBot bot(*run);
+  bot.go({512, 130});
+  EXPECT_FALSE(player().talking()) << "He has said everything";
+  EXPECT_FALSE(player().stairsOpen());
+  bot.go({512, 80});
+  grab();
+}
+
+TEST_F(ClubOwnerTest, DiesUnderTwelveBlows) {
+  enter({.weapon = WeaponKind::Shotgun, .ammo = 4});
+  listen();
+  const auto direction = owner().direction;
+  const auto score = player().score().summary(0).kills;
+  grab();
+  EXPECT_TRUE(player().inventory().unarmed());
+  EXPECT_EQ(std::ranges::count(player().state().weapons, WeaponKind::Shotgun, &WeaponDrop::kind), 1);
+  i32 banners = 0;
+  i32 steps = 0;
+  for (; steps < 700 && owner().phase == ClubOwnerPhase::Finish; ++steps) {
+    EXPECT_TRUE(bodySprite(player()).starts_with("sprClubOwnerDie_"));
+    EXPECT_FLOAT_EQ(player().facing(), direction - 180) << "He keeps lying as he fell";
+    auto drawn = player();
+    drawn.aimAt({0, 60});
+    EXPECT_EQ(drawn.facing(), player().facing());
+    const bool done = player().missionDone();
+    run->step({.movement = {1, 1}, .look = glm::vec2(60, 0), .attackPressed = steps % 5 == 0});
+    heard.insert(heard.end(), run->sounds().begin(), run->sounds().end());
+    banners += !done && player().missionDone();
+  }
+  EXPECT_NEAR(steps, 547, 2);
+  EXPECT_EQ(banners, 1);
+  EXPECT_EQ(count(Sound::Hit), 7u);
+  EXPECT_EQ(count(Sound::DoorHit) + count(Sound::Punch), 12u);
+  EXPECT_EQ(count(Sound::MissionClear), 1u);
+  EXPECT_EQ(std::ranges::count(player().state().effects.stains, EffectSprite::Glasses, &Effect::sprite), 1);
+  EXPECT_EQ(player().hud().bannerText(), texts().hud->chapter_clear);
+  EXPECT_EQ(run->music(), Music::Static);
+  EXPECT_EQ(player().score().summary(0).kills.defeated, score.defeated + 1);
+  EXPECT_EQ(player().score().summary(0).kills.points, score.points + 600);
+  EXPECT_FALSE(roomDraws(player(), "sprOwnerDead_").empty());
+  EXPECT_TRUE(player().stairsOpen());
+
+  // He does not die twice, and the player can walk and fight again.
+  for (i32 tick = 0; tick < 200; ++tick) run->step({});
+  EXPECT_EQ(owner().phase, ClubOwnerPhase::Dead);
+  EXPECT_TRUE(player().hud().bannerText().empty());
+  run->step({.look = glm::vec2(60, 0), .attackPressed = true});
+  EXPECT_TRUE(player().attacking());
+  MissionBot(*run).go({512, 130});
+}
+
+// Wherever the player stands at the door, the man falls to a place that he can reach.
+TEST_F(ClubOwnerTest, CanBeReachedFromEveryPartOfTheDoor) {
+  for (const f32 x : {490.0F, 500.0F, 512.0F, 524.0F, 534.0F}) {
+    SCOPED_TRACE(x);
+    enter();
+    run->setTrial(WalkSession(run->room(), {x, 130}, player().state(), {}, 90));
+    listen();
+    grab();
+    stepUntil(ClubOwnerPhase::Dead, {}, 700);
+    MissionBot(*run).go({512, 130});
+  }
+}
+
+TEST_F(ClubOwnerTest, OscarSeesHimInTheLight) {
+  enter({}, 0, oscarMask);
+  EXPECT_TRUE(player().gloom());
+  stepUntil(ClubOwnerPhase::Notice, {.movement = {0, -1}});
+  run->step({});
+  EXPECT_FALSE(player().gloom());
+  stepUntil(ClubOwnerPhase::Talk);
+  finishConversation(*run);
+  stepUntil(ClubOwnerPhase::Plea);
+  finishConversation(*run);
+  stepUntil(ClubOwnerPhase::Begging);
+  for (i32 tick = 0; tick < 10; ++tick) run->step({});
+  ASSERT_TRUE(player().gloom());
+  EXPECT_LT(player().gloom()->edgeColor, 0xffffffff) << "The night falls slowly";
+}
+
+TEST_F(ClubOwnerTest, RetryRepeatsTheSceneFromItsStart) {
+  for (const auto phase : {ClubOwnerPhase::Notice, ClubOwnerPhase::Talk, ClubOwnerPhase::Plea, ClubOwnerPhase::Begging, ClubOwnerPhase::Finish, ClubOwnerPhase::Dead}) {
+    SCOPED_TRACE(static_cast<i32>(phase));
+    enter({.weapon = WeaponKind::Rifle, .ammo = 24});
+    if (phase < ClubOwnerPhase::Begging) {
+      stepUntil(ClubOwnerPhase::Notice, {.movement = {0, -1}});
+      stepUntil(phase, {.attackPressed = true}, 900);
+    } else {
+      listen();
+      if (phase > ClubOwnerPhase::Begging) grab();
+      stepUntil(phase, {}, 700);
+    }
+    run->retry();
+    EXPECT_EQ(owner().phase, ClubOwnerPhase::Waiting);
+    EXPECT_FALSE(player().missionDone());
+    EXPECT_FALSE(player().talking());
+    EXPECT_EQ(player().inventory().weapon, WeaponKind::Rifle);
+    listen();
+    grab();
+    stepUntil(ClubOwnerPhase::Dead, {}, 700);
+    EXPECT_TRUE(player().missionDone());
+  }
+}
+
+TEST_F(MetroTest, TwoMenInTheClubNeverHaveGuns) {
+  const auto arms = [&](std::string_view file, EnemyKind kind) {
+    const auto room = loadWalkRoom(rooms / file);
+    const auto index = static_cast<usize>(std::ranges::find(room.enemies, kind, &EnemySpawn::kind) - room.enemies.begin());
+    i32 guns = 0;
+    for (u32 seed = 0; seed < 12; ++seed) {
+      auto state = WalkSession(room, room.spawn, {}, {}, 0, {}, seed).state();
+      for (auto& enemy : state.enemies) enemy.active = false;
+      state.enemies[index].active = true;
+      WalkSession player(room, state.enemies[index].position + glm::vec2(12, 34), std::move(state));
+      player.setInvulnerable(true);
+      const auto& enemy = player.state().enemies[index];
+      for (i32 tick = 0; tick < 100 && enemy.kind == kind; ++tick) player.step({});
+      EXPECT_NE(enemy.kind, kind);
+      guns += isGun(enemy.weapon);
+    }
+    return guns;
+  };
+  EXPECT_EQ(arms("rmBossClubFloor1.room", EnemyKind::Sitting), 0);
+  EXPECT_EQ(arms("rmBossClubFloor3.room", EnemyKind::Pee), 0);
+  EXPECT_GT(arms("rmBossClubFloor1.room", EnemyKind::Smoke), 0) << "The other man has one now and then";
+}
+
+TEST_F(MetroTest, VengeanceLeadsOverThreeFloorsAndBackToTheCar) {
+  EXPECT_EQ(loadWalkRoom(rooms / "rmSequence14Downstairs.room").car->destination.filename(), "rmBossClubFloor1.room");
+  const GameProgress before{.totalScore = 100'000, .weapons = 2, .masks = 0b111111111111, .mask = tonyMask};
+  WalkRun run(rooms / "rmBossClubFloor1.room", before);
+  EXPECT_EQ(run.music(), Music::InnerAnimal);
+  EXPECT_EQ(run.player().hud().title(), chapterText(Chapter::Vengeance).street);
+  MissionBot bot(run);
+  walkTo(run, {0, 1}, 80);
+  bot.carry({.weapon = WeaponKind::Rifle, .ammo = 1'000'000});
+  const auto arrows = [&] { return std::pair(roomDraws(run.player(), "sprGoArrow_").size(), roomDraws(run.player(), "sprArrowGray_").size()); };
+  using Arrows = std::pair<usize, usize>;
+  const auto take = [&](RoomId next) {
+    const auto stairs = *std::ranges::find(run.room().stairs, next, [](const auto& stairway) { return roomIdOf(stairway.destination); });
+    bot.go(stairs.arrival);
+    bot.leave(stairs.direction, next);
+  };
+  i32 kills = 0;
+  for (const auto floor : {RoomId::MafiaClubEntrance, RoomId::MafiaClubFloor2, RoomId::MafiaClubFloor3}) {
+    SCOPED_TRACE(roomName(floor));
+    ASSERT_EQ(run.room().id, floor);
+    kills += static_cast<i32>(run.room().enemies.size());
+    bot.clearFloor();
+    EXPECT_FALSE(run.player().missionDone());
+    const bool last = floor == RoomId::MafiaClubFloor3;
+    for (i32 tick = 0; tick < 60 && run.player().hud().bannerText().empty(); ++tick) run.step({});
+    EXPECT_EQ(run.player().hud().bannerText(), last ? std::string_view{} : std::string_view(texts().hud->stage_clear));
+    if (last) break;
+    EXPECT_EQ(arrows(), floor == RoomId::MafiaClubEntrance ? Arrows(1, 0) : Arrows(1, 1));
+    take(static_cast<RoomId>(static_cast<i32>(floor) + 1));
+  }
+  EXPECT_EQ(arrows(), Arrows(0, 0)) << "The stairs are closed until the owner is dead";
+
+  bot.go({512, 130});
+  const auto& owner = run.player().state().owner;
+  for (i32 tick = 0; tick < 1'500 && owner->phase < ClubOwnerPhase::Begging; ++tick) {
+    run.step({.movement = owner->phase == ClubOwnerPhase::Waiting ? glm::vec2(0, -1) : glm::vec2(0), .attackPressed = run.player().talking() && tick % 15 == 0});
+  }
+  ASSERT_EQ(owner->phase, ClubOwnerPhase::Begging);
+  for (i32 tick = 0; tick < 1'000 && owner->phase != ClubOwnerPhase::Dead; ++tick) {
+    run.step({.movement = bot.toward(owner->position - 14.0F * directionVector(owner->direction))});
+  }
+  ASSERT_EQ(owner->phase, ClubOwnerPhase::Dead);
+  ++kills;
+  EXPECT_TRUE(run.player().missionDone());
+  EXPECT_EQ(run.music(), Music::Static);
+  EXPECT_EQ(arrows(), Arrows(1, 0));
+
+  take(RoomId::MafiaClubFloor2);
+  EXPECT_EQ(run.player().remainingEnemies(), 0u);
+  EXPECT_EQ(arrows(), Arrows(1, 1));
+  EXPECT_TRUE(run.player().hud().bannerText().empty());
+  EXPECT_EQ(run.music(), Music::Static);
+  take(RoomId::MafiaClubEntrance);
+  EXPECT_EQ(arrows(), Arrows(0, 1)) << "Nothing is left to do upstairs";
+  EXPECT_TRUE(run.player().carReady());
+  bot.go({208, 70});
+  for (i32 tick = 0; tick < 900 && !run.results(); ++tick) run.step({.movement = {0, -1}});
+  ASSERT_TRUE(run.results());
+  EXPECT_EQ(run.results()->summary.chapter, Chapter::Vengeance);
+  EXPECT_EQ(run.results()->summary.kills.defeated, kills);
+  EXPECT_FALSE(run.finished());
+  for (i32 tick = 0; tick < 8'000 && !run.finished(); ++tick) run.step({.attackPressed = tick % 2 == 0});
+  EXPECT_TRUE(run.finished()) << "Nothing after the fifteenth chapter is ported yet";
+}
+
+TEST(VengeanceRewardTest, GoodResultGivesTheMaskOfOscar) {
+  const auto result = [](i32 points) { return MissionResults{.kills = {32, points}, .elapsedSteps = 18'000, .chapter = Chapter::Vengeance}; };
+  EXPECT_FALSE(ResultsScreen(result(20'000), {.masks = 1}).newMask());
+  ResultsScreen screen(result(74'000), {.masks = 1});
+  ASSERT_TRUE(screen.newMask());
+  while (screen.page() != ResultsPage::Mask) {
+    for (i32 tick = 0; tick < 600 && !screen.canContinue(); ++tick) screen.step(true, false);
+    screen.nextPage();
+  }
+  screen.step(false, true);
+  EXPECT_TRUE(screen.progress().masks.test(oscarMask));
+  EXPECT_TRUE(screen.progress().record(Chapter::Vengeance).cleared);
+}
+
 }
 }

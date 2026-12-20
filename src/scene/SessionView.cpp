@@ -108,6 +108,7 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
     blend(van->burning);
     blend(van->leaves);
   }
+  if (auto& owner = view.state_.owner) owner->position = blendPosition(owner->previous, owner->position, amount);
   if (auto& producer = view.state_.producer) producer->position = blendPosition(producer->previous, producer->position, amount);
   if (auto& bomb = view.state_.bomb) {
     for (auto* const body : {&bomb->tinker, &bomb->guard}) body->position = glm::mix(body->previous, body->position, amount);
@@ -143,7 +144,7 @@ std::optional<glm::vec2> WalkSession::aimOffset(std::optional<glm::vec2> look) c
 
 void WalkSession::aimAt(glm::vec2 look) {
   const bool trainLocked = state_.train && state_.train->controlsLocked();
-  if (dead() || executing() || finishesProducer() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || hiddenByVan() || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
+  if (dead() || executing() || finishesProducer() || finishesOwner() || shield_ || climb_ || ledgeWalk_ || state_.hatch.opening || (state_.biker && state_.biker->holdsPlayer()) || hiddenByVan() || vomiting() || trainLocked || depositingBriefcase() || car_.phase != CarPhase::Parked) return;
   const auto aim = *aimOffset(look);
   if (glm::length(aim) > 0.5F) facing_ = directionOf(aim);
 }

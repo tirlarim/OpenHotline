@@ -124,6 +124,10 @@ constexpr bool onOtherFloor(RoomId room) {
 constexpr bool inSauna(RoomId room) {
   return room == RoomId::SaunaEntrance || room == RoomId::SaunaLeft || room == RoomId::SaunaRight || room == RoomId::SaunaUpstairs;
 }
+// Three floors, one above the other. The mission ends on the last one, in the office.
+constexpr bool inMafiaClub(RoomId room) {
+  return room == RoomId::MafiaClubEntrance || room == RoomId::MafiaClubFloor2 || room == RoomId::MafiaClubFloor3;
+}
 constexpr bool inBuilding(RoomId room) {
   return inEntrance(room) || onUpperFloor(room) || inCondo(room) || inDen(room) || onOtherFloor(room) || room == RoomId::PhoneCompanyOffice;
 }
