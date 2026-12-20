@@ -2,12 +2,16 @@
 
 #include "scene/Rooms.hpp"
 
+#include <glm/common.hpp>
+#include <glm/geometric.hpp>
+
 #include <types/types.h>
 
 #include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
+#include <concepts>
 #include <cstdlib>
 #include <fstream>
 #include <functional>
@@ -37,11 +41,12 @@ public:
     *this << value.has_value();
     return value ? *this << *value : *this;
   }
+  Hash& operator<<(const SpriteDraw& draw) {
+    return *this << std::string_view(draw.texture.native()) << draw.source.x << draw.source.y << draw.source.width << draw.source.height << draw.position
+                 << draw.origin << draw.scale << draw.rotation << draw.color << draw.depth << draw.additive << draw.subtract;
+  }
   Hash& operator<<(const std::vector<SpriteDraw>& draws) {
-    for (const auto& draw : draws) {
-      *this << std::string_view(draw.texture.native()) << draw.source.x << draw.source.y << draw.source.width << draw.source.height << draw.position
-            << draw.origin << draw.scale << draw.rotation << draw.color << draw.depth << draw.subtract;
-    }
+    for (const auto& draw : draws) *this << draw;
     return *this << draws.size();
   }
   u64 value() const { return value_; }
@@ -84,10 +89,15 @@ public:
     constexpr glm::vec2 cursor{60, -35};
     const auto& state = session.state();
     std::vector<SpriteDraw> draws;
-    const auto drawn = [&](const auto& append) {
+    const auto drawn = [&](const std::invocable auto& append) {
       draws.clear();
       append();
       return (Hash() << draws).value();
+    };
+    const auto picture = [&](const std::invocable auto& append) {
+      draws.clear();
+      append();
+      return visible(draws);
     };
     // What a frame between two steps does.
     auto aiming = session;
@@ -103,12 +113,10 @@ public:
         (Hash() << session.camera().center << session.camera().angle << session.cursorLean()).value(),
         drawn([&] { session.appendHudDraws(draws, view, cursor); session.appendPopupDraws(draws); }),
         drawn([&] { aiming.appendPlayerDraws(draws); }),
-        drawn([&] {
+        picture([&] {
           session.appendRoomDraws(draws, false);
           session.appendEnemyDraws(draws);
           session.appendPlayerDraws(draws);
-          // The renderer does the same, so only the order within one depth is visible.
-          std::ranges::stable_sort(draws, std::ranges::greater{}, &SpriteDraw::depth);
         }),
         (Hash() << std::string_view(random.view())).value()};
     file_.write(reinterpret_cast<const char*>(row.data()), sizeof(row));
@@ -117,6 +125,38 @@ public:
   }
 
 private:
+  // What the renderer makes of these sprites. It sorts them by depth, so nobody can see in which order two of them come that
+  // have different depths or do not touch each other.
+  static u64 visible(const std::vector<SpriteDraw>& draws) {
+    struct Part {
+      u64 hash;
+      glm::vec2 position;
+      f32 radius;
+      i32 depth;
+    };
+    std::vector<Part> parts;
+    parts.reserve(draws.size());
+    for (const auto& draw : draws) {
+      // A light has no place in the atlas.
+      const auto size = draw.texture == lightTexture ? glm::vec2(lightTextureSize) : glm::vec2(draw.source.width, draw.source.height);
+      const auto corner = glm::max(glm::abs(draw.origin), glm::abs(size - draw.origin)) * glm::abs(draw.scale);
+      parts.push_back({(Hash() << draw).value(), draw.position, glm::length(corner), draw.depth});
+    }
+    std::ranges::stable_sort(parts, std::ranges::greater{}, &Part::depth);
+    u64 sum = parts.size();
+    for (usize index = 0; index < parts.size(); ++index) {
+      const auto& upper = parts[index];
+      sum += upper.hash;
+      for (usize below = index; below-- > 0 && parts[below].depth == upper.depth;) {
+        const auto& lower = parts[below];
+        const auto way = upper.position - lower.position;
+        const auto reach = upper.radius + lower.radius;
+        if (lower.hash != upper.hash && glm::dot(way, way) < reach * reach) sum += (Hash() << lower.hash << upper.hash).value();
+      }
+    }
+    return sum;
+  }
+
   static u64 player(const WalkSession& session) {
     const auto inventory = session.inventory();
     return (Hash() << session.position() << session.facing() << inventory.weapon << inventory.ammo << inventory.knives << inventory.briefcase
