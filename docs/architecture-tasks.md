@@ -242,17 +242,17 @@ Medium risk: no automatic test covers this code. Review: ["The main loop"](archi
 
 Steps:
 
-- [ ] Turn the loop into a class: fields in place of local variables and lambdas.
-- [ ] Give every method one responsibility: events and input; the step of the main menu; the step of the pause menu; the step of the game; sound; the window title and the cursor; the frame.
-- [ ] One place decides the mode: menu, pause or game.
-- [ ] The choice of the renderer mode from task 1 (`showCurrent`) stays the only one.
+- [x] Turn the loop into a class: fields in place of local variables and lambdas.
+- [x] Give every method one responsibility: events and input; the step of the main menu; the step of the pause menu; the step of the game; sound; the window title and the cursor; the frame.
+- [x] One place decides the mode: menu, pause or game.
+- [x] The choice of the renderer mode from task 1 (`showCurrent`) stays the only one.
 
 Do not change: the timing. The step is 16 666 667 ns, a frame runs at most six steps, and the game continues from the moment of the pause.
 
 Done when:
 
-- [ ] Every method of the class fits the guideline for the length.
-- [ ] The tests pass.
+- [x] Every method of the class fits the guideline for the length.
+- [x] The tests pass.
 - [ ] Checked in the game: the main menu and the settings.
 - [ ] Checked in the game: the start of a chapter, the pause, a restart from the pause menu and with the **R** key.
 - [ ] Checked in the game: the results screen and the way to the next chapter.

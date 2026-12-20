@@ -589,6 +589,438 @@ void saveProgress(const GameProgress& progress) {
   } forKey:progressKey];
 }
 
+// The settings of the player with the choices of the command line. Everything after this needs the texts.
+Settings startSettings(const std::filesystem::path& rooms, const WalkAppOptions& options) {
+  auto settings = loadSettings();
+  if (options.skipBossTalk) {
+    settings.skipBossTalk = *options.skipBossTalk;
+    saveSettings(settings);
+  }
+  if (!options.language.empty()) settings.language = options.language;
+  loadTexts(rooms.parent_path(), chosenLanguage(settings));
+  return settings;
+}
+
+// The game in its window: the main menu, the pause menu and the rooms. Every frame reads the events, makes the steps that
+// are due, and then shows and plays the result.
+class MainLoop {
+public:
+  MainLoop(const std::filesystem::path& rooms, std::optional<RoomId> start, const WalkAppOptions& options);
+  MainLoop(const MainLoop&) = delete;
+  MainLoop& operator=(const MainLoop&) = delete;
+
+  // Returns when the player quits.
+  void run();
+
+private:
+  // What the player controls now. A menu and a pause are never open at once.
+  enum class Mode { Menu, Pause, Game };
+  // What follows a step: the next one if it is due, the rest of the frame, or the end of the program.
+  enum class Next { Step, Frame, Quit };
+
+  // The menu and the moment that it froze.
+  struct Pause {
+    PauseMenu menu;
+    f32 amount;
+    std::optional<glm::vec2> look;
+    bool back = false;
+  };
+
+  Mode mode() const { return front_ ? Mode::Menu : pause_ ? Mode::Pause : Mode::Game; }
+  CAMetalLayer* openWindow(bool fullScreen);
+  // Prepares the renderer for what the next frames draw. Call it after everything that may change the room or open
+  // or close a scene. Nothing else picks the mode of the renderer.
+  void showCurrent();
+  void showTitle();
+
+  // Returns false when the window closes.
+  bool takeEvents();
+  void pressKey(SDL_Scancode code);
+  void takeButton(const SDL_Event& event);
+  bool confirms() const;
+  void goBack();
+  void restart(const InspectorRequest& request);
+  void keepTime();
+  void readInput(CGSize pixels);
+
+  // Makes the steps that are due. Returns false when the player quits.
+  bool stepAll();
+  Next stepMenu();
+  Next stepPause();
+  Next stepGame();
+  void stepRoom();
+
+  // The elapsed share of the next step.
+  f32 motion() const { return static_cast<f32>(elapsed_) / static_cast<f32>(stepTime); }
+  f32 soundVolume() const { return static_cast<f32>(settings_.sound) / 100; }
+  void playMusic();
+  void keepProgress();
+  void nameWindow();
+  bool showsCrosshair() const { return mode() != Mode::Menu && look_ && !run_.showsScene() && !inspector_.paused(); }
+  void updateCursor();
+  void drawFrame(CGSize pixels);
+
+  // The simulation always advances in 60 Hz steps of real time. Frames follow the display
+  // and show the motion between the last two steps, so neither rate affects the other.
+  static constexpr u64 stepTime = 16'666'667;
+  static constexpr u64 maxSteps = 6;
+
+  std::filesystem::path rooms_;
+  GameProgress storedProgress_;
+  Settings settings_;
+  ScanlineArt scanlineArt_;
+  PauseArt pauseArt_;
+  FrontEndArt frontArt_;
+  WalkRun run_;
+  const WalkRoom& room_;
+  const WalkSession& player_;
+  Window window_;
+  MetalView renderer_;
+  WalkInspector& inspector_;
+  std::optional<FrontEnd> front_;
+  std::optional<Pause> pause_;
+  DisplayLink display_;
+  AudioDevice speakers_;
+  SoundPlayer sounds_;
+  MusicPlayer music_;
+
+  u64 steps_ = 0;
+  u64 previous_ = 0;
+  u64 elapsed_ = 0;
+  bool needsFrame_ = true;
+  // The player hears the game in this frame.
+  bool heard_ = true;
+  // Falls to zero while the player uses another app.
+  f32 loudness_ = 1;
+  std::string windowTitle_;
+
+  // The presses since the last step, and the input of this frame.
+  WalkInput pending_;
+  WalkInput input_;
+  std::optional<glm::vec2> look_;
+  bool retry_ = false;
+  bool back_ = false;
+  bool frontBack_ = false;
+  std::optional<Key> frontKey_;
+};
+
+MainLoop::MainLoop(const std::filesystem::path& rooms, std::optional<RoomId> start, const WalkAppOptions& options)
+    : rooms_(rooms), storedProgress_(loadProgress()), settings_(startSettings(rooms, options)), scanlineArt_(loadGmxScanlines(rooms)),
+      pauseArt_(loadPauseArt(rooms)), frontArt_(loadFrontEndArt(rooms)),
+      run_(roomPath(rooms, start.value_or(RoomId::StationEntrance)), storedProgress_, std::random_device{}()), room_(run_.room()), player_(run_.player()),
+      renderer_(rooms.parent_path(), openWindow(options.fullScreen), &scanlineArt_, &pauseArt_, options.compressFrames),
+      inspector_(renderer_.enableInspector(window_.handle())), display_(window_.view()), sounds_(speakers_, loadGmxSounds(rooms)),
+      music_(speakers_, findGmxMusic(rooms)) {
+  run_.startWithMaskMenu();
+  run_.setSettings(settings_);
+  if (start) showCurrent();
+  else showTitle();
+}
+
+CAMetalLayer* MainLoop::openWindow(bool fullScreen) {
+  window_.open(room_.view);
+  if (fullScreen) window_.fillScreen();
+  return window_.layer();
+}
+
+void MainLoop::showCurrent() {
+  if (mode() == Mode::Menu || run_.showsScene()) renderer_.showScenes();
+  else renderer_.showWalkRoom(room_);
+}
+
+void MainLoop::showTitle() {
+  inspector_.hide();
+  front_.emplace(frontArt_, run_.progress(), settings_);
+  showCurrent();
+}
+
+void MainLoop::run() {
+  previous_ = SDL_GetTicksNS();
+  for (;;) {
+    @autoreleasepool {
+      if (!takeEvents()) return;
+      if (std::exchange(back_, false)) goBack();
+      const auto request = inspector_.takeRequest();
+      const bool retry = std::exchange(retry_, false);
+      if (request.restarts() || retry) restart(request);
+      keepTime();
+      const auto pixels = window_.pixelSize();
+      readInput(pixels);
+      if (!stepAll()) return;
+      if (inspector_.paused() && mode() == Mode::Game) {
+        if (request.step) stepRoom();
+        pending_ = {};
+      }
+      playMusic();
+      keepProgress();
+      nameWindow();
+      updateCursor();
+      if (display_.takeRefresh() || needsFrame_) drawFrame(pixels);
+      // The simulation and the music go on without refreshes.
+      if (!needsFrame_) display_.wait(static_cast<f64>(stepTime - std::min(elapsed_, stepTime)) / 1e9);
+    }
+  }
+}
+
+bool MainLoop::takeEvents() {
+  SDL_Event event{};
+  while (SDL_PollEvent(&event)) {
+    inspector_.processEvent(event);
+    if (!windowEvent(event, needsFrame_)) return false;
+    if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) pressKey(event.key.scancode);
+    if (!inspector_.captureMouse()) takeButton(event);
+  }
+  return true;
+}
+
+// Enter and Space confirm in every menu, whatever the player bound.
+bool MainLoop::confirms() const {
+  return mode() != Mode::Game || run_.results() || run_.credits() || run_.lastRide() || player_.choosingMask() || player_.talking();
+}
+
+void MainLoop::pressKey(SDL_Scancode code) {
+  const auto is = [&](Control control) { return code == settings_.key(control).code; };
+  const bool confirmed = confirms() && (code == SDL_SCANCODE_RETURN || code == SDL_SCANCODE_SPACE);
+  if (mode() == Mode::Menu) frontKey_ = keyFor(code);
+  if (code == SDL_SCANCODE_ESCAPE) back_ = true;
+  if (mode() != Mode::Menu && (code == SDL_SCANCODE_F1 || code == SDL_SCANCODE_TAB)) {
+    inspector_.toggle();
+    needsFrame_ = true;
+  }
+  if (is(Control::Restart) && mode() == Mode::Game && (run_.results() || !inspector_.captureKeyboard())) retry_ = true;
+  if (is(Control::Execute) && !inspector_.captureKeyboard()) pending_.executePressed = true;
+  // A trackpad has no wheel to press.
+  if (is(Control::Lock) && !inspector_.captureKeyboard()) pending_.lockPressed = true;
+  if (confirmed) pending_.executePressed = true;
+}
+
+void MainLoop::takeButton(const SDL_Event& event) {
+  if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+    if (event.button.button == SDL_BUTTON_LEFT) pending_.attackPressed = true;
+    if (event.button.button == SDL_BUTTON_RIGHT) pending_.secondaryPressed = true;
+    if (event.button.button == SDL_BUTTON_MIDDLE) pending_.lockPressed = true;
+  }
+  if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT) pending_.secondaryReleased = true;
+}
+
+// The player has pressed Escape.
+void MainLoop::goBack() {
+  if (mode() == Mode::Menu) {
+    frontBack_ = true;
+  } else if (run_.credits() || run_.lastRide()) {
+    // Nothing is left to pause.
+    run_.leaveCredits();
+  } else if (pause_) {
+    pause_->back = true;
+  } else {
+    const bool frozen = inspector_.paused() && !run_.showsScene();
+    pause_ = Pause{.menu = PauseMenu(run_.progress().letters, run_.progress().puzzleSolved), .amount = frozen ? 1.0F : motion(), .look = look_};
+    // Nothing steps behind the menu, so nothing else ends the noise and the alarm there.
+    sounds_.stop(Sound::Noise);
+    sounds_.stop(Sound::Alarm);
+    pending_ = {};
+    needsFrame_ = true;
+  }
+}
+
+// A trial of the inspector, or another try after a death.
+void MainLoop::restart(const InspectorRequest& request) {
+  pause_.reset();
+  const bool showedScene = run_.showsScene();
+  bool reload = false;
+  if (request.runTrial) reload = startTrial(run_, *request.runTrial);
+  else if (request.combatTrial) run_.setTrial(makeCombatTrial(room_, request.combatTrial->first, request.combatTrial->second));
+  else if (request.aiTrial) run_.setTrial(makeAiTrial(room_, *request.aiTrial));
+  else if (request.doorTrial) run_.setTrial(makeDoorTrial(room_, request.doorTrial->first, request.doorTrial->second));
+  else if (request.reset) run_.resetRoom();
+  else run_.retry();
+  // A retry in the same room keeps the pictures of its layers.
+  if (reload || run_.showsScene() != showedScene) showCurrent();
+  pending_ = {};
+  elapsed_ = 0;
+  previous_ = SDL_GetTicksNS();
+  needsFrame_ = true;
+}
+
+void MainLoop::keepTime() {
+  const auto now = SDL_GetTicksNS();
+  elapsed_ += std::min(now - previous_, maxSteps * stepTime);
+  heard_ = settings_.backgroundSound || SDL_GetKeyboardFocus() == window_.handle();
+  constexpr f32 fadeSeconds = 0.25F;
+  const auto faded = static_cast<f32>(now - previous_) / 1e9F / fadeSeconds;
+  loudness_ = std::clamp(loudness_ + (heard_ ? faded : -faded), 0.0F, 1.0F);
+  if (!heard_) {
+    // These recordings are long enough to go on for a while.
+    sounds_.stop(Sound::Noise);
+    sounds_.stop(Sound::Alarm);
+  }
+  previous_ = now;
+}
+
+void MainLoop::readInput(CGSize pixels) {
+  input_ = window_.walkInput(room_.view, pixels, settings_);
+  run_.setInvulnerable(inspector_.invulnerable());
+  if (inspector_.captureKeyboard()) {
+    input_.movement = {0, 0};
+    input_.lookFurther = false;
+  }
+  if (inspector_.captureMouse()) {
+    input_.look.reset();
+    input_.attackHeld = input_.secondaryHeld = false;
+  }
+  if (!input_.look) pending_.attackPressed = pending_.secondaryPressed = pending_.secondaryReleased = pending_.lockPressed = false;
+  if (inspector_.captureKeyboard() || SDL_GetKeyboardFocus() != window_.handle()) pending_.executePressed = false;
+}
+
+bool MainLoop::stepAll() {
+  while (elapsed_ >= stepTime) {
+    elapsed_ -= stepTime;
+    ++steps_;
+    auto next = Next::Step;
+    switch (mode()) {
+      case Mode::Menu: next = stepMenu(); break;
+      case Mode::Pause: next = stepPause(); break;
+      case Mode::Game: next = stepGame(); break;
+    }
+    if (next == Next::Quit) return false;
+    if (next == Next::Frame) break;
+  }
+  return true;
+}
+
+MainLoop::Next MainLoop::stepMenu() {
+  const auto choice = front_->step({.direction = input_.movement,
+                                    .confirm = pending_.attackPressed || pending_.executePressed,
+                                    .back = std::exchange(frontBack_, false),
+                                    .key = std::exchange(frontKey_, std::nullopt)});
+  pending_ = {};
+  if (heard_) sounds_.play(front_->sounds(), static_cast<f32>(front_->settings().sound) / 100);
+  if (front_->settings() != settings_) {
+    settings_ = front_->settings();
+    loadTexts(rooms_.parent_path(), chosenLanguage(settings_));
+    saveSettings(settings_);
+    run_.setSettings(settings_);
+  }
+  if (!choice) return Next::Step;
+  if (choice == FrontEndChoice::Quit) return Next::Quit;
+  const auto chapter = front_->chapter();
+  front_.reset();
+  if (choice == FrontEndChoice::Chapter) run_.startChapter(chapter);
+  else if (choice == FrontEndChoice::NewGame) run_.startMission(roomPath(rooms_, RoomId::Tutorial));
+  else run_.startStory(chapter);
+  showCurrent();
+  elapsed_ = 0;
+  return Next::Frame;
+}
+
+MainLoop::Next MainLoop::stepPause() {
+  const auto choice = pause_->menu.step({.vertical = input_.movement.y,
+                                         .confirm = pending_.attackPressed || pending_.executePressed,
+                                         .back = std::exchange(pause_->back, false),
+                                         .pointer = input_.look,
+                                         .pressed = pending_.attackPressed,
+                                         .held = input_.attackHeld});
+  pending_ = {};
+  if (const auto& puzzle = pause_->menu.puzzle()) {
+    if (puzzle->solved() && !run_.progress().puzzleSolved) run_.solvePuzzle();
+    static constexpr Sound letter[]{Sound::Typewriter};
+    if (heard_ && puzzle->writes()) sounds_.play(letter, soundVolume());
+  }
+  if (!choice) return Next::Step;
+  if (choice == PauseChoice::Quit) {
+    pause_.reset();
+    showTitle();
+    return Next::Frame;
+  }
+  // The game goes on from the moment between two steps where it stopped.
+  elapsed_ = static_cast<u64>(pause_->amount * static_cast<f32>(stepTime));
+  pause_.reset();
+  if (choice == PauseChoice::Restart) {
+    run_.restartMission();
+    showCurrent();
+    elapsed_ = 0;
+  }
+  return Next::Frame;
+}
+
+MainLoop::Next MainLoop::stepGame() {
+  if (!inspector_.paused() || run_.showsScene()) stepRoom();
+  if (!run_.finished()) return Next::Step;
+  showTitle();
+  return Next::Frame;
+}
+
+void MainLoop::stepRoom() {
+  input_.attackPressed = std::exchange(pending_.attackPressed, false);
+  input_.secondaryPressed = std::exchange(pending_.secondaryPressed, false);
+  input_.secondaryReleased = std::exchange(pending_.secondaryReleased, false);
+  input_.executePressed = std::exchange(pending_.executePressed, false);
+  input_.lockPressed = std::exchange(pending_.lockPressed, false);
+  const bool reload = run_.step(input_);
+  if (heard_) sounds_.play(run_.sounds(), soundVolume());
+  if (!run_.noisy()) sounds_.stop(Sound::Noise);
+  if (!run_.ringing()) sounds_.stop(Sound::Alarm);
+  if (!reload) return;
+  showCurrent();
+  pending_ = {};
+  elapsed_ = 0;
+  previous_ = SDL_GetTicksNS();
+}
+
+void MainLoop::playMusic() {
+  const auto volume = loudness_ * static_cast<f32>(settings_.music) / 100;
+  const auto paused = pause_ ? pause_->menu.volume() : 1;
+  if (front_) music_.play(Music::HorseSteppin, front_->volume() * volume);
+  else music_.play(run_.music(), run_.musicVolume() * paused * volume);
+  sounds_.loop(Sound::Siren, front_ ? 0 : run_.sirenVolume() * paused * loudness_ * static_cast<f32>(settings_.sound) / 100);
+}
+
+void MainLoop::keepProgress() {
+  if (run_.progress() == storedProgress_) return;
+  storedProgress_ = run_.progress();
+  saveProgress(storedProgress_);
+}
+
+void MainLoop::nameWindow() {
+  const auto& words = *texts().window;
+  auto title = fmt::format("OpenHotline — {}", room_.title());
+  if (front_) title = "OpenHotline";
+  else if (run_.results()) title = "OpenHotline — " + words.results;
+  else if (player_.dead()) title += " — " + withKeys(words.retry, settings_);
+  else {
+    if (player_.alleyCleared()) title += " — " + words.alley_cleared;
+    if (player_.carReady() && player_.car().phase == CarPhase::Parked) title += " — " + words.enter_car;
+  }
+  if (title == windowTitle_) return;
+  windowTitle_ = std::move(title);
+  window_.setTitle(windowTitle_);
+}
+
+// The game draws its own crosshair, and so does the puzzle. The system cursor returns for menus and outside the view.
+void MainLoop::updateCursor() {
+  look_ = pause_ ? pause_->look : input_.look;
+  const bool crosshair = showsCrosshair();
+  const bool puzzle = pause_ && pause_->menu.puzzle();
+  window_.showCursor(inspector_.captureMouse() || (pause_ ? !puzzle : !crosshair));
+  window_.confineMouse(crosshair && !pause_);
+}
+
+void MainLoop::drawFrame(CGSize pixels) {
+  const bool frozen = inspector_.paused() && !run_.showsScene();
+  const auto amount = pause_ ? pause_->amount : frozen ? 1.0F : motion();
+  const auto* const menu = pause_ ? &pause_->menu : nullptr;
+  if (front_) {
+    renderer_.draw(pixels, {.scene = [&](f32 width) { return front_->scene(motion(), width); }, .step = steps_});
+  } else if (run_.showsScene()) {
+    renderer_.draw(pixels, {.room = &room_, .scene = [&](f32 width) { return run_.scene(amount, width); }, .step = steps_, .pause = menu});
+  } else {
+    const auto view = run_.view(amount, frozen ? std::nullopt : look_);
+    renderer_.draw(pixels, {.walk = &view, .room = &room_, .fade = run_.roomFade(amount), .leaving = run_.leaving(), .step = steps_,
+                            .cursor = showsCrosshair() ? look_ : std::nullopt, .pause = menu});
+  }
+  needsFrame_ = false;
+}
+
 }
 
 std::filesystem::path bundledRooms() {
@@ -643,296 +1075,8 @@ i32 runMacApp(const GmxScene& scene, const std::filesystem::path& rooms, const s
 
 i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, const WalkAppOptions& options) {
   @autoreleasepool {
-    auto storedProgress = loadProgress();
-    auto settings = loadSettings();
-    if (options.skipBossTalk) {
-      settings.skipBossTalk = *options.skipBossTalk;
-      saveSettings(settings);
-    }
-    if (!options.language.empty()) settings.language = options.language;
-    loadTexts(rooms.parent_path(), chosenLanguage(settings));
-    const auto scanlineArt = loadGmxScanlines(rooms);
-    const auto pauseArt = loadPauseArt(rooms);
-    const auto frontArt = loadFrontEndArt(rooms);
-    WalkRun run(roomPath(rooms, start.value_or(RoomId::StationEntrance)), storedProgress, std::random_device{}());
-    run.startWithMaskMenu();
-    run.setSettings(settings);
-    const auto& room = run.room();
-    const auto& player = run.player();
-    Window window;
-    window.open(room.view);
-    if (options.fullScreen) window.fillScreen();
-    MetalView renderer(rooms.parent_path(), window.layer(), &scanlineArt, &pauseArt, options.compressFrames);
-    auto& inspector = renderer.enableInspector(window.handle());
-    std::optional<FrontEnd> front;
-    // Prepares the renderer for what the next frames draw. Call it after everything that may change the room or open
-    // or close a scene. Nothing else picks the mode of the renderer.
-    const auto showCurrent = [&] {
-      if (front || run.showsScene()) renderer.showScenes();
-      else renderer.showWalkRoom(room);
-    };
-    const auto showTitle = [&] {
-      inspector.hide();
-      front.emplace(frontArt, run.progress(), settings);
-      showCurrent();
-    };
-    if (start) showCurrent();
-    else showTitle();
-
-    // The simulation always advances in 60 Hz steps of real time. Frames follow the display
-    // and show the motion between the last two steps, so neither rate affects the other.
-    constexpr u64 step = 16'666'667;
-    DisplayLink display(window.view());
-    const AudioDevice speakers;
-    SoundPlayer sounds(speakers, loadGmxSounds(rooms));
-    MusicPlayer music(speakers, findGmxMusic(rooms));
-    u64 steps = 0;
-    auto previous = SDL_GetTicksNS();
-    u64 elapsed = 0;
-    bool needsFrame = true;
-    // Falls to zero while the player uses another app.
-    f32 loudness = 1;
-    WalkInput pending;
-    std::string windowTitle;
-    // The menu and the moment that it froze.
-    struct Pause {
-      PauseMenu menu;
-      f32 amount;
-      std::optional<glm::vec2> look;
-      bool back = false;
-    };
-    std::optional<Pause> pause;
-    std::optional<glm::vec2> look;
-    bool frontBack = false;
-    std::optional<Key> frontKey;
-    for (;;) {
-      @autoreleasepool {
-        bool retry = false;
-        bool back = false;
-        SDL_Event event{};
-        while (SDL_PollEvent(&event)) {
-          inspector.processEvent(event);
-          if (!windowEvent(event, needsFrame)) return 0;
-          if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
-            const auto code = event.key.scancode;
-            const auto is = [&](Control control) { return code == settings.key(control).code; };
-            // Enter and Space confirm in every menu, whatever the player bound.
-            const bool menu = front || pause || run.results() || run.credits() || run.lastRide() || player.choosingMask() || player.talking();
-            if (front) frontKey = keyFor(code);
-            if (code == SDL_SCANCODE_ESCAPE) back = true;
-            if (!front && (event.key.scancode == SDL_SCANCODE_F1 || event.key.scancode == SDL_SCANCODE_TAB)) {
-              inspector.toggle();
-              needsFrame = true;
-            }
-            if (is(Control::Restart) && !front && !pause && (run.results() || !inspector.captureKeyboard())) retry = true;
-            if (is(Control::Execute) && !inspector.captureKeyboard()) pending.executePressed = true;
-            // A trackpad has no wheel to press.
-            if (is(Control::Lock) && !inspector.captureKeyboard()) pending.lockPressed = true;
-            if (menu && (code == SDL_SCANCODE_RETURN || code == SDL_SCANCODE_SPACE)) pending.executePressed = true;
-          }
-          if (!inspector.captureMouse()) {
-            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) pending.attackPressed = true;
-            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_RIGHT) {
-              pending.secondaryPressed = true;
-            }
-            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_MIDDLE) pending.lockPressed = true;
-            if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT) pending.secondaryReleased = true;
-          }
-        }
-
-        if (back && front) {
-          frontBack = true;
-        } else if (back && (run.credits() || run.lastRide())) {
-          // Nothing is left to pause.
-          run.leaveCredits();
-        } else if (back && pause) {
-          pause->back = true;
-        } else if (back) {
-          const bool frozen = inspector.paused() && !run.showsScene();
-          pause = Pause{.menu = PauseMenu(run.progress().letters, run.progress().puzzleSolved), .amount = frozen ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step), .look = look};
-          // Nothing steps behind the menu, so nothing else ends the noise and the alarm there.
-          sounds.stop(Sound::Noise);
-          sounds.stop(Sound::Alarm);
-          pending = {};
-          needsFrame = true;
-        }
-
-        const auto request = inspector.takeRequest();
-        if (request.restarts() || retry) {
-          pause.reset();
-          const bool showedScene = run.showsScene();
-          bool reload = false;
-          if (request.runTrial) reload = startTrial(run, *request.runTrial);
-          else if (request.combatTrial) run.setTrial(makeCombatTrial(room, request.combatTrial->first, request.combatTrial->second));
-          else if (request.aiTrial) run.setTrial(makeAiTrial(room, *request.aiTrial));
-          else if (request.doorTrial) run.setTrial(makeDoorTrial(room, request.doorTrial->first, request.doorTrial->second));
-          else if (request.reset) run.resetRoom();
-          else run.retry();
-          // A retry in the same room keeps the pictures of its layers.
-          if (reload || run.showsScene() != showedScene) showCurrent();
-          pending = {};
-          elapsed = 0;
-          previous = SDL_GetTicksNS();
-          needsFrame = true;
-        }
-        const auto now = SDL_GetTicksNS();
-        elapsed += std::min(now - previous, 6 * step);
-        const bool heard = settings.backgroundSound || SDL_GetKeyboardFocus() == window.handle();
-        constexpr f32 fadeSeconds = 0.25F;
-        const auto faded = static_cast<f32>(now - previous) / 1e9F / fadeSeconds;
-        loudness = std::clamp(loudness + (heard ? faded : -faded), 0.0F, 1.0F);
-        if (!heard) {
-          // These recordings are long enough to go on for a while.
-          sounds.stop(Sound::Noise);
-          sounds.stop(Sound::Alarm);
-        }
-        previous = now;
-        const auto pixels = window.pixelSize();
-        auto input = window.walkInput(room.view, pixels, settings);
-        run.setInvulnerable(inspector.invulnerable());
-        if (inspector.captureKeyboard()) {
-          input.movement = {0, 0};
-          input.lookFurther = false;
-        }
-        if (inspector.captureMouse()) {
-          input.look.reset();
-          input.attackHeld = input.secondaryHeld = false;
-        }
-        if (!input.look) pending.attackPressed = pending.secondaryPressed = pending.secondaryReleased = pending.lockPressed = false;
-        if (inspector.captureKeyboard() || SDL_GetKeyboardFocus() != window.handle()) pending.executePressed = false;
-        const auto stepPlayer = [&] {
-          input.attackPressed = std::exchange(pending.attackPressed, false);
-          input.secondaryPressed = std::exchange(pending.secondaryPressed, false);
-          input.secondaryReleased = std::exchange(pending.secondaryReleased, false);
-          input.executePressed = std::exchange(pending.executePressed, false);
-          input.lockPressed = std::exchange(pending.lockPressed, false);
-          const bool reload = run.step(input);
-          if (heard) sounds.play(run.sounds(), static_cast<f32>(settings.sound) / 100);
-          if (!run.noisy()) sounds.stop(Sound::Noise);
-          if (!run.ringing()) sounds.stop(Sound::Alarm);
-          if (reload) {
-            showCurrent();
-            pending = {};
-            elapsed = 0;
-            previous = SDL_GetTicksNS();
-          }
-        };
-        while (elapsed >= step) {
-          elapsed -= step;
-          ++steps;
-          if (front) {
-            const auto choice = front->step({.direction = input.movement,
-                                             .confirm = pending.attackPressed || pending.executePressed,
-                                             .back = std::exchange(frontBack, false),
-                                             .key = std::exchange(frontKey, std::nullopt)});
-            pending = {};
-            if (heard) sounds.play(front->sounds(), static_cast<f32>(front->settings().sound) / 100);
-            if (front->settings() != settings) {
-              settings = front->settings();
-              loadTexts(rooms.parent_path(), chosenLanguage(settings));
-              saveSettings(settings);
-              run.setSettings(settings);
-            }
-            if (!choice) continue;
-            if (choice == FrontEndChoice::Quit) return 0;
-            const auto chapter = front->chapter();
-            front.reset();
-            if (choice == FrontEndChoice::Chapter) run.startChapter(chapter);
-            else if (choice == FrontEndChoice::NewGame) run.startMission(oh::roomPath(rooms, RoomId::Tutorial));
-            else run.startStory(chapter);
-            showCurrent();
-            elapsed = 0;
-            break;
-          }
-          if (pause) {
-            const auto choice = pause->menu.step({.vertical = input.movement.y,
-                                                  .confirm = pending.attackPressed || pending.executePressed,
-                                                  .back = std::exchange(pause->back, false),
-                                                  .pointer = input.look,
-                                                  .pressed = pending.attackPressed,
-                                                  .held = input.attackHeld});
-            pending = {};
-            if (const auto& puzzle = pause->menu.puzzle()) {
-              if (puzzle->solved() && !run.progress().puzzleSolved) run.solvePuzzle();
-              static constexpr Sound letter[]{Sound::Typewriter};
-              if (heard && puzzle->writes()) sounds.play(letter, static_cast<f32>(settings.sound) / 100);
-            }
-            if (!choice) continue;
-            if (choice == PauseChoice::Quit) {
-              pause.reset();
-              showTitle();
-              break;
-            }
-            // The game goes on from the moment between two steps where it stopped.
-            elapsed = static_cast<u64>(pause->amount * static_cast<f32>(step));
-            pause.reset();
-            pending = {};
-            if (choice == PauseChoice::Restart) {
-              run.restartMission();
-              showCurrent();
-              elapsed = 0;
-            }
-            break;
-          }
-          if (!inspector.paused() || run.showsScene()) stepPlayer();
-          if (run.finished()) {
-            showTitle();
-            break;
-          }
-        }
-        if (inspector.paused() && !pause && !front) {
-          if (request.step) stepPlayer();
-          pending = {};
-        }
-        const auto musicLevel = loudness * static_cast<f32>(settings.music) / 100;
-        if (front) music.play(Music::HorseSteppin, front->volume() * musicLevel);
-        else music.play(run.music(), run.musicVolume() * (pause ? pause->menu.volume() : 1) * musicLevel);
-        sounds.loop(Sound::Siren, front ? 0 : run.sirenVolume() * (pause ? pause->menu.volume() : 1) * loudness * static_cast<f32>(settings.sound) / 100);
-        if (run.progress() != storedProgress) {
-          storedProgress = run.progress();
-          saveProgress(storedProgress);
-        }
-
-        const auto& words = *texts().window;
-        auto title = fmt::format("OpenHotline — {}", room.title());
-        if (front) title = "OpenHotline";
-        else if (run.results()) title = "OpenHotline — " + words.results;
-        else if (player.dead()) title += " — " + withKeys(words.retry, settings);
-        else {
-          if (player.alleyCleared()) title += " — " + words.alley_cleared;
-          if (player.carReady() && player.car().phase == CarPhase::Parked) title += " — " + words.enter_car;
-        }
-        if (title != windowTitle) {
-          windowTitle = std::move(title);
-          window.setTitle(windowTitle);
-        }
-        // The game draws its own crosshair, and so does the puzzle. The system cursor returns for menus and outside the view.
-        look = pause ? pause->look : input.look;
-        const bool crosshair = !front && look && !run.showsScene() && !inspector.paused();
-        const bool puzzle = pause && pause->menu.puzzle();
-        window.showCursor(inspector.captureMouse() || (pause ? !puzzle : !crosshair));
-        window.confineMouse(crosshair && !pause);
-        if (display.takeRefresh() || needsFrame) {
-          const bool paused = inspector.paused() && !run.showsScene();
-          const auto amount = pause ? pause->amount : paused ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step);
-          const auto* menu = pause ? &pause->menu : nullptr;
-          if (front) {
-            const auto motion = static_cast<f32>(elapsed) / static_cast<f32>(step);
-            renderer.draw(pixels, {.scene = [&](f32 width) { return front->scene(motion, width); }, .step = steps});
-          } else if (run.showsScene()) {
-            renderer.draw(pixels, {.room = &room, .scene = [&](f32 width) { return run.scene(amount, width); },
-                                   .step = steps, .pause = menu});
-          } else {
-            const auto view = run.view(amount, paused ? std::nullopt : look);
-            renderer.draw(pixels, {.walk = &view, .room = &room, .fade = run.roomFade(amount), .leaving = run.leaving(), .step = steps,
-                                   .cursor = crosshair ? look : std::nullopt, .pause = menu});
-          }
-          needsFrame = false;
-        }
-        // The simulation and the music go on without refreshes.
-        if (!needsFrame) display.wait(static_cast<f64>(step - std::min(elapsed, step)) / 1e9);
-      }
-    }
+    MainLoop(rooms, start, options).run();
+    return 0;
   }
 }
 
