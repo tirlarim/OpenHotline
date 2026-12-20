@@ -2,9 +2,9 @@
 
 The game avoids the problems below. It does not solve them, because their causes lie in macOS or in SDL. Check them again after each update of macOS, such as 27.3 or 27.4, and note the result in the table.
 
-| Checked on | Compressed frames | Windows after full screen | Arrow over the game |
-| --- | --- | --- | --- |
-| macOS 27.2.1 (26B131), M3 Max, SDL 3.4.22, 2026-12-19 | Broken | Broken | Broken |
+| Checked on | Compressed frames | Windows after full screen | Arrow over the game | Rounded icon |
+| --- | --- | --- | --- | --- |
+| macOS 27.2.1 (26B131), M3 Max, SDL 3.4.22, 2026-12-19 | Broken | Broken | Broken | Broken (2026-12-20) |
 
 ## Purple stripes in full screen
 
@@ -46,3 +46,11 @@ The game avoids the problems below. It does not solve them, because their causes
 **The workaround.** `Window::showCursor` in [`MacApp.mm`](../src/macos/MacApp.mm) calls `NSCursor` itself, and also gives SDL an empty cursor. It asks twenty times per second whether the mouse is over the picture. `Window::confineMouse` keeps the mouse two points away from the edges during the game, so it does not touch them in the first place.
 
 **Check it after an update of SDL or macOS.** Replace the body of `showCursor` with `SDL_ShowCursor` and `SDL_HideCursor`. Start the game with `--full-screen`, switch to Finder and back a few times, and look for the arrow. Then do the same with the calls of `NSCursor` only, and touch the bottom edge with the mouse. With every version the arrow must appear over the Dock.
+
+## Rounded icon
+
+**What happens without the workaround.** macOS 26 and later cut the icon of every app to the same rounded shape. The icon of the game is a square picture and loses its corners.
+
+**The workaround.** `showSquareIcon` in [`MacApp.mm`](../src/macos/MacApp.mm) gives the picture to `NSApplication` at each start. macOS does not cut an image that a running app sets itself. Finder, and the Dock while the game is closed, still show the rounded icon of the bundle.
+
+**Check it after an update of macOS.** Start the game in a window and look at its icon in the Dock. It must be a square with sharp corners.

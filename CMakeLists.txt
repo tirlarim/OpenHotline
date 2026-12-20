@@ -156,6 +156,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   OUTPUT_NAME "OpenHotline"
   MACOSX_BUNDLE_GUI_IDENTIFIER "org.openhotline.app"
   MACOSX_BUNDLE_BUNDLE_NAME "OpenHotline"
+  MACOSX_BUNDLE_ICON_FILE "OpenHotline"
   MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in"
   MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
@@ -172,6 +173,11 @@ set_source_files_properties("${metal_library}" PROPERTIES MACOSX_PACKAGE_LOCATIO
 
 target_sources(${PROJECT_NAME} PRIVATE "${metal_library}")
 set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${metal_library}")
+
+include(cmake/AppIcon.cmake)
+set_source_files_properties("${app_icon}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+target_sources(${PROJECT_NAME} PRIVATE "${app_icon}")
+set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${app_icon}")
 
 if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/resources/sprites")
   include(cmake/GameResources.cmake)
@@ -218,7 +224,9 @@ if(BUILD_TESTING)
   # Clang 21 takes std::optional<T&> for the owner of its object and warns about every reference from WalkRun::results().
   target_compile_options(metro_walk_test PRIVATE -Wno-dangling-gsl)
   target_link_libraries(metro_walk_test PRIVATE project_core GTest::gtest_main "-framework CoreGraphics" "-framework ImageIO")
+  add_dependencies(metro_walk_test openhotline_icon)
   target_compile_definitions(metro_walk_test PRIVATE
+    OPENHOTLINE_TEST_ICON="${app_icon}"
     OPENHOTLINE_TEST_ROOMS="${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/rooms"
     OPENHOTLINE_TEST_RESOURCES="${CMAKE_CURRENT_SOURCE_DIR}/resources")
   if(TARGET openhotline_game_resources)

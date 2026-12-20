@@ -38,6 +38,20 @@ RuntimeError sdlError(const char* operation) {
   return RuntimeError("{}: {}", operation, SDL_GetError());
 }
 
+// macOS 26 and later cut the icon of every bundle to a rounded shape. An image that the running app sets itself stays
+// as it is, so the square picture keeps its corners in the Dock and in the app switcher until the game closes.
+void showSquareIcon() {
+  // The file itself, because NSWorkspace returns the icon of the bundle already cut.
+  auto* url = [NSBundle.mainBundle URLForResource:@"OpenHotline" withExtension:@"icns"];
+  NSImage* icon = url ? [[NSImage alloc] initWithContentsOfURL:url] : nil;
+  if (!icon) {
+    // The game can be played without it.
+    tlr::Logger::warning("The app bundle is missing its icon");
+    return;
+  }
+  NSApplication.sharedApplication.applicationIconImage = icon;
+}
+
 glm::dvec2 sizeOf(CGSize size) {
   return {size.width, size.height};
 }
@@ -47,6 +61,8 @@ public:
   Window() {
     SDL_SetAppMetadata("OpenHotline", "0.1.0", "org.openhotline.app");
     if (!SDL_Init(SDL_INIT_VIDEO)) throw sdlError("Could not start SDL video");
+    // SDL has to create the application object first, because it needs a class of its own.
+    showSquareIcon();
   }
 
   ~Window() {

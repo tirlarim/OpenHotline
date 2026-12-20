@@ -17,6 +17,12 @@ Git tracks the media files alongside the JSON data. The media files have the nam
 
 The atlas is an array texture in `atlas.ktx2`. An array has independent layers of one size, so each layer is a page with many sprites. `atlas.bin` has the place of each image by its name, with the schema [`atlas.fbs`](atlas.fbs). The packer leaves out the transparent edges of an image, and images with the same pixels share one place. `ktx info` and `ktx extract` of the Khronos tools can read the file.
 
+## App icon
+
+[`icons/OpenHotline.png`](icons/OpenHotline.png) is the icon of the app. The build turns it into `OpenHotline.icns` with all sizes that macOS needs, from 16 to 1024 pixels. [`MakeIcon.cpp`](MakeIcon.cpp) repeats or skips whole pixels and never blends them, so the pixel art stays sharp. To change the icon, replace the file with another square PNG and build again. The sides should be 16 pixels or that times a power of two, such as 256.
+
+macOS rounds the corners of the icon in Finder, and in the Dock while the game is closed. The game sets the square picture itself when it starts, see [the workarounds for macOS](../docs/macos-workarounds.md#rounded-icon).
+
 ## Words
 
 [`text/en.json`](text/en.json) has everything that the player reads: the menus, the hints, the results, and what people say. The C++ code never contains these words and never depends on them. [`text.fbs`](text.fbs) lists the fields. The build stops if a file misses one, so a translation is always complete.
