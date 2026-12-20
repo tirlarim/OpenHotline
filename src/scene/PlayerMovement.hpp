@@ -42,5 +42,7 @@ void watchExits(const Player& player, const WalkRoom& room, WalkRoomState& state
 void slideBody(Player& player, const PlayerWorld& world);
 // Nothing but furniture and glass is between him and somebody at this place.
 bool noticedFrom(const Player& player, const Ground& ground, glm::vec2 watcher, CollisionBox mask, f32 reach);
+// objPlayerMouseHouse reaches twelve pixels ahead with either mouse button.
+CollisionShape reach(const Player& player, const WalkRoom& room);
 
 }

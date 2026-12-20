@@ -247,7 +247,7 @@ bool WalkSession::takeGirl(const WalkInput& input) {
   if (!state_.producer || state_.producer->girl == GirlPhase::Waiting) return false;
   if (state_.producer->girl != GirlPhase::Ready || talk_.conversation) return true;
   if (!(input.attackHeld || input.attackPressed || input.secondaryPressed || input.executePressed)) return true;
-  if (!overlaps(reach(), room_->producer->girlBounds)) return true;
+  if (!overlaps(reach(player_, *room_), room_->producer->girlBounds)) return true;
   if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(player_, state_, -1);
   state_.producer->girl = GirlPhase::Carried;
   for (auto& door : state_.doors) door.barred = false;

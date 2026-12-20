@@ -29,7 +29,6 @@
 #include "Sound.hpp"
 #include "Station.hpp"
 #include "Story.hpp"
-#include "Telephone.hpp"
 #include "Wardrobe.hpp"
 #include "Water.hpp"
 
@@ -317,7 +316,6 @@ struct WalkRoomState {
   std::optional<ProducerState> producer;
   HatchState hatch;
   std::vector<ElevatorState> elevators;
-  TelephoneState telephone;
   std::optional<BikerState> biker;
   std::optional<RaidState> raid;
   std::optional<ClubOwnerState> owner;
@@ -465,7 +463,6 @@ struct WalkRoom {
   std::optional<Hatch> hatch;
   std::optional<Crocodile> crocodile;
   std::vector<Elevator> elevators;
-  std::optional<Telephone> telephone;
   std::optional<BikerArt> biker;
   std::optional<GolfBag> golfBag;
   std::optional<DanceFloor> danceFloor;

@@ -5,6 +5,7 @@
 #include "HospitalLoader.hpp"
 #include "HotelLoader.hpp"
 #include "SubwayLoader.hpp"
+#include "TelephoneLoader.hpp"
 #include "VanLoader.hpp"
 
 namespace oh::gmx {
@@ -23,6 +24,7 @@ std::vector<std::unique_ptr<SceneArtLoader>> sceneArtLoaders() {
   loaders.push_back(std::make_unique<AlleyLoader>());
   loaders.push_back(std::make_unique<BombLoader>());
   loaders.push_back(std::make_unique<HotelLoader>());
+  loaders.push_back(std::make_unique<TelephoneLoader>());
   loaders.push_back(std::make_unique<HospitalLoader>());
   loaders.push_back(std::make_unique<VanLoader>());
   return loaders;

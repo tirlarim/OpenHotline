@@ -944,10 +944,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     }
   }
   for (const auto& elevator : room.elevators) layers.try_emplace(elevator.floor.depth);
-  if (room.telephone) {
-    layers.try_emplace(room.telephone->frames.front().depth);
-    layers.try_emplace(room.telephone->arrow.depth);
-  }
   if (room.golfBag) {
     layers.try_emplace(room.golfBag->frames.front().depth);
     layers.try_emplace(room.golfBag->arrow.depth);

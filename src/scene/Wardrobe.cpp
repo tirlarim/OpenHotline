@@ -1,6 +1,7 @@
 #include "Wardrobe.hpp"
 
 #include "Palette.hpp"
+#include "PlayerMovement.hpp"
 #include "WalkSession.hpp"
 
 #include <glm/common.hpp>
@@ -66,11 +67,11 @@ void WalkSession::stepWardrobe(const WalkInput& input, bool acts) {
   if (wardrobe.emptied && wardrobe.wait > 0) --wardrobe.wait;
   if (!acts) return;
   if (!wardrobe.emptied) {
-    wardrobe.emptied = overlaps(reach(), art.basket);
+    wardrobe.emptied = overlaps(reach(player_, *room_), art.basket);
     return;
   }
   // The source takes a click at any place of the room.
-  if (wardrobe.wait > 0 || (!overlaps(reach(), art.jacketBounds) && !overlaps(collisionShape(room_->playerMask, player_.position), art.jacketBounds))) return;
+  if (wardrobe.wait > 0 || (!overlaps(reach(player_, *room_), art.jacketBounds) && !overlaps(collisionShape(room_->playerMask, player_.position), art.jacketBounds))) return;
   // Nobody has called. He knows himself where to go.
   player_.inventory.order = true;
   state_.startNoise(dressingNoise);

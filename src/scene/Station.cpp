@@ -271,7 +271,7 @@ bool WalkSession::takeKeys() {
   if (!state_.prison || dead()) return false;
   auto& prison = *state_.prison;
   const auto reaches = [&](const CollisionBox& thing) {
-    return overlaps(reach(), thing) || overlaps(collisionShape(room_->playerMask, player_.position), thing);
+    return overlaps(reach(player_, *room_), thing) || overlaps(collisionShape(room_->playerMask, player_.position), thing);
   };
   const bool keys = !prison.keysTaken && reaches(room_->prison->keysBounds);
   const bool files = !prison.filesTaken && prison.filesKnown() && reaches(room_->prison->filesBounds);

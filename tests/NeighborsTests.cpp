@@ -1,6 +1,7 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Telephone.hpp"
 
 namespace oh::test {
 namespace {
@@ -235,7 +236,7 @@ TEST_F(BikerTest, NeighborsLeadsOverFourFloorsToTheOfficeAndTheBar) {
     rings |= std::ranges::contains(run.player().state().sounds, Sound::PhoneRing);
   }
   EXPECT_TRUE(rings);
-  const auto phone = run.room().telephone->frames.front().position;
+  const auto phone = findArt<TelephoneArt>(run.room().scenes)->frames.front().position;
   bot.go({304, 84});
   for (i32 tick = 0; tick < 10; ++tick) run.step({.movement = {0, -1}});
   run.step({.look = cursorOver(run.player(), phone)});

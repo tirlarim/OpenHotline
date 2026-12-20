@@ -270,7 +270,6 @@ private:
   // The cleaner, the terminal and the two janitors.
   void janitorsHold(SceneHold& hold) const;
   void ritualHolds(SceneHold& hold) const;
-  void telephoneHolds(SceneHold& hold) const;
   void hatchHolds(SceneHold& hold) const;
   void carHolds(SceneHold& hold) const;
   // Ends the mission or the stage when everybody is dead.
@@ -289,8 +288,6 @@ private:
   void passDeadTable();
   void appendDeadTableDraws(std::vector<SpriteDraw>& draws) const;
   void appendShopDraws(std::vector<SpriteDraw>& draws) const;
-  // objPlayerMouseHouse reaches twelve pixels ahead with either mouse button.
-  CollisionShape reach() const;
   std::optional<EnemyHit> stepProducer();
   void stepGirl();
   // Returns true while the player opens the manhole or climbs.
@@ -306,9 +303,6 @@ private:
   bool takeGirl(const WalkInput& input);
   void finishProducer();
   bool finishesProducer() const;
-  void stepTelephone();
-  bool answerTelephone(const WalkInput& input);
-  void appendTelephoneDraws(std::vector<SpriteDraw>& draws) const;
   // The biker and his cleaver. Each of them can hit the player.
   std::optional<EnemyHit> stepBiker();
   std::optional<EnemyHit> fightBiker();

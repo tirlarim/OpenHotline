@@ -79,8 +79,6 @@ std::optional<PlayerPose> WalkSession::scenePose() const {
     play(pose, *room_, player_, chokes ? room_->hall->choke : room_->hall->bash, state_.hall->guard.frame, chokes ? MaskPose::Choke : MaskPose::FistExecution);
   } else if (state_.hall && state_.hall->phase == HallPhase::Call) {
     call(pose, *room_, player_, room_->hall->call, state_.hall->callSteps);
-  } else if (state_.telephone.call) {
-    call(pose, *room_, player_, room_->telephone->call, *state_.telephone.call);
   } else if (stranglesPrisoner()) {
     play(pose, *room_, player_, room_->prison->strangle, state_.prison->frame, MaskPose::Strangle);
   } else if (state_.prison && state_.prison->unlocking) {

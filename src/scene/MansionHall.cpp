@@ -241,7 +241,7 @@ void WalkSession::stepHall(const WalkInput& input) {
     case HallPhase::Ringing:
       if (hall.wait > 0) --hall.wait;
       if (++hall.ringSteps >= firstRing && (hall.ringSteps - firstRing) % ringInterval == 0) state_.sounds.push_back(Sound::PhoneRing);
-      if (hall.wait > 0 || !(input.attackPressed || input.secondaryPressed || input.executePressed) || !overlaps(reach(), art.phoneBounds)) break;
+      if (hall.wait > 0 || !(input.attackPressed || input.secondaryPressed || input.executePressed) || !overlaps(reach(player_, *room_), art.phoneBounds)) break;
       letGoForScene();
       state_.sounds.push_back(Sound::Phone);
       hall.phase = HallPhase::Call;

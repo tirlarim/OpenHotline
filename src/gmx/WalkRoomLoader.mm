@@ -553,10 +553,6 @@ bool WalkRoomBuilder::placeNeighbors(const RoomInstance& instance) {
     sign.position = draw.position;
     return sign;
   };
-  if (instance.name == "objPhone") {
-    room_.telephone = Telephone{placed(instance.sprite, 0), maskBounds(instance), arrow(), resources_.animation("sprPTakePhone", resources_.object("objPlayerMouse").depth)};
-    return true;
-  }
   if (instance.name == "objGolfBag") {
     auto frames = placed(instance.sprite, 20);
     const auto bounds = enclosingBox(collisionShape(resources_.sprite(instance.sprite).mask, draw.position, 20));

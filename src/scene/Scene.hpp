@@ -42,6 +42,8 @@ enum class SceneStage : u8 {
   Fixtures,
   // Before the player loses or gets the control.
   Talks,
+  // Before the player fights. Taken: the press belongs to the scene.
+  Press,
   // His hands are free, and he can use something. Taken: the press belongs to the scene, so he does not strike.
   Use,
   // After the enemies, also when the player is dead.

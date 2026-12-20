@@ -2,6 +2,7 @@
 
 #include "Angles.hpp"
 #include "Palette.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "errors/RuntimeError.hpp"
 
@@ -132,10 +133,6 @@ void WalkSession::stepStory(const WalkInput& input) {
   else if (state_.coma) stepComa();
 }
 
-CollisionShape WalkSession::reach() const {
-  return collisionShape(room_->playerMask, player_.position + 12.0F * directionVector(player_.facing));
-}
-
 bool WalkSession::giftReady() const {
   const auto& shop = *room_->shop;
   return shop.givesAway() && (shop.serve.empty() || state_.story->serveSteps >= drinkStops);
@@ -167,7 +164,7 @@ void WalkSession::stepShop(const WalkInput& input) {
     if (!overlaps(collisionShape(room_->playerMask, player_.position), shop.counter)) return;
     story.greeted = true;
     talk_.say(player_, clerkTalk(room_->id));
-  } else if (!story.giftTaken && giftReady() && overlaps(reach(), shop.giftBounds)) {
+  } else if (!story.giftTaken && giftReady() && overlaps(reach(player_, *room_), shop.giftBounds)) {
     story.giftTaken = true;
     state_.sounds.push_back(Sound::PickUp);
   }
@@ -229,7 +226,7 @@ void WalkSession::stepHome(const WalkInput& input) {
   const auto& home = *room_->home;
   // In the source the biker takes the call up to 32 pixels above his telephone, even with his back to it, but not from its
   // other sides. Here he reaches for it like the first player.
-  if (story.machineOn && overlaps(reach(), home.machineBounds)) {
+  if (story.machineOn && overlaps(reach(player_, *room_), home.machineBounds)) {
     const bool first = room_->id == RoomId::Apartment;
     talk_.say(player_, {phoneMessage(room_->id), Face::Phone});
     // Only the first order comes with the mail. Later the message itself opens the car.
@@ -243,14 +240,14 @@ void WalkSession::stepHome(const WalkInput& input) {
     const auto& paper = home.papers[index];
     const bool files = paper.note == HomeNote::PoliceFiles;
     // The player stands in the middle of the files.
-    if (story.notesRead.test(index) || !overlaps(files ? collisionShape(room_->playerMask, player_.position) : reach(), paper.bounds)) continue;
+    if (story.notesRead.test(index) || !overlaps(files ? collisionShape(room_->playerMask, player_.position) : reach(player_, *room_), paper.bounds)) continue;
     story.notesRead.set(index);
     talk_.say(player_, noteText(paper.note));
     // Nobody calls any more. The address of the club is in the files.
     if (files) player_.inventory.order = true;
     return;
   }
-  if (home.openBox.empty() || story.package == PackageState::Empty || !overlaps(reach(), home.boxBounds)) return;
+  if (home.openBox.empty() || story.package == PackageState::Empty || !overlaps(reach(player_, *room_), home.boxBounds)) return;
   if (story.package == PackageState::Closed) {
     story.package = PackageState::Open;
     state_.sounds.push_back(Sound::Box);

@@ -168,4 +168,8 @@ bool noticedFrom(const Player& player, const Ground& ground, glm::vec2 watcher, 
   return true;
 }
 
+CollisionShape reach(const Player& player, const WalkRoom& room) {
+  return collisionShape(room.playerMask, player.position + 12.0F * directionVector(player.facing));
+}
+
 }

@@ -207,7 +207,6 @@ SceneHold WalkSession::sceneHold() const {
   phoneRaidHolds(hold);
   janitorsHold(hold);
   ritualHolds(hold);
-  telephoneHolds(hold);
   hatchHolds(hold);
   carHolds(hold);
   return hold;
@@ -286,7 +285,6 @@ bool WalkSession::stepSurroundings(const WalkInput& input) {
 
 void WalkSession::stepFixtures(const WalkInput& input) {
   stepElevators();
-  stepTelephone();
   stepScenesAt(SceneStage::Fixtures, input);
   stepStation();
   stepKnives();
@@ -371,7 +369,7 @@ void WalkSession::stepActions(const Control& control) {
     return;
   }
   if (control.locked || player_.maskSlip || (peaceful(room_->id) && !riderArmed()) || sceneHold().noCombat) return;
-  if (!takeGirl(input) && !answerTelephone(input) && !takeLastGun(input)) stepCombat(input);
+  if (!stepScenesAt(SceneStage::Press, input) && !takeGirl(input) && !takeLastGun(input)) stepCombat(input);
 }
 
 void WalkSession::stepCombat(const WalkInput& input) {
@@ -493,7 +491,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendHatchDraws(draws);
   appendElevatorDraws(draws);
   for (const auto& scene : state_.scenes) scene->draw(draws, sceneFacts());
-  appendTelephoneDraws(draws);
   appendBikerDraws(draws);
   appendDanceFloorDraws(draws);
   appendDelusionDraws(draws);
