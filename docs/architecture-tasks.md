@@ -394,7 +394,7 @@ A scene becomes a module that lies in its own files and answers one set of quest
 
 Steps:
 
-- [ ] Write the design of the interface in "Result" of this task: the declarations, the storage, the list of the stages of the step. Do not change code yet. Show it to the maintainer and wait for an agreement.
+- [x] Write the design of the interface in "Result" of this task: the declarations, the storage, the list of the stages of the step. Do not change code yet. Show it to the maintainer and wait for an agreement.
 - [ ] Move the van (`src/scene/Van.cpp`): medium complexity, with its own projectiles and fire.
 - [ ] Move the hospital (`src/scene/Hospital.cpp`): it replaces the control of the player and the camera.
 - [ ] Write in "Result" which special cases were necessary, and refine the list of scenes in task 10.
@@ -409,12 +409,146 @@ When to stop: if two scenes need clearly more methods than the table above has q
 
 Done when:
 
-- [ ] The maintainer agreed to the design of the interface.
+- [x] The maintainer agreed to the design of the interface.
 - [ ] The names `van` and `hospital` do not occur in `WalkSession.hpp`, `stepWorld`, `between` and the constructor of `WalkSession`.
 - [ ] To remove a pilot scene from the game, it is enough to delete its files and one line that registers it.
 - [ ] The tests pass without changes.
 
 Result:
+
+The design of the interface, 2026-12-20. The maintainer agreed to it on the same day.
+
+**The idea.** A scene is two types in its own files. `VanArt` has the pictures and the places, is loaded once with the room and never changes. `VanScene` has the state, is copied with the state of the room, and answers the questions. The room knows a list of `SceneArt`, the state of the room knows a list of `Scene`, and nobody else knows the names of the scenes.
+
+```cpp
+// Scene.hpp. It knows WalkRoom and WalkRoomState only by name, so WalkRoom.hpp can include it.
+
+// Where in the step a scene has its turn.
+enum class SceneStage : u8 { Opening, Surroundings, Fixtures, Talks, Walk, Press, Opponents, Finale };
+// Taken: the scene has done everything that was left, and the session goes no further.
+enum class Turn : u8 { Open, Taken };
+
+// What a scene can read while somebody asks it.
+struct SceneFacts {
+  const WalkRoom& room;
+  const WalkRoomState& state;
+  const Player& player;
+  const PlayerView& view;
+  const Talk& talk;
+};
+
+// What a scene can change in its turn.
+struct SceneWorld {
+  const WalkRoom& room;
+  WalkRoomState& state;
+  Player& player;
+  PlayerView& view;
+  MissionScore& score;
+  Hud& hud;
+  // The conversation, the interrogation and the talks of the bosses.
+  Talk& talk;
+  DateTitle& date;
+  // The elevator that takes the player away.
+  std::optional<usize>& ride;
+  const WalkInput& input;
+
+  PlayerWorld players() const;
+};
+
+class Scene {
+public:
+  virtual ~Scene() = default;
+  virtual Turn step(SceneStage, const SceneWorld&) { return Turn::Open; }
+  virtual void hold(SceneHold&, const SceneFacts&) const {}
+  // Opens and closes ways through the room. The room asks for it in updateGeometry.
+  virtual void reshape(RoomShape&) const {}
+  virtual void draw(std::vector<SpriteDraw>&, const SceneFacts&) const {}
+  // Over the room and below the interface, from the top-left corner of the view.
+  virtual void drawOver(std::vector<SpriteDraw>&, const SceneFacts&, glm::vec2 viewSize) const {}
+  // Empty: the scene leaves him alone. A pose without parts hides him.
+  virtual std::optional<PlayerPose> playerPose(const SceneFacts&) const { return std::nullopt; }
+  // The previous state is always of the same type.
+  virtual void blend(const Scene& previous, f32 amount) {}
+  virtual std::optional<Music> music() const { return std::nullopt; }
+};
+
+class SceneArt : public std::enable_shared_from_this<SceneArt> {
+public:
+  virtual ~SceneArt() = default;
+  // The scene keeps a pointer to its pictures.
+  virtual xyz::polymorphic<Scene> start(WalkRoomState&) const = 0;
+  virtual void depths(std::vector<i32>&) const = 0;
+};
+
+// WalkRoom.hpp
+std::vector<std::shared_ptr<const SceneArt>> scenes;  // in WalkRoom
+std::vector<xyz::polymorphic<Scene>> scenes;          // in WalkRoomState, in the same order
+```
+
+The answers to the questions of the table:
+
+| Question | Answer |
+|---|---|
+| State and pictures | the types `VanScene` and `VanArt` |
+| Creation | `SceneArt::start` |
+| Stages of the step | `Scene::step` with the name of the stage |
+| What it forbids the player | `Scene::hold` |
+| Drawing, also of the player himself | `Scene::draw`, `Scene::playerPose` |
+| Blending | `Scene::blend` |
+| Layer depths | `SceneArt::depths` |
+| Music | `Scene::music` |
+| New: the walls of the room | `Scene::reshape`. `WalkRoom::updateGeometry` asks eight scenes today. |
+| New: pictures over the view | `Scene::drawOver`. The hospital has noise and bars, the ritual has bars. |
+
+That is ten functions for a table with eight rows. The two new questions belong to several scenes each, so the condition to stop is not met.
+
+**Storage: `xyz::polymorphic`.** The declarations above compile with the headers of the game and a stand-in for this type. The libc++ of the SDK (Apple clang 21) does not have `std::polymorphic`, also not with `-fexperimental-library`. Abseil has nothing that copies an object behind its base class. The port `jbcoe-value-types` 1.0.1 is in the vcpkg baseline of this project. It is the reference implementation of the same proposal and has only headers, so it suits iOS too. The first step of the work is to build it with our compiler.
+
+The other option is `std::variant<VanScene, HospitalScene, …>`. It needs no library, and a new scene is one line as well. But `WalkRoomState` contains it by value, so `WalkRoom.hpp` would have to include the header of every scene, which task 10 forbids, and a change in one scene would rebuild the whole game.
+
+A scene holds a `shared_ptr` to its pictures and not a pointer into the room: `WalkRun` keeps the states of floors that the player has left, while the rooms themselves are loaded anew.
+
+**Stages.** The session asks all scenes of the room at each of these points, in the order of the list. The order of everything else in `stepWorld` stays.
+
+| Stage | Place in the step | Pilots | Later |
+|---|---|---|---|
+| `Opening` | after the bullets, the water and the doors | hospital, which takes the whole step | car on its way out |
+| `Surroundings` | before the exits are watched | | train, briefcase, alley, bomb; the ledge takes the step |
+| `Fixtures` | goes on when the player is dead | van | telephone, station; the hatch takes the step |
+| `Talks` | before the player loses or gets his control | | story, bar, hideout, phone raid, janitors, ritual |
+| `Walk` | in place of his own steps | | hall, balcony |
+| `Press` | before his combat; `Taken` means that the press belongs to the scene | | producer, telephone, station, last gun |
+| `Opponents` | after the enemies, also when he is dead | | producer, biker, phone raid, club owner |
+| `Finale` | after everybody else, also when he is dead | | raid, hall, balcony |
+
+Task 9 adds only `Opening` and `Fixtures`. Each of the others comes in task 10 together with its first scene.
+
+The order inside a stage is the order of one list, and it can be the same in all stages: 87 of the 109 rooms have at most one scene besides the car and the elevators, and no room has more than five. The van and the hospital never share a room with another scene.
+
+**What moves to the common state,** because more than one scene needs it:
+
+- `WalkRoomState::checkpoint`, a signal of one step like `sounds`. The van and the hospital set it now; in `WalkRun::stepRoom` it can replace the three other comparisons in task 10.
+- `WalkRoomState::mercy`: nobody notices a player who has just come back to a checkpoint. It is in the hospital today.
+- `WalkRoomState::crushedGlass` and its two pictures in `WalkRoom`. The glass belongs to the room; the van only runs over it.
+- `Talk` and `DateTitle`: the fields and the functions for the conversation and for the date leave `WalkSession`. `startNoise`, `noticedFrom`, `appendLight` and `appendTiles` become free functions.
+
+**New fields of `SceneHold`,** in place of questions by name: `shutsElevators`, `hidesWayOut`, `endsMission` (in place of `besieged()`), `keepsBars`, `speaker`, `sendsBack` (in place of `caught()`), `fadeSpeed`, `vision` (in place of `dizzyView()`).
+
+**Where the design departs from the text of the task:**
+
+1. "Delete its files and one line" is only true if the pilots are loaded in files of their own. Otherwise `WalkRoomLoader.mm` does not compile without them. So `placeVan` and `placeHospital` move to `src/gmx/` now, as the pilots of task 12, and the list of these loaders is the one line and also the order of the scenes.
+2. "The tests pass without changes" is not possible: 34 lines in `DeadlineTests.cpp`, `TraumaTests.cpp` and `RoomTests.cpp` read `state.van` and `state.hospital`, the fields that have to go. They become `findScene<VanScene>(state)`, and `player().besieged()` becomes a helper of the tests. What the tests check and the numbers in them stay.
+3. The check of a saved state in the constructor of `WalkSession` counts the enemies exactly and needs the men of the van for that. It becomes "not fewer enemies than the room has", which is weaker.
+
+**The weak point.** `SceneHold` grows from 24 to 32 fields. They are data without names of scenes, but it is the place to watch in task 10: if every scene brings a field that only it sets, the list of scenes has only moved there.
+
+The order of the work, each step a commit of its own, compared with `scripts/compare_simulation.py`:
+
+1. Add the library.
+2. Take `Talk`, `DateTitle` and the free functions out of `WalkSession`.
+3. Move the glass, the checkpoint and the mercy to the common state, and add the fields of `SceneHold`.
+4. Add `Scene`, `SceneArt` and the calls of the session, and move the van.
+5. Move the hospital.
 
 ### 10. The other scenes
 
