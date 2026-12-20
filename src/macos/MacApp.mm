@@ -118,19 +118,36 @@ public:
 
     i32 width = 0;
     i32 height = 0;
-    if (SDL_GetMouseFocus() != window_ || !SDL_GetWindowSize(window_, &width, &height) ||
+    i32 windowLeft = 0;
+    i32 windowTop = 0;
+    if (!SDL_GetWindowSize(window_, &width, &height) || !SDL_GetWindowPosition(window_, &windowLeft, &windowTop) ||
         width <= 0 || height <= 0 || pixels.width <= 0 || pixels.height <= 0) return input;
     f32 x = 0;
     f32 y = 0;
     const auto buttons = SDL_GetMouseState(&x, &y);
-    const glm::dvec2 cursor(x / static_cast<f32>(width), y / static_cast<f32>(height));
-    if (cursor.x >= 0 && cursor.x < 1 && cursor.y >= 0 && cursor.y < 1) {
-      input.attackHeld = (buttons & SDL_BUTTON_LMASK) != 0;
-      input.secondaryHeld = (buttons & SDL_BUTTON_RMASK) != 0;
-      // The walk view fills the window. The results screen only needs to know that the cursor is inside.
-      input.look = glm::vec2(cursor - 0.5) * fitView(sizeOf(pixels), view, ViewMode::Fill).view;
+    input.attackHeld = (buttons & SDL_BUTTON_LMASK) != 0;
+    input.secondaryHeld = (buttons & SDL_BUTTON_RMASK) != 0;
+    if (SDL_GetMouseFocus() != window_) {
+      // Outside the window the player keeps looking at its edge. Without a place to look at, the view would jump back to him.
+      SDL_GetGlobalMouseState(&x, &y);
+      x -= static_cast<f32>(windowLeft);
+      y -= static_cast<f32>(windowTop);
     }
+    const auto cursor = glm::clamp(glm::dvec2(x, y) / glm::dvec2(width, height), 0.0, 1.0);
+    // The walk view fills the window.
+    input.look = glm::vec2(cursor - 0.5) * fitView(sizeOf(pixels), view, ViewMode::Fill).view;
     return input;
+  }
+
+  // Keeps the mouse in the picture, so a player who looks far ahead does not click at another window. The margin keeps it
+  // away from the menu bar, which appears at the top of a full screen, and from the edges that resize a window.
+  void confineMouse(bool confined) {
+    constexpr i32 margin = 2;
+    SDL_Rect area{};
+    if (confined && SDL_GetWindowSize(window_, &area.w, &area.h)) area = {margin, margin, area.w - 2 * margin, area.h - 2 * margin};
+    if (SDL_RectsEqual(&area, &mouseArea_)) return;
+    mouseArea_ = area;
+    SDL_SetWindowMouseRect(window_, SDL_RectEmpty(&area) ? nullptr : &area);
   }
 
   // SDL only asks AppKit for new cursor rectangles. The request is lost while the window becomes active or fills the
@@ -170,6 +187,8 @@ private:
   bool cursorHidden_ = false;
   bool cursorOverView_ = false;
   u64 cursorChecked_ = 0;
+  // Empty while the mouse can go everywhere.
+  SDL_Rect mouseArea_{};
 };
 
 id<MTLLibrary> bundledShaders(id<MTLDevice> device) {
@@ -855,6 +874,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
         const bool crosshair = !front && look && !run.showsScene() && !inspector.paused();
         const bool puzzle = pause && pause->menu.puzzle();
         window.showCursor(inspector.captureMouse() || (pause ? !puzzle : !crosshair));
+        window.confineMouse(crosshair && !pause);
         if (display.takeRefresh() || needsFrame) {
           const bool paused = inspector.paused() && !run.showsScene();
           const auto amount = pause ? pause->amount : paused ? 1.0F : static_cast<f32>(elapsed) / static_cast<f32>(step);

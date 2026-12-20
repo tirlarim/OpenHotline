@@ -270,7 +270,7 @@ Press **Esc** to stop the game at any moment, including the results. Choose with
 
 ### Interface
 
-The crosshair replaces the system cursor over the game, and the cursor comes back in the menus. As in the original, it belongs to the player and not to the screen: while he runs, it moves along with him, even if the mouse rests, so a moving aim needs both hands. **Shift** pushes it 1.8 times further out. It gains a sign when **Space** can finish an enemy or **RMB** can take a weapon. Points rise from every scoring hit and add up in the top-right corner. Taking a weapon in front of alerted enemies gives 60 points for each of them. Hints at the bottom show the controls that matter at the moment.
+The crosshair replaces the system cursor over the game, and the cursor comes back in the menus. As in the original, it belongs to the player and not to the screen: while he runs, it moves along with him, even if the mouse rests, so a moving aim needs both hands. **Shift** pushes it 1.8 times further out. The mouse stays inside the window during the game, so a look far ahead does not lose it. **Esc** sets it free. It gains a sign when **Space** can finish an enemy or **RMB** can take a weapon. Points rise from every scoring hit and add up in the top-right corner. Taking a weapon in front of alerted enemies gives 60 points for each of them. Hints at the bottom show the controls that matter at the moment.
 
 ### Sound
 
