@@ -48,16 +48,12 @@ constexpr std::array blows{Blow{2.5F, 0, 0}, Blow{7.5F, 0, 0}, Blow{12.5F, 0, 0}
                            Blow{37.5F, 2, 4}, Blow{45.5F, 4, 6}, Blow{52.5F, 4, 6}, Blow{59.5F, 4, 6}, Blow{71.5F, 8, 12}};
 constexpr f32 glassesFly = 7.5F;
 
-f32 random(EffectState& effects, f32 minimum, f32 maximum) {
-  return std::uniform_real_distribution<f32>(minimum, maximum)(effects.random);
-}
-
 void bleedFace(EffectState& effects, glm::vec2 face, const Blow& blow) {
-  const auto near = [&] { return face + glm::vec2(random(effects, -1, 1), random(effects, -1, 1)); };
-  for (i32 index = 0; index < blow.squirts; ++index) sprayWound(effects, near(), random(effects, 0, 360));
+  const auto near = [&] { return face + glm::vec2(randomBetween(effects.random, -1, 1), randomBetween(effects.random, -1, 1)); };
+  for (i32 index = 0; index < blow.squirts; ++index) sprayWound(effects, near(), randomBetween(effects.random, 0, 360));
   for (i32 index = 0; index < blow.clouds; ++index) {
-    const auto away = random(effects, 0, 360);
-    addBloodCloud(effects, near(), away, random(effects, 0, 3), away, random(effects, 0.5F, 0.8F));
+    const auto away = randomBetween(effects.random, 0, 360);
+    addBloodCloud(effects, near(), away, randomBetween(effects.random, 0, 3), away, randomBetween(effects.random, 0.5F, 0.8F));
   }
 }
 
@@ -176,7 +172,7 @@ void ClubOwnerScene::die(const SceneWorld& world) {
   for (const auto& blow : blows) {
     if (!passes(blow.frame)) continue;
     if (blow.squirts == 0) {
-      world.state.sounds.push_back(random(effects, 0, 1) < 0.5F ? Sound::DoorHit : Sound::Punch);
+      world.state.sounds.push_back(randomBetween(effects.random, 0, 1) < 0.5F ? Sound::DoorHit : Sound::Punch);
       continue;
     }
     world.state.sounds.insert(world.state.sounds.end(), {Sound::Hit, Sound::Punch});
@@ -184,7 +180,7 @@ void ClubOwnerScene::die(const SceneWorld& world) {
     bleedFace(effects, owner.position + 21.0F * directionVector(world.player.facing), blow);
     if (&blow == &blows.back()) completeMission(world.state, world.hud);
   }
-  if (passes(glassesFly)) dropGlasses(effects, owner.position + 34.0F * directionVector(world.player.facing - 8), world.player.facing - random(effects, 70, 110));
+  if (passes(glassesFly)) dropGlasses(effects, owner.position + 34.0F * directionVector(world.player.facing - 8), world.player.facing - randomBetween(effects.random, 70, 110));
   if (owner.frame < finishFrames) return;
 
   addBloodPool(effects, owner.position + 24.0F * directionVector(world.player.facing));

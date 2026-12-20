@@ -6,6 +6,7 @@
 #include "Palette.hpp"
 #include "Player.hpp"
 #include "PlayerMovement.hpp"
+#include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
@@ -34,14 +35,6 @@ constexpr f32 bedside = 64;
 
 constexpr f32 burstSpeed = 0.15F;
 constexpr i32 silence = 100;
-
-void appendWithShadow(std::vector<SpriteDraw>& draws, SpriteDraw pose) {
-  auto shade = pose;
-  shade.position += glm::vec2(1, 1);
-  shade.color = 0x80000000;
-  draws.push_back(std::move(shade));
-  draws.push_back(std::move(pose));
-}
 
 }
 

@@ -6,6 +6,7 @@
 #include "Mission.hpp"
 #include "Player.hpp"
 #include "PlayerMovement.hpp"
+#include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
@@ -15,21 +16,6 @@
 
 namespace oh {
 namespace {
-
-// With a shadow, at any place.
-void appendFigure(std::vector<SpriteDraw>& draws, SpriteDraw pose, glm::vec2 position, f32 direction) {
-  pose.position = position;
-  pose.rotation = direction;
-  auto shade = pose;
-  shade.position += glm::vec2(1, 1);
-  shade.color = 0x80000000;
-  draws.push_back(std::move(shade));
-  draws.push_back(std::move(pose));
-}
-
-const SpriteDraw& at(const std::vector<SpriteDraw>& frames, f32 frame) {
-  return frames[std::min(static_cast<usize>(std::max(0.0F, frame)), frames.size() - 1)];
-}
 
 }
 
@@ -48,7 +34,7 @@ void HideoutScene::hold(SceneHold& hold, const SceneFacts&) const {
 
 void HideoutScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts&) const {
   const auto& frames = man.phase == HideoutState::Phase::Hidden ? art_->shake : man.held() ? art_->held : art_->calm;
-  appendFigure(draws, at(frames, man.frame), man.position, man.direction);
+  appendFigure(draws, frameAt(frames, man.frame), man.position, man.direction);
 }
 
 std::optional<PlayerPose> HideoutScene::playerPose(const SceneFacts&) const {

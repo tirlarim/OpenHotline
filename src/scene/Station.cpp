@@ -7,6 +7,7 @@
 #include "Player.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
+#include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
 
@@ -41,14 +42,6 @@ bool metal(const PlayerInventory& inventory) {
     case WeaponKind::NightStick: return false;
     default: return true;
   }
-}
-
-void appendShadowed(std::vector<SpriteDraw>& draws, SpriteDraw pose, glm::vec2 shift) {
-  auto shade = pose;
-  shade.position += shift;
-  shade.color = 0x80000000;
-  draws.push_back(std::move(shade));
-  draws.push_back(std::move(pose));
 }
 
 }
@@ -313,7 +306,7 @@ void StationScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts)
   for (usize index = 0; index < art_->detectors.size(); ++index) {
     const auto& detector = art_->detectors[index];
     const auto frame = static_cast<usize>(ticks * alarmSpeed) % detector.alarm.size();
-    appendShadowed(draws, alarms[index] > 0 ? detector.alarm[frame] : detector.gate, {2, 3});
+    appendWithShadow(draws, alarms[index] > 0 ? detector.alarm[frame] : detector.gate, {2, 3});
   }
   if (!prison) return;
   const auto& art = *art_->prison;
@@ -332,7 +325,7 @@ void StationScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts)
     appendTreasure(draws, art.files, ticks * 4);
     arrow(art.files.position + glm::vec2(0, 12 + bob), 180);
   } else if (!prison->filesTaken) {
-    appendShadowed(draws, art.files, {0, 0});
+    appendWithShadow(draws, art.files, {0, 0});
   }
   const auto& door = facts.room.doors[art.door].draw;
   if (prison->keysTaken && !facts.state.doors[art.door].unlocked && remainingEnemies(facts.state) == 0) {
@@ -345,7 +338,7 @@ void StationScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts)
   body.position = prison->prisoner;
   body.rotation = prison->direction;
   // Only the dead body has a shadow in the source.
-  if (prison->phase == PrisonerPhase::Dead) appendShadowed(draws, std::move(body), {1, 1});
+  if (prison->phase == PrisonerPhase::Dead) appendWithShadow(draws, std::move(body), {1, 1});
   else draws.push_back(std::move(body));
 }
 

@@ -22,6 +22,9 @@ struct WalkInput {
   bool lockPressed = false;
   // The size of the view, for the lines in it that the mouse can choose.
   glm::vec2 view{480, 270};
+
+  // Space works like the mouse buttons wherever nobody fights.
+  bool acts() const { return attackPressed || secondaryPressed || executePressed; }
 };
 
 }

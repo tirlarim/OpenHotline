@@ -11,6 +11,7 @@
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "PlayerView.hpp"
+#include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
@@ -32,20 +33,6 @@ constexpr f32 turnDistance = 120;
 constexpr f32 finishDistance = 22;
 // The biker looks at this place between the two janitors while they talk.
 constexpr glm::vec2 betweenJanitors{324, 128};
-
-void appendWithShadow(std::vector<SpriteDraw>& draws, SpriteDraw pose, glm::vec2 position, f32 direction) {
-  pose.position = position + glm::vec2(1, 1);
-  pose.rotation = direction;
-  auto shade = pose;
-  shade.color = 0x80000000;
-  draws.push_back(std::move(shade));
-  pose.position = position;
-  draws.push_back(std::move(pose));
-}
-
-const SpriteDraw& at(const std::vector<SpriteDraw>& frames, f32 frame) {
-  return frames[std::min(static_cast<usize>(std::max(0.0F, frame)), frames.size() - 1)];
-}
 
 }
 
@@ -162,10 +149,10 @@ void CleanerScene::type(const SceneWorld& world) {
 void CleanerScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
   const auto ticks = static_cast<f32>(facts.state.effects.ticks);
   const bool cleans = man.phase <= CleanerState::Phase::Smirks;
-  appendWithShadow(draws, cleans ? art_->clean[static_cast<usize>(ticks * 0.085F) % art_->clean.size()] : art_->mop, art_->position, 0);
+  appendFigure(draws, cleans ? art_->clean[static_cast<usize>(ticks * 0.085F) % art_->clean.size()] : art_->mop, art_->position, 0);
   if (man.phase == CleanerState::Phase::Flees) {
-    appendWithShadow(draws, art_->legs[static_cast<usize>(man.frame * 2) % art_->legs.size()], man.position, 180);
-    appendWithShadow(draws, art_->walk[static_cast<usize>(man.frame) % art_->walk.size()], man.position, 180);
+    appendFigure(draws, art_->legs[static_cast<usize>(man.frame * 2) % art_->legs.size()], man.position, 180);
+    appendFigure(draws, art_->walk[static_cast<usize>(man.frame) % art_->walk.size()], man.position, 180);
   }
   if (offersTerminal(facts.player, facts.state)) {
     auto arrow = art_->terminal.arrow;
@@ -291,15 +278,15 @@ void JanitorsScene::fight(const SceneWorld& world) {
 
 void JanitorsScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts&) const {
   const auto& art = *art_;
-  if (talk.body) appendWithShadow(draws, at(art.fall, talk.body->frame), talk.body->position, talk.body->direction);
+  if (talk.body) appendFigure(draws, frameAt(art.fall, talk.body->frame), talk.body->position, talk.body->direction);
   for (const auto& man : talk.men) {
-    if (!man.gone) appendWithShadow(draws, talk.body ? at(art.finger, talk.fingerFrame) : art.walk.front(), man.position, man.direction);
+    if (!man.gone) appendFigure(draws, talk.body ? frameAt(art.finger, talk.fingerFrame) : art.walk.front(), man.position, man.direction);
   }
   if (!talk.finish) return;
-  auto pose = at(art.finish, talk.finish->frame);
+  auto pose = frameAt(art.finish, talk.finish->frame);
   // The biker steps over him.
   if (talk.finish->over) pose.depth = art.fall.front().depth;
-  appendWithShadow(draws, std::move(pose), talk.finish->position, talk.finish->direction);
+  appendFigure(draws, std::move(pose), talk.finish->position, talk.finish->direction);
 }
 
 }

@@ -9,6 +9,7 @@
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "PlayerView.hpp"
+#include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
 
@@ -55,18 +56,6 @@ constexpr f32 exitFade = -32;
 constexpr f32 exitLine = 32;
 
 constexpr i32 pauseBetweenWords = 10;
-
-bool acts(const WalkInput& input) {
-  return input.attackPressed || input.secondaryPressed || input.executePressed;
-}
-
-void appendWithShadow(std::vector<SpriteDraw>& draws, SpriteDraw pose) {
-  auto shade = pose;
-  shade.position += glm::vec2(1, 1);
-  shade.color = 0x80000000;
-  draws.push_back(std::move(shade));
-  draws.push_back(std::move(pose));
-}
 
 const SpriteDraw& frameOf(const std::vector<SpriteDraw>& frames, f32 frame) {
   return frames[static_cast<usize>(frame) % frames.size()];
@@ -190,7 +179,7 @@ void HospitalScene::stepPlay(const SceneWorld& world) {
   } else {
     if (!held && !ward.headache) {
       walkDizzily(world, input.movement);
-      if (acts(input)) reachOut(world);
+      if (input.acts()) reachOut(world);
     } else {
       world.player.velocity = {0, 0};
     }
@@ -320,7 +309,7 @@ void HospitalScene::stepOutside(const SceneWorld& world, const WalkInput& input)
         world.player.position.y = std::clamp(world.player.position.y + (down ? 1.0F : -1.0F), wallTop, wallBottom);
         world.player.scaleY = down ? 1.0F : -1.0F;
       }
-      if (!acts(input) || world.player.position.y < wallBottom) break;
+      if (!input.acts() || world.player.position.y < wallBottom) break;
       ward.window = Phase::In;
       ward.windowFrame = 0;
       break;

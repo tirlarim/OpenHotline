@@ -18,10 +18,6 @@ constexpr f32 struggleSpeed = 0.25F;
 constexpr f32 strangerSpeed = 0.15F;
 constexpr i32 vanishingNoise = 10;
 
-bool acts(const WalkInput& input) {
-  return input.attackPressed || input.secondaryPressed || input.executePressed;
-}
-
 }
 
 xyz::polymorphic<Scene> DelusionArt::start(WalkRoomState&) const { return makeScene<DelusionScene>(*this); }
@@ -61,7 +57,7 @@ void DelusionScene::listen(const SceneWorld& world) {
     world.talk.say(world.player, {pages, face});
   };
   const auto& words = *texts().speeches;
-  const bool atCounter = acts(world.input) && !world.talk.conversation && overlaps(collisionShape(world.room.playerMask, world.player.position), art_->counter);
+  const bool atCounter = world.input.acts() && !world.talk.conversation && overlaps(collisionShape(world.room.playerMask, world.player.position), art_->counter);
   switch (delusion.phase) {
     case Phase::Silence:
       if (!atCounter) break;

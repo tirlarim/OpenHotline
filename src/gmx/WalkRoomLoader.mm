@@ -471,7 +471,6 @@ bool WalkRoomBuilder::placeSauna(const RoomInstance& instance) {
   return false;
 }
 
-// The flat of the fourteenth chapter and the hall below it.
 // The rooms of the biker: his motorcycle, the people whom he asks, and the curtains of the restaurant.
 bool WalkRoomBuilder::placeRider(const RoomInstance& instance) {
   if (!withBiker(room_.id)) return false;
@@ -524,7 +523,6 @@ bool WalkRoomBuilder::placeRider(const RoomInstance& instance) {
   return false;
 }
 
-// The people of the telephone company, the desk of the executive and the golf bag.
 bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
   if (instance.name != "objPlayerCarEnter") return false;
   if (room_.car) throw RuntimeError("The Metro walk-through supports one car per room");

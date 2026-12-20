@@ -15,9 +15,9 @@ namespace oh {
 
 enum class CursorAction : u8;
 
-// What the scenes of the room take from the player at this moment, and what they want from the rest of the game. Every scene sets its own flags in one function beside
-// its code, and WalkSession::sceneHold asks all of them. Flags with different meanings stay apart, even if the same scenes
-// set them today.
+// What the scenes of the room take from the player at this moment, and what they want from the rest of the game. Every scene
+// sets its own flags in one function beside its code, and WalkSession::sceneHold asks all of them. Flags with different
+// meanings stay apart, even if the same scenes set them today.
 struct SceneHold {
   // The player does nothing.
   bool locked = false;

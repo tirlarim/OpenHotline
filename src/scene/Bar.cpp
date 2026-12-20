@@ -3,6 +3,7 @@
 #include "Effects.hpp"
 #include "Mask.hpp"
 #include "Player.hpp"
+#include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
@@ -12,21 +13,6 @@
 
 namespace oh {
 namespace {
-
-// With a shadow, at any place.
-void appendFigure(std::vector<SpriteDraw>& draws, SpriteDraw pose, glm::vec2 position, f32 direction) {
-  pose.position = position;
-  pose.rotation = direction;
-  auto shade = pose;
-  shade.position += glm::vec2(1, 1);
-  shade.color = 0x80000000;
-  draws.push_back(std::move(shade));
-  draws.push_back(std::move(pose));
-}
-
-const SpriteDraw& at(const std::vector<SpriteDraw>& frames, f32 frame) {
-  return frames[std::min(static_cast<usize>(std::max(0.0F, frame)), frames.size() - 1)];
-}
 
 }
 
@@ -45,13 +31,13 @@ void BarScene::hold(SceneHold& hold, const SceneFacts&) const {
 void BarScene::report(Progress& progress, const WalkRoomState&) const { progress.carReady = bar.phase == BarState::Phase::Over; }
 
 void BarScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts&) const {
-  if (const auto& keeper = bar.keeper) appendFigure(draws, at(art_->keeper, keeper->frame), keeper->position, 0);
+  if (const auto& keeper = bar.keeper) appendFigure(draws, frameAt(art_->keeper, keeper->frame), keeper->position, 0);
 }
 
 std::optional<PlayerPose> BarScene::playerPose(const SceneFacts&) const {
   if (bar.phase == BarState::Phase::Over) return std::nullopt;
   PlayerPose pose;
-  pose.parts.push_back({.sprite = &at(bar.phase <= BarState::Phase::Threat ? art_->shake : art_->push, bar.frame)});
+  pose.parts.push_back({.sprite = &frameAt(bar.phase <= BarState::Phase::Threat ? art_->shake : art_->push, bar.frame)});
   return pose;
 }
 

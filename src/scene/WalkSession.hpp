@@ -148,7 +148,6 @@ public:
   // The lights of a dark room, from the top-left corner of the view. A bright room has none.
   std::vector<ViewLight> viewLights(glm::vec2 viewSize) const;
   std::vector<ViewBeam> viewBeams(glm::vec2 viewSize) const;
-  // Somebody speaks to the player, who can only look around.
   // What the bosses have said so far, and whether they leave it out from now on.
   const BossTalks& heardTalks() const { return talk_.heard; }
   void rememberTalks(const BossTalks& heard, bool skip) {
@@ -157,6 +156,7 @@ public:
   }
   // Ends the words of a boss that a checkpoint has kept.
   void cutBossTalk() { talk_.cutBoss(); }
+  // Somebody speaks to the player, who can only look around.
   bool talking() const { return talk_.talking(); }
   const std::optional<Conversation>& conversation() const { return talk_.conversation; }
   // The last talk of the biker.

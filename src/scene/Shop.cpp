@@ -45,11 +45,6 @@ Speech clerkTalk(RoomId shop) {
   }
 }
 
-// Space works like the mouse buttons wherever nobody fights.
-bool acts(const WalkInput& input) {
-  return input.attackPressed || input.secondaryPressed || input.executePressed;
-}
-
 // The shadow stays where it is, and the thing itself floats over it.
 void appendFloatingOver(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 lift) {
   auto shadow = pose;
@@ -94,14 +89,14 @@ void ShopScene::serve(const SceneWorld& world) {
   const auto& input = world.input;
   const auto& art = *art_;
   if (!art.talks) {
-    shop.greeted = shop.greeted || (acts(input) && !world.talk.conversation && overlaps(collisionShape(world.room.playerMask, world.player.position), art.counter));
+    shop.greeted = shop.greeted || (input.acts() && !world.talk.conversation && overlaps(collisionShape(world.room.playerMask, world.player.position), art.counter));
     return;
   }
   stepThreat(world);
   if (shop.greeted && !world.talk.conversation && !art.serve.empty()) ++shop.serveSteps;
   meetDogOwner(world);
   passDeadTable(world);
-  if (!acts(input) || world.talk.conversation) return;
+  if (!input.acts() || world.talk.conversation) return;
   if (!shop.greeted) {
     if (!overlaps(collisionShape(world.room.playerMask, world.player.position), art.counter)) return;
     shop.greeted = true;

@@ -133,8 +133,7 @@ struct HiddenMask {
   f32 reach = 8;
 };
 
-// A window that stops people but not bullets.
-// It lets the player in and keeps him from leaving before the mission is done. Nobody else gets past it then either.
+// A way out of the room. It lets the player in and keeps him from leaving before the mission is done. Nobody else gets past it then either.
 struct ExitBarrier {
   CollisionBox bounds;
   // The way out leads up or to the left (-1), or down or to the right (1).
@@ -157,6 +156,7 @@ struct Street {
   bool contains(glm::vec2 position) const { return grid.inRegion(cells, position); }
 };
 
+// A window that stops people but not bullets.
 struct GlassPanel {
   SpriteDraw intact;
   SpriteDraw broken;
@@ -188,7 +188,6 @@ struct OpenedGeometry {
   NavigationGrid navigation;
 };
 
-// The man who explains the game.
 // The revolver of the last boss in the hands of the player, who cannot do anything else with them.
 struct LastGunArt {
   std::vector<SpriteDraw> walk;

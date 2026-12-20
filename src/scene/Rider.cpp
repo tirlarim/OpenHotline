@@ -5,6 +5,7 @@
 #include "Gunfire.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
+#include "SpriteDraws.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -22,18 +23,6 @@ constexpr f32 attackSpeed = 0.5F;
 constexpr i32 swingReload = 15;
 constexpr i32 tossReload = 30;
 constexpr f32 knifeSpeed = 12;
-
-void appendWithShadow(std::vector<SpriteDraw>& draws, SpriteDraw pose) {
-  auto shade = pose;
-  shade.position += glm::vec2(1, 1);
-  shade.color = 0x80000000;
-  draws.push_back(std::move(shade));
-  draws.push_back(std::move(pose));
-}
-
-const SpriteDraw& at(const std::vector<SpriteDraw>& frames, f32 frame) {
-  return frames[std::min(static_cast<usize>(std::max(0.0F, frame)), frames.size() - 1)];
-}
 
 SpriteDraw placed(SpriteDraw pose, glm::vec2 position, f32 direction) {
   pose.position = position;
@@ -269,19 +258,19 @@ void WalkSession::appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const {
     const auto& bike = *room_->bike;
     auto pose = bike.pose;
     if (car_.phase != CarPhase::Parked && !mount_.approaches) {
-      pose = placed(at(bike.mount, mount_.frame), bike.pose.position, bike.pose.rotation);
+      pose = placed(frameAt(bike.mount, mount_.frame), bike.pose.position, bike.pose.rotation);
       pose.scale.y = mount_.fromBelow ? -1.0F : 1.0F;
     }
     appendWithShadow(draws, std::move(pose));
   }
-  for (usize index = 0; index < room_->banners.size(); ++index) draws.push_back(at(room_->banners[index].frames, state_.banners[index]));
+  for (usize index = 0; index < room_->banners.size(); ++index) draws.push_back(frameAt(room_->banners[index].frames, state_.banners[index]));
   for (const auto& knife : state_.knives) appendWithShadow(draws, placed(room_->rider->knife, knife.position, knife.angle));
 }
 
 void WalkSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
   const auto& art = *room_->rider;
   if ((car_.phase != CarPhase::Parked && !mount_.approaches)) return;
-  const auto body = [&](const std::vector<SpriteDraw>& frames, f32 frame) { appendWithShadow(draws, placed(at(frames, frame), player_.position, player_.facing)); };
+  const auto body = [&](const std::vector<SpriteDraw>& frames, f32 frame) { appendWithShadow(draws, placed(frameAt(frames, frame), player_.position, player_.facing)); };
   if (player_.execution) {
     const auto& assets = room_->enemyAssets;
     if (player_.execution->blow == WeaponKind::Knife) {
@@ -289,7 +278,7 @@ void WalkSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
       return;
     }
     const bool stomps = player_.execution->blow == WeaponKind::Axe;
-    auto bottom = placed(at(assets.art(stomps ? EnemySprite::Hewn : EnemySprite::BluntKill).frames, stomps ? player_.execution->frame : player_.execution->hurt),
+    auto bottom = placed(frameAt(assets.art(stomps ? EnemySprite::Hewn : EnemySprite::BluntKill).frames, stomps ? player_.execution->frame : player_.execution->hurt),
                          player_.position, player_.facing);
     const auto& frames = stomps ? art.stomp : art.chop;
     bottom.depth = frames.front().depth;

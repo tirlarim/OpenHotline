@@ -10,6 +10,7 @@
 #include "PlayerMovement.hpp"
 #include "PlayerView.hpp"
 #include "Rider.hpp"
+#include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
@@ -43,14 +44,6 @@ constexpr f32 intruderSpeed = 3;
 constexpr f32 kneelEnd = 4;
 constexpr f32 kickHit = 5;
 constexpr f32 kickEnd = 9;
-
-void appendWithShadow(std::vector<SpriteDraw>& draws, SpriteDraw pose) {
-  auto shade = pose;
-  shade.position += glm::vec2(1, 1);
-  shade.color = 0x80000000;
-  draws.push_back(std::move(shade));
-  draws.push_back(std::move(pose));
-}
 
 SpriteDraw placed(const std::vector<SpriteDraw>& frames, f32 frame, glm::vec2 position, f32 direction, f32 scaleY = 1) {
   auto pose = frames[static_cast<usize>(std::max(0.0F, frame)) % frames.size()];

@@ -148,9 +148,6 @@ std::optional<Music> WalkRun::roomMusic() const {
   for (const auto& scene : player_.state().scenes) {
     if (const auto track = scene->music(player_.state())) return track;
   }
-  switch (room_.id) {
-    default: break;
-  }
   const auto& room = recordOf(room_.id);
   if (const auto* const track = std::get_if<Music>(&room.music)) return *track;
   if (const auto* const rule = std::get_if<ChapterMusic>(&room.music)) {

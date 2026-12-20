@@ -54,11 +54,6 @@ Speech noteText(HomeNote note) {
   return {texts().speeches->newsletter, Face::Form};
 }
 
-// Space works like the mouse buttons wherever nobody fights.
-bool acts(const WalkInput& input) {
-  return input.attackPressed || input.secondaryPressed || input.executePressed;
-}
-
 }
 
 xyz::polymorphic<Scene> HomeArt::start(WalkRoomState&) const {
@@ -105,7 +100,7 @@ void HomeScene::live(const SceneWorld& world) {
     }
   }
   meetCorpse(world);
-  if (!acts(input) || world.talk.conversation || world.date.shown()) return;
+  if (!input.acts() || world.talk.conversation || world.date.shown()) return;
   const auto& art = *art_;
   // In the source the biker takes the call up to 32 pixels above his telephone, even with his back to it, but not from its
   // other sides. Here he reaches for it like the first player.
