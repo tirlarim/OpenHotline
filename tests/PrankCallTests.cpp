@@ -270,6 +270,24 @@ TEST_F(PrankCallTest, ElevatorWaitsForTheEnd) {
   }
 }
 
+// BuildingTests leaves this building out, because nobody in it is an enemy.
+TEST_F(PrankCallTest, EntranceRemembersItsDead) {
+  WalkRun run(entrance());
+  place(run, run.room().elevators.front().floor.position, 0, [](WalkRoomState& state) { state.phoneRaid->people.front().body.emplace(); });
+  const auto count = raid(run).people.size();
+  for (i32 tick = 0; tick < 300 && run.room().id != RoomId::PhoneRaidOffice; ++tick) run.step({});
+  ASSERT_EQ(run.room().id, RoomId::PhoneRaidOffice);
+  place(run, run.room().elevators.front().floor.position, 0, [](WalkRoomState& state) {
+    state.phoneRaid->phase = Phase::Open;
+    state.missionDone = true;
+  });
+  for (i32 tick = 0; tick < 300 && run.room().id != RoomId::PhoneRaidEntrance; ++tick) run.step({});
+  ASSERT_EQ(run.room().id, RoomId::PhoneRaidEntrance);
+  ASSERT_EQ(raid(run).people.size(), count);
+  EXPECT_TRUE(raid(run).people.front().body);
+  EXPECT_EQ(std::ranges::count_if(raid(run).people, [](const OfficeWorker& person) { return person.body.has_value(); }), 1);
+}
+
 TEST_F(PrankCallTest, ComputerWaitsForTheExecutiveAndTheRightPlace) {
   WalkRun run(office());
   place(run, {336, 408}, 270, [](WalkRoomState& state) {
