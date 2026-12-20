@@ -442,11 +442,11 @@ void WalkSession::appendIntruderDraws(std::vector<SpriteDraw>& draws) const {
   const auto& raid = *state_.phoneRaid;
   const auto& intruder = *raid.intruder;
   const auto& art = *room_->phoneRaid->office;
+  appendLight(draws, intruder.position, (raid.struck ? art.stomped : art.walk).front().depth, 1'000);
   if (raid.struck) {
     appendWithShadow(draws, placed(art.stomped, intruder.frame, intruder.position, intruder.direction));
     return;
   }
-  appendLight(draws, intruder.position, art.walk.front().depth, 1'000);
   if (raid.phase == PhoneRaidPhase::Beaten || raid.phase == PhoneRaidPhase::Kick) {
     const auto frame = raid.phase == PhoneRaidPhase::Kick ? kneelEnd : raid.frame;
     appendWithShadow(draws, placed(art.kneel, frame, intruder.position, intruder.direction));
