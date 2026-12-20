@@ -15,7 +15,7 @@ std::filesystem::path bundledRooms();
 i32 runMacApp(const GmxScene& scene, const std::filesystem::path& rooms, const std::filesystem::path& capture = {});
 // Measures one room, or all of them without a room.
 i32 runProfile(const std::filesystem::path& rooms, std::optional<RoomId> room);
-struct WalkAppOptions {
+struct GameOptions {
   // Without a language the game follows the options and the system.
   std::string language;
   bool fullScreen = false;
@@ -26,6 +26,6 @@ struct WalkAppOptions {
   std::optional<bool> skipBossTalk;
 };
 // Starts with the title screen, or in the given room without one.
-i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, const WalkAppOptions& options = {});
+i32 runGame(const std::filesystem::path& rooms, std::optional<RoomId> start, const GameOptions& options = {});
 
 }

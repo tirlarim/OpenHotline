@@ -515,7 +515,7 @@ std::string_view chosenLanguage(const Settings& settings) {
 }
 
 // The settings of the player with the choices of the command line. Everything after this needs the texts.
-Settings startSettings(const std::filesystem::path& rooms, const WalkAppOptions& options) {
+Settings startSettings(const std::filesystem::path& rooms, const GameOptions& options) {
   auto settings = loadSettings(NSUserDefaults.standardUserDefaults);
   if (options.skipBossTalk) {
     settings.skipBossTalk = *options.skipBossTalk;
@@ -529,7 +529,7 @@ Settings startSettings(const std::filesystem::path& rooms, const WalkAppOptions&
 // Gives the game a window, the GPU and the speakers. The game itself is in GameLoop.
 class MacGame final : GameHost {
 public:
-  MacGame(const std::filesystem::path& rooms, std::optional<RoomId> start, const WalkAppOptions& options)
+  MacGame(const std::filesystem::path& rooms, std::optional<RoomId> start, const GameOptions& options)
       : rooms_(rooms), progress_(loadProgress(NSUserDefaults.standardUserDefaults)), loop_(*this, rooms, start, progress_, startSettings(rooms, options), std::random_device{}()),
         scanlineArt_(loadGmxScanlines(rooms)), pauseArt_(loadPauseArt(rooms)),
         renderer_(rooms.parent_path(), openWindow(options.fullScreen), &scanlineArt_, &pauseArt_, options.compressFrames),
@@ -690,7 +690,7 @@ i32 runMacApp(const GmxScene& scene, const std::filesystem::path& rooms, const s
   }
 }
 
-i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, const WalkAppOptions& options) {
+i32 runGame(const std::filesystem::path& rooms, std::optional<RoomId> start, const GameOptions& options) {
   @autoreleasepool {
     MacGame(rooms, start, options).run();
     return 0;
