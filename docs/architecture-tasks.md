@@ -14,7 +14,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 - [x] 4. [Mission rules and masks](#4-mission-rules-and-masks) — `148310f`, `0faf239`
 - [x] 5. [The main loop](#5-the-main-loop) — `8730e76`, `100667a`, `9c77fc1`
 - [x] 6. [Drawing of the player](#6-drawing-of-the-player) — `ac5d4f2`, `563a4ba`
-- [ ] 7. [The file of the enemies](#7-the-file-of-the-enemies)
+- [x] 7. [The file of the enemies](#7-the-file-of-the-enemies) — `0096ecd`, `766cf2e`
 
 ### Stage 2. The main rebuild
 
@@ -321,11 +321,18 @@ Do not change: the data model. `EnemyState` stays a flat structure, and `EnemyKi
 
 Done when:
 
-- [ ] `Enemy.cpp` has only the behavior of the enemies. "Result" gives its number of lines before and after.
-- [ ] `stepEnemies` fits the guideline for the length.
-- [ ] The tests pass without changes.
+- [x] `Enemy.cpp` has only the behavior of the enemies. "Result" gives its number of lines before and after.
+- [x] `stepEnemies` fits the guideline for the length.
+- [x] The tests pass without changes.
 
-Result:
+Result: commits `0096ecd` (the files) and `766cf2e` (`stepEnemies`). `Enemy.cpp` had 1383 lines and has 594 now.
+
+- The bullets are in `Bullets.cpp`, the blows and the damage in `EnemyDamage.cpp`, and the sprites in `EnemySprites.cpp`.
+- The task does not name two more parts that are not behavior either: the thrown weapons are in `ThrownWeapons.cpp`, and `spawnEnemy` is in `EnemySpawn.cpp`. What several of these files need, such as `lineClear` and `armed`, is in `EnemyRules.cpp`.
+- `stepEnemies` has 21 lines. `stepStranger` has the kinds that do not inherit `objEnemy`, `behave` picks the behavior of the others, and `stepFighter` adds the doors and the blow.
+- The task allows no change in the functions that moved, so some are still longer than 60 lines: `playerMelee`, `stepBullets`, `spawnEnemy`, `stepWeapons` and `stepUnarmed`.
+- `scripts/compare_simulation.py` finds no difference after either commit: 3.1 million steps.
+
 
 ## Stage 2
 
