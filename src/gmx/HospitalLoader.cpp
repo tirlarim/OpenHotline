@@ -44,14 +44,7 @@ bool HospitalLoader::place(RoomInstance& instance, const RoomDraft& draft) {
     return true;
   }
   auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite, i32 depth) {
-    auto frames = resources.animation(sprite, depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = draw.rotation;
-    }
-    return frames;
-  };
+  const auto placed = [&](std::string_view sprite, i32 depth) { return draft.placed(instance, sprite, depth); };
   if (instance.name == "objDoorH" || instance.name == "objDoorV") {
     // The code of the rooms changes the picture of all doors. On the lower floor it gives the upright ones the wrong one.
     instance.sprite = instance.name == "objDoorH" ? "sprHospitalDoorH" : "sprHospitalDoorV";

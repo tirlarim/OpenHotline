@@ -1,5 +1,4 @@
 #include "PlayerArtLoader.hpp"
-#include "scene/Gunfire.hpp"
 #include <fmt/format.h>
 #include <array>
 #include <string_view>

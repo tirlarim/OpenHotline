@@ -12,14 +12,7 @@ HotelArt& HotelLoader::hotel() {
 
 bool HotelLoader::place(RoomInstance& instance, const RoomDraft& draft) {
   const auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite, i32 depth) {
-    auto frames = draft.resources.animation(sprite, depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = draw.rotation;
-    }
-    return frames;
-  };
+  const auto placed = [&](std::string_view sprite, i32 depth) { return draft.placed(instance, sprite, depth); };
   if (instance.name == "objJanitorClean" || instance.name == "objJanitorVacuum") {
     hotel().janitor = Janitor{draw.position, instance.name == "objJanitorClean" ? Face::Dennis : Face::Jonatan};
     return false;

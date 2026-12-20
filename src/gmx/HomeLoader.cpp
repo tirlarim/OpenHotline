@@ -43,14 +43,7 @@ bool HomeLoader::place(RoomInstance& instance, const RoomDraft& draft) {
 void HomeLoader::placeThing(const RoomInstance& instance, const RoomDraft& draft) {
   auto& home = art(draft);
   const auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite, i32 depth, f32 angle) {
-    auto frames = draft.resources.animation(sprite, depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = angle;
-    }
-    return frames;
-  };
+  const auto placed = [&](std::string_view sprite, i32 depth, f32 angle) { return draft.placed(instance, sprite, depth, angle); };
   // objEffectorHouse draws the arrows over everything in the room.
   home.arrow = draft.resources.animation("sprArrow", draft.resources.object("objEffectorHouse").depth);
   if (instance.name == "objAnsweringMachine") {

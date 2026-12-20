@@ -23,8 +23,8 @@ struct RoomDraft {
   std::optional<CollisionBox>& walker;
 
   CollisionBox maskBounds(const RoomInstance& instance) const { return placedMask(resources.sprite(instance.mask).mask, instance.draw); }
-  // An animation at the place of this instance.
-  std::vector<SpriteDraw> placed(const RoomInstance& instance, std::string_view sprite, i32 depth) const;
+  // An animation at the place of this instance. Without an angle it also turns like it.
+  std::vector<SpriteDraw> placed(const RoomInstance& instance, std::string_view sprite, i32 depth, std::optional<f32> angle = {}) const;
 };
 
 }

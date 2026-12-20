@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <concepts>
 #include <iterator>
 #include <utility>
 
@@ -100,102 +101,90 @@ bool placeArcadeLight(const RoomInstance& instance, const RoomDraft& draft) {
   return true;
 }
 
+// An animation that looks like this instance, with its size and its color.
+std::vector<SpriteDraw> tinted(const RoomInstance& instance, const RoomDraft& draft, std::string_view sprite) {
+  auto frames = draft.placed(instance, sprite, instance.draw.depth);
+  for (auto& frame : frames) {
+    frame.scale = instance.draw.scale;
+    frame.color = instance.draw.color;
+  }
+  return frames;
 }
 
-bool placeShow(const RoomInstance& instance, const RoomDraft& draft) {
-  if (placeDanceFloor(instance, draft) || placePoolChair(instance, draft) || placeSteam(instance, draft)) return true;
-  return withBiker(draft.room.id) && (placeBanner(instance, draft) || placeArcadeLight(instance, draft));
+// Glass and lamps that change their color. Each frame of the long animation has its own one.
+void addGlow(const RoomInstance& instance, const RoomDraft& draft, std::string_view sprite, usize count, std::invocable<f32> auto colorOf) {
+  const auto pictures = tinted(instance, draft, sprite);
+  std::vector<SpriteDraw> glow;
+  for (usize index = 0; index < count; ++index) {
+    auto& frame = glow.emplace_back(pictures[index % pictures.size()]);
+    frame.additive = true;
+    frame.color = colorOf(static_cast<f32>(index) / static_cast<f32>(count));
+  }
+  draft.room.decorations.push_back({std::move(glow), 0, 0.2F, std::nullopt});
 }
 
-bool placeDecoration(const RoomInstance& instance, const RoomDraft& draft) {
-  if (!instance.visible) return false;
+void addTriangleLight(const RoomInstance& instance, const RoomDraft& draft) {
   const auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite) {
-    auto frames = draft.resources.animation(sprite, draw.depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = draw.rotation;
-      frame.scale = draw.scale;
-      frame.color = draw.color;
+  // A triangle of light with 35 degrees to each side. The fourth corner is as black as the two far ones.
+  constexpr f32 length = 28;
+  constexpr f32 turn = glm::radians(70.0F);
+  const auto bright = gm::pack(glm::mix(gm::gray, gm::darkGray, 0.15F));
+  constexpr u32 black = 0xff000000;
+  SpriteDraw light{.texture = additiveTexture, .source = {0, 0, 1, 1}, .position = draw.position, .scale = {length, length * std::sin(turn)},
+                   .rotation = draw.rotation + 35, .depth = draw.depth, .corners = std::array{bright, black, black, black},
+                   .slant = length * std::cos(turn)};
+  draft.room.decorations.push_back({{std::move(light)}, 0, 0, std::nullopt});
+}
+
+void addClosetLight(const RoomInstance& instance, const RoomDraft& draft) {
+  // A light runs through all colors in eight and a half seconds.
+  constexpr usize colors = 102;
+  for (const bool glow : {false, true}) {
+    const auto picture = glow ? tinted(instance, draft, "sprClosetGlow").front() : tinted(instance, draft, instance.sprite).at(1);
+    std::vector<SpriteDraw> frames(colors, picture);
+    for (usize index = 0; index < colors; ++index) {
+      frames[index].color = gm::pack(gm::hue(static_cast<f32>(index) / static_cast<f32>(colors)));
+      frames[index].additive = glow;
     }
-    return frames;
-  };
-  // Glass and lamps that change their color. Each frame of the long animation has its own one.
-  const auto addGlow = [&](std::string_view sprite, usize count, auto&& colorOf) {
-    const auto pictures = placed(sprite);
-    std::vector<SpriteDraw> glow;
-    for (usize index = 0; index < count; ++index) {
-      auto& frame = glow.emplace_back(pictures[index % pictures.size()]);
-      frame.additive = true;
-      frame.color = colorOf(static_cast<f32>(index) / static_cast<f32>(count));
-    }
-    draft.room.decorations.push_back({std::move(glow), 0, 0.2F, std::nullopt});
-  };
+    draft.room.decorations.push_back({std::move(frames), 0, 0.2F, std::nullopt});
+  }
+}
+
+void addProjectorLight(const RoomInstance& instance, const RoomDraft& draft) {
+  // It darkens the room around the ray of the projector, and each picture is a little different.
+  const auto pictures = tinted(instance, draft, instance.sprite);
+  constexpr usize flickers = 60;
+  std::vector<SpriteDraw> frames;
+  for (usize index = 0; index < flickers; ++index) {
+    auto& frame = frames.emplace_back(pictures[index % pictures.size()]);
+    frame.subtract = true;
+    frame.color = gm::pack(gm::white * (1 - 0.05F * std::fmod(static_cast<f32>(index) * 0.618F, 1.0F)));
+  }
+  draft.room.decorations.push_back({std::move(frames), 0, 1, std::nullopt});
+}
+
+// What shines on furniture or turns above it. The furniture itself stays in the scenery.
+void addLights(const RoomInstance& instance, const RoomDraft& draft) {
   const auto neon = [](f32 share) { return gm::pack(glm::mix(gm::fuchsia, gm::aqua, 0.5F + 0.5F * gm::cosine(share * 360))); };
-  if (instance.name == "objBarRegister") addGlow("sprBarRegisterGlow", 144, neon);
-  if (instance.name == "objBarShelf") addGlow("sprBarShelfGlow", 144, neon);
-  if (instance.name == "objPornLight") {
-    // A triangle of light with 35 degrees to each side. The fourth corner is as black as the two far ones.
-    constexpr f32 length = 28;
-    constexpr f32 turn = glm::radians(70.0F);
-    const auto bright = gm::pack(glm::mix(gm::gray, gm::darkGray, 0.15F));
-    constexpr u32 black = 0xff000000;
-    SpriteDraw light{.texture = additiveTexture, .source = {0, 0, 1, 1}, .position = draw.position, .scale = {length, length * std::sin(turn)},
-                     .rotation = draw.rotation + 35, .depth = draw.depth, .corners = std::array{bright, black, black, black},
-                     .slant = length * std::cos(turn)};
-    draft.room.decorations.push_back({{std::move(light)}, 0, 0, std::nullopt});
-  }
-  if (instance.name == "objPeterCloset") {
-    // A light runs through all colors in eight and a half seconds.
-    constexpr usize colors = 102;
-    const auto hue = [](usize index) {
-      const auto share = static_cast<f32>(index) / static_cast<f32>(colors);
-      const auto channel = [&](f32 shift) { return std::clamp(std::abs(std::fmod(share + shift, 1.0F) * 6 - 3) - 1, 0.0F, 1.0F); };
-      return gm::pack({channel(1), channel(2.0F / 3), channel(1.0F / 3)});
-    };
-    for (const bool glow : {false, true}) {
-      const auto picture = glow ? placed("sprClosetGlow").front() : placed(instance.sprite).at(1);
-      std::vector<SpriteDraw> frames(colors, picture);
-      for (usize index = 0; index < colors; ++index) {
-        frames[index].color = hue(index);
-        frames[index].additive = glow;
-      }
-      draft.room.decorations.push_back({std::move(frames), 0, 0.2F, std::nullopt});
-    }
-  }
-  if (instance.name == "objSecretSewerShadow" || instance.name == "objSewerShadow") {
-    auto shade = placed(instance.sprite).front();
-    shade.subtract = true;
-    draft.room.decorations.push_back({{std::move(shade)}, 0, 0, std::nullopt});
-    return true;
-  }
-  if (instance.name == "objProjectorLight") {
-    // It darkens the room around the ray of the projector, and each picture is a little different.
-    const auto pictures = placed(instance.sprite);
-    constexpr usize flickers = 60;
-    std::vector<SpriteDraw> frames;
-    for (usize index = 0; index < flickers; ++index) {
-      auto& frame = frames.emplace_back(pictures[index % pictures.size()]);
-      frame.subtract = true;
-      frame.color = gm::pack(gm::white * (1 - 0.05F * std::fmod(static_cast<f32>(index) * 0.618F, 1.0F)));
-    }
-    draft.room.decorations.push_back({std::move(frames), 0, 1, std::nullopt});
-    return true;
-  }
+  if (instance.name == "objBarRegister") addGlow(instance, draft, "sprBarRegisterGlow", 144, neon);
+  if (instance.name == "objBarShelf") addGlow(instance, draft, "sprBarShelfGlow", 144, neon);
+  if (instance.name == "objPornLight") addTriangleLight(instance, draft);
+  if (instance.name == "objPeterCloset") addClosetLight(instance, draft);
   if (instance.name == "objSurveillanceCamera") {
-    auto camera = placed("sprCamera").front();
-    camera.position += 5.0F * directionVector(draw.rotation);
+    auto camera = tinted(instance, draft, "sprCamera").front();
+    camera.position += 5.0F * directionVector(instance.draw.rotation);
     draft.room.decorations.push_back({{std::move(camera)}, 0, 0, std::nullopt, 0, static_cast<i32>(draft.room.decorations.size()) * 137});
   }
-  if (instance.frameSpeed == 0) return false;
-  auto frames = placed(instance.sprite);
-  if (frames.empty()) return false;
+}
+
+// Some people and some water do more than to repeat their pictures.
+void rearrange(std::vector<SpriteDraw>& frames, const RoomInstance& instance, const RoomDraft& draft) {
   if (instance.name.starts_with("objSewerWater")) {
     for (auto& frame : frames) frame.color = 0x99ffffff;
   }
   if (instance.name == "objNigelScream") {
     // He screams once in ten seconds and talks in between.
-    const auto talk = placed("sprNigelTalk");
+    const auto talk = tinted(instance, draft, "sprNigelTalk");
     while (frames.size() < 90) frames.push_back(talk[frames.size() % talk.size()]);
   }
   if (instance.name == "objMCDate") {
@@ -208,8 +197,10 @@ bool placeDecoration(const RoomInstance& instance, const RoomDraft& draft) {
       frames.push_back(pictures[static_cast<usize>(index)]);
     }
   }
-  draft.room.decorations.push_back({std::move(frames), instance.frame, instance.frameSpeed, instance.shadow, instance.pause});
-  if (instance.name == "objBrandon") draft.room.decorations.back().smokes = true;
+}
+
+// Glass, light and grates in front of a decoration.
+void addCover(const RoomInstance& instance, const RoomDraft& draft) {
   if (instance.name == "objPizzaDisplay") {
     auto glass = draft.room.decorations.back().frames.front();
     draft.resources.setSprite(glass, "sprPizzaGlass", 0);
@@ -218,32 +209,53 @@ bool placeDecoration(const RoomInstance& instance, const RoomDraft& draft) {
   }
   // The grate of the pipe hides the beginning of the water.
   if (instance.name == "objSewerFall1" || instance.name == "objSewerFall2") {
-    draft.room.decorations.push_back({{placed(instance.object.sprite).front()}, 0, 0, std::nullopt});
+    draft.room.decorations.push_back({{tinted(instance, draft, instance.object.sprite).front()}, 0, 0, std::nullopt});
   }
   if (instance.name == "objClawMachine") {
-    auto glass = placed("sprClawMachineGlass").front();
+    auto glass = tinted(instance, draft, "sprClawMachineGlass").front();
     glass.color = 0x4cffffff;
     draft.room.decorations.push_back({{std::move(glass)}, 0, 0, std::nullopt});
   }
   if (instance.name == "objJukebox") {
-    // All hues, as make_color_hsv gives them.
-    addGlow("sprJukeboxGlow", 408, [](f32 share) {
-      const auto channel = [&](f32 shift) { return std::clamp(std::abs(std::fmod(share * 8 + shift, 1.0F) * 6 - 3) - 1, 0.0F, 1.0F); };
-      return gm::pack({channel(1), channel(2.0F / 3), channel(1.0F / 3)});
-    });
-    auto glass = placed("sprJukeGlass");
+    addGlow(instance, draft, "sprJukeboxGlow", 408, [](f32 share) { return gm::pack(gm::hue(share * 8)); });
+    auto glass = tinted(instance, draft, "sprJukeGlass");
     glass.front().color = 0x40ffffff;
     draft.room.decorations.push_back({{std::move(glass.front())}, 0, 0, std::nullopt});
   }
   if (instance.name == "objNeonSign") {
-    auto glow = draft.resources.animation("sprSignGlow", draw.depth);
-    for (auto& frame : glow) {
-      frame.position = draw.position;
-      frame.rotation = draw.rotation;
-      frame.additive = true;
-    }
+    auto glow = draft.placed(instance, "sprSignGlow", instance.draw.depth);
+    for (auto& frame : glow) frame.additive = true;
     draft.room.decorations.push_back({std::move(glow), 0, 0.2F, std::nullopt});
   }
+}
+
+}
+
+bool placeShow(const RoomInstance& instance, const RoomDraft& draft) {
+  if (placeDanceFloor(instance, draft) || placePoolChair(instance, draft) || placeSteam(instance, draft)) return true;
+  return withBiker(draft.room.id) && (placeBanner(instance, draft) || placeArcadeLight(instance, draft));
+}
+
+bool placeDecoration(const RoomInstance& instance, const RoomDraft& draft) {
+  if (!instance.visible) return false;
+  addLights(instance, draft);
+  if (instance.name == "objSecretSewerShadow" || instance.name == "objSewerShadow") {
+    auto shade = tinted(instance, draft, instance.sprite).front();
+    shade.subtract = true;
+    draft.room.decorations.push_back({{std::move(shade)}, 0, 0, std::nullopt});
+    return true;
+  }
+  if (instance.name == "objProjectorLight") {
+    addProjectorLight(instance, draft);
+    return true;
+  }
+  if (instance.frameSpeed == 0) return false;
+  auto frames = tinted(instance, draft, instance.sprite);
+  if (frames.empty()) return false;
+  rearrange(frames, instance, draft);
+  draft.room.decorations.push_back({std::move(frames), instance.frame, instance.frameSpeed, instance.shadow, instance.pause});
+  if (instance.name == "objBrandon") draft.room.decorations.back().smokes = true;
+  addCover(instance, draft);
   return true;
 }
 

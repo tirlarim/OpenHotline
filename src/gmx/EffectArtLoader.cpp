@@ -1,5 +1,4 @@
 #include "EffectArtLoader.hpp"
-#include <glm/vec2.hpp>
 #include <string_view>
 
 namespace oh::gmx {

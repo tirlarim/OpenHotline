@@ -1,7 +1,6 @@
 #include "ExitLoader.hpp"
 #include "errors/RuntimeError.hpp"
 #include <glm/trigonometric.hpp>
-#include <array>
 #include <cmath>
 #include <utility>
 

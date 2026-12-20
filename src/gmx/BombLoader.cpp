@@ -17,14 +17,7 @@ bool BombLoader::place(RoomInstance& instance, const RoomDraft& draft) {
   if (!bomb_) bomb_ = std::make_shared<BombArt>();
   auto& art = *bomb_;
   const auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite, i32 depth, f32 angle = 0) {
-    auto frames = draft.resources.animation(sprite, depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = angle;
-    }
-    return frames;
-  };
+  const auto placed = [&](std::string_view sprite, i32 depth, f32 angle = 0) { return draft.placed(instance, sprite, depth, angle); };
   if (explosion) {
     art.position = draw.position;
     art.flames = placed("sprRoomExplosion", draw.depth);

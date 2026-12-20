@@ -16,14 +16,7 @@ bool WardrobeLoader::place(RoomInstance& instance, const RoomDraft& draft) {
   }
   auto& wardrobe = *wardrobe_;
   const auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite, i32 depth, f32 rotation = 0) {
-    auto frames = draft.resources.animation(sprite, depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = rotation;
-    }
-    return frames;
-  };
+  const auto placed = [&](std::string_view sprite, i32 depth, f32 rotation = 0) { return draft.placed(instance, sprite, depth, rotation); };
   if (instance.name == "objBackgroundColorClear") {
     // The colors come back when the player has his own clothes again.
     draft.room.gradient = true;

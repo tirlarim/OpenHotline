@@ -1,5 +1,4 @@
 #include "AtlasIndex.hpp"
-#include "Catalog.hpp"
 #include "DecorationLoader.hpp"
 #include "EffectArtLoader.hpp"
 #include "EnemyLoader.hpp"
@@ -11,17 +10,12 @@
 #include "SceneArtLoader.hpp"
 #include "SecretLoader.hpp"
 #include "errors/RuntimeError.hpp"
-#include "scene/Angles.hpp"
-#include "scene/Palette.hpp"
 #include "scene/WalkRoom.hpp"
 #include <glm/trigonometric.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <limits>
-#include <random>
 #include <span>
-#include <tuple>
 #include <utility>
 
 namespace oh {
