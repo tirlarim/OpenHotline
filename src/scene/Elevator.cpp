@@ -2,6 +2,7 @@
 
 #include "Angles.hpp"
 #include "Palette.hpp"
+#include "PlayerMovement.hpp"
 #include "WalkSession.hpp"
 
 #include <glm/common.hpp>
@@ -37,7 +38,7 @@ void WalkSession::stepElevators() {
     } else if (elevatorsRun()) {
       // The cabin takes the player to its middle before the door closes.
       const auto target = player_.position + glm::clamp(elevator.floor.position - player_.position, -pull, pull);
-      if (placeFree(target)) player_.position = target;
+      if (placeFree(player_, ground(), target)) player_.position = target;
       if (state.wait > 0) {
         --state.wait;
       } else {

@@ -369,7 +369,7 @@ bool WalkRun::stepRoom(const WalkInput& input) {
 
 bool WalkRun::clearBefore(RoomId floor) const {
   const auto saved = savedRooms_.find(roomPath(path_.parent_path(), floor));
-  return saved != savedRooms_.end() && WalkSession::remainingEnemies(saved->second) == 0;
+  return saved != savedRooms_.end() && remainingEnemies(saved->second) == 0;
 }
 
 bool WalkRun::floorsClear() const {

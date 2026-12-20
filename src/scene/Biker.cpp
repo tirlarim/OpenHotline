@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -342,7 +343,7 @@ std::optional<EnemyHit> WalkSession::stepBiker() {
       biker.phase = BikerPhase::Dead;
       biker.direction = player_.facing;
       player_.reload = 20;
-      for (i32 pixel = 0; pixel < 16 && !placeFree(player_.position); ++pixel) player_.position -= directionVector(player_.facing);
+      for (i32 pixel = 0; pixel < 16 && !placeFree(player_, ground(), player_.position); ++pixel) player_.position -= directionVector(player_.facing);
       barDoors(false);
       completeMission();
       break;

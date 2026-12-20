@@ -2,6 +2,7 @@
 
 #include "Angles.hpp"
 #include "Gunfire.hpp"
+#include "PlayerMovement.hpp"
 
 #include <glm/geometric.hpp>
 
@@ -42,7 +43,7 @@ void WalkSession::dropShield(EnemySprite sprite, i32 frame, f32 direction, f32 s
   // The body slides out of the arms to the right, up to the next wall.
   const auto aside = directionVector(player_.facing - 45);
   body.position = player_.position;
-  for (i32 pixel = 0; pixel < 12 && placeFree(body.position + aside); ++pixel) body.position += aside;
+  for (i32 pixel = 0; pixel < 12 && placeFree(player_, ground(), body.position + aside); ++pixel) body.position += aside;
   killEnemy(body, sprite, frame, direction, speed);
   // The source loses the gun here unless the player breaks the neck, because it sets the wrong variable.
   player_.shield.reset();
@@ -101,8 +102,8 @@ void WalkSession::moveWithShield(glm::vec2 direction) {
   if (shield.strength < freshBody - 1 || shield.snap) return;
   constexpr f32 speed = 2;
   player_.velocity = speed * glm::sign(direction);
-  moveAxis(true, speed);
-  moveAxis(false, speed);
+  moveAxis(player_, ground(), true, speed);
+  moveAxis(player_, ground(), false, speed);
   player_.velocity = {0, 0};
   if (direction == glm::vec2(0)) return;
   player_.strideDirection = directionOf(direction);

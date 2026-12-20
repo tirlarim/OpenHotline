@@ -23,15 +23,6 @@ usize CarState::frame() const {
   return static_cast<usize>(animationSteps / stepsPerFrame);
 }
 
-bool WalkSession::carReady() const {
-  // The player hears the two men at the pentagram to the end, and their picture leaves the view. In the source he can drive
-  // away below the banner.
-  if (state_.ritual && (!state_.ritual->over() || conversation_)) return false;
-  return room_->car && !room_->car->destination.empty() &&
-         ((state_.train && state_.train->cleared) || alleyCleared() || (inHomeHall(room_->id) && player_.inventory.order) ||
-          (inEntrance(room_->id) && (room_->producer ? carriesGirl() : missionDone())) || inShop(room_->id));
-}
-
 void WalkSession::carHolds(SceneHold& hold) const {
   if (car_.phase != CarPhase::Parked) hold.safe = hold.keepsFacing = hold.hidesCrosshair = true;
 }

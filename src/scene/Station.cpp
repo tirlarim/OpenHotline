@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -259,7 +260,7 @@ void WalkSession::stepPrisoner() {
       prison.frame += strangleSpeed;
       if (prison.frame < strangleLength) break;
       prison.phase = PrisonerPhase::Dead;
-      for (i32 pixel = 0; pixel < 16 && !placeFree(player_.position); ++pixel) player_.position -= directionVector(prison.direction);
+      for (i32 pixel = 0; pixel < 16 && !placeFree(player_, ground(), player_.position); ++pixel) player_.position -= directionVector(prison.direction);
       break;
     case PrisonerPhase::Dead: break;
   }
@@ -294,7 +295,7 @@ bool WalkSession::unlockCell() {
   player_.facing = 90;
   // He steps back, so his hand reaches the lock and not through the bars.
   constexpr glm::vec2 back{0, 5};
-  if (placeFree(player_.position + back)) player_.position += back;
+  if (placeFree(player_, ground(), player_.position + back)) player_.position += back;
   player_.velocity = {0, 0};
   player_.attacking = false;
   player_.secondaryHold = 0;

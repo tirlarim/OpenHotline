@@ -2,6 +2,7 @@
 
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -167,7 +168,7 @@ void WalkSession::finishOwner() {
   score_.record(CombatAward::WeaponExecution, owner.position, exposureFactor(state_));
   owner.phase = ClubOwnerPhase::Dead;
   player_.reload = 30;
-  for (i32 pixel = 0; pixel < 16 && !placeFree(player_.position); ++pixel) player_.position -= directionVector(player_.facing);
+  for (i32 pixel = 0; pixel < 16 && !placeFree(player_, ground(), player_.position); ++pixel) player_.position -= directionVector(player_.facing);
 }
 
 void WalkSession::appendClubOwnerDraws(std::vector<SpriteDraw>& draws) const {

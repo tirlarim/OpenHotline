@@ -1,9 +1,9 @@
 #include "WalkSession.hpp"
 
-#include "errors/RuntimeError.hpp"
-
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
+#include "PlayerMovement.hpp"
+#include "errors/RuntimeError.hpp"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -168,113 +168,6 @@ const Settings& WalkSession::defaultSettings() {
   return settings;
 }
 
-f32 WalkSession::sweep(f32 distance, bool horizontal) const {
-  if (distance == 0) return 0;
-  const auto& mask = room_->playerMask;
-  const f32 center = horizontal ? player_.position.x : player_.position.y;
-  const f32 crossCenter = horizontal ? player_.position.y : player_.position.x;
-  const f32 front = center + (horizontal ? mask.right : mask.bottom);
-  const f32 back = center + (horizontal ? mask.left : mask.top);
-  const f32 crossMin = crossCenter + (horizontal ? mask.top : mask.left);
-  const f32 crossMax = crossCenter + (horizontal ? mask.bottom : mask.right);
-  const auto ground = room_->ground();
-  distance = std::clamp(distance, (horizontal ? ground.left : ground.top) - back, (horizontal ? ground.right : ground.bottom) - front);
-
-  const auto block = [&](const CollisionBox& box) {
-    const f32 obstacleCrossMin = horizontal ? box.top : box.left;
-    const f32 obstacleCrossMax = horizontal ? box.bottom : box.right;
-    if (obstacleCrossMin >= crossMax || obstacleCrossMax <= crossMin) return;
-    const f32 near = horizontal ? box.left : box.top;
-    const f32 far = horizontal ? box.right : box.bottom;
-    if (distance > 0 && front <= near) distance = std::min(distance, near - front);
-    if (distance < 0 && back >= far) distance = std::max(distance, far - back);
-  };
-  const bool doorOpen = carReady();
-  for (const auto& box : room_->geometry(state_).obstacles) {
-    if (!doorOpen || box != room_->car->doorway) block(box);
-  }
-  for (const auto& stairs : blockedStairs()) block(stairs.trigger);
-  // objHorBarrier lets the player enter before the objective is complete.
-  if (!mayLeave()) {
-    for (const auto& barrier : room_->exitBarriers) {
-      if (barrier.sideways == horizontal && distance * static_cast<f32>(barrier.exit) > 0) block(barrier.bounds);
-    }
-  }
-  return distance;
-}
-
-// In the source whoever is outside when the barrier closes can never be reached again, and the mission never ends.
-// Here the player may go out to him.
-void WalkSession::watchExits() {
-  constexpr f32 near = 48;
-  state_.shutExits.clear();
-  outsiders_ = false;
-  if (missionDone()) return;
-  const auto& mask = room_->playerMask;
-  const CollisionBox body{player_.position.x + mask.left, player_.position.y + mask.top, player_.position.x + mask.right, player_.position.y + mask.bottom};
-  for (const auto& barrier : room_->exitBarriers) {
-    if (!barrier.behind(body)) continue;
-    state_.shutExits.push_back(barrier.bounds);
-    if (!room_->street || glm::distance(barrier.bounds.center(), player_.position) > near) continue;
-    outsiders_ = outsiders_ || std::ranges::any_of(state_.enemies, [&](const EnemyState& enemy) {
-      return enemy.active && !enemy.corpse && room_->street->contains(enemy.position);
-    });
-  }
-}
-
-bool WalkSession::placeFree(glm::vec2 position) const {
-  const auto& mask = room_->playerMask;
-  const auto left = position.x + mask.left;
-  const auto top = position.y + mask.top;
-  const auto right = position.x + mask.right;
-  const auto bottom = position.y + mask.bottom;
-  const auto ground = room_->ground();
-  if (left < ground.left || top < ground.top || right > ground.right || bottom > ground.bottom) return false;
-  const auto intersects = [&](const CollisionBox& box) {
-    return left < box.right && right > box.left && top < box.bottom && bottom > box.top;
-  };
-  if (!mayLeave() && std::ranges::any_of(room_->exitBarriers, [&](const auto& barrier) {
-        const auto& box = barrier.bounds;
-        const bool leaves = barrier.sideways
-            ? (barrier.exit < 0 ? position.x < player_.position.x && player_.position.x + mask.left >= box.right
-                                : position.x > player_.position.x && player_.position.x + mask.right <= box.left)
-            : (barrier.exit < 0 ? position.y < player_.position.y && player_.position.y + mask.top >= box.bottom
-                                : position.y > player_.position.y && player_.position.y + mask.bottom <= box.top);
-        return leaves && intersects(box);
-      })) return false;
-  const bool doorOpen = carReady();
-  return std::ranges::none_of(blockedStairs(), intersects, &Stairway::trigger) &&
-         std::ranges::none_of(room_->geometry(state_).obstacles, [&](const CollisionBox& box) { return intersects(box) && !(doorOpen && box == room_->car->doorway); });
-}
-
-void WalkSession::moveAxis(bool horizontal, f32 walkSpeed) {
-  auto& velocity = horizontal ? player_.velocity.x : player_.velocity.y;
-  const auto otherVelocity = horizontal ? player_.velocity.y : player_.velocity.x;
-  auto& coordinate = horizontal ? player_.position.x : player_.position.y;
-  const auto movement = sweep(velocity, horizontal);
-  if (movement == velocity) {
-    coordinate += movement;
-    return;
-  }
-
-  // scrPlayerMoveKeyboard tries an 8-pixel side offset at a wall or doorway before stopping.
-  if (otherVelocity == 0) {
-    for (const auto side : {-1.0F, 1.0F}) {
-      auto target = player_.position;
-      if (horizontal) target += glm::vec2(velocity, side * 8);
-      else target += glm::vec2(side * 8, velocity);
-      const auto nudge = side * walkSpeed;
-      if (placeFree(target) && sweep(nudge, !horizontal) == nudge) {
-        auto& crossCoordinate = horizontal ? player_.position.y : player_.position.x;
-        crossCoordinate += nudge;
-        return;
-      }
-    }
-  }
-  coordinate += movement;
-  velocity = 0;
-}
-
 void WalkSession::step(const WalkInput& requested) {
   auto input = requested;
   if (stepProbe) stepProbe->before(*this, input);
@@ -295,6 +188,10 @@ void WalkSession::step(const WalkInput& requested) {
   stepHud();
   if (stepProbe) stepProbe->after(*this);
 }
+
+Ground WalkSession::ground() const { return {*room_, state_, conversation_.has_value()}; }
+
+PlayerWorld WalkSession::world() { return {*room_, state_, score_, conversation_.has_value()}; }
 
 SceneHold WalkSession::sceneHold() const {
   SceneHold hold;
@@ -393,7 +290,7 @@ void WalkSession::stepSurroundings() {
   if (stairsOpen() || room_->dumpster) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
   stepBomb();
   quietJanitor();
-  watchExits();
+  watchExits(player_, *room_, state_);
 }
 
 void WalkSession::stepFixtures() {
@@ -407,7 +304,7 @@ void WalkSession::stepFixtures() {
 }
 
 void WalkSession::stepAfterDeath() {
-  stepDead();
+  slideBody(player_, world());
   feedDogs();
   stepEnemies(*room_, std::nullopt, state_, score_);
   stepProducer();
@@ -456,17 +353,12 @@ WalkSession::Control WalkSession::takeControl(const WalkInput& requested, bool l
 void WalkSession::stepWalk(const Control& control) {
   const auto hold = sceneHold();
   const f32 walkSpeed = hold.pace ? *hold.pace : player_.masked && player_.mask == brandonMask ? 4.0F : (player_.masked && player_.mask == grahamMask) || (room_->rider && riderArmed()) ? 3.5F : 3.0F;
-  constexpr f32 acceleration = 0.5F;
   const auto previousPosition = player_.position;
   const auto scripted = mansionStep();
   if (scripted) player_.position += scripted->move;
   if (player_.shield) moveWithShield(control.input.movement);
   if (!executing() && !hold.pinned) {
-    if (!player_.shield) player_.velocity += glm::clamp(control.direction * walkSpeed - player_.velocity, -acceleration, acceleration);
-    if (!player_.shield) {
-      moveAxis(true, walkSpeed);
-      moveAxis(false, walkSpeed);
-    }
+    if (!player_.shield) walk(player_, ground(), control.direction, walkSpeed);
     for (usize index = 0; index < state_.doors.size(); ++index) {
       auto& door = state_.doors[index];
       const bool quiet = std::abs(door.swingSpeed) < DoorState::quietSpeed;
@@ -671,44 +563,6 @@ void WalkSession::takeBullets(const BulletHit& hit) {
     player_.death->sprite = 4;
     player_.death->frame = 0;
   }
-}
-
-void WalkSession::stepDead() {
-  // objPlayerDead comes to rest with friction 0.1. The camera stops tracking the destroyed player.
-  auto& corpse = *player_.death;
-  if (corpse.speed == 0) return;
-  const auto delta = corpse.speed * directionVector(corpse.direction);
-  if (placeFree(player_.position + delta)) {
-    player_.position += delta;
-    corpse.speed = std::max(0.0F, corpse.speed - 0.1F);
-  } else {
-    corpse.speed = 0;
-  }
-  if (corpse.speed > 0 || !corpse.shot) return;
-  const auto pools = std::uniform_int_distribution<i32>(2, 3)(state_.random);
-  const auto distance = std::uniform_real_distribution<f32>(0, 24)(state_.random);
-  for (i32 index = 0; index < pools; ++index) {
-    const glm::vec2 offset{std::uniform_real_distribution<f32>(-2, 2)(state_.random), std::uniform_real_distribution<f32>(-2, 2)(state_.random)};
-    addBloodPool(state_.effects, player_.position + distance * directionVector(corpse.direction) + offset);
-  }
-}
-
-usize WalkSession::remainingEnemies(const WalkRoomState& state) {
-  // objTransitioner counts idle and knocked-out enemies, including objESubwayStatic.
-  return static_cast<usize>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
-    return enemy.active && !enemy.corpse;
-  }));
-}
-
-bool WalkSession::stairsOpen() const {
-  // The police drive the player out of the den, whoever is left there. In the source the stairs also open when everybody
-  // is dead before the police come. Then the player stood in front of a closed car and did not know why.
-  if (room_->id == RoomId::DenFloor) return !state_.raid->officers.empty();
-  return !room_->stairs.empty() && !state_.train && !state_.producer && (!state_.owner || state_.owner->phase == ClubOwnerPhase::Dead) && remainingEnemies() == 0;
-}
-
-std::span<const Stairway> WalkSession::blockedStairs() const {
-  return stairsOpen() ? std::span<const Stairway>{} : room_->stairs;
 }
 
 std::optional<usize> WalkSession::stairsContact() const {

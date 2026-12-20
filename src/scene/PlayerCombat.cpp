@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "Gunfire.hpp"
 #include "Mask.hpp"
+#include "PlayerMovement.hpp"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -403,23 +404,23 @@ void WalkSession::stepExecution(bool attackPressed) {
     else if (player_.inventory.weapon == WeaponKind::BrokenCue) player_.inventory.weapon = WeaponKind::None;
   }
   // Restore a legal standing position if the execution was next to a wall.
-  if (!placeFree(player_.position)) {
+  if (!placeFree(player_, ground(), player_.position)) {
     const auto away = -directionVector(player_.facing);
     for (i32 pixel = 1; pixel <= 16; ++pixel) {
       const auto target = player_.position + away * static_cast<f32>(pixel);
-      if (placeFree(target)) {
+      if (placeFree(player_, ground(), target)) {
         player_.position = target;
         break;
       }
     }
-    if (!placeFree(player_.position)) player_.position = execution.previousPosition;
+    if (!placeFree(player_, ground(), player_.position)) player_.position = execution.previousPosition;
   }
   // A victim can lie behind a gap that is too narrow for the player. He goes back, or he could never leave that place again.
   const auto open = [&](glm::vec2 from, glm::vec2 to) {
     const auto steps = static_cast<i32>(std::ceil(glm::distance(from, to)));
     for (i32 step = 0; step < steps; ++step) {
       // glm::mix would round a coordinate that stays the same, and a body that touches a wall would be in it.
-      if (!placeFree(from + (to - from) * (static_cast<f32>(step) / static_cast<f32>(steps)))) return false;
+      if (!placeFree(player_, ground(), from + (to - from) * (static_cast<f32>(step) / static_cast<f32>(steps)))) return false;
     }
     return true;
   };

@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Gunfire.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -328,7 +329,7 @@ void WalkSession::stepHideout() {
         man.direction += 180;
         man.frame = 3;
         man.phase = Phase::Over;
-        if (placeFree(place)) player_.position = place;
+        if (placeFree(player_, ground(), place)) player_.position = place;
         completeMission();
       }
       break;

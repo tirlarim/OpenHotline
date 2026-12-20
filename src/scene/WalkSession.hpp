@@ -2,6 +2,7 @@
 
 #include "Conversation.hpp"
 #include "Interrogation.hpp"
+#include "Mission.hpp"
 #include "Player.hpp"
 #include "PlayerPose.hpp"
 #include "PlayerView.hpp"
@@ -14,6 +15,9 @@
 #include <types/types.h>
 
 namespace oh {
+
+struct Ground;
+struct PlayerWorld;
 
 class WalkSession;
 
@@ -41,13 +45,12 @@ public:
   WalkSession between(const WalkSession& previous, f32 amount) const;
   // Turns the player towards the cursor. Drawing uses it to show the aim without waiting for the next step.
   void aimAt(glm::vec2 look);
-  bool carReady() const;
+  bool carReady() const { return oh::carReady(*room_, state_, player_.inventory, conversation_.has_value()); }
   const CarState& car() const { return car_; }
-  usize remainingEnemies() const { return remainingEnemies(state_); }
-  static usize remainingEnemies(const WalkRoomState& state);
+  usize remainingEnemies() const { return oh::remainingEnemies(state_); }
   // All enemies of this stage are defeated.
   bool stageClear() const;
-  bool stairsOpen() const;
+  bool stairsOpen() const { return oh::stairsOpen(*room_, state_); }
   // The index of the open stairs that the player stands on.
   std::optional<usize> stairsContact() const;
   void stepStairs();
@@ -78,8 +81,8 @@ public:
   const Stairway& stairway() const { return room_->stairs.at(stairway_); }
   void startTrain();
   bool depositingBriefcase() const { return state_.alley && state_.alley->depositing(); }
-  bool alleyCleared() const { return state_.alley && remainingEnemies() == 0; }
-  bool missionDone() const { return state_.missionDone || alleyCleared(); }
+  bool alleyCleared() const { return oh::alleyCleared(state_); }
+  bool missionDone() const { return oh::missionDone(state_); }
   // The bullets that the player has survived since he put on his mask. They go with him to another floor.
   i32 wounds() const { return player_.wounds; }
   void setWounds(i32 wounds) { player_.wounds = wounds; }
@@ -87,7 +90,7 @@ public:
   void meetProducer();
   // The police wait in the den when the player comes back from its upper floor.
   void surroundDen();
-  bool carriesGirl() const;
+  bool carriesGirl() const { return oh::carriesGirl(state_); }
   // An explosion drowns the music for a while, and the janitors make it quiet.
   f32 musicVolume() const;
   // Opens the way to the car after everybody upstairs is dead.
@@ -245,6 +248,9 @@ private:
   f32 viewReach() const;
   // What all scenes of this room take from the player now. It changes within a step, so ask again after a scene has moved on.
   SceneHold sceneHold() const;
+  // The surroundings of the player for his rules.
+  Ground ground() const;
+  PlayerWorld world();
   void maskMenuHolds(SceneHold& hold) const;
   void dateHolds(SceneHold& hold) const;
   void trainHolds(SceneHold& hold) const;
@@ -526,15 +532,8 @@ private:
   void reachFurther(f32 reach);
   void leanCursor(glm::vec2 lean);
   glm::vec2 cursorOffset(glm::vec2 look) const;
-  // These stairs stop the player and the briefcase like walls until everybody is dead.
-  std::span<const Stairway> blockedStairs() const;
   // These stairs do not lead to the next thing to do.
   bool wrongWay(const Stairway& stairs) const;
-  f32 sweep(f32 distance, bool horizontal) const;
-  bool placeFree(glm::vec2 position) const;
-  void watchExits();
-  bool mayLeave() const { return missionDone() || outsiders_; }
-  void moveAxis(bool horizontal, f32 walkSpeed);
   void die(const EnemyHit& hit);
   void dieOfBite(const EnemyHit& hit);
   // The dog follows the body until it lies still, and then it eats.
@@ -542,7 +541,6 @@ private:
   // One bullet kills every other time, and the next one always does.
   void takeBullets(const BulletHit& hit);
   void fall(usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY);
-  void stepDead();
   void stepCombat(const WalkInput& input);
   void changeWeapon(bool drop);
   void throwKnife(f32 speed, f32 spread);
@@ -624,8 +622,6 @@ private:
   std::optional<i32> dateSteps_;
   static const Settings& defaultSettings();
   const Settings* settings_ = &defaultSettings();
-  // Somebody is still in front of the house.
-  bool outsiders_ = false;
   std::optional<Climb> climb_;
   std::optional<LedgeWalk> ledgeWalk_;
   std::optional<usize> ride_;

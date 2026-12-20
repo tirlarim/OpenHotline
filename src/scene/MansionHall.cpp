@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -70,7 +71,7 @@ bool WalkSession::clearInHall(glm::vec2 from, glm::vec2 to) const {
 std::optional<glm::vec2> WalkSession::standNear(glm::vec2 place, f32 reach) const {
   const auto& grid = room_->geometry(state_).navigation;
   const auto region = grid.region(player_.position);
-  const auto stands = [&](glm::vec2 spot) { return placeFree(spot) && (region.empty() || grid.inRegion(region, spot)); };
+  const auto stands = [&](glm::vec2 spot) { return placeFree(player_, ground(), spot) && (region.empty() || grid.inRegion(region, spot)); };
   if (stands(place)) return place;
   for (f32 distance = 2; distance <= reach; distance += 2) {
     for (f32 direction = 0; direction < 360; direction += 15) {
@@ -117,7 +118,7 @@ void WalkSession::returnFromScene(i32 reload) {
   player_.reload = reload;
   player_.velocity = {0, 0};
   player_.secondaryHold = 0;
-  if (placeFree(player_.position)) return;
+  if (placeFree(player_, ground(), player_.position)) return;
   constexpr f32 wholeHall = 200;
   player_.position = standNear(player_.position, wholeHall).value_or(state_.hall ? state_.hall->place : player_.position);
 }
@@ -454,7 +455,7 @@ void WalkSession::stepBodyguard() {
       const auto next = guard.position + guard.speed * directionVector(guard.direction);
       guard.speed = std::max(0.0F, guard.speed - 0.1F);
       // In the source she slides into walls, where the player cannot get to her any more.
-      if (placeFree(next)) guard.position = next;
+      if (placeFree(player_, ground(), next)) guard.position = next;
       else guard.speed = 0;
       if (guard.speed == 0 && !dead() && !standNear(guard.position, touchDistance - 2)) guard.position = standNear(guard.position, 200).value_or(guard.position);
     }
@@ -551,8 +552,8 @@ void WalkSession::crawlBodyguard() {
   const bool pulls = (guard.frame > 0 && guard.frame < 3) || (guard.frame > 5 && guard.frame < 9) || guard.frame > 12;
   if (pulls) {
     const auto along = directionVector(guard.direction);
-    if (!placeFree(guard.position + 16.0F * along)) guard.direction += 4;
-    if (placeFree(guard.position + 0.5F * along)) guard.position += 0.5F * along;
+    if (!placeFree(player_, ground(), guard.position + 16.0F * along)) guard.direction += 4;
+    if (placeFree(player_, ground(), guard.position + 0.5F * along)) guard.position += 0.5F * along;
   }
   if (guard.wait > 0) {
     --guard.wait;
@@ -615,7 +616,7 @@ void WalkSession::stepLastBoss() {
     if (hall.push == 0) {
       room_->updateGeometry(state_);
       // Nobody may stay inside the chair.
-      if (!placeFree(player_.position)) player_.position = standNear(player_.position, 100).value_or(player_.position);
+      if (!placeFree(player_, ground(), player_.position)) player_.position = standNear(player_.position, 100).value_or(player_.position);
     }
   }
 

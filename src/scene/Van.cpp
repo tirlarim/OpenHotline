@@ -5,6 +5,7 @@
 #include "Gunfire.hpp"
 #include "Mask.hpp"
 #include "Palette.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -176,10 +177,10 @@ void WalkSession::driveVan() {
 // Nobody may stay in the corner of an obstacle that was not there a moment ago.
 void WalkSession::stepAsideOfVan() {
   constexpr i32 furthest = 80;
-  for (i32 pixel = 0; pixel < furthest && !placeFree(player_.position); ++pixel) {
+  for (i32 pixel = 0; pixel < furthest && !placeFree(player_, ground(), player_.position); ++pixel) {
     for (f32 direction = 0; direction < 360; direction += 45) {
       const auto place = player_.position + static_cast<f32>(pixel) * directionVector(direction);
-      if (!placeFree(place)) continue;
+      if (!placeFree(player_, ground(), place)) continue;
       player_.position = place;
       return;
     }

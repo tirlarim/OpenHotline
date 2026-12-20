@@ -2,6 +2,7 @@
 
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -323,7 +324,7 @@ void WalkSession::stepPhoneRaid(const WalkInput& input) {
       raid.phase = Phase::Open;
       raid.handsFree = false;
       player_.reload = sceneReload;
-      if (!placeFree(player_.position)) player_.position = raid.kickPlace;
+      if (!placeFree(player_, ground(), player_.position)) player_.position = raid.kickPlace;
       barDoors(false);
       completeMission();
       break;

@@ -346,17 +346,17 @@ Steps:
 
 - [x] List the fields of `WalkSession` that describe the player: position, speed, direction, step, inventory, mask, wounds, death, execution, human shield. Write in "Result" what goes to `Player` and what stays.
 - [x] Move these fields to a structure `Player`.
-- [ ] Turn movement and collision into functions that get `Player`, the room and the state of the room explicitly.
+- [x] Turn movement and collision into functions that get `Player`, the room and the state of the room explicitly.
 - [ ] Do the same for combat and executions.
 - [ ] Do the same for the camera, the crosshair and the target lock.
 
-Do not change: `WalkSession` still owns the state of the room and the order of the step. Its public API stays, so that the tests stay as they are.
+Do not change: `WalkSession` still owns the state of the room and the order of the step. The tests may follow a change of its public API, but their checks stay as strict as they are (decision of the maintainer, 2026-12-20).
 
 Done when:
 
 - [ ] The rules of the player are not methods of `WalkSession` and are not its friends.
 - [ ] `src/scene/WalkSession.hpp` is clearly shorter than 655 lines. "Result" gives the number of lines before and after.
-- [ ] The tests pass without changes.
+- [ ] The tests pass. "Result" lists every change in them.
 
 Result:
 

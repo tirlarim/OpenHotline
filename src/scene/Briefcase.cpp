@@ -20,7 +20,7 @@ void WalkSession::stepBriefcase() {
   const auto bounds = enclosingBox(shape);
   if (bounds.left < 0 || bounds.right > static_cast<f32>(room_->scenery.camera.width) ||
       bounds.top < 0 || bounds.bottom > static_cast<f32>(room_->scenery.camera.height) ||
-      std::ranges::any_of(blockedStairs(), [&](const auto& stairs) { return overlaps(shape, stairs.trigger); }) ||
+      std::ranges::any_of(blockedStairs(*room_, state_), [&](const auto& stairs) { return overlaps(shape, stairs.trigger); }) ||
       std::ranges::any_of(room_->geometry(state_).obstacles, [&](const auto& box) { return overlaps(shape, box); })) {
     item.speed = 0;
     return;

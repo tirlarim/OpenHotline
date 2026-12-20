@@ -1,0 +1,43 @@
+#pragma once
+
+#include "Mission.hpp"
+#include "Player.hpp"
+#include "WalkRoom.hpp"
+
+#include <types/types.h>
+
+#include <glm/vec2.hpp>
+
+namespace oh {
+
+// What stands in the way of the player. The ways out of the room open and close with its state, so every question looks at
+// the state again.
+struct Ground {
+  const WalkRoom& room;
+  const WalkRoomState& state;
+  // Somebody talks to him, or has just stopped.
+  bool talks = false;
+};
+
+// Everything that the rules of the player need besides him.
+struct PlayerWorld {
+  const WalkRoom& room;
+  WalkRoomState& state;
+  MissionScore& score;
+  bool talks = false;
+
+  Ground ground() const { return {room, state, talks}; }
+};
+
+// He can stand here and did not have to pass a closed exit.
+bool placeFree(const Player& player, const Ground& ground, glm::vec2 position);
+// One step along one axis with his velocity. He slips around the corner of a wall or of a doorway.
+void moveAxis(Player& player, const Ground& ground, bool horizontal, f32 walkSpeed);
+// One step on his feet. The direction is not longer than one.
+void walk(Player& player, const Ground& ground, glm::vec2 direction, f32 speed);
+// Nobody leaves the house any more when he is in it.
+void watchExits(const Player& player, const WalkRoom& room, WalkRoomState& state);
+// The body of the dead player comes to rest.
+void slideBody(Player& player, const PlayerWorld& world);
+
+}

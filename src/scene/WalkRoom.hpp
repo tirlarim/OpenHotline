@@ -353,6 +353,8 @@ struct WalkRoomState {
   std::vector<RoomId> clearedFloors;
   // Everybody upstairs is dead, so the player may go home.
   bool missionDone = false;
+  // Somebody is still in front of the house, so the player may go out to him.
+  bool outsiders = false;
   std::optional<StoryState> story;
   std::optional<ProducerState> producer;
   HatchState hatch;

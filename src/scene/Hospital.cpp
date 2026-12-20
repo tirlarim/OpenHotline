@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -190,8 +191,8 @@ void WalkSession::walkDizzily(glm::vec2 direction) {
       return;
     }
   }
-  if (placeFree(player_.position + glm::vec2(player_.velocity.x, 0))) player_.position.x += player_.velocity.x;
-  if (placeFree(player_.position + glm::vec2(0, player_.velocity.y))) player_.position.y += player_.velocity.y;
+  if (placeFree(player_, ground(), player_.position + glm::vec2(player_.velocity.x, 0))) player_.position.x += player_.velocity.x;
+  if (placeFree(player_, ground(), player_.position + glm::vec2(0, player_.velocity.y))) player_.position.y += player_.velocity.y;
 }
 
 // Either mouse button opens the window, takes the letter or the card, and opens the door with the card.
@@ -344,7 +345,7 @@ void WalkSession::stepHospitalElevators() {
       else state.wait = 30;
     } else if (inside) {
       const auto target = player_.position + glm::clamp(elevator.floor.position - player_.position, -pull, pull);
-      if (placeFree(target)) player_.position = target;
+      if (placeFree(player_, ground(), target)) player_.position = target;
       if (state_.hospital->boardingWait > 0) {
         --state_.hospital->boardingWait;
       } else if (!state_.hospital->witness) {

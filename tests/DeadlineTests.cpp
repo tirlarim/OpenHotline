@@ -163,7 +163,7 @@ TEST_F(OfficeTest, ElevatorPastTheEdgeOfTheRoomTakesThePlayerToItsMiddle) {
   // A sentry looks at the door from the other side. A shot out of the cabin hits him.
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.active = glm::distance(enemy.position, glm::vec2(460, 432)) < 1;
-  ASSERT_EQ(WalkSession::remainingEnemies(state), 1u);
+  ASSERT_EQ(remainingEnemies(state), 1u);
   run.setTrial(WalkSession(run.room(), cabin, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 24}, 90));
   for (i32 tick = 0; tick < 200 && run.player().remainingEnemies() > 0; ++tick) {
     run.setInvulnerable(true);

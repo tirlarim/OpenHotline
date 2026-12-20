@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -48,10 +49,6 @@ void WalkSession::meetProducer() {
     door.barred = true;
   }
   room_->updateGeometry(state_);
-}
-
-bool WalkSession::carriesGirl() const {
-  return state_.producer && state_.producer->girl == GirlPhase::Carried;
 }
 
 void WalkSession::producerHolds(SceneHold& hold) const {
@@ -218,7 +215,7 @@ std::optional<EnemyHit> WalkSession::stepProducer() {
       addBloodPool(state_.effects, face);
       producer.phase = ProducerPhase::Dead;
       player_.reload = 20;
-      for (i32 pixel = 0; pixel < 16 && !placeFree(player_.position); ++pixel) player_.position -= directionVector(player_.facing);
+      for (i32 pixel = 0; pixel < 16 && !placeFree(player_, ground(), player_.position); ++pixel) player_.position -= directionVector(player_.facing);
       break;
     }
     case ProducerPhase::Dead: stepGirl(); break;

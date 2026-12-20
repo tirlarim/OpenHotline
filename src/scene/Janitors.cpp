@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -130,7 +131,7 @@ void WalkSession::stepTerminal(const WalkInput& input) {
   if (!acts || conversation_ || missionDone() || player_.inventory.files || janitorsHoldPlayer()) return;
   if (std::abs(player_.position.x - desk.position.x) >= 12 || !overlaps(collisionShape(room_->playerMask, player_.position), desk.touch)) return;
   terminal = {.steps = 0, .spoke = false, .used = true};
-  if (placeFree(desk.seat)) player_.position = desk.seat;
+  if (placeFree(player_, ground(), desk.seat)) player_.position = desk.seat;
   player_.velocity = {0, 0};
   player_.facing = 270;
 }
@@ -193,7 +194,7 @@ void WalkSession::strikeJanitors() {
     if (finish->over || finish->frame < 13) return;
     finish->over = true;
     const auto place = finish->position - 11.0F * directionVector(finish->direction);
-    if (placeFree(place)) player_.position = place;
+    if (placeFree(player_, ground(), place)) player_.position = place;
     dropCap(state_.effects, finish->position + 18.0F * directionVector(finish->direction));
     return;
   }
