@@ -290,8 +290,9 @@ void WalkSession::stepHome(const WalkInput& input) {
   meetKitchenCorpse();
   if (!acts(input) || conversation_ || dateSteps_) return;
   const auto& home = *room_->home;
-  const bool atPhone = home.phoneSpot ? overlaps(collisionShape(room_->playerMask, position_), *home.phoneSpot) : overlaps(reach(), home.machineBounds);
-  if (story.machineOn && atPhone) {
+  // In the source the biker takes the call up to 32 pixels above his telephone, even with his back to it, but not from its
+  // other sides. Here he reaches for it like the first player.
+  if (story.machineOn && overlaps(reach(), home.machineBounds)) {
     const bool first = room_->id == RoomId::Apartment;
     say({phoneMessage(room_->id), Face::Phone});
     // Only the first order comes with the mail. Later the message itself opens the car.

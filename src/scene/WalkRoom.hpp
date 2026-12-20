@@ -286,8 +286,6 @@ struct Home {
   std::vector<SpriteDraw> machine;
   SpriteDraw machineOff;
   CollisionBox machineBounds;
-  // The biker has to stand behind the desk with his telephone.
-  std::optional<CollisionBox> phoneSpot;
   SpriteDraw box;
   std::vector<SpriteDraw> openBox;
   CollisionBox boxBounds;

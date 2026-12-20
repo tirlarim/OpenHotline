@@ -90,8 +90,9 @@ TEST_F(ResolutionTest, PlaysFromTheFlatToTheEnd) {
   EXPECT_FALSE(run.player().choosingMask());
   EXPECT_TRUE(run.player().dateFade());
   for (i32 tick = 0; tick < 300; ++tick) run.step({});
-  follow(run, {{148, 124}, {240, 124}, {352, 124}, {372, 144}});
-  run.step({.attackPressed = true});
+  follow(run, {{148, 124}, {240, 124}, {352, 124}, {372, 149}});
+  run.step({.look = glm::vec2(0, 60)});
+  run.step({.look = glm::vec2(0, 60), .attackPressed = true});
   ASSERT_TRUE(run.player().talking());
   EXPECT_TRUE(hears(run, Sound::Phone));
   listen(run);

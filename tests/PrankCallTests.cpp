@@ -96,8 +96,9 @@ TEST_F(PrankCallTest, PlaysFromTheFlatToTheNextChapter) {
   EXPECT_EQ(run.music(), Music::ItsSafeNow);
   for (i32 tick = 0; tick < 300; ++tick) run.step({});
   MissionBot bot(run);
-  follow(run, {{148, 124}, {240, 124}, {352, 124}, {372, 144}});
-  run.step({.attackPressed = true});
+  follow(run, {{148, 124}, {240, 124}, {352, 124}, {372, 149}});
+  run.step({.look = glm::vec2(0, 60)});
+  run.step({.look = glm::vec2(0, 60), .attackPressed = true});
   ASSERT_TRUE(run.player().talking());
   EXPECT_TRUE(hears(run, Sound::Phone));
   for (i32 tick = 0; tick < 400 && run.player().talking(); ++tick) run.step({.attackPressed = tick % 12 == 0});

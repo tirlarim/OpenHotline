@@ -1314,9 +1314,6 @@ void WalkRoomBuilder::placeRiderPhone(const RoomInstance& instance) {
   home.machine = placed(instance.sprite);
   home.machineOff = placed("sprPimpPhoneOff").front();
   home.machineBounds = maskBounds(instance);
-  home.phoneSpot = home.machineBounds;
-  home.phoneSpot->top -= 32;
-  home.phoneSpot->bottom -= 32;
   home.call = resources_.animation("sprMCPickUpPhone", resources_.object("objPlayerBikerHouse").depth);
   home.arrow = resources_.animation("sprArrow", resources_.object("objEffectorHouse").depth);
   room_.obstacles.push_back(home.machineBounds);

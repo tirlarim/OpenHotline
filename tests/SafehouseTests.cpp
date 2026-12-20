@@ -127,8 +127,9 @@ TEST_F(RiderTest, FunAndGamesPlaysFromTheFlatToTheEnd) {
   EXPECT_TRUE(run.player().dateFade());
   for (i32 tick = 0; tick < 300; ++tick) run.step({});
   MissionBot bot(run);
-  follow(run, {{148, 124}, {240, 124}, {352, 124}, {372, 144}});
-  run.step({.attackPressed = true});
+  follow(run, {{148, 124}, {240, 124}, {352, 124}, {372, 149}});
+  run.step({.look = glm::vec2(0, 60)});
+  run.step({.look = glm::vec2(0, 60), .attackPressed = true});
   ASSERT_TRUE(run.player().talking());
   EXPECT_TRUE(hears(run, Sound::Phone));
   for (i32 tick = 0; tick < 400 && run.player().talking(); ++tick) run.step({.attackPressed = tick % 12 == 0});
@@ -161,6 +162,23 @@ TEST_F(RiderTest, FunAndGamesPlaysFromTheFlatToTheEnd) {
   EXPECT_EQ(run.room().id, RoomId::SecondBikerHome);
   EXPECT_FALSE(run.finished());
   EXPECT_TRUE(run.progress().record(Chapter::FunAndGames).cleared);
+}
+
+TEST_F(RiderTest, TelephoneIsInReachOnlyBesideIt) {
+  struct Place {
+    glm::vec2 position;
+    glm::vec2 look;
+    bool answers;
+  };
+  for (const auto& [position, look, answers] : {Place{{372, 151}, {0, 60}, true}, {{393, 172}, {-60, 0}, true}, {{372, 192}, {0, -60}, true},
+                                              {{372, 151}, {0, -60}, false}, {{372, 130}, {0, 60}, false}}) {
+    WalkRun run(rooms / "rmMCSequence2.room");
+    for (i32 tick = 0; tick < 300; ++tick) run.step({});
+    run.setTrial(WalkSession(run.room(), position, run.player().state()));
+    for (i32 tick = 0; tick < 60; ++tick) run.step({.look = cursorOver(run.player(), run.player().position() + look)});
+    run.step({.look = look, .attackPressed = true});
+    EXPECT_EQ(run.player().talking(), answers) << position.x << ' ' << position.y << " look " << look.x << ' ' << look.y;
+  }
 }
 
 TEST_F(RiderTest, BikeTakesHimAlongItsWholeSideAndOnlyWithTheHelmetOn) {
