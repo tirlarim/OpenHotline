@@ -83,6 +83,10 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.brokenGlass.resize(room.glass.size());
     state_.aquariumBursts.resize(room.aquariums.size());
     state_.elevators.resize(room.elevators.size());
+    if (room.wardrobe) {
+      // He comes in from the street only when the day begins.
+      state_.wardrobe = WardrobeState{.arrived = !inHomeHall(room.id) || spawn != room.spawn};
+    }
     if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
     if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
     if (room.raid) {
@@ -94,6 +98,8 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     if (room.id == RoomId::Tutorial || peaceful(room.id)) {
       state_.story.emplace();
       if (room.id == RoomId::Tutorial) state_.story->wait = 30;
+      // Nobody has called while the player was in the hospital.
+      if (room.wardrobe) state_.story->machineOn = false;
       state_.story->lights.resize(room.lights.size());
       if (room.shop && !room.shop->gang.empty()) {
         // objVictimWall removes itself and the others in one case of four.
@@ -302,9 +308,9 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepConversation(requestedInput);
   stepStory(requestedInput);
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || wardrobeHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer()) && !depositLocked);
+  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || wardrobeHoldsPlayer()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
@@ -602,9 +608,12 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendRaidDraws(draws);
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
   appendVanDraws(draws);
+  appendWardrobeDraws(draws);
   appendShopDraws(draws);
   appendDeadTableDraws(draws);
-  if (dead() || leaving || !stairsOpen() || peaceful(room_->id)) return;
+  // The arrows of a flat are hidden, but the dressed player has to know that he can go now.
+  const bool dressed = room_->wardrobe && room_->wardrobe->hasClothes() && inventory_.order;
+  if (dead() || leaving || !stairsOpen() || (peaceful(room_->id) && !dressed)) return;
   for (const auto& stairs : room_->stairs) {
     const bool sideways = stairs.direction.x != 0;
     const auto phase = glm::radians(arrowPhase_);
@@ -721,10 +730,12 @@ void WalkSession::appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position
 void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
   if (!room_->gradient) return;
   // objBackgroundColor fades from a pulsing pink, blue and red at the top of the view to black at the bottom.
+  // objBackgroundColorClear is much paler, and the colors come back when the player has his own clothes again.
   const auto& effects = state_.effects;
   const auto phase = static_cast<f32>(effects.ticks) * 0.25F;
   const auto sine = [](f32 degrees) { return std::sin(glm::radians(degrees)); };
   constexpr glm::vec3 pink{1, 0, 1}, aqua{0, 1, 1}, red{1, 0, 0}, maroon{0.5F, 0, 0}, yellow{1, 1, 0}, orange{1, 160.0F / 255, 64.0F / 255};
+  const auto swing = [&](f32 speed) { return 0.5F + 0.5F * std::cos(glm::radians(phase * speed)); };
   const auto hue = glm::mix(glm::mix(pink, aqua, 0.5F + 0.5F * sine(phase * 3.12F + 90)), red, 0.125F - 0.125F * sine(phase * 1.73F));
   const auto pack = [](glm::vec3 rgb) {
     const auto channel = [](f32 value) { return static_cast<u32>(std::lround(std::clamp(value, 0.0F, 1.0F) * 255)); };
@@ -736,6 +747,11 @@ void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec
     draws.push_back({.texture = texture, .source = {0, 0, 1, 1}, .position = camera_.center - size * 0.5F, .scale = size,
                      .color = pack(top), .gradient = Gradient{pack(bottom), false}});
   };
+  if (wearsGown()) {
+    const auto tint = glm::mix(glm::mix(yellow, pink, swing(3.12F)), aqua, 0.125F - 0.125F * sine(phase * 1.73F));
+    fill(solidTexture, glm::mix(glm::vec3(1), tint, 0.75F - 0.25F * sine(phase * 1.73F)), glm::mix(glm::vec3(1), yellow, swing(2.1245F)));
+    return;
+  }
   fill(solidTexture, hue * (0.75F - 0.25F * sine(phase * 1.73F)), glm::vec3(0));
   if (effects.flash == 0) return;
   const auto fade = std::fmod(static_cast<f32>(effects.flash) * 0.25F, 1.0F);

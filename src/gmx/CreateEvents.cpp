@@ -31,7 +31,7 @@ constexpr std::array litter{
     Variety{"objPizza", 5}, Variety{"objVinylRecord", 7}, Variety{"objShirts", 12}, Variety{"objJackets", 8},
     Variety{"objPlant", 1}, Variety{"objBarPlant", 1}, Variety{"objBarStool", 1}, Variety{"objToyBall", 8}, Variety{"objToyLego", 8}, Variety{"objToyBear", 8},
     Variety{"objToyTurtle", 8}, Variety{"objToyM16", 1}, Variety{"objToyMP5", 1}, Variety{"objVHSTape", 12}, Variety{"objPelletPlant", 2}, Variety{"objShoes", 12},
-    Variety{"objUnderwear", 12}, Variety{"objEmployeeDead", 1}, Variety{"objEmployeeDeadPiece", 1}, Variety{"objCeoDead", 12}, Variety{"objPhoneHomPainting", 12}, Variety{"objTowels", 12}, Variety{"objLaundryBasket", 1}};
+    Variety{"objUnderwear", 12}, Variety{"objEmployeeDead", 1}, Variety{"objEmployeeDeadPiece", 1}, Variety{"objCeoDead", 12}, Variety{"objPhoneHomPainting", 12}, Variety{"objTowels", 12}, Variety{"objLaundryBasket", 1}, Variety{"objCouchCushion", 1}};
 
 }
 

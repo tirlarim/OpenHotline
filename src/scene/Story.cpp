@@ -121,6 +121,7 @@ void WalkSession::stepStory(const WalkInput& input) {
   auto& story = *state_.story;
   for (auto& light : story.lights) light.strength += std::clamp(light.target - light.strength, -0.05F, 0.05F);
   if (story.over) return;
+  stepWardrobe(input, acts(input));
   if (room_->id == RoomId::Tutorial) stepTutorial();
   else if (inDream(room_->id)) stepDream(input);
   else if (room_->home) stepHome(input);

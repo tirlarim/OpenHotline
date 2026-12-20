@@ -765,6 +765,13 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* draw : {&art.top, &art.floor, &art.bottle.front(), &art.burst.front(), &art.burningWalk.front(), &art.burnt.front(), &art.leaf.front(),
                              &art.crushedGlass, &art.pillars.front(), &art.walk.front(), &art.kneel.front(), &art.corpse}) layers.try_emplace(draw->depth);
   }
+  if (room.wardrobe) {
+    const auto& art = *room.wardrobe;
+    if (art.tape) layers.try_emplace(art.tape->whole.depth);
+    if (art.hasClothes()) {
+      for (const auto* draw : {&art.arrow, &art.trousers, &art.jacket}) layers.try_emplace(draw->depth);
+    }
+  }
   if (room.axeCase) layers.try_emplace(room.axeCase->frames.front().depth);
   if (room.ledge) {
     const auto& ledge = *room.ledge;

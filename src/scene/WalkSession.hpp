@@ -233,6 +233,11 @@ private:
   bool vanHoldsPlayer() const;
   bool hiddenByVan() const { return state_.van && state_.van->hidesPlayer(); }
   void appendVanDraws(std::vector<SpriteDraw>& draws) const;
+  // The flat after the hospital.
+  bool wearsGown() const;
+  bool wardrobeHoldsPlayer() const;
+  void stepWardrobe(const WalkInput& input, bool acts);
+  void appendWardrobeDraws(std::vector<SpriteDraw>& draws) const;
   void appendFireDraws(std::vector<SpriteDraw>& draws) const;
   // Closes or opens all doors of the room.
   void barDoors(bool barred);

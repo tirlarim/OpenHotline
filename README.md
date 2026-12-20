@@ -371,6 +371,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/DanceFloor.cpp`](src/scene/DanceFloor.cpp) | The dance floor of the club and the lights above it |
 | [`src/scene/Delusion.cpp`](src/scene/Delusion.cpp) | The third visit to the store, with the man who disappears |
 | [`src/scene/Raid.cpp`](src/scene/Raid.cpp) | The police in Crackdown: the kicked door, the officers and the sniper |
+| [`src/scene/Wardrobe.cpp`](src/scene/Wardrobe.cpp) | The morning after the hospital: the gown, the tape and the clothes |
 | [`src/scene/Sauna.cpp`](src/scene/Sauna.cpp) | The steam in the sauna |
 | [`src/scene/Elevator.cpp`](src/scene/Elevator.cpp) | The elevators of the hotel and of the office |
 | [`src/scene/Corpses.cpp`](src/scene/Corpses.cpp) | The dead who talk in the kitchen, at the pizza shop and in the bar |

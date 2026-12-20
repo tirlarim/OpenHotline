@@ -24,6 +24,7 @@
 #include "Story.hpp"
 #include "Telephone.hpp"
 #include "Van.hpp"
+#include "Wardrobe.hpp"
 #include "Water.hpp"
 
 #include <types/types.h>
@@ -348,6 +349,7 @@ struct WalkRoomState {
   std::optional<RaidState> raid;
   // Empty until the van breaks in.
   std::optional<VanState> van;
+  std::optional<WardrobeState> wardrobe;
   bool clubTaken = false;
   std::vector<SpotlightState> spotlights;
   std::optional<DelusionState> delusion;
@@ -461,6 +463,7 @@ struct WalkRoom {
   std::optional<RaidArt> raid;
   std::optional<Steam> steam;
   std::optional<VanArt> van;
+  std::optional<Wardrobe> wardrobe;
   std::optional<KitchenCorpse> kitchenCorpse;
   std::optional<DeadTable> deadTable;
   std::optional<Shop> shop;

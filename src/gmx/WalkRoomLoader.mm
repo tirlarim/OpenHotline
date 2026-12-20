@@ -238,6 +238,7 @@ private:
   bool placeRaid(const RoomInstance& instance);
   bool placeSauna(const RoomInstance& instance);
   bool placeVan(const RoomInstance& instance);
+  bool placeWardrobe(const RoomInstance& instance);
   bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeStory(const RoomInstance& instance);
@@ -268,7 +269,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) || placeSubway(instance) ||
-         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeAlley(instance) || placeVilla(instance) || placeBomb(instance) || placeSewer(instance) || placeHotel(instance) || placeNeighbors(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeVan(instance) || placeWardrobe(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -300,7 +301,8 @@ bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
   if (instance.name != "objPlayerMouse" && instance.name != "objPlayerMouseHouse") return false;
   room_.spawn = instance.draw.position;
   room_.spawnInventory.briefcase = instance.sprite == "sprPWalkBag";
-  room_.body = resources_.animation(room_.spawnInventory.briefcase ? std::string_view(instance.object.sprite) : instance.sprite,
+  const bool gown = instance.sprite == "sprPWalkHospital";
+  room_.body = resources_.animation(room_.spawnInventory.briefcase || gown ? std::string_view(instance.object.sprite) : instance.sprite,
                                     instance.draw.depth);
   room_.playerMask = resources_.sprite(instance.mask).mask;
   return true;
@@ -735,6 +737,52 @@ bool WalkRoomBuilder::placeVan(const RoomInstance& instance) {
   }
   for (const auto& frame : van.leaf) van.leafMasks.push_back(opaqueBounds(atlas, frame));
   room_.van = std::move(van);
+  return true;
+}
+
+// The flat of the fourteenth chapter and the hall below it.
+bool WalkRoomBuilder::placeWardrobe(const RoomInstance& instance) {
+  if (room_.id != RoomId::FourteenthHome && room_.id != RoomId::FourteenthHomeHall) return false;
+  if (!room_.wardrobe) {
+    const auto depth = resources_.object("objPlayerMouseHouse").depth;
+    room_.wardrobe = Wardrobe{.gown = resources_.animation("sprPWalkHospital", depth), .legs = resources_.animation("sprLegsHospital", depth)};
+  }
+  auto& wardrobe = *room_.wardrobe;
+  const auto& draw = instance.draw;
+  const auto placed = [&](std::string_view sprite, i32 depth, f32 rotation = 0) {
+    auto frames = resources_.animation(sprite, depth);
+    for (auto& frame : frames) {
+      frame.position = draw.position;
+      frame.rotation = rotation;
+    }
+    return frames;
+  };
+  if (instance.name == "objBackgroundColorClear") {
+    room_.gradient = true;
+    return true;
+  }
+  if (instance.name == "objPoliceTape") {
+    const auto bounds = maskBounds(instance);
+    PoliceTape tape{placed(instance.sprite, draw.depth).front(), placed("sprPoliceTapeRipped", resources_.object("objPoliceTapeRipped").depth).front(),
+                    placed("sprPRipPoliceTape", resources_.object("objPlayerRipTape").depth), bounds};
+    tape.torn.color = gm::pack(gm::lightGray);
+    wardrobe.tape = std::move(tape);
+    for (auto* const list : {&room_.obstacles, &room_.lowObstacles, &room_.furniture}) list->push_back(bounds);
+    room_.noise = resources_.animation("sprNoise", 0);
+    return true;
+  }
+  if (instance.name == "objLaundryBasket") {
+    wardrobe.basket = maskBounds(instance);
+    wardrobe.arrow = placed("sprArrow", resources_.object("objEffectorHouse").depth, 90).front();
+    return false;
+  }
+  if (instance.name == "objPlayerPants") {
+    wardrobe.trousers = placed(instance.sprite, draw.depth, 200).front();
+    return true;
+  }
+  if (instance.name != "objPlayerJacket") return false;
+  wardrobe.jacket = placed(instance.sprite, draw.depth, 70).front();
+  wardrobe.jacketBounds = enclosingBox(collisionShape(resources_.sprite(instance.sprite).mask, draw.position, 70));
   return true;
 }
 

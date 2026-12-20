@@ -422,6 +422,16 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     appendMasked(call[frame], MaskPose::Walk, frame, scaleY_);
     return;
   }
+  if (state_.wardrobe && state_.wardrobe->tearing) {
+    const auto& frames = room_->wardrobe->tape->tear;
+    auto pose = frames[std::min(static_cast<usize>(*state_.wardrobe->tearing), frames.size() - 1)];
+    auto shade = pose;
+    shade.position += glm::vec2(1, 1);
+    shade.color = 0x80000000;
+    draws.push_back(std::move(shade));
+    draws.push_back(std::move(pose));
+    return;
+  }
   if (finishesProducer()) {
     const auto& frames = room_->producer->finish;
     const auto frame = std::min(static_cast<usize>(state_.producer->frame), frames.size() - 1);
@@ -480,6 +490,17 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     return;
   }
   appendLight(draws, position_, room_->body.front().depth, 0, muzzleLight_);
+  if (wearsGown()) {
+    // The gown has fewer pictures of a stride.
+    const auto& gown = *room_->wardrobe;
+    const auto share = stride_ / static_cast<f32>(room_->legs.size());
+    const auto pick = [&](const std::vector<SpriteDraw>& frames) {
+      return frames[static_cast<usize>(share * static_cast<f32>(frames.size())) % frames.size()];
+    };
+    append(pick(gown.legs), strideDirection_, 1);
+    append(pick(gown.gown), facing_, scaleY_);
+    return;
+  }
   append(room_->legs[static_cast<usize>(stride_)], strideDirection_, 1);
   if (maskSlip_) {
     const auto frame = static_cast<usize>(*maskSlip_);
