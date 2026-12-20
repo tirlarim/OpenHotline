@@ -575,6 +575,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`resources/`](resources/README.md) | JSON, images, sounds and music of the game, the schemas, and the programs that bake the music and pack the app bundle |
 | [`scripts/compare_simulation.py`](scripts/compare_simulation.py) | Checks that the game plays the same after a change of the code |
 | [`scripts/import_gmx.py`](scripts/import_gmx.py) | Copies resources of the original game into `resources/` |
+| [`scripts/join_includes.py`](scripts/join_includes.py) | Removes the empty lines between the includes, and between `#pragma once` and the first one |
 | [`tests/`](tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](tests/TestSupport.hpp) has the shared fixture |
 
 A C++26 application using CMake, precompiled headers and Conan
