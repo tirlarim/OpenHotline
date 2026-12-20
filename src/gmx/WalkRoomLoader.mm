@@ -521,17 +521,6 @@ bool WalkRoomBuilder::placeHotel(const RoomInstance& instance) {
     room_.elevators.push_back(std::move(elevator));
     return true;
   }
-  if (instance.name == "objJanitorClean" || instance.name == "objJanitorVacuum") {
-    room_.janitor = Janitor{draw.position, instance.name == "objJanitorClean" ? Face::Dennis : Face::Jonatan};
-    return false;
-  }
-  if (instance.name == "objFireAxe") {
-    auto touch = maskBounds(instance);
-    touch.left += 4;
-    touch.right += 4;
-    room_.axeCase = AxeCase{placed(instance.sprite, draw.depth), touch, draw.position - glm::vec2(4, 0)};
-    return true;
-  }
   if (instance.name == "objPoolChair") {
     // The room places the pool first. Half of the chair has to fit in at each side.
     const auto holds = [&](const CollisionBox& box) {
@@ -545,24 +534,7 @@ bool WalkRoomBuilder::placeHotel(const RoomInstance& instance) {
     room_.decorations.push_back({.frames = {std::move(chair)}, .firstFrame = 0, .frameSpeed = 0, .drift = drift});
     return true;
   }
-  if (room_.id != RoomId::HotelSuite || instance.name != "objWindowV" || draw.position != glm::vec2(480, 256)) return false;
-  const auto playerDepth = resources_.object("objPWalkWindow").depth;
-  auto touch = maskBounds(instance);
-  room_.obstacles.push_back(touch);
-  touch.left -= 16;
-  touch.right -= 16;
-  Ledge ledge{.touch = touch, .window = placed(instance.sprite, draw.depth).front(), .shadow = instance.shadow, .sill = placed("sprWindowSill", draw.depth).at(1),
-              .casement = placed("sprWindowOpen", resources_.object("objWindowOpen").depth), .arrow = resources_.animation("sprArrow", draw.depth).front(),
-              .start = draw.position + glm::vec2(-6, 16), .climbOut = resources_.animation("sprPClimbWindow", playerDepth),
-              .walk = resources_.animation("sprPWalkLedge", playerDepth), .climbOver = resources_.animation("sprPClimbLedge", playerDepth)};
-  for (auto& frame : ledge.casement) {
-    frame.position.x += 6;
-    frame.scale.x = -1;
-  }
-  ledge.arrow.position = draw.position + glm::vec2(-12, 16);
-  ledge.arrow.rotation = 90;
-  room_.ledge = std::move(ledge);
-  return true;
+  return false;
 }
 
 bool WalkRoomBuilder::placeNeighbors(const RoomInstance& instance) {

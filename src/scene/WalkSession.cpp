@@ -208,7 +208,6 @@ SceneHold WalkSession::sceneHold() const {
   janitorsHold(hold);
   ritualHolds(hold);
   telephoneHolds(hold);
-  ledgeHolds(hold);
   hatchHolds(hold);
   carHolds(hold);
   return hold;
@@ -225,12 +224,7 @@ void WalkSession::stepWorld(const WalkInput& input) {
   stepGunfire();
   // Nobody is left in the room when the player drives away.
   if (stepScenesAt(SceneStage::Opening, input) || stepDeparture()) return;
-  stepSurroundings(input);
-  if (stepLedge(input)) {
-    stepEnemies(*room_, std::nullopt, state_, score_);
-    restAt(view_, *room_, player_.position);
-    return;
-  }
+  if (stepSurroundings(input)) return;
   stepFixtures(input);
   if (stepHatch()) {
     stepEnemies(*room_, std::nullopt, state_, score_);
@@ -282,17 +276,16 @@ void WalkSession::stepGunfire() {
   }
 }
 
-void WalkSession::stepSurroundings(const WalkInput& input) {
-  stepScenesAt(SceneStage::Surroundings, input);
+bool WalkSession::stepSurroundings(const WalkInput& input) {
   stepBriefcase();
   if (stairsOpen() || !room_->enemyAssets.hoboLegs.empty()) arrowPhase_ = std::fmod(arrowPhase_ + 8.0F, 360.0F);
-  quietJanitor();
+  if (stepScenesAt(SceneStage::Surroundings, input)) return true;
   watchExits(player_, *room_, state_);
+  return false;
 }
 
 void WalkSession::stepFixtures(const WalkInput& input) {
   stepElevators();
-  openAxeCase();
   stepTelephone();
   stepScenesAt(SceneStage::Fixtures, input);
   stepStation();
@@ -398,7 +391,6 @@ void WalkSession::stepCombat(const WalkInput& input) {
 
 bool WalkSession::useRoom(const WalkInput& input) {
   if (stepScenesAt(SceneStage::Use, input)) return true;
-  if (input.attackPressed && openWindow()) return true;
   if ((input.attackPressed || input.secondaryPressed || input.executePressed) && unlockCell()) return true;
   if (input.attackPressed) takeKeys();
   // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
@@ -501,7 +493,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendHatchDraws(draws);
   appendElevatorDraws(draws);
   for (const auto& scene : state_.scenes) scene->draw(draws, sceneFacts());
-  appendHotelDraws(draws);
   appendTelephoneDraws(draws);
   appendBikerDraws(draws);
   appendDanceFloorDraws(draws);

@@ -1,5 +1,6 @@
 #include "TestSupport.hpp"
 #include "scene/Angles.hpp"
+#include "scene/Ledge.hpp"
 
 namespace oh::test {
 namespace {
@@ -640,7 +641,7 @@ TEST_F(MetroTest, SeventhMorningTellsAboutTheMaskMurders) {
 
 TEST_F(MetroTest, JanitorLooksAtThePlayerOnce) {
   WalkRun run(rooms / "rmSequence7Downstairs.room");
-  ASSERT_TRUE(run.room().janitor);
+  ASSERT_TRUE(findArt<HotelArt>(run.room().scenes)->janitor);
   EXPECT_EQ(run.room().car->destination.filename(), "rmHotelEntrance.room");
   auto state = run.player().state();
   run.setTrial(WalkSession(run.room(), {440, 200}, std::move(state)));

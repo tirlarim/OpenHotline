@@ -130,7 +130,6 @@ void WalkSession::stepStory(const WalkInput& input) {
   else if (room_->crocodile) stepSewer(input);
   else if (state_.murder) stepMurder();
   else if (state_.coma) stepComa();
-  else meetJanitor();
 }
 
 CollisionShape WalkSession::reach() const {

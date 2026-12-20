@@ -3,10 +3,13 @@
 #include "Collision.hpp"
 #include "Conversation.hpp"
 #include "GmxScene.hpp"
+#include "Scene.hpp"
 
 #include <types/types.h>
 
+#include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace oh {
@@ -46,6 +49,49 @@ struct HotelState {
   std::optional<i32> windowSteps;
   bool axeTaken = false;
   bool janitorMet = false;
+};
+
+// What the hotel hides. A janitor can be in another house too.
+struct HotelArt final : SceneArt {
+  std::optional<Ledge> ledge;
+  std::optional<Janitor> janitor;
+  std::optional<AxeCase> axeCase;
+
+  xyz::polymorphic<Scene> start() const override;
+  void depths(std::vector<i32>& depths) const override;
+};
+
+// The way of the player outside of the window.
+struct LedgeWalk {
+  enum class Phase : u8 { Out, Along, Over };
+  Phase phase = Phase::Out;
+  f32 frame = 0;
+};
+
+class HotelScene final : public Scene {
+public:
+  explicit HotelScene(std::shared_ptr<const HotelArt> pictures) : art_(std::move(pictures)) {}
+
+  HotelState hotel;
+  std::optional<LedgeWalk> walk;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+
+private:
+  bool openWindow(const SceneWorld& world);
+  void walkOutside(const SceneWorld& world);
+  void meetJanitor(const SceneWorld& world);
+  void openAxeCase(const SceneWorld& world);
+  // The frames of the phase of the walk.
+  const std::vector<SpriteDraw>& frames() const;
+
+  // The janitor makes it quiet while he looks at the player.
+  f32 volume_ = 1;
+
+  std::shared_ptr<const HotelArt> art_;
 };
 
 }

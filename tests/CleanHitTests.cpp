@@ -1,6 +1,7 @@
 #include "MissionBot.hpp"
 
 #include "scene/EnemyRules.hpp"
+#include "scene/Ledge.hpp"
 
 #include <fmt/format.h>
 
@@ -176,7 +177,7 @@ TEST_F(HotelTest, HasStaffGuestsAndGuards) {
   EXPECT_TRUE(std::ranges::contains(upper.weapons, WeaponKind::SubmachineGun, &WeaponDrop::kind));
   ASSERT_TRUE(upper.token);
   EXPECT_EQ(upper.token->letter, chapterInfo(Chapter::CleanHit).letter);
-  EXPECT_TRUE(upper.ledge && upper.axeCase && upper.janitor);
+  EXPECT_TRUE(findArt<HotelArt>(upper.scenes)->ledge && findArt<HotelArt>(upper.scenes)->axeCase && findArt<HotelArt>(upper.scenes)->janitor);
   for (const auto& enemy : upper.enemies) {
     if (enemy.kind == EnemyKind::Doorman) EXPECT_EQ(enemy.direction, 90);
   }
@@ -224,8 +225,8 @@ TEST_F(HotelTest, AxeFromTheCaseKillsTheGuestOnTheToilet) {
   auto state = WalkSession(upper, upper.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = false;
   WalkSession finder(upper, {320, 334}, std::move(state));
-  for (i32 tick = 0; tick < 30 && !finder.state().hotel.axeTaken; ++tick) finder.step({.movement = {1, 0}});
-  ASSERT_TRUE(finder.state().hotel.axeTaken);
+  for (i32 tick = 0; tick < 30 && !findScene<HotelScene>(finder.state().scenes)->hotel.axeTaken; ++tick) finder.step({.movement = {1, 0}});
+  ASSERT_TRUE(findScene<HotelScene>(finder.state().scenes)->hotel.axeTaken);
   finder.step({.secondaryPressed = true, .secondaryHeld = true});
   finder.step({.secondaryReleased = true});
   EXPECT_EQ(finder.inventory().weapon, WeaponKind::Axe);
@@ -242,18 +243,18 @@ TEST_F(HotelTest, WindowLeadsOverTheLedgeToTheBalcony) {
   for (auto& enemy : state.enemies) enemy.active = enemy.kind == EnemyKind::ToiletGuest;
   WalkSession player(upper, {464, 272}, std::move(state), {.weapon = WeaponKind::Bat});
   player.step({.attackPressed = true});
-  ASSERT_TRUE(player.onLedge());
+  ASSERT_TRUE(findScene<HotelScene>(player.state().scenes)->walk);
   EXPECT_TRUE(player.inventory().unarmed());
   EXPECT_TRUE(bodySprite(player).starts_with("sprPClimbWindow_"));
   for (i32 tick = 0; tick < 100; ++tick) player.step({.movement = {0, 1}});
   EXPECT_TRUE(bodySprite(player).starts_with("sprPWalkLedge_"));
   bool met = false;
-  for (i32 tick = 0; tick < 600 && player.onLedge(); ++tick) {
+  for (i32 tick = 0; tick < 600 && findScene<HotelScene>(player.state().scenes)->walk; ++tick) {
     player.step({.movement = {0, 1}, .attackPressed = player.talking() && tick % 20 == 0});
     met |= player.talking();
   }
   EXPECT_TRUE(met) << "The janitor behind the other window sees him";
-  ASSERT_FALSE(player.onLedge());
+  ASSERT_FALSE(findScene<HotelScene>(player.state().scenes)->walk);
   EXPECT_EQ(player.position(), glm::vec2(504, 498));
   player.step({.movement = {0, 1}});
   EXPECT_GT(player.position().y, 498);

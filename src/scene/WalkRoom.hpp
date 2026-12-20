@@ -14,7 +14,6 @@
 #include "Elevator.hpp"
 #include "Enemy.hpp"
 #include "Hud.hpp"
-#include "Ledge.hpp"
 #include "Letters.hpp"
 #include "Mansion.hpp"
 #include "MaskMenu.hpp"
@@ -318,7 +317,6 @@ struct WalkRoomState {
   std::optional<ProducerState> producer;
   HatchState hatch;
   std::vector<ElevatorState> elevators;
-  HotelState hotel;
   TelephoneState telephone;
   std::optional<BikerState> biker;
   std::optional<RaidState> raid;
@@ -467,9 +465,6 @@ struct WalkRoom {
   std::optional<Hatch> hatch;
   std::optional<Crocodile> crocodile;
   std::vector<Elevator> elevators;
-  std::optional<Ledge> ledge;
-  std::optional<Janitor> janitor;
-  std::optional<AxeCase> axeCase;
   std::optional<Telephone> telephone;
   std::optional<BikerArt> biker;
   std::optional<GolfBag> golfBag;

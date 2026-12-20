@@ -74,8 +74,6 @@ public:
   bool intruderCame() const { return state_.phoneRaid && state_.phoneRaid->arrived(); }
   // A metal detector of this floor rings.
   bool ringing() const;
-  // The player is outside of the window, where nobody sees him.
-  bool onLedge() const { return ledgeWalk_.has_value(); }
   // The old man is dead and the photograph has flown away. The credits follow.
   bool storyEnds() const { return state_.balcony && state_.balcony->over(); }
   // The stairs that he takes.
@@ -226,7 +224,8 @@ private:
   void stepGunfire();
   // Returns true when the player is on his way out by car or motorcycle.
   bool stepDeparture();
-  void stepSurroundings(const WalkInput& input);
+  // Returns true when a scene has taken the rest of the step.
+  bool stepSurroundings(const WalkInput& input);
   // Whatever goes on without the player, also when he is dead.
   void stepFixtures(const WalkInput& input);
   void stepAfterDeath(const WalkInput& input);
@@ -272,7 +271,6 @@ private:
   void janitorsHold(SceneHold& hold) const;
   void ritualHolds(SceneHold& hold) const;
   void telephoneHolds(SceneHold& hold) const;
-  void ledgeHolds(SceneHold& hold) const;
   void hatchHolds(SceneHold& hold) const;
   void carHolds(SceneHold& hold) const;
   // Ends the mission or the stage when everybody is dead.
@@ -303,15 +301,6 @@ private:
   bool elevatorsRun() const;
   void stepElevators();
   void appendElevatorDraws(std::vector<SpriteDraw>& draws) const;
-  bool openWindow();
-  // Returns true while the player is outside of the window.
-  bool stepLedge(const WalkInput& input);
-  SpriteDraw ledgePose() const;
-  void appendLedgePlayer(std::vector<SpriteDraw>& draws) const;
-  void meetJanitor();
-  void quietJanitor();
-  void openAxeCase();
-  void appendHotelDraws(std::vector<SpriteDraw>& draws) const;
   void appendHatchDraws(std::vector<SpriteDraw>& draws) const;
   // Returns true when the fight with the producer is over. The player only walks then.
   bool takeGirl(const WalkInput& input);
@@ -479,12 +468,6 @@ private:
     f32 frame = 0;
   };
 
-  struct LedgeWalk {
-    enum class Phase : u8 { Out, Along, Over };
-    Phase phase = Phase::Out;
-    f32 frame = 0;
-  };
-
   const WalkRoom* room_;
   WalkRoomState state_;
   Player player_;
@@ -506,7 +489,6 @@ private:
   static const Settings& defaultSettings();
   const Settings* settings_ = &defaultSettings();
   std::optional<Climb> climb_;
-  std::optional<LedgeWalk> ledgeWalk_;
   std::optional<usize> ride_;
   // The biker at home, and the frame in which he puts on his helmet.
   bool bareheaded_ = false;

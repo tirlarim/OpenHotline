@@ -1029,11 +1029,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* draw : {&art->talk.front(), &art->smoke.front(), &art->photo.front().front()}) layers.try_emplace(draw->depth);
   }
   if (room.lastGun) layers.try_emplace(room.lastGun->gun.depth);
-  if (room.axeCase) layers.try_emplace(room.axeCase->frames.front().depth);
-  if (room.ledge) {
-    const auto& ledge = *room.ledge;
-    for (const auto* draw : {&ledge.window, &ledge.casement.front(), &ledge.walk.front()}) layers.try_emplace(draw->depth);
-  }
   if (room.crocodile) layers.try_emplace(room.crocodile->talk.front().depth);
   for (const auto& find : room.hiddenMasks) layers.try_emplace(find.head.depth);
   if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
