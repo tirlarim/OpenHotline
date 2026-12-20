@@ -1967,12 +1967,18 @@ void hideTiles(WalkRoom& room) {
 }
 
 // The picture of the scenery ends at the edge of the room. Two parts of the sauna have walls below it, and the alley and
-// three houses have a piece of floor above it or on its left side.
-void keepOuterScenery(WalkRoom& room) {
+// three houses have a piece of floor above it or on its left side. At the fair a pillar and some fences stand on the edge.
+void keepOuterScenery(WalkRoom& room, const AtlasIndex& atlas) {
   const glm::vec2 size{room.scenery.camera.width, room.scenery.camera.height};
+  const auto reachesOut = [&](const SpriteDraw& draw) {
+    // A tile is a part of its image and never crosses the edge.
+    if (!atlas.contains(draw.texture) || atlas.image(draw.texture).size != glm::ivec2(draw.source.width, draw.source.height)) return false;
+    const auto box = placedMask(opaqueBounds(atlas, draw), draw);
+    return box.left < 0 || box.top < 0 || box.right > size.x || box.bottom > size.y;
+  };
   std::erase_if(room.scenery.draws, [&](SpriteDraw& draw) {
     const auto& place = draw.position;
-    if (place.x >= 0 && place.y >= 0 && place.x < size.x && place.y < size.y) return false;
+    if (place.x >= 0 && place.y >= 0 && place.x < size.x && place.y < size.y && !reachesOut(draw)) return false;
     room.decorations.push_back({.frames = {std::move(draw)}, .firstFrame = 0, .frameSpeed = 0});
     return true;
   });
@@ -2039,7 +2045,7 @@ WalkRoom loadWalkRoom(const std::filesystem::path& path) {
     builder.placeRailPosts(data);
     builder.loadArt();
     hideTiles(room);
-    keepOuterScenery(room);
+    keepOuterScenery(room, AtlasIndex::of(path.parent_path().parent_path()));
     loosenPillars(room);
     placeLadder(room);
     buildNavigation(room);

@@ -115,6 +115,20 @@ TEST_F(ExpoTest, PeopleSeeAndShootOverTheFencesButNotThroughTheStands) {
   EXPECT_LT(player.position().y, 290) << "The yellow line is the way in";
 }
 
+// The picture of the scenery ends at the edge of the room.
+TEST_F(ExpoTest, PillarAndFencesOnTheEdgeAreWhole) {
+  const auto room = loadWalkRoom(fair());
+  const auto cut = [](const SpriteDraw& draw) {
+    const auto name = draw.texture.string();
+    return (name.starts_with("sprEuroPillar") && draw.position.y > 620) || (name.starts_with("sprEuroFenceH") && draw.position.y < 2);
+  };
+  EXPECT_TRUE(std::ranges::none_of(room.scenery.draws, cut));
+  const auto session = movementSession(room, room.spawn);
+  // The pillar has a shadow. The shadows of the nine fences lie inside the room.
+  EXPECT_EQ(std::ranges::count_if(roomDraws(session, "sprEuroPillar"), cut), 2);
+  EXPECT_EQ(std::ranges::count_if(roomDraws(session, "sprEuroFenceH"), cut), 9);
+}
+
 // A room with a hundred fences, and nobody is behind them for ever.
 TEST_F(ExpoTest, EverybodyAndEveryWeaponCanBeReached) {
   const auto room = loadWalkRoom(fair());
