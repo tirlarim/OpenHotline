@@ -1,6 +1,8 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/ChapterScreen.hpp"
+#include "scene/FrontEnd.hpp"
 #include "scene/Mask.hpp"
 
 namespace openhotline::test {
@@ -420,6 +422,33 @@ TEST_F(MetroTest, VengeanceLeadsOverThreeFloorsAndBackToTheCar) {
   EXPECT_FALSE(run.finished());
   for (i32 tick = 0; tick < 8'000 && !run.finished(); ++tick) run.step({.attackPressed = tick % 2 == 0});
   EXPECT_TRUE(run.finished()) << "Nothing after the fifteenth chapter is ported yet";
+}
+
+// Trauma gives no mask, so the masks after it are not one place behind their chapters any more.
+TEST_F(MetroTest, ListOfChaptersShowsTheMaskOfEachChapter) {
+  const auto art = loadFrontEndArt(rooms);
+  GameProgress progress;
+  for (auto& record : progress.chapters) record.cleared = true;
+  const auto masks = [&](usize chapter) {
+    ChapterScreen screen(progress);
+    while (screen.chapter() != chapter) {
+      screen.step({});
+      screen.step({.direction = {1, 0}});
+    }
+    screen.step({.confirm = true});
+    for (i32 tick = 0; tick < 20; ++tick) screen.step({});
+    std::vector<SpriteDraw> draws;
+    screen.append(draws, art.chapters, {480, 270}, 1);
+    std::vector<std::string> names;
+    for (const auto& draw : draws) {
+      if (draw.texture.string().starts_with("sprMaskDropFront_")) names.push_back(draw.texture.string());
+    }
+    return names;
+  };
+  EXPECT_EQ(masks(static_cast<usize>(Chapter::Deadline)), std::vector<std::string>{"sprMaskDropFront_12"});
+  EXPECT_TRUE(masks(static_cast<usize>(Chapter::Trauma)).empty());
+  EXPECT_EQ(masks(static_cast<usize>(Chapter::Vengeance)), std::vector<std::string>{"sprMaskDropFront_14"});
+  EXPECT_TRUE(masks(static_cast<usize>(Chapter::Vengeance) + 1).empty()) << "The final chapter has none either";
 }
 
 TEST(VengeanceRewardTest, GoodResultGivesTheMaskOfOscar) {
