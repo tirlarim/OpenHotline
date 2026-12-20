@@ -306,7 +306,7 @@ The names of the authors roll below the road. **Esc** ends the ride, and so does
 
 ### Highball
 
-A bonus chapter with the first player and his masks. It belongs to no day of the story, so it is open in the list of chapters from the beginning. It starts with its title and a choice of mask.
+A bonus chapter with the first player and his masks. It belongs to no day of the story, so it opens in the list of chapters together with Showdown. It starts with its title and a choice of mask.
 
 The whole mission happens on one large floor: a bowling alley with a bar, an arcade, a stage, two karaoke rooms and toilets. Eighteen people are there. The front doors are to the left of the car, behind the corner of the wall. The lanes have no walls at their left side, so the player can walk on them. The curtains and the bar are in the way, but bullets fly over the bar.
 
@@ -316,7 +316,7 @@ Walk into the car to end the chapter. There are no results, no reward and no hid
 
 ### Exposed
 
-This special chapter belongs to no story. It is open from the beginning, at the end of the list of chapters, and starts at once with its title. The first player is back with his masks. He stands at a games fair, next to his car.
+This special chapter belongs to no story. It opens together with Showdown, at the end of the list of chapters, and starts at once with its title. The first player is back with his masks. He stands at a games fair, next to his car.
 
 The fair is one wide hall with 17 people, stands full of screens, and a hundred pieces of fence. Nobody climbs over a fence, but everybody sees and shoots over it. A yellow line on the floor marks the way into a stand. The stands with the screens stop bullets.
 

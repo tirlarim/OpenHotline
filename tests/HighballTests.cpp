@@ -95,9 +95,12 @@ TEST_F(HighballTest, RealRunRemembersTheChapter) {
   EXPECT_FALSE(run.progress().record(Chapter::Resolution).cleared);
 }
 
-TEST_F(HighballTest, ChapterIsOpenFromTheBeginning) {
-  const GameProgress progress;
-  EXPECT_FALSE(progress.unlocked(static_cast<usize>(Chapter::NoTalk)));
+TEST_F(HighballTest, ChapterOpensWithShowdown) {
+  GameProgress progress;
+  EXPECT_FALSE(progress.unlocked(static_cast<usize>(Chapter::Highball)));
+  progress.record(Chapter::Vengeance).cleared = true;
+  EXPECT_TRUE(progress.unlocked(static_cast<usize>(Chapter::Showdown)));
+  EXPECT_FALSE(progress.unlocked(static_cast<usize>(Chapter::Safehouse)));
   EXPECT_TRUE(progress.unlocked(static_cast<usize>(Chapter::Highball)));
   for (const auto* language : {"en", "ru"}) {
     loadTexts(rooms.parent_path(), language);

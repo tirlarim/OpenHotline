@@ -492,7 +492,7 @@ The end of the biker has his flat, the house of two janitors, a sewer below it, 
 
 The first player again, in a bowling alley with one floor. See [rmHighballer](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHighballer.room.gmx>).
 
-- [x] Open the chapter from the beginning, start it with its title, and go back to the title screen without results. See [objLevelSelect](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objLevelSelect.object.gmx>) and [scrCarNextRoom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextRoom.gml>).
+- [x] Open the chapter together with Showdown, start it with its title, and go back to the title screen without results. See [objLevelSelect](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objLevelSelect.object.gmx>) and [scrCarNextRoom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextRoom.gml>).
 - [x] Furnish the alley: lanes, booths, tables, the bar, the stage, the karaoke machines, the candles and the curtains, which are walls. See [objHighballCurtain](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHighballCurtain.object.gmx>) and [objSquareTable](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSquareTable.object.gmx>).
 - [x] Give no gun to the man at the bar. See [objEnemySitDrink](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemySitDrink.object.gmx>).
 - [x] End the mission when everybody is dead. See [scrCheckMissionComplete](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCheckMissionComplete.gml>).
@@ -502,7 +502,7 @@ The first player again, in a bowling alley with one floor. See [rmHighballer](<e
 
 The first player visits a games fair. The chapter has one room, and no story, date, points or reward. See [rmEurogamer](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmEurogamer.room.gmx>).
 
-- [x] Open the chapter from the beginning, and start it from the list at once. See [objLevelSelect](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objLevelSelect.object.gmx>).
+- [x] Open the chapter together with Showdown, and start it from the list at once. See [objLevelSelect](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objLevelSelect.object.gmx>).
 - [x] Build the stands with their flickering screens, the fences, the bins and the logos on the floor. See [objEuroPodV](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEuroPodV.object.gmx>), [objEuroFenceV](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEuroFenceV.object.gmx>) and [objEuroTrash](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEuroTrash.object.gmx>).
 - [x] Let people see and shoot over the fences, but not through the stands.
 - [x] Let the player take the masks of Carl, Earl and Jake from the three dead men in this room. See [scrPlayerPickUp](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrPlayerPickUp.gml>).

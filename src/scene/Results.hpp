@@ -143,10 +143,11 @@ struct GameProgress {
 
   ChapterRecord& record(Chapter chapter) { return chapters[static_cast<usize>(chapter)]; }
   const ChapterRecord& record(Chapter chapter) const { return chapters[static_cast<usize>(chapter)]; }
-  // A chapter opens when the one before it is cleared. The bonus chapters are always open.
+  // A chapter opens when the one before it is cleared. The bonus chapters open together with Showdown.
   bool unlocked(usize chapter) const {
     if (chapter >= playableChapters) return false;
-    return chapter == 0 || chapterInfo(static_cast<Chapter>(chapter)).bonus || chapters[chapter - 1].cleared;
+    if (chapterInfo(static_cast<Chapter>(chapter)).bonus) return unlocked(static_cast<usize>(Chapter::Showdown));
+    return chapter == 0 || chapters[chapter - 1].cleared;
   }
 
   bool operator==(const GameProgress&) const = default;

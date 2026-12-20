@@ -28,7 +28,6 @@ protected:
 TEST_F(ExpoTest, ChapterPlaysFromItsTitleToTheTitleScreen) {
   WalkRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
-  EXPECT_TRUE(run.progress().unlocked(static_cast<usize>(Chapter::Exposed))) << "It is open from the beginning";
   run.startChapter(Chapter::Exposed);
   ASSERT_TRUE(run.chapterTitle());
   EXPECT_EQ(run.music(), Music::ToTheTop);
@@ -174,7 +173,9 @@ TEST_F(ExpoTest, ScreensOfTheStandsFlicker) {
 }
 
 TEST_F(ExpoTest, ListOfChaptersStartsABonusChapterAtOnce) {
-  ChapterScreen screen({});
+  GameProgress progress;
+  progress.record(Chapter::Vengeance).cleared = true;
+  ChapterScreen screen(progress);
   screen.step({});
   EXPECT_FALSE(screen.step({.direction = {-1, 0}}));
   ASSERT_EQ(screen.chapter(), static_cast<usize>(Chapter::Exposed));

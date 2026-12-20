@@ -37,7 +37,7 @@ struct ChapterInfo {
   std::vector<std::string> textdata::TextsT::*part = nullptr;
   // A mission with a list of floors ends when all of them are clear. Other missions have an end of their own.
   std::span<const RoomId> floors = {};
-  // It belongs to no story. Nothing follows it, and it is open from the beginning.
+  // It belongs to no story. Nothing follows it, and it opens together with Showdown.
   bool bonus = false;
 };
 

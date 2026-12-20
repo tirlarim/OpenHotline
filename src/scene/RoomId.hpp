@@ -48,7 +48,7 @@ enum class RoomId {
   SecondBikerHome, SecondBikerHomeHall, PhoneRaidEntrance, PhoneRaidOffice,
   // The nineteenth chapter: the janitors behind all of this, and their hideout in the sewer.
   ThirdBikerHome, ThirdBikerHomeHall, JanitorsHouse, Hideout,
-  // Two bonus chapters of the first player. They are open from the beginning.
+  // Two bonus chapters of the first player. They open together with Showdown.
   BowlingAlley, GameExpo,
   // The game reads only the size and the view of these rooms.
   Startup, ScoreDetails, MaskUnlock, WeaponUnlock
