@@ -5,7 +5,7 @@
 #include "render/StaticScene.hpp"
 #include "render/TextureAtlas.hpp"
 #include "render/TrailRenderer.hpp"
-#include "render/WalkRenderer.hpp"
+#include "render/RoomRenderer.hpp"
 #include "scene/Hospital.hpp"
 #include "scene/Mask.hpp"
 #include "scene/Story.hpp"
@@ -198,7 +198,7 @@ TEST_F(RenderTest, OscarSeesOnlyRed) {
   constexpr NSUInteger height = 270;
   loadTexts(game, "en");
   const auto room = loadRoom(std::filesystem::path(OPENHOTLINE_TEST_ROOMS) / "rmBossClubFloor2.room");
-  WalkRenderer renderer(room, *atlas, sprites, shadows, darkness);
+  RoomRenderer renderer(room, *atlas, sprites, shadows, darkness);
   auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat width:width height:height mipmapped:NO];
   descriptor.usage = MTLTextureUsageRenderTarget;
   descriptor.storageMode = MTLStorageModeShared;
@@ -276,7 +276,7 @@ TEST_F(RenderTest, VignetteOfADarkRoomNeedsNoInterface) {
   for (i32 tick = 0; tick < 600 && showsInterface(); ++tick) player.step({});
   ASSERT_FALSE(showsInterface());
 
-  WalkRenderer renderer(room, *atlas, sprites, shadows, darkness);
+  RoomRenderer renderer(room, *atlas, sprites, shadows, darkness);
   auto* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:scenePixelFormat width:width height:height mipmapped:NO];
   descriptor.usage = MTLTextureUsageRenderTarget;
   id<MTLTexture> picture = [device newTextureWithDescriptor:descriptor];

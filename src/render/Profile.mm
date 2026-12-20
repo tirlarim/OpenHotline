@@ -1,7 +1,7 @@
 #include "Profile.hpp"
 #include "Pipeline.hpp"
+#include "RoomRenderer.hpp"
 #include "TextureAtlas.hpp"
-#include "WalkRenderer.hpp"
 #include "errors/RuntimeError.hpp"
 #include "scene/GameRun.hpp"
 #include <logger/Logger.hpp>
@@ -118,7 +118,7 @@ void profileRooms(const std::filesystem::path& rooms, std::span<const RoomId> or
       auto start = Clock::now();
       GameRun run(roomPath(rooms, place));
       const auto data = lap(start);
-      WalkRenderer renderer(run.room(), atlas, sprites, shadows, darkness);
+      RoomRenderer renderer(run.room(), atlas, sprites, shadows, darkness);
       const auto pictures = lap(start);
 
       // The player walks, turns and attacks, so doors, enemies and effects take part.

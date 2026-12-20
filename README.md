@@ -575,7 +575,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`shaders/`](shaders) | Metal 4 shaders, one file per pass. [`ShaderTypes.h`](shaders/ShaderTypes.h) has the layouts shared with C++ |
 | [`src/scene/ViewFit.hpp`](src/scene/ViewFit.hpp) | How a window of any shape shows a scene |
 | [`src/audio/`](src/audio) | The sounds and the streamed music, mixed by `AVAudioEngine` |
-| [`src/render/WalkRenderer.mm`](src/render/WalkRenderer.mm) | A room in layers, with everybody in it and the interface |
+| [`src/render/RoomRenderer.mm`](src/render/RoomRenderer.mm) | A room in layers, with everybody in it and the interface |
 | [`src/render/SceneRenderer.mm`](src/render/SceneRenderer.mm) | A whole scene that is new in every frame, such as the menus and the results |
 | [`src/render/DarknessRenderer.mm`](src/render/DarknessRenderer.mm), [`DizzinessRenderer.mm`](src/render/DizzinessRenderer.mm), [`PauseRenderer.mm`](src/render/PauseRenderer.mm), [`TrailRenderer.mm`](src/render/TrailRenderer.mm), [`ScanlineRenderer.mm`](src/render/ScanlineRenderer.mm) | One effect each: dark rooms, the view of a dizzy player, the frozen game behind the pause menu, a picture that is drawn into itself, and the lines of an old screen |
 | [`src/render/StaticScene.mm`](src/render/StaticScene.mm) | A scene in a texture: the scenery of a room, and the PNG files |

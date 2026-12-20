@@ -11,12 +11,12 @@
 #include "render/PauseRenderer.hpp"
 #include "render/Pipeline.hpp"
 #include "render/Profile.hpp"
+#include "render/RoomRenderer.hpp"
 #include "render/ScanlineRenderer.hpp"
 #include "render/SceneRenderer.hpp"
 #include "render/StaticScene.hpp"
 #include "render/TextureAtlas.hpp"
 #include "render/TrailRenderer.hpp"
-#include "render/WalkRenderer.hpp"
 #include "scene/GameLoop.hpp"
 #include "scene/GmxScene.hpp"
 #include "scene/Texts.hpp"
@@ -313,7 +313,7 @@ public:
       presentArguments_ = nil;
       scene_ = nil;
     }
-    walker_ = std::make_unique<WalkRenderer>(room, *atlas_, spritePipeline_, shadowPipeline_, darknessPipeline_, dizzinessPipeline_);
+    walker_ = std::make_unique<RoomRenderer>(room, *atlas_, spritePipeline_, shadowPipeline_, darknessPipeline_, dizzinessPipeline_);
     view_ = room.view;
   }
 
@@ -474,7 +474,7 @@ private:
   id<MTLResidencySet> residency_;
   // Outlives the renderers below.
   std::unique_ptr<TextureAtlas> atlas_;
-  std::unique_ptr<WalkRenderer> walker_;
+  std::unique_ptr<RoomRenderer> walker_;
   std::unique_ptr<SceneRenderer> sceneRenderer_;
   // Exists during the credits.
   std::unique_ptr<TrailRenderer> trailRenderer_;

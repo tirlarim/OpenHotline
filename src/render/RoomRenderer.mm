@@ -1,4 +1,4 @@
-#include "WalkRenderer.hpp"
+#include "RoomRenderer.hpp"
 #include "DarknessRenderer.hpp"
 #include "DizzinessRenderer.hpp"
 #include "FrameVertices.hpp"
@@ -18,7 +18,7 @@
 
 namespace oh {
 
-struct WalkRenderer::Resources {
+struct RoomRenderer::Resources {
   struct Layer {
     // The picture of the scenery. Empty between two depths without scenery.
     std::optional<gmx::AtlasImage> scenery;
@@ -60,7 +60,7 @@ struct WalkRenderer::Resources {
   MTLGPUAddress address = 0;
 };
 
-WalkRenderer::WalkRenderer(const Room& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
+RoomRenderer::RoomRenderer(const Room& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
                            id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness, id<MTLRenderPipelineState> dizziness)
     : resources_(new Resources{.atlas = atlas, .pipeline = sprites, .subtract = shadows}) {
   auto& resources = *resources_;
@@ -130,11 +130,11 @@ WalkRenderer::WalkRenderer(const Room& room, const TextureAtlas& atlas, id<MTLRe
   [queue addResidencySet:resources.residency];
 }
 
-WalkRenderer::~WalkRenderer() {
+RoomRenderer::~RoomRenderer() {
   [resources_->atlas.queue() removeResidencySet:resources_->residency];
 }
 
-void WalkRenderer::build(const RoomSession& player, bool leaving, glm::vec2 viewSize, std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
+void RoomRenderer::build(const RoomSession& player, bool leaving, glm::vec2 viewSize, std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
   auto& resources = *resources_;
   const auto& camera = player.camera();
   resources.frame.clear();
@@ -211,7 +211,7 @@ void WalkRenderer::build(const RoomSession& player, bool leaving, glm::vec2 view
   resources.address = resources.vertices.upload(resources.frame, time.slot);
 }
 
-void WalkRenderer::encodeQuads(id<MTL4RenderCommandEncoder> encoder, usize first, usize last) const {
+void RoomRenderer::encodeQuads(id<MTL4RenderCommandEncoder> encoder, usize first, usize last) const {
   const auto& resources = *resources_;
   for (usize index = first; index < last;) {
     const auto [table, subtract] = resources.bindings[index];
@@ -226,7 +226,7 @@ void WalkRenderer::encodeQuads(id<MTL4RenderCommandEncoder> encoder, usize first
   }
 }
 
-void WalkRenderer::prepare(id<MTL4CommandBuffer> commands, glm::uvec2 pixels, const RoomSession& player, bool leaving, glm::vec2 viewSize,
+void RoomRenderer::prepare(id<MTL4CommandBuffer> commands, glm::uvec2 pixels, const RoomSession& player, bool leaving, glm::vec2 viewSize,
                            std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
   auto& resources = *resources_;
   resources.prepared = false;
@@ -245,7 +245,7 @@ void WalkRenderer::prepare(id<MTL4CommandBuffer> commands, glm::uvec2 pixels, co
   resources.prepared = true;
 }
 
-void WalkRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const RoomSession& player, bool leaving, glm::vec2 viewSize,
+void RoomRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const RoomSession& player, bool leaving, glm::vec2 viewSize,
                           std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {
   auto& resources = *resources_;
   if (std::exchange(resources.prepared, false)) {

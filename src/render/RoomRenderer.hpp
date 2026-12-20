@@ -13,11 +13,11 @@ class RoomSession;
 struct Room;
 
 // Draws a room with everybody in it, and the interface over it.
-class WalkRenderer {
+class RoomRenderer {
 public:
-  WalkRenderer(const Room& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
+  RoomRenderer(const Room& room, const TextureAtlas& atlas, id<MTLRenderPipelineState> sprites,
                id<MTLRenderPipelineState> shadows, id<MTLRenderPipelineState> darkness, id<MTLRenderPipelineState> dizziness = nil);
-  ~WalkRenderer();
+  ~RoomRenderer();
 
   // Call this before the pass of a frame. If the player is dizzy, it draws the room into a picture of its own, and the
   // next encode shows that picture instead of the room. The arguments are the same as there.
