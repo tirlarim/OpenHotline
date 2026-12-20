@@ -163,7 +163,8 @@ void Interrogation::append(std::vector<SpriteDraw>& draws, const HudArt& art, gl
     return;
   }
   const auto& words = *texts().interrogation;
-  appendText(draws, art.title, words.pick, {.anchor = {view.x * 0.5F, bars_ * 0.5F}, .alignment = {0.5F, 0.5F}}, pack(gray));
+  // Right above the picture.
+  appendText(draws, art.title, words.pick, {.anchor = {view.x * 0.5F, bars_ - 11}, .alignment = {0.5F, 0}}, pack(darkGray));
   const auto back = pack(glm::mix(glm::mix(maroon, teal, 0.5F + 0.5F * cosine(phase)), black, hidden));
   const auto tint = pack(glm::mix(glm::mix(fuchsia, orange, 0.5F - 0.5F * cosine(phase)), black, hidden));
   const auto sway = 0.5F * cosine(phase * 4);
