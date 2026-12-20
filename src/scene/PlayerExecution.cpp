@@ -18,6 +18,137 @@ namespace {
 // The frame of the execution in which the water comes out of the pot.
 constexpr f32 pourFrame = 4;
 
+// Each of these makes one step of its execution and returns true when the victim is dead.
+bool bash(const Player& player, WalkRoomState& state, Player::Execution& execution, bool attackPressed) {
+  bool finished = false;
+  // objEnemyBash waits at frame 3 for each new left mouse press.
+  if (execution.frame < 3) execution.frame = std::min(3.0F, execution.frame + 0.25F);
+  else if (attackPressed) {
+    shakeCamera(state.effects, execution.punches == 0 ? 5 : 3);
+    state.sounds.push_back(Sound::WeaponHit);
+    if (execution.punches == 0) {
+      finished = true;
+      state.sounds.insert(state.sounds.end(), {Sound::Hit, Sound::Punch});
+      addBloodPool(state.effects, player.position + glm::vec2(20, 24) * directionVector(player.facing));
+    } else {
+      --execution.punches;
+      execution.frame = 0;
+    }
+  }
+  return finished;
+}
+
+bool slit(const Player& player, WalkRoomState& state, Player::Execution& execution) {
+  if (execution.frame < 4 && execution.frame + 0.15F >= 4) {
+    cutThroat(state.effects, player.position, player.facing);
+    state.sounds.insert(state.sounds.end(), {Sound::Cut, Sound::Hit});
+  }
+  execution.frame += 0.15F;
+  const bool finished = execution.frame >= 7;
+  if (finished) addBloodPool(state.effects, player.position + directionVector(player.facing) * 24.0F);
+  return finished;
+}
+
+bool drill(const Player& player, WalkRoomState& state, Player::Execution& execution) {
+  const auto head = player.position + directionVector(player.facing) * 24.0F;
+  execution.frame += 0.2F;
+  if (execution.frame > 3 && execution.frame < 17) drillBody(state.effects, head, player.facing, execution.frame < 4);
+  const bool finished = execution.frame >= 19;
+  if (finished) addBloodPool(state.effects, head);
+  return finished;
+}
+
+bool scald(const Player& player, WalkRoomState& state, Player::Execution& execution) {
+  const auto face = player.position + directionVector(player.facing) * 20.0F;
+  if (execution.frame < pourFrame && execution.frame + 0.15F >= pourFrame) {
+    state.sounds.push_back(Sound::Scald);
+    addWaterPool(state.effects, face);
+    for (i32 index = 0; index < 4; ++index) addSteam(state.effects, face);
+  }
+  execution.frame += 0.15F;
+  if (execution.frame >= pourFrame) {
+    if (chance(state.effects, 3)) addSteam(state.effects, face);
+    execution.hurt = execution.hurt < 13 ? execution.hurt + 0.2F : 6;
+  }
+  return execution.frame >= 13;
+}
+
+bool pierce(const Player& player, WalkRoomState& state, Player::Execution& execution, WeaponKind weapon) {
+  const bool whole = weapon != WeaponKind::BrokenCue;
+  const auto stab = whole ? 5.0F : 16.0F;
+  const auto before = execution.frame;
+  execution.frame += 0.15F;
+  if (before < stab && execution.frame >= stab) {
+    pierceBody(state.effects, player.position + (whole ? 24.0F * directionVector(player.facing) : 13.0F * directionVector(player.facing - 5)), 3);
+    shakeCamera(state.effects, weapon == WeaponKind::Axe ? 8 : whole ? 5 : 2);
+    state.sounds.insert(state.sounds.end(), {Sound::Cut, Sound::Hit});
+    if (whole) state.sounds.push_back(Sound::Punch);
+  }
+  execution.hurt = whole ? std::clamp(1 + (execution.frame - stab) * (0.2F / 0.15F), 0.0F, 3.0F) : std::min(execution.frame, 15.0F);
+  if (whole && execution.frame < stab) execution.hurt = 0;
+  const bool finished = execution.frame >= (whole ? 8 : 19);
+  if (finished) addBloodPool(state.effects, player.position + directionVector(player.facing) * 24.0F);
+  return finished;
+}
+
+bool club(const Player& player, WalkRoomState& state, Player::Execution& execution, bool attackPressed) {
+  // objPHoboBlunt needs one swing. objPBluntKill uses three.
+  const i32 lastHurt = state.enemies[execution.target].kind == EnemyKind::Hobo ? 4 : 11;
+  if (execution.frame == 0 && execution.hurt == static_cast<f32>(execution.targetHurt) && attackPressed) {
+    const bool once = player.strongFists() && lastHurt == 11;
+    execution.targetHurt = once ? lastHurt : std::min(lastHurt, execution.targetHurt + 4);
+    execution.hurt = once ? 8 : execution.hurt + 1;
+    execution.frame = 7;
+    bluntExecutionHit(state.effects, player.position, player.facing, execution.targetHurt == lastHurt);
+    state.sounds.insert(state.sounds.end(), {Sound::Hit, Sound::Punch});
+  }
+  execution.hurt = std::min(static_cast<f32>(execution.targetHurt), execution.hurt + 0.25F);
+  execution.frame = std::max(0.0F, execution.frame - 0.5F);
+  const bool finished = execution.hurt == static_cast<f32>(lastHurt) && execution.frame == 0;
+  if (finished) addBloodPool(state.effects, player.position + directionVector(player.facing) * 11.0F);
+  return finished;
+}
+
+bool finish(const Player& player, WalkRoomState& state, Player::Execution& execution, const PlayerInventory& held, bool attackPressed) {
+  if (held.unarmed()) return bash(player, state, execution, attackPressed);
+  switch (held.weapon) {
+    case WeaponKind::Knife: return slit(player, state, execution);
+    case WeaponKind::Drill: return drill(player, state, execution);
+    case WeaponKind::BoilingPot: return scald(player, state, execution);
+    case WeaponKind::Cue:
+    case WeaponKind::BrokenCue:
+    case WeaponKind::Axe: return pierce(player, state, execution, held.weapon);
+    default: return club(player, state, execution, attackPressed);
+  }
+}
+
+// Puts the player where he can stand and walk again. A victim can lie at a wall or behind a gap.
+void standUp(Player& player, const Ground& ground, glm::vec2 before) {
+  // Restore a legal standing position if the execution was next to a wall.
+  if (!placeFree(player, ground, player.position)) {
+    const auto away = -directionVector(player.facing);
+    for (i32 pixel = 1; pixel <= 16; ++pixel) {
+      const auto target = player.position + away * static_cast<f32>(pixel);
+      if (placeFree(player, ground, target)) {
+        player.position = target;
+        break;
+      }
+    }
+    if (!placeFree(player, ground, player.position)) player.position = before;
+  }
+  // A victim can lie behind a gap that is too narrow for the player. He goes back, or he could never leave that place again.
+  const auto open = [&](glm::vec2 from, glm::vec2 to) {
+    const auto steps = static_cast<i32>(std::ceil(glm::distance(from, to)));
+    for (i32 step = 0; step < steps; ++step) {
+      // glm::mix would round a coordinate that stays the same, and a body that touches a wall would be in it.
+      if (!placeFree(player, ground, from + (to - from) * (static_cast<f32>(step) / static_cast<f32>(steps)))) return false;
+    }
+    return true;
+  };
+  const auto past = [&](glm::vec2 corner) { return open(player.position, corner) && open(corner, before); };
+  if (!open(player.position, before) && !past({player.position.x, before.y}) && !past({before.x, player.position.y})) player.position = before;
+}
+
 }
 
 void startExecution(Player& player, const PlayerWorld& world) {
@@ -68,84 +199,8 @@ void stepExecution(Player& player, const PlayerWorld& world, bool attackPressed)
   auto& execution = *player.execution;
   // The biker uses his boot, his cleaver or a knife like these weapons.
   const auto held = world.room.rider ? PlayerInventory{.weapon = execution.blow} : player.inventory;
-  const bool ambush = execution.style != Player::ExecutionStyle::Finish;
-  bool finished = false;
-  if (ambush) {
-    finished = stepAmbush(player, world);
-  } else if (held.unarmed()) {
-    // objEnemyBash waits at frame 3 for each new left mouse press.
-    if (execution.frame < 3) execution.frame = std::min(3.0F, execution.frame + 0.25F);
-    else if (attackPressed) {
-      shakeCamera(world.state.effects, execution.punches == 0 ? 5 : 3);
-      world.state.sounds.push_back(Sound::WeaponHit);
-      if (execution.punches == 0) {
-        finished = true;
-        world.state.sounds.insert(world.state.sounds.end(), {Sound::Hit, Sound::Punch});
-        addBloodPool(world.state.effects, player.position + glm::vec2(20, 24) * directionVector(player.facing));
-      } else {
-        --execution.punches;
-        execution.frame = 0;
-      }
-    }
-  } else if (held.weapon == WeaponKind::Knife) {
-    if (execution.frame < 4 && execution.frame + 0.15F >= 4) {
-      cutThroat(world.state.effects, player.position, player.facing);
-      world.state.sounds.insert(world.state.sounds.end(), {Sound::Cut, Sound::Hit});
-    }
-    execution.frame += 0.15F;
-    finished = execution.frame >= 7;
-    if (finished) addBloodPool(world.state.effects, player.position + directionVector(player.facing) * 24.0F);
-  } else if (held.weapon == WeaponKind::Drill) {
-    const auto head = player.position + directionVector(player.facing) * 24.0F;
-    execution.frame += 0.2F;
-    if (execution.frame > 3 && execution.frame < 17) drillBody(world.state.effects, head, player.facing, execution.frame < 4);
-    finished = execution.frame >= 19;
-    if (finished) addBloodPool(world.state.effects, head);
-  } else if (held.weapon == WeaponKind::BoilingPot) {
-    const auto face = player.position + directionVector(player.facing) * 20.0F;
-    if (execution.frame < pourFrame && execution.frame + 0.15F >= pourFrame) {
-      world.state.sounds.push_back(Sound::Scald);
-      addWaterPool(world.state.effects, face);
-      for (i32 index = 0; index < 4; ++index) addSteam(world.state.effects, face);
-    }
-    execution.frame += 0.15F;
-    if (execution.frame >= pourFrame) {
-      if (chance(world.state.effects, 3)) addSteam(world.state.effects, face);
-      execution.hurt = execution.hurt < 13 ? execution.hurt + 0.2F : 6;
-    }
-    finished = execution.frame >= 13;
-  } else if (held.weapon == WeaponKind::Cue || held.weapon == WeaponKind::BrokenCue || held.weapon == WeaponKind::Axe) {
-    const bool whole = held.weapon != WeaponKind::BrokenCue;
-    const auto stab = whole ? 5.0F : 16.0F;
-    const auto before = execution.frame;
-    execution.frame += 0.15F;
-    if (before < stab && execution.frame >= stab) {
-      pierceBody(world.state.effects, player.position + (whole ? 24.0F * directionVector(player.facing) : 13.0F * directionVector(player.facing - 5)), 3);
-      shakeCamera(world.state.effects, held.weapon == WeaponKind::Axe ? 8 : whole ? 5 : 2);
-      world.state.sounds.insert(world.state.sounds.end(), {Sound::Cut, Sound::Hit});
-      if (whole) world.state.sounds.push_back(Sound::Punch);
-    }
-    execution.hurt = whole ? std::clamp(1 + (execution.frame - stab) * (0.2F / 0.15F), 0.0F, 3.0F) : std::min(execution.frame, 15.0F);
-    if (whole && execution.frame < stab) execution.hurt = 0;
-    finished = execution.frame >= (whole ? 8 : 19);
-    if (finished) addBloodPool(world.state.effects, player.position + directionVector(player.facing) * 24.0F);
-  } else {
-    // objPHoboBlunt needs one swing. objPBluntKill uses three.
-    const i32 lastHurt = world.state.enemies[execution.target].kind == EnemyKind::Hobo ? 4 : 11;
-    if (execution.frame == 0 && execution.hurt == static_cast<f32>(execution.targetHurt) && attackPressed) {
-      const bool once = player.strongFists() && lastHurt == 11;
-      execution.targetHurt = once ? lastHurt : std::min(lastHurt, execution.targetHurt + 4);
-      execution.hurt = once ? 8 : execution.hurt + 1;
-      execution.frame = 7;
-      bluntExecutionHit(world.state.effects, player.position, player.facing, execution.targetHurt == lastHurt);
-      world.state.sounds.insert(world.state.sounds.end(), {Sound::Hit, Sound::Punch});
-    }
-    execution.hurt = std::min(static_cast<f32>(execution.targetHurt), execution.hurt + 0.25F);
-    execution.frame = std::max(0.0F, execution.frame - 0.5F);
-    finished = execution.hurt == static_cast<f32>(lastHurt) && execution.frame == 0;
-    if (finished) addBloodPool(world.state.effects, player.position + directionVector(player.facing) * 11.0F);
-  }
-  if (!finished) return;
+  const bool ambush = player.ambushes();
+  if (!(ambush ? stepAmbush(player, world) : finish(player, world.state, execution, held, attackPressed))) return;
 
   if (!ambush) finishEnemy(world.state.enemies[execution.target], held, world.state, world.score);
   // The cleaver and the boot have pictures of their own, and the last one shows the body.
@@ -164,30 +219,7 @@ void stepExecution(Player& player, const PlayerWorld& world, bool attackPressed)
     else if (player.inventory.weapon == WeaponKind::Cue) player.inventory.weapon = WeaponKind::BrokenCue;
     else if (player.inventory.weapon == WeaponKind::BrokenCue) player.inventory.weapon = WeaponKind::None;
   }
-  // Restore a legal standing position if the execution was next to a wall.
-  if (!placeFree(player, world.ground(), player.position)) {
-    const auto away = -directionVector(player.facing);
-    for (i32 pixel = 1; pixel <= 16; ++pixel) {
-      const auto target = player.position + away * static_cast<f32>(pixel);
-      if (placeFree(player, world.ground(), target)) {
-        player.position = target;
-        break;
-      }
-    }
-    if (!placeFree(player, world.ground(), player.position)) player.position = execution.previousPosition;
-  }
-  // A victim can lie behind a gap that is too narrow for the player. He goes back, or he could never leave that place again.
-  const auto open = [&](glm::vec2 from, glm::vec2 to) {
-    const auto steps = static_cast<i32>(std::ceil(glm::distance(from, to)));
-    for (i32 step = 0; step < steps; ++step) {
-      // glm::mix would round a coordinate that stays the same, and a body that touches a wall would be in it.
-      if (!placeFree(player, world.ground(), from + (to - from) * (static_cast<f32>(step) / static_cast<f32>(steps)))) return false;
-    }
-    return true;
-  };
-  const auto past = [&](glm::vec2 corner) { return open(player.position, corner) && open(corner, execution.previousPosition); };
-  const auto& before = execution.previousPosition;
-  if (!open(player.position, before) && !past({player.position.x, before.y}) && !past({before.x, player.position.y})) player.position = before;
+  standUp(player, world.ground(), execution.previousPosition);
   player.execution.reset();
 }
 
