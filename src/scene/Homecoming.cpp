@@ -90,7 +90,7 @@ void WalkSession::stepMurder() {
   const auto place = murderer.position + muzzle * directionVector(murder.angle);
   state_.bullets.push_back({.position = place, .previous = place, .origin = place, .direction = murder.angle + randomBetween(state_.random, -2, 2),
                             .speed = bulletSpeed, .hostile = true});
-  ejectShell(state_.effects, EffectSprite::PistolShell, murderer.position + muzzle * directionVector(murder.angle - 4), murder.angle);
+  ejectShell(state_.effects, EffectSprite::PistolShell, murderer.position + muzzle * directionVector(murder.angle - 4), murder.angle - 90);
   shakeCamera(state_.effects, 5);
 }
 

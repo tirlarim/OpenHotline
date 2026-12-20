@@ -262,7 +262,13 @@ TEST_F(TraumaTest, MurdererWaitsForThePlayerAndNobodyElse) {
     run.setInvulnerable(true);
     run.step({.movement = {1, 1}});
     EXPECT_EQ(run.player().position() == before || run.player().dead(), true) << "He cannot run away";
-    shots += static_cast<i32>(std::ranges::count(run.sounds(), Sound::Silencer));
+    const auto fired = static_cast<i32>(std::ranges::count(run.sounds(), Sound::Silencer));
+    shots += fired;
+    if (fired > 0) {
+      const auto& shell = run.player().state().effects.stains.back();
+      ASSERT_EQ(shell.sprite, EffectSprite::PistolShell);
+      EXPECT_NEAR(std::remainder(shell.direction - run.player().state().murder->angle + 95, 360.0F), 0, 15.1F) << "The shells fly to the side";
+    }
   }
   ASSERT_TRUE(run.player().dead());
   EXPECT_GT(shots, 0);
