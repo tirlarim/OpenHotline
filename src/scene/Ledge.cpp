@@ -53,7 +53,7 @@ bool WalkSession::stepLedge(const WalkInput& input) {
   auto& walk = *ledgeWalk_;
   player_.facing = 0;
   const bool listening = talking();
-  stepConversation(input);
+  talk_.step(player_, input);
   switch (walk.phase) {
     case LedgeWalk::Phase::Out:
       walk.frame += climbSpeed;
@@ -85,7 +85,7 @@ void WalkSession::meetJanitor() {
   // The one in the suite works behind a window and sees only what is right in front of it.
   if (ledgeWalk_ && std::abs(std::remainder(directionOf(delta), 360.0F)) > 15) return;
   state_.hotel.janitorMet = true;
-  say({.pages = texts().speeches->janitor, .face = janitor.face, .frame = 0});
+  talk_.say(player_, {.pages = texts().speeches->janitor, .face = janitor.face, .frame = 0});
 }
 
 void WalkSession::quietJanitor() {

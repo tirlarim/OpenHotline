@@ -32,7 +32,7 @@ void WalkSession::wardrobeHolds(SceneHold& hold) const {
 }
 
 void WalkSession::stepWardrobe(const WalkInput& input, bool acts) {
-  if (!state_.wardrobe || (dateSteps_ && *dateFade() >= 1)) return;
+  if (!state_.wardrobe || (date_.shown() && *date_.fade() >= 1)) return;
   auto& wardrobe = *state_.wardrobe;
   const auto& art = *room_->wardrobe;
   if (!wardrobe.arrived) {
@@ -73,7 +73,7 @@ void WalkSession::stepWardrobe(const WalkInput& input, bool acts) {
   if (wardrobe.wait > 0 || (!overlaps(reach(), art.jacketBounds) && !overlaps(collisionShape(room_->playerMask, player_.position), art.jacketBounds))) return;
   // Nobody has called. He knows himself where to go.
   player_.inventory.order = true;
-  startNoise(dressingNoise);
+  state_.startNoise(dressingNoise);
 }
 
 void WalkSession::appendWardrobeDraws(std::vector<SpriteDraw>& draws) const {

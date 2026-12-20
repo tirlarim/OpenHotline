@@ -40,5 +40,7 @@ void walk(Player& player, const Ground& ground, glm::vec2 direction, f32 speed);
 void watchExits(const Player& player, const WalkRoom& room, WalkRoomState& state);
 // The body of the dead player comes to rest.
 void slideBody(Player& player, const PlayerWorld& world);
+// Nothing but furniture and glass is between him and somebody at this place.
+bool noticedFrom(const Player& player, const Ground& ground, glm::vec2 watcher, CollisionBox mask, f32 reach);
 
 }

@@ -30,10 +30,10 @@ void WalkSession::stepDelusion(bool acts) {
 
   const auto next = [&](Phase phase, const std::vector<std::string>& pages, Face face) {
     delusion.phase = phase;
-    say({pages, face});
+    talk_.say(player_, {pages, face});
   };
   const auto& words = *texts().speeches;
-  const bool atCounter = acts && !conversation_ && overlaps(collisionShape(room_->playerMask, player_.position), room_->shop->counter);
+  const bool atCounter = acts && !talk_.conversation && overlaps(collisionShape(room_->playerMask, player_.position), room_->shop->counter);
   switch (delusion.phase) {
     case Phase::Silence:
       if (!atCounter) break;
@@ -50,13 +50,13 @@ void WalkSession::stepDelusion(bool acts) {
       if (talking()) break;
       delusion.phase = Phase::Vanished;
       room_->updateGeometry(state_);
-      startNoise(vanishingNoise);
+      state_.startNoise(vanishingNoise);
       break;
     case Phase::Vanished:
       if (atCounter) next(Phase::Farewell, words.clerk_forgets, Face::Clerk);
       break;
     case Phase::Farewell:
-      if (chance(state_.effects, 140)) startNoise(std::uniform_int_distribution<i32>(2, 9)(state_.effects.random));
+      if (chance(state_.effects, 140)) state_.startNoise(std::uniform_int_distribution<i32>(2, 9)(state_.effects.random));
       break;
   }
 }

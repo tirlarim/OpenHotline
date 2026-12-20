@@ -269,7 +269,7 @@ std::optional<EnemyHit> WalkSession::stepBiker() {
         player_.stride = std::fmod(player_.stride + 0.25F, static_cast<f32>(room_->legs.size()));
         break;
       }
-      sayAsBoss(BossTalk::BikerThreatens, {texts().speeches->biker_threatens, Face::Biker});
+      talk_.sayAsBoss(player_, BossTalk::BikerThreatens, {texts().speeches->biker_threatens, Face::Biker});
       biker.phase = BikerPhase::Threat;
       break;
     case BikerPhase::Threat:
@@ -303,7 +303,7 @@ std::optional<EnemyHit> WalkSession::stepBiker() {
       biker.phase = BikerPhase::Crawl;
       biker.frame = 0;
       biker.wait = 70;
-      sayAsBoss(BossTalk::BikerDespairs, {texts().speeches->biker_despairs, Face::BikerHurt});
+      talk_.sayAsBoss(player_, BossTalk::BikerDespairs, {texts().speeches->biker_despairs, Face::BikerHurt});
       break;
     }
     case BikerPhase::Crawl: {
@@ -418,7 +418,7 @@ void WalkSession::appendBikerDraws(std::vector<SpriteDraw>& draws) const {
     case BikerPhase::Dead: shaded(art.clubbed.back(), biker.position, biker.direction); return;
     default: break;
   }
-  appendLight(draws, biker.position, art.walk.front().depth, 1'000);
+  appendLight(draws, state_.effects, biker.position, art.walk.front().depth, 1'000);
   shaded(at(art.legs, std::fmod(biker.frame * 2, static_cast<f32>(art.legs.size()))), biker.position, biker.direction);
   const auto& frames = biker.pose == BikerPose::Draw ? art.draw : biker.pose == BikerPose::Swing ? art.swing :
                        biker.pose == BikerPose::Toss ? art.toss : biker.pose == BikerPose::Dodge ? art.dodge : art.walk;

@@ -148,4 +148,24 @@ void slideBody(Player& player, const PlayerWorld& world) {
   }
 }
 
+bool noticedFrom(const Player& player, const Ground& ground, glm::vec2 watcher, CollisionBox mask, f32 reach) {
+  const auto delta = player.position - watcher;
+  const auto distance = glm::length(delta);
+  if (distance > reach) return false;
+  if (distance <= 8) return true;
+  // scrLook: only walls and doors are in the way. Everybody sees over the furniture and through a window.
+  const auto step = delta / distance * 4.0F;
+  const auto samples = static_cast<i32>(std::round((distance - 8) / 4));
+  for (i32 index = 0; index < samples; ++index) {
+    const auto shape = collisionShape(mask, watcher + step * static_cast<f32>(index));
+    for (const auto& obstacle : ground.room.geometry(ground.state).obstacles) {
+      if (overlaps(shape, obstacle) && !ground.room.low(obstacle)) return false;
+    }
+    for (usize door = 0; door < ground.state.doors.size(); ++door) {
+      if (overlaps(shape, ground.state.doors[door].shape(ground.room.doors[door]))) return false;
+    }
+  }
+  return true;
+}
+
 }

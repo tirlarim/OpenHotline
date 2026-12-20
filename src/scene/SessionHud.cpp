@@ -1,5 +1,6 @@
 #include "WalkSession.hpp"
 
+#include "Film.hpp"
 #include "PlayerCombat.hpp"
 #include "Texts.hpp"
 
@@ -53,30 +54,12 @@ void WalkSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
   hud_.appendPopups(draws, room_->hudArt, viewAmount_);
 }
 
-void WalkSession::startNoise(i32 steps) {
-  if (!noisy()) state_.sounds.push_back(Sound::Noise);
-  state_.noise = std::max(state_.noise, steps);
-}
-
 // objEffectorHouse with its variable brus. It paints the black bars again, but not the words.
 void WalkSession::appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
   if (!noisy()) return;
   appendTiles(draws, room_->noise[static_cast<usize>(state_.effects.ticks / 2) % room_->noise.size()], viewSize);
-  if (state_.van || (state_.coma && !conversation_)) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
-  else if (conversation_) Conversation::appendBars(draws, viewSize, conversation_->bars());
-}
-
-void WalkSession::appendTiles(std::vector<SpriteDraw>& draws, const SpriteDraw& picture, glm::vec2 viewSize) {
-  const glm::vec2 size{picture.source.width, picture.source.height};
-  for (f32 y = 0; y < viewSize.y; y += size.y) {
-    for (f32 x = 0; x < viewSize.x; x += size.x) {
-      auto& tile = draws.emplace_back(picture);
-      // Only the part inside of the view.
-      const auto part = glm::min(size, glm::ceil(viewSize) - glm::vec2(x, y));
-      tile.source = {0, 0, static_cast<i32>(part.x), static_cast<i32>(part.y)};
-      tile.position = {x, y};
-    }
-  }
+  if (state_.van || (state_.coma && !talk_.conversation)) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
+  else if (talk_.conversation) Conversation::appendBars(draws, viewSize, talk_.conversation->bars());
 }
 
 void WalkSession::appendBannerDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
@@ -90,10 +73,10 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   // The bars stay between the words of the two men.
   if (ritualHoldsPlayer()) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
-  if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
-  if (interrogation_) {
+  if (talk_.conversation) talk_.conversation->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
+  if (talk_.interrogation) {
     // The mouse chooses a question, so the crosshair is where the mouse is.
-    interrogation_->append(draws, room_->hudArt, viewSize, *settings_);
+    talk_.interrogation->append(draws, room_->hudArt, viewSize, *settings_);
     if (cursor) hud_.appendCursor(draws, room_->hudArt, viewSize * 0.5F + *cursor, CursorAction::None, false);
     return;
   }

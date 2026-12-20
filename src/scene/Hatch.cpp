@@ -114,7 +114,7 @@ void WalkSession::stepSewer(const WalkInput& input) {
   switch (story.stage) {
     case Waits:
       if (glm::distance(player_.position, art.talk.front().position) >= 40) break;
-      say({texts().speeches->crocodile, Face::Crocodile});
+      talk_.say(player_, {texts().speeches->crocodile, Face::Crocodile});
       story.stage = Talks;
       break;
     case Talks:
@@ -125,7 +125,7 @@ void WalkSession::stepSewer(const WalkInput& input) {
       break;
     default: story.pose = std::min(static_cast<f32>(art.die.size() - 1), story.pose + 0.2F); break;
   }
-  if ((input.secondaryPressed || input.attackPressed || input.executePressed) && !conversation_) takeHiddenMask(player_, world());
+  if ((input.secondaryPressed || input.attackPressed || input.executePressed) && !talk_.conversation) takeHiddenMask(player_, world());
 }
 
 void WalkSession::appendHatchDraws(std::vector<SpriteDraw>& draws) const {

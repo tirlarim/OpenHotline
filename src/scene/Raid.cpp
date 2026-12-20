@@ -436,7 +436,7 @@ void WalkSession::appendRaidDraws(std::vector<SpriteDraw>& draws) const {
     }
     const auto depth = walk.front().depth;
     const auto frame = officer.stumble.value_or(body.frame);
-    appendLight(draws, body.position, depth, 100 + static_cast<usize>(&officer - raid.officers.data()), body.light);
+    appendLight(draws, state_.effects, body.position, depth, 100 + static_cast<usize>(&officer - raid.officers.data()), body.light);
     figure(art.legs, frame * 2, body.position, body.direction, depth);
     figure(officer.stumble ? art.stumble : walk, frame, body.position, body.direction, depth);
   }

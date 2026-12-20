@@ -351,7 +351,7 @@ void WalkSession::surrenderVan() {
   van.frame = 0;
   van.driver = van.previousDriver = exitOf(van);
   van.driverWait = 80;
-  startNoise(noiseSteps);
+  state_.startNoise(noiseSteps);
 }
 
 void WalkSession::finishDriver() {
@@ -361,7 +361,7 @@ void WalkSession::finishDriver() {
   const auto next = [&](VanPhase phase) {
     van.phase = phase;
     van.frame = 0;
-    startNoise(noiseSteps);
+    state_.startNoise(noiseSteps);
   };
   const auto passes = [&](f32 before, f32 frame) { return before < frame && van.frame >= frame; };
   switch (van.phase) {
@@ -371,7 +371,7 @@ void WalkSession::finishDriver() {
       if (--van.driverWait > 0) break;
       van.phase = VanPhase::Kneel;
       van.frame = 0;
-      sayAsBoss(BossTalk::DriverGivesUp, {texts().speeches->driver_gives_up, Face::Driver});
+      talk_.sayAsBoss(player_, BossTalk::DriverGivesUp, {texts().speeches->driver_gives_up, Face::Driver});
       break;
     case VanPhase::Kneel:
       van.frame = std::min(static_cast<f32>(art.kneel.size() - 1), van.frame + 0.2F);

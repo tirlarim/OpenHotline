@@ -48,7 +48,7 @@ std::optional<WalkSession::ScriptedStep> WalkSession::balconyStep() {
   player_.facing = directionOf(room_->balcony->oldMan - player_.position);
   balcony.phase = BalconyPhase::Talk;
   balcony.wait = 100;
-  say({texts().speeches->old_man, Face::OldMan});
+  talk_.say(player_, {texts().speeches->old_man, Face::OldMan});
   return ScriptedStep{};
 }
 

@@ -100,7 +100,7 @@ void WalkSession::stepClubOwner() {
     case ClubOwnerPhase::Notice:
       turnToPlayer();
       if (--owner.wait > 0) break;
-      say({texts().speeches->club_owner_denies, Face::ClubOwner});
+      talk_.say(player_, {texts().speeches->club_owner_denies, Face::ClubOwner});
       owner.phase = ClubOwnerPhase::Talk;
       owner.frame = 0;
       break;
@@ -117,7 +117,7 @@ void WalkSession::stepClubOwner() {
         turnToPlayer();
       }
       if (owner.frame < lies) break;
-      say({texts().speeches->club_owner_pleads, Face::ClubOwnerScared});
+      talk_.say(player_, {texts().speeches->club_owner_pleads, Face::ClubOwnerScared});
       owner.phase = ClubOwnerPhase::Plea;
       break;
     case ClubOwnerPhase::Plea:

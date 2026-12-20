@@ -261,7 +261,7 @@ void WalkSession::stepBar() {
     if (keeper->speed <= 0.1F && keeper->frame < 3) keeper->frame = std::min(3.0F, keeper->frame + 0.2F);
     else if (keeper->speed <= 0.1F && !keeper->spoke) {
       keeper->spoke = true;
-      say({texts().speeches->bar_keeper_talks, Face::BarKeeper});
+      talk_.say(player_, {texts().speeches->bar_keeper_talks, Face::BarKeeper});
       bar.phase = BarState::Phase::Answer;
     }
   }
@@ -269,7 +269,7 @@ void WalkSession::stepBar() {
     case BarState::Phase::Silence:
       bar.frame = std::fmod(bar.frame + 0.2F, static_cast<f32>(room_->bar->shake.size()));
       if (--bar.wait > 0) break;
-      say({texts().speeches->biker_wants_out, Face::Biker});
+      talk_.say(player_, {texts().speeches->biker_wants_out, Face::Biker});
       bar.phase = BarState::Phase::Threat;
       break;
     case BarState::Phase::Threat:
@@ -322,13 +322,13 @@ void WalkSession::stepHideout() {
     case Phase::Answer:
       man.frame = std::fmod(man.frame + 0.2F, static_cast<f32>(art.held.size()));
       if (man.phase == Phase::Silence && --man.wait <= 0) {
-        say({texts().speeches->biker_asks, Face::Biker});
+        talk_.say(player_, {texts().speeches->biker_asks, Face::Biker});
         man.phase = Phase::Question;
       } else if (man.phase == Phase::Question && !talking()) {
         man.phase = Phase::Pause;
         man.wait = 30;
       } else if (man.phase == Phase::Pause && --man.wait <= 0) {
-        say({texts().speeches->hideout_man_talks, Face::HideoutMan});
+        talk_.say(player_, {texts().speeches->hideout_man_talks, Face::HideoutMan});
         man.phase = Phase::Answer;
       } else if (man.phase == Phase::Answer && !talking()) {
         const auto place = man.position;
@@ -420,7 +420,7 @@ void WalkSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
     body(frames, player_.execution->frame);
     return;
   }
-  appendLight(draws, player_.position, art.armed.front().depth, 0);
+  appendLight(draws, state_.effects, player_.position, art.armed.front().depth, 0);
   appendWithShadow(draws, placed(room_->legs[static_cast<usize>(player_.stride)], player_.position, player_.strideDirection));
   if (state_.story && state_.story->onPhone) {
     body(room_->home->call, static_cast<f32>(state_.story->phoneSteps) * 0.15F);

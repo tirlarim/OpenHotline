@@ -409,6 +409,10 @@ struct WalkRoomState {
   std::vector<CollisionBox> shutExits;
   // What the last step made audible.
   std::vector<Sound> sounds;
+
+  // Noise covers the view, as on a broken television. The sound ends with it.
+  bool noisy() const { return noise > 0; }
+  void startNoise(i32 steps);
 };
 
 struct RandomWeapon {

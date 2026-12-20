@@ -11,19 +11,13 @@
 #include <glm/mat2x2.hpp>
 #include <glm/vec3.hpp>
 #include <glm/trigonometric.hpp>
-#include <glm/ext/scalar_constants.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <utility>
 
 namespace oh {
 namespace {
-
-// scrShowDate shows the date on black, and the room fades in over the next three seconds.
-constexpr i32 dateHold = 100;
-constexpr i32 dateFadeSteps = 180;
 
 // objSurveillanceCamera turns by 30 degrees to each side and waits for two seconds there.
 f32 cameraTurn(i32 steps) {
@@ -190,9 +184,9 @@ void WalkSession::step(const WalkInput& requested) {
   if (stepProbe) stepProbe->after(*this);
 }
 
-Ground WalkSession::ground() const { return {*room_, state_, conversation_.has_value()}; }
+Ground WalkSession::ground() const { return {*room_, state_, talk_.conversation.has_value()}; }
 
-PlayerWorld WalkSession::world() { return {*room_, state_, score_, hud_, conversation_.has_value()}; }
+PlayerWorld WalkSession::world() { return {*room_, state_, score_, hud_, talk_.conversation.has_value()}; }
 
 SceneHold WalkSession::sceneHold() const {
   SceneHold hold;
@@ -319,14 +313,14 @@ void WalkSession::stepAfterDeath() {
 }
 
 void WalkSession::stepScenes(const WalkInput& input) {
-  stepConversation(input);
+  talk_.step(player_, input);
   stepStory(input);
   stepBar();
   stepHideout();
   stepPhoneRaid(input);
   stepJanitors(input);
   stepRitual();
-  if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
+  date_.step();
 }
 
 WalkSession::Control WalkSession::takeControl(const WalkInput& requested, bool listening) {
@@ -632,17 +626,6 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
   }
 }
 
-void WalkSession::appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source, f32 flash) const {
-  // Standing characters draw a faint circle of 48+random(6) pixels around them in every step.
-  auto random = std::minstd_rand(static_cast<u32>(state_.effects.ticks) * 31U + static_cast<u32>(source) * 1'009U + 1);
-  random.discard(2);
-  const auto radius = std::uniform_real_distribution<f32>(48, 54)(random) + flash;
-  constexpr auto size = static_cast<f32>(lightTextureSize);
-  const auto level = static_cast<u32>(30 + 2 * flash);
-  draws.push_back({.texture = lightTexture, .position = position, .origin = glm::vec2(size * 0.5F),
-                   .scale = glm::vec2(radius * 2 / size), .color = 0xff000000 | level * 0x010101, .depth = depth});
-}
-
 void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
   if (!room_->gradient) return;
   // objBackgroundColor fades from a pulsing pink, blue and red at the top of the view to black at the bottom.
@@ -689,7 +672,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
     const bool guest = isGuest(enemy.kind) || enemy.kind == EnemyKind::Chief;
     const bool glows = enemy.mode != EnemyMode::Eat && enemy.mode != EnemyMode::Surrender && enemy.kind != EnemyKind::Waiter && !guest;
     if (!enemy.corpse && !enemy.knockedOut && glows) {
-      appendLight(draws, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1, enemy.light);
+      appendLight(draws, state_.effects, enemy.position, art.frames.front().depth, static_cast<usize>(&enemy - state_.enemies.data()) + 1, enemy.light);
     }
     if (art.legs) {
       const auto& legFrames = enemy.kind == EnemyKind::Briefcase ? room_->legs :
@@ -759,34 +742,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
 }
 
 void WalkSession::dateHolds(SceneHold& hold) const {
-  if (dateSteps_ && *dateSteps_ < dateHold) hold.locked = true;
-}
-
-bool WalkSession::waitForDate() {
-  if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
-  return dateSteps_ && *dateSteps_ < dateHold;
-}
-
-std::optional<f32> WalkSession::dateFade() const {
-  if (!dateSteps_) return std::nullopt;
-  return 1 - std::clamp(static_cast<f32>(*dateSteps_ - dateHold) / dateFadeSteps, 0.0F, 1.0F);
-}
-
-void WalkSession::appendDateDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
-  if (!dateSteps_) return;
-  const auto steps = static_cast<f32>(*dateSteps_);
-  const auto alpha = std::min(steps / 60, 0.5F - 0.5F * std::cos(*dateFade() * glm::pi<f32>()));
-  const std::array<std::string_view, 2> lines{chapterText(chapterOf(room_->id)).date, texts().city};
-  const auto& font = room_->hudArt.title;
-  for (usize index = 0; index < lines.size(); ++index) {
-    const auto y = viewSize.y * 0.5F + (static_cast<f32>(index) - 0.5F) * lineHeight(font);
-    const auto line = [&](f32 offset, u32 level) {
-      const auto color = (static_cast<u32>(std::lround(alpha * 255)) << 24) | level * 0x010101;
-      appendText(draws, font, lines[index], {.anchor = {viewSize.x * 0.5F + offset, y + offset}, .alignment = {0.5F, 0.5F}}, color);
-    };
-    line(1, 0x80);
-    line(0, 0xff);
-  }
+  if (date_.black()) hold.locked = true;
 }
 
 }

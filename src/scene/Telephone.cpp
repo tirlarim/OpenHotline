@@ -43,7 +43,7 @@ bool WalkSession::answerTelephone(const WalkInput& input) {
   player_.velocity = {0, 0};
   player_.secondaryHold = 0;
   state_.sounds.push_back(Sound::Phone);
-  say({texts().speeches->phone_change_of_plans, Face::Phone});
+  talk_.say(player_, {texts().speeches->phone_change_of_plans, Face::Phone});
   finishMission();
   return true;
 }

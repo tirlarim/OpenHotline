@@ -33,7 +33,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
 }
 
 void WalkSession::appendPose(std::vector<SpriteDraw>& draws, const PlayerPose& pose) const {
-  if (pose.light) appendLight(draws, player_.position, room_->body.front().depth, 0, *pose.light);
+  if (pose.light) appendLight(draws, state_.effects, player_.position, room_->body.front().depth, 0, *pose.light);
   for (const auto& part : pose.parts) {
     auto sprite = *part.sprite;
     if (!part.placed) {

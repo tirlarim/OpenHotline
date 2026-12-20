@@ -158,7 +158,7 @@ void WalkSession::stepSpeechOfChief() {
     if (prison.wait > 0 || dead() || executing() || player_.shield) return;
     prison.chief = PrisonState::Chief::Speech;
     prison.wait = silence;
-    sayAsBoss(BossTalk::ChiefOrders, {texts().speeches->chief_orders, Face::Chief});
+    talk_.sayAsBoss(player_, BossTalk::ChiefOrders, {texts().speeches->chief_orders, Face::Chief});
     return;
   }
   if (talking()) return;
@@ -194,7 +194,7 @@ void WalkSession::stepPrisoner() {
       if (inside() && !executing() && !prison.unlocking) {
         prison.phase = PrisonerPhase::Excuses;
         prison.wait = silence;
-        say({texts().speeches->prisoner_excuses, Face::Prisoner});
+        talk_.say(player_, {texts().speeches->prisoner_excuses, Face::Prisoner});
         break;
       }
       if (prison.speed > 0 && blocked(prison.speed * directionVector(prison.direction))) {
@@ -241,7 +241,7 @@ void WalkSession::stepPrisoner() {
       if (--prison.wait > 0) break;
       prison.phase = PrisonerPhase::Confession;
       prison.wait = silence;
-      say(prison.wasShot ? Speech{texts().speeches->prisoner_shot, Face::Prisoner} : Speech{texts().speeches->prisoner_beaten, Face::PrisonerHurt});
+      talk_.say(player_, prison.wasShot ? Speech{texts().speeches->prisoner_shot, Face::Prisoner} : Speech{texts().speeches->prisoner_beaten, Face::PrisonerHurt});
       break;
     case PrisonerPhase::Confession:
       if (!talking() && --prison.wait <= 0) prison.phase = PrisonerPhase::Lying;

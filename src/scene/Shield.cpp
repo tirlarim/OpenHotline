@@ -141,7 +141,7 @@ void WalkSession::appendShieldDraws(std::vector<SpriteDraw>& draws) const {
   const auto& shield = *player_.shield;
   const auto& art = shieldArt(player_, *room_);
   const auto depth = art.walk.front().depth;
-  appendLight(draws, player_.position, depth, 0, player_.muzzleLight);
+  appendLight(draws, state_.effects, player_.position, depth, 0, player_.muzzleLight);
   const auto stride = static_cast<usize>(shield.stride);
   auto legs = room_->legs[stride % room_->legs.size()];
   auto otherLegs = room_->enemyAssets.legs[stride % room_->enemyAssets.legs.size()];

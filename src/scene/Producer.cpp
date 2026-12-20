@@ -105,7 +105,7 @@ std::optional<EnemyHit> WalkSession::stepProducer() {
   switch (producer.phase) {
     case ProducerPhase::Arrival:
       if (--producer.wait > 0) break;
-      sayAsBoss(BossTalk::ProducerGreets, {texts().speeches->producer_greets, Face::Producer});
+      talk_.sayAsBoss(player_, BossTalk::ProducerGreets, {texts().speeches->producer_greets, Face::Producer});
       producer.phase = ProducerPhase::Greeting;
       break;
     case ProducerPhase::Greeting:
@@ -188,7 +188,7 @@ std::optional<EnemyHit> WalkSession::stepProducer() {
       } else if (producer.speed == 0 && producer.wait == 0) {
         producer.phase = producer.beaten ? ProducerPhase::Beg : ProducerPhase::Rise;
         producer.frame = 0;
-        if (producer.beaten && !dead()) sayAsBoss(BossTalk::ProducerPleads, {texts().speeches->producer_pleads, Face::ProducerHurt});
+        if (producer.beaten && !dead()) talk_.sayAsBoss(player_, BossTalk::ProducerPleads, {texts().speeches->producer_pleads, Face::ProducerHurt});
       }
       break;
     }
@@ -231,7 +231,7 @@ void WalkSession::stepGirl() {
       if (producer.girlWait > 0) {
         --producer.girlWait;
       } else if (leaves(player_.position) || glm::distance(player_.position, room_->producer->girl.front().position) < 64) {
-        say({leaves(player_.position) ? texts().speeches->girl_left_behind : texts().speeches->girl_gives_up, Face::Girl});
+        talk_.say(player_, {leaves(player_.position) ? texts().speeches->girl_left_behind : texts().speeches->girl_gives_up, Face::Girl});
         producer.girl = GirlPhase::Talking;
       }
       break;
@@ -245,7 +245,7 @@ void WalkSession::stepGirl() {
 
 bool WalkSession::takeGirl(const WalkInput& input) {
   if (!state_.producer || state_.producer->girl == GirlPhase::Waiting) return false;
-  if (state_.producer->girl != GirlPhase::Ready || conversation_) return true;
+  if (state_.producer->girl != GirlPhase::Ready || talk_.conversation) return true;
   if (!(input.attackHeld || input.attackPressed || input.secondaryPressed || input.executePressed)) return true;
   if (!overlaps(reach(), room_->producer->girlBounds)) return true;
   if (player_.inventory.weapon != WeaponKind::None) letGoOfWeapon(player_, state_, -1);
@@ -310,7 +310,7 @@ void WalkSession::appendProducerDraws(std::vector<SpriteDraw>& draws) const {
     case ProducerPhase::Dead: append(art.corpse); break;
   }
   if (producer.standing()) {
-    appendLight(draws, producer.position, art.walk.front().depth, 999);
+    appendLight(draws, state_.effects, producer.position, art.walk.front().depth, 999);
     // Only shotguns knock him down, so arrows show where they lie.
     for (const auto& weapon : state_.weapons) {
       if (weapon.speed > 0 || (weapon.kind != WeaponKind::Shotgun && weapon.kind != WeaponKind::DoubleBarrel)) continue;

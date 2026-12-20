@@ -122,7 +122,7 @@ void WalkSession::killOfficeWorker(OfficeWorker& person, f32 direction, bool sta
   }
   if (person.role != OfficeRole::Executive) return;
   // A knife in the air can still hit him while he begs.
-  if (raid.phase == PhoneRaidPhase::Plea) conversation_.reset();
+  if (raid.phase == PhoneRaidPhase::Plea) talk_.conversation.reset();
   raid.phase = PhoneRaidPhase::Desk;
   putCleaverAway();
 }
@@ -148,7 +148,7 @@ void WalkSession::stepOfficeWorkers() {
       --person.check;
     } else {
       person.check = 5;
-      if (noticedFrom(person.position, mask, 1'000)) person.alert = true;
+      if (noticedFrom(player_, ground(), person.position, mask, 1'000)) person.alert = true;
     }
     const auto away = person.position - player_.position;
     const auto distance = glm::length(away);
@@ -157,7 +157,7 @@ void WalkSession::stepOfficeWorkers() {
       if (executive && raid.phase == PhoneRaidPhase::Executive && distance < personalSpace) {
         raid.phase = PhoneRaidPhase::Plea;
         putCleaverAway();
-        say({texts().speeches->executive_pleads, Face::Executive});
+        talk_.say(player_, {texts().speeches->executive_pleads, Face::Executive});
       }
       if (distance > 0 && distance < personalSpace && !(executive && raid.phase == PhoneRaidPhase::Plea)) {
         person.direction = directionOf(-away);
@@ -245,7 +245,7 @@ void WalkSession::stepPhoneRaid(const WalkInput& input) {
       raid.frame += 0.25F;
       if (raid.phase == Phase::Computer) {
         if (--raid.wait > 0) break;
-        say({texts().speeches->biker_finds_address, Face::Biker});
+        talk_.say(player_, {texts().speeches->biker_finds_address, Face::Biker});
         raid.phase = Phase::Address;
       } else if (!talking()) {
         raid.phase = Phase::Arrival;
@@ -257,7 +257,7 @@ void WalkSession::stepPhoneRaid(const WalkInput& input) {
       if (raid.intruder->position.y < player_.position.y - talkingDistance) break;
       raid.phase = Phase::Warning;
       barDoors(true);
-      sayAsBoss(BossTalk::BikerWarns, {texts().speeches->biker_warns, Face::Biker});
+      talk_.sayAsBoss(player_, BossTalk::BikerWarns, {texts().speeches->biker_warns, Face::Biker});
       break;
     case Phase::Warning:
       if (talking()) break;
@@ -302,7 +302,7 @@ void WalkSession::stepPhoneRaid(const WalkInput& input) {
       }
       raid.phase = Phase::Mockery;
       raid.frame = 0;
-      sayAsBoss(BossTalk::BikerMocks, {texts().speeches->biker_mocks, Face::Biker});
+      talk_.sayAsBoss(player_, BossTalk::BikerMocks, {texts().speeches->biker_mocks, Face::Biker});
       break;
     }
     case Phase::Mockery:
@@ -447,7 +447,7 @@ void WalkSession::appendIntruderDraws(std::vector<SpriteDraw>& draws) const {
   const auto& raid = *state_.phoneRaid;
   const auto& intruder = *raid.intruder;
   const auto& art = *room_->phoneRaid->office;
-  appendLight(draws, intruder.position, (raid.struck ? art.stomped : art.walk).front().depth, 1'000);
+  appendLight(draws, state_.effects, intruder.position, (raid.struck ? art.stomped : art.walk).front().depth, 1'000);
   if (raid.struck) {
     appendWithShadow(draws, placed(art.stomped, intruder.frame, intruder.position, intruder.direction));
     return;
@@ -493,7 +493,7 @@ void WalkSession::appendPhoneRaidDraws(std::vector<SpriteDraw>& draws) const {
       appendWithShadow(draws, placed(frames, static_cast<f32>(person.body->frame), person.position, person.direction, person.body->scaleY));
       continue;
     }
-    appendLight(draws, person.position, look.walk.front().depth, index + 1);
+    appendLight(draws, state_.effects, person.position, look.walk.front().depth, index + 1);
     appendWithShadow(draws, placed(look.legs, person.frame * 2, person.position, person.direction));
     appendWithShadow(draws, placed(look.walk, person.frame, person.position, person.direction));
   }
@@ -509,7 +509,7 @@ void WalkSession::appendRaidRider(std::vector<SpriteDraw>& draws) const {
     appendWithShadow(draws, placed(art.computer, raid.frame, player_.position, 0));
     return;
   }
-  appendLight(draws, player_.position, art.kick.front().depth, 0);
+  appendLight(draws, state_.effects, player_.position, art.kick.front().depth, 0);
   // The source forgets his legs while he walks here.
   appendWithShadow(draws, placed(room_->legs, walks ? raid.frame * 1.7F : 0, player_.position, player_.facing));
   const auto last = static_cast<f32>(art.kick.size() - 1);

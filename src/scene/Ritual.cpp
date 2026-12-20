@@ -35,7 +35,7 @@ void WalkSession::stepRitual() {
   const auto& words = *texts().speeches;
   const auto follow = [&](const Speech& speech, RitualPhase next) {
     if (talking() || --ritual.wait >= 0) return;
-    say(speech);
+    talk_.say(player_, speech);
     ritual.phase = next;
     ritual.wait = pause;
   };

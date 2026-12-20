@@ -979,4 +979,14 @@ void appendFloating(std::vector<SpriteDraw>& draws, SpriteDraw pose, f32 phase) 
   appendGlowing(draws, std::move(pose), {0, -std::abs(1.5F * wave)}, wave);
 }
 
+void appendLight(std::vector<SpriteDraw>& draws, const EffectState& effects, glm::vec2 position, i32 depth, usize source, f32 flash) {
+  auto random = std::minstd_rand(static_cast<u32>(effects.ticks) * 31U + static_cast<u32>(source) * 1'009U + 1);
+  random.discard(2);
+  const auto radius = std::uniform_real_distribution<f32>(48, 54)(random) + flash;
+  constexpr auto size = static_cast<f32>(lightTextureSize);
+  const auto level = static_cast<u32>(30 + 2 * flash);
+  draws.push_back({.texture = lightTexture, .position = position, .origin = glm::vec2(size * 0.5F),
+                   .scale = glm::vec2(radius * 2 / size), .color = 0xff000000 | level * 0x010101, .depth = depth});
+}
+
 }

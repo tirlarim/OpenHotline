@@ -42,4 +42,17 @@ void appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view, f32 height) {
   }
 }
 
+void appendTiles(std::vector<SpriteDraw>& draws, const SpriteDraw& picture, glm::vec2 viewSize) {
+  const glm::vec2 size{picture.source.width, picture.source.height};
+  for (f32 y = 0; y < viewSize.y; y += size.y) {
+    for (f32 x = 0; x < viewSize.x; x += size.x) {
+      auto& tile = draws.emplace_back(picture);
+      // Only the part inside of the view.
+      const auto part = glm::min(size, glm::ceil(viewSize) - glm::vec2(x, y));
+      tile.source = {0, 0, static_cast<i32>(part.x), static_cast<i32>(part.y)};
+      tile.position = {x, y};
+    }
+  }
+}
+
 }

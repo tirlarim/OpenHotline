@@ -13,44 +13,6 @@
 namespace oh {
 namespace {
 
-// Everything that people say during the missions of the first player. The man in the secret sewer speaks no French, and neither
-// does the one who chants at the pentagram, because GMX gives his place to the other one.
-struct Translation {
-  std::vector<std::string> textdata::SpeechesT::*words;
-  std::vector<std::string> textdata::FrenchT::*french;
-};
-constexpr Translation translations[]{
-    {&textdata::SpeechesT::alley_hobo, &textdata::FrenchT::alley_hobo},
-    {&textdata::SpeechesT::producer_greets, &textdata::FrenchT::producer_greets},
-    {&textdata::SpeechesT::producer_pleads, &textdata::FrenchT::producer_pleads},
-    {&textdata::SpeechesT::girl_gives_up, &textdata::FrenchT::girl_gives_up},
-    {&textdata::SpeechesT::girl_left_behind, &textdata::FrenchT::girl_left_behind},
-    {&textdata::SpeechesT::phone_change_of_plans, &textdata::FrenchT::phone_change_of_plans},
-    {&textdata::SpeechesT::biker_threatens, &textdata::FrenchT::biker_threatens},
-    {&textdata::SpeechesT::biker_despairs, &textdata::FrenchT::biker_despairs},
-    {&textdata::SpeechesT::driver_gives_up, &textdata::FrenchT::driver_gives_up},
-    {&textdata::SpeechesT::chief_orders, &textdata::FrenchT::chief_orders},
-    {&textdata::SpeechesT::prisoner_excuses, &textdata::FrenchT::prisoner_excuses},
-    {&textdata::SpeechesT::prisoner_beaten, &textdata::FrenchT::prisoner_beaten},
-    {&textdata::SpeechesT::prisoner_shot, &textdata::FrenchT::prisoner_shot},
-    {&textdata::SpeechesT::club_owner_denies, &textdata::FrenchT::club_owner_denies},
-    {&textdata::SpeechesT::club_owner_pleads, &textdata::FrenchT::club_owner_pleads},
-    {&textdata::SpeechesT::boss_greets, &textdata::FrenchT::boss_greets},
-    {&textdata::SpeechesT::bodyguard_steps_in, &textdata::FrenchT::bodyguard_steps_in},
-    {&textdata::SpeechesT::boss_is_impressed, &textdata::FrenchT::boss_is_impressed},
-    {&textdata::SpeechesT::boss_gives_up, &textdata::FrenchT::boss_gives_up},
-    {&textdata::SpeechesT::phone_sleepless, &textdata::FrenchT::phone_sleepless},
-    {&textdata::SpeechesT::old_man, &textdata::FrenchT::old_man},
-    {&textdata::SpeechesT::wiley_asks, &textdata::FrenchT::wiley_asks},
-};
-
-Speech inFrench(Speech speech) {
-  for (const auto& [words, french] : translations) {
-    if (((*texts().speeches).*words).data() == speech.pages.data()) return {(*texts().french).*french, speech.face, speech.frame};
-  }
-  return speech;
-}
-
 // The stages of objTutorialHobo.
 enum TutorialStage { Arrive, Welcome, PunchSomebody, ExplainBat, UseBat, ExplainGun, UseGun, Farewell, Leave };
 
@@ -143,30 +105,6 @@ constexpr i32 drinkStops = drinkAppears + 15;
 
 }
 
-void WalkSession::say(const Speech& original) {
-  const auto speech = player_.masked && player_.mask == philMask ? inFrench(original) : original;
-  if (conversation_) conversation_->say(speech);
-  else conversation_.emplace(speech);
-  bossSpeaks_ = false;
-}
-
-void WalkSession::sayAsBoss(BossTalk talk, const Speech& speech) {
-  const auto index = static_cast<usize>(talk);
-  if (skipsHeardTalks_ && heardTalks_.test(index)) return;
-  heardTalks_.set(index);
-  say(speech);
-  bossSpeaks_ = true;
-}
-
-void WalkSession::rememberTalks(const BossTalks& heard, bool skip) {
-  heardTalks_ = heard;
-  skipsHeardTalks_ = skip;
-}
-
-void WalkSession::cutBossTalk() {
-  if (bossSpeaks_) conversation_.reset();
-}
-
 void WalkSession::aimLight(glm::vec3 color, f32 target) {
   for (usize index = 0; index < room_->lights.size(); ++index) {
     if (room_->lights[index].color == color) state_.story->lights[index].target = target;
@@ -218,18 +156,18 @@ void WalkSession::stepShop(const WalkInput& input) {
     const auto passed = state_.effects.ticks + static_cast<i32>(decoration.firstFrame / decoration.frameSpeed);
     if (passed % cycle == cycle - 1) exhaleSmoke(state_.effects, decoration.frames.front().position, decoration.frames.front().rotation);
   }
-  if (story.threat == StoryState::Threat::Present && story.greeted && !conversation_) {
+  if (story.threat == StoryState::Threat::Present && story.greeted && !talk_.conversation) {
     story.threat = StoryState::Threat::Over;
     room_->updateGeometry(state_);
   }
-  if (story.greeted && !conversation_ && !shop.serve.empty()) ++story.serveSteps;
+  if (story.greeted && !talk_.conversation && !shop.serve.empty()) ++story.serveSteps;
   meetDogOwner();
   passDeadTable();
-  if (!acts(input) || conversation_) return;
+  if (!acts(input) || talk_.conversation) return;
   if (!story.greeted) {
     if (!overlaps(collisionShape(room_->playerMask, player_.position), shop.counter)) return;
     story.greeted = true;
-    say(clerkTalk(room_->id));
+    talk_.say(player_, clerkTalk(room_->id));
   } else if (!story.giftTaken && giftReady() && overlaps(reach(), shop.giftBounds)) {
     story.giftTaken = true;
     state_.sounds.push_back(Sound::PickUp);
@@ -266,7 +204,7 @@ void WalkSession::appendShopDraws(std::vector<SpriteDraw>& draws) const {
     floating(std::move(drink), -0.3F);
     return;
   }
-  const bool offered = story.greeted && !conversation_;
+  const bool offered = story.greeted && !talk_.conversation;
   if (!offered) {
     floating(shop.gift, -0.3F);
     return;
@@ -288,13 +226,13 @@ void WalkSession::stepHome(const WalkInput& input) {
     }
   }
   meetKitchenCorpse();
-  if (!acts(input) || conversation_ || dateSteps_) return;
+  if (!acts(input) || talk_.conversation || date_.shown()) return;
   const auto& home = *room_->home;
   // In the source the biker takes the call up to 32 pixels above his telephone, even with his back to it, but not from its
   // other sides. Here he reaches for it like the first player.
   if (story.machineOn && overlaps(reach(), home.machineBounds)) {
     const bool first = room_->id == RoomId::Apartment;
-    say({phoneMessage(room_->id), Face::Phone});
+    talk_.say(player_, {phoneMessage(room_->id), Face::Phone});
     // Only the first order comes with the mail. Later the message itself opens the car.
     if (!first) player_.inventory.order = true;
     story.onPhone = true;
@@ -308,7 +246,7 @@ void WalkSession::stepHome(const WalkInput& input) {
     // The player stands in the middle of the files.
     if (story.notesRead.test(index) || !overlaps(files ? collisionShape(room_->playerMask, player_.position) : reach(), paper.bounds)) continue;
     story.notesRead.set(index);
-    say(noteText(paper.note));
+    talk_.say(player_, noteText(paper.note));
     // Nobody calls any more. The address of the club is in the files.
     if (files) player_.inventory.order = true;
     return;
@@ -320,7 +258,7 @@ void WalkSession::stepHome(const WalkInput& input) {
   } else {
     story.package = PackageState::Empty;
     player_.inventory.order = true;
-    say({texts().speeches->letter_order, Face::Letter});
+    talk_.say(player_, {texts().speeches->letter_order, Face::Letter});
     state_.sounds.push_back(Sound::PickUp);
   }
 }
@@ -408,7 +346,7 @@ void WalkSession::stepTutorial() {
   switch (story.stage) {
     case Arrive:
       if (!waited()) break;
-      say({texts().speeches->tutorial_welcome, Face::Hobo});
+      talk_.say(player_, {texts().speeches->tutorial_welcome, Face::Hobo});
       next(Welcome);
       break;
     case Welcome:
@@ -416,7 +354,7 @@ void WalkSession::stepTutorial() {
       break;
     case PunchSomebody:
       if (remainingEnemies() >= 3 || executing() || !waited()) break;
-      say({texts().speeches->tutorial_bat, Face::Hobo});
+      talk_.say(player_, {texts().speeches->tutorial_bat, Face::Hobo});
       aimLight(gm::red, 1);
       next(ExplainBat);
       break;
@@ -428,7 +366,7 @@ void WalkSession::stepTutorial() {
       break;
     case UseBat:
       if (remainingEnemies() >= 2 || executing() || !waited()) break;
-      say({texts().speeches->tutorial_gun, Face::Hobo});
+      talk_.say(player_, {texts().speeches->tutorial_gun, Face::Hobo});
       aimLight(gm::aqua, 1);
       next(ExplainGun);
       break;
@@ -442,7 +380,7 @@ void WalkSession::stepTutorial() {
     case UseGun:
       if (player_.inventory.weapon == WeaponKind::Shotgun) aimLight(gm::yellow, 0.8F);
       if (remainingEnemies() > 0 || executing()) break;
-      say({texts().speeches->tutorial_farewell, Face::Hobo});
+      talk_.say(player_, {texts().speeches->tutorial_farewell, Face::Hobo});
       next(Farewell);
       break;
     case Farewell:
@@ -477,7 +415,7 @@ void WalkSession::stepDream(const WalkInput& input) {
   }
   const auto& speech = speeches[index];
   for (const auto& light : room_->lights) aimLight(light.color, light.color == speech.light ? 1.0F : 0.0F);
-  say({(*texts().speeches).*speech.pages, Face::Dream, speech.face});
+  talk_.say(player_, {(*texts().speeches).*speech.pages, Face::Dream, speech.face});
   ++story.stage;
 }
 

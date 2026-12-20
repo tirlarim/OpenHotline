@@ -2,6 +2,7 @@
 
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
+#include "Film.hpp"
 #include "Palette.hpp"
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
@@ -91,14 +92,15 @@ bool WalkSession::stepHospital(const WalkInput& input) {
   auto& ward = *state_.hospital;
   ward.checkpoint = false;
   // The world waits until the date is gone.
-  if (waitForDate()) return true;
+  date_.step();
+  if (date_.black()) return true;
   if (room_->hospital->talk) {
     stepBedsideTalk(input);
     return true;
   }
   // The click that ends the conversation belongs to it.
   const bool listening = talking();
-  stepConversation(input);
+  talk_.step(player_, input);
   stepVision();
   stepStaff();
   stepHospitalElevators();
@@ -301,7 +303,7 @@ void WalkSession::stepStaff() {
       }
       person.frame = std::clamp(person.frame + (person.looksUp ? 0.25F : -0.25F), 0.0F, 3.0F);
       noticed = (glm::length(way) < policeHearing && player_.position.x > corridor) ||
-                (person.frame >= 3 && noticedFrom(person.position, art.staffMask, policeSight));
+                (person.frame >= 3 && noticedFrom(player_, ground(), person.position, art.staffMask, policeSight));
     } else {
       // scrPatrol: he goes straight ahead and turns where he gets no further. Doors do not stop him.
       for (i32 turn = 0; turn < 20 && !free(person.position); ++turn) {
@@ -311,7 +313,7 @@ void WalkSession::stepStaff() {
       if (!free(person.position + 8.0F * directionVector(person.direction)) || std::abs(std::remainder(person.direction, 90.0F)) > 0.01F) {
         person.direction = std::fmod(person.direction + 10, 360.0F);
       }
-      noticed = std::abs(std::remainder(directionOf(way) - person.direction, 360.0F)) <= 90 && noticedFrom(person.position, art.staffMask, doctorSight);
+      noticed = std::abs(std::remainder(directionOf(way) - person.direction, 360.0F)) <= 90 && noticedFrom(player_, ground(), person.position, art.staffMask, doctorSight);
       if (hidden || !noticed) person.position += directionVector(person.direction);
       person.frame = std::fmod(person.frame + 0.1F, static_cast<f32>(art.doctorWalk.size()));
     }
@@ -322,8 +324,8 @@ void WalkSession::stepStaff() {
     ward.unlocking.reset();
     if (ward.witness) continue;
     ward.witness = index;
-    if (person.police) say({.pages = texts().speeches->police_stops_patient, .face = Face::Police});
-    else say({.pages = texts().speeches->doctor_stops_patient, .face = Face::Doctor});
+    if (person.police) talk_.say(player_, {.pages = texts().speeches->police_stops_patient, .face = Face::Police});
+    else talk_.say(player_, {.pages = texts().speeches->doctor_stops_patient, .face = Face::Doctor});
   }
 }
 
@@ -397,7 +399,7 @@ void WalkSession::stepBedsideTalk(const WalkInput& input) {
   const std::array lines{Line{words.police_asks, Face::Police}, Line{words.doctor_answers, Face::Doctor}, Line{words.police_insists, Face::Police},
                          Line{words.doctor_sighs, Face::Doctor}, Line{words.police_complains, Face::Police}, Line{words.doctor_doubts, Face::Doctor}};
   const bool speaks = talking();
-  stepConversation(input);
+  talk_.step(player_, input);
   if (speaks) {
     const bool doctor = ward.words % 2 == 0;
     ward.speakerFrames[doctor ? 0 : 1] += 0.1F;
@@ -409,7 +411,7 @@ void WalkSession::stepBedsideTalk(const WalkInput& input) {
   if (state_.story->over || ward.wordWait-- > 0) return;
   ward.wordWait = pauseBetweenWords;
   if (ward.words < lines.size()) {
-    say({.pages = lines[ward.words].pages, .face = lines[ward.words].face});
+    talk_.say(player_, {.pages = lines[ward.words].pages, .face = lines[ward.words].face});
     ++ward.words;
   } else {
     state_.story->over = true;
@@ -461,7 +463,7 @@ void WalkSession::forgive() {
   if (!state_.hospital) return;
   state_.hospital->mercy = mercy;
   // The date does not appear again.
-  dateSteps_.reset();
+  date_.clear();
 }
 
 std::optional<DizzyView> WalkSession::dizzyView() const {
@@ -525,7 +527,7 @@ void WalkSession::appendHospitalDraws(std::vector<SpriteDraw>& draws) const {
       return pose;
     };
     if (!person.police) {
-      appendLight(draws, person.position, art.doctorWalk.front().depth, index + 1);
+      appendLight(draws, state_.effects, person.position, art.doctorWalk.front().depth, index + 1);
       appendWithShadow(draws, place(frameOf(art.doctorLegs, person.alarmed ? 0 : person.frame * 2)));
     }
     const auto& frames = person.police ? person.alarmed ? art.policePoint : art.policeRead : person.alarmed ? art.doctorPoint : art.doctorWalk;
@@ -551,7 +553,7 @@ void WalkSession::appendPatientDraws(std::vector<SpriteDraw>& draws) const {
     else add(frames[frame], 180);
     return;
   }
-  appendLight(draws, player_.position, art.walk.front().depth, 0);
+  appendLight(draws, state_.effects, player_.position, art.walk.front().depth, 0);
   if (!ward.headache) add(frameOf(art.legs, player_.stride), player_.strideDirection);
   const auto& frames = ward.headache ? art.headache : ward.unlocking ? art.unlock : art.walk;
   add(frameOf(frames, ward.headache ? *ward.headache : ward.unlocking ? *ward.unlocking : ward.walkFrame), player_.facing);
@@ -566,7 +568,7 @@ void WalkSession::appendDizzyDraws(std::vector<SpriteDraw>& draws, glm::vec2 vie
     tile.additive = true;
     tile.color = gm::pack(glm::mix(gm::black, gm::lightGray, std::min(1.0F, level * 0.5F)));
   }
-  Conversation::appendBars(draws, viewSize, std::max(Conversation::closedBars, conversation_ ? conversation_->bars() : 0));
+  Conversation::appendBars(draws, viewSize, std::max(Conversation::closedBars, talk_.conversation ? talk_.conversation->bars() : 0));
 }
 
 }

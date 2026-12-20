@@ -3,6 +3,7 @@
 #include "Angles.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "PlayerMovement.hpp"
 #include "Texts.hpp"
 #include "WalkSession.hpp"
 
@@ -41,38 +42,18 @@ void appendWithShadow(std::vector<SpriteDraw>& draws, SpriteDraw pose) {
 
 }
 
-bool WalkSession::noticedFrom(glm::vec2 watcher, CollisionBox mask, f32 reach) const {
-  const auto delta = player_.position - watcher;
-  const auto distance = glm::length(delta);
-  if (distance > reach) return false;
-  if (distance <= 8) return true;
-  // scrLook: only walls and doors are in the way. Everybody sees over the furniture and through a window.
-  const auto step = delta / distance * 4.0F;
-  const auto samples = static_cast<i32>(std::round((distance - 8) / 4));
-  for (i32 index = 0; index < samples; ++index) {
-    const auto shape = collisionShape(mask, watcher + step * static_cast<f32>(index));
-    for (const auto& obstacle : room_->geometry(state_).obstacles) {
-      if (overlaps(shape, obstacle) && !room_->low(obstacle)) return false;
-    }
-    for (usize door = 0; door < state_.doors.size(); ++door) {
-      if (overlaps(shape, state_.doors[door].shape(room_->doors[door]))) return false;
-    }
-  }
-  return true;
-}
-
 void WalkSession::stepMurder() {
   using Phase = MurderState::Phase;
   auto& murder = *state_.murder;
   const auto& murderer = *room_->murderer;
   if (murder.phase == Phase::Waiting) {
-    if (!conversation_ && !murder.girlMet && glm::distance(player_.position, murderer.girl) < girlReach) {
+    if (!talk_.conversation && !murder.girlMet && glm::distance(player_.position, murderer.girl) < girlReach) {
       murder.girlMet = true;
-      say({.pages = texts().speeches->dead_girl, .face = Face::DeadGirl});
+      talk_.say(player_, {.pages = texts().speeches->dead_girl, .face = Face::DeadGirl});
     }
-    if (talking() || !noticedFrom(murderer.position, murderer.mask, sight)) return;
+    if (talking() || !noticedFrom(player_, ground(), murderer.position, murderer.mask, sight)) return;
     murder.phase = Phase::Talking;
-    say({.pages = texts().speeches->murderer_waits, .face = Face::RatMask});
+    talk_.say(player_, {.pages = texts().speeches->murderer_waits, .face = Face::RatMask});
     return;
   }
   if (murder.phase == Phase::Talking) {
@@ -98,18 +79,18 @@ void WalkSession::stepComa() {
   using Phase = ComaState::Phase;
   auto& coma = *state_.coma;
   // The dream begins with noise, which comes back now and then for as long as it lasts.
-  if (state_.effects.ticks == 1) startNoise(15);
-  if (chance(state_.effects, 100)) startNoise(std::uniform_int_distribution<i32>(2, 9)(state_.effects.random));
+  if (state_.effects.ticks == 1) state_.startNoise(15);
+  if (chance(state_.effects, 100)) state_.startNoise(std::uniform_int_distribution<i32>(2, 9)(state_.effects.random));
   switch (coma.phase) {
     case Phase::Arrival:
-      if (!noticedFrom(room_->coma->speaker.front().position, room_->coma->mask, sight)) break;
+      if (!noticedFrom(player_, ground(), room_->coma->speaker.front().position, room_->coma->mask, sight)) break;
       coma.phase = Phase::Talking;
-      say({.pages = texts().speeches->dream_player_leaves, .face = Face::Dream, .frame = 3});
+      talk_.say(player_, {.pages = texts().speeches->dream_player_leaves, .face = Face::Dream, .frame = 3});
       break;
     case Phase::Talking:
       if (talking()) break;
       coma.phase = Phase::Awake;
-      startNoise(10);
+      state_.startNoise(10);
       for (auto& door : state_.doors) door.unlocked = true;
       room_->updateGeometry(state_);
       break;
@@ -118,7 +99,7 @@ void WalkSession::stepComa() {
       if (player_.position.x <= wayLeft || player_.position.x >= wayRight || player_.position.y >= wayBottom) break;
       if (coma.phase == Phase::Awake) {
         coma.phase = Phase::Patient;
-        startNoise(10);
+        state_.startNoise(10);
       }
       if (player_.position.y >= bedside) break;
       coma.phase = Phase::Bursting;
@@ -132,7 +113,7 @@ void WalkSession::stepComa() {
       // The first picture of the animation is the body. The source removes the player and never shows it.
       coma.frame = 0;
       coma.wait = silence;
-      startNoise(10);
+      state_.startNoise(10);
       break;
     case Phase::Dead:
       if (--coma.wait <= 0) state_.story->over = true;
@@ -217,7 +198,7 @@ void WalkSession::appendDreamerDraws(std::vector<SpriteDraw>& draws) const {
     pose.rotation = angle;
     return pose;
   };
-  if (coma.phase != ComaState::Phase::Dead) appendLight(draws, player_.position, art.walk.front().depth, 0);
+  if (coma.phase != ComaState::Phase::Dead) appendLight(draws, state_.effects, player_.position, art.walk.front().depth, 0);
   if (!coma.ends()) appendWithShadow(draws, place(art.legs[static_cast<usize>(player_.stride) % art.legs.size()], player_.strideDirection));
   const auto& frames = coma.ends() ? art.burst : art.walk;
   appendWithShadow(draws, place(frames[static_cast<usize>(coma.ends() ? coma.frame : player_.stride * 0.5F) % frames.size()], player_.facing));

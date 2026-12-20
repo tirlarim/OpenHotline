@@ -175,5 +175,7 @@ void bleedCorpse(EffectState& effects, EnemySprite sprite, i32 frame, glm::vec2 
 
 // Floor stains first, then everything in the air.
 void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::vector<SpriteDraw>& draws);
+// Standing characters draw a faint circle of 48+random(6) pixels around them in every step. Each one needs a number of its own.
+void appendLight(std::vector<SpriteDraw>& draws, const EffectState& effects, glm::vec2 position, i32 depth, usize source, f32 flash = 0);
 
 }

@@ -476,6 +476,8 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/ChapterTitle.cpp`](src/scene/ChapterTitle.cpp) | The title of the chapter before the mission |
 | [`src/scene/CityDrive.cpp`](src/scene/CityDrive.cpp) | The city that passes the car, and the drive home |
 | [`src/scene/Conversation.cpp`](src/scene/Conversation.cpp) | Talking head, its text, and turning the pages |
+| [`src/scene/Talk.cpp`](src/scene/Talk.cpp) | Who speaks to the player now, the words in French, and what he has heard from the bosses |
+| [`src/scene/DateTitle.cpp`](src/scene/DateTitle.cpp) | The date on a black screen when a day begins |
 | [`src/scene/LetterPuzzle.cpp`](src/scene/LetterPuzzle.cpp) | The puzzle of the hidden letters in the pause menu |
 | [`src/scene/FrontEnd.cpp`](src/scene/FrontEnd.cpp) | The way through the title, the chapter list and the exit credits |
 | [`src/scene/TitleScreen.cpp`](src/scene/TitleScreen.cpp), [`ChapterScreen.cpp`](src/scene/ChapterScreen.cpp), [`CreditsScreen.cpp`](src/scene/CreditsScreen.cpp) | The three pages of the front end |

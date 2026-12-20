@@ -139,7 +139,7 @@ std::optional<WalkSession::ScriptedStep> WalkSession::mansionStep() {
     if (player_.position.y > deskLine) return ScriptedStep{{0, -2}, 0.3F};
     barDoors(true);
     state_.hall->phase = HallPhase::Greeting;
-    sayAsBoss(BossTalk::BossGreets, {texts().speeches->boss_greets, Face::Boss});
+    talk_.sayAsBoss(player_, BossTalk::BossGreets, {texts().speeches->boss_greets, Face::Boss});
     return ScriptedStep{};
   }
   return balconyStep();
@@ -200,7 +200,7 @@ void WalkSession::stepHall(const WalkInput& input) {
       player_.attacking = false;
       player_.secondaryHold = 0;
       hall.phase = HallPhase::Challenge;
-      sayAsBoss(BossTalk::BodyguardStepsIn, {texts().speeches->bodyguard_steps_in, Face::Bodyguard});
+      talk_.sayAsBoss(player_, BossTalk::BodyguardStepsIn, {texts().speeches->bodyguard_steps_in, Face::Bodyguard});
       break;
     }
     case HallPhase::Challenge:
@@ -245,7 +245,7 @@ void WalkSession::stepHall(const WalkInput& input) {
       letGoForScene();
       state_.sounds.push_back(Sound::Phone);
       hall.phase = HallPhase::Call;
-      say({texts().speeches->phone_sleepless, Face::Phone});
+      talk_.say(player_, {texts().speeches->phone_sleepless, Face::Phone});
       break;
     case HallPhase::Call:
       ++hall.callSteps;
@@ -608,7 +608,7 @@ void WalkSession::beatBodyguard(bool pressed) {
   player_.facing = guard.direction + 180;
   returnFromScene(30);
   hall.phase = HallPhase::Impressed;
-  sayAsBoss(BossTalk::BossIsImpressed, {texts().speeches->boss_is_impressed, Face::Boss});
+  talk_.sayAsBoss(player_, BossTalk::BossIsImpressed, {texts().speeches->boss_is_impressed, Face::Boss});
 }
 
 void WalkSession::stepLastBoss() {
@@ -705,7 +705,7 @@ void WalkSession::stepLastBoss() {
       if (hall.frame < static_cast<f32>(art.hitAgain.size() - 1)) break;
       letGoForScene();
       hall.phase = HallPhase::Despair;
-      sayAsBoss(BossTalk::BossGivesUp, {texts().speeches->boss_gives_up, Face::BossMad});
+      talk_.sayAsBoss(player_, BossTalk::BossGivesUp, {texts().speeches->boss_gives_up, Face::BossMad});
       break;
     case BossPose::Idle:
     case BossPose::Die: break;

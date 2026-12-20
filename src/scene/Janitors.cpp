@@ -67,8 +67,8 @@ void WalkSession::stepCleaner() {
   switch (man.phase) {
     case Phase::Cleans:
       // In the source he also sees somebody who walks around outside of the house.
-      if (!noticedFrom(man.position, room_->cleaner->mask, noticeDistance)) break;
-      say({texts().speeches->janitor, Face::Dennis, 0});
+      if (!noticedFrom(player_, ground(), man.position, room_->cleaner->mask, noticeDistance)) break;
+      talk_.say(player_, {texts().speeches->janitor, Face::Dennis, 0});
       man.phase = Phase::Smirks;
       player_.velocity = {0, 0};
       break;
@@ -121,14 +121,14 @@ void WalkSession::stepTerminal(const WalkInput& input) {
     if (!terminal.spoke && *terminal.steps >= typingSteps) {
       terminal.spoke = true;
       if (knowsPassword_) player_.inventory.files = true;
-      say({knowsPassword_ ? texts().speeches->computer_opens : texts().speeches->computer_locked, Face::Biker, 0});
+      talk_.say(player_, {knowsPassword_ ? texts().speeches->computer_opens : texts().speeches->computer_locked, Face::Biker, 0});
     } else if (terminal.spoke && !talking()) {
       terminal.steps.reset();
     }
     return;
   }
   const bool acts = input.attackPressed || input.secondaryPressed || input.executePressed;
-  if (!acts || conversation_ || missionDone() || player_.inventory.files || janitorsHoldPlayer()) return;
+  if (!acts || talk_.conversation || missionDone() || player_.inventory.files || janitorsHoldPlayer()) return;
   if (std::abs(player_.position.x - desk.position.x) >= 12 || !overlaps(collisionShape(room_->playerMask, player_.position), desk.touch)) return;
   terminal = {.steps = 0, .spoke = false, .used = true};
   if (placeFree(player_, ground(), desk.seat)) player_.position = desk.seat;
@@ -145,15 +145,15 @@ void WalkSession::stepHideoutTalk(const WalkInput& input) {
     const auto speaker = std::ranges::find(scene.men, true, &JanitorsState::Man::speaks);
     if (speaker != scene.men.end() && glm::distance(speaker->position, player_.position) < talkDistance) {
       scene.phase = Phase::Talking;
-      interrogation_.emplace(player_.inventory.files);
+      talk_.interrogation.emplace(player_.inventory.files);
       player_.velocity = {0, 0};
       player_.facing = directionOf(betweenJanitors - player_.position);
     }
   } else if (scene.phase == Phase::Talking) {
-    interrogation_->step({.pointer = input.look, .view = input.view, .vertical = input.movement.y, .click = input.attackPressed,
+    talk_.interrogation->step({.pointer = input.look, .view = input.view, .vertical = input.movement.y, .click = input.attackPressed,
                           .confirm = input.executePressed, .skip = input.secondaryHeld});
-    if (interrogation_->finished()) {
-      interrogation_.reset();
+    if (talk_.interrogation->finished()) {
+      talk_.interrogation.reset();
       scene.phase = Phase::Over;
       janitorVolume_ = 1;
       player_.reload = 20;

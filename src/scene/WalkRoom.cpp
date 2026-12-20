@@ -7,6 +7,11 @@
 
 namespace oh {
 
+void WalkRoomState::startNoise(i32 steps) {
+  if (!noisy()) sounds.push_back(Sound::Noise);
+  noise = std::max(noise, steps);
+}
+
 WalkGeometry WalkRoom::geometry(const WalkRoomState& state) const {
   if (train && state.train && !state.train->solid) return {train->openObstacles, train->openNavigation};
   if (state.opened) return {state.opened->obstacles, state.opened->navigation};

@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Conversation.hpp"
-#include "Interrogation.hpp"
+#include "DateTitle.hpp"
 #include "Mission.hpp"
 #include "Player.hpp"
 #include "PlayerPose.hpp"
@@ -10,6 +9,7 @@
 #include "Results.hpp"
 #include "SceneHold.hpp"
 #include "Settings.hpp"
+#include "Talk.hpp"
 #include "WalkInput.hpp"
 #include "WornMask.hpp"
 
@@ -46,7 +46,7 @@ public:
   WalkSession between(const WalkSession& previous, f32 amount) const;
   // Turns the player towards the cursor. Drawing uses it to show the aim without waiting for the next step.
   void aimAt(glm::vec2 look);
-  bool carReady() const { return oh::carReady(*room_, state_, player_.inventory, conversation_.has_value()); }
+  bool carReady() const { return oh::carReady(*room_, state_, player_.inventory, talk_.conversation.has_value()); }
   const CarState& car() const { return car_; }
   usize remainingEnemies() const { return oh::remainingEnemies(state_); }
   // All enemies of this stage are defeated.
@@ -135,13 +135,13 @@ public:
   void appendBannerDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
   void showTitle(std::string_view title) { hud_.showTitle(title); }
   // Shows the date on a black screen. The room appears behind it later.
-  void showDate() { dateSteps_ = 0; }
+  void showDate() { date_.show(); }
   // The fade that belongs to the date, from 0 to 1.
-  std::optional<f32> dateFade() const;
+  std::optional<f32> dateFade() const { return date_.fade(); }
   // The hints and the tutorial name the keys of these settings, which must outlive the session.
   void showKeys(const Settings& settings) { settings_ = &settings; }
   // Text over everything, even over the fade.
-  void appendDateDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
+  void appendDateDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const { date_.append(draws, room_->id, room_->hudArt.title, viewSize); }
 
   // Leaves the room without its hidden letter, because the player has it already.
   void removeLetter() { state_.letterTaken = true; }
@@ -164,14 +164,17 @@ public:
   std::vector<ViewBeam> viewBeams(glm::vec2 viewSize) const;
   // Somebody speaks to the player, who can only look around.
   // What the bosses have said so far, and whether they leave it out from now on.
-  const BossTalks& heardTalks() const { return heardTalks_; }
-  void rememberTalks(const BossTalks& heard, bool skip);
+  const BossTalks& heardTalks() const { return talk_.heard; }
+  void rememberTalks(const BossTalks& heard, bool skip) {
+    talk_.heard = heard;
+    talk_.skipsHeard = skip;
+  }
   // Ends the words of a boss that a checkpoint has kept.
-  void cutBossTalk();
-  bool talking() const { return interrogation_ || (conversation_ && conversation_->talking()); }
-  const std::optional<Conversation>& conversation() const { return conversation_; }
+  void cutBossTalk() { talk_.cutBoss(); }
+  bool talking() const { return talk_.talking(); }
+  const std::optional<Conversation>& conversation() const { return talk_.conversation; }
   // The last talk of the biker.
-  const std::optional<Interrogation>& interrogation() const { return interrogation_; }
+  const std::optional<Interrogation>& interrogation() const { return talk_.interrogation; }
   // The player has put the letters of the secret sentence together, so the biker knows the password of the janitors.
   void tellPassword(bool known) { knowsPassword_ = known; }
   bool vomiting() const { return player_.vomitFrame.has_value(); }
@@ -191,7 +194,7 @@ public:
   // How much of the picture fades in one step at the end of the story of this room.
   i32 fadeSpeed() const;
   // Noise covers the view, as on a broken television.
-  bool noisy() const { return state_.noise > 0; }
+  bool noisy() const { return state_.noisy(); }
   // Fills the view behind the room.
   void appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 
@@ -213,7 +216,6 @@ private:
   // How to draw any pose. Nothing here chooses it.
   void appendPose(std::vector<SpriteDraw>& draws, const PlayerPose& pose) const;
   void appendDecorationDraws(std::vector<SpriteDraw>& draws) const;
-  void appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source, f32 flash = 0) const;
   // What the player does in this step, after the scenes have taken their part.
   struct Control {
     WalkInput input;
@@ -285,10 +287,6 @@ private:
   void stepHud();
   void stepMask(const WalkInput& input);
   bool seesDarkness() const;
-  void stepConversation(const WalkInput& input);
-  void say(const Speech& speech);
-  // Says nothing if the player has heard it and does not want to hear it again.
-  void sayAsBoss(BossTalk talk, const Speech& speech);
   void stepStory(const WalkInput& input);
   void stepTutorial();
   void stepDream(const WalkInput& input);
@@ -467,8 +465,6 @@ private:
   void stepComa();
   void appendHomecomingDraws(std::vector<SpriteDraw>& draws) const;
   void appendDreamerDraws(std::vector<SpriteDraw>& draws) const;
-  // Nothing but furniture and glass is between the player and somebody at this place.
-  bool noticedFrom(glm::vec2 watcher, CollisionBox mask, f32 reach) const;
   // The hospital has rules of its own for the player, the staff and the view.
   // Returns false in every other room.
   bool stepHospital(const WalkInput& input);
@@ -489,14 +485,8 @@ private:
   void appendHospitalDraws(std::vector<SpriteDraw>& draws) const;
   void appendPatientDraws(std::vector<SpriteDraw>& draws) const;
   void appendDizzyDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
-  // One step of the date on the black screen. Returns true while nothing else happens.
-  bool waitForDate();
   void appendDelusionDraws(std::vector<SpriteDraw>& draws) const;
-  // Noise covers the view for some steps. The sound ends with it.
-  void startNoise(i32 steps);
   void appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
-  // Covers the view with copies of a picture.
-  static void appendTiles(std::vector<SpriteDraw>& draws, const SpriteDraw& picture, glm::vec2 viewSize);
   // The circles of the spotlights.
   void appendSpots(std::vector<ViewLight>& lights, glm::vec2 viewSize) const;
   void stepRaid();
@@ -553,12 +543,8 @@ private:
   Hud hud_;
   bool wasClear_ = false;
   std::optional<MaskMenu> menu_;
-  std::optional<Conversation> conversation_;
-  std::optional<Interrogation> interrogation_;
+  Talk talk_;
   bool knowsPassword_ = false;
-  bool bossSpeaks_ = false;
-  BossTalks heardTalks_;
-  bool skipsHeardTalks_ = false;
   usize stairway_ = 0;
   // How dark it is for Oscar. Night falls when he puts on his mask, and a new floor is dark at once.
   f32 gloom_ = 1;
@@ -566,7 +552,7 @@ private:
   f32 viewAmount_ = 1;
   CarState car_;
   f32 arrowPhase_ = 0;
-  std::optional<i32> dateSteps_;
+  DateTitle date_;
   static const Settings& defaultSettings();
   const Settings* settings_ = &defaultSettings();
   std::optional<Climb> climb_;

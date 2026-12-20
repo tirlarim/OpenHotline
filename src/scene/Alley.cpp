@@ -38,17 +38,8 @@ bool WalkSession::tryDepositBriefcase() {
   player_.facing = directionOf(bin + glm::vec2(20, 12) - player_.position);
   state_.alley.emplace();
   state_.enemies.push_back(spawnEnemy({EnemyKind::Hobo, {52, 304}, std::nullopt}, state_.random));
-  sayAsBoss(BossTalk::Hobo, {texts().speeches->alley_hobo, Face::Hobo});
+  talk_.sayAsBoss(player_, BossTalk::Hobo, {texts().speeches->alley_hobo, Face::Hobo});
   return true;
-}
-
-void WalkSession::stepConversation(const WalkInput& input) {
-  if (!conversation_) return;
-  const bool talked = conversation_->talking();
-  conversation_->step(input.attackPressed || input.executePressed, input.secondaryHeld);
-  // objHobo creates a new player, who cannot attack at once. The last click is not a punch.
-  if (talked && !conversation_->talking()) player_.reload = 20;
-  if (conversation_->finished()) conversation_.reset();
 }
 
 void WalkSession::stepSickness() {

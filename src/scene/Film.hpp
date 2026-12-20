@@ -22,4 +22,7 @@ void turn(std::span<SpriteDraw> draws, glm::vec2 center, f32 degrees);
 // Black bars at the top and the bottom.
 void appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view, f32 height);
 
+// Covers the view with copies of a picture.
+void appendTiles(std::vector<SpriteDraw>& draws, const SpriteDraw& picture, glm::vec2 viewSize);
+
 }
