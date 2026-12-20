@@ -287,7 +287,8 @@ class Project:
                 placement[field] = shadow
         if name in STAIRS:
             placement.update(self.stairs(room, code))
-        if name == "objElevator":
+        # The last elevator of the game only lets the player in, so it has no other room.
+        if name == "objElevator" and "nextroom" in values:
             placement["destination"] = self.next_room(room, values["nextroom"])
             placement["stair_shift"] = point(setting("movex"), setting("movey"))
         if name == "objLight":
