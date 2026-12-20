@@ -13,8 +13,6 @@ Progress progressOf(const WalkRoomState& state);
 
 // What is left to do in a room, as far as its state tells.
 usize remainingEnemies(const WalkRoomState& state);
-// The player has the girl of the producer in his arms.
-bool carriesGirl(const WalkRoomState& state);
 bool missionDone(const WalkRoomState& state);
 // Opens the way to the car after everybody is dead, with a banner and a sound.
 void completeMission(WalkRoomState& state, Hud& hud);

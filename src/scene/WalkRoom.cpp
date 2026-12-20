@@ -25,7 +25,6 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   for (usize index = 0; index < elevators.size(); ++index) {
     if (state.elevators[index].open()) open.push_back(elevators[index].gate);
   }
-  if (producer && state.producer) open.push_back(producer->gateBounds);
   for (usize index = 0; index < glass.size(); ++index) {
     if (state.crushedGlass[index]) open.push_back(glass[index].bounds);
   }
@@ -47,7 +46,6 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   for (usize index = 0; index < doors.size(); ++index) {
     if (state.doors[index].barred) next->obstacles.push_back(doors[index].bounds);
   }
-  if (producer && state.producer) next->obstacles.push_back(producer->chairBounds);
   if (raid && state.raid->phase != RaidPhase::Waiting) std::ranges::transform(raid->vehicles, std::back_inserter(next->obstacles), &RaidArt::Vehicle::bounds);
   next->obstacles.append_range(shape.closed);
   if (hall && state.hall && state.hall->chairShift != 0) {

@@ -107,7 +107,6 @@ WalkSession WalkSession::between(const WalkSession& previous, f32 amount) const 
     if (balcony->photo && balcony->photo->lift > 0) balcony->photo->lift -= 1 - amount;
     if (balcony->revolver) balcony->revolver->position = glm::mix(balcony->revolver->previous, balcony->revolver->position, amount);
   }
-  if (auto& producer = view.state_.producer) producer->position = blendPosition(producer->previous, producer->position, amount);
   if (view.state_.briefcase && previous.state_.briefcase) {
     auto& item = *view.state_.briefcase;
     const auto& before = *previous.state_.briefcase;

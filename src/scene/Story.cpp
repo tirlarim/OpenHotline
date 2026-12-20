@@ -421,9 +421,6 @@ std::optional<glm::vec2> WalkSession::speakerPosition() const {
     const bool speech = state_.prison->chief == PrisonState::Chief::Speech && chief != state_.enemies.end();
     return speech ? chief->position : state_.prison->prisoner;
   }
-  if (const auto& producer = state_.producer) {
-    return producer->phase == ProducerPhase::Dead ? room_->producer->girl.front().position : producer->position - glm::vec2(0, 32);
-  }
   if (state_.ritual) return room_->ritual->victim;
   if (room_->deadTable && state_.story->corpseMet) return room_->deadTable->frames.front().position;
   if (const auto& hall = state_.hall) {

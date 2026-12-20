@@ -195,7 +195,6 @@ SceneHold WalkSession::sceneHold() const {
   storyHolds(hold);
   homecomingHolds(hold);
   wardrobeHolds(hold);
-  producerHolds(hold);
   stationHolds(hold);
   hallHolds(hold);
   balconyHolds(hold);
@@ -291,7 +290,6 @@ void WalkSession::stepAfterDeath(const WalkInput& input) {
   slideBody(player_, world());
   feedDogs(player_, state_);
   stepEnemies(*room_, std::nullopt, state_, score_);
-  stepProducer();
   stepOfficeWorkers();
   stepIntruder();
   stepRaid();
@@ -364,7 +362,7 @@ void WalkSession::stepActions(const Control& control) {
     return;
   }
   if (control.locked || player_.maskSlip || (peaceful(room_->id) && !riderArmed()) || sceneHold().noCombat) return;
-  if (!stepScenesAt(SceneStage::Press, input) && !takeGirl(input) && !takeLastGun(input)) stepCombat(input);
+  if (!stepScenesAt(SceneStage::Press, input) && !takeLastGun(input)) stepCombat(input);
 }
 
 void WalkSession::stepCombat(const WalkInput& input) {
@@ -398,7 +396,6 @@ bool WalkSession::useRoom(const WalkInput& input) {
 bool WalkSession::stepOpponents(const WalkInput& input) {
   strikeJanitors();
   blow_ = sceneHold().enemiesWait ? std::nullopt : stepEnemies(*room_, player_.position, state_, score_, !player_.invulnerable);
-  if (const auto blow = stepProducer(); !blow_) blow_ = blow;
   stepOfficeWorkers();
   if (const auto blow = stepIntruder(); !blow_) blow_ = blow;
   stepScenesAt(SceneStage::Opponents, input);
@@ -480,7 +477,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendCarDraws(draws);
   appendStoryDraws(draws);
   appendHomeDraws(draws);
-  appendProducerDraws(draws);
   appendHatchDraws(draws);
   appendElevatorDraws(draws);
   for (const auto& scene : state_.scenes) scene->draw(draws, sceneFacts());

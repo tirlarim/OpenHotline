@@ -24,6 +24,7 @@ namespace oh {
 class DateTitle;
 class Hud;
 class MissionScore;
+struct Bullet;
 struct EnemyHit;
 struct Player;
 struct PlayerView;
@@ -125,6 +126,8 @@ public:
   virtual std::optional<PlayerPose> playerPose(const SceneFacts&) const { return std::nullopt; }
   // Moves this state back towards the previous one, which is always of the same type. An amount of 1 changes nothing.
   virtual void blend(const Scene& /*previous*/, f32 /*amount*/) {}
+  // A bullet of the player touches something at this place. Returns true if it goes no further.
+  virtual bool stopBullet(const Bullet&, const CollisionShape&, const WalkRoom&, WalkRoomState&) { return false; }
   virtual std::optional<Music> music(const WalkRoomState&) const { return std::nullopt; }
 };
 

@@ -3,6 +3,7 @@
 #include "errors/RuntimeError.hpp"
 #include "gmx/RoomFile.hpp"
 #include "scene/Alley.hpp"
+#include "scene/Producer.hpp"
 #include "scene/Subway.hpp"
 #include "scene/Van.hpp"
 
@@ -59,7 +60,7 @@ TEST_F(MetroTest, EveryCarIsEnteredOnlyAtItsDoor) {
     };
     const auto front = door - 45.0F * direction;
     // The villa needs the girl, and the first two rooms have an encounter of their own.
-    if (room.producer || findArt<AlleyArt>(room.scenes) || room.id == RoomId::StationEntrance) continue;
+    if (findArt<ProducerArt>(room.scenes) || findArt<AlleyArt>(room.scenes) || room.id == RoomId::StationEntrance) continue;
     // The player has come home from the murder in the bar and does not drive again that night.
     if (room.id == RoomId::HomecomingHall) {
       EXPECT_FALSE(boards(front, true));

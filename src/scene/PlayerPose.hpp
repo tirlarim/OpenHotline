@@ -55,5 +55,7 @@ void play(PlayerPose& pose, const WalkRoom& room, const Player& player, const st
 // The telephone calls of the story all have the same speed.
 usize callFrame(i32 steps);
 void call(PlayerPose& pose, const WalkRoom& room, const Player& player, const std::vector<SpriteDraw>& frames, i32 steps);
+// He walks with both hands full.
+PlayerPose carrying(const WalkRoom& room, const Player& player, const std::vector<SpriteDraw>& frames);
 
 }

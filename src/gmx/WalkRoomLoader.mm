@@ -269,7 +269,6 @@ private:
   bool placePlayer(const RoomInstance& instance);
   bool placeEnemy(const RoomInstance& instance);
   bool placeBarrier(const RoomInstance& instance);
-  bool placeVilla(const RoomInstance& instance);
   bool placeSewer(const RoomInstance& instance);
   bool placeHotel(const RoomInstance& instance);
   bool placeClub(const RoomInstance& instance);
@@ -323,7 +322,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
-         placeBarrier(instance) || placeVilla(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeBarrier(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeRaid(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -396,55 +395,6 @@ bool WalkRoomBuilder::placeBarrier(const RoomInstance& instance) {
     return true;
   }
   return false;
-}
-
-bool WalkRoomBuilder::placeVilla(const RoomInstance& instance) {
-  if (instance.name != "objGate" && instance.name != "objBoss1Spawn" && instance.name != "objGirlfriend") return false;
-  if (!room_.producer) room_.producer.emplace();
-  auto& art = *room_.producer;
-  const auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite, i32 frame, i32 depth, glm::vec2 offset = {0, 0}) {
-    auto pose = resources_.animation(sprite, depth).at(static_cast<usize>(frame));
-    pose.position = draw.position + offset;
-    return pose;
-  };
-  if (instance.name == "objGate") {
-    art.gate = placed("sprGate", 0, draw.depth);
-    art.openGate = placed("sprGate", 1, draw.depth);
-    art.gateBounds = maskBounds(instance);
-    room_.obstacles.push_back(art.gateBounds);
-    return true;
-  }
-  if (instance.name == "objGirlfriend") {
-    art.girl.push_back(placed("sprGirlfriendDrugged", 0, draw.depth));
-    for (i32 frame = 0; frame < 2; ++frame) art.girl.push_back(placed("sprGirlfriendTalk", frame, draw.depth));
-    art.girlBounds = maskBounds(instance);
-    art.arrow = resources_.animation("sprArrow", draw.depth).front();
-    return true;
-  }
-  art.idle = placed("sprBoss1Idle", 0, draw.depth);
-  art.chair = placed("sprBoss1Chair", 0, resources_.object("objBossChair").depth);
-  art.chairBounds = placedMask(resources_.sprite("sprBoss1Chair").mask, art.chair);
-  // The chair appears later, but it is furniture then.
-  room_.furniture.push_back(art.chairBounds);
-  room_.lowObstacles.push_back(art.chairBounds);
-  // objBoss1Spawn throws the jacket beside the chair.
-  art.jacket = placed("sprBossJacket", 0, resources_.object("objBossJacket").depth, {-24, 0});
-  art.jacket.rotation = 180;
-  const auto depth = resources_.object("objBoss1").depth;
-  const auto fallen = resources_.object("objBoss1Down").depth;
-  art.mask = resources_.sprite(resources_.object("objBoss1").mask).mask;
-  art.walk = resources_.animation("sprBoss1Walk", depth);
-  art.legs = resources_.animation("sprEFatLegs", depth);
-  art.attack = resources_.animation("sprBoss1Attack", depth);
-  art.taunt = resources_.animation("sprBoss1Taunt", depth);
-  art.shot = resources_.animation("sprBoss1Shot", fallen);
-  art.rise = resources_.animation("sprBoss1GetUp", fallen);
-  art.beg = resources_.animation("sprBoss1Beg", fallen);
-  art.finish = resources_.animation("sprBoss1Finish", resources_.object("objBoss1Die").depth);
-  art.corpse = resources_.animation("sprBoss1Dead", resources_.object("objDeadBody").depth).front();
-  art.carry = resources_.animation("sprPWalkGirlfriend", resources_.object("objPlayerMouse").depth);
-  return true;
 }
 
 bool WalkRoomBuilder::placeSewer(const RoomInstance& instance) {

@@ -30,4 +30,12 @@ void call(PlayerPose& pose, const WalkRoom& room, const Player& player, const st
   play(pose, room, player, frames, static_cast<f32>(callFrame(steps)), MaskPose::Walk, player.scaleY);
 }
 
+PlayerPose carrying(const WalkRoom& room, const Player& player, const std::vector<SpriteDraw>& frames) {
+  PlayerPose pose{.parts = {}, .light = player.muzzleLight, .lightDepth = std::nullopt};
+  pose.parts.push_back({.sprite = &room.legs[static_cast<usize>(player.stride)], .direction = player.strideDirection});
+  const auto frame = static_cast<usize>(player.stride * 0.5F) % frames.size();
+  addMasked(pose, room, player, frames[frame], MaskPose::Walk, frame, player.scaleY);
+  return pose;
+}
+
 }

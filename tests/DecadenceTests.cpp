@@ -1,5 +1,7 @@
 #include "TestSupport.hpp"
 
+#include "scene/Producer.hpp"
+
 namespace oh::test {
 namespace {
 
@@ -73,14 +75,14 @@ protected:
     state.weapons.clear();
     WalkSession player(room, place, std::move(state), inventory);
     player.finishMission();
-    player.meetProducer();
+    player.arrive();
     for (i32 tick = 0; tick < 60 && !player.talking(); ++tick) player.step({});
     EXPECT_TRUE(player.talking());
     for (i32 tick = 0; tick < 60 && player.talking(); ++tick) player.step({.attackPressed = true});
     return player;
   }
 
-  static const ProducerState& producer(const WalkSession& player) { return *player.state().producer; }
+  static const ProducerState& producer(const WalkSession& player) { return *findScene<ProducerScene>(player.state().scenes)->producer; }
 
   // Faces him and fires until a load knocks him down.
   static bool knockDown(WalkSession& player) {
@@ -124,13 +126,13 @@ TEST_F(VillaTest, TheFrontDoorOpensOnlyInside) {
 }
 
 TEST_F(VillaTest, ProducerWaitsBehindTheGateUntilTheMissionIsDone) {
-  ASSERT_TRUE(room.producer);
+  ASSERT_TRUE(findArt<ProducerArt>(room.scenes));
   const WalkSession player(room, room.spawn);
-  EXPECT_FALSE(player.state().producer);
-  EXPECT_TRUE(std::ranges::contains(player.state().opened ? player.state().opened->obstacles : room.obstacles, room.producer->gateBounds));
+  EXPECT_FALSE(findScene<ProducerScene>(player.state().scenes)->producer);
+  EXPECT_TRUE(std::ranges::contains(player.state().opened ? player.state().opened->obstacles : room.obstacles, findArt<ProducerArt>(room.scenes)->gateBounds));
 
   const auto back = fight({288, 240});
-  EXPECT_FALSE(std::ranges::contains(room.geometry(back.state()).obstacles, room.producer->gateBounds));
+  EXPECT_FALSE(std::ranges::contains(room.geometry(back.state()).obstacles, findArt<ProducerArt>(room.scenes)->gateBounds));
   EXPECT_EQ(std::ranges::count_if(back.doors(), &DoorState::barred), 1);
   EXPECT_FALSE(back.stairsOpen());
   EXPECT_FALSE(back.carReady());
@@ -202,7 +204,7 @@ TEST_F(VillaTest, TheGirlLeavesInTheArmsOfThePlayer) {
   EXPECT_TRUE(player.inventory().unarmed());
   EXPECT_FALSE(player.carReady());
 
-  const auto girl = room.producer->girl.front().position;
+  const auto girl = findArt<ProducerArt>(room.scenes)->girl.front().position;
   const auto go = [&](glm::vec2 target, f32 near) {
     for (i32 tick = 0; tick < 1'500 && glm::distance(player.position(), target) > near; ++tick) {
       const auto path = room.geometry(player.state()).navigation.path(player.position(), target);
@@ -214,10 +216,10 @@ TEST_F(VillaTest, TheGirlLeavesInTheArmsOfThePlayer) {
   ASSERT_TRUE(player.talking());
   for (i32 tick = 0; tick < 100 && player.talking(); ++tick) player.step({.attackPressed = true});
   for (i32 tick = 0; tick < 40; ++tick) player.step({});
-  for (i32 tick = 0; tick < 200 && !player.carriesGirl(); ++tick) {
+  for (i32 tick = 0; tick < 200 && !(producer(player).girl == GirlPhase::Carried); ++tick) {
     player.step({.movement = girl - player.position(), .look = cursorOver(player, girl), .secondaryPressed = tick % 10 == 0});
   }
-  ASSERT_TRUE(player.carriesGirl());
+  ASSERT_TRUE((producer(player).girl == GirlPhase::Carried));
   EXPECT_TRUE(bodySprite(player).starts_with("sprPWalkGirlfriend_"));
   EXPECT_TRUE(player.carReady());
   EXPECT_TRUE(std::ranges::none_of(player.doors(), &DoorState::barred));
@@ -277,11 +279,11 @@ TEST_F(VillaTest, WholeMissionLeadsToTheBar) {
   EXPECT_EQ(run.music(), Music::Release);
   // A player who dies in this fight does not repeat the mission.
   run.retry();
-  ASSERT_TRUE(run.player().state().producer);
-  EXPECT_EQ(run.player().state().producer->phase, ProducerPhase::Arrival);
+  ASSERT_TRUE(findScene<ProducerScene>(run.player().state().scenes)->producer);
+  EXPECT_EQ(findScene<ProducerScene>(run.player().state().scenes)->producer->phase, ProducerPhase::Arrival);
   EXPECT_EQ(run.player().remainingEnemies(), 0u);
 
-  const auto& producer = [&]() -> const ProducerState& { return *run.player().state().producer; };
+  const auto& producer = [&]() -> const ProducerState& { return *findScene<ProducerScene>(run.player().state().scenes)->producer; };
   auto state = run.player().state();
   run.setTrial(WalkSession(run.room(), run.player().position(), std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = 60}, 0, run.player().score()));
   for (i32 tick = 0; tick < 8'000 && producer().phase != ProducerPhase::Dead; ++tick) {
@@ -292,14 +294,14 @@ TEST_F(VillaTest, WholeMissionLeadsToTheBar) {
               .attackHeld = fire, .attackPressed = fire || run.player().talking()});
   }
   ASSERT_EQ(producer().phase, ProducerPhase::Dead);
-  const auto girl = run.room().producer->girl.front().position;
+  const auto girl = findArt<ProducerArt>(run.room().scenes)->girl.front().position;
   go(girl + glm::vec2(44, 24), 3'000);
   for (i32 tick = 0; tick < 400 && !run.player().talking(); ++tick) run.step({});
   finishConversation(run);
-  for (i32 tick = 0; tick < 300 && !run.player().carriesGirl(); ++tick) {
+  for (i32 tick = 0; tick < 300 && !(producer().girl == GirlPhase::Carried); ++tick) {
     run.step({.movement = girl - run.player().position(), .look = cursorOver(run.player(), girl), .secondaryPressed = tick % 10 == 0});
   }
-  ASSERT_TRUE(run.player().carriesGirl());
+  ASSERT_TRUE((producer().girl == GirlPhase::Carried));
   go({80, 496}, 4'000);
   for (i32 tick = 0; tick < 900 && !run.results(); ++tick) run.step({.movement = {-1, 0}});
   ASSERT_TRUE(run.results());

@@ -2,15 +2,19 @@
 
 #include "Collision.hpp"
 #include "GmxScene.hpp"
+#include "Scene.hpp"
 
 #include <types/types.h>
 
+#include <memory>
+#include <optional>
+#include <utility>
 #include <vector>
 
 // The end of Decadence. The producer waits downstairs in his villa, and the girl whom he held there needs help.
 namespace oh {
 
-struct ProducerArt {
+struct ProducerArt final : SceneArt {
   // Before the fight he sits in his chair behind a gate.
   SpriteDraw idle;
   SpriteDraw chair;
@@ -37,6 +41,9 @@ struct ProducerArt {
   // The player with the girl in his arms.
   std::vector<SpriteDraw> carry;
   SpriteDraw arrow;
+
+  xyz::polymorphic<Scene> start() const override;
+  void depths(std::vector<i32>& depths) const override;
 };
 
 enum class ProducerPhase : u8 { Arrival, Greeting, Fight, Taunt, Attack, Down, Rise, Beg, Finish, Dead };
@@ -67,6 +74,38 @@ struct ProducerState {
   i32 girlWait = 180;
 
   bool standing() const { return phase == ProducerPhase::Fight || phase == ProducerPhase::Taunt || phase == ProducerPhase::Attack; }
+};
+
+class ProducerScene final : public Scene {
+public:
+  explicit ProducerScene(std::shared_ptr<const ProducerArt> pictures) : art_(std::move(pictures)) {}
+
+  // Empty until the player comes back from the upper floor.
+  std::optional<ProducerState> producer;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void report(Progress& progress, const WalkRoomState& state) const override;
+  void reshape(RoomShape& shape) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+  void blend(const Scene& previous, f32 amount) override;
+  std::optional<Music> music(const WalkRoomState& state) const override;
+  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, WalkRoomState& state) override;
+
+  const ProducerArt& art() const { return *art_; }
+
+private:
+  void meet(const SceneWorld& world);
+  std::optional<EnemyHit> act(const SceneWorld& world);
+  // The player beats him to death.
+  void beginFinish(const SceneWorld& world);
+  void stepGirl(const SceneWorld& world);
+  // Returns true when the fight is over. The player only walks then.
+  bool takeGirl(const SceneWorld& world);
+  bool carriesGirl() const { return producer && producer->girl == GirlPhase::Carried; }
+
+  std::shared_ptr<const ProducerArt> art_;
 };
 
 }

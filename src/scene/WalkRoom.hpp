@@ -17,7 +17,6 @@
 #include "MaskMenu.hpp"
 #include "NavigationGrid.hpp"
 #include "PhoneRaid.hpp"
-#include "Producer.hpp"
 #include "Raid.hpp"
 #include "Rider.hpp"
 #include "Ritual.hpp"
@@ -311,7 +310,6 @@ struct WalkRoomState {
   // Somebody is still in front of the house, so the player may go out to him.
   bool outsiders = false;
   std::optional<StoryState> story;
-  std::optional<ProducerState> producer;
   HatchState hatch;
   std::vector<ElevatorState> elevators;
   std::optional<RaidState> raid;
@@ -454,7 +452,6 @@ struct WalkRoom {
   std::vector<RoomLight> lights;
   std::optional<Speaker> speaker;
   std::optional<Home> home;
-  std::optional<ProducerArt> producer;
   std::optional<Hatch> hatch;
   std::optional<Crocodile> crocodile;
   std::vector<Elevator> elevators;

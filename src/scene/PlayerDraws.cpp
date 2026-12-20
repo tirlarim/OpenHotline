@@ -84,8 +84,6 @@ std::optional<PlayerPose> WalkSession::scenePose() const {
     play(pose, *room_, player_, room_->prison->unlock, *state_.prison->unlocking, MaskPose::Still);
   } else if (state_.wardrobe && state_.wardrobe->tearing) {
     pose.parts.push_back({.sprite = &at(room_->wardrobe->tape->tear, static_cast<usize>(*state_.wardrobe->tearing)), .placed = true});
-  } else if (finishesProducer()) {
-    play(pose, *room_, player_, room_->producer->finish, state_.producer->frame, MaskPose::ProducerFinish);
   } else {
     return std::nullopt;
   }
@@ -172,7 +170,6 @@ const std::vector<SpriteDraw>& WalkSession::attackFrames() const {
 }
 
 const std::vector<SpriteDraw>& WalkSession::walkFrames() const {
-  if (carriesGirl()) return room_->producer->carry;
   if (car_.phase == CarPhase::Boarding) return room_->body;
   if (player_.inventory.briefcase) return room_->bagWalk;
   if (player_.inventory.lastGun) return room_->lastGun->walk;

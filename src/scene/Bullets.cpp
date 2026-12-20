@@ -57,13 +57,6 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         addBloodCloud(state.effects, *player, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);
         return true;
       }
-      if (auto& producer = state.producer; producer && producer->standing() && !bullet.hostile &&
-          overlaps(shape, collisionShape(room.producer->mask, producer->position))) {
-        ++producer->bullets;
-        producer->push += along;
-        hitWall(state.effects, bullet.position, bullet.direction);
-        return true;
-      }
       for (usize index = 0; index < state.enemies.size(); ++index) {
         const auto& enemy = state.enemies[index];
         // Bullets fly over an ambusher who kneels.
@@ -76,6 +69,7 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         addBloodCloud(state.effects, enemy.position, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);
         return true;
       }
+      if (!bullet.hostile && std::ranges::any_of(state.scenes, [&](auto& scene) { return scene->stopBullet(bullet, shape, room, state); })) return true;
       if (!bullet.hostile && hitPrisoner(room, state, shape, bullet.direction)) return true;
       if (!bullet.hostile && hitOfficer(room, state, shape, bullet)) return true;
       for (usize index = 0; index < state.doors.size(); ++index) {

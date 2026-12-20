@@ -80,11 +80,8 @@ public:
   // The bullets that the player has survived since he put on his mask. They go with him to another floor.
   i32 wounds() const { return player_.wounds; }
   void setWounds(i32 wounds) { player_.wounds = wounds; }
-  // The producer rises when the player comes back from the upper floor of his villa.
-  void meetProducer();
   // The police wait in the den when the player comes back from its upper floor.
   void surroundDen();
-  bool carriesGirl() const { return oh::carriesGirl(state_); }
   // An explosion drowns the music for a while, and the janitors make it quiet.
   f32 musicVolume() const;
   // Opens the way to the car after everybody upstairs is dead.
@@ -256,7 +253,6 @@ private:
   // The murder and the dream after it.
   void homecomingHolds(SceneHold& hold) const;
   void wardrobeHolds(SceneHold& hold) const;
-  void producerHolds(SceneHold& hold) const;
   void stationHolds(SceneHold& hold) const;
   void hallHolds(SceneHold& hold) const;
   void balconyHolds(SceneHold& hold) const;
@@ -284,8 +280,6 @@ private:
   void passDeadTable();
   void appendDeadTableDraws(std::vector<SpriteDraw>& draws) const;
   void appendShopDraws(std::vector<SpriteDraw>& draws) const;
-  std::optional<EnemyHit> stepProducer();
-  void stepGirl();
   // Returns true while the player opens the manhole or climbs.
   bool stepHatch();
   bool hatchReady() const;
@@ -295,10 +289,6 @@ private:
   void stepElevators();
   void appendElevatorDraws(std::vector<SpriteDraw>& draws) const;
   void appendHatchDraws(std::vector<SpriteDraw>& draws) const;
-  // Returns true when the fight with the producer is over. The player only walks then.
-  bool takeGirl(const WalkInput& input);
-  void finishProducer();
-  bool finishesProducer() const;
   // The player is the biker himself.
   bool riderArmed() const;
   void stepRider(const WalkInput& input);
@@ -413,7 +403,6 @@ private:
   // Nobody can kill the police, but a blow sends an officer to the floor for a while.
   void strikeOfficers();
   void appendRaidDraws(std::vector<SpriteDraw>& draws) const;
-  void appendProducerDraws(std::vector<SpriteDraw>& draws) const;
   void appendHomeDraws(std::vector<SpriteDraw>& draws) const;
   // Sets the brightness that the lights of this color change to.
   void aimLight(glm::vec3 color, f32 target);

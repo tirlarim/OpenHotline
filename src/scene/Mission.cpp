@@ -20,8 +20,6 @@ Progress progressOf(const WalkRoomState& state) {
   return progress;
 }
 
-bool carriesGirl(const WalkRoomState& state) { return state.producer && state.producer->girl == GirlPhase::Carried; }
-
 bool missionDone(const WalkRoomState& state) { return state.missionDone || progressOf(state).missionDone; }
 
 bool stairsOpen(const WalkRoom& room, const WalkRoomState& state) {
@@ -30,7 +28,7 @@ bool stairsOpen(const WalkRoom& room, const WalkRoomState& state) {
   if (room.id == RoomId::DenFloor) return !state.raid->officers.empty();
   if (room.stairs.empty()) return false;
   if (const auto open = progressOf(state).stairsOpen) return *open;
-  return !state.producer && remainingEnemies(state) == 0;
+  return remainingEnemies(state) == 0;
 }
 
 // These stairs stop the player and the briefcase like walls until everybody is dead.
@@ -45,7 +43,7 @@ bool carReady(const WalkRoom& room, const WalkRoomState& state, const PlayerInve
   if (!room.car || room.car->destination.empty()) return false;
   if (const auto ready = progressOf(state).carReady) return *ready;
   return (inHomeHall(room.id) && inventory.order) ||
-         (inEntrance(room.id) && (room.producer ? carriesGirl(state) : missionDone(state))) || inShop(room.id);
+         (inEntrance(room.id) && missionDone(state)) || inShop(room.id);
 }
 
 bool WalkSession::stageClear() const {
@@ -67,7 +65,6 @@ bool WalkSession::stageClear() const {
 bool WalkSession::objectiveDone() const {
   if (state_.story) return false;
   if (const auto done = progressOf(state_).objectiveDone) return *done;
-  if (room_->producer) return carriesGirl();
   if (inBuilding(room_->id)) return missionDone();
   return player_.inventory.briefcase;
 }

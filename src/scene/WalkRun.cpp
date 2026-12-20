@@ -149,11 +149,6 @@ std::optional<Music> WalkRun::roomMusic() const {
     if (const auto track = scene->music(player_.state())) return track;
   }
   switch (room_.id) {
-    case RoomId::VillaEntrance: {
-      const auto& producer = player_.state().producer;
-      if (player_.missionDone() && producer && producer->phase != ProducerPhase::Arrival) return Music::Release;
-      break;
-    }
     case RoomId::DenEntrance:
     case RoomId::DenFloor:
       if (player_.missionDone()) return Music::Release;
@@ -570,7 +565,6 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   // What is done on one floor is done for the whole building.
   if (done) {
     player_.finishMission();
-    if (inEntrance(room_.id)) player_.meetProducer();
     if (inEntrance(room_.id)) player_.surroundDen();
   }
   if (leaving_) player_.arrive();
