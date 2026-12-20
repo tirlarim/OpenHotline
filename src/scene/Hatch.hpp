@@ -44,10 +44,4 @@ struct HatchState {
   f32 grateSpin = 0;
 };
 
-// The man in the sewer.
-struct Crocodile {
-  std::vector<SpriteDraw> talk;
-  std::vector<SpriteDraw> die;
-};
-
 }

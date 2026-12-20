@@ -1,7 +1,9 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Home.hpp"
 #include "scene/Raid.hpp"
+#include "scene/Shop.hpp"
 
 namespace oh::test {
 namespace {
@@ -623,7 +625,7 @@ protected:
 TEST_F(CrackdownStoryTest, CrackdownFromTheMorningToTheDriveHome) {
   WalkRun run(rooms / "rmSequence10.room", {.totalScore = 100'000, .masks = 0b1111111111, .mask = tonyMask});
   EXPECT_EQ(run.music(), Music::DeepCover);
-  EXPECT_TRUE(run.room().home->papers.empty());
+  EXPECT_TRUE(findArt<HomeArt>(run.room().scenes)->papers.empty());
   run.startWithMaskMenu();
   EXPECT_TRUE(run.player().dateFade());
   for (i32 tick = 0; tick < 290; ++tick) run.step({});
@@ -712,14 +714,14 @@ TEST_F(CrackdownStoryTest, SomebodyElseStandsBehindTheCounterOfTheThirdPizzaShop
   finishConversation(run);
   for (i32 tick = 0; tick < 60; ++tick) run.step({.attackPressed = tick % 10 == 0});
   EXPECT_FALSE(run.player().talking()) << "He says it once";
-  EXPECT_FALSE(run.player().state().story->giftTaken) << "There is no pizza tonight";
+  EXPECT_FALSE(findScene<ShopScene>(run.player().state().scenes)->shop.giftTaken) << "There is no pizza tonight";
 
   // The dead man speaks first, and his dog a moment later.
   for (const auto point : {glm::vec2{200, 140}, {200, 236}, {224, 240}, {224, 296}}) walkTo(run, point);
   EXPECT_FALSE(run.player().talking());
   for (i32 tick = 0; tick < 100 && !run.player().talking(); ++tick) run.step({.movement = {-1, 0}});
   ASSERT_TRUE(run.player().talking());
-  EXPECT_LT(glm::distance(run.player().position(), *run.room().shop->deadMan), 40);
+  EXPECT_LT(glm::distance(run.player().position(), *findArt<ShopArt>(run.room().scenes)->deadMan), 40);
   for (i32 tick = 0; tick < 40; ++tick) run.step({});
   EXPECT_TRUE(face("sprDogCorpseFace_"));
   finishConversation(run);

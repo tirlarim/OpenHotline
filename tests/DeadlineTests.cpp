@@ -1,7 +1,9 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Home.hpp"
 #include "scene/Mask.hpp"
+#include "scene/Shop.hpp"
 #include "scene/Van.hpp"
 
 namespace oh::test {
@@ -66,7 +68,7 @@ void walkAlong(WalkRun& run, std::initializer_list<glm::vec2> points) {
 TEST_F(MetroTest, TwelfthMorningHasADeadManInTheKitchen) {
   WalkRun run(rooms / "rmSequence12.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
-  EXPECT_TRUE(run.room().home->papers.empty());
+  EXPECT_TRUE(findArt<HomeArt>(run.room().scenes)->papers.empty());
   EXPECT_GT(roomDraws(run.player(), "sprGirlfriendEating_").size(), 0u);
   EXPECT_GT(roomDraws(run.player(), "sprFatCorpseEat_").size(), 0u);
   for (i32 tick = 0; tick < 300; ++tick) run.step({});
@@ -75,7 +77,7 @@ TEST_F(MetroTest, TwelfthMorningHasADeadManInTheKitchen) {
   for (i32 tick = 0; tick < 100 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
   ASSERT_TRUE(run.player().talking());
   const auto place = run.player().position();
-  EXPECT_LT(glm::distance(place, run.room().kitchenCorpse->position), 80);
+  EXPECT_LT(glm::distance(place, *findArt<HomeArt>(run.room().scenes)->corpse), 80);
   finishConversation(run);
   EXPECT_FALSE(run.player().inventory().order);
   walkAlong(run, {{472, 296}, {336, 296}, {265, 296}, {262, 204}, {262, 172}});
@@ -109,7 +111,7 @@ TEST_F(MetroTest, ThirdVisitToTheBarEndsTheTwelfthChapter) {
   WalkRun run(rooms / "rmBar3.room");
   EXPECT_EQ(chapterOf(run.room().id), Chapter::Deadline);
   EXPECT_EQ(run.music(), Music::Daisuke);
-  const auto& table = run.room().deadTable->frames;
+  const auto& table = findArt<ShopArt>(run.room().scenes)->deadTable;
   const auto pose = [&] { return roomDraws(run.player(), "sprDeadGuysTable_").back().texture; };
   walkAlong(run, {{500, 224}});
   EXPECT_FALSE(run.player().talking()) << "The dead are quiet at first";
@@ -120,7 +122,7 @@ TEST_F(MetroTest, ThirdVisitToTheBarEndsTheTwelfthChapter) {
   finishConversation(run);
   for (i32 tick = 0; tick < 60; ++tick) run.step({.secondaryPressed = tick % 10 == 0});
   EXPECT_FALSE(run.player().talking());
-  EXPECT_FALSE(run.player().state().story->giftTaken) << "There is no drink this time";
+  EXPECT_FALSE(findScene<ShopScene>(run.player().state().scenes)->shop.giftTaken) << "There is no drink this time";
   EXPECT_EQ(pose(), table.front().texture);
   walkAlong(run, {{424, 224}});
   for (i32 tick = 0; tick < 60 && !run.player().talking(); ++tick) run.step({.movement = {1, 0}});

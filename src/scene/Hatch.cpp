@@ -23,8 +23,6 @@ constexpr f32 climbingPlace = 18;
 constexpr f32 grateMoves = 20;
 constexpr f32 openingEnds = 27;
 
-enum CrocodileStage { Waits, Talks, Dies };
-
 }
 
 bool WalkSession::climbs() const {
@@ -35,7 +33,7 @@ bool WalkSession::hatchReady() const {
   if (!room_->hatch || state_.hatch.used) return false;
   // The biker goes down once, and comes back when he is done with the janitors.
   if (room_->rider) return room_->hatch->down != missionDone() && !janitorsHoldPlayer();
-  return room_->hatch->down ? missionDone() : state_.story && state_.story->stage == Dies;
+  return room_->hatch->down ? missionDone() : !progressOf(state_).shutsHatch;
 }
 
 void WalkSession::hatchHolds(SceneHold& hold) const {
@@ -108,26 +106,6 @@ bool WalkSession::stepHatch() {
   return true;
 }
 
-void WalkSession::stepSewer(const WalkInput& input) {
-  auto& story = *state_.story;
-  const auto& art = *room_->crocodile;
-  switch (story.stage) {
-    case Waits:
-      if (glm::distance(player_.position, art.talk.front().position) >= 40) break;
-      talk_.say(player_, {texts().speeches->crocodile, Face::Crocodile});
-      story.stage = Talks;
-      break;
-    case Talks:
-      story.pose = story.pose < 2.33F ? story.pose + 0.1F : 1;
-      if (talking()) break;
-      story.stage = Dies;
-      story.pose = 0;
-      break;
-    default: story.pose = std::min(static_cast<f32>(art.die.size() - 1), story.pose + 0.2F); break;
-  }
-  if ((input.secondaryPressed || input.attackPressed || input.executePressed) && !talk_.conversation) takeHiddenMask(player_, world());
-}
-
 void WalkSession::appendHatchDraws(std::vector<SpriteDraw>& draws) const {
   const auto shaded = [&](const SpriteDraw& pose) {
     auto shade = pose;
@@ -136,10 +114,6 @@ void WalkSession::appendHatchDraws(std::vector<SpriteDraw>& draws) const {
     draws.push_back(std::move(shade));
     draws.push_back(pose);
   };
-  if (room_->crocodile && state_.story) {
-    const auto& frames = state_.story->stage == Dies ? room_->crocodile->die : room_->crocodile->talk;
-    shaded(frames[std::min(static_cast<usize>(state_.story->pose), frames.size() - 1)]);
-  }
   if (!room_->hatch || !room_->hatch->down) return;
   const auto& hatch = *room_->hatch;
   if (hatch.covered()) {

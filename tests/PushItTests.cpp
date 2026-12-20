@@ -1,6 +1,8 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Delusion.hpp"
+#include "scene/Home.hpp"
 
 namespace oh::test {
 namespace {
@@ -352,7 +354,7 @@ TEST_F(MetroTest, NinthMorningLeadsToTheClub) {
   run.startMission(rooms / "rmSequence9.room");
   ASSERT_EQ(run.room().id, RoomId::NinthHome);
   EXPECT_EQ(run.music(), Music::DeepCover);
-  EXPECT_TRUE(run.room().home->papers.empty()) << "Nothing lies around today";
+  EXPECT_TRUE(findArt<HomeArt>(run.room().scenes)->papers.empty()) << "Nothing lies around today";
   for (i32 tick = 0; tick < 290; ++tick) run.step({});
   EXPECT_FALSE(run.player().dateFade());
 
@@ -383,7 +385,7 @@ protected:
   using Phase = DelusionState::Phase;
 
   static void act(WalkRun& run) { run.step({.attackPressed = true}); }
-  static Phase phase(const WalkRun& run) { return run.player().state().delusion->phase; }
+  static Phase phase(const WalkRun& run) { return findScene<DelusionScene>(run.player().state().scenes)->delusion.phase; }
 
   // Reads one speech to its end and stops at the first step of the next one.
   static void listen(WalkRun& run) {
@@ -404,7 +406,7 @@ TEST_F(ThirdStoreTest, ClerkMakesTheDeadManDisappear) {
   WalkRun run(rooms / "rmStore3.room");
   EXPECT_EQ(run.music(), Music::Daisuke);
   EXPECT_FALSE(run.player().masked());
-  ASSERT_TRUE(run.room().delusion);
+  ASSERT_TRUE(findArt<DelusionArt>(run.room().scenes));
   act(run);
   EXPECT_FALSE(run.player().talking()) << "The clerk is too far away";
   EXPECT_EQ(seen(run, "sprBoss2CorpseStruggle_0"), 1u);
@@ -503,10 +505,10 @@ TEST_F(ThirdStoreTest, PlayerCanLeaveWithoutAWord) {
 
 TEST_F(ThirdStoreTest, StrangerStandsInTheToiletOnlyAfterTheTalk) {
   const auto room = loadWalkRoom(rooms / "rmStore3.room");
-  const auto place = room.delusion->stranger.front().position;
+  const auto place = findArt<DelusionArt>(room.scenes)->stranger.front().position;
   const auto end = [&](Phase phase) {
     auto state = WalkSession(room, room.spawn).state();
-    state.delusion->phase = phase;
+    findScene<DelusionScene>(state.scenes)->delusion.phase = phase;
     room.updateGeometry(state);
     WalkSession player(room, place + glm::vec2(-40, 0), std::move(state));
     walk(player, {1, 0}, 30);

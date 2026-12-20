@@ -41,6 +41,8 @@ public:
   virtual ~SceneArtLoader() = default;
   // Returns true if the instance belongs to the scene and not to the scenery. It can also change the instance for the others.
   virtual bool place(RoomInstance& instance, const RoomDraft& draft) = 0;
+  // The scenery is complete. A scene can take parts of it that it shows only sometimes.
+  virtual void takeTiles(const RoomDraft&) {}
   // After everything else is in its place. Returns nothing if the room does not have this scene.
   virtual std::shared_ptr<const SceneArt> finish(const RoomDraft& draft) = 0;
 };

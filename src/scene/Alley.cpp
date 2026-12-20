@@ -15,7 +15,7 @@
 
 namespace oh {
 
-xyz::polymorphic<Scene> AlleyArt::start() const { return makeScene<AlleyScene>(*this); }
+xyz::polymorphic<Scene> AlleyArt::start(WalkRoomState&) const { return makeScene<AlleyScene>(*this); }
 
 void AlleyArt::depths(std::vector<i32>& depths) const {
   depths.push_back(frames.front().depth);

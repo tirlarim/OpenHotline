@@ -1,6 +1,8 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Home.hpp"
+#include "scene/Shop.hpp"
 
 namespace oh::test {
 namespace {
@@ -452,7 +454,7 @@ TEST_F(MetroTest, EleventhMorningLeadsOverTheHallToTheSauna) {
   WalkRun run(rooms / "rmSequence11.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
   EXPECT_EQ(chapterOf(run.room().id), Chapter::HotAndHeavy);
-  EXPECT_TRUE(run.room().home->papers.empty());
+  EXPECT_TRUE(findArt<HomeArt>(run.room().scenes)->papers.empty());
   ASSERT_TRUE(stroll(run, {{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}, {262, 172}}));
   EXPECT_FALSE(run.player().inventory().order);
   run.step({.look = glm::vec2(0, -24)});
@@ -651,8 +653,8 @@ TEST_F(MetroTest, StrangerInTheVideoStoreHasNothingToGiveAway) {
   WalkRun run(rooms / "rmVideoStore3.room");
   EXPECT_EQ(run.music(), Music::Daisuke);
   EXPECT_EQ(chapterOf(run.room().id), Chapter::HotAndHeavy);
-  ASSERT_TRUE(run.room().shop);
-  EXPECT_TRUE(run.room().shop->gift.texture.empty());
+  ASSERT_TRUE(findArt<ShopArt>(run.room().scenes));
+  EXPECT_TRUE(findArt<ShopArt>(run.room().scenes)->gift.texture.empty());
   EXPECT_FALSE(roomDraws(run.player(), "sprAssassinVHS_").empty());
   EXPECT_EQ(roomDraws(run.player(), "sprArrow_").size(), 1u) << "It points at him";
   ASSERT_TRUE(stroll(run, {{224, 300}, {240, 280}, {240, 190}, {112, 186}, {98, 124}}));

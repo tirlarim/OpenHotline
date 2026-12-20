@@ -29,7 +29,7 @@ constexpr f32 janitorSight = 80;
 
 }
 
-xyz::polymorphic<Scene> HotelArt::start() const { return makeScene<HotelScene>(*this); }
+xyz::polymorphic<Scene> HotelArt::start(WalkRoomState&) const { return makeScene<HotelScene>(*this); }
 
 void HotelArt::depths(std::vector<i32>& depths) const {
   if (axeCase) depths.push_back(axeCase->frames.front().depth);
@@ -43,8 +43,7 @@ void HotelScene::hold(SceneHold& hold, const SceneFacts&) const {
 }
 
 Turn HotelScene::step(SceneStage stage, const SceneWorld& world) {
-  const auto& story = world.state.story;
-  if (stage == SceneStage::Talks && story && !story->over) meetJanitor(world);
+  if (stage == SceneStage::Talks && world.state.story) meetJanitor(world);
   if (stage == SceneStage::Fixtures) openAxeCase(world);
   if (stage == SceneStage::Use && world.input.attackPressed && openWindow(world)) return Turn::Taken;
   if (stage != SceneStage::Surroundings) return Turn::Open;

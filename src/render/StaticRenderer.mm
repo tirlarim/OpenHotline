@@ -891,7 +891,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   id<MTLDevice> device = atlas.device();
   id<MTL4CommandQueue> queue = atlas.queue();
   if (!room.lights.empty() || room.danceFloor) {
-    resources.darkness = std::make_unique<DarknessRenderer>(device, queue, darkness, room.danceFloor ? Darkness::Dusk : room.coma ? Darkness::Coma : Darkness::Night);
+    resources.darkness = std::make_unique<DarknessRenderer>(device, queue, darkness, room.danceFloor ? Darkness::Dusk : room.darkness);
   }
   if (room.dizzy && dizziness) resources.dizziness = std::make_unique<DizzinessRenderer>(device, queue, dizziness);
   std::map<i32, Resources::Layer, std::greater<>> layers;
@@ -920,14 +920,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   }
   layers.try_emplace(room.bullet.front().depth);
   layers.try_emplace(room.shields[weaponSlot(WeaponKind::Pistol)].walk.front().depth);
-  if (room.shop) layers.try_emplace(room.shop->clerk.front().depth);
-  if (room.deadTable) layers.try_emplace(room.deadTable->frames.front().depth);
-  if (room.home) {
-    layers.try_emplace(room.home->machineOff.depth);
-    layers.try_emplace(room.home->arrow.front().depth);
-    if (!room.home->openBox.empty()) layers.try_emplace(room.home->box.depth);
-    for (const auto& paper : room.home->papers) layers.try_emplace(paper.sheet.depth);
-  }
   if (room.hatch) {
     layers.try_emplace(room.hatch->climb.front().depth);
     if (room.hatch->down) {
@@ -939,10 +931,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     }
   }
   for (const auto& elevator : room.elevators) layers.try_emplace(elevator.floor.depth);
-  if (room.delusion) {
-    layers.try_emplace(room.delusion->corpse.front().depth);
-    layers.try_emplace(room.delusion->stranger.front().depth);
-  }
   if (room.danceFloor) {
     const auto& floor = *room.danceFloor;
     if (!floor.patterns.empty()) layers.try_emplace(floor.patterns.front().depth);
@@ -979,17 +967,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* frames : {&room.janitors->walk, &room.janitors->fall, &room.janitors->finish}) layers.try_emplace(frames->front().depth);
   }
   if (!room.banners.empty()) layers.try_emplace(room.banners.front().frames.front().depth);
-  if (room.murderer) layers.try_emplace(room.murderer->sitting.depth);
-  if (room.coma) {
-    for (const auto* frames : {&room.coma->speaker, &room.coma->walk}) layers.try_emplace(frames->front().depth);
-  }
-  if (room.wardrobe) {
-    const auto& art = *room.wardrobe;
-    if (art.tape) layers.try_emplace(art.tape->whole.depth);
-    if (art.hasClothes()) {
-      for (const auto* draw : {&art.arrow, &art.trousers, &art.jacket}) layers.try_emplace(draw->depth);
-    }
-  }
   if (const auto& art = room.hall) {
     for (const auto* draw : {&art->idle.front(), &art->chair, &art->sit.front(), &art->walk.front(), &art->bite.front(), &art->dead.front(), &art->guard.front(), &art->guardCrawl.front(),
                              &art->choke.front(), &art->bash.front(), &art->knife, &art->phone.front(), &art->arrow, &art->glimmer.front()}) layers.try_emplace(draw->depth);
@@ -998,9 +975,7 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
     for (const auto* draw : {&art->talk.front(), &art->smoke.front(), &art->photo.front().front()}) layers.try_emplace(draw->depth);
   }
   if (room.lastGun) layers.try_emplace(room.lastGun->gun.depth);
-  if (room.crocodile) layers.try_emplace(room.crocodile->talk.front().depth);
   for (const auto& find : room.hiddenMasks) layers.try_emplace(find.head.depth);
-  if (room.speaker) layers.try_emplace(room.speaker->frames.front().depth);
   for (const auto& tank : room.aquariums) {
     for (const auto* frames : {&tank.intact, &tank.broken, &tank.water}) layers.try_emplace(frames->front().depth);
   }

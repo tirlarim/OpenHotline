@@ -54,6 +54,7 @@ std::optional<WalkSession::ScriptedStep> WalkSession::balconyStep() {
 
 void WalkSession::balconyHolds(SceneHold& hold) const {
   if (!state_.balcony) return;
+  hold.speaker = room_->balcony->oldMan;
   hold.storyHud = hold.lit = hold.noCombat = true;
   if (!state_.balcony->holdsPlayer()) return;
   hold.locked = hold.looks = hold.safe = true;

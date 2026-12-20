@@ -218,7 +218,7 @@ bool RaidScene::stopBullet(const Bullet& bullet, const CollisionShape& shape, co
   return false;
 }
 
-xyz::polymorphic<Scene> RaidArt::start() const {
+xyz::polymorphic<Scene> RaidArt::start(WalkRoomState&) const {
   auto scene = makeScene<RaidScene>(*this);
   auto& raid = dynamic_cast<RaidScene&>(*scene).raid;
   raid.leader = leader;

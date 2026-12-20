@@ -39,7 +39,7 @@ f32 BombState::musicVolume() const {
   return std::clamp(0.1F + 0.01F * static_cast<f32>(steps - 240), 0.1F, 1.0F);
 }
 
-xyz::polymorphic<Scene> BombArt::start() const { return makeScene<BombScene>(*this); }
+xyz::polymorphic<Scene> BombArt::start(WalkRoomState&) const { return makeScene<BombScene>(*this); }
 
 void BombArt::depths(std::vector<i32>& depths) const {
   for (const auto* draw : {&flames.front(), &smoke.front(), &carrier.front(), &remains.front(), &crater, &tinker.front(), &tinkerBody, &guard,

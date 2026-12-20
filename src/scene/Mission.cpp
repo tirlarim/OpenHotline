@@ -69,6 +69,10 @@ bool WalkSession::floorDone() const {
   return missionDone() || (onUpperFloor(room_->id) && remainingEnemies() == 0);
 }
 
+Fallen WalkSession::fallen() const {
+  return {player_.position, player_.death ? player_.death->direction : 0, player_.death ? player_.death->scaleY : 1};
+}
+
 f32 WalkSession::musicVolume() const {
   if (state_.balcony) return balconyVolume();
   return janitorVolume_ * sceneHold().musicVolume;

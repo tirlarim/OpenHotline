@@ -1,6 +1,7 @@
 #include "MissionBot.hpp"
 
 #include "scene/Bomb.hpp"
+#include "scene/Shop.hpp"
 
 namespace oh::test {
 namespace {
@@ -151,18 +152,18 @@ TEST_F(MetroTest, TensionLeadsThroughTheBombToTheSecondStore) {
 
 TEST_F(MetroTest, MenInFrontOfTheSecondStoreKillDuringTheTalk) {
   const auto room = loadWalkRoom(rooms / "rmStore2.room");
-  using Threat = StoryState::Threat;
+  using Threat = ShopState::Threat;
   const auto seen = [&](const WalkSession& player, std::string_view sprite) { return !roomDraws(player, sprite).empty(); };
   i32 present = 0;
   for (u32 seed = 0; seed < 40; ++seed) {
     const WalkSession visit(room, room.spawn, std::nullopt, {}, 0, {}, seed);
-    present += visit.state().story->threat == Threat::Present;
+    present += findScene<ShopScene>(visit.state().scenes)->shop.threat == Threat::Present;
   }
   EXPECT_GT(present, 20);
   EXPECT_LT(present, 40) << "Now and then nobody is there";
 
   u32 seed = 0;
-  while (WalkSession(room, room.spawn, std::nullopt, {}, 0, {}, seed).state().story->threat != Threat::Present) ++seed;
+  while (findScene<ShopScene>(WalkSession(room, room.spawn, std::nullopt, {}, 0, {}, seed).state().scenes)->shop.threat != Threat::Present) ++seed;
   WalkSession player(room, {338, 350}, std::nullopt, {}, 270, {}, seed);
   EXPECT_TRUE(seen(player, "sprETauntBat_"));
   EXPECT_FALSE(seen(player, "sprVictimDead_"));

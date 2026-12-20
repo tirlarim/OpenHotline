@@ -2,6 +2,7 @@
 
 #include "scene/Alley.hpp"
 #include "scene/Angles.hpp"
+#include "scene/Shop.hpp"
 #include "scene/Subway.hpp"
 
 namespace oh::test {
@@ -181,10 +182,10 @@ TEST_F(MetroTest, NoTalkCountsForTheProfileAndGoesHome) {
   walkTo(run, {-1, 0}, 207);
   walkTo(run, {0, -1}, 136);
   const glm::vec2 pizza{194, 116};
-  EXPECT_FALSE(run.player().state().story->giftTaken);
+  EXPECT_FALSE(findScene<ShopScene>(run.player().state().scenes)->shop.giftTaken);
   run.step({.look = cursorOver(run.player(), pizza)});
   run.step({.look = cursorOver(run.player(), pizza), .secondaryPressed = true});
-  EXPECT_TRUE(run.player().state().story->giftTaken);
+  EXPECT_TRUE(findScene<ShopScene>(run.player().state().scenes)->shop.giftTaken);
   walkTo(run, {0, 1}, 230);
   walkTo(run, {1, 0}, 224);
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});

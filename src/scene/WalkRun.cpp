@@ -631,11 +631,7 @@ void WalkRun::retry() {
   // Of all scenes only the results of a mission let the player try again.
   if (mission ? mission->onlyMasks() : showsScene()) return;
   if (player_.choosingMask() || player_.storyEnds()) return;
-  // The dead player does not get another try. He dreams.
-  if (player_.murdered()) {
-    player_.fallAsleep();
-    return;
-  }
+  if (player_.refusesRetry()) return;
   if (mission && mission->page() == ResultsPage::Complete && !mission->preview()) {
     restartMission();
     return;

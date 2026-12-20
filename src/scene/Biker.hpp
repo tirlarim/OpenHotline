@@ -45,7 +45,7 @@ struct BikerArt final : SceneArt {
   SpriteDraw arrow;
   GolfBag bag;
 
-  xyz::polymorphic<Scene> start() const override;
+  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
   void depths(std::vector<i32>& depths) const override;
 };
 

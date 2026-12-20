@@ -94,7 +94,7 @@ void stepChief(const EnemyEnvironment& world, EnemyState& chief, std::optional<g
   state.sounds.push_back(Sound::SubmachineGun);
 }
 
-xyz::polymorphic<Scene> StationArt::start() const {
+xyz::polymorphic<Scene> StationArt::start(WalkRoomState&) const {
   auto scene = makeScene<StationScene>(*this);
   auto& station = dynamic_cast<StationScene&>(*scene);
   station.alarms.resize(detectors.size());

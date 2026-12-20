@@ -1,6 +1,7 @@
 #pragma once
 
 #include "DizzyView.hpp"
+#include "GmxScene.hpp"
 
 #include <types/types.h>
 
@@ -8,6 +9,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <vector>
 
 namespace oh {
 
@@ -67,6 +69,16 @@ struct SceneHold {
   bool quietHud = false;
   // No sign shows the player the way out.
   bool hidesWay = false;
+  // The arrows show the way out, also where nobody fights.
+  bool showsWay = false;
+  // The pale sky of the hospital shines behind the room.
+  bool paleSky = false;
+  // Somebody who is no enemy glows here in the dark.
+  std::optional<glm::vec2> glow;
+  // Nothing is left of the player.
+  bool gone = false;
+  // The player walks on other legs. They outlive the step.
+  const std::vector<SpriteDraw>* legs = nullptr;
   // The knives of the biker have a sign although nobody counts points.
   bool showsArms = false;
   // Oscar sees like everybody else.

@@ -27,7 +27,7 @@ struct SubwayArt final : SceneArt {
   std::vector<SubwayDoor> doors;
   std::vector<SpriteDraw> frames;
 
-  xyz::polymorphic<Scene> start() const override;
+  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
   void depths(std::vector<i32>& depths) const override;
 };
 

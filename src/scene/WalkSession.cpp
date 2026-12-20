@@ -17,31 +17,6 @@
 #include <utility>
 
 namespace oh {
-namespace {
-
-// objSurveillanceCamera turns by 30 degrees to each side and waits for two seconds there.
-f32 cameraTurn(i32 steps) {
-  constexpr i32 way = 300;
-  constexpr i32 rest = 120;
-  const auto phase = steps % (2 * (way + rest));
-  const auto turn = -30 + 0.2F * static_cast<f32>(std::min(phase % (way + rest), way));
-  return phase < way + rest ? turn : -turn;
-}
-
-bool shown(Decoration::Scene scene, const WalkRoomState& state) {
-  using Threat = StoryState::Threat;
-  const auto threat = state.story ? state.story->threat : Threat::None;
-  switch (scene) {
-    case Decoration::Scene::Always: return true;
-    case Decoration::Scene::Threat: return threat == Threat::Present;
-    case Decoration::Scene::Murder: return threat == Threat::Over;
-    case Decoration::Scene::ThreatOrMurder: return threat != Threat::None;
-  }
-  return true;
-}
-
-}
-
 WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<WalkRoomState> saved,
                          PlayerInventory inventory, f32 facing, MissionScore score, u32 seed)
     : room_(&room), player_{.position = spawn, .facing = facing, .inventory = inventory}, view_{.camera = {spawn}}, score_(std::move(score)) {
@@ -73,11 +48,6 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.crushedGlass.resize(room.glass.size());
     state_.aquariumBursts.resize(room.aquariums.size());
     state_.elevators.resize(room.elevators.size());
-    for (const auto& art : room.scenes) state_.scenes.push_back(art->start());
-    if (room.wardrobe) {
-      // He comes in from the street only when the day begins.
-      state_.wardrobe = WardrobeState{.arrived = !inHomeHall(room.id) || spawn != room.spawn};
-    }
     if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
     if (room.hall) {
       state_.hall = HallState{.boss = room.hall->boss, .previousBoss = room.hall->boss, .panthers = {}, .guard = {.position = room.hall->bodyguard, .previous = room.hall->bodyguard}, .knives = {}};
@@ -104,28 +74,12 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     }
     if (room.ritual) state_.ritual.emplace();
     state_.banners.resize(room.banners.size(), 3);
-    if (room.id == RoomId::Tutorial || peaceful(room.id)) {
-      state_.story.emplace();
-      if (room.id == RoomId::Tutorial) state_.story->wait = 30;
-      state_.story->lights.resize(room.lights.size());
-      // Nobody calls any more after the murder.
-      state_.story->machineOn = !room.wardrobe && room.id != RoomId::FifteenthHome;
-      if (room.shop && !room.shop->gang.empty()) {
-        // objVictimWall removes itself and the others in one case of four.
-        if (std::uniform_int_distribution<i32>(0, 3)(state_.random) > 0) state_.story->threat = StoryState::Threat::Present;
-        else room.updateGeometry(state_);
-      }
-      if (room.delusion) {
-        state_.delusion.emplace();
-        room.updateGeometry(state_);
-      }
-      if (room.murderer) state_.murder.emplace();
-      if (room.coma) {
-        state_.coma.emplace();
-        // Nobody switches the lights of the dream.
-        for (auto& light : state_.story->lights) light.target = 1;
-      }
-    }
+    if (room.id == RoomId::Tutorial || peaceful(room.id)) state_.story = StoryState{.lights = std::vector<LightState>(room.lights.size())};
+    for (const auto& art : room.scenes) state_.scenes.push_back(art->start(state_));
+    // Some scenes change the walls from the beginning.
+    RoomShape shape;
+    for (const auto& scene : state_.scenes) scene->reshape(shape);
+    if (!shape.opened.empty() || !shape.closed.empty()) room.updateGeometry(state_);
   }
   if (room.rider) {
     player_.masked = false;
@@ -184,8 +138,6 @@ SceneHold WalkSession::sceneHold() const {
   maskMenuHolds(hold);
   dateHolds(hold);
   storyHolds(hold);
-  homecomingHolds(hold);
-  wardrobeHolds(hold);
   hallHolds(hold);
   balconyHolds(hold);
   riderHolds(hold);
@@ -289,8 +241,8 @@ void WalkSession::stepAfterDeath(const WalkInput& input) {
 
 void WalkSession::stepScenes(const WalkInput& input) {
   talk_.step(player_, input);
-  stepScenesAt(SceneStage::Talks, input);
-  stepStory(input);
+  stepLights();
+  if (!storyOver()) stepScenesAt(SceneStage::Talks, input);
   stepBar();
   stepHideout();
   stepPhoneRaid(input);
@@ -336,7 +288,7 @@ void WalkSession::stepWalk(const Control& control) {
   const auto movement = player_.position - previousPosition;
   const f32 travel = glm::length(movement);
   if (travel > 0 && !player_.shield) player_.strideDirection = directionOf(movement);
-  player_.stride = travel > 0 ? std::fmod(player_.stride + (scripted ? scripted->stride : travel * 0.12F), static_cast<f32>(walkingLegs().size())) : 0;
+  player_.stride = travel > 0 ? std::fmod(player_.stride + (scripted ? scripted->stride : travel * 0.12F), static_cast<f32>((hold.legs ? *hold.legs : room_->legs).size())) : 0;
 }
 
 void WalkSession::turnPlayer(const Control& control) {
@@ -442,7 +394,7 @@ bool WalkSession::stepCamera(const Control& control) {
   const bool viewStands = room_->rider && !hold.viewReturns && (hold.viewStands || control.listening);
   if (view_.away || viewStands) return false;
 
-  const auto speaker = !control.listening && !hold.showsSpeaker ? std::nullopt : hold.speaker ? hold.speaker : speakerPosition();
+  const auto speaker = control.listening || hold.showsSpeaker ? hold.speaker : std::nullopt;
   // Nothing leads the view in peaceful rooms and in scenes, so the mouse does not move it there. In the source it still did
   // in two talks of the biker at the telephone company.
   const bool rests = player_.shield || control.onlyLooks || (peaceful(room_->id) && !room_->rider) || hold.centered;
@@ -462,26 +414,17 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendDecorationDraws(draws);
   appendBriefcaseDraws(draws);
   appendCarDraws(draws);
-  appendStoryDraws(draws);
-  appendHomeDraws(draws);
   appendHatchDraws(draws);
   appendElevatorDraws(draws);
   for (const auto& scene : state_.scenes) scene->draw(draws, sceneFacts());
   appendDanceFloorDraws(draws);
-  appendDelusionDraws(draws);
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
-  appendWardrobeDraws(draws);
   appendHallDraws(draws);
   appendBalconyDraws(draws);
   appendRiderSceneDraws(draws);
   appendPhoneRaidDraws(draws);
   appendJanitorDraws(draws);
-  appendShopDraws(draws);
-  appendDeadTableDraws(draws);
-  appendHomecomingDraws(draws);
-  // The arrows of a flat are hidden, but the dressed player has to know that he can go now.
-  const bool dressed = room_->wardrobe && room_->wardrobe->hasClothes() && player_.inventory.order;
-  if (dead() || leaving || !stairsOpen() || (peaceful(room_->id) && !dressed)) return;
+  if (dead() || leaving || !stairsOpen() || (peaceful(room_->id) && !sceneHold().showsWay)) return;
   for (const auto& stairs : room_->stairs) {
     const bool sideways = stairs.direction.x != 0;
     const auto phase = glm::radians(arrowPhase_);
@@ -554,33 +497,7 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     pose.color = 0xffffff00; // Aqua.
     draws.push_back(std::move(pose));
   }
-  for (const auto& decoration : room_->decorations) {
-    if (!shown(decoration.scene, state_)) continue;
-    const auto length = static_cast<f32>(decoration.frames.size());
-    auto frame = decoration.firstFrame + decoration.frameSpeed * static_cast<f32>(state_.effects.ticks);
-    if (decoration.pause > 0) frame = std::max(0.0F, std::fmod(frame, length + decoration.pause * decoration.frameSpeed) - decoration.pause * decoration.frameSpeed);
-    auto pose = decoration.frames[static_cast<usize>(frame) % decoration.frames.size()];
-    if (const auto& drift = decoration.drift) {
-      // The way there and back along each side of the area.
-      const auto glide = [&](f32 start, f32 velocity, f32 low, f32 high) {
-        const auto length = high - low;
-        const auto way = std::fmod(start - low + velocity * static_cast<f32>(state_.effects.ticks), 2 * length);
-        const auto passed = way < 0 ? way + 2 * length : way;
-        return low + (passed < length ? passed : 2 * length - passed);
-      };
-      pose.position = {glide(pose.position.x, drift->velocity.x, drift->area.left, drift->area.right),
-                       glide(pose.position.y, drift->velocity.y, drift->area.top, drift->area.bottom)};
-      pose.rotation -= std::abs(drift->velocity.x) * static_cast<f32>(state_.effects.ticks);
-    }
-    if (decoration.tour) pose.rotation += cameraTurn(state_.effects.ticks + *decoration.tour);
-    if (decoration.shadow) {
-      auto shade = pose;
-      shade.position += *decoration.shadow;
-      shade.color = 0x80000000;
-      draws.push_back(std::move(shade));
-    }
-    draws.push_back(pose);
-  }
+  for (const auto& decoration : room_->decorations) appendDecoration(draws, decoration, state_.effects.ticks);
 }
 
 void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const {
@@ -602,7 +519,7 @@ void WalkSession::appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec
                      .color = pack(top), .gradient = Gradient{pack(bottom), false}});
   };
   // objBackgroundColorClear, behind the hospital: pale yellow, pink and blue. The colors come back when the player has his own clothes again.
-  if (wearsGown() || (room_->brightGradient && !room_->wardrobe) || (state_.coma && state_.coma->patient())) {
+  if (room_->brightGradient || sceneHold().paleSky) {
     constexpr glm::vec3 white{1, 1, 1};
     const auto tint = glm::mix(glm::mix(yellow, pink, 0.5F + 0.5F * sine(phase * 3.12F + 90)), aqua, 0.125F - 0.125F * sine(phase * 1.73F));
     fill(solidTexture, glm::mix(white, tint, 0.75F - 0.25F * sine(phase * 1.73F)), glm::mix(white, yellow, 0.5F + 0.5F * sine(phase * 2.1245F + 90)));

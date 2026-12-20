@@ -4,14 +4,23 @@
 #include "BikerLoader.hpp"
 #include "BombLoader.hpp"
 #include "ClubOwnerLoader.hpp"
+#include "ComaLoader.hpp"
+#include "DelusionLoader.hpp"
+#include "DreamLoader.hpp"
+#include "HomeLoader.hpp"
 #include "HospitalLoader.hpp"
 #include "HotelLoader.hpp"
+#include "MurderLoader.hpp"
 #include "ProducerLoader.hpp"
 #include "RaidLoader.hpp"
+#include "SewerLoader.hpp"
+#include "ShopLoader.hpp"
 #include "StationLoader.hpp"
 #include "SubwayLoader.hpp"
 #include "TelephoneLoader.hpp"
+#include "TutorialLoader.hpp"
 #include "VanLoader.hpp"
+#include "WardrobeLoader.hpp"
 
 namespace oh::gmx {
 
@@ -27,12 +36,21 @@ std::vector<std::unique_ptr<SceneArtLoader>> sceneArtLoaders() {
   std::vector<std::unique_ptr<SceneArtLoader>> loaders;
   loaders.push_back(std::make_unique<SubwayLoader>());
   loaders.push_back(std::make_unique<AlleyLoader>());
+  loaders.push_back(std::make_unique<TutorialLoader>());
+  loaders.push_back(std::make_unique<DreamLoader>());
+  loaders.push_back(std::make_unique<WardrobeLoader>());
+  loaders.push_back(std::make_unique<HomeLoader>());
+  loaders.push_back(std::make_unique<ShopLoader>());
+  loaders.push_back(std::make_unique<DelusionLoader>());
   loaders.push_back(std::make_unique<ProducerLoader>());
   loaders.push_back(std::make_unique<BombLoader>());
+  loaders.push_back(std::make_unique<SewerLoader>());
   loaders.push_back(std::make_unique<HotelLoader>());
   loaders.push_back(std::make_unique<TelephoneLoader>());
   loaders.push_back(std::make_unique<BikerLoader>());
   loaders.push_back(std::make_unique<RaidLoader>());
+  loaders.push_back(std::make_unique<MurderLoader>());
+  loaders.push_back(std::make_unique<ComaLoader>());
   loaders.push_back(std::make_unique<HospitalLoader>());
   loaders.push_back(std::make_unique<VanLoader>());
   loaders.push_back(std::make_unique<ClubOwnerLoader>());

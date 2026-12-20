@@ -56,7 +56,7 @@ glm::vec2 besideCleaver(const Cleaver& cleaver) {
 
 }
 
-xyz::polymorphic<Scene> BikerArt::start() const {
+xyz::polymorphic<Scene> BikerArt::start(WalkRoomState&) const {
   auto scene = makeScene<BikerScene>(*this);
   dynamic_cast<BikerScene&>(*scene).biker = {.position = position, .previous = position};
   return scene;

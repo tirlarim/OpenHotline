@@ -57,7 +57,7 @@ struct HotelArt final : SceneArt {
   std::optional<Janitor> janitor;
   std::optional<AxeCase> axeCase;
 
-  xyz::polymorphic<Scene> start() const override;
+  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
   void depths(std::vector<i32>& depths) const override;
 };
 

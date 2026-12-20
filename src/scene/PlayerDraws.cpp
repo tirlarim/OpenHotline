@@ -29,7 +29,6 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   // These have pictures of their own for him.
   if (room_->rider) appendRiderDraws(draws);
   else if (player_.shield) appendShieldDraws(draws);
-  else if (state_.coma && state_.coma->patient()) appendDreamerDraws(draws);
   else appendPose(draws, playerPose());
 }
 
@@ -59,8 +58,7 @@ PlayerPose WalkSession::playerPose() const {
   if (auto pose = scenePose()) return *std::move(pose);
   if (player_.execution) return executionPose();
   PlayerPose pose{.parts = {}, .light = player_.muzzleLight};
-  if (wearsGown()) addGown(pose);
-  else if (!addBalconyPose(pose)) addWalk(pose);
+  if (!addBalconyPose(pose)) addWalk(pose);
   return pose;
 }
 
@@ -77,8 +75,6 @@ std::optional<PlayerPose> WalkSession::scenePose() const {
     play(pose, *room_, player_, chokes ? room_->hall->choke : room_->hall->bash, state_.hall->guard.frame, chokes ? MaskPose::Choke : MaskPose::FistExecution);
   } else if (state_.hall && state_.hall->phase == HallPhase::Call) {
     call(pose, *room_, player_, room_->hall->call, state_.hall->callSteps);
-  } else if (state_.wardrobe && state_.wardrobe->tearing) {
-    pose.parts.push_back({.sprite = &at(room_->wardrobe->tape->tear, static_cast<usize>(*state_.wardrobe->tearing)), .placed = true});
   } else {
     return std::nullopt;
   }
@@ -123,27 +119,12 @@ PlayerPose WalkSession::executionPose() const {
   return pose;
 }
 
-void WalkSession::addGown(PlayerPose& pose) const {
-  // The gown has fewer pictures of a stride.
-  const auto& gown = *room_->wardrobe;
-  const auto share = player_.stride / static_cast<f32>(room_->legs.size());
-  const auto pick = [&](const std::vector<SpriteDraw>& frames) {
-    return &frames[static_cast<usize>(share * static_cast<f32>(frames.size())) % frames.size()];
-  };
-  pose.parts.push_back({.sprite = pick(gown.legs), .direction = player_.strideDirection});
-  pose.parts.push_back({.sprite = pick(gown.gown), .direction = player_.facing, .side = player_.scaleY});
-}
-
 void WalkSession::addWalk(PlayerPose& pose) const {
   pose.parts.push_back({.sprite = &room_->legs[static_cast<usize>(player_.stride)], .direction = player_.strideDirection});
   if (player_.maskSlip) {
     const auto frame = static_cast<usize>(*player_.maskSlip);
     pose.parts.push_back({.sprite = &at(room_->maskSlip, frame), .direction = player_.facing, .side = player_.scaleY});
     pose.parts.push_back({.sprite = &at(maskCovers(player_, *room_), frame), .direction = player_.facing, .side = player_.scaleY, .depth = room_->body.front().depth, .shadow = std::nullopt});
-    return;
-  }
-  if (state_.story && state_.story->onPhone) {
-    pose.parts.push_back({.sprite = &at(room_->home->call, callFrame(state_.story->phoneSteps)), .direction = player_.facing, .side = player_.scaleY});
     return;
   }
   const bool holdsKnife = !player_.attacking && player_.inventory.weapon == WeaponKind::ThrowingKnife;

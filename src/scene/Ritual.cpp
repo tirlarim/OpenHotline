@@ -15,6 +15,7 @@ constexpr i32 breath = 100;
 }
 
 void WalkSession::ritualHolds(SceneHold& hold) const {
+  if (state_.ritual) hold.speaker = room_->ritual->victim;
   if (!ritualHoldsPlayer()) return;
   hold.locked = hold.looks = hold.lit = true;
   hold.showsSpeaker = hold.hidesCrosshair = true;

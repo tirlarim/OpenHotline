@@ -42,7 +42,7 @@ usize SubwayTrainState::doorFrame() const {
   return static_cast<usize>(std::clamp(amount, 0, animationSteps) / 2);
 }
 
-xyz::polymorphic<Scene> SubwayArt::start() const {
+xyz::polymorphic<Scene> SubwayArt::start(WalkRoomState&) const {
   return makeScene<SubwayScene>(*this);
 }
 

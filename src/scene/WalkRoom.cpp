@@ -28,14 +28,6 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   for (usize index = 0; index < glass.size(); ++index) {
     if (state.crushedGlass[index]) open.push_back(glass[index].bounds);
   }
-  if (shop && state.story && state.story->threat != StoryState::Threat::Present) {
-    std::ranges::copy_if(shop->gang, std::back_inserter(open), [&](const CollisionBox& box) {
-      return state.story->threat == StoryState::Threat::None || box != shop->victim;
-    });
-  }
-  if (wardrobe && wardrobe->tape && state.wardrobe && state.wardrobe->tapeTorn) open.push_back(wardrobe->tape->bounds);
-  // Nobody runs into a man who is not there yet.
-  if (delusion && state.delusion && !state.delusion->vanished()) open.push_back(delusion->strangerBounds);
   RoomShape shape;
   for (const auto& scene : state.scenes) scene->reshape(shape);
   open.append_range(shape.opened);

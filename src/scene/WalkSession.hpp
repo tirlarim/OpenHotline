@@ -166,12 +166,11 @@ public:
   // The player has put the letters of the secret sentence together, so the biker knows the password of the janitors.
   void tellPassword(bool known) { knowsPassword_ = known; }
   bool vomiting() const { return player_.vomitFrame.has_value(); }
-  // The murderer has shot the player. The story goes on in a dream, and the key to restart begins it.
-  bool murdered() const;
-  void fallAsleep();
+  // The dead player wants to try again. Returns true if the story goes on in another way.
+  bool refusesRetry() { return stepScenesAt(SceneStage::Retry, {}); }
   Fallen fallen() const;
   // The body lies at the same place in the dream.
-  void layDown(const Fallen& body);
+  void layDown(const Fallen& body) { state_.fallen = body; }
   // Somebody sends the player back to the last checkpoint.
   bool caught() const { return sceneHold().sendsBack; }
   // A retry begins here.
@@ -193,7 +192,6 @@ private:
   // Empty when no scene shows him in its own way.
   std::optional<PlayerPose> scenePose() const;
   PlayerPose executionPose() const;
-  void addGown(PlayerPose& pose) const;
   void addWalk(PlayerPose& pose) const;
   const std::vector<SpriteDraw>& attackFrames() const;
   const std::vector<SpriteDraw>& walkFrames() const;
@@ -248,9 +246,6 @@ private:
   void dateHolds(SceneHold& hold) const;
   // The player can look around but not act at the end of a story.
   void storyHolds(SceneHold& hold) const;
-  // The murder and the dream after it.
-  void homecomingHolds(SceneHold& hold) const;
-  void wardrobeHolds(SceneHold& hold) const;
   void hallHolds(SceneHold& hold) const;
   void balconyHolds(SceneHold& hold) const;
   // The helmet, the bar and the hideout.
@@ -266,22 +261,11 @@ private:
   void stepHud();
   void stepMask(const WalkInput& input);
   bool seesDarkness() const;
-  void stepStory(const WalkInput& input);
-  void stepTutorial();
-  void stepDream(const WalkInput& input);
-  void stepHome(const WalkInput& input);
-  void stepShop(const WalkInput& input);
-  bool giftReady() const;
-  void meetDogOwner();
-  void meetKitchenCorpse();
-  void passDeadTable();
-  void appendDeadTableDraws(std::vector<SpriteDraw>& draws) const;
-  void appendShopDraws(std::vector<SpriteDraw>& draws) const;
+  void stepLights();
   // Returns true while the player opens the manhole or climbs.
   bool stepHatch();
   bool hatchReady() const;
   void startClimb();
-  void stepSewer(const WalkInput& input);
   bool elevatorsRun() const;
   void stepElevators();
   void appendElevatorDraws(std::vector<SpriteDraw>& draws) const;
@@ -328,10 +312,6 @@ private:
   bool ritualHoldsPlayer() const { return state_.ritual && state_.ritual->holdsPlayer(); }
   void appendRiderDraws(std::vector<SpriteDraw>& draws) const;
   void appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const;
-  // The flat after the hospital.
-  bool wearsGown() const;
-  void stepWardrobe(const WalkInput& input, bool acts);
-  void appendWardrobeDraws(std::vector<SpriteDraw>& draws) const;
   // The fights and the scenes in the mansion.
   struct ScriptedStep {
     glm::vec2 move{0, 0};
@@ -370,26 +350,11 @@ private:
   void appendBalconyDraws(std::vector<SpriteDraw>& draws) const;
   bool addBalconyPose(PlayerPose& pose) const;
   void appendDanceFloorDraws(std::vector<SpriteDraw>& draws) const;
-  // The third visit to the store.
-  void stepDelusion(bool acts);
-  // The murder of the player and his dream after that.
-  void stepMurder();
-  // The patient in the dream has legs of his own.
-  const std::vector<SpriteDraw>& walkingLegs() const;
-  void stepComa();
-  void appendHomecomingDraws(std::vector<SpriteDraw>& draws) const;
-  void appendDreamerDraws(std::vector<SpriteDraw>& draws) const;
   bool showsCrosshair() const;
-  void appendDelusionDraws(std::vector<SpriteDraw>& draws) const;
   void appendNoise(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
   // The circles of the spotlights.
   void appendSpots(std::vector<ViewLight>& lights, glm::vec2 viewSize) const;
-  void appendHomeDraws(std::vector<SpriteDraw>& draws) const;
-  // Sets the brightness that the lights of this color change to.
-  void aimLight(glm::vec3 color, f32 target);
-  std::optional<glm::vec2> speakerPosition() const;
   std::optional<glm::vec3> panelColor() const;
-  void appendStoryDraws(std::vector<SpriteDraw>& draws) const;
   bool objectiveDone() const;
   std::string_view hint() const;
   // These stairs do not lead to the next thing to do.

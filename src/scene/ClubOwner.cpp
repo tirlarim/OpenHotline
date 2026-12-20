@@ -63,7 +63,7 @@ void bleedFace(EffectState& effects, glm::vec2 face, const Blow& blow) {
 
 }
 
-xyz::polymorphic<Scene> ClubOwnerArt::start() const {
+xyz::polymorphic<Scene> ClubOwnerArt::start(WalkRoomState&) const {
   auto scene = makeScene<ClubOwnerScene>(*this);
   dynamic_cast<ClubOwnerScene&>(*scene).owner = {.position = position, .previous = position, .direction = direction};
   return scene;

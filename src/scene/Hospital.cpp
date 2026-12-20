@@ -95,7 +95,7 @@ std::array<CollisionBox, 2> SlidingDoors::leaves(usize frame) const {
           CollisionBox{bounds.left, bounds.bottom + open - length, bounds.right, bounds.bottom + open}};
 }
 
-xyz::polymorphic<Scene> HospitalArt::start() const {
+xyz::polymorphic<Scene> HospitalArt::start(WalkRoomState&) const {
   HospitalScene scene(std::static_pointer_cast<const HospitalArt>(shared_from_this()));
   for (const auto& [place, direction, police] : staff) scene.ward.staff.push_back({.position = place, .direction = direction, .police = police});
   return xyz::polymorphic<Scene>(std::in_place_type<HospitalScene>, std::move(scene));

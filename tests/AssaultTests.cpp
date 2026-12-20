@@ -1,8 +1,10 @@
 #include "MissionBot.hpp"
 
 #include "scene/Angles.hpp"
+#include "scene/Home.hpp"
 #include "scene/Mask.hpp"
 #include "scene/Station.hpp"
+#include "scene/Wardrobe.hpp"
 
 namespace oh::test {
 namespace {
@@ -80,17 +82,17 @@ TEST_F(MetroTest, FourteenthMorningBeginsInTheGownOfTheHospital) {
   ASSERT_EQ(run.room().id, RoomId::FourteenthHome);
 
   EXPECT_EQ(run.music(), Music::TurfIntro);
-  EXPECT_FALSE(run.player().state().story->machineOn) << "Nobody has called";
+  EXPECT_FALSE(findScene<HomeScene>(run.player().state().scenes)->home.machineOn) << "Nobody has called";
   EXPECT_TRUE(roomDraws(run.player(), "sprGoArrow_").empty());
   for (i32 tick = 0; tick < 40; ++tick) run.step({});
   walkAlong(run, {{550, 60}, {550, 122}, {352, 122}});
   // The tape holds him, wherever he walks against it.
   walkAlong(run, {{330, 230}});
   std::vector<Sound> heard;
-  for (i32 tick = 0; tick < 30 && !run.player().state().wardrobe->tearing; ++tick) run.step({.movement = {0, 1}});
-  ASSERT_TRUE(run.player().state().wardrobe->tearing);
+  for (i32 tick = 0; tick < 30 && !findScene<WardrobeScene>(run.player().state().scenes)->wardrobe.tearing; ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(findScene<WardrobeScene>(run.player().state().scenes)->wardrobe.tearing);
   EXPECT_EQ(bodySprite(run.player()).substr(0, 11), "sprPRipPoli");
-  for (i32 tick = 0; tick < 100 && run.player().state().wardrobe->tearing; ++tick) {
+  for (i32 tick = 0; tick < 100 && findScene<WardrobeScene>(run.player().state().scenes)->wardrobe.tearing; ++tick) {
     run.step({.movement = {0, 1}});
     heard.insert(heard.end(), run.sounds().begin(), run.sounds().end());
   }

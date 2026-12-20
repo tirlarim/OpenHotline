@@ -4,6 +4,7 @@
 #include "scene/ChapterScreen.hpp"
 #include "scene/ClubOwner.hpp"
 #include "scene/FrontEnd.hpp"
+#include "scene/Home.hpp"
 #include "scene/Mask.hpp"
 
 namespace oh::test {
@@ -23,9 +24,9 @@ constexpr std::initializer_list<glm::vec2> wayOut{{265, 296}, {336, 296}, {336, 
 TEST_F(MetroTest, FifteenthMorningLeadsToTheClub) {
   WalkRun run(rooms / "rmSequence14.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
-  ASSERT_EQ(run.room().home->papers.size(), 1u);
-  EXPECT_EQ(run.room().home->papers.front().note, HomeNote::PoliceFiles);
-  EXPECT_FALSE(run.player().state().story->machineOn);
+  ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
+  EXPECT_EQ(findArt<HomeArt>(run.room().scenes)->papers.front().note, HomeNote::PoliceFiles);
+  EXPECT_FALSE(findScene<HomeScene>(run.player().state().scenes)->home.machineOn);
   for (i32 tick = 0; tick < 300; ++tick) run.step({});
   const auto arrows = [&] { return roomDraws(run.player(), "sprArrow_"); };
   ASSERT_EQ(arrows().size(), 1u) << "It points at the files and not at the phone";
@@ -79,7 +80,7 @@ TEST_F(MetroTest, CarOfTheFifteenthMorningWaitsForTheFiles) {
   walkAlong(run, {{380, 60}});
   for (i32 tick = 0; tick < 200 && run.room().id == RoomId::FifteenthHomeHall; ++tick) run.step({.movement = {1, 0}});
   EXPECT_EQ(run.room().id, RoomId::FifteenthHome);
-  EXPECT_FALSE(run.player().state().story->notesRead.any());
+  EXPECT_FALSE(findScene<HomeScene>(run.player().state().scenes)->home.notesRead.any());
 }
 
 TEST_F(MetroTest, NightFallsWhenOscarPutsOnHisMask) {

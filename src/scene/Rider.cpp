@@ -422,10 +422,6 @@ void WalkSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
   }
   appendLight(draws, state_.effects, player_.position, art.armed.front().depth, 0);
   appendWithShadow(draws, placed(room_->legs[static_cast<usize>(player_.stride)], player_.position, player_.strideDirection));
-  if (state_.story && state_.story->onPhone) {
-    body(room_->home->call, static_cast<f32>(state_.story->phoneSteps) * 0.15F);
-    return;
-  }
   if (helmetFrame_) {
     body(art.helmet, *helmetFrame_);
     return;

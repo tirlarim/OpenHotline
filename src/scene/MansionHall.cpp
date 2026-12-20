@@ -58,6 +58,9 @@ void WalkSession::hallHolds(SceneHold& hold) const {
   if (!state_.hall) return;
   const auto& hall = *state_.hall;
   hold.storyHud = hold.lit = true;
+  if (hall.phase != HallPhase::Call) {
+    hold.speaker = hall.looksAtPhone() ? room_->hall->phone.front().position : hall.phase == HallPhase::Challenge ? hall.guard.position : hall.boss;
+  }
   if (hall.holdsPlayer()) hold.locked = hold.looks = true;
   if (safeInMansion()) hold.safe = true;
   if (hall.calm()) hold.noCombat = hold.centered = true;

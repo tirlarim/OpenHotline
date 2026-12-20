@@ -1,6 +1,8 @@
 #include "TestSupport.hpp"
 #include "scene/Angles.hpp"
+#include "scene/Home.hpp"
 #include "scene/Ledge.hpp"
+#include "scene/Shop.hpp"
 
 namespace oh::test {
 namespace {
@@ -166,17 +168,17 @@ TEST_F(MetroTest, ApartmentLeadsToTheMission) {
   ASSERT_TRUE(pupil.walkTo({262, 172}));
   act({260, 148});
   ASSERT_TRUE(run.player().talking());
-  EXPECT_TRUE(run.player().state().story->onPhone);
+  EXPECT_TRUE(findScene<HomeScene>(run.player().state().scenes)->home.onPhone);
   EXPECT_EQ(bodySprite(run.player()), "sprPTakePhone_0");
   pupil.listen();
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
-  EXPECT_FALSE(run.player().state().story->machineOn);
+  EXPECT_FALSE(findScene<HomeScene>(run.player().state().scenes)->home.machineOn);
   act({260, 148});
   EXPECT_FALSE(run.player().talking()) << "The message plays once";
 
   for (const auto point : {glm::vec2{265, 290}, {336, 290}, {336, 242}, {346, 242}}) ASSERT_TRUE(pupil.walkTo(point));
   act({368, 244});
-  EXPECT_EQ(run.player().state().story->package, PackageState::Open);
+  EXPECT_EQ(findScene<HomeScene>(run.player().state().scenes)->home.package, PackageState::Open);
   EXPECT_FALSE(run.player().inventory().order);
   act({368, 244});
   ASSERT_TRUE(run.player().talking());
@@ -223,8 +225,8 @@ TEST_F(MetroTest, CarStaysShutWithoutTheOrder) {
 TEST_F(MetroTest, HomeRemembersWhatThePlayerDid) {
   WalkRun run(rooms / "rmSequence1.room");
   auto state = run.player().state();
-  state.story->machineOn = false;
-  state.story->package = PackageState::Empty;
+  findScene<HomeScene>(state.scenes)->home.machineOn = false;
+  findScene<HomeScene>(state.scenes)->home.package = PackageState::Empty;
   run.setTrial(WalkSession(run.room(), {550, 60}, std::move(state), {.order = true}, 180));
   bool arrived = false;
   for (i32 tick = 0; tick < 100 && !arrived; ++tick) arrived = run.step({.movement = {-1, 0}});
@@ -233,7 +235,7 @@ TEST_F(MetroTest, HomeRemembersWhatThePlayerDid) {
   arrived = false;
   for (i32 tick = 0; tick < 100 && !arrived; ++tick) arrived = run.step({.movement = {1, 0}});
   ASSERT_EQ(run.room().id, RoomId::Apartment);
-  EXPECT_EQ(run.player().state().story->package, PackageState::Empty);
+  EXPECT_EQ(findScene<HomeScene>(run.player().state().scenes)->home.package, PackageState::Empty);
   EXPECT_TRUE(run.player().inventory().order);
   EXPECT_FALSE(run.player().dateFade()) << "The date appears once";
 }
@@ -297,7 +299,7 @@ TEST_F(MetroTest, ResultsLeadToTheStoreAndTheDriveHome) {
   for (const auto point : {glm::vec2{231, 304}, {231, 339}, {336, 339}, {338, 350}}) ASSERT_TRUE(pupil.walkTo(point));
   run.step({.attackPressed = true});
   ASSERT_TRUE(run.player().talking());
-  EXPECT_FALSE(run.player().state().story->giftTaken);
+  EXPECT_FALSE(findScene<ShopScene>(run.player().state().scenes)->shop.giftTaken);
   pupil.listen();
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
   run.step({.attackPressed = true});
@@ -307,7 +309,7 @@ TEST_F(MetroTest, ResultsLeadToTheStoreAndTheDriveHome) {
   const glm::vec2 beer{182, 208};
   run.step({.look = cursorOver(run.player(), beer)});
   run.step({.look = cursorOver(run.player(), beer), .secondaryPressed = true});
-  EXPECT_TRUE(run.player().state().story->giftTaken);
+  EXPECT_TRUE(findScene<ShopScene>(run.player().state().scenes)->shop.giftTaken);
 
   for (const auto point : {glm::vec2{212, 300}, {190, 304}, {124, 304}, {124, 352}}) ASSERT_TRUE(pupil.walkTo(point));
   bool driving = false;
@@ -338,7 +340,7 @@ TEST_F(MetroTest, ClerkOffersBeerOnlyAfterTheTalk) {
   const auto room = loadWalkRoom(rooms / "rmStore1.room");
   WalkSession player(room, {206, 212}, std::nullopt, {}, 180);
   player.step({.attackPressed = true});
-  EXPECT_FALSE(player.state().story->giftTaken);
+  EXPECT_FALSE(findScene<ShopScene>(player.state().scenes)->shop.giftTaken);
   EXPECT_TRUE(player.carReady()) << "Nobody has to buy anything";
 }
 
@@ -359,7 +361,7 @@ TEST_F(MetroTest, SecondMorningLeadsToNoTalk) {
     run.step({.look = cursorOver(run.player(), target)});
     run.step({.look = cursorOver(run.player(), target), .attackPressed = true});
   };
-  const auto letter = run.room().home->papers.at(0).sheet.position;
+  const auto letter = findArt<HomeArt>(run.room().scenes)->papers.at(0).sheet.position;
   act(letter);
   ASSERT_TRUE(run.player().talking());
   EXPECT_FALSE(run.player().inventory().order) << "The newsletter is not the order";
@@ -374,7 +376,7 @@ TEST_F(MetroTest, SecondMorningLeadsToNoTalk) {
   EXPECT_TRUE(run.player().inventory().order);
   pupil.listen();
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
-  EXPECT_FALSE(run.player().state().story->machineOn);
+  EXPECT_FALSE(findScene<HomeScene>(run.player().state().scenes)->home.machineOn);
 
   for (const auto point : {glm::vec2{265, 290}, {336, 290}, {336, 242}, {346, 200}, {380, 120}, {560, 120}, {560, 60}}) {
     ASSERT_TRUE(pupil.walkTo(point));
@@ -411,9 +413,9 @@ TEST_F(MetroTest, ThirdMorningLeadsToOverdose) {
     run.step({.look = cursorOver(run.player(), target)});
     run.step({.look = cursorOver(run.player(), target), .attackPressed = true});
   };
-  ASSERT_EQ(run.room().home->papers.size(), 2u);
+  ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 2u);
   const auto read = [&](HomeNote note) {
-    const auto& papers = run.room().home->papers;
+    const auto& papers = findArt<HomeArt>(run.room().scenes)->papers;
     const auto place = std::ranges::find(papers, note, &PaperSheet::note)->sheet.position;
     act(place);
     ASSERT_TRUE(run.player().talking()) << run.player().position().y;
@@ -466,10 +468,10 @@ TEST_F(MetroTest, VideoClerkGivesAFilmAway) {
   pupil.listen();
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
   ASSERT_TRUE(pupil.walkTo({100, 112}));
-  const auto film = run.room().shop->gift.position;
+  const auto film = findArt<ShopArt>(run.room().scenes)->gift.position;
   run.step({.look = cursorOver(run.player(), film)});
   run.step({.look = cursorOver(run.player(), film), .secondaryPressed = true});
-  EXPECT_TRUE(run.player().state().story->giftTaken);
+  EXPECT_TRUE(findScene<ShopScene>(run.player().state().scenes)->shop.giftTaken);
   for (const auto point : {glm::vec2{112, 186}, {240, 190}, {240, 280}, {224, 300}, {224, 350}}) ASSERT_TRUE(pupil.walkTo(point));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(run.drive());
@@ -486,11 +488,11 @@ TEST_F(MetroTest, FourthMorningHasACuttingAndACall) {
     run.step({.look = cursorOver(run.player(), target)});
     run.step({.look = cursorOver(run.player(), target), .attackPressed = true});
   };
-  ASSERT_EQ(run.room().home->papers.size(), 1u);
-  EXPECT_EQ(run.room().home->papers.front().note, HomeNote::Massacre);
+  ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
+  EXPECT_EQ(findArt<HomeArt>(run.room().scenes)->papers.front().note, HomeNote::Massacre);
   for (const auto point : {glm::vec2{472, 384}, {472, 312}, {494, 300}, {500, 244}}) ASSERT_TRUE(pupil.walkTo(point));
   walkTo(run, {0, -1}, 220);
-  act(run.room().home->papers.front().sheet.position);
+  act(findArt<HomeArt>(run.room().scenes)->papers.front().sheet.position);
   ASSERT_TRUE(run.player().talking());
   pupil.listen();
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
@@ -521,10 +523,10 @@ TEST_F(MetroTest, BarkeeperMixesADrinkAfterTheTalk) {
   EXPECT_EQ(glasses(), 0);
   for (i32 tick = 0; tick < 180; ++tick) run.step({});
   EXPECT_GT(glasses(), 0);
-  const auto drink = run.room().shop->gift.position;
+  const auto drink = findArt<ShopArt>(run.room().scenes)->gift.position;
   run.step({.look = cursorOver(run.player(), drink)});
   run.step({.look = cursorOver(run.player(), drink), .secondaryPressed = true});
-  EXPECT_TRUE(run.player().state().story->giftTaken);
+  EXPECT_TRUE(findScene<ShopScene>(run.player().state().scenes)->shop.giftTaken);
   for (const auto point : {glm::vec2{432, 172}, {560, 172}, {590, 220}}) ASSERT_TRUE(pupil.walkTo(point));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {1, 0}});
   ASSERT_TRUE(run.drive());
@@ -564,8 +566,8 @@ TEST_F(MetroTest, SecondDreamEndsWithFourQuestions) {
 TEST_F(MetroTest, FifthMorningTellsAboutTheProducer) {
   WalkRun run(rooms / "rmSequence5.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
-  ASSERT_EQ(run.room().home->papers.size(), 1u);
-  const auto& paper = run.room().home->papers.front();
+  ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
+  const auto& paper = findArt<HomeArt>(run.room().scenes)->papers.front();
   EXPECT_EQ(paper.note, HomeNote::Producer);
   Pupil pupil(run);
   for (const auto point : {glm::vec2{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}}) ASSERT_TRUE(pupil.walkTo(point));
@@ -592,8 +594,8 @@ TEST_F(MetroTest, ArrowOverThePhoneIsAboveTheWalls) {
 TEST_F(MetroTest, SixthMorningTellsAboutTheBomb) {
   WalkRun run(rooms / "rmSequence6.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
-  ASSERT_EQ(run.room().home->papers.size(), 1u);
-  EXPECT_EQ(run.room().home->papers.front().note, HomeNote::Bomb);
+  ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
+  EXPECT_EQ(findArt<HomeArt>(run.room().scenes)->papers.front().note, HomeNote::Bomb);
   EXPECT_GT(roomDraws(run.player(), "sprGirlfriendBathroom_").size(), 0u);
   Pupil pupil(run);
   for (const auto point : {glm::vec2{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}, {262, 172}}) ASSERT_TRUE(pupil.walkTo(point));
@@ -613,11 +615,11 @@ TEST_F(MetroTest, SecondVisitToThePizzaShopEndsTheSixthChapter) {
   ASSERT_TRUE(run.player().talking());
   pupil.listen();
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
-  const auto pizza = run.room().shop->gift.position;
+  const auto pizza = findArt<ShopArt>(run.room().scenes)->gift.position;
   walkTo(run, {-1, 0}, pizza.x);
   run.step({.look = cursorOver(run.player(), pizza)});
   run.step({.look = cursorOver(run.player(), pizza), .secondaryPressed = true});
-  EXPECT_TRUE(run.player().state().story->giftTaken);
+  EXPECT_TRUE(findScene<ShopScene>(run.player().state().scenes)->shop.giftTaken);
   for (const auto point : {glm::vec2{200, 140}, {200, 236}, {224, 240}, run.room().spawn}) ASSERT_TRUE(pupil.walkTo(point));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(run.drive());
@@ -629,8 +631,8 @@ TEST_F(MetroTest, SecondVisitToThePizzaShopEndsTheSixthChapter) {
 TEST_F(MetroTest, SeventhMorningTellsAboutTheMaskMurders) {
   WalkRun run(rooms / "rmSequence7.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
-  ASSERT_EQ(run.room().home->papers.size(), 1u);
-  EXPECT_EQ(run.room().home->papers.front().note, HomeNote::MaskMurders);
+  ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
+  EXPECT_EQ(findArt<HomeArt>(run.room().scenes)->papers.front().note, HomeNote::MaskMurders);
   Pupil pupil(run);
   for (const auto point : {glm::vec2{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}, {262, 172}}) ASSERT_TRUE(pupil.walkTo(point));
   run.step({.look = glm::vec2(0, -24)});
@@ -659,8 +661,8 @@ TEST_F(MetroTest, SecondVisitToTheVideoStoreEndsTheSeventhChapter) {
   WalkRun run(rooms / "rmVideoStore2.room");
   EXPECT_EQ(run.music(), Music::Daisuke);
   EXPECT_EQ(chapterOf(run.room().id), Chapter::CleanHit);
-  ASSERT_TRUE(run.room().shop);
-  const auto& shop = *run.room().shop;
+  ASSERT_TRUE(findArt<ShopArt>(run.room().scenes));
+  const auto& shop = *findArt<ShopArt>(run.room().scenes);
   EXPECT_FLOAT_EQ(shop.front.x, 1);
   Pupil pupil(run);
   for (const auto point : {glm::vec2{224, 300}, {240, 280}, {240, 190}, {112, 186}, {100, 138}}) ASSERT_TRUE(pupil.walkTo(point));
@@ -673,7 +675,7 @@ TEST_F(MetroTest, SecondVisitToTheVideoStoreEndsTheSeventhChapter) {
   const auto film = shop.gift.position;
   run.step({.look = cursorOver(run.player(), film)});
   run.step({.look = cursorOver(run.player(), film), .secondaryPressed = true});
-  EXPECT_TRUE(run.player().state().story->giftTaken);
+  EXPECT_TRUE(findScene<ShopScene>(run.player().state().scenes)->shop.giftTaken);
   for (const auto point : {glm::vec2{224, 300}, {224, 350}}) ASSERT_TRUE(pupil.walkTo(point));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(run.drive());
@@ -685,8 +687,8 @@ TEST_F(MetroTest, SecondVisitToTheVideoStoreEndsTheSeventhChapter) {
 TEST_F(MetroTest, EighthMorningTellsAboutTheShootOut) {
   WalkRun run(rooms / "rmSequence8.room");
   EXPECT_EQ(run.music(), Music::DeepCover);
-  ASSERT_EQ(run.room().home->papers.size(), 1u);
-  EXPECT_EQ(run.room().home->papers.front().note, HomeNote::ShootOut);
+  ASSERT_EQ(findArt<HomeArt>(run.room().scenes)->papers.size(), 1u);
+  EXPECT_EQ(findArt<HomeArt>(run.room().scenes)->papers.front().note, HomeNote::ShootOut);
   Pupil pupil(run);
   for (const auto point : {glm::vec2{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}, {262, 172}}) ASSERT_TRUE(pupil.walkTo(point));
   run.step({.look = glm::vec2(0, -24)});
@@ -699,10 +701,10 @@ TEST_F(MetroTest, EighthMorningTellsAboutTheShootOut) {
 TEST_F(MetroTest, SecondVisitToTheBarEndsTheEighthChapter) {
   WalkRun run(rooms / "rmBar2.room");
   EXPECT_EQ(chapterOf(run.room().id), Chapter::Neighbors);
-  ASSERT_FALSE(run.room().shop->serve.empty()) << "He mixes a drink, as on the first visit";
+  ASSERT_FALSE(findArt<ShopArt>(run.room().scenes)->serve.empty()) << "He mixes a drink, as on the first visit";
   auto state = run.player().state();
-  state.story->greeted = true;
-  state.story->giftTaken = true;
+  findScene<ShopScene>(state.scenes)->shop.greeted = true;
+  findScene<ShopScene>(state.scenes)->shop.giftTaken = true;
   run.setTrial(WalkSession(run.room(), {600, 220}, std::move(state)));
   for (i32 tick = 0; tick < 400 && !run.drive(); ++tick) run.step({.movement = {1, 0}});
   ASSERT_TRUE(run.drive());

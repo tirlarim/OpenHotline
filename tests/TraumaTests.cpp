@@ -2,6 +2,7 @@
 
 #include "scene/Angles.hpp"
 #include "scene/FrontEnd.hpp"
+#include "scene/Homecoming.hpp"
 #include "scene/Hospital.hpp"
 
 namespace oh::test {
@@ -100,7 +101,7 @@ TEST_F(TraumaTest, ChapterBeginsAtHomeAndEndsWithTheWalkHome) {
   ASSERT_TRUE(run.player().talking());
   finishConversation(run);
   for (i32 tick = 0; tick < 200 && !run.player().dead(); ++tick) run.step({.movement = {0, 1}});
-  ASSERT_TRUE(run.player().murdered());
+  ASSERT_TRUE(run.player().dead());
   for (i32 tick = 0; tick < 60; ++tick) run.step({});
   EXPECT_EQ(run.player().hud().prompt(), texts().hud->restart);
   const auto body = run.player().fallen();
@@ -108,17 +109,19 @@ TEST_F(TraumaTest, ChapterBeginsAtHomeAndEndsWithTheWalkHome) {
   for (i32 tick = 0; tick < 60 && run.room().id == RoomId::Homecoming; ++tick) run.step({});
   ASSERT_EQ(run.room().id, RoomId::Coma) << "There is no other try";
   EXPECT_EQ(run.music(), Music::SilverLights);
-  EXPECT_EQ(run.player().state().coma->body.position, body.position + glm::vec2(0, 80));
-  EXPECT_EQ(run.player().state().coma->body.angle, body.angle);
+  const auto lying = roomDraws(run.player(), run.room().deathFrames[4].front().texture.native());
+  ASSERT_FALSE(lying.empty());
+  EXPECT_EQ(lying.back().position, body.position + glm::vec2(0, 80));
+  EXPECT_EQ(run.player().state().fallen->angle, body.angle);
 
   stroll({{472, 464}, {472, 376}, {336, 376}, {265, 376}});
   for (i32 tick = 0; tick < 100 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
   ASSERT_TRUE(run.player().talking());
   finishConversation(run);
   stroll({{265, 376}, {336, 376}, {336, 310}});
-  EXPECT_TRUE(run.player().state().coma->patient());
+  EXPECT_TRUE(findScene<ComaScene>(run.player().state().scenes)->coma.patient());
   stroll({{336, 160}, {336, 100}});
-  for (i32 tick = 0; tick < 200 && !run.player().state().coma->ends(); ++tick) run.step({.movement = {0, -1}});
+  for (i32 tick = 0; tick < 200 && !findScene<ComaScene>(run.player().state().scenes)->coma.ends(); ++tick) run.step({.movement = {0, -1}});
   for (i32 tick = 0; tick < 1'000 && !run.chapterTitle(); ++tick) run.step({.movement = {1, 0}});
   ASSERT_TRUE(run.chapterTitle());
   EXPECT_EQ(run.chapterTitle()->chapter(), Chapter::Trauma);
@@ -236,18 +239,18 @@ TEST_F(TraumaTest, MurdererWaitsForThePlayerAndNobodyElse) {
   run.setTrial(WalkSession(run.room(), {356, 362}, state));
   run.step({});
   ASSERT_TRUE(run.player().talking()) << "The girl";
-  EXPECT_TRUE(run.player().state().murder->girlMet);
+  EXPECT_TRUE(findScene<MurderScene>(run.player().state().scenes)->murder.girlMet);
   finishConversation(run);
   for (i32 tick = 0; tick < 60; ++tick) run.step({});
   EXPECT_FALSE(run.player().talking());
-  EXPECT_EQ(run.player().state().murder->phase, MurderState::Phase::Waiting);
+  EXPECT_EQ(findScene<MurderScene>(run.player().state().scenes)->murder.phase, MurderState::Phase::Waiting);
   run.setTrial(WalkSession(run.room(), {300, 130}, state));
   for (i32 tick = 0; tick < 60; ++tick) run.step({});
   EXPECT_FALSE(run.player().talking()) << "A wall is between them";
   // He sees the player from his couch, although his own furniture is in the way.
   i32 noticed = 0;
   for (f32 angle = 180; angle < 360; angle += 30) {
-    const auto place = run.room().murderer->position + 60.0F * directionVector(angle);
+    const auto place = findArt<MurderArt>(run.room().scenes)->position + 60.0F * directionVector(angle);
     if (overlaps(run.room(), place)) continue;
     run.setTrial(WalkSession(run.room(), place, state));
     for (i32 tick = 0; tick < 5; ++tick) run.step({});
@@ -271,7 +274,7 @@ TEST_F(TraumaTest, MurdererWaitsForThePlayerAndNobodyElse) {
     if (fired > 0) {
       const auto& shell = run.player().state().effects.stains.back();
       ASSERT_EQ(shell.sprite, EffectSprite::PistolShell);
-      EXPECT_NEAR(std::remainder(shell.direction - run.player().state().murder->angle + 95, 360.0F), 0, 15.1F) << "The shells fly to the side";
+      EXPECT_NEAR(std::remainder(shell.direction - findScene<MurderScene>(run.player().state().scenes)->murder.angle + 95, 360.0F), 0, 15.1F) << "The shells fly to the side";
     }
   }
   ASSERT_TRUE(run.player().dead());
@@ -312,12 +315,12 @@ TEST_F(TraumaTest, DreamKeepsItsDoorsShutUntilTheSpeechIsOver) {
   EXPECT_FALSE(run.player().dead());
 
   auto state = run.player().state();
-  state.coma->phase = ComaState::Phase::Awake;
+  findScene<ComaScene>(state.scenes)->coma.phase = ComaState::Phase::Awake;
   run.setTrial(WalkSession(room, {352, 90}, std::move(state)));
   run.step({});
   EXPECT_TRUE(bodySprite(run.player()).starts_with("sprPWalkHospital_"));
-  for (i32 tick = 0; tick < 60 && !run.player().state().coma->ends(); ++tick) run.step({.movement = {0, -1}});
-  ASSERT_TRUE(run.player().state().coma->ends());
+  for (i32 tick = 0; tick < 60 && !findScene<ComaScene>(run.player().state().scenes)->coma.ends(); ++tick) run.step({.movement = {0, -1}});
+  ASSERT_TRUE(findScene<ComaScene>(run.player().state().scenes)->coma.ends());
   const auto place = run.player().position();
   const auto facing = run.player().facing();
   for (i32 tick = 0; tick < 100; ++tick) run.step({.movement = {1, 0}, .look = glm::vec2(0, 50)});

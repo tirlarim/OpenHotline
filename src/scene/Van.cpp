@@ -93,7 +93,7 @@ CollisionBox VanArt::parkedBounds(const VanState& van) const {
   return enclosingBox(collisionShape(body, van.position, std::round(van.angle / 90) * 90));
 }
 
-xyz::polymorphic<Scene> VanArt::start() const {
+xyz::polymorphic<Scene> VanArt::start(WalkRoomState&) const {
   return makeScene<VanScene>(*this);
 }
 

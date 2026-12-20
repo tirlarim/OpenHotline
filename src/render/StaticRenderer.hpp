@@ -20,6 +20,7 @@ struct PausePicture;
 struct ViewLight;
 struct ViewBeam;
 struct DizzyView;
+enum class Darkness : u8;
 
 inline constexpr auto scenePixelFormat = MTLPixelFormatBGRA8Unorm;
 
@@ -103,7 +104,6 @@ private:
 };
 
 // At night a room is black and full of dust. At dusk it is half as bright. In a coma the darkness lets some light through.
-enum class Darkness { Night, Dusk, Coma };
 
 // Covers a dark room except around its lights.
 class DarknessRenderer {

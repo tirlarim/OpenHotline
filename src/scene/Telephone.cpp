@@ -14,7 +14,7 @@ constexpr i32 ringInterval = 200;
 
 }
 
-xyz::polymorphic<Scene> TelephoneArt::start() const { return makeScene<TelephoneScene>(*this); }
+xyz::polymorphic<Scene> TelephoneArt::start(WalkRoomState&) const { return makeScene<TelephoneScene>(*this); }
 
 void TelephoneArt::depths(std::vector<i32>& depths) const {
   depths.push_back(frames.front().depth);

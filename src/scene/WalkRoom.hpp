@@ -2,12 +2,10 @@
 
 #include "GmxScene.hpp"
 #include "Hatch.hpp"
-#include "Homecoming.hpp"
 #include "Janitors.hpp"
 #include "Collision.hpp"
-#include "Corpses.hpp"
 #include "DanceFloor.hpp"
-#include "Delusion.hpp"
+#include "Decoration.hpp"
 #include "Effects.hpp"
 #include "Elevator.hpp"
 #include "Enemy.hpp"
@@ -24,7 +22,6 @@
 #include "Scene.hpp"
 #include "Sound.hpp"
 #include "Story.hpp"
-#include "Wardrobe.hpp"
 #include "Water.hpp"
 
 #include <types/types.h>
@@ -123,29 +120,6 @@ struct BriefcaseArt {
   CollisionBox mask;
 };
 
-// Scenery that moves in place, such as fire and laundry.
-struct Decoration {
-  std::vector<SpriteDraw> frames;
-  f32 firstFrame;
-  f32 frameSpeed;
-  std::optional<glm::vec2> shadow;
-  // Steps on the first frame between two runs of the animation.
-  f32 pause = 0;
-  // A surveillance camera turns from side to side and starts at this step of its tour.
-  std::optional<i32> tour = {};
-  // The men in front of the second store disappear after the talk with the clerk, and then their victim is dead.
-  enum class Scene : u8 { Always, Threat, Murder, ThreatOrMurder };
-  Scene scene = Scene::Always;
-  // He breathes out smoke at the end of the animation.
-  bool smokes = false;
-  // It floats in the pool and turns back at its edge.
-  struct Drift {
-    glm::vec2 velocity;
-    CollisionBox area;
-  };
-  std::optional<Drift> drift = {};
-};
-
 // A letter that moves only for a player who is near or has an eye for secrets.
 struct HiddenToken {
   usize letter = 0;
@@ -220,56 +194,7 @@ struct OpenedGeometry {
 };
 
 // The man who explains the game.
-struct Speaker {
-  glm::vec2 position;
-  std::vector<SpriteDraw> frames;
-  // Points at whatever he talks about.
-  SpriteDraw arrow;
-};
-
-struct PaperSheet {
-  HomeNote note;
-  SpriteDraw sheet;
-  CollisionBox bounds;
-};
-
-// The answering machine, and the mail of the day: a package with a mask, or papers that lie around.
-struct Home {
-  std::vector<SpriteDraw> machine;
-  SpriteDraw machineOff;
-  CollisionBox machineBounds;
-  SpriteDraw box;
-  std::vector<SpriteDraw> openBox;
-  CollisionBox boxBounds;
-  std::vector<SpriteDraw> arrow;
-  std::vector<PaperSheet> papers;
-  // The player holds the phone.
-  std::vector<SpriteDraw> call;
-};
-
-// The man behind the counter and what he gives away.
-struct Shop {
-  std::vector<SpriteDraw> clerk;
-  // The barkeeper mixes the gift only after the talk.
-  std::vector<SpriteDraw> serve;
-  f32 clerkSpeed = 0;
-  // The direction from him to his customers.
-  glm::vec2 front{0, 0};
-  // Where the player stands to talk to him.
-  CollisionBox counter;
-  // A dead man in front of the shop who speaks to everybody that comes near.
-  std::optional<glm::vec2> deadMan;
-  // The men in front of the second store and their victim, who stays there.
-  std::vector<CollisionBox> gang;
-  CollisionBox victim{};
-  // Empty if he gives nothing away.
-  SpriteDraw gift;
-  bool givesAway() const { return !gift.texture.empty(); }
-  CollisionBox giftBounds;
-  // The side of the gift with its arrow.
-  glm::vec2 giftSide{0, 0};
-  SpriteDraw arrow;
-};
+enum class Darkness : u8 { Night, Dusk, Coma };
 
 struct WalkGeometry {
   std::span<const CollisionBox> obstacles;
@@ -308,9 +233,10 @@ struct WalkRoomState {
   // Somebody is still in front of the house, so the player may go out to him.
   bool outsiders = false;
   std::optional<StoryState> story;
+  // How the player fell in the last room.
+  std::optional<Fallen> fallen;
   HatchState hatch;
   std::vector<ElevatorState> elevators;
-  std::optional<WardrobeState> wardrobe;
   std::optional<HallState> hall;
   std::optional<BalconyState> balcony;
   std::vector<RiderKnife> knives;
@@ -324,9 +250,6 @@ struct WalkRoomState {
   // The frame of each banner.
   std::vector<f32> banners;
   std::vector<SpotlightState> spotlights;
-  std::optional<DelusionState> delusion;
-  std::optional<MurderState> murder;
-  std::optional<ComaState> coma;
   // A mask makes every door kill.
   bool lethalDoors = false;
   // Another one calms the dogs.
@@ -444,23 +367,13 @@ struct WalkRoom {
   std::optional<HiddenToken> token;
   std::vector<HiddenMask> hiddenMasks;
   std::vector<RoomLight> lights;
-  std::optional<Speaker> speaker;
-  std::optional<Home> home;
   std::optional<Hatch> hatch;
-  std::optional<Crocodile> crocodile;
   std::vector<Elevator> elevators;
   std::optional<DanceFloor> danceFloor;
-  std::optional<Delusion> delusion;
   std::optional<Steam> steam;
-  std::optional<Wardrobe> wardrobe;
   std::optional<HallArt> hall;
   std::optional<BalconyArt> balcony;
   std::optional<LastGunArt> lastGun;
-  std::optional<KitchenCorpse> kitchenCorpse;
-  std::optional<DeadTable> deadTable;
-  std::optional<Murderer> murderer;
-  std::optional<ComaArt> coma;
-  std::optional<Shop> shop;
   // Covers the whole view now and then in the store and at the end of Deadline.
   std::vector<SpriteDraw> noise;
   EffectArt effectArt;
@@ -469,6 +382,8 @@ struct WalkRoom {
   bool gradient = false;
   // The gradient is white and yellow, as in the hospital.
   bool brightGradient = false;
+  // What kind of night covers a room with lights.
+  Darkness darkness = Darkness::Night;
   // The player can see everything twice here.
   bool dizzy = false;
 

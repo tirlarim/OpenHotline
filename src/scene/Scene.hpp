@@ -52,6 +52,8 @@ enum class SceneStage : u8 {
   Opponents,
   // After everybody else, also when the player is dead or on his way out.
   Finale,
+  // No step at all: the dead player wants to try again. Taken: the story goes on in another way.
+  Retry,
   // No step at all: the player has come in from another floor, and the room starts to move with the next step.
   Arrival
 };
@@ -102,6 +104,8 @@ struct Progress {
   std::optional<bool> stairsOpen;
   std::optional<bool> carReady;
   bool shutsElevators = false;
+  // The player cannot climb away yet.
+  bool shutsHatch = false;
   // The police are near. The player hears them on all floors.
   bool siren = false;
 };
@@ -142,7 +146,7 @@ class SceneArt : public std::enable_shared_from_this<SceneArt> {
 public:
   virtual ~SceneArt() = default;
   // The scene keeps these pictures, because its state can outlive the room.
-  virtual xyz::polymorphic<Scene> start() const = 0;
+  virtual xyz::polymorphic<Scene> start(WalkRoomState& state) const = 0;
   // The layers of everything that the scene draws.
   virtual void depths(std::vector<i32>& depths) const = 0;
 };

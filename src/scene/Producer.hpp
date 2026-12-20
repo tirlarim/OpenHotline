@@ -42,7 +42,7 @@ struct ProducerArt final : SceneArt {
   std::vector<SpriteDraw> carry;
   SpriteDraw arrow;
 
-  xyz::polymorphic<Scene> start() const override;
+  xyz::polymorphic<Scene> start(WalkRoomState& state) const override;
   void depths(std::vector<i32>& depths) const override;
 };
 

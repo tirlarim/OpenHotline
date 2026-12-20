@@ -111,11 +111,6 @@ void takeBullets(Player& player, const PlayerWorld& world, const BulletHit& hit)
   player.death->shot = true;
   player.inventory = {};
   if (player.masked) dropMask(world.state.effects, player.position, hit.direction, player.mask);
-  if (world.state.murder) {
-    // He falls like this in the dream, too.
-    player.death->sprite = 4;
-    player.death->frame = 0;
-  }
 }
 
 void feedDogs(const Player& player, WalkRoomState& state) {

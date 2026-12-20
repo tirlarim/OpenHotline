@@ -1,11 +1,14 @@
 #include "Homecoming.hpp"
 
 #include "Angles.hpp"
+#include "Effects.hpp"
 #include "EnemyRules.hpp"
 #include "Palette.hpp"
+#include "Player.hpp"
 #include "PlayerMovement.hpp"
+#include "Talk.hpp"
 #include "Texts.hpp"
-#include "WalkSession.hpp"
+#include "WalkRoom.hpp"
 
 #include <glm/geometric.hpp>
 
@@ -42,163 +45,182 @@ void appendWithShadow(std::vector<SpriteDraw>& draws, SpriteDraw pose) {
 
 }
 
-void WalkSession::stepMurder() {
+xyz::polymorphic<Scene> MurderArt::start(WalkRoomState&) const { return makeScene<MurderScene>(*this); }
+
+void MurderArt::depths(std::vector<i32>& depths) const { depths.push_back(sitting.depth); }
+
+void MurderScene::hold(SceneHold& hold, const SceneFacts& facts) const {
+  const bool waits = murder.phase == MurderState::Phase::Waiting;
+  hold.mortal = hold.quietHud = true;
+  hold.fadeSpeed = 10;
+  hold.speaker = waits ? facts.player.position : art_->position;
+  // objPlayerMouseHouse is not active any more as soon as the murderer speaks.
+  if (!waits) hold.locked = hold.looks = true;
+}
+
+Turn MurderScene::step(SceneStage stage, const SceneWorld& world) {
+  if (stage == SceneStage::Opening && world.player.death && !murder.over) {
+    murder.over = true;
+    // He falls like this in the dream, too.
+    world.player.death->sprite = 4;
+    world.player.death->frame = 0;
+  }
+  if (stage == SceneStage::Talks) act(world);
+  if (stage != SceneStage::Retry || !world.player.death) return Turn::Open;
+  // The dead player does not get another try. He dreams.
+  world.state.story->over = true;
+  return Turn::Taken;
+}
+
+void MurderScene::act(const SceneWorld& world) {
   using Phase = MurderState::Phase;
-  auto& murder = *state_.murder;
-  const auto& murderer = *room_->murderer;
+  const auto& murderer = *art_;
   if (murder.phase == Phase::Waiting) {
-    if (!talk_.conversation && !murder.girlMet && glm::distance(player_.position, murderer.girl) < girlReach) {
+    if (!world.talk.conversation && !murder.girlMet && glm::distance(world.player.position, murderer.girl) < girlReach) {
       murder.girlMet = true;
-      talk_.say(player_, {.pages = texts().speeches->dead_girl, .face = Face::DeadGirl});
+      world.talk.say(world.player, {.pages = texts().speeches->dead_girl, .face = Face::DeadGirl});
     }
-    if (talking() || !noticedFrom(player_, ground(), murderer.position, murderer.mask, sight)) return;
+    if (world.talk.talking() || !noticedFrom(world.player, world.players().ground(), murderer.position, murderer.mask, sight)) return;
     murder.phase = Phase::Talking;
-    talk_.say(player_, {.pages = texts().speeches->murderer_waits, .face = Face::RatMask});
+    world.talk.say(world.player, {.pages = texts().speeches->murderer_waits, .face = Face::RatMask});
     return;
   }
   if (murder.phase == Phase::Talking) {
-    if (talking()) return;
+    if (world.talk.talking()) return;
     murder.phase = Phase::Shooting;
-    state_.sounds.push_back(Sound::PickUp);
+    world.state.sounds.push_back(Sound::PickUp);
   }
-  murder.angle = turnToward(murder.angle, directionOf(player_.position - murderer.position), aimSpeed);
+  murder.angle = turnToward(murder.angle, directionOf(world.player.position - murderer.position), aimSpeed);
   if (murder.wait > 0) {
     --murder.wait;
     return;
   }
   murder.wait = shotPause;
-  state_.sounds.push_back(Sound::Silencer);
+  world.state.sounds.push_back(Sound::Silencer);
   const auto place = murderer.position + muzzle * directionVector(murder.angle);
-  state_.bullets.push_back({.position = place, .previous = place, .origin = place, .direction = murder.angle + randomBetween(state_.random, -2, 2),
+  world.state.bullets.push_back({.position = place, .previous = place, .origin = place, .direction = murder.angle + randomBetween(world.state.random, -2, 2),
                             .speed = bulletSpeed, .hostile = true});
-  ejectShell(state_.effects, EffectSprite::PistolShell, murderer.position + muzzle * directionVector(murder.angle - 4), murder.angle - 90);
-  shakeCamera(state_.effects, 5);
+  ejectShell(world.state.effects, EffectSprite::PistolShell, murderer.position + muzzle * directionVector(murder.angle - 4), murder.angle - 90);
+  shakeCamera(world.state.effects, 5);
 }
 
-void WalkSession::stepComa() {
-  using Phase = ComaState::Phase;
-  auto& coma = *state_.coma;
-  // The dream begins with noise, which comes back now and then for as long as it lasts.
-  if (state_.effects.ticks == 1) state_.startNoise(15);
-  if (chance(state_.effects, 100)) state_.startNoise(std::uniform_int_distribution<i32>(2, 9)(state_.effects.random));
-  switch (coma.phase) {
-    case Phase::Arrival:
-      if (!noticedFrom(player_, ground(), room_->coma->speaker.front().position, room_->coma->mask, sight)) break;
-      coma.phase = Phase::Talking;
-      talk_.say(player_, {.pages = texts().speeches->dream_player_leaves, .face = Face::Dream, .frame = 3});
-      break;
-    case Phase::Talking:
-      if (talking()) break;
-      coma.phase = Phase::Awake;
-      state_.startNoise(10);
-      for (auto& door : state_.doors) door.unlocked = true;
-      room_->updateGeometry(state_);
-      break;
-    case Phase::Awake:
-    case Phase::Patient:
-      if (player_.position.x <= wayLeft || player_.position.x >= wayRight || player_.position.y >= wayBottom) break;
-      if (coma.phase == Phase::Awake) {
-        coma.phase = Phase::Patient;
-        state_.startNoise(10);
-      }
-      if (player_.position.y >= bedside) break;
-      coma.phase = Phase::Bursting;
-      coma.frame = 1;
-      player_.velocity = {0, 0};
-      break;
-    case Phase::Bursting:
-      coma.frame += burstSpeed;
-      if (coma.frame < static_cast<f32>(room_->coma->burst.size())) break;
-      coma.phase = Phase::Dead;
-      // The first picture of the animation is the body. The source removes the player and never shows it.
-      coma.frame = 0;
-      coma.wait = silence;
-      state_.startNoise(10);
-      break;
-    case Phase::Dead:
-      if (--coma.wait <= 0) state_.story->over = true;
-      break;
+void MurderScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts&) const {
+  const auto& art = *art_;
+  const auto place = [&](SpriteDraw pose, f32 angle) {
+    pose.position = art.position;
+    pose.rotation = angle;
+    return pose;
+  };
+  if (murder.phase == MurderState::Phase::Shooting) {
+    appendWithShadow(draws, place(art.legs, 0));
+    appendWithShadow(draws, place(art.aiming, murder.angle));
+  } else {
+    appendWithShadow(draws, place(art.sitting, 0));
   }
+  draws.push_back(place(art.head, murder.angle));
 }
 
-bool WalkSession::murdered() const {
-  return state_.murder && dead();
+xyz::polymorphic<Scene> ComaArt::start(WalkRoomState& state) const {
+  // Nobody switches the lights of the dream.
+  for (auto& light : state.story->lights) light.target = 1;
+  return makeScene<ComaScene>(*this);
 }
 
-void WalkSession::fallAsleep() {
-  state_.story->over = true;
+void ComaArt::depths(std::vector<i32>& depths) const {
+  for (const auto* frames : {&speaker, &walk}) depths.push_back(frames->front().depth);
 }
 
-void WalkSession::homecomingHolds(SceneHold& hold) const {
-  if (state_.murder) {
-    hold.mortal = hold.quietHud = true;
-    hold.fadeSpeed = 10;
-    // objPlayerMouseHouse is not active any more as soon as the murderer speaks, nor at the end of the dream.
-    if (state_.murder->phase != MurderState::Phase::Waiting) hold.locked = hold.looks = true;
-  }
-  if (!state_.coma) return;
-  hold.keepsBars = !talk_.conversation;
+void ComaScene::hold(SceneHold& hold, const SceneFacts& facts) const {
+  hold.keepsBars = !facts.talk.conversation;
+  hold.speaker = art_->speaker.front().position;
   // The dream ends slowly.
-  hold.fadeSpeed = state_.effects.ticks % 2;
-  if (state_.coma->patient()) hold.slowTo(2);
-  if (!state_.coma->ends()) return;
+  hold.fadeSpeed = facts.state.effects.ticks % 2;
+  hold.gone = coma.phase == ComaState::Phase::Dead;
+  if (coma.patient()) {
+    hold.slowTo(2);
+    hold.legs = &art_->legs;
+    hold.paleSky = true;
+  }
+  if (!coma.ends()) return;
   // The end of the dream is out of the hands of the player.
   hold.locked = hold.looks = hold.cameraStops = true;
   hold.turned = hold.keepsFacing = hold.hidesCrosshair = true;
 }
 
-const std::vector<SpriteDraw>& WalkSession::walkingLegs() const {
-  return state_.coma && state_.coma->patient() ? room_->coma->legs : room_->legs;
+Turn ComaScene::step(SceneStage stage, const SceneWorld& world) {
+  if (stage == SceneStage::Talks) dream(world);
+  return Turn::Open;
 }
 
-Fallen WalkSession::fallen() const {
-  return {player_.position, player_.death ? player_.death->direction : 0, player_.death ? player_.death->scaleY : 1};
+void ComaScene::dream(const SceneWorld& world) {
+  using Phase = ComaState::Phase;
+  // The dream begins with noise, which comes back now and then for as long as it lasts.
+  if (world.state.effects.ticks == 1) world.state.startNoise(15);
+  if (chance(world.state.effects, 100)) world.state.startNoise(std::uniform_int_distribution<i32>(2, 9)(world.state.effects.random));
+  switch (coma.phase) {
+    case Phase::Arrival:
+      if (!noticedFrom(world.player, world.players().ground(), art_->speaker.front().position, art_->mask, sight)) break;
+      coma.phase = Phase::Talking;
+      world.talk.say(world.player, {.pages = texts().speeches->dream_player_leaves, .face = Face::Dream, .frame = 3});
+      break;
+    case Phase::Talking:
+      if (world.talk.talking()) break;
+      coma.phase = Phase::Awake;
+      world.state.startNoise(10);
+      for (auto& door : world.state.doors) door.unlocked = true;
+      world.room.updateGeometry(world.state);
+      break;
+    case Phase::Awake:
+    case Phase::Patient:
+      if (world.player.position.x <= wayLeft || world.player.position.x >= wayRight || world.player.position.y >= wayBottom) break;
+      if (coma.phase == Phase::Awake) {
+        coma.phase = Phase::Patient;
+        world.state.startNoise(10);
+      }
+      if (world.player.position.y >= bedside) break;
+      coma.phase = Phase::Bursting;
+      coma.frame = 1;
+      world.player.velocity = {0, 0};
+      break;
+    case Phase::Bursting:
+      coma.frame += burstSpeed;
+      if (coma.frame < static_cast<f32>(art_->burst.size())) break;
+      coma.phase = Phase::Dead;
+      // The first picture of the animation is the body. The source removes the player and never shows it.
+      coma.frame = 0;
+      coma.wait = silence;
+      world.state.startNoise(10);
+      break;
+    case Phase::Dead:
+      if (--coma.wait <= 0) world.state.story->over = true;
+      break;
+  }
 }
 
-void WalkSession::layDown(const Fallen& body) {
+void ComaScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
+  const auto& speaker = art_->speaker;
+  appendWithShadow(draws, speaker[static_cast<usize>(facts.state.effects.ticks) % speaker.size()]);
+  auto body = facts.room.deathFrames[4].front();
   // The room of the dream has three more rows of tiles at the top.
   constexpr glm::vec2 shift{0, 80};
-  if (state_.coma) state_.coma->body = {body.position + shift, body.angle, body.side};
-}
-
-void WalkSession::appendHomecomingDraws(std::vector<SpriteDraw>& draws) const {
-  if (state_.murder) {
-    const auto& art = *room_->murderer;
-    const auto place = [&](SpriteDraw pose, f32 angle) {
-      pose.position = art.position;
-      pose.rotation = angle;
-      return pose;
-    };
-    if (state_.murder->phase == MurderState::Phase::Shooting) {
-      appendWithShadow(draws, place(art.legs, 0));
-      appendWithShadow(draws, place(art.aiming, state_.murder->angle));
-    } else {
-      appendWithShadow(draws, place(art.sitting, 0));
-    }
-    draws.push_back(place(art.head, state_.murder->angle));
-  }
-  if (!state_.coma) return;
-  const auto& speaker = room_->coma->speaker;
-  appendWithShadow(draws, speaker[static_cast<usize>(state_.effects.ticks) % speaker.size()]);
-  auto body = room_->deathFrames[4].front();
-  body.position = state_.coma->body.position;
-  body.rotation = state_.coma->body.angle;
-  body.scale.y = state_.coma->body.side;
+  auto fallen = facts.state.fallen.value_or(Fallen{});
+  if (facts.state.fallen) fallen.position += shift;
+  body.position = fallen.position;
+  body.rotation = fallen.angle;
+  body.scale.y = fallen.side;
   appendWithShadow(draws, std::move(body));
 }
 
-void WalkSession::appendDreamerDraws(std::vector<SpriteDraw>& draws) const {
-  const auto& art = *room_->coma;
-  const auto& coma = *state_.coma;
-  const auto place = [&](SpriteDraw pose, f32 angle) {
-    pose.position = player_.position;
-    pose.rotation = angle;
-    return pose;
-  };
-  if (coma.phase != ComaState::Phase::Dead) appendLight(draws, state_.effects, player_.position, art.walk.front().depth, 0);
-  if (!coma.ends()) appendWithShadow(draws, place(art.legs[static_cast<usize>(player_.stride) % art.legs.size()], player_.strideDirection));
-  const auto& frames = coma.ends() ? art.burst : art.walk;
-  appendWithShadow(draws, place(frames[static_cast<usize>(coma.ends() ? coma.frame : player_.stride * 0.5F) % frames.size()], player_.facing));
+std::optional<PlayerPose> ComaScene::playerPose(const SceneFacts& facts) const {
+  if (!coma.patient()) return std::nullopt;
+  const auto& player = facts.player;
+  PlayerPose pose;
+  if (coma.phase != ComaState::Phase::Dead) pose.light = 0.0F;
+  pose.lightDepth = art_->walk.front().depth;
+  if (!coma.ends()) pose.parts.push_back({.sprite = &art_->legs[static_cast<usize>(player.stride) % art_->legs.size()], .direction = player.strideDirection});
+  const auto& frames = coma.ends() ? art_->burst : art_->walk;
+  pose.parts.push_back({.sprite = &frames[static_cast<usize>(coma.ends() ? coma.frame : player.stride * 0.5F) % frames.size()], .direction = player.facing});
+  return pose;
 }
 
 }
