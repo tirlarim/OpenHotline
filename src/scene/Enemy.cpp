@@ -124,9 +124,9 @@ void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
   enemy.spawn = enemy.position;
 }
 
-// An idle enemy has noticed the player. He has a gun or a melee weapon now.
 enum class Arms : u8 { Any, Gun, Melee };
 
+// An idle enemy has noticed the player. He has a gun or a melee weapon now.
 void takeArms(EnemyState& enemy, std::mt19937& random, Arms arms = Arms::Any) {
   if (arms == Arms::Gun || (arms == Arms::Any && randomInt(random, 0, 1) == 0)) {
     enemy.kind = EnemyKind::Gunman;
