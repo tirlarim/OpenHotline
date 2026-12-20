@@ -9,7 +9,7 @@ namespace oh {
 namespace {
 
 constexpr i32 pause = 20;
-// One of them breathes out this many steps after he has put the cigarette down, and over his shoulder.
+// One of them breathes out this many steps after he has put the cigarette down. He looks to the left in his picture.
 constexpr i32 breath = 100;
 
 }
