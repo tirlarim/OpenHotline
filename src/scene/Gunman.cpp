@@ -76,7 +76,7 @@ void notice(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 player) 
     --enemy.checkDelay;
   } else {
     enemy.checkDelay = 30;
-    if (glm::distance(enemy.position, player) < 220 || enemy.speed > 0) {
+    if (glm::distance(enemy.position, player) < world.sight || enemy.speed > 0) {
       const auto sight = look(world, enemy, player);
       if (sight == Sight::Clear && enemy.alertDelay < 0) enemy.alertDelay = 15;
       if (sight == Sight::ThroughFurniture) {

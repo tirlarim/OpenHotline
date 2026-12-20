@@ -74,6 +74,7 @@ void WalkSession::wearMask(i32 mask) {
   state_.deadlyThrows = mask == jakeMask;
   state_.quietShots = mask == peterMask;
   state_.sureShots = mask == rickMask;
+  state_.hardToSpot = mask == louieMask;
   state_.effects.gore = mask == jonesMask;
   if (mask != aubreyMask && mask != charlieMask) return;
   // Aubrey finds only guns, and Charlie only what does not fire. A room that the player has seen before keeps them.

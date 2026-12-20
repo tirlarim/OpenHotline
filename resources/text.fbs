@@ -329,6 +329,32 @@ table Speeches {
   janitors_confess:[string] (required);
 }
 
+// What somebody who wears the mask of Phil hears during a mission. It is the same in every language: the French of the
+// original game, which nobody in France would say, with the accents that it has lost. The names are those of the speeches.
+table French {
+  alley_hobo:[string] (required);
+  producer_greets:[string] (required);
+  producer_pleads:[string] (required);
+  girl_gives_up:[string] (required);
+  girl_left_behind:[string] (required);
+  phone_change_of_plans:[string] (required);
+  biker_threatens:[string] (required);
+  biker_despairs:[string] (required);
+  driver_gives_up:[string] (required);
+  chief_orders:[string] (required);
+  prisoner_excuses:[string] (required);
+  prisoner_beaten:[string] (required);
+  prisoner_shot:[string] (required);
+  club_owner_denies:[string] (required);
+  club_owner_pleads:[string] (required);
+  boss_greets:[string] (required);
+  bodyguard_steps_in:[string] (required);
+  boss_is_impressed:[string] (required);
+  boss_gives_up:[string] (required);
+  phone_sleepless:[string] (required);
+  old_man:[string] (required);
+}
+
 // The names of the rooms in the title of the window.
 table Rooms {
   tutorial:string (required);
@@ -444,6 +470,7 @@ table Texts {
   weapons:[string] (required);
   results:Results (required);
   speeches:Speeches (required);
+  french:French (required);
   window:Window (required);
 }
 

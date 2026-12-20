@@ -44,6 +44,7 @@ public:
   // The picture has left the view as well.
   bool finished() const { return !talking_ && panel_ <= 0; }
   usize page() const { return page_; }
+  std::span<const std::string> words() const { return speech_.pages; }
 
   // A spotlight can replace the colors of the panel.
   void append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings,

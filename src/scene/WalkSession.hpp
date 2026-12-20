@@ -467,6 +467,8 @@ private:
   const std::vector<SpriteDraw>& maskCovers() const;
   // Tony kills with one punch and finishes with one blow.
   bool strongFists() const { return masked_ && mask_ == tonyMask; }
+  // Nigel walks to the wrong side.
+  bool reversed() const { return masked_ && mask_ == nigelMask; }
   void stepParkedCar();
   void stepCarRide();
   void appendCarDraws(std::vector<SpriteDraw>& draws) const;

@@ -84,7 +84,14 @@ TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
                                &all.biker_asks, &all.hideout_man_talks, &all.phone_parcel, &all.phone_tombstone, &all.computer_locked, &all.computer_opens,
                                &all.answer_down_here, &all.answer_who_are_you, &all.answer_working_for, &all.answer_phone_guys, &all.answer_a_game,
                                &all.answer_why_do_this, &all.answer_why_kill, &all.answer_pointless, &all.answer_thats_it, &all.answer_last_words,
-                               &all.janitors_confess, &std::as_const(texts().interrogation->questions)}) {
+                               &all.janitors_confess, &std::as_const(texts().interrogation->questions),
+                               &std::as_const(texts().french->alley_hobo), &std::as_const(texts().french->producer_greets), &std::as_const(texts().french->producer_pleads),
+                               &std::as_const(texts().french->girl_gives_up), &std::as_const(texts().french->girl_left_behind), &std::as_const(texts().french->phone_change_of_plans),
+                               &std::as_const(texts().french->biker_threatens), &std::as_const(texts().french->biker_despairs), &std::as_const(texts().french->driver_gives_up),
+                               &std::as_const(texts().french->chief_orders), &std::as_const(texts().french->prisoner_excuses), &std::as_const(texts().french->prisoner_beaten),
+                               &std::as_const(texts().french->prisoner_shot), &std::as_const(texts().french->club_owner_denies), &std::as_const(texts().french->club_owner_pleads),
+                               &std::as_const(texts().french->boss_greets), &std::as_const(texts().french->bodyguard_steps_in), &std::as_const(texts().french->boss_is_impressed),
+                               &std::as_const(texts().french->boss_gives_up), &std::as_const(texts().french->phone_sleepless), &std::as_const(texts().french->old_man)}) {
       ASSERT_FALSE(speech->empty());
       for (const auto& page : *speech) {
         EXPECT_LE(std::ranges::count(page, '\n'), 1) << language << ": " << page;

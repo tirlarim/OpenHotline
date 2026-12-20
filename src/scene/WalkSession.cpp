@@ -360,7 +360,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || heldByOwner() || finishesOwner() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || riderHeld() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
   const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || heldByOwner() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || riderHeld()) && !depositLocked);
-  const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
+  WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
+  if (reversed()) input.movement = -input.movement;
   if (locked) {
     velocity_ = {0, 0};
     attacking_ = false;
@@ -647,7 +648,7 @@ void WalkSession::stepStairs() {
     // The persistent GMX player walks along addy * 3 while the room fades out.
     const auto direction = stairway().direction;
     velocity_ = direction * 3.0F;
-    step({direction});
+    step({reversed() ? -direction : direction});
   }
   invulnerable_ = trial;
 }

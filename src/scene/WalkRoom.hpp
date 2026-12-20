@@ -391,8 +391,10 @@ struct WalkRoomState {
   bool deadlyThrows = false;
   // A fourth one makes his shots quiet.
   bool quietShots = false;
-  // And with a fifth one nobody survives a bullet.
+  // With a fifth one nobody survives a bullet.
   bool sureShots = false;
+  // And a sixth one hides him from everybody who stands.
+  bool hardToSpot = false;
   EffectState effects;
   // Steps that noise still covers the view.
   i32 noise = 0;
