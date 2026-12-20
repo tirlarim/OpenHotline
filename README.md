@@ -200,7 +200,7 @@ A good result unlocks the mask of Peter. The bar follows. A stranger behind the 
 
 ### Showdown
 
-The final chapter has no morning. Its title follows the results of the chapter before it, and the game does not tell the street or the date. The player chooses a mask next to the wreck of his car. Two brutes and a man with a double-barrelled shotgun guard the entrance of the mansion. The letter lies in the left room. Kill everybody and walk up the stairs.
+The final chapter has no morning. Its title follows the results of the chapter before it, and the game does not tell the street or the date. The player chooses a mask next to the wreck of his car. Two brutes and a man with a double-barrelled shotgun guard the entrance of the mansion. The letter lies in the left room. Only bullets stop the brutes, and the shotgun has two shells. **R** starts again if they are gone. Kill everybody and walk up the stairs.
 
 The boss of the mafia sits behind a desk in the hall. The player walks up to him without his weapon, and the doors close. From here on **R** starts the fights in this hall again. Arrows show everything that the player needs:
 

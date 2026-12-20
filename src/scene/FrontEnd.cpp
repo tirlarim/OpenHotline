@@ -33,8 +33,10 @@ std::optional<FrontEndChoice> FrontEnd::step(const MenuInput& input) {
     }
   } else if (auto* chapters = std::get_if<ChapterScreen>(&screen_)) {
     if (const auto choice = chapters->step(orders)) {
+      // The last chapter has no morning, so it opens with its title in both cases.
+      const auto& chapter = chapterInfo(static_cast<Chapter>(chapters->chapter()));
       leaveFor(*choice == ChapterScreen::Choice::Back ? Target::Title :
-               chapters->intro() ? Target::ChapterWithIntro : Target::Chapter);
+               chapters->intro() && chapter.intro != chapter.mission ? Target::ChapterWithIntro : Target::Chapter);
     }
   } else if (auto* controls = std::get_if<ControlsScreen>(&screen_)) {
     if (controls->step(orders, settings_)) leaveFor(Target::Options);

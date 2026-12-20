@@ -440,6 +440,34 @@ TEST_F(ShowdownTest, CreditsShowAllNamesAndWaitForAClick) {
   EXPECT_EQ(credits.volume(), 0);
 }
 
+TEST_F(ShowdownTest, ChapterOpensWithItsTitleInBothCases) {
+  const auto art = loadFrontEndArt(rooms);
+  GameProgress progress;
+  for (auto& record : progress.chapters) record.cleared = true;
+  for (const bool intro : {false, true}) {
+    FrontEnd front(art, progress);
+    const auto wait = [&] {
+      std::optional<FrontEndChoice> choice;
+      for (i32 tick = 0; tick < 100 && !choice; ++tick) choice = front.step({});
+      return choice;
+    };
+    wait();
+    front.step({.direction = {0, 1}});
+    front.step({.confirm = true});
+    wait();
+    ASSERT_TRUE(front.chapters());
+    front.step({.direction = {-1, 0}});
+    front.step({});
+    ASSERT_EQ(front.chapters()->chapter(), 15u);
+    front.step({.confirm = true});
+    if (front.chapters()->intro() != intro) front.step({.direction = {1, 0}});
+    front.step({});
+    ASSERT_EQ(front.chapters()->intro(), intro);
+    front.step({.confirm = true});
+    EXPECT_EQ(wait(), FrontEndChoice::Chapter);
+  }
+}
+
 TEST_F(ShowdownTest, ListOfChaptersShowsNoMaskAndNoPoints) {
   EXPECT_EQ(chapterInfo(Chapter::Showdown).mask, noMask);
   GameProgress progress;
