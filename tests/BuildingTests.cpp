@@ -333,8 +333,8 @@ TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
       for (i32 tick = 0; tick < 300 && run.room().id == floor; ++tick) run.step({.movement = direction});
       ASSERT_NE(run.room().id, floor);
     };
-    // The house with four floors, the telephone company and the buildings with more than two floors have their own tests.
-    if (chapterOf(room) == Chapter::Neighbors || chapterOf(room) == Chapter::Assault || !chapterInfo(chapterOf(room)).floors.empty()) continue;
+    // The house with four floors, the telephone company, the mansion and the buildings with more than two floors have their own tests.
+    if (chapterOf(room) == Chapter::Neighbors || chapterOf(room) == Chapter::Assault || chapterOf(room) == Chapter::Showdown || !chapterInfo(chapterOf(room)).floors.empty()) continue;
     climb(clear());
     ASSERT_TRUE(onUpperFloor(run.room().id) || onOtherFloor(run.room().id) || run.room().id == RoomId::DenFloor);
     EXPECT_GT(run.player().remainingEnemies(), 0u);
@@ -409,7 +409,7 @@ TEST_F(MetroTest, PlayerGoesBackToAnEnemyInFrontOfTheHouse) {
       EXPECT_EQ(glm::dot(player.position() - barrier.bounds.center(), out) > 0, outside);
     }
   }
-  EXPECT_EQ(houses, 12);
+  EXPECT_EQ(houses, 13);
 }
 
 }

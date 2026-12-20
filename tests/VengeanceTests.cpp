@@ -450,11 +450,13 @@ TEST_F(MetroTest, VengeanceLeadsOverThreeFloorsAndBackToTheCar) {
   EXPECT_EQ(run.results()->summary.chapter, Chapter::Vengeance);
   EXPECT_EQ(run.results()->summary.kills.defeated, kills);
   EXPECT_FALSE(run.finished());
-  for (i32 tick = 0; tick < 8'000 && !run.finished(); ++tick) {
-    run.step({.attackPressed = tick % 2 == 0});
+  for (i32 tick = 0; tick < 8'000 && run.results(); ++tick) {
     EXPECT_EQ(run.music(), Music::Miami2) << "The music of the shops does not begin here";
+    run.step({.attackPressed = tick % 2 == 0});
   }
-  EXPECT_TRUE(run.finished()) << "Nothing after the fifteenth chapter is ported yet";
+  ASSERT_TRUE(run.chapterTitle()) << "The last chapter has no morning";
+  EXPECT_EQ(run.chapterTitle()->chapter(), Chapter::Showdown);
+  EXPECT_EQ(run.music(), Music::TurfMain);
 }
 
 // Trauma gives no mask, so the masks after it are not one place behind their chapters any more.

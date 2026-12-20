@@ -1,0 +1,562 @@
+#include "MansionBot.hpp"
+
+#include "scene/Angles.hpp"
+#include "scene/FrontEnd.hpp"
+
+namespace openhotline::test {
+namespace {
+
+class ShowdownTest : public MetroTest {
+protected:
+  std::filesystem::path hall() const { return rooms / "rmMansionMainHall.room"; }
+  std::filesystem::path balcony() const { return rooms / "rmMansionBalcony.room"; }
+
+  // The hall with a changed state and the player at a place.
+  template <typename Change>
+  static void place(WalkRun& run, glm::vec2 position, PlayerInventory inventory, Change change, f32 facing = 90) {
+    auto state = run.player().state();
+    change(state);
+    run.room().updateGeometry(state);
+    run.setTrial(WalkSession(run.room(), position, std::move(state), inventory, facing));
+  }
+
+  static void barDoors(WalkRun& run, WalkRoomState& state) {
+    for (usize door = 0; door < state.doors.size(); ++door) state.doors[door].barred = run.room().doors[door].horizontal;
+  }
+
+  static usize lying(const WalkRun& run, WeaponKind kind) {
+    return static_cast<usize>(std::ranges::count(run.player().state().weapons, kind, &WeaponDrop::kind));
+  }
+
+  static bool hears(const WalkRun& run, Sound sound) { return std::ranges::contains(run.sounds(), sound); }
+};
+
+TEST_F(ShowdownTest, LastChapterPlaysFromItsTitleToTheTitleOfTheGame) {
+  WalkRun run(rooms / "rmTrainstationEntrance.room");
+  run.startWithMaskMenu();
+  run.startChapter(Chapter::Showdown);
+  ASSERT_TRUE(run.chapterTitle());
+  EXPECT_EQ(run.music(), Music::TurfMain);
+  for (i32 tick = 0; tick < 2'000 && run.chapterTitle(); ++tick) run.step({});
+  ASSERT_EQ(run.room().id, RoomId::MansionEntrance);
+  ASSERT_TRUE(run.player().choosingMask());
+  for (i32 tick = 0; tick < 200 && run.player().choosingMask(); ++tick) run.step({.attackPressed = tick % 30 == 29});
+  for (i32 tick = 0; tick < 120; ++tick) run.step({});
+  EXPECT_TRUE(run.player().masked());
+  EXPECT_EQ(run.music(), Music::TurfMain);
+  EXPECT_FALSE(run.player().carReady()) << "Nobody drives this wreck";
+
+  MissionBot bot(run);
+  bot.carry({WeaponKind::Rifle, 10'000});
+  bot.clearFloor();
+  EXPECT_FALSE(run.player().hud().bannerText().empty());
+  EXPECT_FALSE(run.player().missionDone());
+  ASSERT_EQ(run.room().stairs.size(), 1u);
+  const auto stairs = run.room().stairs.front().arrival;
+  bot.go(stairs);
+  const auto lane = run.player().position().x;
+  bot.leave({0, -1}, RoomId::MansionHall);
+  EXPECT_NEAR(run.player().position().x, lane, 1);
+  EXPECT_GT(run.player().position().y, 490);
+
+  MansionBot player(run);
+  i32 clears = 0;
+  ASSERT_TRUE(player.playTo(HallPhase::Suicide));
+  EXPECT_EQ(run.music(), Music::TurfMain);
+  for (i32 tick = 0; tick < 9'000 && run.room().id == RoomId::MansionHall; ++tick) {
+    player.step();
+    clears += hears(run, Sound::MissionClear) ? 1 : 0;
+  }
+  EXPECT_EQ(clears, 1);
+  ASSERT_EQ(run.room().id, RoomId::MansionBalcony);
+  EXPECT_TRUE(run.player().inventory().lastGun);
+  EXPECT_FALSE(run.player().missionDone());
+  EXPECT_EQ(run.music(), Music::Static);
+
+  run.setInvulnerable(false);
+  for (i32 tick = 0; tick < 600 && run.player().state().balcony->phase == BalconyPhase::Entry; ++tick) run.step({.movement = {0, -1}});
+  std::set<Sound> heard;
+  for (i32 tick = 0; tick < 6'000 && !run.credits(); ++tick) {
+    run.step({.attackPressed = tick % 12 == 0});
+    for (const auto sound : run.sounds()) heard.insert(sound);
+  }
+  ASSERT_TRUE(run.credits());
+  EXPECT_TRUE(heard.contains(Sound::Magnum));
+  EXPECT_TRUE(heard.contains(Sound::Lighter));
+  EXPECT_FALSE(heard.contains(Sound::MissionClear));
+  EXPECT_EQ(run.music(), Music::ElectricDreams);
+  EXPECT_EQ(run.musicVolume(), 1);
+  EXPECT_FALSE(run.finished());
+  run.retry();
+  EXPECT_TRUE(run.credits()) << "Nothing starts again here";
+  run.leaveCredits();
+  for (i32 tick = 0; tick < 60 && !run.finished(); ++tick) run.step({});
+  EXPECT_TRUE(run.finished());
+}
+
+// Only a game that began with the chapter saves it.
+TEST_F(ShowdownTest, ChapterIsClearedWithoutPoints) {
+  WalkRun run(balcony());
+  run.startMission(balcony());
+  for (i32 tick = 0; tick < 8'000 && !run.credits(); ++tick) run.step({.movement = {0, -1}, .attackPressed = tick % 12 == 0});
+  ASSERT_TRUE(run.credits());
+  const auto& record = run.progress().record(Chapter::Showdown);
+  EXPECT_TRUE(record.cleared);
+  EXPECT_EQ(record.highScore, 0);
+  EXPECT_EQ(run.progress().totalScore, 0);
+
+  WalkRun trial(rooms / "rmMansionEntrance.room");
+  EXPECT_TRUE(startTrial(trial, RunTrial::OldMan));
+  for (i32 tick = 0; tick < 8'000 && !trial.credits(); ++tick) trial.step({.movement = {0, -1}, .attackPressed = tick % 12 == 0});
+  ASSERT_TRUE(trial.credits());
+  EXPECT_FALSE(trial.progress().record(Chapter::Showdown).cleared);
+}
+
+TEST_F(ShowdownTest, LetterLiesInTheLeftRoomOfTheEntrance) {
+  WalkRun run(rooms / "rmMansionEntrance.room");
+  auto state = run.player().state();
+  for (auto& enemy : state.enemies) enemy.active = false;
+  run.setTrial(WalkSession(run.room(), run.room().spawn, std::move(state)));
+  ASSERT_TRUE(run.room().token);
+  EXPECT_EQ(run.room().token->letter, chapterInfo(Chapter::Showdown).letter);
+  const auto& bounds = run.room().token->bounds;
+  MissionBot(run).go({40, bounds.center().y});
+  for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {-1, 0}});
+  run.step({.secondaryHeld = true});
+  run.step({.secondaryReleased = true});
+  EXPECT_TRUE(run.player().state().letterTaken);
+}
+
+TEST_F(ShowdownTest, BossTakesTheWeaponAndShutsTheDoor) {
+  WalkRun run(hall());
+  place(run, {224, 500}, {WeaponKind::Shotgun, 6}, [](auto&) {});
+  for (i32 tick = 0; tick < 30; ++tick) run.step({.movement = {0, -1}});
+  const auto& state = run.player().state();
+  EXPECT_EQ(state.hall->phase, HallPhase::Walk);
+  EXPECT_TRUE(run.player().inventory().unarmed());
+  ASSERT_EQ(lying(run, WeaponKind::Shotgun), 1u);
+  for (i32 tick = 0; tick < 200 && !run.player().talking(); ++tick) run.step({.movement = {1, 1}, .attackPressed = true});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_NEAR(run.player().position().x, 224, 1);
+  EXPECT_NEAR(run.player().position().y, 240, 2);
+  const auto gun = *std::ranges::find(state.weapons, WeaponKind::Shotgun, &WeaponDrop::kind);
+  EXPECT_GT(gun.position.y, 480);
+  finishConversation(run);
+  run.setInvulnerable(true);
+  for (i32 tick = 0; tick < 200; ++tick) run.step({.movement = {0, 1}});
+  EXPECT_LT(run.player().position().y, 480) << "The doors stay shut";
+}
+
+TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {
+  WalkRun run(hall());
+  const auto begin = [&](auto change) {
+    place(run, {224, 330}, {WeaponKind::Trophy, 0}, [&](WalkRoomState& state) {
+      barDoors(run, state);
+      state.hall->phase = HallPhase::Panthers;
+      change(*state.hall);
+    });
+  };
+  begin([](HallState&) {});
+  for (i32 tick = 0; tick < 100; ++tick) run.step({});
+  const auto& cats = run.player().state().hall->panthers;
+  ASSERT_EQ(cats.size(), 2u);
+  EXPECT_EQ(cats[0].pose, PantherPose::Walk);
+  EXPECT_FALSE(cats[1].awake);
+  for (i32 tick = 0; tick < 400 && !run.player().dead(); ++tick) run.step({});
+  ASSERT_TRUE(run.player().dead());
+  EXPECT_FALSE(cats[1].awake);
+  EXPECT_EQ(cats[0].pose, PantherPose::Bite);
+  EXPECT_EQ(lying(run, WeaponKind::Trophy), 2u) << "His own one and the one in the cabinet";
+  bool eats = false;
+  for (i32 tick = 0; tick < 200; ++tick) {
+    run.step({});
+    eats |= hears(run, Sound::Bones);
+  }
+  EXPECT_TRUE(eats);
+  EXPECT_EQ(cats[0].pose, PantherPose::Sit);
+  i32 moves = 0;
+  for (i32 tick = 0; tick < 1'000; ++tick) {
+    run.step({});
+    moves += cats[0].frame > 0 ? 1 : 0;
+  }
+  EXPECT_GT(moves, 100);
+  EXPECT_EQ(cats[0].position, cats[0].previous);
+  run.retry();
+  EXPECT_FALSE(run.player().dead());
+  EXPECT_FALSE(run.player().state().hall->panthers[0].awake);
+
+  // The first blow only makes it angry, and it strikes back.
+  begin([](HallState& state) {
+    state.panthers[0].position = state.panthers[0].previous = {224, 306};
+    state.panthers[0].awake = true;
+    state.panthers[0].wait = 0;
+  });
+  run.step({.look = glm::vec2(0, -20), .attackPressed = true});
+  EXPECT_EQ(cats[0].pose, PantherPose::StrikeBack);
+  for (i32 tick = 0; tick < 60 && !run.player().dead(); ++tick) run.step({.look = glm::vec2(0, -20)});
+  EXPECT_TRUE(run.player().dead()) << "Nobody stands still in front of its claws";
+
+  // Other weapons do nothing to it.
+  place(run, {224, 330}, {WeaponKind::Bat, 0}, [&](WalkRoomState& state) {
+    state.hall->phase = HallPhase::Panthers;
+    state.hall->panthers[0] = {.position = {224, 306}, .previous = {224, 306}, .awake = true};
+  });
+  run.setInvulnerable(true);
+  for (i32 tick = 0; tick < 100; ++tick) run.step({.look = glm::vec2(0, -20), .attackHeld = true});
+  EXPECT_FALSE(cats[0].wounded);
+}
+
+// The panthers, the bodyguard and the boss are no ordinary enemies, but the lock works on all of them.
+TEST_F(ShowdownTest, LockKeepsTheAimInTheHall) {
+  WalkRun run(hall());
+  place(run, {300, 330}, {}, [&](WalkRoomState& state) {
+    barDoors(run, state);
+    state.hall->phase = HallPhase::Panthers;
+    state.hall->wait = 10'000;
+    state.hall->guard.wait = 10'000;
+  });
+  const auto& player = run.player();
+  const auto& state = *player.state().hall;
+  const auto lock = [&](glm::vec2 target) {
+    run.step({.look = cursorOver(player, target), .lockPressed = true});
+    for (i32 tick = 0; tick < 5; ++tick) run.step({.movement = {-1, 0}, .look = glm::vec2(0, 60)});
+    return std::abs(std::remainder(player.facing() - directionOf(target - player.position()), 360.0F)) < 1;
+  };
+  for (const auto target : {state.panthers[0].position, state.guard.position, state.boss}) {
+    EXPECT_TRUE(lock(target)) << target.x;
+    run.step({.look = glm::vec2(0, 60), .lockPressed = true});
+    EXPECT_FALSE(player.lockedEnemy());
+  }
+
+  // It ends with its target.
+  place(run, {224, 330}, {WeaponKind::Trophy, 0}, [](WalkRoomState& next) {
+    next.hall->panthers[0] = {.position = {224, 290}, .previous = {224, 290}, .awake = true, .wounded = true};
+  });
+  run.step({.look = cursorOver(player, {224, 290}), .lockPressed = true});
+  ASSERT_EQ(player.lockedEnemy(), 0u);
+  i32 released = 0;
+  for (i32 tick = 0; tick < 60; ++tick) {
+    run.step({.look = glm::vec2(0, 60), .attackHeld = true});
+    released += hears(run, Sound::Release) ? 1 : 0;
+  }
+  EXPECT_EQ(state.panthers[0].pose, PantherPose::Dead) << "The locked blows hit although the mouse points away";
+  EXPECT_FALSE(player.lockedEnemy());
+  EXPECT_EQ(released, 1);
+}
+
+// Somebody who knows what to do needs no help and no luck.
+TEST_F(ShowdownTest, MortalPlayerWinsAllFights) {
+  for (u32 seed = 1; seed <= 6; ++seed) {
+    WalkRun run(hall(), {}, seed);
+    EXPECT_TRUE(MansionBot(run, true).playTo(HallPhase::Armed)) << "seed " << seed;
+  }
+}
+
+TEST_F(ShowdownTest, BodyguardKillsWhoComesTooNear) {
+  WalkRun run(hall());
+  place(run, {330, 205}, {}, [&](WalkRoomState& state) {
+    barDoors(run, state);
+    state.hall->phase = HallPhase::Panthers;
+  });
+  for (i32 tick = 0; tick < 60 && !run.player().dead(); ++tick) run.step({.movement = {0, -1}});
+  ASSERT_TRUE(run.player().dead());
+  std::vector<SpriteDraw> draws;
+  run.player().appendEnemyDraws(draws);
+  EXPECT_TRUE(std::ranges::any_of(draws, [](const auto& draw) { return draw.texture == "sprPBackNinjaKnife_0"; }));
+}
+
+TEST_F(ShowdownTest, OnlyAThrownWeaponStopsTheBodyguard) {
+  WalkRun run(hall());
+  const auto begin = [&](PlayerInventory inventory) {
+    place(run, {300, 330}, inventory, [&](WalkRoomState& state) {
+      barDoors(run, state);
+      for (auto& cat : state.hall->panthers) cat.pose = PantherPose::Dead;
+      state.hall->phase = HallPhase::Bodyguard;
+      state.hall->guard = {.position = {300, 176}, .previous = {300, 176}, .wait = 0};
+    });
+  };
+  const auto& guard = [&]() -> const Bodyguard& { return run.player().state().hall->guard; };
+  begin({WeaponKind::Trophy, 0});
+  for (i32 tick = 0; tick < 100 && !run.player().dead(); ++tick) run.step({.look = glm::vec2(0, -20), .attackHeld = true});
+  EXPECT_TRUE(run.player().dead()) << "Her sword is longer than the trophy";
+  EXPECT_EQ(guard().pose, GuardPose::Strike);
+
+  begin({WeaponKind::Trophy, 0});
+  for (i32 tick = 0; tick < 12; ++tick) run.step({.look = glm::vec2(0, -20)});
+  run.step({.look = glm::vec2(0, -20), .secondaryHeld = true});
+  run.step({.look = glm::vec2(0, -20), .secondaryReleased = true});
+  for (i32 tick = 0; tick < 60; ++tick) run.step({});
+  ASSERT_FALSE(run.player().dead());
+  EXPECT_EQ(guard().pose, GuardPose::Down);
+  EXPECT_LT(guard().position.y, 330);
+}
+
+// The player gets to her wherever she falls, and leaves every place again.
+TEST_F(ShowdownTest, FallenBodyguardIsAlwaysInReach) {
+  const auto room = loadWalkRoom(hall());
+  for (const auto place : {glm::vec2(20, 90), glm::vec2(432, 90), glm::vec2(140, 462), glm::vec2(205, 128), glm::vec2(410, 400), glm::vec2(60, 336)}) {
+    for (f32 direction = 0; direction < 360; direction += 45) {
+      auto state = WalkSession(room, {224, 260}).state();
+      for (usize door = 0; door < state.doors.size(); ++door) state.doors[door].barred = room.doors[door].horizontal;
+      for (auto& cat : state.hall->panthers) cat.pose = PantherPose::Dead;
+      state.hall->phase = HallPhase::Bodyguard;
+      state.hall->guard = {.position = place, .previous = place, .pose = GuardPose::Down, .direction = direction, .speed = 1.5F, .wait = 0};
+      room.updateGeometry(state);
+      WalkSession player(room, {224, 260}, std::move(state));
+      const auto& hall = *player.state().hall;
+      const auto phase = [&](HallPhase next) {
+        for (i32 tick = 0; tick < 1'500 && hall.phase != next; ++tick) {
+          const auto path = room.geometry(player.state()).navigation.path(player.position(), hall.guard.position);
+          player.step({.movement = (path.empty() ? hall.guard.position : path.front()) - player.position(), .attackPressed = tick % 20 == 0});
+        }
+        return hall.phase == next;
+      };
+      EXPECT_TRUE(phase(HallPhase::Choke)) << place.x << ' ' << place.y << ' ' << direction;
+      EXPECT_TRUE(phase(HallPhase::Crawl)) << place.x << ' ' << place.y << ' ' << direction;
+      EXPECT_FALSE(overlaps(room, player.position()));
+      EXPECT_TRUE(phase(HallPhase::Bash)) << place.x << ' ' << place.y << ' ' << direction;
+      EXPECT_TRUE(phase(HallPhase::Impressed)) << place.x << ' ' << place.y << ' ' << direction;
+      EXPECT_FALSE(overlaps(room, player.position()));
+      EXPECT_EQ(std::ranges::count(player.state().weapons, WeaponKind::ThrowingKnife, &WeaponDrop::kind), 3);
+    }
+  }
+}
+
+TEST_F(ShowdownTest, LostWeaponsComeBack) {
+  const auto room = loadWalkRoom(hall());
+  for (const auto kind : {WeaponKind::Trophy, WeaponKind::ThrowingKnife}) {
+    for (const auto place : {glm::vec2(66, 412), glm::vec2(20, 460), glm::vec2(224, 540), glm::vec2(-10, 200)}) {
+      auto state = WalkSession(room, {224, 260}).state();
+      for (usize door = 0; door < state.doors.size(); ++door) state.doors[door].barred = room.doors[door].horizontal;
+      state.hall->phase = HallPhase::Panthers;
+      state.hall->wait = 10'000;
+      state.weapons = {{kind, place, 0, 0, 0, 1, 1, 0}};
+      room.updateGeometry(state);
+      WalkSession player(room, {224, 260}, std::move(state));
+      for (i32 tick = 0; tick < 400; ++tick) player.step({});
+      const auto target = player.state().weapons.front().position;
+      for (i32 tick = 0; tick < 600 && player.inventory().weapon != kind; ++tick) {
+        const auto path = room.geometry(player.state()).navigation.path(player.position(), target);
+        player.step({.movement = (path.empty() ? target : path.front()) - player.position(), .secondaryHeld = tick % 10 < 2, .secondaryReleased = tick % 10 == 2});
+      }
+      EXPECT_EQ(player.inventory().weapon, kind) << place.x << ' ' << place.y;
+    }
+  }
+}
+
+TEST_F(ShowdownTest, KnivesDisarmTheBoss) {
+  WalkRun run(rooms / "rmMansionEntrance.room");
+  EXPECT_TRUE(startTrial(run, RunTrial::LastBoss));
+  ASSERT_EQ(run.room().id, RoomId::MansionHall);
+  const auto& state = run.player().state();
+  for (i32 tick = 0; tick < 200 && state.hall->phase == HallPhase::Impressed; ++tick) run.step({.attackPressed = tick % 12 == 0});
+  ASSERT_EQ(state.hall->phase, HallPhase::Boss);
+  ASSERT_EQ(lying(run, WeaponKind::ThrowingKnife), 3u);
+  // Sixty shots, and then he needs new magazines.
+  run.setInvulnerable(true);
+  i32 shots = 0;
+  for (i32 tick = 0; tick < 600 && state.hall->pose != BossPose::Reload; ++tick) {
+    run.step({});
+    shots += hears(run, Sound::SubmachineGun) ? 1 : 0;
+  }
+  EXPECT_EQ(shots, 60);
+  EXPECT_LT(state.hall->boss.y, 152) << "He has pushed himself back from the desk";
+  const auto hit = [&](BossPose pose) {
+    place(run, {224, 230}, {WeaponKind::ThrowingKnife, 0}, [](auto&) {});
+    run.setInvulnerable(true);
+    run.step({.look = glm::vec2(0, -60), .attackPressed = true});
+    EXPECT_TRUE(run.player().inventory().unarmed());
+    EXPECT_EQ(bodySprite(run.player()), "sprPAttackThrow_1");
+    for (i32 tick = 0; tick < 12 && state.hall->pose != pose; ++tick) run.step({.look = glm::vec2(0, -60)});
+    EXPECT_EQ(state.hall->pose, pose);
+  };
+  hit(BossPose::Hit);
+  EXPECT_EQ(lying(run, WeaponKind::ThrowingKnife), 3u) << "The fourth one is gone";
+  ASSERT_EQ(lying(run, WeaponKind::SubmachineGun), 1u);
+  EXPECT_EQ(std::ranges::find(state.weapons, WeaponKind::SubmachineGun, &WeaponDrop::kind)->ammo, 0);
+  for (i32 tick = 0; tick < 100 && state.hall->pose != BossPose::ShootOne; ++tick) run.step({});
+  ASSERT_EQ(state.hall->pose, BossPose::ShootOne);
+  hit(BossPose::HitAgain);
+  for (i32 tick = 0; tick < 100 && !run.player().talking(); ++tick) run.step({});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_EQ(state.hall->phase, HallPhase::Despair);
+}
+
+TEST_F(ShowdownTest, BossKillsAPlayerInTheOpen) {
+  WalkRun run(hall());
+  startTrial(run, RunTrial::LastBoss);
+  for (i32 tick = 0; tick < 900 && !run.player().dead(); ++tick) run.step({.attackPressed = tick % 12 == 0});
+  EXPECT_TRUE(run.player().dead());
+  const auto pose = roomDraws(run.player(), "sprBoss4Idle");
+  EXPECT_FALSE(pose.empty()) << "He sits down again";
+}
+
+// The last bullet flies along the line of the player and does nothing.
+TEST_F(ShowdownTest, SuicideHurtsNobodyElse) {
+  WalkRun run(hall());
+  place(run, {300, 148}, {}, [&](WalkRoomState& state) {
+    barDoors(run, state);
+    for (auto& cat : state.hall->panthers) cat.pose = PantherPose::Dead;
+    state.hall->guard.position = {100, 300};
+    state.hall->phase = HallPhase::Suicide;
+    state.hall->pose = BossPose::Die;
+  });
+  i32 banners = 0;
+  for (i32 tick = 0; tick < 200; ++tick) {
+    run.step({});
+    banners += hears(run, Sound::MissionClear) ? 1 : 0;
+  }
+  EXPECT_FALSE(run.player().dead());
+  EXPECT_EQ(banners, 1);
+  EXPECT_EQ(run.player().state().hall->phase, HallPhase::Silence);
+  EXPECT_EQ(run.music(), Music::Static);
+}
+
+TEST_F(ShowdownTest, ElevatorWaitsForTheRevolver) {
+  WalkRun run(hall());
+  place(run, {160, 130}, {}, [&](WalkRoomState& state) {
+    barDoors(run, state);
+    for (auto& cat : state.hall->panthers) cat.pose = PantherPose::Dead;
+    state.hall->guard.position = {100, 300};
+    state.hall->phase = HallPhase::Suicide;
+    state.hall->pose = BossPose::Die;
+    state.hall->boss = {224, 148};
+  });
+  MansionBot bot(run, true);
+  ASSERT_TRUE(bot.playTo(HallPhase::Ringing));
+  const auto before = run.player().position();
+  i32 rings = 0;
+  for (i32 tick = 0; tick < 140; ++tick) {
+    run.step({.movement = {0, 1}, .attackPressed = true});
+    rings += hears(run, Sound::PhoneRing) ? 1 : 0;
+  }
+  EXPECT_EQ(run.player().position(), before) << "He listens first";
+  EXPECT_EQ(rings, 1);
+  for (i32 tick = 0; tick < 200; ++tick) run.step({});
+  EXPECT_FALSE(run.player().state().elevators.front().open());
+  ASSERT_TRUE(bot.playTo(HallPhase::Call));
+  EXPECT_EQ(bodySprite(run.player()).substr(0, 14), "sprPTakePhone_");
+  ASSERT_TRUE(bot.playTo(HallPhase::GunLeft));
+  EXPECT_FALSE(run.player().state().elevators.front().open());
+  ASSERT_TRUE(bot.playTo(HallPhase::Armed));
+  EXPECT_EQ(bodySprite(run.player()).substr(0, 15), "sprPWalkBossgun");
+  // He cannot shoot with it or throw it away.
+  for (i32 tick = 0; tick < 40; ++tick) run.step({.attackPressed = true, .secondaryPressed = tick % 10 == 0, .secondaryHeld = tick % 10 < 5, .secondaryReleased = tick % 10 == 5});
+  EXPECT_TRUE(run.player().inventory().lastGun);
+  EXPECT_TRUE(run.player().state().elevators.front().open());
+  for (i32 tick = 0; tick < 900 && run.room().id == RoomId::MansionHall; ++tick) bot.step();
+  EXPECT_EQ(run.room().id, RoomId::MansionBalcony);
+}
+
+TEST_F(ShowdownTest, OldManWaitsAtTheBalcony) {
+  WalkRun run(balcony());
+  EXPECT_TRUE(run.player().inventory().lastGun);
+  EXPECT_FALSE(run.room().elevators.empty());
+  EXPECT_TRUE(run.room().elevators.front().destination.empty());
+  for (i32 tick = 0; tick < 200; ++tick) run.step({});
+  EXPECT_EQ(run.room().id, RoomId::MansionBalcony) << "This elevator does not go down again";
+  const auto& state = run.player().state();
+  for (i32 tick = 0; tick < 400 && state.balcony->phase == BalconyPhase::Entry; ++tick) run.step({.movement = {0, -1}});
+  ASSERT_EQ(state.balcony->phase, BalconyPhase::Approach);
+  for (i32 tick = 0; tick < 200 && !run.player().talking(); ++tick) run.step({.movement = {0, 1}});
+  ASSERT_TRUE(run.player().talking());
+  EXPECT_EQ(run.player().position(), glm::vec2(240, 144));
+  EXPECT_FALSE(state.balcony->death);
+  finishConversation(run);
+  for (i32 tick = 0; tick < 300 && !state.balcony->death; ++tick) run.step({});
+  ASSERT_TRUE(state.balcony->death);
+  EXPECT_TRUE(run.player().masked());
+  EXPECT_EQ(run.music(), Music::Static);
+  for (i32 tick = 0; tick < 400 && run.music() == Music::Static; ++tick) run.step({});
+  EXPECT_EQ(run.music(), Music::ElectricDreams);
+  EXPECT_FALSE(run.player().inventory().lastGun);
+  for (i32 tick = 0; tick < 600 && !state.balcony->maskThrown; ++tick) run.step({});
+  EXPECT_FALSE(run.player().masked());
+  EXPECT_EQ(run.player().position(), glm::vec2(224, 28));
+  for (i32 tick = 0; tick < 1'200 && !state.balcony->photo; ++tick) run.step({});
+  ASSERT_TRUE(state.balcony->photo);
+  for (i32 tick = 0; tick < 440; ++tick) run.step({});
+  EXPECT_LT(glm::distance(run.player().camera().center, state.balcony->photo->position), 20) << "The view follows the photograph";
+  EXPECT_LT(state.balcony->photo->position.y, -200);
+  // It leaves the view behind while the picture fades.
+  for (i32 tick = 0; tick < 80 && !run.credits(); ++tick) run.step({});
+  ASSERT_FALSE(run.credits());
+  const auto photo = roomDraws(run.player(), "sprPhotoFlip");
+  ASSERT_EQ(photo.size(), 1u);
+  EXPECT_LT(photo.front().position.y, run.player().camera().center.y - 50);
+}
+
+TEST_F(ShowdownTest, CreditsShowAllNamesAndWaitForAClick) {
+  EndCredits credits(loadEndCreditsArt(rooms));
+  for (i32 tick = 0; tick < 320 * 16 - 10; ++tick) credits.step(true);
+  EXPECT_EQ(credits.page(), 15u);
+  EXPECT_FALSE(credits.rolls());
+  EXPECT_FALSE(credits.finished());
+  i32 steps = 0;
+  for (; steps < 20'000 && !credits.rolledOut(); ++steps) credits.step(steps % 2 == 0);
+  EXPECT_TRUE(credits.rolledOut());
+  EXPECT_GT(steps, 6'000);
+  for (i32 tick = 0; tick < 600; ++tick) credits.step(false);
+  EXPECT_FALSE(credits.finished()) << "THE END stays";
+  const auto scene = credits.scene(1, 480);
+  ASSERT_TRUE(scene.trail);
+  EXPECT_EQ(scene.trail->draws.size(), 24u);
+  std::set<u32> colors;
+  for (const auto& blot : scene.trail->draws) colors.insert(blot.color);
+  EXPECT_GT(colors.size(), 12u) << "Each blot is between white and yellow";
+  for (const auto color : colors) EXPECT_EQ(color & 0xff00ffff, 0xff00ffff);
+  credits.step(true);
+  for (i32 tick = 0; tick < 40; ++tick) credits.step(false);
+  EXPECT_TRUE(credits.finished());
+  EXPECT_EQ(credits.volume(), 0);
+}
+
+TEST_F(ShowdownTest, ChapterOpensWithItsTitleInBothCases) {
+  const auto art = loadFrontEndArt(rooms);
+  GameProgress progress;
+  for (auto& record : progress.chapters) record.cleared = true;
+  for (const bool intro : {false, true}) {
+    FrontEnd front(art, progress);
+    const auto wait = [&] {
+      std::optional<FrontEndChoice> choice;
+      for (i32 tick = 0; tick < 100 && !choice; ++tick) choice = front.step({});
+      return choice;
+    };
+    wait();
+    front.step({.direction = {0, 1}});
+    front.step({.confirm = true});
+    wait();
+    ASSERT_TRUE(front.chapters());
+    front.step({.direction = {-1, 0}});
+    front.step({});
+    ASSERT_EQ(front.chapters()->chapter(), 15u);
+    front.step({.confirm = true});
+    if (front.chapters()->intro() != intro) front.step({.direction = {1, 0}});
+    front.step({});
+    ASSERT_EQ(front.chapters()->intro(), intro);
+    front.step({.confirm = true});
+    EXPECT_EQ(wait(), FrontEndChoice::Chapter);
+  }
+}
+
+TEST_F(ShowdownTest, ListOfChaptersShowsNoMaskAndNoPoints) {
+  EXPECT_EQ(chapterInfo(Chapter::Showdown).mask, noMask);
+  GameProgress progress;
+  for (auto& record : progress.chapters) record.cleared = true;
+  ChapterScreen screen(progress);
+  screen.step({});
+  screen.step({.direction = {-1, 0}});
+  ASSERT_EQ(screen.chapter(), 15u);
+  EXPECT_FALSE(screen.locked());
+  screen.step({});
+  screen.step({.confirm = true});
+  for (i32 tick = 0; tick < 20; ++tick) screen.step({});
+  std::vector<SpriteDraw> draws;
+  screen.append(draws, loadFrontEndArt(rooms).chapters, {480, 270}, 1);
+  const auto shows = [&](std::string_view sprite) { return std::ranges::any_of(draws, [&](const auto& draw) { return draw.texture.string().starts_with(sprite); }); };
+  EXPECT_TRUE(shows("sprNoMask"));
+  EXPECT_FALSE(shows("sprMaskDropFront"));
+}
+
+}
+}

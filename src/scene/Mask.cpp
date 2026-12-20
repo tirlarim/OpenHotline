@@ -49,6 +49,10 @@ constexpr glm::vec2 ownerFinish[]{{10, 0}, {10, 0}, {10, 0}, {10, 1}, {10, 1}, {
 constexpr glm::vec2 strangle[]{{8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {8, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0},
                                {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0},
                                {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {9, 0}, {8, 0}};
+constexpr glm::vec2 knifeWalk[]{{0, 0}, {0, 1}, {0, 1}, {0, 1}, {0, 0}, {0, -1}, {0, -1}, {0, -1}};
+constexpr glm::vec2 knifeThrow[]{{0, 0}, {0, -1}, {0, -1}, {0, 0}};
+constexpr glm::vec2 choke[]{{8, 0}, {7, 0}, {6, 0}, {6, 0}, {8, 0}, {7, 0}, {6, 0}, {6, 0}, {8, 0}, {7, 0}, {6, 0}, {6, -1}, {6, 0}, {6, 1}, {6, 0}, {6, 0}, {6, -1},
+                            {6, 0}, {6, 1}, {6, 0}, {6, 0}, {8, 0}, {7, 0}, {6, 0}, {6, 0}, {8, 0}, {7, 0}, {6, 0}};
 
 std::span<const glm::vec2> offsets(MaskPose pose) {
   switch (pose) {
@@ -77,6 +81,9 @@ std::span<const glm::vec2> offsets(MaskPose pose) {
     case MaskPose::DrillExecution: return drillExecution;
     case MaskPose::OwnerFinish: return ownerFinish;
     case MaskPose::Strangle: return strangle;
+    case MaskPose::KnifeWalk: return knifeWalk;
+    case MaskPose::KnifeThrow: return knifeThrow;
+    case MaskPose::Choke: return choke;
   }
   return walk;
 }

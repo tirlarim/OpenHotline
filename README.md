@@ -35,7 +35,7 @@ CMake bakes the JSON into FlatBuffers. At runtime the loader verifies them and r
 The app opens the title screen. Choose with **W** and **S** or the arrow keys and confirm with **Enter**, **Space** or **LMB**.
 
 - **Start game** begins with the tutorial. The title of the first part, the dream, the apartment and The Metro follow.
-- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, the murder before Trauma, or the morning before the other chapters. A chapter opens when the one before it is cleared. The chapters after Vengeance stay locked, because they are not ported yet.
+- **Continue** lists the chapters. Turn the pages with **A** and **D**. The first confirmation shows the best score, the grade, the mask and the letter of a chapter, and the second one starts it. **A** and **D** choose there whether the chapter starts with its story: the dream before The Metro, Tension and Push It, the murder before Trauma, or the morning before the other chapters. A chapter opens when the one before it is cleared. Every chapter of the first player is here. The part of the biker is not ported yet.
 - **Options** has the volume, the language and the controls. The game speaks English and Russian, and begins with the first of them in the language settings of macOS. Hold **A** or **D** to change the volume of the music or the sounds. The controls have a page for each action. Press **Enter** on the pages for walking, finishing, looking, locking and restarting, then press the new keys. A key that is already in use changes places with the old one, and **Esc** cancels. The arrow keys, **Esc**, **Enter** and the mouse buttons stay as they are. Hints in the game name the new keys, and the app remembers everything.
 - **Exit game** plays the credits of the musicians and closes the app. Any key skips them. Closing the window quits at once.
 
@@ -238,7 +238,21 @@ The club of the mafia has three floors, one above the other. Two men wait at the
 
 Nothing on the screen tells that the third floor is clear, as in the original. Go to the double door between the two white panthers. It opens when nobody is left, and the man who runs the club waits behind it. He speaks, falls to the floor and begs. Walk up to him to end it. He waits as long as the player likes, but the stairs stay closed until he is dead. Then go back to the car.
 
-A good result unlocks the mask of Oscar. No shop follows. The title screen comes after the results, because the next chapters are not ported yet.
+A good result unlocks the mask of Oscar. No shop follows. The title of the last chapter comes right after the results.
+
+### Showdown
+
+The final chapter has no morning. Its title follows the results of the chapter before it, and the game does not tell the street or the date. The player chooses a mask next to the wreck of his car. Two brutes and a man with a double-barrelled shotgun guard the entrance of the mansion. The letter lies in the left room. Only bullets stop the brutes, and the shotgun has two shells. **R** starts again if they are gone. Kill everybody and walk up the stairs.
+
+The boss of the mafia sits behind a desk in the hall. The player walks up to him without his weapon, and the doors close. From here on **R** starts the fights in this hall again. Arrows show everything that the player needs:
+
+- Two panthers attack, one after the other. Take the trophy from the cabinet on the right side. Only blows with it hurt them. The first blow makes a panther angry. Step back, because it strikes after a moment, and then hit it again. Stay away from the desk, or the bodyguard throws a knife.
+- The bodyguard runs at the player with a sword. Wait for her in the open with the trophy in your hands, and throw it at her. Nobody can hide from her knives. When she is on the floor, walk up to her, and again when she crawls away. Then click until she is dead.
+- The boss gets up with two submachine guns. Three small knives lie around the bodyguard. Each knife that hits him while he shoots or reloads costs him one hand. He turns slowly, so stand beside the desk. A knife that misses can be picked up again.
+
+The lock works on the panthers, the bodyguard and the boss. A weapon that falls into the pool drifts back to its edge. When the boss has lost, the telephone on his desk rings. Answer it with a click. Then take his revolver, and step into the elevator in the upper left corner.
+
+An old man waits upstairs in front of his balcony. Walk into his room and listen. The rest happens without the player: a shot, a walk to the railing, a cigarette, and a photograph that flies away. The credits follow. **Esc** ends them, and so does a click when the whole list has passed. Then the title screen appears. The list of chapters shows no points and no mask for this chapter. In every room of it, the inspector has buttons for the bodyguard, the boss and the old man.
 
 ### Masks
 
@@ -416,6 +430,8 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Homecoming.cpp`](src/scene/Homecoming.cpp) | The murderer in the apartment and the dream in the coma |
 | [`src/scene/Hospital.cpp`](src/scene/Hospital.cpp) | Trauma: the dizzy patient, the doctors and the policemen, the window, the keycard and the way out |
 | [`src/scene/WalkHome.cpp`](src/scene/WalkHome.cpp) | The walk home from the hospital |
+| [`src/scene/MansionHall.cpp`](src/scene/MansionHall.cpp), [`MansionBalcony.cpp`](src/scene/MansionBalcony.cpp) | The fights and the scenes at the end of the story |
+| [`src/scene/EndCredits.cpp`](src/scene/EndCredits.cpp) | The credits after the last chapter |
 | [`src/scene/Raid.cpp`](src/scene/Raid.cpp) | The police in Crackdown: the kicked door, the officers and the sniper |
 | [`src/scene/Station.cpp`](src/scene/Station.cpp) | The police station in Assault: the metal detectors, the chief, the cell and the files |
 | [`src/scene/Wardrobe.cpp`](src/scene/Wardrobe.cpp) | The morning after the hospital: the gown, the tape and the clothes |

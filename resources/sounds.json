@@ -35,6 +35,7 @@
     {"name": "sndLock", "volume": 1.0},
     {"name": "sndM16", "volume": 1.0},
     {"name": "sndMP5", "volume": 0.96},
+    {"name": "sndMagnum", "volume": 0.97},
     {"name": "sndManhole", "volume": 0.88},
     {"name": "sndMolotov", "volume": 1.0},
     {"name": "sndNeck", "volume": 1.0},
@@ -63,6 +64,7 @@
     "Crystals",
     "Daisuke",
     "DeepCover",
+    "ElectricDreams",
     "Flatline",
     "HorseSteppin",
     "Hotline",
@@ -75,6 +77,7 @@
     "Release",
     "SilverLights",
     "Static",
-    "TurfIntro"
+    "TurfIntro",
+    "TurfMain"
   ]
 }

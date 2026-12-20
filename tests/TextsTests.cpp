@@ -51,8 +51,11 @@ TEST_F(LanguageTest, PlayableChaptersHaveAllTheirWords) {
     for (usize index = 0; index < playableChapters; ++index) {
       const auto& words = chapterText(static_cast<Chapter>(index));
       EXPECT_FALSE(words.opening.empty()) << language << " " << words.title;
-      // The patient does not arrive anywhere.
-      EXPECT_EQ(words.street.empty(), inHospital(chapterInfo(static_cast<Chapter>(index)).mission)) << language << " " << words.title;
+      // The story does not tell where and when the last chapter happens.
+      const auto chapter = static_cast<Chapter>(index);
+      if (chapter == Chapter::Showdown) continue;
+      // Nobody tells the player the address of the hospital.
+      EXPECT_EQ(words.street.empty(), chapter == Chapter::Trauma) << language << " " << words.title;
       EXPECT_FALSE(words.date.empty()) << language << " " << words.title;
     }
   }
@@ -75,7 +78,8 @@ TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
                                &all.dead_drinker, &all.driver_gives_up, &all.murderer_waits, &all.dead_girl, &all.dream_player_leaves,
                                &all.police_asks, &all.doctor_answers, &all.police_insists, &all.doctor_sighs, &all.police_complains,
                                &all.doctor_doubts, &all.doctor_stops_patient, &all.police_stops_patient, &all.police_files, &all.club_owner_denies, &all.club_owner_pleads, &all.chief_orders, &all.prisoner_excuses, &all.prisoner_beaten,
-                               &all.prisoner_shot}) {
+                               &all.prisoner_shot, &all.boss_greets, &all.bodyguard_steps_in, &all.boss_is_impressed,
+                               &all.boss_gives_up, &all.phone_sleepless, &all.old_man}) {
       ASSERT_FALSE(speech->empty());
       for (const auto& page : *speech) {
         EXPECT_LE(std::ranges::count(page, '\n'), 1) << language << ": " << page;

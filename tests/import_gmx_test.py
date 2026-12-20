@@ -71,6 +71,11 @@ class ImporterTest(unittest.TestCase):
         # The lower one only lets the player out.
         self.assertNotIn("destination", self.place("movex=0\nmovey=0\nimage_angle=90", "objHospitalElevator"))
 
+    def test_the_last_elevator_leads_nowhere(self):
+        elevator = self.place("", "objElevator")
+        self.assertNotIn("destination", elevator)
+        self.assertNotIn("stair_shift", elevator)
+
     def test_stairs_can_name_their_room(self):
         stairs = self.place("while place_free(x,y-1) image_yscale+=1\nnextroom=rmFirst\naddx=-1\naddy=0\nmovex=576\nmovey=344", "objTeleporter")
         self.assertEqual((stairs["destination"], stairs["stair_direction"]), ("rmFirst", {"x": -1.0, "y": 0.0}))

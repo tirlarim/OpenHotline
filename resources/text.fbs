@@ -271,6 +271,13 @@ table Speeches {
   producer_pleads:[string] (required);
   girl_gives_up:[string] (required);
   girl_left_behind:[string] (required);
+  // The hall and the balcony of the mansion.
+  boss_greets:[string] (required);
+  bodyguard_steps_in:[string] (required);
+  boss_is_impressed:[string] (required);
+  boss_gives_up:[string] (required);
+  phone_sleepless:[string] (required);
+  old_man:[string] (required);
 }
 
 // The names of the rooms in the title of the window.
@@ -327,6 +334,9 @@ table Rooms {
   mafia_club_1:string (required);
   mafia_club_2:string (required);
   mafia_club_3:string (required);
+  mansion_entrance:string (required);
+  mansion_hall:string (required);
+  mansion_balcony:string (required);
 }
 
 table Window {

@@ -79,7 +79,7 @@ f32 WalkRun::fade(f32 amount) const {
 }
 
 f32 WalkRun::roomFade(f32 amount) const {
-  return leaving_ || player_.car().phase == CarPhase::Departing || player_.storyOver() || player_.caught() ? -fade(amount) : fade(amount);
+  return leaving_ || player_.car().phase == CarPhase::Departing || player_.storyOver() || player_.caught() || player_.storyEnds() ? -fade(amount) : fade(amount);
 }
 
 f32 WalkRun::resultsFade(f32 amount) const {
@@ -89,6 +89,7 @@ f32 WalkRun::resultsFade(f32 amount) const {
 }
 
 GmxScene WalkRun::scene(f32 amount, f32 visibleWidth) const {
+  if (credits_) return credits_->scene(amount, visibleWidth);
   if (partTitle_) return partTitle_->scene(amount, visibleWidth);
   if (chapterTitle_) return chapterTitle_->scene(amount, visibleWidth);
   if (drive_) return drive_->scene(amount, visibleWidth);
@@ -101,12 +102,13 @@ std::span<const Sound> WalkRun::sounds() const {
   if (partTitle_) return partTitle_->typed() ? std::span(typewriter) : std::span<const Sound>{};
   static constexpr Sound splash[]{Sound::Splash};
   if (results_) return results_->splashes() ? std::span(splash) : std::span<const Sound>{};
-  if (chapterTitle_ || drive_ || walkHome_) return {};
+  if (chapterTitle_ || drive_ || walkHome_ || credits_) return {};
   return player_.state().sounds;
 }
 
 std::optional<Music> WalkRun::music() const {
   if (partTitle_) return std::nullopt;
+  if (credits_) return Music::ElectricDreams;
   if (chapterTitle_) return chapterInfo(chapterTitle_->chapter()).music;
   if (drive_) return Music::Daisuke;
   if (walkHome_) return Music::TurfIntro;
@@ -201,7 +203,13 @@ std::optional<Music> WalkRun::music() const {
     case RoomId::PoliceFloor3:
     case RoomId::MafiaClubEntrance:
     case RoomId::MafiaClubFloor2:
-    case RoomId::MafiaClubFloor3: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::MafiaClubFloor3:
+    case RoomId::MansionEntrance: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
+    case RoomId::MansionHall: return player_.state().hall->shotHimself ? Music::Static : chapterInfo(Chapter::Showdown).music;
+    case RoomId::MansionBalcony: {
+      const auto& balcony = *player_.state().balcony;
+      return balcony.phase > BalconyPhase::Railing || (balcony.phase == BalconyPhase::Railing && balcony.wait == 0) ? Music::ElectricDreams : Music::Static;
+    }
     case RoomId::DenEntrance:
     case RoomId::DenFloor: return player_.missionDone() ? Music::Release : chapterInfo(Chapter::Crackdown).music;
     case RoomId::OfficeEntrance: {
@@ -225,6 +233,7 @@ std::optional<Music> WalkRun::music() const {
 }
 
 f32 WalkRun::musicVolume() const {
+  if (credits_) return credits_->volume();
   if (partTitle_ || chapterTitle_ || walkHome_) return 1;
   if (drive_) return drive_->volume();
   // The same track goes on from the results to the shop and on the way home.
@@ -252,6 +261,19 @@ void WalkRun::cutView() {
 
 bool WalkRun::advance(const WalkInput& input) {
   if (results_) return stepResults(input);
+  if (credits_) {
+    credits_->step(input.attackPressed || input.executePressed);
+    finished_ = credits_->finished();
+    return false;
+  }
+  if (player_.storyEnds()) {
+    // The music goes on, so this takes longer than any other way out.
+    player_.step({});
+    fade_ = std::min(fadeLimit, fade_ + 2);
+    if (fade_ < fadeLimit) return false;
+    showCredits();
+    return true;
+  }
   if (drive_) {
     drive_->step();
     return drive_->finished() && openNextChapter();
@@ -422,11 +444,24 @@ bool WalkRun::openNextChapter() {
 
 void WalkRun::openChapter(Chapter chapter) {
   if (!chapterInfo(chapter).part) {
-    enterMission(chapterInfo(chapter).intro);
+    // A chapter without a morning opens with its title.
+    if (chapterInfo(chapter).intro == chapterInfo(chapter).mission) startChapter(chapter);
+    else enterMission(chapterInfo(chapter).intro);
     return;
   }
   closeScenes();
   partTitle_.emplace(loadPartTitleArt(path_.parent_path()), chapter);
+}
+
+void WalkRun::showCredits() {
+  closeScenes();
+  // This chapter has no results, so nothing else tells that it is done.
+  if (!trial_) progress_.record(chapterOf(room_.id)).cleared = true;
+  credits_.emplace(loadEndCreditsArt(path_.parent_path()));
+}
+
+void WalkRun::leaveCredits() {
+  if (credits_) credits_->leave();
 }
 
 void WalkRun::closeScenes() {
@@ -436,6 +471,7 @@ void WalkRun::closeScenes() {
   chapterTitle_.reset();
   drive_.reset();
   walkHome_.reset();
+  credits_.reset();
   finished_ = false;
 }
 
@@ -488,11 +524,13 @@ void WalkRun::travel(std::filesystem::path nextPath) {
   const auto* const ride = leaving_ ? player_.ride() : nullptr;
   const bool walks = leaving_ && !climbs && !ride;
   const auto left = player_.position() + (walks ? player_.stairway().shift : glm::vec2(0));
+  const bool returns = std::ranges::any_of(nextRoom.stairs, [&](const Stairway& stairs) { return stairs.destination.filename() == path_.filename(); });
   auto spawn = climbs ? nextRoom.hatch->arrival : ride ? left + ride->shift : nextRoom.arrivalFrom(path_, left);
   if (walks) {
     // Both rooms share the same stairwell lane. Fall back to the landing center if the lane is obstructed.
     const bool vertical = player_.stairway().direction.x == 0;
-    const auto landing = vertical ? glm::vec2(left.x, spawn.y) : glm::vec2(spawn.x, left.y);
+    // Nothing leads back from the hall of the mansion, so its own place for the player is only the one for a start there.
+    const auto landing = !returns ? left : vertical ? glm::vec2(left.x, spawn.y) : glm::vec2(spawn.x, left.y);
     const auto shape = collisionShape(nextRoom.playerMask, landing);
     if (std::ranges::none_of(nextRoom.obstacles, [&](auto box) { return overlaps(shape, box); })) spawn = landing;
   }
@@ -581,7 +619,7 @@ void WalkRun::restartMission() {
 }
 
 void WalkRun::retry() {
-  if (player_.choosingMask() || partTitle_ || chapterTitle_ || drive_ || walkHome_) return;
+  if (player_.choosingMask() || partTitle_ || chapterTitle_ || drive_ || walkHome_ || credits_ || player_.storyEnds()) return;
   // The dead player does not get another try. He dreams.
   if (player_.murdered()) {
     player_.fallAsleep();

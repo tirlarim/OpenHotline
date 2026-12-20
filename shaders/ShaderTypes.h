@@ -80,6 +80,16 @@ struct DizzinessUniforms {
   float glowRadius;
 };
 
+// One picture that is drawn into another one.
+struct TrailUniforms {
+  simd_float4 tint;
+  // The size of the target in pixels of any kind.
+  simd_float2 view;
+  float scale;
+  // In radians.
+  float angle;
+};
+
 struct PauseUniforms {
   simd_float4 tint;
   // The shift of the two copies, in UV units.

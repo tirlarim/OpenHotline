@@ -34,7 +34,7 @@ enum class EnemySprite {
   Inspector, InspectorAttack, InspectorSearch, InspectorDying, InspectorDead, ChiefTalk, ChiefArm, ChiefShoot, ChiefDying, ChiefDead, Count
 };
 // The values are the frames of sprWeapons.
-enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Uzi = 9, SubmachineGun = 12, Cue = 13, BrokenCue = 14, Axe = 15, NightStick = 16, Crowbar = 17, Drill = 21, Pan = 22, BoilingPot = 23, Pot = 24, SilencedUzi = 25 };
+enum class WeaponKind : i32 { None = -1, Rifle = 0, Shotgun = 1, Club = 2, Pipe = 3, Bat = 4, Knife = 5, DoubleBarrel = 6, Pistol = 7, Uzi = 9, SubmachineGun = 12, Cue = 13, BrokenCue = 14, Axe = 15, NightStick = 16, Crowbar = 17, Trophy = 20, Drill = 21, Pan = 22, BoilingPot = 23, Pot = 24, SilencedUzi = 25, ThrowingKnife = 34 };
 constexpr bool isGun(WeaponKind weapon) {
   return weapon == WeaponKind::Rifle || weapon == WeaponKind::Shotgun || weapon == WeaponKind::DoubleBarrel || weapon == WeaponKind::Pistol ||
          weapon == WeaponKind::Uzi || weapon == WeaponKind::SubmachineGun || weapon == WeaponKind::SilencedUzi;
@@ -53,12 +53,14 @@ constexpr bool oneHanded(WeaponKind weapon) {
 }
 // Enemies know only the first weapons and leave everything else on the floor.
 constexpr bool enemiesUse(WeaponKind weapon) { return weapon <= WeaponKind::Pistol; }
-// Empty hands and twenty weapons without gaps.
+// Empty hands and twenty-two weapons without gaps.
 constexpr usize weaponSlot(WeaponKind weapon) {
+  if (weapon == WeaponKind::Trophy) return 21;
+  if (weapon == WeaponKind::ThrowingKnife) return 22;
   const auto skipped = weapon >= WeaponKind::Drill ? 6 : weapon >= WeaponKind::SubmachineGun ? 3 : weapon >= WeaponKind::Uzi ? 1 : 0;
   return static_cast<usize>(static_cast<i32>(weapon) + 1 - skipped);
 }
-inline constexpr usize weaponSlots = 21;
+inline constexpr usize weaponSlots = 23;
 
 struct PlayerInventory {
   WeaponKind weapon = WeaponKind::None;
@@ -66,8 +68,10 @@ struct PlayerInventory {
   bool briefcase = false;
   // The player has read or heard the order for the mission.
   bool order = false;
+  // The player carries the revolver of the last boss.
+  bool lastGun = false;
 
-  bool unarmed() const { return weapon == WeaponKind::None && !briefcase; }
+  bool unarmed() const { return weapon == WeaponKind::None && !briefcase && !lastGun; }
 };
 
 enum class EnemyMode { Idle, Patrol, Standby, Charge, Navigate, Search, Return, SeekWeapon, Flee, Aim, Rise, Eat, Surrender };

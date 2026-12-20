@@ -47,13 +47,20 @@ void WalkRoom::updateGeometry(WalkRoomState& state) const {
   }
   if (raid && state.raid->phase != RaidPhase::Waiting) std::ranges::transform(raid->vehicles, std::back_inserter(next->obstacles), &RaidArt::Vehicle::bounds);
   if (van && state.van && state.van->parked()) next->obstacles.push_back(van->parkedBounds(*state.van));
-  if (!enemies.empty()) {
+  if (hall && state.hall && state.hall->chairShift != 0) {
+    const auto& chair = hall->chairBounds;
+    std::erase(next->obstacles, chair);
+    next->obstacles.push_back({chair.left, chair.top + state.hall->chairShift, chair.right, chair.bottom + state.hall->chairShift});
+  }
+  if (!enemies.empty() || hall) {
     next->navigation = NavigationGrid(scenery.camera.width, scenery.camera.height, next->obstacles, clearance);
   }
   state.opened = std::move(next);
 }
 
 bool WalkRoom::low(const CollisionBox& obstacle) const {
+  // The boss has pushed his chair back, so it is not in the list any more.
+  if (hall && obstacle.left == hall->chairBounds.left && obstacle.right == hall->chairBounds.right) return true;
   return std::ranges::contains(lowObstacles, obstacle);
 }
 

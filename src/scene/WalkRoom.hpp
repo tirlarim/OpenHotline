@@ -17,6 +17,7 @@
 #include "Hud.hpp"
 #include "Ledge.hpp"
 #include "Letters.hpp"
+#include "Mansion.hpp"
 #include "MaskMenu.hpp"
 #include "NavigationGrid.hpp"
 #include "Producer.hpp"
@@ -360,6 +361,8 @@ struct WalkRoomState {
   std::vector<i32> alarms;
   std::optional<PrisonState> prison;
   std::optional<WardrobeState> wardrobe;
+  std::optional<HallState> hall;
+  std::optional<BalconyState> balcony;
   bool clubTaken = false;
   std::vector<SpotlightState> spotlights;
   std::optional<DelusionState> delusion;
@@ -442,6 +445,8 @@ struct WalkRoom {
   // The player with somebody from the police below him. Only fists and the drill have the victim in their pictures.
   std::vector<SpriteDraw> policeBash;
   std::vector<SpriteDraw> policeDrill;
+  // The small knife in a hand that is ready to throw.
+  SpriteDraw heldKnife;
   // By weapon slot. Only guns for one hand have them.
   std::array<ShieldArt, weaponSlots> shields;
   // The player kills somebody on his feet, and somebody who crawls.
@@ -449,8 +454,8 @@ struct WalkRoom {
   std::vector<SpriteDraw> snap;
   std::vector<SpriteDraw> bullet;
   std::vector<SpriteDraw> water;
-  // Blunt from behind and from the front, cut, shotgun, rifle, eaten by a dog, torn by a bomb and run over by a van.
-  std::array<std::vector<SpriteDraw>, 8> deathFrames;
+  // Blunt from behind and from the front, cut, shotgun, rifle, eaten by a dog, torn by a bomb, run over by a van, and with a knife.
+  std::array<std::vector<SpriteDraw>, 9> deathFrames;
   std::optional<Car> car;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;
@@ -483,6 +488,9 @@ struct WalkRoom {
   std::vector<MetalDetector> detectors;
   std::optional<Prison> prison;
   std::optional<Wardrobe> wardrobe;
+  std::optional<HallArt> hall;
+  std::optional<BalconyArt> balcony;
+  std::optional<LastGunArt> lastGun;
   std::optional<KitchenCorpse> kitchenCorpse;
   std::optional<DeadTable> deadTable;
   std::optional<Murderer> murderer;

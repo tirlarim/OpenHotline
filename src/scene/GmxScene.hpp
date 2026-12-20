@@ -73,11 +73,25 @@ struct SceneVignette {
 // objEffector and drawVignette darken every view with this circle.
 inline constexpr SceneVignette viewVignette{.view = {480, 270}, .radius = 288, .radiusVariation = 24, .edgeColor = 0xff9f3f00, .maxEdgeColor = 0xffbf7f00};
 
+// A picture that is drawn into itself again in every step, a little larger and around its middle, with new sprites on top.
+struct PictureTrail {
+  // Always the same for one scene. The picture fills the whole view.
+  glm::ivec2 size;
+  // In pixels of the trail.
+  std::vector<SpriteDraw> draws;
+  u64 step = 0;
+  // The trail adds its light to the scene after this many draws of it.
+  usize place = 0;
+  f32 angle = 0;
+  u32 color = 0xffffffff;
+};
+
 struct GmxScene {
   PixelRect camera;
   u32 clearColor = 0xff000000;
   std::vector<SpriteDraw> draws;
   std::optional<SceneVignette> vignette;
+  std::optional<PictureTrail> trail;
 };
 
 enum class SceneView { Camera, Room };

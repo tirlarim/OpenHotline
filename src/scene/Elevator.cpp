@@ -13,6 +13,8 @@ namespace openhotline {
 bool WalkSession::elevatorsRun() const {
   // The player goes to his car after the mission, so the elevators on that floor only let him out.
   // Nobody runs away from the van either.
+  if (state_.balcony) return false;
+  if (state_.hall) return state_.hall->phase == HallPhase::Armed;
   // The files of the police have to come along.
   return remainingEnemies() == 0 && !(state_.prison && !state_.prison->filesTaken) && !(room_->car && missionDone()) && !state_.van && !(state_.biker && state_.biker->phase != BikerPhase::Dead);
 }

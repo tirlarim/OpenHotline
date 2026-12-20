@@ -23,8 +23,8 @@ struct AttackTiming {
   i32 reload;
 };
 
-// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, two submachine guns, two cues, axe, night stick, crowbar, drill, pan, two pots
-// and the silenced Uzi.
+// scrPlayerShoot: punch, rifle, shotgun, club, pipe, bat, knife, double-barrelled shotgun, pistol, two submachine guns, two cues, axe, night stick, crowbar, drill, pan, two pots,
+// the silenced Uzi, trophy and throwing knife.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
 
 // What Rami makes of a number of shots, from scrPatchAmmo_ExtraPerk.
@@ -34,13 +34,13 @@ i32 moreAmmo(i32 ammo) {
 // The frame of the execution in which the water comes out of the pot.
 constexpr f32 pourFrame = 4;
 constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
-    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {0, 1, 1}, {0, 1, 2}, {1, 0.7F, 20}, {1, 0.7F, 20}, {1, 0.35F, 30}, {1, 0.7F, 15}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 25}, {1, 0.5F, 25}, {0, 1, 2}
+    {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {0, 1, 1}, {0, 1, 2}, {1, 0.7F, 20}, {1, 0.7F, 20}, {1, 0.35F, 30}, {1, 0.7F, 15}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 25}, {1, 0.5F, 25}, {0, 1, 2}, {0, 0.5F, 20}, {1, 0.5F, 20}
 }};
 
 }
 
 void WalkSession::stepLock(const WalkInput& input) {
-  if (lock_ && !lockTarget(state_.enemies[*lock_])) {
+  if (lock_ && !(state_.hall ? hallTarget(*lock_).has_value() : lockTarget(state_.enemies[*lock_]))) {
     lock_.reset();
     state_.sounds.push_back(Sound::Release);
   }
@@ -64,11 +64,19 @@ void WalkSession::stepLock(const WalkInput& input) {
     lock_ = index;
     nearest = distance;
   }
+  for (usize index = 0; state_.hall && index < hallTargets(); ++index) {
+    const auto target = hallTarget(index);
+    if (!target || glm::distance(*target, cursor) >= nearest || !overlaps(reach, collisionShape(room_->playerMask, *target))) continue;
+    lock_ = index;
+    nearest = glm::distance(*target, cursor);
+  }
   if (lock_) state_.sounds.push_back(Sound::Lock);
 }
 
 void WalkSession::stepCombat(const WalkInput& input) {
   constexpr i32 dropHoldSteps = 20;
+  // The revolver is only for the old man.
+  if (inventory_.lastGun) return;
   if (execution_) {
     stepExecution(input.attackPressed);
     return;
@@ -103,14 +111,15 @@ void WalkSession::stepCombat(const WalkInput& input) {
     if (execution_ || shield_) return;
   }
 
-  const auto slot = weaponSlot(inventory_.weapon);
+  const auto slot = weaponSlot(throwsKnife_ ? WeaponKind::ThrowingKnife : inventory_.weapon);
   const auto& timing = inventory_.briefcase ? bagTiming : attackTimings[slot];
   const auto& frames = inventory_.briefcase ? room_->bagAttack : room_->attacks[slot];
   if (attacking_) {
     attackFrame_ += timing.frameSpeed;
     if (attackFrame_ >= static_cast<f32>(frames.size())) {
       attacking_ = false;
-      scaleY_ = -scaleY_;
+      if (!throwsKnife_) scaleY_ = -scaleY_;
+      throwsKnife_ = false;
       if (inventory_.weapon == WeaponKind::BoilingPot) inventory_.weapon = WeaponKind::Pot;
     }
   }
@@ -118,6 +127,7 @@ void WalkSession::stepCombat(const WalkInput& input) {
   // A gun fires again only after its animation has ended.
   if ((input.attackHeld || input.attackPressed) && reload_ == 0 && (!gun || (inventory_.ammo > 0 && !attacking_))) {
     attacking_ = true;
+    throwsKnife_ = inventory_.weapon == WeaponKind::ThrowingKnife;
     attackFrame_ = static_cast<f32>(timing.firstFrame);
     reload_ = timing.reload;
     if (gun) {
@@ -125,13 +135,17 @@ void WalkSession::stepCombat(const WalkInput& input) {
       muzzleLight_ = gun->light;
       if (isLoud(inventory_.weapon)) hearShot(*room_, position_, state_);
       fireGun(*room_, inventory_.weapon, position_, facing_, scaleY_, state_);
+    } else if (throwsKnife_) {
+      throwKnife(12, 2);
+      inventory_ = {};
+      scaleY_ = 1;
     } else {
       state_.sounds.push_back(Sound::Swing);
       if (inventory_.weapon == WeaponKind::BoilingPot) pourWater(*room_, position_, facing_, state_);
     }
   }
   // The source tests the two forward contact probes while the attack sprite is active.
-  if (attacking_ && !gun) {
+  if (attacking_ && !gun && !throwsKnife_) {
     // Every blow breaks a window. Only the water of the pot runs down the glass.
     if (inventory_.weapon != WeaponKind::BoilingPot) {
       const auto ahead = directionVector(facing_);
@@ -185,7 +199,9 @@ void WalkSession::changeWeapon(bool drop) {
     state_.weapons.erase(pickup);
   }
 
-  if (inventory_.weapon != WeaponKind::None) {
+  if (inventory_.weapon == WeaponKind::ThrowingKnife && !drop) {
+    throwKnife(10, 5);
+  } else if (inventory_.weapon != WeaponKind::None) {
     const f32 angle = facing_ + (drop ? 90 : 0);
     auto position = position_;
     const auto delta = directionVector(angle);
@@ -204,6 +220,24 @@ void WalkSession::changeWeapon(bool drop) {
   }
   inventory_ = next;
   attacking_ = false;
+  throwsKnife_ = false;
+  // The knives have only pictures for one hand.
+  if (next.weapon == WeaponKind::ThrowingKnife) scaleY_ = 1;
+}
+
+// objThrowingWeapon starts in the right hand. It flies faster than other weapons and bounces less.
+void WalkSession::throwKnife(f32 speed, f32 spread) {
+  auto position = position_;
+  const auto delta = directionVector(facing_ - 35);
+  for (i32 pixel = 0; pixel < 12; ++pixel) {
+    const auto target = position + delta;
+    if (!combatLineClear(*room_, state_, position, target)) break;
+    position = target;
+  }
+  const auto direction = facing_ + std::uniform_real_distribution<f32>(-spread, spread)(state_.random);
+  state_.weapons.push_back(spawnWeaponDrop(inventory_.weapon, position, direction, speed, 0, state_.random));
+  state_.weapons.back().used = true;
+  state_.sounds.push_back(Sound::Throw);
 }
 
 void WalkSession::steamPots() {
@@ -395,7 +429,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     appendLedgePlayer(draws);
     return;
   }
-  const auto slot = weaponSlot(inventory_.weapon);
+  const auto slot = weaponSlot(throwsKnife_ ? WeaponKind::ThrowingKnife : inventory_.weapon);
   const auto append = [&](SpriteDraw pose, f32 direction, f32 scaleY, u32 shadow = 0x80000000) {
     pose.position = position_;
     pose.rotation = direction;
@@ -425,6 +459,21 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     const auto& frames = room_->biker->finish;
     const auto frame = std::min(static_cast<usize>(state_.biker->frame), frames.size() - 1);
     appendMasked(frames[frame], MaskPose::BikerFinish, frame, 1);
+    return;
+  }
+  if (hiddenInHall()) {
+    const bool chokes = state_.hall->phase == HallPhase::Choke;
+    const auto& frames = chokes ? room_->hall->choke : room_->hall->bash;
+    const auto frame = std::min(static_cast<usize>(state_.hall->guard.frame), frames.size() - 1);
+    appendLight(draws, position_, room_->body.front().depth, 0);
+    appendMasked(frames[frame], chokes ? MaskPose::Choke : MaskPose::FistExecution, frame, 1);
+    return;
+  }
+  if (state_.hall && state_.hall->phase == HallPhase::Call) {
+    const auto& call = room_->hall->call;
+    const auto frame = std::min(static_cast<usize>(static_cast<f32>(state_.hall->callSteps) * 0.15F), call.size() - 1);
+    append(room_->legs.front(), strideDirection_, 1);
+    appendMasked(call[frame], MaskPose::Walk, frame, scaleY_);
     return;
   }
   if (state_.telephone.call) {
@@ -535,6 +584,7 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
     append(pick(gown.gown), facing_, scaleY_);
     return;
   }
+  if (appendBalconyPlayer(draws, append, appendMasked)) return;
   append(room_->legs[static_cast<usize>(stride_)], strideDirection_, 1);
   if (maskSlip_) {
     const auto frame = static_cast<usize>(*maskSlip_);
@@ -558,17 +608,27 @@ void WalkSession::appendPlayerDraws(std::vector<SpriteDraw>& draws) const {
   const auto& walks = carriesGirl() ? room_->producer->carry :
                       car_.phase == CarPhase::Boarding ? room_->body :
                       inventory_.briefcase ? room_->bagWalk :
+                      inventory_.lastGun ? room_->lastGun->walk :
                       slot == 0 ? room_->body : room_->armedWalks[slot];
   const auto& frames = attacking_ ? attacks : walks;
   const auto frame = attacking_ ? static_cast<usize>(attackFrame_) : static_cast<usize>(stride_ * 0.5F);
-  const auto attack = inventory_.briefcase ? MaskPose::Walk : inventory_.weapon == WeaponKind::None ? MaskPose::Punch :
+  const auto attack = inventory_.briefcase ? MaskPose::Walk : throwsKnife_ ? MaskPose::KnifeThrow : inventory_.weapon == WeaponKind::None ? MaskPose::Punch :
                       inventory_.weapon == WeaponKind::Knife ? MaskPose::Stab :
                       inventory_.weapon == WeaponKind::Uzi || inventory_.weapon == WeaponKind::SilencedUzi ? MaskPose::Aim :
                       !enemiesUse(inventory_.weapon) && inventory_.weapon != WeaponKind::Crowbar && inventory_.weapon != WeaponKind::NightStick ? MaskPose::Walk :
                       inventory_.weapon == WeaponKind::Rifle ? MaskPose::Burst :
                       inventory_.weapon == WeaponKind::Pistol ? MaskPose::Aim :
                       isGun(inventory_.weapon) ? MaskPose::Shoot : MaskPose::Swing;
-  appendMasked(frames[frame % frames.size()], attacking_ ? attack : MaskPose::Walk, frame % frames.size(), scaleY_);
+  const bool holdsKnife = !attacking_ && inventory_.weapon == WeaponKind::ThrowingKnife;
+  appendMasked(frames[frame % frames.size()], attacking_ ? attack : holdsKnife ? MaskPose::KnifeWalk : MaskPose::Walk, frame % frames.size(), scaleY_);
+  if (!holdsKnife) return;
+  // scrInitThrowPos: the knife moves with the hand.
+  constexpr std::array<f32, 8> back{6, 7, 8, 7, 6, 5, 4, 5};
+  const auto step = frame % back.size();
+  auto knife = room_->heldKnife;
+  knife.position = position_ + back[step] * directionVector(facing_) + 8.0F * directionVector(facing_ - 90);
+  knife.rotation = facing_ + 20 * std::cos(glm::radians(45 * static_cast<f32>(step)));
+  draws.push_back(std::move(knife));
 }
 
 }

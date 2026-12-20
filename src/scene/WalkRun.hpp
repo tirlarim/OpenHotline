@@ -3,6 +3,7 @@
 #include "WalkSession.hpp"
 #include "ChapterTitle.hpp"
 #include "CityDrive.hpp"
+#include "EndCredits.hpp"
 #include "PartTitle.hpp"
 #include "Results.hpp"
 #include "WalkHome.hpp"
@@ -30,8 +31,11 @@ public:
   const std::optional<ChapterTitle>& chapterTitle() const { return chapterTitle_; }
   const std::optional<CityDrive>& drive() const { return drive_; }
   const std::optional<WalkHome>& walkHome() const { return walkHome_; }
-  // The results, the titles and the drive home fill the view instead of the room.
-  bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_ || walkHome_; }
+  const std::optional<EndCredits>& credits() const { return credits_; }
+  // The player does not want to see all names.
+  void leaveCredits();
+  // The results, the titles, the drive home and the credits fill the view instead of the room.
+  bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_ || walkHome_ || credits_; }
   GmxScene scene(f32 amount, f32 visibleWidth) const;
   const GameProgress& progress() const { return progress_; }
   // The mission time. Menus and conversations do not count.
@@ -53,7 +57,7 @@ public:
   bool ringing() const { return !showsScene() && player_.ringing(); }
   // The siren of the police goes on until the player drives away.
   f32 sirenVolume() const;
-  // The last chapter of this port has ended with the drive home.
+  // The last chapter of this port has ended, with the drive home or with the credits.
   bool finished() const { return finished_; }
   bool leaving() const { return leaving_; }
   f32 fade(f32 amount = 1) const;
@@ -93,6 +97,8 @@ private:
   // Returns true when the results end and the store opens.
   bool stepResults(const WalkInput& input);
   void closeScenes();
+  // The story is over.
+  void showCredits();
   // Goes on from the tutorial to the first dream, and from a dream to the apartment.
   void endStory();
   // Goes back to the last moment that the game remembers, as after a death.
@@ -126,6 +132,7 @@ private:
   std::optional<WalkHome> walkHome_;
   // How the murderer has left the player.
   std::optional<Fallen> fallen_;
+  std::optional<EndCredits> credits_;
   GameProgress progress_;
   Settings settings_;
   i32 elapsedSteps_ = 0;

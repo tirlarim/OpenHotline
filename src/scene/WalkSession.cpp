@@ -93,6 +93,13 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     if (room.danceFloor) state_.spotlights = startSpotlights(*room.danceFloor, state_.effects.random);
     if (room.owner) state_.owner = ClubOwnerState{.position = room.owner->position, .previous = room.owner->position, .direction = room.owner->direction};
     if (room.biker) state_.biker = BikerState{.position = room.biker->position, .previous = room.biker->position};
+    if (room.hall) {
+      state_.hall = HallState{.boss = room.hall->boss, .previousBoss = room.hall->boss, .panthers = {}, .guard = {.position = room.hall->bodyguard, .previous = room.hall->bodyguard}, .knives = {}};
+      for (const auto place : room.hall->panthers) {
+        state_.hall->panthers.push_back({.position = place, .previous = place, .rest = std::uniform_int_distribution<i32>(30, 130)(state_.effects.random)});
+      }
+    }
+    if (room.balcony) state_.balcony.emplace();
     if (room.raid) {
       state_.raid.emplace();
       state_.raid->leader = room.raid->leader;
@@ -267,7 +274,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   else muzzleLight_ = 0;
   // Bullets pass a player who holds somebody by the throat.
   const bool ambush = execution_ && execution_->style != ExecutionStyle::Finish;
-  const bool exposed = !death_ && (!invulnerable_ || state_.murder) && !ambush && !ledgeWalk_ && !heldByOwner() && !finishesOwner() && car_.phase == CarPhase::Parked;
+  const bool exposed = !death_ && (!invulnerable_ || state_.murder) && !ambush && !ledgeWalk_ && !heldByOwner() && !finishesOwner() && !safeInMansion() && car_.phase == CarPhase::Parked;
   if (const auto hit = stepBullets(*room_, exposed ? std::optional(position_) : std::nullopt, state_, score_)) {
     if (shield_) takeBulletsWithShield(*hit);
     else takeBullets(*hit);
@@ -317,6 +324,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     stepProducer();
     stepBiker();
     stepRaid();
+    stepHall({});
+    stepBalcony();
     updateTrain();
     return;
   }
@@ -329,9 +338,9 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepConversation(requestedInput);
   stepStory(requestedInput);
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
-  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || heldByOwner() || finishesOwner() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || stationHoldsPlayer() || wardrobeHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
+  const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || heldByOwner() || finishesOwner() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || heldByOwner() || stationHoldsPlayer() || wardrobeHoldsPlayer()) && !depositLocked);
+  const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || heldByOwner() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer()) && !depositLocked);
   const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
   if (locked) {
     velocity_ = {0, 0};
@@ -350,6 +359,8 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   auto direction = input.movement;
   if (glm::length(direction) > 1) direction = glm::normalize(direction);
   const auto previousPosition = position_;
+  const auto scripted = mansionStep();
+  if (scripted) position_ += scripted->move;
   if (shield_) moveWithShield(input.movement);
   if (!executing() && !finishesProducer() && !finishesBiker() && !finishesOwner()) {
     if (!shield_) velocity_ += glm::clamp(direction * walkSpeed - velocity_, -acceleration, acceleration);
@@ -367,20 +378,20 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   const auto movement = position_ - previousPosition;
   const f32 travel = glm::length(movement);
   if (travel > 0 && !shield_) strideDirection_ = directionOf(movement);
-  stride_ = travel > 0 ? std::fmod(stride_ + travel * 0.12F, static_cast<f32>(state_.coma && state_.coma->patient() ? room_->coma->legs.size() : room_->legs.size())) : 0;
+  stride_ = travel > 0 ? std::fmod(stride_ + (scripted ? scripted->stride : travel * 0.12F), static_cast<f32>(state_.coma && state_.coma->patient() ? room_->coma->legs.size() : room_->legs.size())) : 0;
 
   const auto aim = aimOffset(input.look).value_or(direction);
   if (requestedInput.look) crosshair_ = position_ + *aimOffset(requestedInput.look);
-  if (!executing() && !finishesProducer() && !finishesOwner() && !(state_.biker && state_.biker->holdsPlayer()) && !(state_.coma && state_.coma->ends()) && !stranglesPrisoner() && !(state_.prison && state_.prison->unlocking) && glm::length(aim) > 0.5F) {
+  if (!executing() && !finishesProducer() && !finishesOwner() && !(state_.biker && state_.biker->holdsPlayer()) && !(state_.coma && state_.coma->ends()) && !stranglesPrisoner() && !(state_.prison && state_.prison->unlocking) && !hiddenInHall() && !(state_.balcony && state_.balcony->holdsPlayer()) && glm::length(aim) > 0.5F) {
     const auto target = directionOf(aim);
     // The body slows every turn.
     facing_ = shield_ ? facing_ + std::clamp(std::remainder(target - facing_, 360.0F), -6.0F, 6.0F) : target;
   }
 
   if (shield_) stepShield(input);
-  else if (!locked && !maskSlip_ && !peaceful(room_->id) && !(state_.van && state_.van->calm())) {
+  else if (!locked && !maskSlip_ && !peaceful(room_->id) && !(state_.van && state_.van->calm()) && !(state_.hall && state_.hall->calm()) && !state_.balcony) {
     if (helpsGirl()) takeGirl(input);
-    else if (!answerTelephone(input)) stepCombat(input);
+    else if (!answerTelephone(input) && !takeLastGun(input)) stepCombat(input);
   }
   auto hit = depositLocked || depositingBriefcase() ? std::nullopt :
                    stepEnemies(*room_, position_, state_, score_, !invulnerable_);
@@ -393,22 +404,27 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
     return;
   }
   stepRaid();
+  // The click that ends the words of somebody starts nothing else.
+  stepHall(listening ? WalkInput{} : requestedInput);
+  stepBalcony();
   if (dead()) return;
 
   // objPVomit replaces the player, so nothing moves the camera. The end of the dream holds it as well.
   if (vomitFrame_ || (state_.coma && state_.coma->ends())) return;
+
+  if (followPhoto()) return;
 
   // Use the GMX camera's look-ahead distance and per-step easing.
   // Looking further moves the view to the mouse, also while the aim is locked.
   const auto lookAhead = input.lookFurther && input.look ? viewReach * *input.look : 24.0F * directionVector(facing_);
   const auto roomCenter = glm::vec2(room_->scenery.camera.width, room_->scenery.camera.height) * 0.5F;
   const auto panelFraming = glm::vec2(88, 0);
-  const auto speaker = listening ? speakerPosition() : std::nullopt;
+  const auto speaker = listening || (state_.hall && state_.hall->looksAtPhone()) ? speakerPosition() : std::nullopt;
   const bool framed = trainLocked || speaker;
   const auto subject = trainLocked ? room_->train->draw.position : framed ? *speaker : position_;
   const auto offset = subject - (framed ? roomCenter - panelFraming : roomCenter);
   // objPlayerMouseHouse pans to the visible train or to the speaker, with an 88-pixel horizontal framing offset.
-  const bool centered = (shield_ || (state_.van && state_.van->calm())) && !input.lookFurther;
+  const bool centered = (shield_ || (state_.van && state_.van->calm()) || (state_.hall && state_.hall->calm()) || (state_.balcony && state_.balcony->holdsPlayer())) && !input.lookFurther;
   const auto target = framed ? subject - offset * 0.2F + panelFraming : centered ? position_ - offset * 0.2F : position_ + lookAhead;
   // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
   if (!framed && (depositLocked || depositingBriefcase() || menu_)) camera_.center = position_ - offset * 0.2F;
@@ -638,6 +654,8 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendClubOwnerDraws(draws);
   appendStationDraws(draws);
   appendWardrobeDraws(draws);
+  appendHallDraws(draws);
+  appendBalconyDraws(draws);
   appendShopDraws(draws);
   appendDeadTableDraws(draws);
   appendHomecomingDraws(draws);

@@ -101,12 +101,14 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   if (object == "objJanitorClean" || object == "objJanitorVacuum") return {.frameSpeed = 0.085F};
   // The second picture shows the water.
   if (object == "objPool") return {.frame = 1};
+  // Its object has a picture without water, which is only the mask.
+  if (object == "objBoss4Pool") return {.sprite = "sprBoss4Pool"};
   if (object == "objWetSpot") return {.color = 0x80ffffff};
   if (object == "objWaterPuddle") return {.frame = pick(12), .color = 0x80ffffff};
   if (object == "objSewerWaterMedium") return {.frameSpeed = 0.25F};
   if (object == "objFountain") return {.frameSpeed = 0.25F};
   if (object == "objJukebox") return {.frameSpeed = 0.2F};
-  if (object == "objSaunaFountain") return {.frameSpeed = 0.11F};
+  if (object == "objSaunaFountain" || object == "objOldFountain") return {.frameSpeed = 0.11F};
   if (object == "objBossFountain") return {.frameSpeed = 0.25F};
   if (object == "objEnormousFountain") return {.frameSpeed = 0.125F};
   if (object == "objCandleTableBurning" || object == "objChineseFishtank") return {.frameSpeed = 0.2F};
