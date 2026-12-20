@@ -7,6 +7,7 @@
 #include "Hatch.hpp"
 #include "Homecoming.hpp"
 #include "Hospital.hpp"
+#include "Janitors.hpp"
 #include "Collision.hpp"
 #include "Corpses.hpp"
 #include "DanceFloor.hpp"
@@ -371,6 +372,9 @@ struct WalkRoomState {
   std::optional<BarState> bar;
   std::optional<HideoutState> hideout;
   std::optional<PhoneRaidState> phoneRaid;
+  std::optional<CleanerState> cleaner;
+  TerminalState terminal;
+  std::optional<JanitorsState> janitors;
   // The frame of each banner.
   std::vector<f32> banners;
   bool clubTaken = false;
@@ -389,8 +393,10 @@ struct WalkRoomState {
   bool deadlyThrows = false;
   // A fourth one makes his shots quiet.
   bool quietShots = false;
-  // And with a fifth one nobody survives a bullet.
+  // With a fifth one nobody survives a bullet.
   bool sureShots = false;
+  // And a sixth one hides him from everybody who stands.
+  bool hardToSpot = false;
   EffectState effects;
   // Steps that noise still covers the view.
   i32 noise = 0;
@@ -475,6 +481,9 @@ struct WalkRoom {
   std::optional<BarArt> bar;
   std::optional<HideoutArt> hideout;
   std::optional<PhoneRaidArt> phoneRaid;
+  std::optional<CleanerArt> cleaner;
+  std::optional<TerminalArt> terminal;
+  std::optional<JanitorsArt> janitors;
   std::vector<Banner> banners;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;

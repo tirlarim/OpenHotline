@@ -74,6 +74,7 @@ void WalkSession::wearMask(i32 mask) {
   state_.deadlyThrows = mask == jakeMask;
   state_.quietShots = mask == peterMask;
   state_.sureShots = mask == rickMask;
+  state_.hardToSpot = mask == louieMask;
   state_.effects.gore = mask == jonesMask;
   if (mask != aubreyMask && mask != charlieMask) return;
   // Aubrey finds only guns, and Charlie only what does not fire. A room that the player has seen before keeps them.
@@ -198,6 +199,12 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   if (!gloom()) appendBannerDraws(draws, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
+  if (interrogation_) {
+    // The mouse chooses a question, so the crosshair is where the mouse is.
+    interrogation_->append(draws, room_->hudArt, viewSize, *settings_);
+    if (cursor) hud_.appendCursor(draws, room_->hudArt, viewSize * 0.5F + *cursor, CursorAction::None, false);
+    return;
+  }
   if (cursor && showsCrosshair() && !(state_.balcony && state_.balcony->holdsPlayer())) {
     const auto target = lockedPlace();
     const auto place = target ? *target :

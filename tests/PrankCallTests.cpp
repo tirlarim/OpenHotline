@@ -157,7 +157,8 @@ TEST_F(PrankCallTest, PlaysFromTheFlatToTheNextChapter) {
     run.step({.movement = {0, 1}});
     ASSERT_FALSE(run.results()) << "Nobody counts points here";
   }
-  EXPECT_TRUE(run.finished()) << "The last chapter of the biker is not ported";
+  EXPECT_FALSE(run.finished());
+  EXPECT_EQ(run.room().id, RoomId::ThirdBikerHome);
   EXPECT_TRUE(run.progress().record(Chapter::PrankCall).cleared);
 }
 

@@ -474,4 +474,16 @@ The biker visits the telephone company of Neighbors and meets the first player t
 - [x] Let the first player come in, take a golf club and attack, with a checkpoint at the door. See [objPlayerBoss](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerBoss.object.gmx>). Here he goes around the desk.
 - [x] Kick him to the floor and finish him. See [objPlayerBikerKick](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerBikerKick.object.gmx>).
 - [x] Go from the motorcycle to the next chapter without results. See [scrGetRoom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrGetRoom.gml>).
-- [ ] Add the last chapter of the biker: Resolution.
+
+## Nineteenth chapter · Resolution
+
+The end of the biker has his flat, the house of two janitors, a sewer below it, and a ride into the evening. See [rmMCSequence4](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmMCSequence4.room.gmx>), [rmJanitors](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmJanitors.room.gmx>), [rmHideout](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHideout.room.gmx>) and [rmBikeEnding](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmBikeEnding.room.gmx>).
+
+- [x] Let a janitor see the biker in the hall and run away, with the view on him. See [objJanitorNotice](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objJanitorNotice.object.gmx>) and [objJanitorFlee](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objJanitorFlee.object.gmx>).
+- [x] Let the biker use the computer. Remember a solved puzzle in the profile, because its sentence is the password. See [objJanitorComputer](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objJanitorComputer.object.gmx>) and [objPuzzle](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPuzzle.object.gmx>).
+- [x] Climb down the manhole, and climb up again after the talk. See [objManhole](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objManhole.object.gmx>) and [objLadder](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objLadder.object.gmx>).
+- [x] Load the sewer with its water, falls and shadow.
+- [x] Let the player pick five questions, or hear the truth with the password. See [objFinalDialogue](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objFinalDialogue.object.gmx>) and [objFinalDialogue2](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objFinalDialogue2.object.gmx>).
+- [x] Let the cleaver end both janitors. See [objJanitor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objJanitor.object.gmx>), [objJanitorDennisDie](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objJanitorDennisDie.object.gmx>) and [objBikerKillJonatan](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBikerKillJonatan.object.gmx>).
+- [x] Let him ride away over an endless road while the names roll, and show the mask of this end. See [objBikeEnding](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBikeEnding.object.gmx>).
+- [x] Add the masks of Louie, Phil and Nigel with their powers. GMX has lost the accents of its French, so they are added again, and it has no French for the man in the secret sewer. See [scrGetMessageFrench](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrGetMessageFrench.gml>).

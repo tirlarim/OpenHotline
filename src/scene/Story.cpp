@@ -13,6 +13,42 @@
 namespace oh {
 namespace {
 
+// Everything that people say during the missions of the first player. Only the man in the secret sewer speaks no French.
+struct Translation {
+  std::vector<std::string> textdata::SpeechesT::*words;
+  std::vector<std::string> textdata::FrenchT::*french;
+};
+constexpr Translation translations[]{
+    {&textdata::SpeechesT::alley_hobo, &textdata::FrenchT::alley_hobo},
+    {&textdata::SpeechesT::producer_greets, &textdata::FrenchT::producer_greets},
+    {&textdata::SpeechesT::producer_pleads, &textdata::FrenchT::producer_pleads},
+    {&textdata::SpeechesT::girl_gives_up, &textdata::FrenchT::girl_gives_up},
+    {&textdata::SpeechesT::girl_left_behind, &textdata::FrenchT::girl_left_behind},
+    {&textdata::SpeechesT::phone_change_of_plans, &textdata::FrenchT::phone_change_of_plans},
+    {&textdata::SpeechesT::biker_threatens, &textdata::FrenchT::biker_threatens},
+    {&textdata::SpeechesT::biker_despairs, &textdata::FrenchT::biker_despairs},
+    {&textdata::SpeechesT::driver_gives_up, &textdata::FrenchT::driver_gives_up},
+    {&textdata::SpeechesT::chief_orders, &textdata::FrenchT::chief_orders},
+    {&textdata::SpeechesT::prisoner_excuses, &textdata::FrenchT::prisoner_excuses},
+    {&textdata::SpeechesT::prisoner_beaten, &textdata::FrenchT::prisoner_beaten},
+    {&textdata::SpeechesT::prisoner_shot, &textdata::FrenchT::prisoner_shot},
+    {&textdata::SpeechesT::club_owner_denies, &textdata::FrenchT::club_owner_denies},
+    {&textdata::SpeechesT::club_owner_pleads, &textdata::FrenchT::club_owner_pleads},
+    {&textdata::SpeechesT::boss_greets, &textdata::FrenchT::boss_greets},
+    {&textdata::SpeechesT::bodyguard_steps_in, &textdata::FrenchT::bodyguard_steps_in},
+    {&textdata::SpeechesT::boss_is_impressed, &textdata::FrenchT::boss_is_impressed},
+    {&textdata::SpeechesT::boss_gives_up, &textdata::FrenchT::boss_gives_up},
+    {&textdata::SpeechesT::phone_sleepless, &textdata::FrenchT::phone_sleepless},
+    {&textdata::SpeechesT::old_man, &textdata::FrenchT::old_man},
+};
+
+Speech inFrench(Speech speech) {
+  for (const auto& [words, french] : translations) {
+    if (((*texts().speeches).*words).data() == speech.pages.data()) return {(*texts().french).*french, speech.face, speech.frame};
+  }
+  return speech;
+}
+
 // The stages of objTutorialHobo.
 enum TutorialStage { Arrive, Welcome, PunchSomebody, ExplainBat, UseBat, ExplainGun, UseGun, Farewell, Leave };
 
@@ -31,6 +67,7 @@ const std::vector<std::string>& phoneMessage(RoomId home) {
     case RoomId::TwelfthHome: return texts().speeches->phone_office;
     case RoomId::BikerHome: return texts().speeches->phone_parcel;
     case RoomId::SecondBikerHome: return texts().speeches->phone_jane;
+    case RoomId::ThirdBikerHome: return texts().speeches->phone_tombstone;
     case RoomId::Apartment: return texts().speeches->phone_bakery;
     default: throw RuntimeError("The answering machine in {} has no message", roomName(home));
   }
@@ -104,7 +141,8 @@ constexpr i32 drinkStops = drinkAppears + 15;
 
 }
 
-void WalkSession::say(const Speech& speech) {
+void WalkSession::say(const Speech& original) {
+  const auto speech = masked_ && mask_ == philMask ? inFrench(original) : original;
   if (conversation_) conversation_->say(speech);
   else conversation_.emplace(speech);
   bossSpeaks_ = false;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Conversation.hpp"
+#include "Interrogation.hpp"
 #include "WalkRoom.hpp"
 #include "Results.hpp"
 #include "Settings.hpp"
@@ -25,6 +26,8 @@ struct WalkInput {
   bool executePressed = false;
   // Locks the aim on the enemy under the cursor, or releases it.
   bool lockPressed = false;
+  // The size of the view, for the lines in it that the mouse can choose.
+  glm::vec2 view{480, 270};
 };
 
 struct FollowCamera {
@@ -168,8 +171,12 @@ public:
   void rememberTalks(const BossTalks& heard, bool skip);
   // Ends the words of a boss that a checkpoint has kept.
   void cutBossTalk();
-  bool talking() const { return conversation_ && conversation_->talking(); }
+  bool talking() const { return interrogation_ || (conversation_ && conversation_->talking()); }
   const std::optional<Conversation>& conversation() const { return conversation_; }
+  // The last talk of the biker.
+  const std::optional<Interrogation>& interrogation() const { return interrogation_; }
+  // The player has put the letters of the secret sentence together, so the biker knows the password of the janitors.
+  void tellPassword(bool known) { knowsPassword_ = known; }
   bool vomiting() const { return vomitFrame_.has_value(); }
   // The murderer has shot the player. The story goes on in a dream, and the key to restart begins it.
   bool murdered() const;
@@ -273,6 +280,18 @@ private:
   void stepHelmet();
   void stepBar();
   void stepHideout();
+  // The janitors of the last chapter.
+  bool janitorsHoldPlayer() const;
+  bool janitorsHoldAim() const;
+  bool offersTerminal() const;
+  void stepJanitors(const WalkInput& input);
+  void stepCleaner();
+  bool followCleaner();
+  void stepTerminal(const WalkInput& input);
+  void stepHideoutTalk(const WalkInput& input);
+  void strikeJanitors();
+  void appendJanitorDraws(std::vector<SpriteDraw>& draws) const;
+  bool appendBusyRider(std::vector<SpriteDraw>& draws) const;
   void stepBanners();
   // The telephone company, its people and the first player.
   void stepPhoneRaid(const WalkInput& input);
@@ -466,6 +485,8 @@ private:
   const std::vector<SpriteDraw>& maskCovers() const;
   // Tony kills with one punch and finishes with one blow.
   bool strongFists() const { return masked_ && mask_ == tonyMask; }
+  // Nigel walks to the wrong side.
+  bool reversed() const { return masked_ && mask_ == nigelMask; }
   void stepParkedCar();
   void stepCarRide();
   void appendCarDraws(std::vector<SpriteDraw>& draws) const;
@@ -557,6 +578,8 @@ private:
   bool wasClear_ = false;
   std::optional<MaskMenu> menu_;
   std::optional<Conversation> conversation_;
+  std::optional<Interrogation> interrogation_;
+  bool knowsPassword_ = false;
   bool bossSpeaks_ = false;
   BossTalks heardTalks_;
   bool skipsHeardTalks_ = false;

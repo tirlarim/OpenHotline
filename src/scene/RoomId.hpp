@@ -74,7 +74,8 @@ inline constexpr std::array walkRooms{
     RoomId::FifteenthHome, RoomId::FifteenthHomeHall, RoomId::MafiaClubEntrance, RoomId::MafiaClubFloor2, RoomId::MafiaClubFloor3,
     RoomId::MansionEntrance, RoomId::MansionHall, RoomId::MansionBalcony,
     RoomId::BikerBar, RoomId::NoodleShop, RoomId::BikerHome, RoomId::BikerHomeHall, RoomId::ArcadeEntrance, RoomId::ArcadeFloor,
-    RoomId::SecondBikerHome, RoomId::SecondBikerHomeHall, RoomId::PhoneRaidEntrance, RoomId::PhoneRaidOffice};
+    RoomId::SecondBikerHome, RoomId::SecondBikerHomeHall, RoomId::PhoneRaidEntrance, RoomId::PhoneRaidOffice,
+    RoomId::ThirdBikerHome, RoomId::ThirdBikerHomeHall, RoomId::JanitorsHouse, RoomId::Hideout};
 
 // The player walks up to three people with masks, who talk to him.
 constexpr bool inDream(RoomId room) {

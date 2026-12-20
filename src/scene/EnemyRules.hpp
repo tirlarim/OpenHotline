@@ -21,6 +21,8 @@ struct EnemyEnvironment {
   // Dogs run over the stairs, because they always come back.
   bool fences = true;
   std::span<const CollisionBox> exits = {};
+  // Somebody who stands does not look further than this. A mask makes it shorter.
+  f32 sight = 220;
 };
 
 f32 randomBetween(std::mt19937& random, f32 minimum, f32 maximum);

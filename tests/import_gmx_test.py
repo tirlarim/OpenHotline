@@ -122,6 +122,13 @@ class ImporterTest(unittest.TestCase):
         self.assertFalse(self.place("active=0", "objJanitor")["active"])
         self.assertNotIn("active", self.place("active=1", "objJanitor"))
 
+    def test_reads_a_road_that_moves(self):
+        item = {"name": "tlRoad", "x": "0", "y": "0", "foreground": "0", "htiled": "-1", "vtiled": "0", "stretch": "0", "hspeed": "-21", "vspeed": "0"}
+        road = {"tileset": "tlRoad", "position": {"x": 0.0, "y": 0.0}, "repeats": True, "speed": -21.0}
+        self.assertEqual(self.project.background(item), road)
+        with self.assertRaises(import_gmx.ResourceError):
+            self.project.background({**item, "vtiled": "-1"})
+
     def test_rejects_settings_that_a_room_would_lose(self):
         for code in ("wobble=3", "image_index=frames", "color1=c_lime", "depth=2\nif global.done instance_destroy()"):
             with self.subTest(code), self.assertRaises(import_gmx.ResourceError):

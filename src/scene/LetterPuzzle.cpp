@@ -1,5 +1,8 @@
 #include "LetterPuzzle.hpp"
 
+#include "Angles.hpp"
+#include "Palette.hpp"
+
 #include <glm/common.hpp>
 
 #include <algorithm>
@@ -25,7 +28,8 @@ glm::vec2 LetterPuzzle::place(usize letter) {
   return glm::vec2(places.at(letter), placeHeight) - roomCenter;
 }
 
-LetterPuzzle::LetterPuzzle(const FoundLetters& found) {
+LetterPuzzle::LetterPuzzle(const FoundLetters& found, bool solved) : known_(solved) {
+  if (solved) return;
   std::mt19937 random{std::random_device{}()};
   std::uniform_real_distribution<f32> x(halfLetter - halfView, halfView - halfLetter);
   std::uniform_real_distribution<f32> y(64 - roomCenter.y, 192 - roomCenter.y);
@@ -64,8 +68,19 @@ void LetterPuzzle::drop() {
   letters_.erase(letters_.begin() + static_cast<isize>(index));
 }
 
+void LetterPuzzle::write() {
+  constexpr i32 start = 30;
+  constexpr i32 pause = 5;
+  if (!known_ || solved() || leavingSteps_ > 0 || steps_ < start || (steps_ - start) % pause != 0) return;
+  placed_.set(static_cast<usize>((steps_ - start) / pause));
+  writes_ = true;
+}
+
 void LetterPuzzle::step(const Input& input) {
   ++steps_;
+  writes_ = false;
+  write();
+  if (solved()) glow_ = std::min(1.0F, glow_ + 0.1F);
   lift_ = std::max(0.0F, lift_ - 8);
   for (auto& letter : letters_) letter.slide *= 0.8F;
   if (input.pointer) pointer_ = input.pointer;
@@ -89,6 +104,26 @@ void LetterPuzzle::step(const Input& input) {
   if (!input.held) drop();
 }
 
+// The finished sentence shines. Long shadows of light grow out of every letter and shrink again.
+void LetterPuzzle::appendGlow(std::vector<SpriteDraw>& draws, const PuzzleArt& art, glm::vec2 center) const {
+  const glm::vec2 source{0, 0.25F * 2 * roomCenter.y};
+  for (usize index = 0; index < letterCount; ++index) {
+    const auto frame = places[index] * 0.025F - static_cast<f32>(steps_) * 0.25F;
+    const auto layers = std::max(1, static_cast<i32>(glow_ * (8 - 16 * gm::sine(std::round(frame) / 13 * 360))));
+    const auto away = directionVector(directionOf(place(index) - source));
+    for (i32 layer = 0; layer < layers; ++layer) {
+      const auto i = static_cast<f32>(layer);
+      const auto share = i / static_cast<f32>(layers);
+      auto light = art.glow[glyphs[index]];
+      light.position = center + place(index) + 0.5F * i * away;
+      light.scale = glm::vec2(1 + i * 0.01F);
+      light.additive = true;
+      light.color = gm::pack(glm::mix(gm::fuchsia, glm::mix(gm::aqua, gm::black, share), share) * glow_);
+      draws.push_back(std::move(light));
+    }
+  }
+}
+
 void LetterPuzzle::append(std::vector<SpriteDraw>& draws, const PuzzleArt& art, glm::vec2 view) const {
   const auto center = view * 0.5F;
   const auto away = static_cast<f32>(leavingSteps_) * leavingSpeed;
@@ -109,6 +144,7 @@ void LetterPuzzle::append(std::vector<SpriteDraw>& draws, const PuzzleArt& art, 
     const auto frame = std::lround(places[index] * 0.025F - static_cast<f32>(steps_) * 0.25F) % count;
     append(frames[static_cast<usize>((frame + count) % count)], place(index) + glm::vec2(away, -lift_));
   }
+  if (solved() && leavingSteps_ == 0) appendGlow(draws, art, center);
   if (pointer_) append(art.cursor, *pointer_);
 }
 

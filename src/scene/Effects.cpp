@@ -524,6 +524,34 @@ void dropHelmet(EffectState& effects, glm::vec2 position, f32 direction) {
   effects.stains.push_back(helmet);
 }
 
+void dropCap(EffectState& effects, glm::vec2 position) {
+  const Dice dice{effects.random};
+  auto cap = effectAt(EffectSprite::JanitorCap, position);
+  cap.direction = dice.below(360);
+  cap.speed = dice.between(2, 3);
+  cap.friction = 0.1F;
+  cap.angle = dice.below(360);
+  cap.spin = dice.between(-8, 8);
+  effects.stains.push_back(cap);
+}
+
+void bleedFromHead(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  const glm::vec2 head{5 * directionVector(direction + 45).x, 4 * directionVector(direction + 35).y};
+  for (i32 index = 0; index < 5; ++index) addSquirt(effects, position + head, direction + dice.between(110, 180));
+}
+
+void bleedFromThroat(EffectState& effects, glm::vec2 position, f32 direction) {
+  const Dice dice{effects.random};
+  const auto throat = position + 11.0F * directionVector(direction - 10);
+  for (i32 index = 0; index < 5; ++index) addSquirt(effects, throat, direction + dice.between(-120, -60));
+  // A typo in the source leaves these clouds without a speed.
+  for (i32 index = 0; index < 5; ++index) {
+    const auto away = direction + dice.between(-120, -60);
+    addBloodCloud(effects, throat, away, dice.between(2, 3), away, 1);
+  }
+}
+
 void slideMask(EffectState& effects, glm::vec2 position, f32 speed, i32 number) {
   const Dice dice{effects.random};
   auto mask = effectAt(EffectSprite::MaskFront, position);
@@ -904,7 +932,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
     draws.push_back(std::move(pose));
   };
   for (const auto& stain : effects.stains) {
-    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::EmployeePiece || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::Helmet || stain.sprite == EffectSprite::RiderHelmet ||
+    append(stain, stain.sprite == EffectSprite::MaskFront || stain.sprite == EffectSprite::MaskBack || stain.sprite == EffectSprite::Shell || stain.sprite == EffectSprite::Limb || stain.sprite == EffectSprite::EmployeePiece || stain.sprite == EffectSprite::Head || stain.sprite == EffectSprite::JanitorCap || stain.sprite == EffectSprite::Helmet || stain.sprite == EffectSprite::RiderHelmet ||
                   stain.sprite == EffectSprite::BrokenCleaver || stain.sprite == EffectSprite::CellPhone || stain.sprite == EffectSprite::Glasses || stain.sprite == EffectSprite::WallDebris || stain.sprite == EffectSprite::PoliceHat || stain.sprite == EffectSprite::InspectorHat ||
                   bodyPiece(stain) || stain.sprite == EffectSprite::RifleShell || stain.sprite == EffectSprite::PistolShell);
   }

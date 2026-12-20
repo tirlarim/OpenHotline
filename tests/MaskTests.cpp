@@ -343,6 +343,59 @@ TEST_F(MetroTest, NobodySurvivesABulletOfRick) {
   EXPECT_EQ(survivors(rickMask), 0);
 }
 
+// Somebody who stands sees Louie only from near. Whoever has seen him once looks as far as ever.
+TEST_F(MetroTest, NobodySpotsLouieFromAfar) {
+  const auto room = loadWalkRoom(rooms / "rmApartment2Upstairs.room");
+  const auto noticed = [&](i32 mask, f32 distance, EnemyKind kind) {
+    for (const auto side : {glm::vec2(1, 0), glm::vec2(-1, 0), glm::vec2(0, 1), glm::vec2(0, -1)}) {
+      for (const auto& spawn : room.enemies) {
+        auto state = WalkSession(room, room.spawn).state();
+        for (auto& enemy : state.enemies) enemy.active = false;
+        state.enemies.front() = spawnEnemy({kind, spawn.position, 0}, state.random);
+        const auto place = spawn.position + distance * side;
+        if (overlaps(room, place)) continue;
+        WalkSession player(room, place, std::move(state));
+        player.setInvulnerable(true);
+        player.wearMask(mask);
+        for (i32 tick = 0; tick < 60; ++tick) player.step({});
+        if (player.state().enemies.front().alerted()) return true;
+      }
+    }
+    return false;
+  };
+  EXPECT_TRUE(noticed(richardMask, 130, EnemyKind::Stationary));
+  EXPECT_FALSE(noticed(louieMask, 130, EnemyKind::Stationary));
+  EXPECT_TRUE(noticed(louieMask, 80, EnemyKind::Stationary));
+}
+
+TEST_F(MetroTest, NigelWalksToTheOtherSide) {
+  const auto room = loadWalkRoom(rooms / "rmTrainstationEntrance.room");
+  auto player = movementSession(room, room.spawn);
+  player.wearMask(nigelMask);
+  walk(player, {1, 0}, 10);
+  EXPECT_LT(player.position().x, room.spawn.x);
+  for (const auto mask : {louieMask, philMask, nigelMask}) EXPECT_FALSE(room.maskSlipCovers[static_cast<usize>(mask)].empty());
+
+  // The stairs still take him the right way.
+  const auto floor = loadWalkRoom(rooms / "rmApartment2Entrance.room");
+  const auto& stairs = floor.stairs.front();
+  auto climber = movementSession(floor, stairs.arrival);
+  climber.wearMask(nigelMask);
+  climber.takeStairs(0);
+  for (i32 tick = 0; tick < 5; ++tick) climber.stepStairs();
+  EXPECT_GT(glm::dot(climber.position() - stairs.arrival, stairs.direction), 5);
+}
+
+TEST_F(MetroTest, PhilHearsFrench) {
+  for (const auto mask : {richardMask, philMask}) {
+    WalkRun run(rooms / "rmMansionBalcony.room", {.masks = ~UnlockedMasks{}, .mask = mask});
+    for (i32 tick = 0; tick < 600 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
+    ASSERT_TRUE(run.player().conversation());
+    const auto& expected = mask == philMask ? texts().french->old_man : texts().speeches->old_man;
+    EXPECT_EQ(run.player().conversation()->words().front(), expected.front());
+  }
+}
+
 TEST_F(MetroTest, CharlieFindsNoGuns) {
   const auto room = loadWalkRoom(rooms / "rmApartment2Upstairs.room");
   for (u32 visit = 0; visit < 20; ++visit) {

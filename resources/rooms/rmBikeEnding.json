@@ -1,0 +1,15 @@
+{
+  "version": 3,
+  "bounds": {"x": 0, "y": 0, "width": 480, "height": 270},
+  "camera": {"x": 0, "y": 0, "width": 480, "height": 139},
+  "clear_color": 4278190080,
+  "backgrounds": [
+    {"tileset": "tlRoadEnd2", "position": {"x": 0.0, "y": 0.0}, "repeats": true, "speed": -21.0},
+    {"tileset": "tlRoadEnd", "position": {"x": 0.0, "y": 0.0}, "repeats": true, "speed": -21.0}
+  ],
+  "tile_layers": [],
+  "objects": [
+    {"object": "objPalmTreeTop", "position": {"x": 208.0, "y": 0.0}, "scale": {"x": 1.0, "y": 1.0}},
+    {"object": "objBikeEnding", "position": {"x": 0.0, "y": 64.0}, "scale": {"x": 1.0, "y": 1.0}}
+  ]
+}

@@ -4,6 +4,7 @@
 #include "ChapterTitle.hpp"
 #include "CityDrive.hpp"
 #include "EndCredits.hpp"
+#include "LastRide.hpp"
 #include "PartTitle.hpp"
 #include "Results.hpp"
 #include "Rewind.hpp"
@@ -34,10 +35,13 @@ public:
   const std::optional<WalkHome>& walkHome() const { return walkHome_; }
   const std::optional<EndCredits>& credits() const { return credits_; }
   const std::optional<Rewind>& rewind() const { return rewind_; }
-  // The player does not want to see all names.
+  const std::optional<LastRide>& lastRide() const { return lastRide_; }
+  // The player does not want to see all names, after his own story or after the one of the biker.
   void leaveCredits();
+  // The letters of the secret sentence are in their places. The computer of the janitors asks for it.
+  void solvePuzzle();
   // The results, the titles, the drive home and the credits fill the view instead of the room.
-  bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_ || walkHome_ || credits_ || rewind_; }
+  bool showsScene() const { return results_ || partTitle_ || chapterTitle_ || drive_ || walkHome_ || credits_ || rewind_ || lastRide_; }
   GmxScene scene(f32 amount, f32 visibleWidth) const;
   const GameProgress& progress() const { return progress_; }
   // The mission time. Menus and conversations do not count.
@@ -113,6 +117,10 @@ private:
   // Shows the title of the part if the chapter opens one, and then its first room.
   // The mission counts no points, so the next chapter follows at once.
   bool leaveWithoutResults();
+  // The biker rides away, which is the end of his story.
+  bool startLastRide();
+  // Shows the masks that the player has found since then.
+  bool endLastRide();
   // Returns false after the last chapter that is ported, after the end of the story, and after a bonus chapter.
   bool openNextChapter();
   void openChapter(Chapter chapter);
@@ -141,6 +149,7 @@ private:
   std::optional<Fallen> fallen_;
   std::optional<EndCredits> credits_;
   std::optional<Rewind> rewind_;
+  std::optional<LastRide> lastRide_;
   GameProgress progress_;
   Settings settings_;
   // A chapter that starts with its title forgets them.

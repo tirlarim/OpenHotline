@@ -215,11 +215,15 @@ class Project:
 
     @staticmethod
     def background(item):
-        if any(int(item.get(key)) for key in ("htiled", "vtiled", "stretch")):
-            raise ResourceError(f"A room background must be unscaled and untiled: {item.get('name')}")
+        if any(int(item.get(key)) for key in ("vtiled", "vspeed", "stretch")):
+            raise ResourceError(f"A room background can only repeat and move sideways: {item.get('name')}")
         background = {"tileset": item.get("name"), "position": point(item.get("x"), item.get("y"))}
         if int(item.get("foreground")):
             background["foreground"] = True
+        if int(item.get("htiled")):
+            background["repeats"] = True
+        if float(item.get("hspeed")):
+            background["speed"] = float(item.get("hspeed"))
         return background
 
     @staticmethod

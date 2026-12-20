@@ -111,6 +111,11 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
       }
     }
     if (room.hideout) state_.hideout = HideoutState{.position = room.hideout->position};
+    if (room.cleaner) state_.cleaner = CleanerState{.position = room.cleaner->position, .previous = room.cleaner->position};
+    if (room.janitors) {
+      state_.janitors.emplace();
+      for (const auto& [place, speaks] : room.janitors->places) state_.janitors->men.push_back({.position = place, .speaks = speaks});
+    }
     state_.banners.resize(room.banners.size(), 3);
     if (room.raid) {
       state_.raid.emplace();
@@ -149,6 +154,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
   }
   if (room.rider) {
     masked_ = false;
+    // He takes his helmet off at home.
     bareheaded_ = atHome(room.id) || inHomeHall(room.id);
   }
   hud_ = Hud(score_.points());
@@ -361,11 +367,13 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   stepBar();
   stepHideout();
   stepPhoneRaid(requestedInput);
+  stepJanitors(requestedInput);
   if (dateSteps_ && ++*dateSteps_ >= dateHold + dateFadeSteps) dateSteps_.reset();
   const bool locked = trainLocked || depositLocked || menu_ || vomitFrame_ || listening || storyLocked() || finishesProducer() || heldByOwner() || finishesOwner() || (state_.biker && state_.biker->holdsPlayer()) || vanHoldsPlayer() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || riderHeld() || (dateSteps_ && *dateSteps_ < dateHold);
   // The player looks around during the menu and the conversation but does nothing else.
   const bool onlyLooks = menu_ || ((listening || storyLocked() || vanHoldsPlayer() || heldByOwner() || stationHoldsPlayer() || wardrobeHoldsPlayer() || hallHoldsPlayer() || riderHeld()) && !depositLocked);
-  const WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
+  WalkInput input = onlyLooks ? WalkInput{.look = requestedInput.look} : locked ? WalkInput{} : requestedInput;
+  if (reversed()) input.movement = -input.movement;
   if (locked) {
     velocity_ = {0, 0};
     attacking_ = false;
@@ -406,17 +414,18 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
 
   const auto aim = aimOffset(input.look).value_or(direction);
   if (requestedInput.look) crosshair_ = position_ + *aimOffset(requestedInput.look);
-  if (!executing() && !finishesProducer() && !finishesOwner() && !(state_.biker && state_.biker->holdsPlayer()) && !(state_.coma && state_.coma->ends()) && !stranglesPrisoner() && !(state_.prison && state_.prison->unlocking) && !raidTurnsPlayer() && !hiddenInHall() && !(state_.balcony && state_.balcony->holdsPlayer()) && glm::length(aim) > 0.5F) {
+  if (!executing() && !finishesProducer() && !finishesOwner() && !(state_.biker && state_.biker->holdsPlayer()) && !(state_.coma && state_.coma->ends()) && !stranglesPrisoner() && !(state_.prison && state_.prison->unlocking) && !raidTurnsPlayer() && !hiddenInHall() && !janitorsHoldAim() && !(state_.balcony && state_.balcony->holdsPlayer()) && glm::length(aim) > 0.5F) {
     const auto target = directionOf(aim);
     // The body slows every turn.
     facing_ = shield_ ? facing_ + std::clamp(std::remainder(target - facing_, 360.0F), -6.0F, 6.0F) : target;
   }
 
   if (shield_) stepShield(input);
-  else if (!locked && !maskSlip_ && !peaceful(room_->id) && !(state_.van && state_.van->calm()) && !(state_.hall && state_.hall->calm()) && !state_.balcony) {
+  else if (!locked && !maskSlip_ && (!peaceful(room_->id) || riderArmed()) && !(state_.van && state_.van->calm()) && !(state_.hall && state_.hall->calm()) && !state_.balcony) {
     if (helpsGirl()) takeGirl(input);
     else if (!answerTelephone(input) && !takeLastGun(input)) stepCombat(input);
   }
+  strikeJanitors();
   auto hit = depositLocked || depositingBriefcase() ? std::nullopt :
                    stepEnemies(*room_, position_, state_, score_, !invulnerable_);
   if (const auto blow = stepProducer(); !hit) hit = blow;
@@ -438,7 +447,7 @@ void WalkSession::stepWorld(const WalkInput& requestedInput) {
   // objPVomit replaces the player, so nothing moves the camera. The end of the dream holds it as well.
   if (vomitFrame_ || (state_.coma && state_.coma->ends())) return;
 
-  if (followPhoto() || followIntruder()) return;
+  if (followPhoto() || followIntruder() || followCleaner()) return;
 
   // Use the GMX camera's look-ahead distance and per-step easing.
   // Looking further moves the view to the mouse, also while the aim is locked.
@@ -653,7 +662,7 @@ void WalkSession::stepStairs() {
     // The persistent GMX player walks along addy * 3 while the room fades out.
     const auto direction = stairway().direction;
     velocity_ = direction * 3.0F;
-    step({direction});
+    step({reversed() ? -direction : direction});
   }
   invulnerable_ = trial;
 }
@@ -686,6 +695,7 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendBalconyDraws(draws);
   appendRiderSceneDraws(draws);
   appendPhoneRaidDraws(draws);
+  appendJanitorDraws(draws);
   appendShopDraws(draws);
   appendDeadTableDraws(draws);
   appendHomecomingDraws(draws);

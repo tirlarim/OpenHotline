@@ -28,6 +28,7 @@ u32 WalkRun::nextSeed() {
 }
 
 void WalkRun::applyProgress(WalkSession& session) const {
+  session.tellPassword(progress_.puzzleSolved);
   // The biker has a helmet. His visits do not touch the mask of the profile.
   if (withBiker(room_.id)) {
     if (room_.hiddenMask && progress_.masks.test(static_cast<usize>(room_.hiddenMask->mask))) session.removeHiddenMask();
@@ -102,6 +103,7 @@ GmxScene WalkRun::scene(f32 amount, f32 visibleWidth) const {
   if (drive_) return drive_->scene(amount, visibleWidth);
   if (walkHome_) return walkHome_->scene(amount, visibleWidth);
   if (rewind_) return rewind_->scene(amount, visibleWidth);
+  if (lastRide_) return lastRide_->scene(amount, visibleWidth);
   return results_->scene(resultsFade(amount), amount, visibleWidth, settings_);
 }
 
@@ -112,7 +114,7 @@ std::span<const Sound> WalkRun::sounds() const {
   if (results_) return results_->splashes() ? std::span(splash) : std::span<const Sound>{};
   static constexpr Sound tape[]{Sound::Rewind};
   if (rewind_) return rewind_->starts() ? std::span(tape) : std::span<const Sound>{};
-  if (chapterTitle_ || drive_ || walkHome_ || credits_) return {};
+  if (chapterTitle_ || drive_ || walkHome_ || credits_ || lastRide_) return {};
   return player_.state().sounds;
 }
 
@@ -123,6 +125,8 @@ std::optional<Music> WalkRun::music() const {
   if (drive_) return Music::Daisuke;
   if (walkHome_) return Music::TurfIntro;
   if (rewind_) return rewind_->stopped() ? std::optional(Music::ItsSafeNow) : std::nullopt;
+  if (lastRide_) return Music::ANewMorning;
+  if (results_ && results_->onlyMasks()) return std::nullopt;
   if (results_) return results_->page() == ResultsPage::Complete && visitsShop(room_.id) ? Music::Daisuke : Music::Miami2;
   switch (room_.id) {
     case RoomId::StationEntrance:
@@ -261,6 +265,7 @@ std::optional<Music> WalkRun::music() const {
 
 f32 WalkRun::musicVolume() const {
   if (credits_) return credits_->volume();
+  if (lastRide_) return lastRide_->volume();
   if (partTitle_ || chapterTitle_ || walkHome_ || rewind_) return 1;
   if (drive_) return drive_->volume();
   // The same track goes on from the results to the shop and on the way home.
@@ -321,6 +326,10 @@ bool WalkRun::advance(const WalkInput& input) {
     if (!rewind_->finished()) return false;
     enterMission(chapterInfo(Chapter::Safehouse).intro);
     return true;
+  }
+  if (lastRide_) {
+    lastRide_->step(input.attackPressed || input.executePressed);
+    return lastRide_->finished() && endLastRide();
   }
   if (chapterTitle_) {
     chapterTitle_->step();
@@ -485,8 +494,38 @@ void WalkRun::sendBack() {
 }
 
 bool WalkRun::leaveWithoutResults() {
+  if (room_.id == RoomId::JanitorsHouse) return startLastRide();
   if (!trial_) progress_.record(chapterOf(room_.id)).cleared = true;
   return openNextChapter();
+}
+
+bool WalkRun::startLastRide() {
+  if (!trial_) {
+    // objBikeEnding gives the best grade, and a mask for each of the two ends.
+    auto& record = progress_.record(Chapter::Resolution);
+    record.cleared = true;
+    record.bestGrade = 15;
+    const auto reward = player_.inventory().files ? nigelMask : louieMask;
+    if (!progress_.masks.test(static_cast<usize>(reward))) foundMasks_.push_back(reward);
+    progress_.masks.set(static_cast<usize>(reward));
+  }
+  closeScenes();
+  lastRide_.emplace(loadLastRideArt(path_.parent_path()));
+  return true;
+}
+
+bool WalkRun::endLastRide() {
+  if (foundMasks_.empty()) return openNextChapter();
+  closeScenes();
+  results_.emplace(std::exchange(foundMasks_, {}), progress_, loadResultsArt(path_.parent_path()));
+  fade_ = fadeLimit;
+  return true;
+}
+
+void WalkRun::solvePuzzle() {
+  progress_.puzzleSolved = true;
+  player_.tellPassword(true);
+  retry_.tellPassword(true);
 }
 
 bool WalkRun::openNextChapter() {
@@ -516,6 +555,7 @@ void WalkRun::showCredits() {
 
 void WalkRun::leaveCredits() {
   if (credits_) credits_->leave();
+  if (lastRide_) lastRide_->leave();
 }
 
 void WalkRun::closeScenes() {
@@ -527,6 +567,7 @@ void WalkRun::closeScenes() {
   walkHome_.reset();
   credits_.reset();
   rewind_.reset();
+  lastRide_.reset();
   finished_ = false;
 }
 
@@ -569,6 +610,7 @@ bool WalkRun::stepResults(const WalkInput& input) {
       enterMission(shop);
       return true;
     }
+    if (fade_ == fadeLimit && results_->onlyMasks()) return openNextChapter();
     if (fade_ == fadeLimit) {
       results_->nextPage();
       resultsLeaving_ = false;
@@ -688,7 +730,7 @@ void WalkRun::restartMission() {
 }
 
 void WalkRun::retry() {
-  if (player_.choosingMask() || partTitle_ || chapterTitle_ || drive_ || walkHome_ || credits_ || rewind_ || player_.storyEnds()) return;
+  if (player_.choosingMask() || partTitle_ || chapterTitle_ || drive_ || walkHome_ || credits_ || rewind_ || lastRide_ || (results_ && results_->onlyMasks()) || player_.storyEnds()) return;
   // The dead player does not get another try. He dreams.
   if (player_.murdered()) {
     player_.fallAsleep();

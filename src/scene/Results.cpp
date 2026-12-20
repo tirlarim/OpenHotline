@@ -264,6 +264,9 @@ ResultsScreen::ResultsScreen(MissionResults result, GameProgress progress, bool 
   }
 }
 
+ResultsScreen::ResultsScreen(std::vector<i32> masks, GameProgress progress, ResultsArt art)
+    : progress_(progress), preview_(false), onlyMasks_(true), art_(std::move(art)), page_(ResultsPage::Mask), targets_{}, newMasks_(std::move(masks)) {}
+
 void ResultsScreen::countScore(bool fastForward) {
   // objScoreStats counts the first six. Special is included in the total.
   if (row_ < countRows) {

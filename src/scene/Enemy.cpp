@@ -286,7 +286,7 @@ void stepMelee(const EnemyEnvironment& world, EnemyState& enemy, std::optional<g
   if (player && !enemy.alerted() && enemy.checkDelay == 0) {
     enemy.checkDelay = 30;
     const auto distance = glm::distance(enemy.position, *player);
-    if (distance < 220 || enemy.speed > 0) {
+    if (distance < world.sight || enemy.speed > 0) {
       const auto sight = look(world, enemy, *player);
       if (sight == Sight::Clear && enemy.alertDelay < 0) enemy.alertDelay = 15;
       if (sight == Sight::ThroughFurniture) {
@@ -1247,7 +1247,7 @@ std::optional<EnemyHit> stepEnemies(const WalkRoom& room, std::optional<glm::vec
   stepWeapons(house, state, score);
   for (auto& enemy : state.enemies) {
     if (!enemy.active || enemy.executing) continue;
-    const EnemyEnvironment world{room, house.geometry, state.doors, true, exitsFor(room, state, enemy)};
+    const EnemyEnvironment world{room, house.geometry, state.doors, true, exitsFor(room, state, enemy), state.hardToSpot ? 100.0F : 220.0F};
     if (enemy.corpse) {
       if (enemy.speed > 0) {
         if (moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction))) {

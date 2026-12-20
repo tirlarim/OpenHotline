@@ -31,6 +31,8 @@ bool WalkSession::climbs() const {
 
 bool WalkSession::hatchReady() const {
   if (!room_->hatch || state_.hatch.used) return false;
+  // The biker goes down once, and comes back when he is done with the janitors.
+  if (room_->rider) return room_->hatch->down != missionDone() && !janitorsHoldPlayer();
   return room_->hatch->down ? missionDone() : state_.story && state_.story->stage == Dies;
 }
 
@@ -65,7 +67,7 @@ bool WalkSession::stepHatch() {
     facing_ = climb.angle;
     if (climb.angle != 0) return true;
     if (climb.wait > 0) {
-      if (--climb.wait == 0 && !hatch.down) state_.sounds.push_back(Sound::Ladder);
+      if (--climb.wait == 0 && (!hatch.down || room_->rider)) state_.sounds.push_back(Sound::Ladder);
     } else {
       climb.frame = std::min(static_cast<f32>(hatch.climb.size() - 1), climb.frame + 0.2F);
     }
@@ -86,7 +88,7 @@ bool WalkSession::stepHatch() {
     return true;
   }
   if (!hatchReady() || !overlaps(collisionShape(room_->playerMask, position_), hatch.touch)) return false;
-  if (!hatch.down) {
+  if (!hatch.down || !hatch.covered()) {
     startClimb();
     return true;
   }
@@ -134,13 +136,15 @@ void WalkSession::appendHatchDraws(std::vector<SpriteDraw>& draws) const {
   }
   if (!room_->hatch || !room_->hatch->down) return;
   const auto& hatch = *room_->hatch;
-  auto grate = hatch.grate;
-  grate.position += state_.hatch.grateShift;
-  grate.rotation = state_.hatch.grateAngle;
-  if (state_.hatch.open) shaded(grate);
-  else draws.push_back(std::move(grate));
+  if (hatch.covered()) {
+    auto grate = hatch.grate;
+    grate.position += state_.hatch.grateShift;
+    grate.rotation = state_.hatch.grateAngle;
+    if (state_.hatch.open) shaded(grate);
+    else draws.push_back(std::move(grate));
+  }
   // The arrow shows the manhole only to a player who can open it.
-  if (!hatchReady() || state_.hatch.opening || inventory_.weapon != WeaponKind::Crowbar) return;
+  if (!hatchReady() || state_.hatch.opening || (hatch.covered() && inventory_.weapon != WeaponKind::Crowbar)) return;
   auto arrow = hatch.arrow;
   arrow.position = hatch.position + glm::vec2(24 + 3 * gm::cosine(static_cast<f32>(state_.effects.ticks) * 4), 0);
   arrow.rotation = 270;

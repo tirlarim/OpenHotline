@@ -13,7 +13,7 @@
 
 namespace oh {
 
-enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Cook, Cutting, VideoClerk, Producer, ProducerHurt, Girl, Barkeeper, Crocodile, Dennis, Jonatan, Biker, BikerHurt, BikerDying, Assassin, DogOwner, DeadDog, KitchenCorpse, DeadDrinker, Driver, RatMask, DeadGirl, Doctor, Police, Chief, Prisoner, PrisonerHurt, Files, ClubOwner, ClubOwnerScared, Boss, BossMad, Bodyguard, OldMan, BarKeeper, HideoutMan, Executive, Count };
+enum class Face : u8 { Hobo, Dream, Phone, Letter, Clerk, Form, Cook, Cutting, VideoClerk, Producer, ProducerHurt, Girl, Barkeeper, Crocodile, Dennis, Jonatan, Biker, BikerHurt, BikerDying, Assassin, DogOwner, DeadDog, KitchenCorpse, DeadDrinker, Driver, RatMask, DeadGirl, Doctor, Police, Chief, Prisoner, PrisonerHurt, Files, ClubOwner, ClubOwnerScared, Boss, BossMad, Bodyguard, OldMan, BarKeeper, HideoutMan, Executive, SternDennis, SternJonatan, Count };
 
 // What somebody says. Each page is on the screen at once and can have several lines. The pages must outlive the conversation.
 struct Speech {
@@ -44,10 +44,23 @@ public:
   // The picture has left the view as well.
   bool finished() const { return !talking_ && panel_ <= 0; }
   usize page() const { return page_; }
+  std::span<const std::string> words() const { return speech_.pages; }
 
   // A spotlight can replace the colors of the panel.
   void append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings,
               std::optional<glm::vec3> light = {}) const;
+  // The colored panel with the talking head, between the black bars.
+  struct Panel {
+    f32 width = 0;
+    f32 bars = 0;
+    Face face = Face::Hobo;
+    usize frame = 0;
+    f32 phase = 0;
+    std::optional<glm::vec3> light = {};
+  };
+  static void appendPanel(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Panel& panel);
+  // One page of words. Hidden goes from 1 for black to 0 for their own colors.
+  static void appendWords(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, std::string_view page, const Settings& settings, f32 phase, f32 hidden);
   // Only the black bars at the top and at the bottom.
   static void appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view, f32 height);
   f32 bars() const { return bars_; }
