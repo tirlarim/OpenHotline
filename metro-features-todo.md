@@ -463,3 +463,14 @@ The chapter starts in the flat of the biker and has two floors of an arcade. See
 - [x] Light both floors of the arcade in changing colors. See [objArcadeLight1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objArcadeLight1.object.gmx>).
 - [x] Add the mask of Brandon.
 - [ ] Add the last two chapters of the biker: Prank Call and Resolution.
+
+## Special chapter · Exposed
+
+The first player visits a games fair. The chapter has one room, and no story, date, points or reward. See [rmEurogamer](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmEurogamer.room.gmx>).
+
+- [x] Open the chapter from the beginning, and start it from the list at once. See [objLevelSelect](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objLevelSelect.object.gmx>).
+- [x] Build the stands with their flickering screens, the fences, the bins and the logos on the floor. See [objEuroPodV](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEuroPodV.object.gmx>), [objEuroFenceV](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEuroFenceV.object.gmx>) and [objEuroTrash](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEuroTrash.object.gmx>).
+- [x] Let people see and shoot over the fences, but not through the stands.
+- [x] Let the player take the masks of Carl, Earl and Jake from the three dead men in this room. See [scrPlayerPickUp](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrPlayerPickUp.gml>).
+- [x] End the mission when everybody is dead. See [scrCheckMissionComplete](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCheckMissionComplete.gml>).
+- [x] Drive from the fair to the title screen without results. See [scrCarNextRoom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextRoom.gml>).

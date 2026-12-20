@@ -45,7 +45,9 @@ std::optional<ChapterScreen::Choice> ChapterScreen::step(const MenuInput& input)
     if (!details_) return Choice::Back;
     details_ = false;
   } else if (input.confirm) {
-    if (details_ && !locked()) return Choice::Play;
+    // The bonus chapters have no score, no finds and no story, so they start at once.
+    const bool bonus = chapterInfo(static_cast<Chapter>(chapter_)).bonus;
+    if ((details_ || bonus) && !locked()) return Choice::Play;
     details_ = true;
   }
   return std::nullopt;

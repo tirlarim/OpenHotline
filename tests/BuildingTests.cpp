@@ -253,7 +253,7 @@ TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
     for (i32 tick = 0; tick < 200 && player.remainingEnemies() > 0; ++tick) player.step({.executePressed = tick == 0});
     ASSERT_EQ(player.remainingEnemies(), 0u);
     player.step({});
-    EXPECT_EQ(player.hud().bannerText(), texts().hud->stage_clear);
+    EXPECT_EQ(player.hud().bannerText(), onOnlyFloor(id) ? texts().hud->chapter_clear : texts().hud->stage_clear);
 
     // The player comes back from the mission, and the floor is not cleared again.
     WalkSession back(room, room.spawn, player.state());
@@ -318,7 +318,7 @@ TEST_F(MetroTest, PlayerCanTurnBackOnTheStairsAtOnce) {
 TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
   for (const auto room : walkRooms) {
     // The restaurant has only one floor.
-    if (!inEntrance(room) || room == RoomId::NoodleShop) continue;
+    if (!inEntrance(room) || room == RoomId::NoodleShop || onOnlyFloor(room)) continue;
     SCOPED_TRACE(roomName(room));
     WalkRun run(roomPath(rooms, room));
     const auto clear = [&] {

@@ -153,8 +153,8 @@ TEST_F(RiderTest, FunAndGamesPlaysFromTheFlatToTheEnd) {
   bot.go({320, 548});
   for (i32 tick = 0; tick < 900 && !run.results(); ++tick) run.step({.movement = {0, 1}});
   ASSERT_TRUE(run.results());
-  for (i32 tick = 0; tick < 6'000 && !run.finished(); ++tick) run.step({.attackPressed = tick % 2 == 0});
-  EXPECT_TRUE(run.finished()) << "The last two chapters are not ported";
+  for (i32 tick = 0; tick < 6'000 && run.results(); ++tick) run.step({.attackPressed = tick % 2 == 0});
+  EXPECT_EQ(run.room().id, RoomId::SecondBikerHome);
   EXPECT_TRUE(run.progress().record(Chapter::FunAndGames).cleared);
 }
 

@@ -79,7 +79,8 @@ TEST_F(MetroTest, EveryRoomIsPacked) {
     EXPECT_EQ(roomIdOf(path), id);
     const auto room = loadWalkRoom(path);
     for (const auto& stairs : room.stairs) EXPECT_NE(roomIdOf(stairs.destination), RoomId::Other);
-    if (room.car) EXPECT_NE(roomIdOf(room.car->destination), RoomId::Other);
+    // The way from a bonus chapter leads to the menu.
+    if (room.car && !chapterInfo(chapterOf(id)).bonus) EXPECT_NE(roomIdOf(room.car->destination), RoomId::Other);
   }
 }
 
