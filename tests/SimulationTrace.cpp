@@ -4,6 +4,7 @@
 
 #include <types/types.h>
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
@@ -102,7 +103,13 @@ public:
         (Hash() << session.camera().center << session.camera().angle << session.cursorLean()).value(),
         drawn([&] { session.appendHudDraws(draws, view, cursor); session.appendPopupDraws(draws); }),
         drawn([&] { aiming.appendPlayerDraws(draws); }),
-        drawn([&] { session.appendRoomDraws(draws, false); session.appendEnemyDraws(draws); session.appendPlayerDraws(draws); }),
+        drawn([&] {
+          session.appendRoomDraws(draws, false);
+          session.appendEnemyDraws(draws);
+          session.appendPlayerDraws(draws);
+          // The renderer does the same, so only the order within one depth is visible.
+          std::ranges::stable_sort(draws, std::ranges::greater{}, &SpriteDraw::depth);
+        }),
         (Hash() << std::string_view(random.view())).value()};
     file_.write(reinterpret_cast<const char*>(row.data()), sizeof(row));
     // A test may crash with another input, and its last steps have to be there.
