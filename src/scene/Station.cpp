@@ -63,9 +63,13 @@ void StationScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   const bool speech = prison->chief == PrisonState::Chief::Speech && chief != facts.state.enemies.end();
   hold.camera.speaker = speech ? chief->position : prison->prisoner;
   using enum PrisonerPhase;
-  if (prison->chief == PrisonState::Chief::Speech || prison->unlocking || prison->phase == Excuses || prison->phase == Falling ||
-      prison->phase == Confession || prison->phase == Strangled) hold.player.locked = hold.player.looks = hold.picture.lit = true;
-  if (prison->phase == Strangled || prison->unlocking) hold.player.turned = hold.player.keepsFacing = true;
+  const bool watches = prison->chief == PrisonState::Chief::Speech || prison->unlocking || prison->phase == Excuses || prison->phase == Falling ||
+                       prison->phase == Confession || prison->phase == Strangled;
+  if (watches) {
+    hold.player.limitTo(PlayerControl::Look);
+    hold.picture.lit = true;
+  }
+  if (prison->phase == Strangled || prison->unlocking) hold.player.turned = true;
 }
 
 void StationScene::report(Progress& progress, const WalkRoomState&) const {

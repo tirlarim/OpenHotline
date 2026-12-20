@@ -15,14 +15,31 @@ namespace oh {
 
 enum class CursorAction : u8;
 
+// What is left to the player, from everything to nothing.
+enum class PlayerControl : u8 {
+  Full,
+  // He looks around with the mouse.
+  Look,
+  None
+};
+
+// Where the view goes, from the freest way to the strictest one.
+enum class CameraMode : u8 {
+  // Ahead of the player.
+  Ahead,
+  // It rests at him.
+  Centered,
+  // The same without easing.
+  Fixed,
+  // It has left him and stands still.
+  Stands,
+  // Nothing moves it, not even a scene that shows somebody else.
+  Stops
+};
+
 // What the player cannot do, and what others cannot do to him.
 struct PlayerHold {
-  // The player does nothing.
-  bool locked = false;
-  // A locked player still looks around with the mouse.
-  bool looks = false;
-  // He does not, whatever another scene allows.
-  bool blind = false;
+  PlayerControl control = PlayerControl::Full;
   // He does not walk and does not push doors.
   bool pinned = false;
   // He only walks.
@@ -38,33 +55,28 @@ struct PlayerHold {
   // The biker has his cleaver in his hand, or has put it away. Otherwise, the room decides.
   std::optional<bool> armed;
 
-  // A step does not turn him to the cursor, because the scene turns him itself.
+  // He does not turn to the cursor, because the scene turns him itself.
   bool turned = false;
-  // The same for a frame between two steps.
-  bool keepsFacing = false;
 
+  // The strictest scene counts.
+  void limitTo(PlayerControl limit) { control = std::max(control, limit); }
   // The slowest pace counts.
   void slowTo(f32 speed) { pace = std::min(pace.value_or(speed), speed); }
 };
 
-// Where the view goes.
 struct CameraHold {
-  // Nothing moves the camera, not even a scene that shows somebody else.
-  bool stops = false;
-  // The view has left the player and stands still.
-  bool stands = false;
-  // It comes back to him, also while somebody speaks.
-  bool returns = false;
-  // It rests at the player and does not look ahead.
-  bool centered = false;
-  // The same without easing.
-  bool fixed = false;
+  CameraMode mode = CameraMode::Ahead;
+  // The view stays with the biker while somebody speaks. Otherwise, words take it away from him.
+  bool staysInTalk = false;
   // It goes to the speaker, also between his words.
   bool showsSpeaker = false;
   // Where that is.
   std::optional<glm::vec2> speaker;
   // It goes to this place, whoever speaks.
   std::optional<glm::vec2> subject;
+
+  // The strictest scene counts.
+  void limitTo(CameraMode limit) { mode = std::max(mode, limit); }
 };
 
 // What the picture shows and what it hides.

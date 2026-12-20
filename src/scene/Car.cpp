@@ -24,7 +24,7 @@ usize CarState::frame() const {
 }
 
 void WalkSession::carHolds(SceneHold& hold) const {
-  if (car_.phase != CarPhase::Parked) hold.player.safe = hold.player.keepsFacing = hold.picture.hidesCrosshair = true;
+  if (car_.phase != CarPhase::Parked) hold.player.safe = hold.player.turned = hold.picture.hidesCrosshair = true;
 }
 
 bool WalkSession::stepDeparture() {

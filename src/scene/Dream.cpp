@@ -40,7 +40,7 @@ xyz::polymorphic<Scene> DreamArt::start(WalkRoomState&) const { return makeScene
 
 void DreamScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   hold.camera.speaker = brightLight(facts.room, facts.state);
-  if (stage > 0) hold.player.locked = hold.player.looks = true;
+  if (stage > 0) hold.player.limitTo(PlayerControl::Look);
 }
 
 Turn DreamScene::step(SceneStage at, const SceneWorld& world) {

@@ -28,7 +28,7 @@ xyz::polymorphic<Scene> WardrobeArt::start(WalkRoomState&) const { return makeSc
 bool WardrobeScene::wearsGown(const Player& player) const { return !player.inventory.order; }
 
 void WardrobeScene::hold(SceneHold& hold, const SceneFacts& facts) const {
-  if (wardrobe.arrived == false || wardrobe.tearing) hold.player.locked = hold.player.looks = true;
+  if (wardrobe.arrived == false || wardrobe.tearing) hold.player.limitTo(PlayerControl::Look);
   if (wearsGown(facts.player)) {
     hold.player.slowTo(2);
     hold.picture.paleSky = true;

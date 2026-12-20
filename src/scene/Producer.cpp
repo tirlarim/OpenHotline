@@ -45,7 +45,10 @@ void ProducerScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (!producer) return;
   hold.picture.storyHud = hold.picture.lit = true;
   hold.camera.speaker = producer->phase == ProducerPhase::Dead ? art_->girl.front().position : producer->position - glm::vec2(0, 32);
-  if (producer->phase == ProducerPhase::Finish) hold.player.locked = hold.player.pinned = hold.player.turned = hold.player.keepsFacing = true;
+  if (producer->phase == ProducerPhase::Finish) {
+    hold.player.limitTo(PlayerControl::None);
+    hold.player.pinned = hold.player.turned = true;
+  }
   if (carriesGirl()) hold.player.slowTo(1.5F);
 }
 

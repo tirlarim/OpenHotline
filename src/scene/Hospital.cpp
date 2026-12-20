@@ -91,7 +91,7 @@ xyz::polymorphic<Scene> HospitalArt::start(WalkRoomState&) const {
 }
 
 void HospitalScene::hold(SceneHold& hold, const SceneFacts&) const {
-  if (!patientTurns()) hold.player.keepsFacing = true;
+  if (!patientTurns()) hold.player.turned = true;
   // Nothing shows the patient the way to the elevator.
   hold.picture.hidesWay = true;
   // Nobody plays beside the hospital bed.

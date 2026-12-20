@@ -26,7 +26,7 @@ void WalkSession::stepLights() {
 void WalkSession::storyHolds(SceneHold& hold) const {
   if (!state_.story) return;
   hold.picture.storyHud = hold.picture.lit = true;
-  if (state_.story->over) hold.player.locked = hold.player.looks = true;
+  if (state_.story->over) hold.player.limitTo(PlayerControl::Look);
 }
 
 std::optional<glm::vec3> WalkSession::panelColor() const {

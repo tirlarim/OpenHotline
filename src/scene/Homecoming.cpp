@@ -42,7 +42,7 @@ void MurderScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   hold.player.mortal = hold.picture.quietHud = true;
   hold.camera.speaker = waits ? facts.player.position : art_->position;
   // objPlayerMouseHouse is not active any more as soon as the murderer speaks.
-  if (!waits) hold.player.locked = hold.player.looks = true;
+  if (!waits) hold.player.limitTo(PlayerControl::Look);
 }
 
 void MurderScene::report(Progress& progress, const WalkRoomState&) const { progress.fadeSpeed = 10; }
@@ -126,8 +126,9 @@ void ComaScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   }
   if (!coma.ends()) return;
   // The end of the dream is out of the hands of the player.
-  hold.player.locked = hold.player.looks = hold.camera.stops = true;
-  hold.player.turned = hold.player.keepsFacing = hold.picture.hidesCrosshair = true;
+  hold.player.limitTo(PlayerControl::Look);
+  hold.camera.limitTo(CameraMode::Stops);
+  hold.player.turned = hold.picture.hidesCrosshair = true;
 }
 
 void ComaScene::report(Progress& progress, const WalkRoomState& state) const {

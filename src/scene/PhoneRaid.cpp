@@ -87,12 +87,14 @@ void PhoneRaidScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (art_->office) hold.picture.storyHud = hold.picture.showsArms = true;
   if (raid.handsFree) hold.player.armed = false;
   const bool sits = raid.sits();
+  // Here the view comes back to him and stays.
+  const bool near = raid.phase == PhoneRaidPhase::Plea || raid.phase == PhoneRaidPhase::Warning;
   if (sits || raid.phase == PhoneRaidPhase::Warning || (raid.phase == PhoneRaidPhase::Beaten && raid.frame < kneelEnd) || raid.kicks()) {
-    hold.player.locked = hold.player.looks = hold.camera.stands = true;
+    hold.player.limitTo(PlayerControl::Look);
+    if (!near) hold.camera.limitTo(CameraMode::Stands);
   }
-  // Here he stays, and the view comes back to him.
-  if (raid.phase == PhoneRaidPhase::Plea || raid.phase == PhoneRaidPhase::Warning) hold.camera.returns = true;
-  if (sits || raid.kicks()) hold.player.turned = hold.player.keepsFacing = true;
+  if (near) hold.camera.staysInTalk = true;
+  if (sits || raid.kicks()) hold.player.turned = true;
 }
 
 void PhoneRaidScene::report(Progress& progress, const WalkRoomState&) const { progress.shutsElevators = raid.phase != PhoneRaidPhase::Open; }

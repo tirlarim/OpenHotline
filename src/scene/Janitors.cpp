@@ -43,9 +43,12 @@ xyz::polymorphic<Scene> CleanerArt::start(WalkRoomState&) const {
 }
 
 void CleanerScene::hold(SceneHold& hold, const SceneFacts&) const {
-  if (holdsPlayer()) hold.player.locked = hold.player.looks = hold.camera.stands = true;
+  if (holdsPlayer()) {
+    hold.player.limitTo(PlayerControl::Look);
+    hold.camera.limitTo(CameraMode::Stands);
+  }
   // He does not turn to the cursor while he types.
-  if (terminal.steps) hold.player.turned = hold.player.keepsFacing = true;
+  if (terminal.steps) hold.player.turned = true;
 }
 
 void CleanerScene::report(Progress& progress, const WalkRoomState&) const { progress.shutsHatch = holdsPlayer(); }
@@ -164,7 +167,11 @@ xyz::polymorphic<Scene> JanitorsArt::start(WalkRoomState&) const {
 void JanitorsScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.player.armed = armed();
   // He does not turn to the cursor while the pictures show him together with somebody.
-  if (talk.holdsPlayer()) hold.player.locked = hold.player.looks = hold.camera.stands = hold.player.turned = hold.player.keepsFacing = true;
+  if (talk.holdsPlayer()) {
+    hold.player.limitTo(PlayerControl::Look);
+    hold.camera.limitTo(CameraMode::Stands);
+    hold.player.turned = true;
+  }
 }
 
 void JanitorsScene::report(Progress& progress, const WalkRoomState&) const { progress.shutsHatch = talk.holdsPlayer(); }

@@ -42,8 +42,9 @@ void BalconyScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.picture.storyHud = hold.picture.lit = hold.player.noCombat = true;
   if (!balcony.holdsPlayer()) return;
   hold.picture.cursor = CursorAction::None;
-  hold.player.locked = hold.player.looks = hold.player.safe = true;
-  hold.player.turned = hold.player.keepsFacing = hold.picture.hidesCrosshair = true;
+  hold.player.limitTo(PlayerControl::Look);
+  hold.player.safe = true;
+  hold.player.turned = hold.picture.hidesCrosshair = true;
 }
 
 void BalconyScene::report(Progress& progress, const WalkRoomState&) const {

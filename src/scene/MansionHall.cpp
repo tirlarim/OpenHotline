@@ -72,14 +72,17 @@ void HallScene::hold(SceneHold& hold, const SceneFacts& facts) const {
     hold.camera.speaker = hall.looksAtPhone() ? art_->phone.front().position : hall.phase == HallPhase::Challenge ? hall.guard.position : hall.boss;
   }
   if (hall.holdsPlayer()) {
-    hold.player.locked = hold.player.looks = true;
+    hold.player.limitTo(PlayerControl::Look);
     hold.picture.cursor = CursorAction::None;
   }
   if (reachesGun(facts.player)) hold.picture.cursor = CursorAction::PickUp;
   // Nothing hurts a player who watches a scene, and neither does the bullet that the boss keeps for himself.
   if (hall.holdsPlayer() || hall.shotHimself) hold.player.safe = true;
-  if (hall.calm()) hold.player.noCombat = hold.camera.centered = true;
-  if (hall.hidesPlayer()) hold.player.turned = hold.player.keepsFacing = true;
+  if (hall.calm()) {
+    hold.camera.limitTo(CameraMode::Centered);
+    hold.player.noCombat = true;
+  }
+  if (hall.hidesPlayer()) hold.player.turned = true;
   if (hall.looksAtPhone()) hold.camera.showsSpeaker = true;
 }
 

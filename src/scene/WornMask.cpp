@@ -57,7 +57,10 @@ void WalkSession::chooseMask(UnlockedMasks unlocked, i32 selected) {
 }
 
 void WalkSession::maskMenuHolds(SceneHold& hold) const {
-  if (menu_) hold.player.locked = hold.player.looks = hold.camera.fixed = true;
+  if (menu_) {
+    hold.player.limitTo(PlayerControl::Look);
+    hold.camera.limitTo(CameraMode::Fixed);
+  }
 }
 
 void WalkSession::stepMask(const WalkInput& input) {

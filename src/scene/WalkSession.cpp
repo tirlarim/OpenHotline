@@ -204,10 +204,11 @@ void WalkSession::stepScenes(const WalkInput& input) {
 }
 
 WalkSession::Control WalkSession::takeControl(const WalkInput& requested, bool listening) {
-  const auto hold = sceneHold();
-  const bool locked = hold.player.locked || listening;
+  auto hold = sceneHold().player;
+  if (listening) hold.limitTo(PlayerControl::Look);
+  const bool locked = hold.control != PlayerControl::Full;
   // The player looks around during the menu and the conversation but does nothing else.
-  const bool onlyLooks = (hold.player.looks || listening) && !hold.player.blind;
+  const bool onlyLooks = hold.control == PlayerControl::Look;
   auto input = onlyLooks ? WalkInput{.look = requested.look} : locked ? WalkInput{} : requested;
   if (player_.reversed()) input.movement = -input.movement;
   if (locked) {
@@ -337,21 +338,21 @@ bool WalkSession::stepCamera(const Control& control) {
   const auto& input = control.input;
   const auto hold = sceneHold();
   // objPVomit replaces the player, so nothing moves the camera. The end of the dream holds it as well.
-  if (hold.camera.stops) return false;
+  if (hold.camera.mode == CameraMode::Stops) return false;
 
   view_.away = stepScenesAt(SceneStage::Camera, input);
   // Words take the biker out of the room as well.
-  const bool viewStands = room_->rider && !hold.camera.returns && (hold.camera.stands || control.listening);
+  const bool viewStands = hold.camera.mode == CameraMode::Stands || (room_->rider && control.listening && !hold.camera.staysInTalk);
   if (view_.away || viewStands) return false;
 
   const auto speaker = control.listening || hold.camera.showsSpeaker ? hold.camera.speaker : std::nullopt;
   // Nothing leads the view in peaceful rooms and in scenes, so the mouse does not move it there. In the source it still did
   // in two talks of the biker at the telephone company.
-  const bool rests = player_.shield || control.onlyLooks || (peaceful(room_->id) && !room_->rider) || hold.camera.centered;
+  const bool rests = player_.shield || control.onlyLooks || (peaceful(room_->id) && !room_->rider) || hold.camera.mode == CameraMode::Centered;
   view_.away = hold.camera.subject || speaker;
   if (view_.away) frameSubject(view_, *room_, hold.camera.subject ? *hold.camera.subject : *speaker);
   // objDumpster and objMaskMenu center the player with a slight bias towards the room center.
-  else if (hold.camera.fixed) holdAt(view_, *room_, player_.position);
+  else if (hold.camera.mode == CameraMode::Fixed) holdAt(view_, *room_, player_.position);
   else if (rests && !input.lookFurther) restAt(view_, *room_, player_.position);
   // Use the GMX camera's look-ahead distance and per-step easing.
   // Looking further moves the view to the mouse, also while the aim is locked.
@@ -561,7 +562,7 @@ void WalkSession::appendEnemyDraws(std::vector<SpriteDraw>& draws) const {
 }
 
 void WalkSession::dateHolds(SceneHold& hold) const {
-  if (date_.black()) hold.player.locked = true;
+  if (date_.black()) hold.player.limitTo(PlayerControl::None);
 }
 
 }

@@ -98,9 +98,12 @@ void VanScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (!attack) return;
   hold.picture.storyHud = hold.picture.lit = hold.picture.keepsBars = true;
   hold.camera.speaker = attack->driver;
-  if (attack->calm()) hold.player.noCombat = hold.camera.centered = true;
-  if (holdsPlayer(facts.talk)) hold.player.locked = hold.player.looks = true;
-  if (attack->hidesPlayer()) hold.player.keepsFacing = true;
+  if (attack->calm()) {
+    hold.camera.limitTo(CameraMode::Centered);
+    hold.player.noCombat = true;
+  }
+  if (holdsPlayer(facts.talk)) hold.player.limitTo(PlayerControl::Look);
+  if (attack->hidesPlayer()) hold.player.turned = true;
 }
 
 void VanScene::report(Progress& progress, const WalkRoomState&) const {

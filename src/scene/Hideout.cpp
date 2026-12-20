@@ -26,7 +26,11 @@ xyz::polymorphic<Scene> HideoutArt::start(WalkRoomState&) const {
 
 void HideoutScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (man.phase != HideoutState::Phase::Hidden) hold.player.armed = false;
-  if (man.held()) hold.player.locked = hold.player.looks = hold.camera.stands = hold.player.safe = true;
+  if (man.held()) {
+    hold.player.limitTo(PlayerControl::Look);
+    hold.camera.limitTo(CameraMode::Stands);
+    hold.player.safe = true;
+  }
 }
 
 void HideoutScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts&) const {

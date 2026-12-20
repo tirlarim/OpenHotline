@@ -63,7 +63,11 @@ xyz::polymorphic<Scene> BikerArt::start(WalkRoomState&) const {
 }
 
 void BikerScene::hold(SceneHold& hold, const SceneFacts& facts) const {
-  if (biker.holdsPlayer()) hold.player.locked = hold.player.turned = hold.player.keepsFacing = true;
+  if (biker.holdsPlayer()) {
+    // The player looks around while the biker speaks.
+    hold.player.limitTo(biker.phase == BikerPhase::Threat ? PlayerControl::Look : PlayerControl::None);
+    hold.player.turned = true;
+  }
   if (biker.phase == BikerPhase::Finish) hold.player.pinned = true;
   if (offersClub(facts.player) && overlaps(collisionShape(facts.room.playerMask, facts.player.position), art_->bag.bounds)) hold.picture.cursor = CursorAction::PickUp;
 }

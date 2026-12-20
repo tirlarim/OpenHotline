@@ -651,6 +651,14 @@ So the items of "Done when" are ticked for the scenes only: `appendRoomDraws` st
 
 **The weak point.** `SceneHold` grew from 31 to 39 fields, and 13 of them have only one scene that sets them: `blind`, `enemiesWait`, `mortal`, `subject`, `showsWay`, `glow`, `gone`, `legs`, `showsArms`, `showsBars`, `vision`, `alarm`, `sendsBack`. They name no scene, and the session does not know who sets them, but a new kind of scene may need a new field again.
 
+**`SceneHold` after that.** A later change sorted it, so the names of the flags in the table of task 3 and in the text above are the old ones:
+
+- It has three parts: `player`, `camera` and `picture`. They have 29 fields together instead of 39.
+- `alarm`, `sendsBack` and `fadeSpeed` hold nothing, so they are in `Progress`. `musicVolume` is a function beside `Scene::music`, and the quietest scene counts.
+- `PlayerControl` replaces `locked`, `looks` and `blind`, and `CameraMode` replaces `cameraStops`, `viewStands`, `viewFixed` and `centered`. The strictest scene counts, so no scene can give back what another one takes.
+- `turned` replaces `keepsFacing` too. They were apart only because of the police station, which sets both now.
+- `scripts/compare_simulation.py` finds three differences. Nobody can see two of them: the player does not turn to the mouse behind the black picture with the date, or while the pictures of the van show him together with the driver. The third is one step long: if the biker skips his threat, the view rests at the player for one step instead of looking ahead.
+
 Checked:
 
 - All 571 tests pass. They differ from the old ones in their access to the state of the scenes.

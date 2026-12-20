@@ -97,7 +97,10 @@ bool WalkSession::riderArmed() const {
 
 // The source takes the biker out of the room while a scene shows him with somebody else, and then nobody moves the view.
 void WalkSession::riderHolds(SceneHold& hold) const {
-  if (helmetFrame_) hold.player.locked = hold.player.looks = hold.camera.stands = true;
+  if (helmetFrame_) {
+    hold.player.limitTo(PlayerControl::Look);
+    hold.camera.limitTo(CameraMode::Stands);
+  }
 }
 
 void WalkSession::stepRider(const WalkInput& input) {

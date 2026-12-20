@@ -54,7 +54,8 @@ Turn SubwayScene::step(SceneStage stage, const SceneWorld& world) {
 
 void SubwayScene::hold(SceneHold& hold, const SceneFacts&) const {
   if (!train || !train->controlsLocked()) return;
-  hold.player.locked = hold.player.keepsFacing = true;
+  hold.player.limitTo(PlayerControl::None);
+  hold.player.turned = true;
   hold.camera.subject = art_->draw.position;
 }
 

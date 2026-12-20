@@ -91,7 +91,7 @@ bool WalkSession::showsCrosshair() const {
 }
 
 void WalkSession::aimAt(glm::vec2 look) {
-  if (dead() || executing() || player_.shield || sceneHold().player.keepsFacing) return;
+  if (dead() || executing() || player_.shield || sceneHold().player.turned) return;
   turnTo(player_, *aimOffset(player_, view_, state_, look));
 }
 

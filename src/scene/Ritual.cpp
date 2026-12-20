@@ -24,7 +24,8 @@ xyz::polymorphic<Scene> RitualArt::start(WalkRoomState&) const { return makeScen
 void RitualScene::hold(SceneHold& hold, const SceneFacts&) const {
   hold.camera.speaker = art_->victim;
   if (!ritual.holdsPlayer()) return;
-  hold.player.locked = hold.player.looks = hold.picture.lit = hold.picture.showsBars = true;
+  hold.player.limitTo(PlayerControl::Look);
+  hold.picture.lit = hold.picture.showsBars = true;
   hold.camera.showsSpeaker = hold.picture.hidesCrosshair = true;
   // Nobody sends the player to the car while the men at the pentagram speak. The sign rises again after that.
   hold.picture.hidesWay = true;
