@@ -1,4 +1,5 @@
 #include "Catalog.hpp"
+#include "CreditsLoader.hpp"
 #include "GmxResources.hpp"
 #include "scene/FrontEnd.hpp"
 
@@ -22,7 +23,7 @@ FrontEndArt loadFrontEndArt(const std::filesystem::path& directory) {
                      .noMask = resources.animation("sprNoMask", 0).front(),
                      .letter = resources.animation("sprToken", 0).front()},
         .credits = {.heading = gmx::loadFont(root, "fntCredits"), .names = gmx::loadFont(root, "fntBands"),
-                    .wave = resources.animation("sprWave", 0)},
+                    .wave = resources.animation("sprWave", 0), .bands = gmx::loadCredits(root).bands},
         .controls = {.menu = menu, .palms = palms, .poses = {}, .items = {}},
         .splash = {.publisher = resources.animation("sprDevolver", 0).front(), .halves = resources.animation("splDennatonPieces", 0),
                    .face = resources.animation("splDennatonFlash", 0), .bullet = resources.animation("splBullet", 0),

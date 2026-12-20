@@ -2,6 +2,7 @@
 #include "Text.hpp"
 #include <types/types.h>
 #include <random>
+#include <string>
 #include <vector>
 
 namespace oh {
@@ -21,6 +22,8 @@ struct LastRideArt {
   // The middle of the lane.
   f32 lane;
   Font names;
+  // The lines that roll, from resources/credits.json.
+  std::vector<std::string> list;
 };
 
 LastRideArt loadLastRideArt(const std::filesystem::path& directory);

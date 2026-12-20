@@ -26,11 +26,6 @@ constexpr f32 restingPlace = 128;
 constexpr i32 trailScale = 3;
 constexpr glm::ivec2 trailSize{480 * trailScale, 270 * trailScale};
 
-std::vector<std::string> nameLines(std::vector<std::string> names) {
-  if (names.size() > 1) names.back().insert(0, "& ");
-  return names;
-}
-
 void appendLines(std::vector<SpriteDraw>& draws, const Font& font, std::span<const std::string> lines, glm::vec2 top, u32 color, f32 low, f32 high) {
   const auto height = lineHeight(font);
   for (const auto& line : lines) {

@@ -1,5 +1,6 @@
 #include "AtlasIndex.hpp"
 #include "Catalog.hpp"
+#include "CreditsLoader.hpp"
 #include "GmxResources.hpp"
 #include "RoomFile.hpp"
 #include "errors/RuntimeError.hpp"
@@ -14,7 +15,8 @@ LastRideArt loadLastRideArt(const std::filesystem::path& directory) {
     const auto& atlas = gmx::AtlasIndex::of(root);
     const gmx::RoomFile room(directory / "rmBikeEnding.room");
     LastRideArt art{.road = {}, .drive = resources.animation("sprMCDrive", 0), .leave = resources.animation("sprMCDriveOff", 0), .smoke = resources.animation("sprBikeSmoke", 0),
-                    .palm = resources.animation("sprPalmTreeTop", 0).front(), .lane = 0, .names = gmx::loadFont(root, "fntDate")};
+                    .palm = resources.animation("sprPalmTreeTop", 0).front(), .lane = 0, .names = gmx::loadFont(root, "fntDate"),
+                    .list = gmx::loadCredits(root).ride};
     for (const auto* background : *room.data().backgrounds()) {
       const std::filesystem::path texture = background->tileset()->string_view();
       const auto size = atlas.image(texture).size;

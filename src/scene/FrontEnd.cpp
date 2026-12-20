@@ -60,7 +60,7 @@ std::optional<FrontEndChoice> FrontEnd::arrive() {
     case Target::Options: screen_.emplace<TitleScreen>(TitleChoice::Controls); break;
     case Target::Controls: screen_.emplace<ControlsScreen>(); break;
     case Target::Chapters: screen_.emplace<ChapterScreen>(progress_); break;
-    case Target::Credits: screen_.emplace<CreditsScreen>(); break;
+    case Target::Credits: screen_.emplace<CreditsScreen>(art_->credits.bands); break;
     case Target::NewGame: return FrontEndChoice::NewGame;
     case Target::Chapter: return FrontEndChoice::Chapter;
     case Target::ChapterWithIntro: return FrontEndChoice::ChapterWithIntro;

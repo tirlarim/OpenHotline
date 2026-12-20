@@ -69,6 +69,11 @@ std::string withValue(std::string_view text, std::string_view name, i64 value) {
   return withValue(text, name, std::to_string(value));
 }
 
+std::vector<std::string> nameLines(std::vector<std::string> names) {
+  if (names.size() > 1) names.back().insert(0, "& ");
+  return names;
+}
+
 f32 textWidth(const Font& font, std::string_view value) {
   const auto& covering = font.covering(value);
   f32 width = 0;

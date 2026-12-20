@@ -139,6 +139,14 @@ TEST_F(FrontEndTest, ChapterCanStartWithItsStory) {
   EXPECT_EQ(settle(front), FrontEndChoice::ChapterWithIntro);
 }
 
+TEST_F(FrontEndTest, NamesOfTheMusiciansFitIntoTheView) {
+  const auto names = nameLines(art.credits.bands);
+  ASSERT_EQ(names.size(), 9u);
+  for (const auto& name : names) expectFits(art.credits.names, name);
+  EXPECT_FALSE(names.front().starts_with("& "));
+  EXPECT_TRUE(names.back().starts_with("& "));
+}
+
 TEST_F(FrontEndTest, EscapeReturnsToTheTitleAndThenToTheCredits) {
   FrontEnd front(art, {});
   settle(front);

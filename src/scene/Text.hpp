@@ -49,6 +49,8 @@ std::string upperCase(std::string_view text);
 std::string withValue(std::string_view text, std::string_view name, std::string_view value);
 std::string withValue(std::string_view text, std::string_view name, i64 value);
 
+// One name on each line, with "&" before the last one of several.
+std::vector<std::string> nameLines(std::vector<std::string> names);
 f32 textWidth(const Font& font, std::string_view value);
 f32 lineHeight(const Font& font);
 void appendText(std::vector<SpriteDraw>& draws, const Font& font, std::string_view value, const TextPlace& place, u32 color);

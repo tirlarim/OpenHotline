@@ -4,6 +4,8 @@
 #include <types/types.h>
 #include <array>
 #include <random>
+#include <string>
+#include <vector>
 
 namespace oh {
 
@@ -11,12 +13,14 @@ struct CreditsArt {
   Font heading;
   Font names;
   std::vector<SpriteDraw> wave;
+  // From resources/credits.json.
+  std::vector<std::string> bands;
 };
 
 // objBandCredits: the names of the musicians over a red sea, on the way out of the game.
 class CreditsScreen {
 public:
-  CreditsScreen();
+  explicit CreditsScreen(std::vector<std::string> bands);
 
   // Returns true when the bars have closed or the player does not want to wait.
   bool step(const MenuInput& input);
@@ -29,6 +33,7 @@ private:
     std::array<f32, 6> frames;
   };
 
+  std::vector<std::string> names_;
   std::array<Wave, 4> waves_;
   usize name_ = 0;
   // Counts up to 80 for each name, after a short wait.

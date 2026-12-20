@@ -10,7 +10,7 @@ The JSON files here are the sources of the game data. Edit and commit them like 
 | `fonts.json` | The place of each character in the image of a font | [`catalog.fbs`](catalog.fbs) |
 | `sounds.json` | The volume of each sound and the names of the music tracks | [`catalog.fbs`](catalog.fbs) |
 | `text/` | The words of the game, one file for each language | [`text.fbs`](text.fbs) |
-| `credits.json` | The credits after the last chapter, the same in every language | [`credits.fbs`](credits.fbs) |
+| `credits.json` | The names of the authors after both stories and on the way out of the game, the same in every language | [`credits.fbs`](credits.fbs) |
 
 A field that is missing in JSON has the default value of the schema. The build stops at unknown fields and wrong types.
 
@@ -36,7 +36,7 @@ macOS rounds the corners of the icon in Finder, and in the Dock while the game i
 - Each text in `speeches` is one page on the screen, and `\n` begins a new line. The view has room for two lines.
 - The files are UTF-8. The fonts of the original game have only ASCII. A text with any other letter uses the `fallback` of its font in `fonts.json`, which has Cyrillic letters and those of most European languages. A question mark stands for a letter that is in neither of them.
 
-To add a language, copy the file under the code of the language, such as `text/de.json`, and translate the values. The options of the game offer every language in this directory. The tests check that a translation keeps all values, that its speeches fit into the view, and that the fonts have its letters. The letters of the puzzle, the names of the musicians, the credits after the last chapter, the command line and the inspector are not part of these files.
+To add a language, copy the file under the code of the language, such as `text/de.json`, and translate the values. The options of the game offer every language in this directory. The tests check that a translation keeps all values, that its speeches fit into the view, and that the fonts have its letters. The letters of the puzzle, the credits, the command line and the inspector are not part of these files.
 
 ## Import from the original game
 

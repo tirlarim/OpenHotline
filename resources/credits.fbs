@@ -18,6 +18,10 @@ table Story {
 
 table Credits {
   story:Story (required);
+  // Below the road while the biker rides away. One string for each line, and an empty one leaves a gap.
+  ride:[string] (required);
+  // The musicians, on the way out of the game. The game puts "&" before the last one.
+  bands:[string] (required);
 }
 
 root_type Credits;

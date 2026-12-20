@@ -329,6 +329,12 @@ TEST_F(ResolutionTest, FoundMasksFollowTheRide) {
   EXPECT_TRUE(run.finished()) << "There is no new mask to show";
 }
 
+TEST_F(ResolutionTest, NamesBelowTheRoadFitIntoTheView) {
+  const auto art = loadLastRideArt(rooms);
+  ASSERT_FALSE(art.list.empty());
+  for (const auto& line : art.list) expectFits(art.names, line);
+}
+
 // Everybody who reads the names to their end sees the last line for a while.
 TEST_F(ResolutionTest, NamesRollOutBeforeTheMusicEnds) {
   LastRide ride(loadLastRideArt(rooms));

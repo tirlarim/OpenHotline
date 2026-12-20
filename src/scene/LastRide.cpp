@@ -5,23 +5,11 @@
 #include <glm/common.hpp>
 #include <algorithm>
 #include <cmath>
-#include <ranges>
-#include <string_view>
 
 namespace oh {
 namespace {
 
 using namespace gm;
-
-// The official translations keep all of this in English.
-constexpr std::string_view list =
-    "a game by\n\nDENNATON\n\n\n\ngame design by\n\nJONATAN SODERSTROM\n\n& DENNIS WEDIN\n\n\n\ngraphics artist\n\nDENNIS WEDIN\n\n\n\nadditional graphics\n\n"
-    "JONATAN SODERSTROM\n\n\n\nprogrammer\n\nJONATAN SODERSTROM\n\n\n\n\n\nadditional programming\n\nOSCAR DRAGEN\n\n\n\nsound effects\n\nJORDAN FEHR\n\n\n\nmac version\n\n"
-    "LEON ARNOTT\n\n\n\n\n\npublished by\n\nDEVOLVER DIGITAL\n\n-----------\n\nGRAEME STRUTHERS\n\nNIGEL LOWRIE\n\nRICK STULTS\n\nMIKE WILSON\n\nHARRY MILLER\n\n"
-    "STEPHANIE TINSLEY-SCHOPP\n\nKIRK JOHNSON\n\nWILL ELLIOTT\n\n\n\n\n\nmusic by\n\nSUN ARAW\n\nCOCONUTS\n\nM.O.O.N.\n\nJASPER BYRNE\n\nEL HUERVO\n\nPERTURBATOR\n\nSCATTLE\n\n"
-    "ELLIOTT BERLIN\n\nEIRIK SUHRKE\n\n\n\n\n\nspecial thanks to\n\n\n\nTIM W\n\nVILLE KRUMLINDE\n\nJEFF ROBERTS\n\nNIKLAS AKERBLAD\n\nMATS EK\n\nPETER RASMUSSON\n\n"
-    "MARTIN SVENSSON\n\nOSCAR DRAGEN\n\nMARKUS LARSSON\n\nLINDA PARLESTEN\n\nNIGEL LOWRIE\n\nJAN WILLEM NIJMAN\n\nRAMI ISMAIL\n\n''GameMaker: Studio 1.4'' port by\n"
-    "Pi0h1.com\n\n\n\n\n\n\n\n\n\nTHE END\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nTHANK YOU FOR PLAYING!";
 
 // The road lies in the upper half of the view, and the list is below it.
 constexpr f32 roadHeight = 140;
@@ -38,7 +26,7 @@ constexpr f32 palmLap = 496;
 }
 
 LastRide::LastRide(LastRideArt art)
-    : art_(std::move(art)), listHeight_(lineHeight(art_.names) * static_cast<f32>(std::ranges::count(list, '\n') + 1)), list_(viewHeight), previousList_(viewHeight) {
+    : art_(std::move(art)), listHeight_(lineHeight(art_.names) * static_cast<f32>(art_.list.size())), list_(viewHeight), previousList_(viewHeight) {
   bike_.position = bike_.previous = {bikeStart, art_.lane};
   drift_ = art_.lane - 6 + below(12);
   palm_.position = palm_.previous = {208, 0};
@@ -109,9 +97,9 @@ GmxScene LastRide::scene(f32 amount, f32 visibleWidth) const {
   const auto front = pack(glm::mix(white, aqua, 0.5F + 0.5F * sine(dir)));
   for (const auto& [offset, color] : {std::pair{1.0F, back}, std::pair{0.0F, front}}) {
     auto top = glm::mix(previousList_, list_, amount);
-    for (const auto line : std::views::split(list, '\n')) {
+    for (const auto& line : art_.list) {
       if (top > roadHeight - height && top < view.y) {
-        appendText(draws, art_.names, std::string_view(line), {.anchor = {view.x * 0.5F + offset, top + offset}, .alignment = {0.5F, 0}}, color);
+        appendText(draws, art_.names, line, {.anchor = {view.x * 0.5F + offset, top + offset}, .alignment = {0.5F, 0}}, color);
       }
       top += height;
     }

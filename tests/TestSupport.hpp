@@ -100,4 +100,10 @@ inline std::string bodySprite(const RoomSession& player) {
   return {};
 }
 
+// The line is not wider than the narrowest view, and the font itself has all its letters.
+inline void expectFits(const Font& font, std::string_view line) {
+  EXPECT_LE(textWidth(font, line), 480) << line;
+  for (auto rest = line; !rest.empty();) EXPECT_TRUE(font.glyphs.contains(takeLetter(rest))) << line;
+}
+
 }

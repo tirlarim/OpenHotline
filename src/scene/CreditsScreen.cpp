@@ -3,21 +3,18 @@
 #include "Palette.hpp"
 #include "Texts.hpp"
 #include <glm/common.hpp>
-#include <string_view>
 
 namespace oh {
 namespace {
 
 using namespace gm;
 
-constexpr std::array<std::string_view, 9> names{"SUN ARAW", "COCONUTS", "M.O.O.N.", "JASPER BYRNE", "EL HUERVO",
-                                                "PERTURBATOR", "SCATTLE", "ELIOTT BERLIN", "& EIRIK SUHRKE"};
 constexpr i32 nameDuration = 80;
 constexpr f32 seaHeight = 270;
 
 }
 
-CreditsScreen::CreditsScreen() : waves_{{{0, {}}, {144, {}}, {64, {}}, {224, {}}}} {
+CreditsScreen::CreditsScreen(std::vector<std::string> bands) : names_(nameLines(std::move(bands))), waves_{{{0, {}}, {144, {}}, {64, {}}, {224, {}}}} {
   for (auto& wave : waves_) {
     for (auto& frame : wave.frames) frame = static_cast<f32>(random_() % 4);
   }
@@ -32,14 +29,14 @@ bool CreditsScreen::step(const MenuInput& input) {
   }
   // The two copies of the heading meet before the first name and part again after the last one.
   if (tick_ <= 0) spread_ = static_cast<f32>(-tick_ * 10);
-  if (name_ >= names.size()) spread_ = std::max(spread_, static_cast<f32>(tick_ * 10));
+  if (name_ >= names_.size()) spread_ = std::max(spread_, static_cast<f32>(tick_ * 10));
   if (tick_ < nameDuration) {
     ++tick_;
   } else {
     ++name_;
     tick_ = 1;
   }
-  if (name_ > names.size()) bars_ += (bars_ - 29) * 0.05F;
+  if (name_ > names_.size()) bars_ += (bars_ - 29) * 0.05F;
   return bars_ >= 150 || input.back || input.confirm;
 }
 
@@ -95,9 +92,9 @@ void CreditsScreen::append(std::vector<SpriteDraw>& draws, const CreditsArt& art
     heading({spread_ + 1, 1}, 90);
   }
 
-  if (name_ < names.size() && tick_ > 0) {
+  if (name_ < names_.size() && tick_ > 0) {
     // Each letter is a trail of copies that flies away from the viewer.
-    const auto name = names[name_];
+    const auto& name = names_[name_];
     const auto tick = static_cast<f32>(tick_);
     const auto count = tick > 60 ? 80 - tick : std::min(tick, 20.0F);
     const auto start = std::max(0.0F, tick - 20);
