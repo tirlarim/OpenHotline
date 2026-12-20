@@ -10,6 +10,9 @@
     "back": "НАЗАД",
     "music": "МУЗЫКА {percent}%",
     "sound": "ЗВУКОВЫЕ ЭФФЕКТЫ {percent}%",
+    "background_sound": "ЗВУК В ФОНЕ: {state}",
+    "on": "ВКЛ",
+    "off": "ВЫКЛ",
     "language": "ЯЗЫК: {language}",
     "credits": "МУЗЫКУ НАПИСАЛИ"
   },

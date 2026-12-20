@@ -10,6 +10,9 @@
     "back": "BACK",
     "music": "MUSIC {percent}%",
     "sound": "SOUND {percent}%",
+    "background_sound": "SOUND IN BACKGROUND: {state}",
+    "on": "ON",
+    "off": "OFF",
     "language": "LANGUAGE: {language}",
     "credits": "FEATURES MUSIC BY"
   },

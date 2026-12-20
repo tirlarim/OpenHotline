@@ -26,6 +26,8 @@ struct Settings {
   // Percent.
   i32 music = 100;
   i32 sound = 100;
+  // The game can be heard while the player uses another app.
+  bool backgroundSound = false;
   // The code of the language. Until the player chooses one, it is empty and the game follows the system.
   std::string language;
 

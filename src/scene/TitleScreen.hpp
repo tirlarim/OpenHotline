@@ -42,6 +42,7 @@ private:
   usize line_ = 0;
   bool testsSound_ = false;
   DirectionPress press_;
+  DirectionPress sidePress_;
   PalmRoad palms_{10};
   // The colors start at a random point of their cycle.
   f32 phase_;

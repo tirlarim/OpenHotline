@@ -515,6 +515,7 @@ Settings loadSettings() {
   if (!saved) return settings;
   settings.music = std::clamp([saved[@"music"] intValue], 0, 100);
   settings.sound = std::clamp([saved[@"sound"] intValue], 0, 100);
+  settings.backgroundSound = [saved[@"backgroundSound"] boolValue] != NO;
   if (NSString* const code = saved[@"language"]) settings.language = code.UTF8String;
   const NSArray<NSNumber*>* codes = saved[@"keys"];
   if (codes.count != controlCount) return settings;
@@ -530,7 +531,8 @@ Settings loadSettings() {
 void saveSettings(const Settings& settings) {
   auto* codes = [NSMutableArray<NSNumber*> array];
   for (const auto& key : settings.keys) [codes addObject:@(key.code)];
-  [NSUserDefaults.standardUserDefaults setObject:@{@"music": @(settings.music), @"sound": @(settings.sound), @"keys": codes, @"language": @(settings.language.c_str())}
+  [NSUserDefaults.standardUserDefaults setObject:@{@"music": @(settings.music), @"sound": @(settings.sound), @"backgroundSound": @(settings.backgroundSound),
+                                                  @"keys": codes, @"language": @(settings.language.c_str())}
                                           forKey:settingsKey];
 }
 
@@ -671,6 +673,8 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
     auto previous = SDL_GetTicksNS();
     u64 elapsed = 0;
     bool needsFrame = true;
+    // Falls to zero while the player uses another app.
+    f32 loudness = 1;
     WalkInput pending;
     std::string windowTitle;
     // The menu and the moment that it froze.
@@ -756,6 +760,15 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
         }
         const auto now = SDL_GetTicksNS();
         elapsed += std::min(now - previous, 6 * step);
+        const bool heard = settings.backgroundSound || SDL_GetKeyboardFocus() == window.handle();
+        constexpr f32 fadeSeconds = 0.25F;
+        const auto faded = static_cast<f32>(now - previous) / 1e9F / fadeSeconds;
+        loudness = std::clamp(loudness + (heard ? faded : -faded), 0.0F, 1.0F);
+        if (!heard) {
+          // These recordings are long enough to go on for a while.
+          sounds.stop(Sound::Noise);
+          sounds.stop(Sound::Alarm);
+        }
         previous = now;
         const auto pixels = window.pixelSize();
         auto input = window.walkInput(room.view, pixels, settings);
@@ -777,7 +790,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
           input.executePressed = std::exchange(pending.executePressed, false);
           input.lockPressed = std::exchange(pending.lockPressed, false);
           const bool reload = run.step(input);
-          sounds.play(run.sounds(), static_cast<f32>(settings.sound) / 100);
+          if (heard) sounds.play(run.sounds(), static_cast<f32>(settings.sound) / 100);
           if (!run.noisy()) sounds.stop(Sound::Noise);
           if (!run.ringing()) sounds.stop(Sound::Alarm);
           if (reload) {
@@ -797,7 +810,7 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
                                              .back = std::exchange(frontBack, false),
                                              .key = std::exchange(frontKey, std::nullopt)});
             pending = {};
-            sounds.play(front->sounds(), static_cast<f32>(front->settings().sound) / 100);
+            if (heard) sounds.play(front->sounds(), static_cast<f32>(front->settings().sound) / 100);
             if (front->settings() != settings) {
               settings = front->settings();
               loadTexts(rooms.parent_path(), chosenLanguage(settings));
@@ -853,10 +866,10 @@ i32 runWalkApp(const std::filesystem::path& rooms, std::optional<RoomId> start, 
           if (request.step) stepPlayer();
           pending = {};
         }
-        const auto musicLevel = static_cast<f32>(settings.music) / 100;
+        const auto musicLevel = loudness * static_cast<f32>(settings.music) / 100;
         if (front) music.play(Music::HorseSteppin, front->volume() * musicLevel);
         else music.play(run.music(), run.musicVolume() * (pause ? pause->menu.volume() : 1) * musicLevel);
-        sounds.loop(Sound::Siren, front ? 0 : run.sirenVolume() * (pause ? pause->menu.volume() : 1) * static_cast<f32>(settings.sound) / 100);
+        sounds.loop(Sound::Siren, front ? 0 : run.sirenVolume() * (pause ? pause->menu.volume() : 1) * loudness * static_cast<f32>(settings.sound) / 100);
         if (run.progress() != storedProgress) {
           storedProgress = run.progress();
           saveProgress(storedProgress);

@@ -18,7 +18,7 @@ using namespace gm;
 // The lines of the menus, in their order.
 enum MainLine : usize { NewGame, Continue, Options, Exit };
 enum OptionsLine : usize { Controls, Volume, Language, OptionsBack };
-enum VolumeLine : usize { Music, Sounds, VolumeBack };
+enum VolumeLine : usize { Music, Sounds, Background, VolumeBack };
 
 std::string followingLanguage() {
   const auto all = languages();
@@ -45,7 +45,8 @@ std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings
   switch (menu) {
     case Menu::Main: return {words.start_game, words.continue_game, words.options, words.exit_game};
     case Menu::Options: return {words.controls, words.volume, withValue(words.language, "language", texts().language), words.back};
-    case Menu::Volume: return {withValue(words.music, "percent", settings.music), withValue(words.sound, "percent", settings.sound), words.back};
+    case Menu::Volume: return {withValue(words.music, "percent", settings.music), withValue(words.sound, "percent", settings.sound),
+                               withValue(words.background_sound, "state", settings.backgroundSound ? words.on : words.off), words.back};
   }
   return {};
 }
@@ -58,9 +59,13 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
   const auto count = labels(menu_, settings).size();
   line_ = (line_ + count + static_cast<usize>(press_.step(input.direction.y))) % count;
 
+  const bool aside = sidePress_.step(input.direction.x) != 0;
+
   if (menu_ == Menu::Volume) {
     if (input.back || (input.confirm && line_ == VolumeBack)) {
       open(Menu::Options, Volume);
+    } else if (line_ == Background) {
+      if (input.confirm || aside) settings.backgroundSound = !settings.backgroundSound;
     } else if (line_ != VolumeBack && input.direction.x != 0 && steps_ % 2 == 0) {
       // objTitleUpdated changes one percent every second step while the key is down.
       auto& value = line_ == Music ? settings.music : settings.sound;

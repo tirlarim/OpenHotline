@@ -183,6 +183,13 @@ TEST_F(FrontEndTest, VolumeChangesWhileTheKeyIsDown) {
   }
   EXPECT_EQ(front.settings().sound, 0);
   EXPECT_EQ(heard, 10u) << "The player hears every tenth percent";
+  front.step({});
+  front.step(down);
+  EXPECT_FALSE(front.settings().backgroundSound) << "The game is silent behind other apps";
+  for (i32 tick = 0; tick < 30; ++tick) front.step({.direction = {1, 0}});
+  EXPECT_TRUE(front.settings().backgroundSound) << "A held key counts once";
+  front.step(confirm);
+  EXPECT_FALSE(front.settings().backgroundSound);
   front.step(back);
   EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
   front.step({});

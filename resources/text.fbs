@@ -14,6 +14,10 @@ table Menu {
   back:string (required);
   music:string (required);
   sound:string (required);
+  // What happens while the player uses another app. {state} is one of the two words after it.
+  background_sound:string (required);
+  on:string (required);
+  off:string (required);
   // {language} is the name below.
   language:string (required);
   // Over the names of the musicians.
