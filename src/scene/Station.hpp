@@ -105,6 +105,9 @@ private:
   void stepDetectors(const SceneWorld& world);
   void stepSpeech(const SceneWorld& world);
   void stepPrisoner(const SceneWorld& world);
+  bool blocked(const SceneWorld& world, glm::vec2 shift) const;
+  void pace(const SceneWorld& world);
+  void takeBlow(const SceneWorld& world);
   // Takes the keys or the files.
   bool takeThings(const SceneWorld& world);
   // Returns true when the player begins to open the cell.

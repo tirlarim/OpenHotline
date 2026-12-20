@@ -9,6 +9,7 @@
 #include "PlayerCombat.hpp"
 #include "PlayerMovement.hpp"
 #include "PlayerView.hpp"
+#include "SpriteDraws.hpp"
 #include "Talk.hpp"
 #include "Texts.hpp"
 #include "WalkRoom.hpp"
@@ -36,6 +37,12 @@ constexpr f32 chokeEnd = 37;
 constexpr i32 turnEnd = 4;
 constexpr i32 firstRing = 60;
 constexpr i32 ringInterval = 200;
+
+SpriteDraw placed(SpriteDraw pose, glm::vec2 position, f32 rotation) {
+  pose.position = position;
+  pose.rotation = rotation;
+  return pose;
+}
 
 bool passes(f32 before, f32 after, f32 frame) { return before < frame && after >= frame; }
 
@@ -793,20 +800,6 @@ bool HallScene::takeGun(const SceneWorld& world) {
 void HallScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
   const auto& art = *art_;
   const auto ticks = static_cast<f32>(facts.state.effects.ticks);
-  const auto at = [](const std::vector<SpriteDraw>& frames, f32 frame) -> const SpriteDraw& {
-    return frames[std::min(static_cast<usize>(std::max(frame, 0.0F)), frames.size() - 1)];
-  };
-  const auto placed = [](SpriteDraw pose, glm::vec2 position, f32 rotation) {
-    pose.position = position;
-    pose.rotation = rotation;
-    return pose;
-  };
-  const auto shaded = [&](const SpriteDraw& pose, glm::vec2 position, f32 rotation) {
-    auto shade = placed(pose, position + glm::vec2(1, 1), rotation);
-    shade.color = 0x80000000;
-    draws.push_back(std::move(shade));
-    draws.push_back(placed(pose, position, rotation));
-  };
   const auto point = [&](glm::vec2 place, f32 angle = 0) {
     auto arrow = art.arrow;
     arrow.position = place;
@@ -817,40 +810,16 @@ void HallScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) co
   const auto corner = facts.view.camera.center.x + facts.view.camera.center.y;
   for (const auto& glimmer : art.glimmers) {
     const auto frame = std::fmod(glimmer.frame + ticks * 0.05F + corner * 0.1F, static_cast<f32>(art.glimmer.size()));
-    draws.push_back(placed(at(art.glimmer, frame), glimmer.position, glimmer.angle + corner * 0.02F));
+    draws.push_back(placed(frameAt(art.glimmer, frame), glimmer.position, glimmer.angle + corner * 0.02F));
   }
 
-  draws.push_back(art.chair);
-  draws.back().position.y += hall.boss.y - art.boss.y;
-  const bool alone = facts.player.death && hall.phase == HallPhase::Boss;
-  const auto& boss = alone ? art.idle.front() :
-                     hall.pose == BossPose::Idle ? at(art.idle, hall.frame) : hall.pose == BossPose::Draw ? at(art.draw, hall.frame) :
-                     hall.pose == BossPose::Shoot ? at(art.shoot, hall.frame) : hall.pose == BossPose::Reload ? at(art.reload, hall.frame) :
-                     hall.pose == BossPose::Hit ? at(art.hit, hall.frame) : hall.pose == BossPose::ShootOne ? at(art.shootOne, hall.frame) :
-                     hall.pose == BossPose::ReloadOne ? at(art.reloadOne, hall.frame) : hall.pose == BossPose::HitAgain ? at(art.hitAgain, hall.frame) : at(art.die, hall.frame);
-  draws.push_back(placed(boss, hall.boss, alone ? 0 : hall.angle));
-
+  drawBoss(draws, facts);
   for (const auto& panther : hall.panthers) {
     const auto& frames = panther.pose == PantherPose::Sit ? art.sit : panther.pose == PantherPose::Walk ? art.walk : panther.pose == PantherPose::Run ? art.run :
                          panther.pose == PantherPose::StrikeBack ? art.strikeBack : panther.pose == PantherPose::Bite ? art.bite : art.dead;
-    shaded(at(frames, panther.frame), panther.position, panther.angle);
+    appendFigure(draws, frameAt(frames, panther.frame), panther.position, panther.angle);
   }
-
-  const auto& guard = hall.guard;
-  if (hall.phase < HallPhase::Choke) {
-    if (guard.pose == GuardPose::Down) {
-      shaded(art.guardDown, guard.position, guard.direction);
-    } else {
-      if (guard.speed > 0) draws.push_back(placed(art.guardLegs[static_cast<usize>(guard.stride) % art.guardLegs.size()], guard.position, guard.direction));
-      shaded(guard.pose == GuardPose::Throw ? at(art.guardThrow, guard.frame) : at(art.guard, guard.frame), guard.position, guard.direction);
-    }
-  } else if (hall.phase == HallPhase::Choke && !hall.chokes()) {
-    shaded(at(art.choke, guard.frame), guard.position, guard.direction);
-  } else if (hall.phase == HallPhase::Crawl) {
-    shaded(at(guard.crawls ? art.guardCrawl : art.guardTurn, guard.frame), guard.position, guard.direction);
-  } else if (hall.phase > HallPhase::Bash) {
-    shaded(art.guardDead, guard.position, guard.direction);
-  }
+  drawGuard(draws);
   for (const auto& knife : hall.knives) draws.push_back(placed(art.knife, knife.position, knife.direction));
 
   auto phone = art.phone[hall.phase == HallPhase::Call ? 1 : 0];
@@ -875,6 +844,38 @@ void HallScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) co
   for (const auto& weapon : facts.state.weapons) {
     if (weapon.speed > 0 || !(weapon.kind == WeaponKind::Trophy ? trophy : weapon.kind == WeaponKind::ThrowingKnife && knives)) continue;
     point(weapon.position + glm::vec2(0, 3 * gm::cosine(ticks * 6) - 16));
+  }
+}
+
+void HallScene::drawBoss(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
+  const auto& art = *art_;
+  draws.push_back(art.chair);
+  draws.back().position.y += hall.boss.y - art.boss.y;
+  const bool alone = facts.player.death && hall.phase == HallPhase::Boss;
+  const auto& boss = alone ? art.idle.front() :
+                     hall.pose == BossPose::Idle ? frameAt(art.idle, hall.frame) : hall.pose == BossPose::Draw ? frameAt(art.draw, hall.frame) :
+                     hall.pose == BossPose::Shoot ? frameAt(art.shoot, hall.frame) : hall.pose == BossPose::Reload ? frameAt(art.reload, hall.frame) :
+                     hall.pose == BossPose::Hit ? frameAt(art.hit, hall.frame) : hall.pose == BossPose::ShootOne ? frameAt(art.shootOne, hall.frame) :
+                     hall.pose == BossPose::ReloadOne ? frameAt(art.reloadOne, hall.frame) : hall.pose == BossPose::HitAgain ? frameAt(art.hitAgain, hall.frame) : frameAt(art.die, hall.frame);
+  draws.push_back(placed(boss, hall.boss, alone ? 0 : hall.angle));
+}
+
+void HallScene::drawGuard(std::vector<SpriteDraw>& draws) const {
+  const auto& art = *art_;
+  const auto& guard = hall.guard;
+  if (hall.phase < HallPhase::Choke) {
+    if (guard.pose == GuardPose::Down) {
+      appendFigure(draws, art.guardDown, guard.position, guard.direction);
+    } else {
+      if (guard.speed > 0) draws.push_back(placed(art.guardLegs[static_cast<usize>(guard.stride) % art.guardLegs.size()], guard.position, guard.direction));
+      appendFigure(draws, guard.pose == GuardPose::Throw ? frameAt(art.guardThrow, guard.frame) : frameAt(art.guard, guard.frame), guard.position, guard.direction);
+    }
+  } else if (hall.phase == HallPhase::Choke && !hall.chokes()) {
+    appendFigure(draws, frameAt(art.choke, guard.frame), guard.position, guard.direction);
+  } else if (hall.phase == HallPhase::Crawl) {
+    appendFigure(draws, frameAt(guard.crawls ? art.guardCrawl : art.guardTurn, guard.frame), guard.position, guard.direction);
+  } else if (hall.phase > HallPhase::Bash) {
+    appendFigure(draws, art.guardDead, guard.position, guard.direction);
   }
 }
 

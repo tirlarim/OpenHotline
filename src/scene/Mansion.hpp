@@ -226,6 +226,8 @@ private:
   void crawlBodyguard(const SceneWorld& world);
   void beatBodyguard(const SceneWorld& world, bool pressed);
   void stepBoss(const SceneWorld& world);
+  void drawBoss(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const;
+  void drawGuard(std::vector<SpriteDraw>& draws) const;
   void pushBack(const SceneWorld& world);
   void dropGun(const SceneWorld& world);
   void endBoss(const SceneWorld& world);

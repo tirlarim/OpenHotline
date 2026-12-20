@@ -173,20 +173,7 @@ void StationScene::stepSpeech(const SceneWorld& world) {
 
 // objPrisoner, objAssassinGround and objAssassinDie.
 void StationScene::stepPrisoner(const SceneWorld& world) {
-  const auto& art = *art_->prison;
-  const auto shape = [&](glm::vec2 shift) { return collisionShape(art.prisonerMask, prison->prisoner + shift); };
-  const auto blocked = [&](glm::vec2 shift) {
-    return std::ranges::any_of(world.room.geometry(world.state).obstacles, [&](const CollisionBox& box) { return overlaps(shape(shift), box); });
-  };
-  const auto fallDown = [&](f32 direction, bool shot) {
-    prison->phase = PrisonerPhase::Falling;
-    prison->direction = direction;
-    prison->speed = 1;
-    prison->wasShot = shot;
-    prison->wait = painLength;
-    world.player.attacking = false;
-  };
-  const auto inside = [&] { return !world.player.death && world.player.position.y < art.cell.y && world.player.position.x > art.cell.x; };
+  const auto inside = [&] { return !world.player.death && world.player.position.y < art_->prison->cell.y && world.player.position.x > art_->prison->cell.x; };
   switch (prison->phase) {
     case PrisonerPhase::Pacing:
       if (inside() && !world.player.execution && !prison->unlocking) {
@@ -195,45 +182,20 @@ void StationScene::stepPrisoner(const SceneWorld& world) {
         world.talk.say(world.player, {texts().speeches->prisoner_excuses, Face::Prisoner});
         break;
       }
-      if (prison->speed > 0 && blocked(prison->speed * directionVector(prison->direction))) {
-        prison->leftward = !prison->leftward;
-        prison->speed = 0;
-        prison->frame = 0;
-      } else if (prison->speed > 0) {
-        prison->prisoner += prison->speed * directionVector(prison->direction);
-        prison->frame = std::fmod(prison->frame + 0.1F, static_cast<f32>(art.walk.size()));
-      } else if (prison->direction < (prison->leftward ? 180.0F : 360.0F)) {
-        prison->direction += 10;
-      } else {
-        prison->direction = prison->leftward ? 180.0F : 0.0F;
-        prison->speed = 0.5F;
-      }
+      pace(world);
       break;
     case PrisonerPhase::Excuses:
       prison->direction = turnToward(prison->direction, directionOf(world.player.position - prison->prisoner), 10);
       if (!world.talk.talking() && --prison->wait <= 0) prison->phase = PrisonerPhase::Standing;
       break;
-    case PrisonerPhase::Standing: {
+    case PrisonerPhase::Standing:
       if (inside()) prison->direction = turnToward(prison->direction, directionOf(world.player.position - prison->prisoner), 10);
-      if (const auto bullets = std::exchange(prison->bullets, 0); bullets > 0) {
-        spillBlood(world.state.effects, prison->prisoner, prison->push, {.sprays = 2 * bullets, .drops = 1 + bullets / 2, .clouds = bullets});
-        fallDown(prison->push, true);
-        break;
-      }
-      // The source knows only fists and the night stick here, because it expects nothing else. Every other blow would do nothing.
-      const bool strikes = world.player.attacking && !isGun(world.player.inventory.weapon);
-      if (!strikes || !overlaps(collisionShape(world.room.playerMask, world.player.position + 12.0F * directionVector(world.player.facing)), shape({0, 0}))) break;
-      const auto away = directionOf(prison->prisoner - world.player.position);
-      shakeCamera(world.state.effects, 7);
-      world.state.sounds.insert(world.state.sounds.end(), {Sound::Hit, Sound::Punch});
-      spillBlood(world.state.effects, prison->prisoner, away);
-      fallDown(away, false);
+      takeBlow(world);
       break;
-    }
     case PrisonerPhase::Falling:
       if (prison->speed > 0) {
         const auto step = prison->speed * directionVector(prison->direction);
-        if (!blocked(step)) prison->prisoner += step;
+        if (!blocked(world, step)) prison->prisoner += step;
         prison->speed = std::max(0.0F, prison->speed - 0.5F);
       }
       if (--prison->wait > 0) break;
@@ -263,6 +225,52 @@ void StationScene::stepPrisoner(const SceneWorld& world) {
       break;
     case PrisonerPhase::Dead: break;
   }
+}
+
+bool StationScene::blocked(const SceneWorld& world, glm::vec2 shift) const {
+  const auto shape = collisionShape(art_->prison->prisonerMask, prison->prisoner + shift);
+  return std::ranges::any_of(world.room.geometry(world.state).obstacles, [&](const CollisionBox& box) { return overlaps(shape, box); });
+}
+
+// He walks from one wall to the other.
+void StationScene::pace(const SceneWorld& world) {
+  if (prison->speed > 0 && blocked(world, prison->speed * directionVector(prison->direction))) {
+    prison->leftward = !prison->leftward;
+    prison->speed = 0;
+    prison->frame = 0;
+  } else if (prison->speed > 0) {
+    prison->prisoner += prison->speed * directionVector(prison->direction);
+    prison->frame = std::fmod(prison->frame + 0.1F, static_cast<f32>(art_->prison->walk.size()));
+  } else if (prison->direction < (prison->leftward ? 180.0F : 360.0F)) {
+    prison->direction += 10;
+  } else {
+    prison->direction = prison->leftward ? 180.0F : 0.0F;
+    prison->speed = 0.5F;
+  }
+}
+
+void StationScene::takeBlow(const SceneWorld& world) {
+  const auto fallDown = [&](f32 direction, bool shot) {
+    prison->phase = PrisonerPhase::Falling;
+    prison->direction = direction;
+    prison->speed = 1;
+    prison->wasShot = shot;
+    prison->wait = painLength;
+    world.player.attacking = false;
+  };
+  if (const auto bullets = std::exchange(prison->bullets, 0); bullets > 0) {
+    spillBlood(world.state.effects, prison->prisoner, prison->push, {.sprays = 2 * bullets, .drops = 1 + bullets / 2, .clouds = bullets});
+    fallDown(prison->push, true);
+    return;
+  }
+  // The source knows only fists and the night stick here, because it expects nothing else. Every other blow would do nothing.
+  const bool strikes = world.player.attacking && !isGun(world.player.inventory.weapon);
+  if (!strikes || !overlaps(collisionShape(world.room.playerMask, world.player.position + 12.0F * directionVector(world.player.facing)), collisionShape(art_->prison->prisonerMask, prison->prisoner))) return;
+  const auto away = directionOf(prison->prisoner - world.player.position);
+  shakeCamera(world.state.effects, 7);
+  world.state.sounds.insert(world.state.sounds.end(), {Sound::Hit, Sound::Punch});
+  spillBlood(world.state.effects, prison->prisoner, away);
+  fallDown(away, false);
 }
 
 bool StationScene::takeThings(const SceneWorld& world) {
