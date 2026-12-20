@@ -4,6 +4,7 @@
 #include "catalog_generated.h"
 #include "errors/RuntimeError.hpp"
 
+#include <concepts>
 #include <map>
 #include <memory>
 
@@ -12,10 +13,16 @@ namespace {
 
 namespace packed = catalogdata;
 
+// A table with a name for its key, so LookupByKey can search for it.
 template<typename Table>
+concept NamedTable = requires(const Table& table, const char* name) {
+  { table.KeyCompareWithValue(name) } -> std::same_as<i32>;
+};
+
+template<NamedTable Table>
 using Tables = flatbuffers::Vector<flatbuffers::Offset<Table>>;
 
-template<typename Table>
+template<NamedTable Table>
 const Table& find(const Tables<Table>* tables, std::string_view name) {
   const auto* const found = tables ? tables->LookupByKey(std::string(name).c_str()) : nullptr;
   if (!found) throw RuntimeError("The game has no {}. Add it to the JSON files in resources/.", name);

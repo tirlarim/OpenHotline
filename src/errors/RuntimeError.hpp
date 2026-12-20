@@ -2,6 +2,8 @@
 
 #include <backtrace/errors/TracedBaseError.hpp>
 
+#include <fmt/format.h>
+
 #include <string>
 #include <utility>
 
@@ -15,7 +17,7 @@ public:
 
   // Build messages with a format string and separate arguments instead of string concatenation.
   // Example: throw RuntimeError("Missing GMX sprite: {}", name);
-  template<typename... Args>
+  template<fmt::formattable... Args>
     requires(sizeof...(Args) > 0)
   explicit RuntimeError(fmt::format_string<Args...> format, Args&&... args)
       : TracedBaseError(fmt::format(format, std::forward<Args>(args)...)) {}

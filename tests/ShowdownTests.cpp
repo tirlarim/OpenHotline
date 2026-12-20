@@ -13,7 +13,7 @@ protected:
   std::filesystem::path balcony() const { return rooms / "rmMansionBalcony.room"; }
 
   // The hall with a changed state and the player at a place.
-  template <typename Change>
+  template <std::invocable<WalkRoomState&> Change>
   static void place(WalkRun& run, glm::vec2 position, PlayerInventory inventory, Change change, f32 facing = 90) {
     auto state = run.player().state();
     change(state);

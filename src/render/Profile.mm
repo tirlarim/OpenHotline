@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <concepts>
 
 namespace oh {
 namespace {
@@ -58,7 +59,7 @@ public:
   }
 
   // Returns the milliseconds on the GPU.
-  template<typename Encode>
+  template<std::invocable<id<MTL4RenderCommandEncoder>> Encode>
   f64 render(Encode encode) {
     [allocator_ reset];
     [commands_ beginCommandBufferWithAllocator:allocator_];

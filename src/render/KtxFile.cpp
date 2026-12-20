@@ -9,6 +9,7 @@
 #include <array>
 #include <cstring>
 #include <string_view>
+#include <type_traits>
 
 namespace oh {
 namespace {
@@ -58,7 +59,9 @@ u32 adler32(const std::vector<u8>& bytes) {
   return high << 16 | low;
 }
 
+// Only values without gaps between their fields, because the bytes of a gap are random.
 template<typename T>
+  requires std::has_unique_object_representations_v<T>
 void append(std::vector<u8>& file, const T& value) {
   const auto* const bytes = reinterpret_cast<const u8*>(&value);
   file.insert(file.end(), bytes, bytes + sizeof(value));

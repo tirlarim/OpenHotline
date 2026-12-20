@@ -16,7 +16,7 @@ protected:
   std::filesystem::path office() const { return rooms / "rmPhoneHomUpstairsBiker.room"; }
 
   // Puts the player somewhere and changes the room before that.
-  template <typename Change>
+  template <std::invocable<WalkRoomState&> Change>
   static void place(WalkRun& run, glm::vec2 position, f32 facing, Change change) {
     auto state = run.player().state();
     change(state);

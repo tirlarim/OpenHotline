@@ -5,6 +5,7 @@
 #include <glm/common.hpp>
 
 #include <algorithm>
+#include <type_traits>
 #include <utility>
 
 namespace oh {
@@ -17,6 +18,7 @@ bool visitsShop(RoomId room) {
 
 // One function for each type of a variant. The standard library has no such helper.
 template <typename... Functions>
+  requires(std::is_class_v<Functions> && ...)
 struct Overloaded : Functions... {
   using Functions::operator()...;
 };

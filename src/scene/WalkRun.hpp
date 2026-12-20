@@ -12,9 +12,11 @@
 
 #include <types/types.h>
 
+#include <concepts>
 #include <map>
 #include <optional>
 #include <random>
+#include <utility>
 #include <variant>
 
 namespace oh {
@@ -97,10 +99,15 @@ public:
 private:
   friend class WalkTrials;
 
-  template <typename Scene>
-  std::optional<const Scene&> shown() const {
-    const auto* const scene = std::get_if<Scene>(&screen_);
-    return scene ? std::optional<const Scene&>(*scene) : std::nullopt;
+  // What fills the view instead of the room.
+  using Screen = std::variant<std::monostate, ResultsScreen, PartTitle, ChapterTitle, CityDrive, WalkHome, EndCredits, Rewind, LastRide>;
+
+  // A variant can be made in place only from one of its own types.
+  template <typename Wanted>
+    requires std::constructible_from<Screen, std::in_place_type_t<Wanted>, const Wanted&>
+  std::optional<const Wanted&> shown() const {
+    const auto* const screen = std::get_if<Wanted>(&screen_);
+    return screen ? std::optional<const Wanted&>(*screen) : std::nullopt;
   }
 
   // Steps the scene or the room. Returns the same as step.
@@ -157,7 +164,7 @@ private:
   WalkSession retry_;
   std::map<std::filesystem::path, WalkRoomState> savedRooms_;
   // The scene that fills the view instead of the room.
-  std::variant<std::monostate, ResultsScreen, PartTitle, ChapterTitle, CityDrive, WalkHome, EndCredits, Rewind, LastRide> screen_;
+  Screen screen_;
   // How the murderer has left the player.
   std::optional<Fallen> fallen_;
   GameProgress progress_;

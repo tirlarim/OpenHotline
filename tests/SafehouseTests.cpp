@@ -10,7 +10,7 @@ namespace {
 class RiderTest : public MetroTest {
 protected:
   // The restaurant with nobody but the enemies that the change adds, or puts elsewhere.
-  template <typename Change>
+  template <std::invocable<WalkRoomState&> Change>
   void place(WalkRun& run, glm::vec2 position, f32 facing, Change change) {
     auto state = run.player().state();
     for (auto& enemy : state.enemies) enemy.active = false;

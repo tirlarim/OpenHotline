@@ -78,7 +78,7 @@ protected:
     for (i32 index = 0; index < count && !HasFatalFailure(); ++index) ASSERT_TRUE(frame());
   }
 
-  template <typename Condition>
+  template <std::predicate Condition>
   void framesUntil(Condition condition, i32 limit = 600) {
     for (i32 index = 0; index < limit && !condition() && !HasFatalFailure(); ++index) ASSERT_TRUE(frame());
     ASSERT_TRUE(condition()) << "Nothing happened in " << limit << " frames";

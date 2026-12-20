@@ -31,6 +31,7 @@ public:
   Hash& operator<<(glm::vec2 value) { return *this << value.x << value.y; }
   Hash& operator<<(std::string_view text) { return mix(std::hash<std::string_view>{}(text)); }
   template <typename Value>
+    requires requires(Hash& hash, const Value& value) { hash << value; }
   Hash& operator<<(const std::optional<Value>& value) {
     *this << value.has_value();
     return value ? *this << *value : *this;
