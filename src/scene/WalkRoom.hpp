@@ -194,6 +194,7 @@ struct LastGunArt {
   CollisionBox mask{};
 };
 
+// At night a room is black and full of dust. At dusk it is half as bright. In a coma the darkness lets some light through.
 enum class Darkness : u8 { Night, Dusk, Coma };
 
 struct WalkGeometry {

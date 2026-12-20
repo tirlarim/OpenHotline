@@ -1,6 +1,7 @@
 #include "Profile.hpp"
-#include "StaticRenderer.hpp"
+#include "Pipeline.hpp"
 #include "TextureAtlas.hpp"
+#include "WalkRenderer.hpp"
 #include "errors/RuntimeError.hpp"
 #include "scene/WalkRun.hpp"
 #include <logger/Logger.hpp>

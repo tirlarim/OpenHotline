@@ -6,6 +6,7 @@
 namespace oh {
 
 // All images of the game in one array texture, and one more layer with the generated images. The game loads it once at the start.
+// The renderers keep a reference to it.
 class TextureAtlas {
 public:
   // The root is the directory above the rooms.
