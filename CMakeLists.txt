@@ -102,7 +102,7 @@ find_package(flatbuffers CONFIG REQUIRED)
 find_package(magic_enum CONFIG REQUIRED)
 find_package(Taskflow CONFIG REQUIRED)
 set(schema_headers_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
-foreach(schema IN ITEMS room catalog atlas text)
+foreach(schema IN ITEMS room catalog atlas text credits)
   set(header "${schema_headers_dir}/${schema}_generated.h")
   set(source "${CMAKE_CURRENT_SOURCE_DIR}/resources/${schema}.fbs")
   add_custom_command(OUTPUT "${header}"

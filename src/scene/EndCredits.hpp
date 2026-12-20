@@ -1,5 +1,6 @@
 #pragma once
 #include "Text.hpp"
+#include "credits_generated.h"
 #include <types/types.h>
 #include <random>
 #include <vector>
@@ -11,6 +12,8 @@ struct EndCreditsArt {
   Font name;
   Font list;
   std::vector<SpriteDraw> blot;
+  // From resources/credits.json.
+  creditsdata::StoryT words;
 };
 
 EndCreditsArt loadEndCreditsArt(const std::filesystem::path& directory);

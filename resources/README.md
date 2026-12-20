@@ -10,6 +10,7 @@ The JSON files here are the sources of the game data. Edit and commit them like 
 | `fonts.json` | The place of each character in the image of a font | [`catalog.fbs`](catalog.fbs) |
 | `sounds.json` | The volume of each sound and the names of the music tracks | [`catalog.fbs`](catalog.fbs) |
 | `text/` | The words of the game, one file for each language | [`text.fbs`](text.fbs) |
+| `credits.json` | The credits after the last chapter, the same in every language | [`credits.fbs`](credits.fbs) |
 
 A field that is missing in JSON has the default value of the schema. The build stops at unknown fields and wrong types.
 

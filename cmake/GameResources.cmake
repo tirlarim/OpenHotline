@@ -25,6 +25,7 @@ bake_json("${resources_dir}/catalog.fbs" "${baked_dir}" bin
 
 file(GLOB text_sources CONFIGURE_DEPENDS "${resources_dir}/text/*.json")
 bake_json("${resources_dir}/text.fbs" "${baked_dir}/text" text ${text_sources})
+bake_json("${resources_dir}/credits.fbs" "${baked_dir}" bin "${resources_dir}/credits.json")
 
 find_package(Vorbis CONFIG REQUIRED)
 add_executable(bake_openhotline_music resources/BakeMusic.mm)

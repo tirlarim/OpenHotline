@@ -1,0 +1,24 @@
+// The names of the authors. They are the same in every language, as in the official translations.
+namespace oh.creditsdata;
+
+// Consecutive pages with the same topic keep it on the screen, and only the names change.
+table Page {
+  topic:string (required);
+  // Each name has its own line. The game puts "&" before the last one of several.
+  names:[string] (required);
+}
+
+// After the last chapter.
+table Story {
+  // One after the other.
+  pages:[Page] (required);
+  // Rolls up after the last page. One string for each line, and an empty one leaves a gap.
+  list:[string] (required);
+}
+
+table Credits {
+  story:Story (required);
+}
+
+root_type Credits;
+file_identifier "OHCR";

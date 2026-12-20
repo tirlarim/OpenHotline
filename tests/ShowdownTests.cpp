@@ -605,6 +605,19 @@ TEST_F(ShowdownTest, CreditsShowAllNamesAndWaitForAClick) {
   EXPECT_EQ(credits.volume(), 0);
 }
 
+TEST_F(ShowdownTest, CreditsFitIntoTheViewAndHaveTheirLetters) {
+  const auto art = loadEndCreditsArt(rooms);
+  const auto check = [](const Font& font, std::string_view line) {
+    EXPECT_LE(textWidth(font, line), 480) << line;
+    for (auto rest = line; !rest.empty();) EXPECT_TRUE(font.glyphs.contains(takeLetter(rest))) << line;
+  };
+  for (const auto& page : art.words.pages) {
+    check(art.topic, page->topic);
+    for (const auto& name : page->names) check(art.name, "& " + name);
+  }
+  for (const auto& line : art.words.list) check(art.list, line);
+}
+
 TEST_F(ShowdownTest, ChapterOpensWithItsTitleInBothCases) {
   const auto art = loadFrontEndArt(rooms);
   GameProgress progress;
