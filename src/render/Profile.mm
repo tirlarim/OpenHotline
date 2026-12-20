@@ -30,12 +30,14 @@ f64 lap(Clock::time_point& start) {
 struct Cost {
   f64 total = 0;
   f64 worst = 0;
+  i32 frames = 0;
 
   void add(f64 milliseconds) {
     total += milliseconds;
     worst = std::max(worst, milliseconds);
+    ++frames;
   }
-  f64 average() const { return total / profiledFrames; }
+  f64 average() const { return frames ? total / frames : 0; }
 };
 
 // Submits frames one at a time and measures each on the GPU.
@@ -108,10 +110,10 @@ void profileRooms(const std::filesystem::path& rooms, std::span<const RoomId> or
   const auto loaded = lap(loading);
   FrameTarget target(device, queue);
 
-  tlr::Logger::info("{} frames of {}x{} per room on {}. All times are in milliseconds.", profiledFrames, frameWidth, frameHeight,
+  tlr::Logger::info("Up to {} frames of {}x{} per room on {}. All times are in milliseconds.", profiledFrames, frameWidth, frameHeight,
                     device.name.UTF8String);
   tlr::Logger::info("Atlas at the start: {:.1f}", loaded);
-  tlr::Logger::info("{:<20}{:>8}{:>10}{:>8} |{:>8}{:>8}{:>8}{:>8}", "room", "data", "pictures", "load", "step", "encode", "worst", "GPU");
+  tlr::Logger::info("{:<20}{:>8}{:>10}{:>8} |{:>8}{:>8}{:>8}{:>8}{:>8}", "room", "data", "pictures", "load", "frames", "step", "encode", "worst", "GPU");
   for (const auto place : order) {
     @autoreleasepool {
       auto start = Clock::now();
@@ -132,7 +134,9 @@ void profileRooms(const std::filesystem::path& rooms, std::span<const RoomId> or
           const auto angle = static_cast<f32>(frame) * 0.05F;
           const auto look = glm::vec2(std::cos(angle), std::sin(angle)) * 80.0F;
           start = Clock::now();
-          run.step({.movement = {frame / 60 % 2 ? 1.0F : -1.0F, frame / 90 % 2 ? 1.0F : -1.0F}, .look = look, .attackPressed = frame % 30 == 0});
+          const bool left = run.step({.movement = {frame / 60 % 2 ? 1.0F : -1.0F, frame / 90 % 2 ? 1.0F : -1.0F}, .look = look, .attackPressed = frame % 30 == 0});
+          // The renderer holds only the pictures of this room, and the next one has a row of its own.
+          if (left) break;
           const auto stepped = lap(start);
           f64 encoded = 0;
           gpu.add(target.render([&](id<MTL4RenderCommandEncoder> encoder) {
@@ -145,8 +149,8 @@ void profileRooms(const std::filesystem::path& rooms, std::span<const RoomId> or
           processor.add(stepped + encoded);
         }
       }
-      tlr::Logger::info("{:<20}{:>8.1f}{:>10.1f}{:>8.1f} |{:>8.3f}{:>8.3f}{:>8.3f}{:>8.3f}", roomName(place), data, pictures, data + pictures,
-                        step.average(), encode.average(), processor.worst, gpu.average());
+      tlr::Logger::info("{:<20}{:>8.1f}{:>10.1f}{:>8.1f} |{:>8}{:>8.3f}{:>8.3f}{:>8.3f}{:>8.3f}", roomName(place), data, pictures, data + pictures,
+                        step.frames, step.average(), encode.average(), processor.worst, gpu.average());
     }
   }
 }

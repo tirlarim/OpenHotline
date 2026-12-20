@@ -447,7 +447,7 @@ The static and capture modes show the station entrance, or another room with `--
 "$app" --profile --room 12
 ```
 
-The app loads each room in the order of the story and plays 300 frames of it without a window. It logs the time to load the atlas at the start. For each room it logs the time for the data and for the pictures of its layers, then the average cost of a frame: the simulation step, the encoding, the slowest of both together, and the time on the GPU at the size of the first window on a Retina display. Use a release build, and compare the numbers only on the same Mac.
+The app loads each room in the order of the story and plays 300 frames of it without a window, or fewer if the player walks out of the room. It logs the time to load the atlas at the start. For each room it logs the time for the data and for the pictures of its layers, then the number of frames and the average cost of one: the simulation step, the encoding, the slowest of both together, and the time on the GPU at the size of the first window on a Retina display. Use a release build, and compare the numbers only on the same Mac.
 
 ## Project map
 
