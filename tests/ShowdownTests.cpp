@@ -2,6 +2,7 @@
 
 #include "scene/Angles.hpp"
 #include "scene/FrontEnd.hpp"
+#include "scene/Gunfire.hpp"
 
 namespace oh::test {
 namespace {
@@ -454,6 +455,32 @@ TEST_F(ShowdownTest, BossKillsAPlayerInTheOpen) {
   EXPECT_TRUE(run.player().dead());
   const auto pose = roomDraws(run.player(), "sprBoss4Idle");
   EXPECT_FALSE(pose.empty()) << "He sits down again";
+}
+
+// The fountains are objSolid, so they are the cover of this fight. The pool is solid too, but bullets fly over it.
+TEST_F(ShowdownTest, FountainsShelterFromTheBoss) {
+  for (const bool oneGun : {false, true}) {
+    for (const auto& [position, safe] : {std::pair{glm::vec2(40, 310), true}, {glm::vec2(412, 310), true}, {glm::vec2(224, 310), false}}) {
+      SCOPED_TRACE(testing::Message() << position.x << (oneGun ? " one gun" : " two guns"));
+      WalkRun run(hall());
+      startTrial(run, RunTrial::LastBoss);
+      for (i32 tick = 0; tick < 200 && run.player().state().hall->phase != HallPhase::Boss; ++tick) run.step({.attackPressed = tick % 12 == 0});
+      ASSERT_EQ(run.player().state().hall->phase, HallPhase::Boss);
+      EXPECT_FALSE(stopsBullet(run.room(), run.player().state(), collisionShape(run.room().enemyAssets.bulletMask, {68, 412}))) << "Over the pool";
+      place(run, position, {}, [&](WalkRoomState& state) {
+        if (!oneGun) return;
+        state.hall->pose = BossPose::ShootOne;
+        state.hall->ammo = 20;
+      });
+      i32 shots = 0;
+      for (i32 tick = 0; tick < 900 && !run.player().dead(); ++tick) {
+        run.step({});
+        shots += hears(run, Sound::SubmachineGun) ? 1 : 0;
+      }
+      EXPECT_EQ(run.player().dead(), !safe);
+      if (safe) EXPECT_GT(shots, 60);
+    }
+  }
 }
 
 // The last bullet flies along the line of the player and does nothing.
