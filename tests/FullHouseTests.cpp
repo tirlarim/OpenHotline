@@ -147,10 +147,10 @@ TEST_F(MetroTest, FullHouseLeadsThroughTheSewerToThePizzaShop) {
   // The mask lies behind him.
   walkTo(run, {0, 1}, 66);
   walkTo(run, {-1, 0}, 88);
-  const auto mask = run.room().hiddenMask->head.position;
+  const auto mask = run.room().hiddenMasks.front().head.position;
   for (i32 tick = 0; tick < 60 && glm::distance(run.player().position(), mask) > 16; ++tick) run.step({.movement = {0, -1}, .look = cursorOver(run.player(), mask)});
   run.step({.look = cursorOver(run.player(), mask), .secondaryPressed = true});
-  EXPECT_TRUE(run.player().state().maskTaken);
+  EXPECT_TRUE(run.player().state().masksTaken.test(jonesMask));
   walkTo(run, {0, 1}, 66);
   walkTo(run, {1, 0}, 180);
   walkTo(run, {0, -1}, 48);

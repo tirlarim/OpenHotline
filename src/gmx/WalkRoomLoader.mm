@@ -592,7 +592,7 @@ bool WalkRoomBuilder::placeSewer(const RoomInstance& instance) {
   resources_.setSprite(find.head, instance.sprite, static_cast<i32>(instance.frame));
   find.head.rotation = 20;
   find.bounds = placedMask(resources_.sprite(instance.sprite).mask, find.head);
-  room_.hiddenMask = std::move(find);
+  room_.hiddenMasks.push_back(std::move(find));
   return true;
 }
 
@@ -1539,7 +1539,7 @@ bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
     HiddenMask find{corpse->mask, instance.draw, instance.draw, maskBounds(instance), corpse->reach};
     resources_.setSprite(*find.body, instance.sprite, 0);
     resources_.setSprite(find.head, instance.sprite, 1);
-    room_.hiddenMask = std::move(find);
+    room_.hiddenMasks.push_back(std::move(find));
     return true;
   }
   if (instance.name == "objAquarium") {

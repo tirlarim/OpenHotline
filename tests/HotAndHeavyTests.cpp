@@ -415,22 +415,22 @@ TEST_F(SaunaTest, ChairFloatsInItsPool) {
 }
 
 TEST_F(SaunaTest, DeadManHasTheMaskOfJake) {
-  ASSERT_TRUE(left.hiddenMask);
-  EXPECT_EQ(left.hiddenMask->mask, jakeMask);
+  ASSERT_EQ(left.hiddenMasks.size(), 1u);
+  EXPECT_EQ(left.hiddenMasks.front().mask, jakeMask);
   WalkRun run(rooms / "rmHouse4Left.room");
   auto state = run.player().state();
   for (auto& enemy : state.enemies) enemy.active = false;
   state.weapons.clear();
-  run.setTrial(WalkSession(run.room(), {400, left.hiddenMask->bounds.bottom + 14}, std::move(state)));
+  run.setTrial(WalkSession(run.room(), {400, left.hiddenMasks.front().bounds.bottom + 14}, std::move(state)));
   const WalkInput look{.look = glm::vec2(0, -24)};
   run.step({.look = look.look, .secondaryPressed = true, .secondaryHeld = true});
   run.step({.look = look.look, .secondaryReleased = true});
-  EXPECT_FALSE(run.player().state().maskTaken) << "The player has to stand on the body";
+  EXPECT_FALSE(run.player().state().masksTaken.test(jakeMask)) << "The player has to stand on the body";
   for (i32 tick = 0; tick < 4; ++tick) run.step({.movement = {0, -1}, .look = look.look});
   EXPECT_EQ(roomDraws(run.player(), "sprCobraDead_1").size(), 3u) << "It jumps over its shadow near the player";
   run.step({.look = look.look, .secondaryPressed = true, .secondaryHeld = true});
   run.step({.look = look.look, .secondaryReleased = true});
-  EXPECT_TRUE(run.player().state().maskTaken);
+  EXPECT_TRUE(run.player().state().masksTaken.test(jakeMask));
   EXPECT_EQ(run.player().hud().bannerText(), "\"Jake\"");
   EXPECT_EQ(roomDraws(run.player(), "sprCobraDead_1").size(), 0u);
   EXPECT_EQ(roomDraws(run.player(), "sprCobraDead_0").size(), 1u) << "The body stays there";

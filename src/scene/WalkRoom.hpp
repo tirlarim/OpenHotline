@@ -342,7 +342,8 @@ struct WalkRoomState {
   std::optional<AlleyEncounter> alley;
   // The hidden letter is no longer in the room.
   bool letterTaken = false;
-  bool maskTaken = false;
+  // The hidden masks that are no longer in the room.
+  UnlockedMasks masksTaken;
   // The player has left this room by its stairs before.
   bool stairsUsed = false;
   // The other floors of the building where nobody is left.
@@ -480,7 +481,7 @@ struct WalkRoom {
   std::optional<Dumpster> dumpster;
   std::vector<Decoration> decorations;
   std::optional<HiddenToken> token;
-  std::optional<HiddenMask> hiddenMask;
+  std::vector<HiddenMask> hiddenMasks;
   std::vector<RoomLight> lights;
   std::optional<Speaker> speaker;
   std::optional<Home> home;

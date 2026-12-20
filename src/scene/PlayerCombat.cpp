@@ -178,11 +178,14 @@ bool WalkSession::takeLetter() {
 }
 
 bool WalkSession::takeMask() {
-  const auto& find = room_->hiddenMask;
-  if (!find || state_.maskTaken) return false;
-  const auto reaches = [&](f32 distance) { return overlaps(collisionShape(room_->playerMask, position_ + distance * directionVector(facing_)), find->bounds); };
-  if (find->body ? !reaches(find->reach) : !reaches(10) && !reaches(0)) return false;
-  state_.maskTaken = true;
+  const auto reaches = [&](const HiddenMask& find, f32 distance) {
+    return overlaps(collisionShape(room_->playerMask, position_ + distance * directionVector(facing_)), find.bounds);
+  };
+  const auto find = std::ranges::find_if(room_->hiddenMasks, [&](const HiddenMask& mask) {
+    return !state_.masksTaken.test(static_cast<usize>(mask.mask)) && (mask.body ? reaches(mask, mask.reach) : reaches(mask, 10) || reaches(mask, 0));
+  });
+  if (find == room_->hiddenMasks.end()) return false;
+  state_.masksTaken.set(static_cast<usize>(find->mask));
   state_.sounds.push_back(Sound::Letter);
   hud_.showFind(fmt::format("\"{}\"", maskInfo(find->mask).name));
   return true;

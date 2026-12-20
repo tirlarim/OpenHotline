@@ -703,11 +703,12 @@ void WalkSession::appendDecorationDraws(std::vector<SpriteDraw>& draws) const {
     if (noticed) pose.position.y += std::abs(1.5F * std::cos(glm::radians(static_cast<f32>(ticks) * 4)));
     draws.push_back(std::move(pose));
   }
-  if (const auto& find = room_->hiddenMask) {
-    if (find->body) draws.push_back(*find->body);
-    const bool noticed = glm::distance(position_, find->head.position) < 24 || (masked_ && mask_ == rasmusMask);
-    if (!state_.maskTaken && noticed) appendFloating(draws, find->head, static_cast<f32>(state_.effects.ticks) * 4);
-    else if (!state_.maskTaken) draws.push_back(find->head);
+  for (const auto& find : room_->hiddenMasks) {
+    if (find.body) draws.push_back(*find.body);
+    if (state_.masksTaken.test(static_cast<usize>(find.mask))) continue;
+    const bool noticed = glm::distance(position_, find.head.position) < 24 || (masked_ && mask_ == rasmusMask);
+    if (noticed) appendFloating(draws, find.head, static_cast<f32>(state_.effects.ticks) * 4);
+    else draws.push_back(find.head);
   }
   for (usize index = 0; index < room_->glass.size(); ++index) {
     const auto& panel = room_->glass[index];

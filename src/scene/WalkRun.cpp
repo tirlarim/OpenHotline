@@ -29,16 +29,13 @@ u32 WalkRun::nextSeed() {
 
 void WalkRun::applyProgress(WalkSession& session) const {
   // The biker has a helmet. His visits do not touch the mask of the profile.
-  if (withBiker(room_.id)) {
-    if (room_.hiddenMask && progress_.masks.test(static_cast<usize>(room_.hiddenMask->mask))) session.removeHiddenMask();
-    return;
-  }
+  session.removeHiddenMasks(progress_.masks);
+  if (withBiker(room_.id)) return;
   // The tutorial has no choice of masks, and nobody wears one in his own dream.
   session.wearMask(room_.id == RoomId::Tutorial ? richardMask : progress_.mask);
   if (peaceful(room_.id) && room_.id != RoomId::Sewer) session.removeMask();
   if (fallen_) session.layDown(*fallen_);
   if (room_.token && progress_.letters.test(room_.token->letter)) session.removeLetter();
-  if (room_.hiddenMask && progress_.masks.test(static_cast<usize>(room_.hiddenMask->mask))) session.removeHiddenMask();
 }
 
 void WalkRun::startWithMaskMenu() {
@@ -390,11 +387,12 @@ bool WalkRun::advance(const WalkInput& input) {
     progress_.letters.set(room_.token->letter);
     retry_.removeLetter();
   }
-  if (!trial_ && room_.hiddenMask && player_.state().maskTaken) {
-    const auto mask = room_.hiddenMask->mask;
-    if (!progress_.masks.test(static_cast<usize>(mask))) foundMasks_.push_back(mask);
-    progress_.masks.set(static_cast<usize>(mask));
-    retry_.removeHiddenMask();
+  for (const auto& find : room_.hiddenMasks) {
+    const auto mask = static_cast<usize>(find.mask);
+    if (trial_ || !player_.state().masksTaken.test(mask) || progress_.masks.test(mask)) continue;
+    foundMasks_.push_back(find.mask);
+    progress_.masks.set(mask);
+    retry_.removeHiddenMasks(progress_.masks);
   }
   if (player_.reachedCheckpoint()) {
     retry_ = player_;
