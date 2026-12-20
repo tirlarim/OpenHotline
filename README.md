@@ -304,6 +304,16 @@ Hold **RMB** to skip an answer. After the talk the biker has his cleaver again, 
 
 The names of the authors roll below the road. **Esc** ends the ride, and so does a click when the last line stands still. Each of the two ends has a mask of its own: Louie, or Nigel for whoever knew the password. The title screen follows.
 
+### Highball
+
+A bonus chapter with the first player and his masks. It belongs to no day of the story, so it is open in the list of chapters from the beginning. It starts with its title and a choice of mask.
+
+The whole mission happens on one large floor: a bowling alley with a bar, an arcade, a stage, two karaoke rooms and toilets. Eighteen people are there. The front doors are to the left of the car, behind the corner of the wall. The lanes have no walls at their left side, so the player can walk on them. The curtains and the bar are in the way, but bullets fly over the bar.
+
+Two men chant at a pentagram in the middle, behind a door that never opens. When everybody else is dead and the banner is gone, the view goes to them and they talk. Click through their words. The car waits until they are done. If the player holds a hostage, they wait until he lets go of him.
+
+Walk into the car to end the chapter. There are no results, no reward and no hidden letter. The title screen follows.
+
 ### Masks
 
 The mission starts with a choice of mask. Move with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. Richard is always available. Rasmus opens with the first good result and makes the hidden letter on the station move. Tony, the reward of No Talk, kills with one punch and finishes an enemy with one blow. Aubrey, the reward of Overdose, finds only guns where a random weapon lies. Don Juan, the reward of Decadence, kills with doors. Graham, the reward of Tension, walks faster. Dennis, the reward of Full House, starts with a knife. George, the reward of Clean Hit, looks twice as far with Shift. Dogs do not attack Ted, the reward of Neighbors, unless they hear a shot. Rufus, the reward of Push It, survives one single bullet. Rami, the reward of Crackdown, finds a third more ammunition in every gun. Willem, the reward of Hot & Heavy, keeps the weapon of an enemy whose throat he cuts. Only guards within 100 pixels hear the shots of Peter, the reward of Deadline. Oscar, the reward of Vengeance, sees almost nothing: only a dim red light in the middle of the view comes and goes. Zack, the reward of Assault, has a third more time for the next kill of a combo. One bullet of Rick, the reward of Safehouse, is always enough. Brandon, the reward of Fun & Games, walks even faster than Graham. Charlie, the mask from the restaurant, finds no guns where a random weapon lies. Louie and Nigel, the masks of the two ends of Resolution, change the enemies and the player: whoever stands sees Louie only within 100 pixels instead of 220, and Nigel walks in the opposite direction. People speak bad French to Phil, the mask from the sewer of the janitors. Earl, the mask of the dead man, survives two single bullets. Jones, the mask from the sewer, spills more blood. Carl, the mask from the club, starts with a drill. It knocks enemies out like a fist, and **Space** kills with it. With Jake, the mask from the sauna, every thrown weapon kills. Richter, the mask from the police station, starts with a silenced Uzi. At the police station Dennis takes a night stick instead of his knife. The masks that the player has not found yet stay black. The game remembers the last choice. **R** restarts a checkpoint with the same mask.
@@ -474,6 +484,7 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Biker.cpp`](src/scene/Biker.cpp) | The fight with the biker |
 | [`src/scene/Van.cpp`](src/scene/Van.cpp) | The fight with the van at the end of Deadline |
 | [`src/scene/ClubOwner.cpp`](src/scene/ClubOwner.cpp) | The man in the office at the end of Vengeance |
+| [`src/scene/Ritual.cpp`](src/scene/Ritual.cpp) | The two men at the pentagram at the end of Highball |
 | [`src/scene/Telephone.cpp`](src/scene/Telephone.cpp) | The call on the last floor of Neighbors |
 | [`src/scene/DanceFloor.cpp`](src/scene/DanceFloor.cpp) | The dance floor of the club and the lights above it |
 | [`src/scene/Delusion.cpp`](src/scene/Delusion.cpp) | The third visit to the store, with the man who disappears |

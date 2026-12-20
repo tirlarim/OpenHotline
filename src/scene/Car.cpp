@@ -24,6 +24,9 @@ usize CarState::frame() const {
 }
 
 bool WalkSession::carReady() const {
+  // The player hears the two men at the pentagram to the end, and their picture leaves the view. In the source he can drive
+  // away below the banner.
+  if (state_.ritual && (!state_.ritual->over() || conversation_)) return false;
   return room_->car && !room_->car->destination.empty() &&
          ((state_.train && state_.train->cleared) || alleyCleared() || (inHomeHall(room_->id) && inventory_.order) ||
           (inEntrance(room_->id) && (room_->producer ? carriesGirl() : missionDone())) || inShop(room_->id));

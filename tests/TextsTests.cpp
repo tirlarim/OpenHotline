@@ -54,7 +54,7 @@ TEST_F(LanguageTest, PlayableChaptersHaveAllTheirWords) {
       EXPECT_FALSE(words.opening.empty()) << language << " " << words.title;
       // The story does not tell where and when the end of the first player happens.
       const auto chapter = static_cast<Chapter>(index);
-      if (chapter == Chapter::Showdown) continue;
+      if (chapter == Chapter::Showdown || chapterInfo(chapter).bonus) continue;
       // Nobody tells the player the address of the hospital.
       EXPECT_EQ(words.street.empty(), chapter == Chapter::Trauma) << language << " " << words.title;
       EXPECT_FALSE(words.date.empty()) << language << " " << words.title;
@@ -81,7 +81,7 @@ TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
                                &all.doctor_doubts, &all.doctor_stops_patient, &all.police_stops_patient, &all.police_files, &all.club_owner_denies, &all.club_owner_pleads, &all.chief_orders, &all.prisoner_excuses, &all.prisoner_beaten,
                                &all.prisoner_shot, &all.boss_greets, &all.bodyguard_steps_in, &all.boss_is_impressed,
                                &all.boss_gives_up, &all.phone_sleepless, &all.old_man, &all.biker_wants_out, &all.bar_keeper_talks,
-                               &all.biker_asks, &all.hideout_man_talks, &all.phone_parcel, &all.phone_jane, &all.executive_pleads,
+                               &all.biker_asks, &all.hideout_man_talks, &all.phone_parcel, &all.brandon_chants, &all.wiley_asks, &all.brandon_scolds, &all.phone_jane, &all.executive_pleads,
                                &all.biker_finds_address, &all.biker_warns, &all.biker_mocks,
                                &all.phone_tombstone, &all.computer_locked, &all.computer_opens,
                                &all.answer_down_here, &all.answer_who_are_you, &all.answer_working_for, &all.answer_phone_guys, &all.answer_a_game,

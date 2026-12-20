@@ -91,7 +91,7 @@ void WalkSession::wearMask(i32 mask) {
 // objEffectorHouse, which takes over during talks and in the last fights, does not know this mask.
 bool WalkSession::seesDarkness() const {
   return masked_ && mask_ == oscarMask && !state_.story && !state_.producer && !state_.van && !state_.telephone.call && !heldByOwner() &&
-         !stationHoldsPlayer() && !state_.hall && !state_.balcony;
+         !stationHoldsPlayer() && !state_.hall && !state_.balcony && !ritualHoldsPlayer();
 }
 
 std::optional<SceneVignette> WalkSession::gloom() const {
@@ -153,7 +153,8 @@ void WalkSession::stepHud() {
     else if (!state_.owner) hud_.showStageClear();
   }
   wasClear_ = clear;
-  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone(), .quiet = state_.murder.has_value(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value() || heldByOwner() || state_.hall.has_value() || state_.balcony.has_value() || room_->id == RoomId::PhoneRaidOffice, .hint = hint(),
+  // Nobody sends the player to the car while the men at the pentagram speak. The sign rises again after that.
+  hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone() && !ritualHoldsPlayer(), .quiet = state_.murder.has_value(), .story = state_.story.has_value() || state_.producer.has_value() || state_.van.has_value() || heldByOwner() || state_.hall.has_value() || state_.balcony.has_value() || room_->id == RoomId::PhoneRaidOffice, .hint = hint(),
              .ammo = isGun(inventory_.weapon) && !shield_ ? std::optional(std::pair(inventory_.ammo, capacity(inventory_.weapon))) : std::nullopt,
              .knives = room_->rider ? std::optional(inventory_.knives) : std::nullopt,
              .armed = room_->id == RoomId::PhoneRaidOffice && riderArmed() && !talking() && !missionDone()});
@@ -198,6 +199,8 @@ void WalkSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (!gloom()) appendBannerDraws(draws, viewSize);
   if (menu_) menu_->append(draws, room_->hudArt, viewSize);
+  // The bars stay between the words of the two men.
+  if (ritualHoldsPlayer()) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
   if (conversation_) conversation_->append(draws, room_->hudArt, viewSize, *settings_, panelColor());
   if (interrogation_) {
     // The mouse chooses a question, so the crosshair is where the mouse is.

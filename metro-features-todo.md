@@ -487,3 +487,13 @@ The end of the biker has his flat, the house of two janitors, a sewer below it, 
 - [x] Let the cleaver end both janitors. See [objJanitor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objJanitor.object.gmx>), [objJanitorDennisDie](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objJanitorDennisDie.object.gmx>) and [objBikerKillJonatan](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBikerKillJonatan.object.gmx>).
 - [x] Let him ride away over an endless road while the names roll, and show the mask of this end. See [objBikeEnding](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBikeEnding.object.gmx>).
 - [x] Add the masks of Louie, Phil and Nigel with their powers. GMX has lost the accents of its French, so they are added again, and it has no French for the man in the secret sewer. See [scrGetMessageFrench](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrGetMessageFrench.gml>).
+
+## Bonus chapter · Highball
+
+The first player again, in a bowling alley with one floor. See [rmHighballer](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmHighballer.room.gmx>).
+
+- [x] Open the chapter from the beginning, start it with its title, and go back to the title screen without results. See [objLevelSelect](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objLevelSelect.object.gmx>) and [scrCarNextRoom](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextRoom.gml>).
+- [x] Furnish the alley: lanes, booths, tables, the bar, the stage, the karaoke machines, the candles and the curtains, which are walls. See [objHighballCurtain](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objHighballCurtain.object.gmx>) and [objSquareTable](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSquareTable.object.gmx>).
+- [x] Give no gun to the man at the bar. See [objEnemySitDrink](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemySitDrink.object.gmx>).
+- [x] End the mission when everybody is dead. See [scrCheckMissionComplete](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCheckMissionComplete.gml>).
+- [x] Let the two men at the pentagram talk after that, and keep the car closed until they are done. See [objSacrifice](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSacrifice.object.gmx>), [objBrandon](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBrandon.object.gmx>) and [objWileyWiggins](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objWileyWiggins.object.gmx>).

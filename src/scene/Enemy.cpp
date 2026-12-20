@@ -184,8 +184,8 @@ void stepSitting(const EnemyEnvironment& world, EnemyState& enemy, std::optional
   }
   enemy.frame += 0.5F;
   if (enemy.frame < static_cast<f32>(world.room.enemyAssets.art(EnemySprite::Rise).frames.size())) return;
-  // Everybody in the hotel has a gun, and the man at the entrance of the mafia club never does.
-  takeArms(enemy, random, world.room.id == RoomId::HotelEntrance ? Arms::Gun : world.room.id == RoomId::MafiaClubEntrance ? Arms::Melee : Arms::Any);
+  // Everybody in the hotel has a gun. The man at the entrance of the mafia club and the one at the bar of the bowling alley never do.
+  takeArms(enemy, random, world.room.id == RoomId::HotelEntrance ? Arms::Gun : world.room.id == RoomId::MafiaClubEntrance || world.room.id == RoomId::BowlingAlley ? Arms::Melee : Arms::Any);
   enemy.position += 16.0F * directionVector(enemy.direction);
   placeRecoveredEnemy(world, enemy);
   enemy.spawn = enemy.position;

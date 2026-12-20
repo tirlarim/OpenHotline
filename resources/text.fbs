@@ -310,6 +310,10 @@ table Speeches {
   biker_asks:[string] (required);
   hideout_man_talks:[string] (required);
   phone_parcel:[string] (required);
+  // The two men at the pentagram in Highball.
+  brandon_chants:[string] (required);
+  wiley_asks:[string] (required);
+  brandon_scolds:[string] (required);
   phone_jane:[string] (required);
   executive_pleads:[string] (required);
   biker_finds_address:[string] (required);

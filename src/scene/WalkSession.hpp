@@ -309,6 +309,9 @@ private:
   void appendPhoneRaidDraws(std::vector<SpriteDraw>& draws) const;
   void appendIntruderDraws(std::vector<SpriteDraw>& draws) const;
   void appendRaidRider(std::vector<SpriteDraw>& draws) const;
+  // The men at the pentagram speak when nobody else is left.
+  void stepRitual();
+  bool ritualHoldsPlayer() const { return state_.ritual && state_.ritual->holdsPlayer(); }
   void appendRiderDraws(std::vector<SpriteDraw>& draws) const;
   void appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const;
   // The van comes for a player who is on his way to the car.

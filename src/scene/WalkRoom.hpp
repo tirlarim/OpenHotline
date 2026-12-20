@@ -25,6 +25,7 @@
 #include "Producer.hpp"
 #include "Raid.hpp"
 #include "Rider.hpp"
+#include "Ritual.hpp"
 #include "RoomId.hpp"
 #include "Sauna.hpp"
 #include "Sound.hpp"
@@ -375,6 +376,7 @@ struct WalkRoomState {
   std::optional<CleanerState> cleaner;
   TerminalState terminal;
   std::optional<JanitorsState> janitors;
+  std::optional<RitualState> ritual;
   // The frame of each banner.
   std::vector<f32> banners;
   bool clubTaken = false;
@@ -484,6 +486,7 @@ struct WalkRoom {
   std::optional<CleanerArt> cleaner;
   std::optional<TerminalArt> terminal;
   std::optional<JanitorsArt> janitors;
+  std::optional<Ritual> ritual;
   std::vector<Banner> banners;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;

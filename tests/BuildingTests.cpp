@@ -234,7 +234,8 @@ TEST_F(MetroTest, RunWithASeedHasItsOwnLuck) {
 
 TEST_F(MetroTest, EveryLowerFloorSaysWhenItIsClear) {
   for (const auto id : walkRooms) {
-    if (!inEntrance(id)) continue;
+    // A mission with a single floor ends there with another banner.
+    if (!inEntrance(id) || onOnlyFloor(id)) continue;
     SCOPED_TRACE(roomName(id));
     const auto room = loadWalkRoom(roomPath(rooms, id));
     // Nobody waits at the entrance of the second chapter.
@@ -317,8 +318,8 @@ TEST_F(MetroTest, PlayerCanTurnBackOnTheStairsAtOnce) {
 
 TEST_F(MetroTest, EveryBuildingRemembersTheDead) {
   for (const auto room : walkRooms) {
-    // The restaurant has only one floor.
-    if (!inEntrance(room) || room == RoomId::NoodleShop) continue;
+    // The restaurant and the bowling alley have only one floor.
+    if (!inEntrance(room) || room == RoomId::NoodleShop || onOnlyFloor(room)) continue;
     SCOPED_TRACE(roomName(room));
     WalkRun run(roomPath(rooms, room));
     const auto clear = [&] {

@@ -1341,6 +1341,16 @@
       "YOU KNOW WHAT?\nI THINK I'VE HEARD ENOUGH NOW.",
       "I HAVE NO INTEREST IN\nPOLITICS...",
       "YOU PEOPLE HAVE WASTED ENOUGH\nOF MY TIME ALREADY."
+    ],
+    "brandon_chants": [
+      "...Oh dark lord, grant\nus your eternal power..."
+    ],
+    "wiley_asks": [
+      "Hey Brandon?\n...",
+      "Did you hear something\njust now?"
+    ],
+    "brandon_scolds": [
+      "Shut up, Wiley!\nNot while I'm chanting!"
     ]
   },
   "french": {
