@@ -51,6 +51,6 @@ The game avoids the problems below. It does not solve them, because their causes
 
 **What happens without the workaround.** macOS 26 and later cut the icon of every app to the same rounded shape. The icon of the game is a square picture and loses its corners.
 
-**The workaround.** `showSquareIcon` in [`MacApp.mm`](../src/macos/MacApp.mm) gives the picture to `NSApplication` at each start. macOS does not cut an image that a running app sets itself. Finder, and the Dock while the game is closed, still show the rounded icon of the bundle.
+**The workaround.** `showSquareIcon` in [`MacApp.mm`](../src/macos/MacApp.mm) gives the picture to `NSApplication` at each start. macOS does not cut an image that a running app sets itself. Finder, and the Dock while the game is closed, still show the rounded icon of the bundle. The layered `.icon` files of Icon Composer do not help, because they are made for the rounded shape and for Liquid Glass.
 
 **Check it after an update of macOS.** Start the game in a window and look at its icon in the Dock. It must be a square with sharp corners.

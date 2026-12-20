@@ -19,7 +19,9 @@ The atlas is an array texture in `atlas.ktx2`. An array has independent layers o
 
 ## App icon
 
-[`icons/OpenHotline.png`](icons/OpenHotline.png) is the icon of the app. The build turns it into `OpenHotline.icns` with all sizes that macOS needs, from 16 to 1024 pixels. [`MakeIcon.cpp`](MakeIcon.cpp) repeats or skips whole pixels and never blends them, so the pixel art stays sharp. To change the icon, replace the file with another square PNG and build again. The sides should be 16 pixels or that times a power of two, such as 256.
+[`icons/OpenHotline.png`](icons/OpenHotline.png) is the icon of the original game, 32 × 32 pixels. It comes from `HotlineMiami.icns` in the Steam version for macOS. The library of Steam shows another picture, a man with a mask, which is in none of the icon files of the game.
+
+The build turns the PNG file into `OpenHotline.icns` with all sizes that macOS needs, from 16 to 1024 pixels, so the repository has no icns file. [`MakeIcon.cpp`](MakeIcon.cpp) repeats or skips whole pixels and never blends them, so the pixel art stays sharp. To change the icon, replace the file with another square PNG and build again. Its sides should be 32 pixels or that times a power of two.
 
 macOS rounds the corners of the icon in Finder, and in the Dock while the game is closed. The game sets the square picture itself when it starts, see [the workarounds for macOS](../docs/macos-workarounds.md#rounded-icon).
 

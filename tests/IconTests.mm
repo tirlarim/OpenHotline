@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <set>
 #include <utility>
 
@@ -14,24 +15,32 @@ namespace {
 
 TEST(IconTest, HasEverySizeWithSharpPixels) {
   const auto source = readPng(OPENHOTLINE_TEST_RESOURCES "/icons/OpenHotline.png");
-  // The pixel art has 16 cells on each side, and the middle of a cell has its color in every size.
-  constexpr i32 cells = 16;
+  ASSERT_EQ(source.width, source.height);
   std::set<std::pair<i32, i32>> sizes;
   for (NSImageRep* picture in [NSImageRep imageRepsWithContentsOfFile:@OPENHOTLINE_TEST_ICON]) {
     const auto side = static_cast<i32>(picture.pixelsWide);
     sizes.emplace(static_cast<i32>(picture.size.width), side);
     auto* bitmap = (NSBitmapImageRep*)picture;
     ASSERT_TRUE([bitmap isKindOfClass:NSBitmapImageRep.class]);
-    for (i32 row = 0; row < cells; ++row) {
-      for (i32 column = 0; column < cells; ++column) {
-        const auto place = [&](i32 cell, i32 length) { return (2 * cell + 1) * length / (2 * cells); };
-        const auto* expected = &source.pixels[static_cast<usize>(place(row, source.height) * source.width + place(column, source.width)) * 4];
-        NSUInteger color[4]{};
-        [bitmap getPixel:color atX:place(column, side) y:place(row, side)];
-        // The cells of the source are not perfectly even.
-        for (i32 channel = 0; channel < 3; ++channel) EXPECT_NEAR(static_cast<i32>(color[channel]), expected[channel], 3) << side << ": " << column << ", " << row;
+    // A larger icon has one pixel of the source in each place. A smaller one takes any of those that it covers, but no mix of them.
+    const auto covered = std::max(1, source.width / side);
+    const auto sharp = [&](i32 x, i32 y) {
+      NSUInteger color[4]{};
+      [bitmap getPixel:color atX:x y:y];
+      for (i32 row = 0; row < covered; ++row) {
+        for (i32 column = 0; column < covered; ++column) {
+          const auto left = x * source.width / side + column;
+          const auto top = y * source.height / side + row;
+          if (std::equal(color, color + 3, &source.pixels[static_cast<usize>(top * source.width + left) * 4])) return true;
+        }
       }
+      return false;
+    };
+    i32 blurred = 0;
+    for (i32 y = 0; y < side; ++y) {
+      for (i32 x = 0; x < side; ++x) blurred += !sharp(x, y);
     }
+    EXPECT_EQ(blurred, 0) << "in the icon of " << side << " pixels";
   }
   const std::set<std::pair<i32, i32>> expected{{16, 16}, {16, 32}, {32, 32}, {32, 64}, {128, 128}, {128, 256}, {256, 256}, {256, 512}, {512, 512}, {512, 1'024}};
   EXPECT_EQ(sizes, expected);
