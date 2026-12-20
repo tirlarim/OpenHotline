@@ -524,7 +524,8 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/scene/Dying.cpp`](src/scene/Dying.cpp) | Bodies that still move |
 | [`src/scene/Shield.cpp`](src/scene/Shield.cpp) | An enemy as a human shield |
 | [`src/scene/Trials.cpp`](src/scene/Trials.cpp) | Repeatable setups for the inspector and the tests |
-| [`src/scene/RoomId.cpp`](src/scene/RoomId.cpp) | File names and titles of the rooms with their own rules |
+| [`src/scene/Rooms.hpp`](src/scene/Rooms.hpp) | One table of all rooms: file, name, title, chapter, kind and music |
+| [`src/scene/RoomId.cpp`](src/scene/RoomId.cpp) | Finding a room by its file, number or name |
 | [`shaders/`](shaders) | Metal 4 shaders, one file per pass. [`ShaderTypes.h`](shaders/ShaderTypes.h) has the layouts shared with C++ |
 | [`src/scene/ViewFit.hpp`](src/scene/ViewFit.hpp) | How a window of any shape shows a scene |
 | [`src/audio/`](src/audio) | Sound mixing through SDL3 and streamed music |

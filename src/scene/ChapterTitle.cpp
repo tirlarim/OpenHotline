@@ -2,6 +2,7 @@
 
 #include "Film.hpp"
 #include "Palette.hpp"
+#include "Rooms.hpp"
 #include "ScreenFade.hpp"
 #include "Texts.hpp"
 

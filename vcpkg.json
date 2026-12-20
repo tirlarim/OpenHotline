@@ -14,6 +14,7 @@
       "version>=": "12.1.0"
     },
     "logger",
+    "magic-enum",
     "random",
     "taskflow",
     "traitify",

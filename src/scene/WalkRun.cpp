@@ -125,137 +125,45 @@ std::optional<Music> WalkRun::music() const {
   if (lastRide_) return Music::ANewMorning;
   if (results_ && results_->onlyMasks()) return std::nullopt;
   if (results_) return results_->page() == ResultsPage::Complete && visitsShop(room_.id) ? Music::Daisuke : Music::Miami2;
+  // The scenes that change the track of their room.
   switch (room_.id) {
-    case RoomId::StationEntrance:
-    case RoomId::StationDownstairs: return chapterInfo(Chapter::Metro).music;
-    case RoomId::Alley: return player_.state().alley && !player_.alleyCleared() ? Music::Release : Music::Static;
-    case RoomId::Tutorial: return Music::Static;
-    case RoomId::Dream:
-    case RoomId::SecondDream:
-    case RoomId::ThirdDream: return Music::SilverLights;
-    case RoomId::Apartment:
-    case RoomId::ApartmentHall:
-    case RoomId::SecondHome:
-    case RoomId::SecondHomeHall:
-    case RoomId::ThirdHome:
-    case RoomId::ThirdHomeHall:
-    case RoomId::FourthHome:
-    case RoomId::FourthHomeHall:
-    case RoomId::FifthHome:
-    case RoomId::FifthHomeHall:
-    case RoomId::SixthHome:
-    case RoomId::SixthHomeHall:
-    case RoomId::SeventhHome:
-    case RoomId::SeventhHomeHall:
-    case RoomId::EighthHome:
-    case RoomId::EighthHomeHall:
-    case RoomId::NinthHome:
-    case RoomId::NinthHomeHall:
-    case RoomId::TenthHome:
-    case RoomId::TenthHomeHall:
-    case RoomId::EleventhHome:
-    case RoomId::EleventhHomeHall:
-    case RoomId::TwelfthHome:
-    case RoomId::TwelfthHomeHall:
-    case RoomId::FifteenthHome:
-    case RoomId::FifteenthHomeHall: return Music::DeepCover;
-    case RoomId::HomecomingHall:
-    case RoomId::Homecoming:
-    // The same track leads from the hospital to this morning.
-    case RoomId::FourteenthHome:
-    case RoomId::FourteenthHomeHall: return Music::TurfIntro;
-    case RoomId::Coma: return Music::SilverLights;
-    case RoomId::HospitalTalk:
-    case RoomId::HospitalFloor:
-    case RoomId::HospitalEntrance: return chapterInfo(Chapter::Trauma).music;
-    case RoomId::Store:
-    case RoomId::PizzaShop:
-    case RoomId::VideoStore:
-    case RoomId::Bar:
-    case RoomId::SecondStore:
-    case RoomId::SecondPizzaShop:
-    case RoomId::SecondVideoStore:
-    case RoomId::SecondBar:
-    case RoomId::ThirdStore:
-    case RoomId::ThirdPizzaShop:
-    case RoomId::ThirdVideoStore:
-    case RoomId::ThirdBar: return Music::Daisuke;
-    case RoomId::CondoFloor1:
-    case RoomId::CondoFloor2:
-    case RoomId::CondoFloor3:
-    case RoomId::CondoFloor4: return chapterInfo(Chapter::Neighbors).music;
-    case RoomId::PhoneCompanyEntrance: return Music::Static;
+    case RoomId::Alley:
+      if (player_.state().alley && !player_.alleyCleared()) return Music::Release;
+      break;
+    case RoomId::VillaEntrance: {
+      const auto& producer = player_.state().producer;
+      if (player_.missionDone() && producer && producer->phase != ProducerPhase::Arrival) return Music::Release;
+      break;
+    }
     case RoomId::PhoneCompanyOffice: {
       const auto& biker = player_.state().biker;
-      return biker && biker->phase != BikerPhase::Computer && biker->phase != BikerPhase::Dead ? Music::Release : Music::Static;
+      if (biker && biker->phase != BikerPhase::Computer && biker->phase != BikerPhase::Dead) return Music::Release;
+      break;
     }
-    case RoomId::Sewer: return Music::Static;
-    case RoomId::BuildingEntrance:
-    case RoomId::BuildingFloor:
-    case RoomId::ClinicEntrance:
-    case RoomId::ClinicFloor:
-    case RoomId::VillaFloor:
-    case RoomId::BombHouseEntrance:
-    case RoomId::BombHouseFloor:
-    case RoomId::HouseEntrance:
-    case RoomId::HouseFloor:
-    case RoomId::HotelEntrance:
-    case RoomId::HotelSuite:
-    case RoomId::ClubEntrance:
-    case RoomId::ClubBasement:
-    case RoomId::ClubUpstairs:
-    case RoomId::SaunaEntrance:
-    case RoomId::SaunaLeft:
-    case RoomId::SaunaRight:
-    case RoomId::SaunaUpstairs:
-    case RoomId::OfficeFloor2:
-    case RoomId::OfficeFloor3:
-    case RoomId::PoliceEntrance:
-    case RoomId::PoliceFloor2:
-    case RoomId::PoliceFloor3:
-    case RoomId::MafiaClubEntrance:
-    case RoomId::MafiaClubFloor2:
-    case RoomId::MafiaClubFloor3:
-    case RoomId::MansionEntrance: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
-    case RoomId::MansionHall: return player_.state().hall->shotHimself ? Music::Static : chapterInfo(Chapter::Showdown).music;
+    case RoomId::DenEntrance:
+    case RoomId::DenFloor:
+      if (player_.missionDone()) return Music::Release;
+      break;
+    case RoomId::OfficeEntrance:
+      if (const auto& van = player_.state().van) return van->fights() ? Music::Release : Music::Static;
+      break;
+    case RoomId::MansionHall:
+      if (player_.state().hall->shotHimself) return Music::Static;
+      break;
     case RoomId::MansionBalcony: {
       const auto& balcony = *player_.state().balcony;
-      return balcony.phase > BalconyPhase::Railing || (balcony.phase == BalconyPhase::Railing && balcony.wait == 0) ? Music::ElectricDreams : Music::Static;
+      if (balcony.phase > BalconyPhase::Railing || (balcony.phase == BalconyPhase::Railing && balcony.wait == 0)) return Music::ElectricDreams;
+      break;
     }
-    case RoomId::BikerBar:
-    case RoomId::BikerHome:
-    case RoomId::BikerHomeHall:
-    case RoomId::SecondBikerHome:
-    case RoomId::SecondBikerHomeHall:
-    case RoomId::ThirdBikerHome:
-    case RoomId::ThirdBikerHomeHall: return Music::ItsSafeNow;
-    case RoomId::NoodleShop:
-    case RoomId::ArcadeEntrance:
-    case RoomId::ArcadeFloor:
-    case RoomId::PhoneRaidEntrance:
-    case RoomId::JanitorsHouse:
-    case RoomId::Hideout:
-    case RoomId::BowlingAlley:
-    case RoomId::GameExpo: return player_.missionDone() ? Music::Static : chapterInfo(chapterOf(room_.id)).music;
-    case RoomId::PhoneRaidOffice: return player_.missionDone() ? Music::Static : player_.intruderCame() ? Music::Release : chapterInfo(Chapter::PrankCall).music;
-    case RoomId::DenEntrance:
-    case RoomId::DenFloor: return player_.missionDone() ? Music::Release : chapterInfo(Chapter::Crackdown).music;
-    case RoomId::OfficeEntrance: {
-      const auto& van = player_.state().van;
-      if (van) return van->fights() ? Music::Release : Music::Static;
-      return player_.missionDone() ? Music::Static : chapterInfo(Chapter::Deadline).music;
-    }
-    case RoomId::VillaEntrance: {
-      if (!player_.missionDone()) return chapterInfo(Chapter::Decadence).music;
-      const auto& producer = player_.state().producer;
-      return producer && producer->phase != ProducerPhase::Arrival ? Music::Release : Music::Static;
-    }
-    case RoomId::Score:
-    case RoomId::Startup:
-    case RoomId::ScoreDetails:
-    case RoomId::MaskUnlock:
-    case RoomId::WeaponUnlock:
-    case RoomId::Other: return std::nullopt;
+    case RoomId::PhoneRaidOffice:
+      if (!player_.missionDone() && player_.intruderCame()) return Music::Release;
+      break;
+    default: break;
+  }
+  const auto& room = recordOf(room_.id);
+  if (const auto* const track = std::get_if<Music>(&room.music)) return *track;
+  if (const auto* const rule = std::get_if<ChapterMusic>(&room.music)) {
+    return *rule == ChapterMusic::UntilDone && player_.missionDone() ? Music::Static : chapterInfo(room.chapter).music;
   }
   return std::nullopt;
 }
