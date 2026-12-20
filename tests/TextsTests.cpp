@@ -93,7 +93,7 @@ TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
                                &std::as_const(texts().french->chief_orders), &std::as_const(texts().french->prisoner_excuses), &std::as_const(texts().french->prisoner_beaten),
                                &std::as_const(texts().french->prisoner_shot), &std::as_const(texts().french->club_owner_denies), &std::as_const(texts().french->club_owner_pleads),
                                &std::as_const(texts().french->boss_greets), &std::as_const(texts().french->bodyguard_steps_in), &std::as_const(texts().french->boss_is_impressed),
-                               &std::as_const(texts().french->boss_gives_up), &std::as_const(texts().french->phone_sleepless), &std::as_const(texts().french->old_man)}) {
+                               &std::as_const(texts().french->boss_gives_up), &std::as_const(texts().french->phone_sleepless), &std::as_const(texts().french->old_man), &std::as_const(texts().french->wiley_asks)}) {
       ASSERT_FALSE(speech->empty());
       for (const auto& page : *speech) {
         EXPECT_LE(std::ranges::count(page, '\n'), 1) << language << ": " << page;

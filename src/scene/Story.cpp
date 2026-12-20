@@ -13,7 +13,8 @@
 namespace oh {
 namespace {
 
-// Everything that people say during the missions of the first player. Only the man in the secret sewer speaks no French.
+// Everything that people say during the missions of the first player. The man in the secret sewer speaks no French, and neither
+// does the one who chants at the pentagram, because GMX gives his place to the other one.
 struct Translation {
   std::vector<std::string> textdata::SpeechesT::*words;
   std::vector<std::string> textdata::FrenchT::*french;
@@ -40,6 +41,7 @@ constexpr Translation translations[]{
     {&textdata::SpeechesT::boss_gives_up, &textdata::FrenchT::boss_gives_up},
     {&textdata::SpeechesT::phone_sleepless, &textdata::FrenchT::phone_sleepless},
     {&textdata::SpeechesT::old_man, &textdata::FrenchT::old_man},
+    {&textdata::SpeechesT::wiley_asks, &textdata::FrenchT::wiley_asks},
 };
 
 Speech inFrench(Speech speech) {

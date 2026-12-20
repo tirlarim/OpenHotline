@@ -362,6 +362,7 @@ table French {
   boss_gives_up:[string] (required);
   phone_sleepless:[string] (required);
   old_man:[string] (required);
+  wiley_asks:[string] (required);
 }
 
 // The names of the rooms in the title of the window.
