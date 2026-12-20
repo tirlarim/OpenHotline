@@ -97,7 +97,8 @@ void WalkSession::stepMurder() {
 void WalkSession::stepComa() {
   using Phase = ComaState::Phase;
   auto& coma = *state_.coma;
-  // The noise comes back now and then for as long as the dream lasts.
+  // The dream begins with noise, which comes back now and then for as long as it lasts.
+  if (state_.effects.ticks == 1) startNoise(15);
   if (chance(state_.effects, 100)) startNoise(std::uniform_int_distribution<i32>(2, 9)(state_.effects.random));
   switch (coma.phase) {
     case Phase::Arrival:

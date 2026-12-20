@@ -274,6 +274,9 @@ TEST_F(TraumaTest, DreamKeepsItsDoorsShutUntilTheSpeechIsOver) {
   WalkRun run(rooms / "rmSequence12c.room");
   const auto& room = run.room();
   EXPECT_EQ(run.player().viewLights({480, 270}).size(), 1u);
+  run.step({});
+  EXPECT_TRUE(run.noisy());
+  EXPECT_TRUE(std::ranges::contains(run.sounds(), Sound::Noise));
   for (i32 tick = 0; tick < 30; ++tick) run.step({});
   EXPECT_EQ(run.player().viewLights({480, 270}).size(), 3u) << "Two lamps and the player";
   const auto hall = room.doors[doorAt(room, {320, 341})];
