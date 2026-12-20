@@ -150,9 +150,10 @@ public:
     SDL_SetWindowMouseRect(window_, SDL_RectEmpty(&area) ? nullptr : &area);
   }
 
-  // SDL only asks AppKit for new cursor rectangles. The request is lost while the window becomes active or fills the
-  // screen, and the arrow stays over the game. NSCursor works at once, but for the whole screen, so the arrow has to
-  // come back over the Dock, the menu bar and the frame of the window.
+  // Two ways, because macOS breaks each of them. SDL only asks AppKit for new cursor rectangles. The request is lost while
+  // the window becomes active or fills the screen, and the arrow stays over the game. NSCursor works at once, but the arrow
+  // can come back after a touch of the edge where the Dock waits. Then the empty cursor of SDL is in its place.
+  // NSCursor hides it on the whole screen, so it has to return over the Dock, the menu bar and the frame of the window.
   void showCursor(bool visible) {
     // The place of the cursor costs a question to the window server, so ask only twenty times per second.
     constexpr u64 interval = 50'000'000;
@@ -163,8 +164,13 @@ public:
     const bool hidden = !visible && NSApp.active && cursorOverView_;
     if (hidden == cursorHidden_) return;
     cursorHidden_ = hidden;
-    if (hidden) [NSCursor hide];
-    else [NSCursor unhide];
+    if (hidden) {
+      SDL_HideCursor();
+      [NSCursor hide];
+    } else {
+      [NSCursor unhide];
+      SDL_ShowCursor();
+    }
   }
 
   void setTitle(const std::string& title) const { SDL_SetWindowTitle(window_, title.c_str()); }

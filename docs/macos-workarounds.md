@@ -41,8 +41,8 @@ The game avoids the problems below. It does not solve them, because their causes
 
 ## Arrow over the game
 
-**What happens without the workaround.** SDL hides the cursor with the cursor rectangles of AppKit. AppKit loses the request while the window becomes active or enters full screen, and the arrow stays over the crosshair.
+**What happens without the workaround.** SDL hides the cursor with the cursor rectangles of AppKit. AppKit loses the request while the window becomes active or enters full screen, and the arrow stays over the crosshair. `NSCursor` alone is not enough either: in full screen the arrow came back after the mouse had touched the bottom edge of the screen, where the Dock waits.
 
-**The workaround.** `Window::showCursor` in [`MacApp.mm`](../src/macos/MacApp.mm) calls `NSCursor` itself. It asks twenty times per second whether the mouse is over the picture.
+**The workaround.** `Window::showCursor` in [`MacApp.mm`](../src/macos/MacApp.mm) calls `NSCursor` itself, and also gives SDL an empty cursor. It asks twenty times per second whether the mouse is over the picture. `Window::confineMouse` keeps the mouse two points away from the edges during the game, so it does not touch them in the first place.
 
-**Check it after an update of SDL or macOS.** Replace the body of `showCursor` with `SDL_ShowCursor` and `SDL_HideCursor`. Start the game with `--full-screen`, switch to Finder and back a few times, and look for the arrow. With either version the arrow must appear over the Dock.
+**Check it after an update of SDL or macOS.** Replace the body of `showCursor` with `SDL_ShowCursor` and `SDL_HideCursor`. Start the game with `--full-screen`, switch to Finder and back a few times, and look for the arrow. Then do the same with the calls of `NSCursor` only, and touch the bottom edge with the mouse. With every version the arrow must appear over the Dock.
