@@ -10,7 +10,7 @@ Tick a task when all of its items are ticked. Write its commits after the title.
 
 - [x] 1. [Desync of the renderer](#1-desync-of-the-renderer) — `acb818d`, `21fce3f`
 - [x] 2. [One field for the full-screen scenes](#2-one-field-for-the-full-screen-scenes) — `8b4e41b`, `379f367`
-- [ ] 3. [Hold flags of scenes and stages of the step](#3-hold-flags-of-scenes-and-stages-of-the-step)
+- [x] 3. [Hold flags of scenes and stages of the step](#3-hold-flags-of-scenes-and-stages-of-the-step) — `7194f84`, `a58d432`, `a516486`
 - [ ] 4. [Mission rules and masks](#4-mission-rules-and-masks)
 - [ ] 5. [The main loop](#5-the-main-loop)
 - [ ] 6. [Drawing of the player](#6-drawing-of-the-player)
@@ -136,12 +136,21 @@ Traps:
 
 Done when:
 
-- [ ] `stepWorld`, `aimAt` and `stepHud` have no conditions with the names of separate scenes.
-- [ ] Every stage of `stepWorld` fits the guideline for the length.
+- [x] `stepWorld`, `aimAt` and `stepHud` have no conditions with the names of separate scenes.
+- [x] Every stage of `stepWorld` fits the guideline for the length.
 - [x] The table is written in "Result".
-- [ ] The tests pass without changes.
+- [x] The tests pass without changes.
 
-Result:
+Result: commits `7194f84` (the table), `a58d432` (the flags) and `a516486` (the stages).
+
+- `SceneHold` in `src/scene/SceneHold.hpp` has the flags. Every scene sets its own in one function, such as `vanHolds`, and `WalkSession::sceneHold` asks all of them.
+- The flags are not kept during a step. Every stage asks again where the old condition was, so the moments are the same. One value needed more: `depositLocked` was read before the lid of the dumpster moved. `AlleyEncounter::deposits` remembers it now.
+- `turned` and `keepsFacing` stay apart, because `stepWorld` and `aimAt` disagree about the police station. See "Found along the way".
+- `showsCrosshair` and `seesDarkness` had chains of the same family and use the flags too.
+- The conditions about the van, the police station, the dumpster and the club owner that choose the banner at the end of a stage are rules of the mission, not flags. They are in `stepOutcome` now, so task 4 can move that function as it is.
+- The longest stage is `stepCamera` with 38 lines. `stepWorld` has 40.
+- `WalkSession.hpp` has 712 lines now, 57 more than before: the declarations of the flags and the stages. Task 8 counts from 655.
+- Checked with a temporary trace: a hash of the state, the view, the interface, the aim and the random numbers after every step of all tests, with the input of the tests and with a moving mouse, locked aim and an invulnerable player on top. About 3.1 million steps in 109 rooms are the same before and after. Every flag of every scene was set in them.
 
 The table of all conditions, made before the change. "Step" is the chain in `stepWorld`: `exposed` (before the scenes), `locked` and `onlyLooks` (after them), then the walk, the turn, the combat and the view. "Aim" is `aimAt`. "Hud" is `stepHud` with `seesDarkness`, which it calls. The flags are the fields of `SceneHold`.
 
