@@ -2,6 +2,7 @@
 
 #include "Conversation.hpp"
 #include "Interrogation.hpp"
+#include "PlayerPose.hpp"
 #include "WalkRoom.hpp"
 #include "Results.hpp"
 #include "SceneHold.hpp"
@@ -10,8 +11,6 @@
 #include <types/types.h>
 
 #include <glm/mat2x2.hpp>
-
-#include <functional>
 
 namespace oh {
 
@@ -202,6 +201,22 @@ public:
   void appendBackgroundDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewSize) const;
 
 private:
+  // Which pictures show the player now. Nothing here draws.
+  PlayerPose playerPose() const;
+  // Empty when no scene shows him in its own way.
+  std::optional<PlayerPose> scenePose() const;
+  PlayerPose executionPose() const;
+  // The body and the mask on it, whose place depends on the frame of this animation.
+  void addMasked(PlayerPose& pose, const SpriteDraw& body, MaskPose maskPose, usize frame, f32 side = 1) const;
+  void addStandingLegs(PlayerPose& pose) const;
+  void addSickness(PlayerPose& pose) const;
+  void addGown(PlayerPose& pose) const;
+  void addWalk(PlayerPose& pose) const;
+  const std::vector<SpriteDraw>& attackFrames() const;
+  const std::vector<SpriteDraw>& walkFrames() const;
+  MaskPose attackMaskPose() const;
+  // How to draw any pose. Nothing here chooses it.
+  void appendPose(std::vector<SpriteDraw>& draws, const PlayerPose& pose) const;
   void appendDecorationDraws(std::vector<SpriteDraw>& draws) const;
   void appendLight(std::vector<SpriteDraw>& draws, glm::vec2 position, i32 depth, usize source, f32 flash = 0) const;
   // What the player does in this step, after the scenes have taken their part.
@@ -450,9 +465,7 @@ private:
   f32 balconyVolume() const;
   f32 randomAngle();
   void appendBalconyDraws(std::vector<SpriteDraw>& draws) const;
-  using PoseDrawer = std::function<void(SpriteDraw pose, f32 direction, f32 scaleY)>;
-  using MaskedDrawer = std::function<void(const SpriteDraw& pose, MaskPose maskPose, usize frame, f32 scaleY)>;
-  bool appendBalconyPlayer(std::vector<SpriteDraw>& draws, const PoseDrawer& append, const MaskedDrawer& appendMasked) const;
+  bool addBalconyPose(PlayerPose& pose) const;
   // Closes or opens all doors of the room.
   void barDoors(bool barred);
   bool takeClub();

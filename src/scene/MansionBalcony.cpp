@@ -196,30 +196,29 @@ f32 WalkSession::balconyVolume() const {
 }
 
 // The pictures of the player in front of the old man and at the railing. Returns false while he only walks.
-bool WalkSession::appendBalconyPlayer(std::vector<SpriteDraw>& draws, const PoseDrawer& append, const MaskedDrawer& appendMasked) const {
+bool WalkSession::addBalconyPose(PlayerPose& pose) const {
   if (!state_.balcony || state_.balcony->wait > 0) return false;
   const auto& balcony = *state_.balcony;
   const auto& art = *room_->balcony;
-  const auto at = [](const std::vector<SpriteDraw>& frames, f32 frame) -> const SpriteDraw& {
-    return frames[std::min(static_cast<usize>(frame), frames.size() - 1)];
-  };
+  const auto frame = static_cast<usize>(balcony.frame);
+  const auto at = [&](const std::vector<SpriteDraw>& frames) -> const SpriteDraw& { return frames[std::min(frame, frames.size() - 1)]; };
   if (balcony.phase != BalconyPhase::Aim && balcony.phase != BalconyPhase::Mask && balcony.phase != BalconyPhase::Smoke) return false;
-  append(room_->legs.front(), strideDirection_, 1);
+  addStandingLegs(pose);
   if (balcony.phase == BalconyPhase::Aim) {
-    appendMasked(at(art.shot, balcony.frame), MaskPose::Walk, static_cast<usize>(balcony.frame), 1);
+    addMasked(pose, at(art.shot), MaskPose::Walk, frame);
     return true;
   }
   if (balcony.phase == BalconyPhase::Smoke) {
-    append(at(art.ending, balcony.frame), facing_, 1);
+    pose.parts.push_back({.sprite = &at(art.ending), .direction = facing_});
     return true;
   }
-  append(at(art.throwMask, balcony.frame), facing_, 1);
-  const auto frame = static_cast<usize>(balcony.frame);
-  auto mask = frame < 3 ? room_->masks.at(static_cast<usize>(mask_)) : art.masks.at(static_cast<usize>(mask_));
-  if (frame < 3) mask.origin -= maskOffset(MaskPose::Walk, frame);
-  mask.position = position_ + (frame < 3 ? 0.0F : frame == 3 ? 4.0F : frame == 4 ? 6.0F : 7.0F) * directionVector(facing_);
-  mask.rotation = facing_;
-  if (!balcony.maskThrown) draws.push_back(std::move(mask));
+  pose.parts.push_back({.sprite = &at(art.throwMask), .direction = facing_});
+  if (balcony.maskThrown) return true;
+  // First it is on his head, and then in his hand.
+  const bool worn = frame < 3;
+  pose.parts.push_back({.sprite = &(worn ? room_->masks : art.masks).at(static_cast<usize>(mask_)), .direction = facing_,
+                        .place = position_ + (worn ? 0.0F : frame == 3 ? 4.0F : frame == 4 ? 6.0F : 7.0F) * directionVector(facing_),
+                        .head = worn ? maskOffset(MaskPose::Walk, frame) : glm::vec2(0), .shadow = std::nullopt});
   return true;
 }
 

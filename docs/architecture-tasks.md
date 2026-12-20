@@ -278,7 +278,7 @@ Low risk.
 Steps:
 
 - [x] Move the function to a separate file for the drawing of the player. Do not change its body.
-- [ ] In a separate commit, split it into two parts: which pose the player has now (sprite, frame, offset) and how to draw it.
+- [x] In a separate commit, split it into two parts: which pose the player has now (sprite, frame, offset) and how to draw it.
 - [x] Update the row of `PlayerCombat.cpp` in the project map in the README: it names the choice of the pose now.
 
 Do not change: the rules of combat and the order of the draws.
