@@ -119,7 +119,7 @@ target_compile_features(project_core PUBLIC cxx_std_26)
 target_sources(project_core PRIVATE ${PROJECT_CORE_SOURCES} ${schema_headers})
 target_include_directories(project_core PUBLIC "${SRC_DIR}" PRIVATE "${SHADER_DIR}")
 target_include_directories(project_core SYSTEM PUBLIC "${schema_headers_dir}")
-target_precompile_headers(project_core PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${PCH_HEADER}>")
+target_precompile_headers(project_core PRIVATE "${PCH_HEADER}")
 target_compile_options(project_core PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
 target_link_libraries(project_core
     PUBLIC
@@ -221,6 +221,7 @@ if(BUILD_TESTING)
   file(GLOB TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.mm")
   add_executable(metro_walk_test ${TEST_SOURCES} resources/PngImage.cpp)
   target_include_directories(metro_walk_test PRIVATE resources)
+  target_precompile_headers(metro_walk_test PRIVATE "${PCH_HEADER}")
   target_compile_options(metro_walk_test PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
   # Clang 21 takes std::optional<T&> for the owner of its object and warns about every reference from WalkRun::results().
   target_compile_options(metro_walk_test PRIVATE -Wno-dangling-gsl)

@@ -47,7 +47,7 @@ void showSquareIcon() {
   NSImage* icon = url ? [[NSImage alloc] initWithContentsOfURL:url] : nil;
   if (!icon) {
     // The game can be played without it.
-    tlr::Logger::warning("The app bundle is missing its icon");
+    Logger::warning("The app bundle is missing its icon");
     return;
   }
   NSApplication.sharedApplication.applicationIconImage = icon;
@@ -421,7 +421,7 @@ public:
 
   void capture(const GmxScene& scene, const std::filesystem::path& output) const {
     writeScenePNG(renderStaticScene(scene, *atlas_, spritePipeline_, shadowPipeline_), output);
-    tlr::Logger::info("Captured the {}x{} GMX frame on {}", scene.camera.width, scene.camera.height, device_.name.UTF8String);
+    Logger::info("Captured the {}x{} GMX frame on {}", scene.camera.width, scene.camera.height, device_.name.UTF8String);
   }
 
 private:

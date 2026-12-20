@@ -160,7 +160,7 @@ void packAtlas(const std::map<std::string, fs::path>& files, const fs::path& gam
   flatbuffers::FlatBufferBuilder builder;
   atlasdata::FinishAtlasBuffer(builder, atlasdata::Atlas::Pack(builder, &index));
   gmx::writeBinaryFile(game / "atlas.bin", {builder.GetBufferPointer(), builder.GetSize()});
-  tlr::Logger::info("Packed {} images with {} different pictures into {} pages", cuts.size(), placed.size(), pages.size());
+  Logger::info("Packed {} images with {} different pictures into {} pages", cuts.size(), placed.size(), pages.size());
 }
 
 // Media files have the name of their resource.
@@ -266,6 +266,6 @@ i32 main(i32 argc, char* argv[]) try {
   oh::packGame(argv[1], argv[2], argv[3], {argv + 4, argv + argc});
   return 0;
 } catch (const std::exception& error) {
-  tlr::Logger::critical("Could not pack the game: {}", error.what());
+  Logger::critical("Could not pack the game: {}", error.what());
   return 1;
 }

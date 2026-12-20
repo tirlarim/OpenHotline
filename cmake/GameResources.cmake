@@ -31,6 +31,7 @@ add_executable(bake_openhotline_music resources/BakeMusic.mm)
 target_compile_features(bake_openhotline_music PRIVATE cxx_std_26)
 target_compile_options(bake_openhotline_music PRIVATE -fobjc-arc)
 target_include_directories(bake_openhotline_music PRIVATE "${SRC_DIR}")
+target_precompile_headers(bake_openhotline_music PRIVATE "${PCH_HEADER}")
 target_link_libraries(bake_openhotline_music PRIVATE
   tlr::types tlr::logger tlr::backtrace fmt::fmt Vorbis::vorbisfile "-framework AVFAudio" "-framework Foundation")
 
@@ -50,6 +51,7 @@ foreach(source IN LISTS music_sources)
 endforeach()
 
 add_executable(pack_openhotline_game resources/PackGame.cpp resources/PngImage.cpp)
+target_precompile_headers(pack_openhotline_game PRIVATE "${PCH_HEADER}")
 target_link_libraries(pack_openhotline_game PRIVATE project_core Taskflow::Taskflow "-framework CoreGraphics" "-framework ImageIO")
 set(game_stamp "${CMAKE_CURRENT_BINARY_DIR}/GameResources.stamp")
 add_custom_command(OUTPUT "${game_stamp}"

@@ -100,6 +100,6 @@ i32 main(i32 argc, char* argv[]) try {
   }
   return 0;
 } catch (const std::exception& error) {
-  tlr::Logger::critical("Could not bake the music: {}", error.what());
+  Logger::critical("Could not bake the music: {}", error.what());
   return 1;
 }

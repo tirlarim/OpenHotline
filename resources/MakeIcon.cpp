@@ -72,6 +72,6 @@ i32 main(i32 argc, char* argv[]) try {
   oh::makeIcon(argv[1], argv[2]);
   return 0;
 } catch (const std::exception& error) {
-  tlr::Logger::critical("{}", error.what());
+  Logger::critical("{}", error.what());
   return 1;
 }

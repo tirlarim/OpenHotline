@@ -10,7 +10,7 @@
 namespace oh {
 
 // The project's error type. It records a stack trace, which main() logs.
-class RuntimeError final : public tlr::TracedBaseError {
+class RuntimeError final : public TracedBaseError {
 public:
   // Use this overload for an existing message from another API.
   explicit RuntimeError(const std::string& message) : TracedBaseError(message) {}

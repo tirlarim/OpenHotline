@@ -111,10 +111,10 @@ void profileRooms(const std::filesystem::path& rooms, std::span<const RoomId> or
   const auto loaded = lap(loading);
   FrameTarget target(device, queue);
 
-  tlr::Logger::info("Up to {} frames of {}x{} per room on {}. All times are in milliseconds.", profiledFrames, frameWidth, frameHeight,
-                    device.name.UTF8String);
-  tlr::Logger::info("Atlas at the start: {:.1f}", loaded);
-  tlr::Logger::info("{:<20}{:>8}{:>10}{:>8} |{:>8}{:>8}{:>8}{:>8}{:>8}", "room", "data", "pictures", "load", "frames", "step", "encode", "worst", "GPU");
+  Logger::info("Up to {} frames of {}x{} per room on {}. All times are in milliseconds.", profiledFrames, frameWidth, frameHeight,
+               device.name.UTF8String);
+  Logger::info("Atlas at the start: {:.1f}", loaded);
+  Logger::info("{:<20}{:>8}{:>10}{:>8} |{:>8}{:>8}{:>8}{:>8}{:>8}", "room", "data", "pictures", "load", "frames", "step", "encode", "worst", "GPU");
   for (const auto place : order) {
     @autoreleasepool {
       auto start = Clock::now();
@@ -150,8 +150,8 @@ void profileRooms(const std::filesystem::path& rooms, std::span<const RoomId> or
           processor.add(stepped + encoded);
         }
       }
-      tlr::Logger::info("{:<20}{:>8.1f}{:>10.1f}{:>8.1f} |{:>8}{:>8.3f}{:>8.3f}{:>8.3f}{:>8.3f}", roomName(place), data, pictures, data + pictures,
-                        step.frames, step.average(), encode.average(), processor.worst, gpu.average());
+      Logger::info("{:<20}{:>8.1f}{:>10.1f}{:>8.1f} |{:>8}{:>8.3f}{:>8.3f}{:>8.3f}{:>8.3f}", roomName(place), data, pictures, data + pictures,
+                   step.frames, step.average(), encode.average(), processor.worst, gpu.average());
     }
   }
 }

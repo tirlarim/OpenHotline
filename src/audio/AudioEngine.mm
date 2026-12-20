@@ -35,7 +35,7 @@ struct AudioEngine::State {
     // After a change of the output the players say that they play, but nothing is heard until they stop.
     [state->engine stop];
     if (const auto error = state->startEngine(); !error.empty()) {
-      if (!std::exchange(state->warned, true)) tlr::Logger::warning("The game has no sound: {}", error);
+      if (!std::exchange(state->warned, true)) Logger::warning("The game has no sound: {}", error);
       const std::weak_ptr<State> weak = state;
       dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), queue, ^{
         if (const auto still = weak.lock(); still && !still->engine.running) start(still, queue);
@@ -99,7 +99,7 @@ bool AudioEngine::startPlayer(AVAudioPlayerNode* player) const {
     return true;
   } @catch (NSException* exception) {
     // The output has changed since the check, so the engine is about to start again.
-    tlr::Logger::warning("Could not start a player: {}", exception.reason.UTF8String);
+    Logger::warning("Could not start a player: {}", exception.reason.UTF8String);
     return false;
   }
 }

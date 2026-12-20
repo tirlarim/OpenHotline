@@ -27,7 +27,7 @@ struct MusicPlayer::Deck : std::enable_shared_from_this<Deck> {
       NSError* error = nil;
       file = [[AVAudioFile alloc] initForReading:[NSURL fileURLWithFileSystemRepresentation:path.c_str() isDirectory:NO relativeToURL:nil] error:&error];
       // A missing track must not end the game.
-      if (!file) tlr::Logger::warning("Could not open the music {}: {}", path.string(), error.localizedDescription.UTF8String);
+      if (!file) Logger::warning("Could not open the music {}: {}", path.string(), error.localizedDescription.UTF8String);
     }
     begin();
   }
