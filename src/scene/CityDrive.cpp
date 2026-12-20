@@ -29,9 +29,9 @@ void CityStreet::append(std::vector<SpriteDraw>& draws, const CityArt& art, glm:
     // The frames turn the house as it passes.
     const auto frame = std::clamp(std::round(9 - x * 9 / view.x), 0.0F, static_cast<f32>(art.houses.size() - 1));
     auto pose = art.houses[static_cast<usize>(frame)];
-    // They stand on the lower edge of the picture.
-    pose.position = {x, view.y - 190 - house.scale * 32};
-    pose.scale = glm::vec2(house.scale);
+    // In a tall window they grow, so their roofs stay behind the upper bar and they still reach the lower one.
+    pose.position = {x, 80 - house.scale * 32};
+    pose.scale = {house.scale, house.scale * view.y / 270};
     pose.color = pack(black);
     draws.push_back(std::move(pose));
   }

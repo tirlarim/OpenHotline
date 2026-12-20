@@ -210,7 +210,13 @@ TEST_F(FrontEndTest, PagesFillTallWindows) {
   expectCovered(front.scene(1, tall));
   CityDrive drive(loadCityArt(rooms));
   for (i32 tick = 0; tick < 60; ++tick) drive.step();
-  expectCovered(drive.scene(1, tall));
+  const auto street = drive.scene(1, tall);
+  expectCovered(street);
+  for (const auto& draw : street.draws) {
+    if (!draw.texture.string().starts_with("sprHouse_")) continue;
+    EXPECT_LT(draw.position.y, 60) << "The bar hides every roof, as in GMX";
+    EXPECT_GT(draw.position.y + 255 * draw.scale.y, tall.y - 60);
+  }
   ChapterTitle title(loadChapterTitleArt(rooms), Chapter::Metro);
   for (i32 tick = 0; tick < 60; ++tick) title.step();
   expectCovered(title.scene(1, tall));
