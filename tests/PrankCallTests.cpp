@@ -225,6 +225,28 @@ TEST_F(PrankCallTest, CleaverAndKnivesKillEverybody) {
   }
 }
 
+// The piece has to fit the body from which it comes.
+TEST_F(PrankCallTest, PieceIsMirroredWithItsBody) {
+  std::array<bool, 2> seen{};
+  for (u32 seed = 0; seed < 24; ++seed) {
+    WalkRun run(office());
+    place(run, {240, 200}, 0, [&](WalkRoomState& state) {
+      leave(state, OfficeRole::Employee, {264, 200});
+      state.random.seed(seed);
+    });
+    run.step({.look = glm::vec2(40, 0), .attackPressed = true});
+    const auto& state = run.player().state();
+    const auto& body = state.phoneRaid->people.front().body;
+    ASSERT_TRUE(body);
+    const auto piece = std::ranges::find(state.effects.stains, EffectSprite::EmployeePiece, &Effect::sprite);
+    ASSERT_EQ(piece != state.effects.stains.end(), body->frame < 3);
+    if (body->frame == 3) continue;
+    EXPECT_EQ(piece->mirrored, body->scaleY < 0);
+    seen[piece->mirrored ? 1 : 0] = true;
+  }
+  EXPECT_TRUE(seen[0] && seen[1]);
+}
+
 TEST_F(PrankCallTest, NobodyWalksThroughADoor) {
   for (const auto role : {OfficeRole::Employee, OfficeRole::Worker, OfficeRole::Executive}) {
     WalkRun run(office());

@@ -456,7 +456,7 @@ void cutOff(EffectState& effects, i32 frame, glm::vec2 position, f32 direction) 
   effects.stains.push_back(limb);
 }
 
-void cutOffEmployee(EffectState& effects, i32 frame, glm::vec2 position, f32 direction) {
+void cutOffEmployee(EffectState& effects, i32 frame, glm::vec2 position, f32 direction, bool mirrored) {
   constexpr i32 pieces = 3;
   if (frame >= pieces) return;
   const Dice dice{effects.random};
@@ -466,6 +466,7 @@ void cutOffEmployee(EffectState& effects, i32 frame, glm::vec2 position, f32 dir
   piece.speed = 2.5F;
   piece.friction = 0.1F;
   piece.frame = static_cast<f32>(frame);
+  piece.mirrored = mirrored;
   piece.spin = dice.below(2) < 1 ? -1 : 1;
   effects.stains.push_back(piece);
 }
@@ -892,7 +893,7 @@ void appendEffectDraws(const EffectState& effects, const EffectArt& art, std::ve
     auto pose = frames[static_cast<usize>(effect.frame) % frames.size()];
     pose.position = effect.position;
     pose.rotation = effect.angle;
-    pose.scale = {effect.scale, effect.scale};
+    pose.scale = {effect.scale, effect.mirrored ? -effect.scale : effect.scale};
     if (shadow) {
       auto shade = pose;
       shade.position += glm::vec2(1, 1);

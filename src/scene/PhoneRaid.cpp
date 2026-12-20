@@ -112,7 +112,7 @@ void WalkSession::killOfficeWorker(OfficeWorker& person, f32 direction, bool sta
     state_.sounds.push_back(Sound::Cut);
   } else {
     spillBlood(state_.effects, person.position, direction);
-    if (employee) cutOffEmployee(state_.effects, person.body->frame, person.position, direction);
+    if (employee) cutOffEmployee(state_.effects, person.body->frame, person.position, direction, person.body->scaleY < 0);
     state_.sounds.insert(state_.sounds.end(), {Sound::Cut, Sound::Hit});
   }
   if (person.role != OfficeRole::Executive) return;
