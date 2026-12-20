@@ -206,13 +206,15 @@ std::span<const CollisionBox> cornerCouch(std::string_view name) {
   static constexpr std::array office{CollisionBox{-32, -32, -8, 32}, CollisionBox{-8, 8, 32, 32}};
   static constexpr std::array black{CollisionBox{-32, -32, 32, -13}, CollisionBox{-32, -32, -13, 32}};
   static constexpr std::array pink{CollisionBox{-32, -32, 32, -13}, CollisionBox{13, -32, 32, 32}};
+  static constexpr std::array suite{CollisionBox{-26, -40, -2, 41}, CollisionBox{-2, 19, 25, 41}};
   // The front desk is a ring with two gates, and the other one is open at its lower side.
   static constexpr std::array frontDesk{CollisionBox{-96, -48, 96, -30}, CollisionBox{-96, -30, -79, -17}, CollisionBox{79, -30, 96, -17},
                                         CollisionBox{-96, 11, -79, 31}, CollisionBox{79, 11, 96, 31}, CollisionBox{-96, 31, 96, 48}};
   static constexpr std::array entryDesk{CollisionBox{-63, -16, 62, 1}, CollisionBox{-63, 1, -46, 21}, CollisionBox{45, 1, 62, 21}};
   if (name == "objPoliceFrontDesk") return frontDesk;
   if (name == "objPoliceEntryDesk") return entryDesk;
-  if (name == "objAndersCouch") return office;
+  if (name == "objAndersCouch" || name == "objOldCouch") return office;
+  if (name == "objHotelSuiteSofa") return suite;
   if (name == "objKaraokeCouchBlack") return black;
   if (name == "objKaraokeCouchPink") return pink;
   return {};

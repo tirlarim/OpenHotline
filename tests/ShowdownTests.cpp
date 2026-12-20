@@ -31,6 +31,24 @@ protected:
   static bool hears(const WalkRun& run, Sound sound) { return std::ranges::contains(run.sounds(), sound); }
 };
 
+// He stands in the corner of a couch that goes around him. Its square mask held him there.
+TEST_F(MetroTest, BruteOfTheMansionLeavesTheCornerOfTheCouch) {
+  const auto room = loadWalkRoom(rooms / "rmMansionEntrance.room");
+  auto state = WalkSession(room, room.spawn).state();
+  const auto brute = static_cast<usize>(std::ranges::find(state.enemies, glm::vec2(52, 340), &EnemyState::position) - state.enemies.begin());
+  ASSERT_LT(brute, state.enemies.size());
+  ASSERT_EQ(state.enemies[brute].kind, EnemyKind::Brute);
+  for (usize index = 0; index < state.enemies.size(); ++index) state.enemies[index].active = index == brute;
+  WalkSession player(room, {100, 350}, std::move(state));
+  player.setInvulnerable(true);
+  bool strikes = false;
+  for (i32 tick = 0; tick < 300 && !strikes; ++tick) {
+    player.step({});
+    strikes = player.state().enemies[brute].attacking;
+  }
+  EXPECT_TRUE(strikes);
+}
+
 TEST_F(ShowdownTest, LastChapterPlaysFromItsTitleToTheTitleOfTheGame) {
   WalkRun run(rooms / "rmTrainstationEntrance.room");
   run.startWithMaskMenu();
