@@ -94,7 +94,7 @@ public:
   void retry();
 
 private:
-  friend class WalkTrials;
+  friend class Trials;
 
   // What fills the view instead of the room.
   using Screen = std::variant<std::monostate, ResultsScreen, PartTitle, ChapterTitle, CityDrive, WalkHome, EndCredits, Rewind, LastRide>;

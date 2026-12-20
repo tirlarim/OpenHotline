@@ -11,7 +11,7 @@
 namespace oh {
 
 // Sets up runs from the inside, so GameRun does not need a public setter for each trial.
-class WalkTrials {
+class Trials {
 public:
   static bool start(GameRun& run, RunTrial trial);
 
@@ -28,10 +28,10 @@ private:
 };
 
 bool startTrial(GameRun& run, RunTrial trial) {
-  return WalkTrials::start(run, trial);
+  return Trials::start(run, trial);
 }
 
-bool WalkTrials::start(GameRun& run, RunTrial trial) {
+bool Trials::start(GameRun& run, RunTrial trial) {
   switch (trial) {
     case RunTrial::Stairs: stair(run); return false;
     case RunTrial::Briefcase: return briefcase(run);
@@ -49,7 +49,7 @@ bool WalkTrials::start(GameRun& run, RunTrial trial) {
   return false;
 }
 
-void WalkTrials::stair(GameRun& run) {
+void Trials::stair(GameRun& run) {
   if (run.room_.stairs.empty() || run.room_.stairs.front().direction.y != -1) return;
   const auto& stairs = run.room_.stairs.front();
   const auto spawn = stairs.arrow.position + glm::vec2(0, 44);
@@ -73,7 +73,7 @@ void WalkTrials::stair(GameRun& run) {
   run.multiRoomTrial_ = true;
 }
 
-bool WalkTrials::briefcase(GameRun& run) {
+bool Trials::briefcase(GameRun& run) {
   if (run.room_.stairs.empty()) return false;
   const bool fromEntrance = run.room_.stairs.front().direction.y < 0;
   if (fromEntrance) {
@@ -100,7 +100,7 @@ bool WalkTrials::briefcase(GameRun& run) {
   return fromEntrance;
 }
 
-void WalkTrials::train(GameRun& run) {
+void Trials::train(GameRun& run) {
   if (!findArt<SubwayArt>(run.room_.scenes)) return;
   const glm::vec2 platform{176, 288};
   auto cleared = RoomSession(run.room_, platform).state();
@@ -111,7 +111,7 @@ void WalkTrials::train(GameRun& run) {
   run.multiRoomTrial_ = true;
 }
 
-void WalkTrials::car(GameRun& run) {
+void Trials::car(GameRun& run) {
   if (!findArt<SubwayArt>(run.room_.scenes) || !run.room_.car || run.room_.car->destination.empty()) return;
   train(run);
   while (!findScene<SubwayScene>(run.player_.state().scenes)->train->enemiesSpawned()) run.player_.step({});
@@ -129,14 +129,14 @@ void WalkTrials::car(GameRun& run) {
   run.setTrial(std::move(trial));
 }
 
-void WalkTrials::alley(GameRun& run) {
+void Trials::alley(GameRun& run) {
   if (!findArt<AlleyArt>(run.room_.scenes)) return;
   const auto approach = findArt<AlleyArt>(run.room_.scenes)->frames.front().position + glm::vec2(32, 57);
   run.elapsedSteps_ = 0;
   run.setTrial(RoomSession(run.room_, approach, std::nullopt, {.briefcase = true}, 90));
 }
 
-void WalkTrials::alleyDeparture(GameRun& run) {
+void Trials::alleyDeparture(GameRun& run) {
   if (!findArt<AlleyArt>(run.room_.scenes) || !run.room_.car) return;
   const auto& car = *run.room_.car;
   const auto approach = car.frames.front().position - car.boardingDirection * 96.0F;
@@ -150,7 +150,7 @@ void WalkTrials::alleyDeparture(GameRun& run) {
   run.setTrial(RoomSession(run.room_, approach, std::move(state), {}, 90, std::move(score)));
 }
 
-void WalkTrials::score(GameRun& run, bool unlocks) {
+void Trials::score(GameRun& run, bool unlocks) {
   MissionScore score;
   score.pickUp(WeaponKind::Bat);
   score.pickUp(WeaponKind::Knife);
@@ -167,7 +167,7 @@ void WalkTrials::score(GameRun& run, bool unlocks) {
   run.cutView();
 }
 
-void WalkTrials::recording(GameRun& run) {
+void Trials::recording(GameRun& run) {
   // The reference recording settles on 23,417 points and shows 78 seconds on the details page.
   MissionResults score{{12, 3'400}, 4'690, 3'180, 4'300, 1'500, 4'382, 0,
                        {{Feat::Kind::DoorSlam}, {Feat::Kind::Exposure}, {Feat::Kind::Combo, 4}, {Feat::Kind::Exposure}, {Feat::Kind::Combo, 2},
@@ -179,7 +179,7 @@ void WalkTrials::recording(GameRun& run) {
 }
 
 // The fights in the hall and the last scene are far from any start.
-bool WalkTrials::mansion(GameRun& run, RunTrial trial) {
+bool Trials::mansion(GameRun& run, RunTrial trial) {
   if (chapterOf(run.room_.id) != Chapter::Showdown) return false;
   const bool upstairs = trial == RunTrial::OldMan;
   const auto path = roomPath(run.path_.parent_path(), upstairs ? RoomId::MansionBalcony : RoomId::MansionHall);
