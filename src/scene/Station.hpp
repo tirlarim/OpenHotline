@@ -2,12 +2,15 @@
 
 #include "Collision.hpp"
 #include "GmxScene.hpp"
+#include "Scene.hpp"
 
 #include <types/types.h>
 
 #include <glm/vec2.hpp>
 
+#include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 // The police station of Assault: the gates that find metal, the chief, and the man in the cell.
@@ -70,10 +73,44 @@ struct PrisonState {
   bool filesKnown() const { return phase >= PrisonerPhase::Confession; }
 };
 
-struct WalkRoom;
-struct WalkRoomState;
+struct StationArt final : SceneArt {
+  std::vector<MetalDetector> detectors;
+  std::optional<Prison> prison;
 
-// The prisoner stops a bullet of the player, but only after he has made his excuses.
-bool hitPrisoner(const WalkRoom& room, WalkRoomState& state, const CollisionShape& shape, f32 direction);
+  xyz::polymorphic<Scene> start() const override;
+  void depths(std::vector<i32>& depths) const override;
+};
+
+class StationScene final : public Scene {
+public:
+  explicit StationScene(std::shared_ptr<const StationArt> pictures) : art_(std::move(pictures)) {}
+
+  // The steps that each metal detector still rings.
+  std::vector<i32> alarms;
+  // Only on the third floor.
+  std::optional<PrisonState> prison;
+
+  Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
+  void report(Progress& progress, const WalkRoomState& state) const override;
+  void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
+  std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
+  // The prisoner stops a bullet of the player, but only after he has made his excuses.
+  bool stopBullet(const Bullet& bullet, const CollisionShape& shape, const WalkRoom& room, WalkRoomState& state) override;
+
+  const StationArt& art() const { return *art_; }
+
+private:
+  bool ringing() const;
+  void stepDetectors(const SceneWorld& world);
+  void stepSpeech(const SceneWorld& world);
+  void stepPrisoner(const SceneWorld& world);
+  // Takes the keys or the files.
+  bool takeThings(const SceneWorld& world);
+  // Returns true when the player begins to open the cell.
+  bool unlockCell(const SceneWorld& world);
+
+  std::shared_ptr<const StationArt> art_;
+};
 
 }

@@ -269,7 +269,6 @@ private:
   bool placeSauna(const RoomInstance& instance);
   bool placeScene(RoomInstance& instance);
   bool placeHomecoming(const RoomInstance& instance);
-  bool placeStation(const RoomInstance& instance);
   bool placeWardrobe(const RoomInstance& instance);
   bool placeMansion(const RoomInstance& instance);
   bool placeHall(const RoomInstance& instance);
@@ -315,7 +314,7 @@ private:
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
   return placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
-         placeBarrier(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeStation(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
+         placeBarrier(instance) || placeSewer(instance) || placeHotel(instance) || placePhoneRaid(instance) || placeClub(instance) || placeSauna(instance) || placeScene(instance) || placeHomecoming(instance) || placeWardrobe(instance) || placeMansion(instance) || placeRider(instance) || placeCar(instance) || placeStory(instance) || placeWeapon(instance) ||
          placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
 }
 
@@ -554,60 +553,6 @@ bool WalkRoomBuilder::placeHomecoming(const RoomInstance& instance) {
   for (auto& frame : art.speaker) frame.position = draw.position;
   room_.coma = std::move(art);
   room_.noise = resources_.animation("sprNoise", 0);
-  return true;
-}
-
-bool WalkRoomBuilder::placeStation(const RoomInstance& instance) {
-  const auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite, f32 rotation = 0) {
-    auto frames = resources_.animation(sprite, draw.depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = rotation;
-    }
-    return frames;
-  };
-  if (instance.name == "objMetalDetector") {
-    room_.detectors.push_back({placed(instance.sprite).front(), placed("sprMetalDetectorAlarm"), maskBounds(instance)});
-    return true;
-  }
-  const bool keys = instance.name == "objKeys";
-  const bool files = instance.name == "objFiles";
-  const bool door = instance.name == "objCellDoor";
-  if (!keys && !files && !door && instance.name != "objPrisoner") return false;
-  if (!room_.prison) room_.prison.emplace();
-  auto& prison = *room_.prison;
-  // The keys and the files turn by a random angle. A fixed one looks the same on every visit.
-  constexpr f32 angle = 20;
-  if (keys || files) {
-    auto thing = placed(instance.sprite, angle).front();
-    const auto bounds = placedMask(resources_.sprite(instance.sprite).mask, thing);
-    (keys ? prison.keys : prison.files) = std::move(thing);
-    (keys ? prison.keysBounds : prison.filesBounds) = bounds;
-    return true;
-  }
-  if (door) {
-    const auto bounds = maskBounds(instance);
-    prison.door = room_.doors.size();
-    // The prisoner answers to somebody above the door who has passed its left end.
-    prison.cell = {488, 192};
-    auto leaf = draw;
-    resources_.setSprite(leaf, instance.sprite, 0);
-    room_.doors.push_back({std::move(leaf), bounds, resources_.sprite(instance.sprite).mask, true, true, true});
-    room_.obstacles.push_back(bounds);
-    return true;
-  }
-  const auto art = [&](std::string_view sprite, std::string_view object) { return resources_.animation(sprite, resources_.object(object).depth); };
-  prison.prisoner = draw.position;
-  prison.prisonerMask = resources_.sprite(instance.sprite).mask;
-  prison.walk = art(instance.sprite, "objPrisoner");
-  prison.beaten = art("sprAssassinTalk", "objAssassinGround").front();
-  prison.shot = art("sprAssassinTalkShot", "objAssassinGround").front();
-  prison.strangle = art("sprPStrangleAssassin", "objAssassinDie");
-  prison.dead = art("sprAssassinDead", "objDeadBody");
-  prison.unlock = art("sprPUnlockDoor", "objPlayerMouse");
-  // No wall hides an arrow.
-  prison.arrow = art("sprArrow", "objEffectorHouse").front();
   return true;
 }
 

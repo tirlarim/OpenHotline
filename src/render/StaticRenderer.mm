@@ -983,11 +983,6 @@ WalkRenderer::WalkRenderer(const WalkRoom& room, const TextureAtlas& atlas, id<M
   if (room.coma) {
     for (const auto* frames : {&room.coma->speaker, &room.coma->walk}) layers.try_emplace(frames->front().depth);
   }
-  if (!room.detectors.empty()) layers.try_emplace(room.detectors.front().gate.depth);
-  if (room.prison) {
-    const auto& art = *room.prison;
-    for (const auto* draw : {&art.keys, &art.files, &art.walk.front(), &art.beaten, &art.strangle.front(), &art.dead.front(), &art.arrow, &room.doors[art.door].draw}) layers.try_emplace(draw->depth);
-  }
   if (room.wardrobe) {
     const auto& art = *room.wardrobe;
     if (art.tape) layers.try_emplace(art.tape->whole.depth);

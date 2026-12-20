@@ -23,7 +23,6 @@
 #include "Sauna.hpp"
 #include "Scene.hpp"
 #include "Sound.hpp"
-#include "Station.hpp"
 #include "Story.hpp"
 #include "Wardrobe.hpp"
 #include "Water.hpp"
@@ -311,9 +310,6 @@ struct WalkRoomState {
   std::optional<StoryState> story;
   HatchState hatch;
   std::vector<ElevatorState> elevators;
-  // The steps that each metal detector still rings.
-  std::vector<i32> alarms;
-  std::optional<PrisonState> prison;
   std::optional<WardrobeState> wardrobe;
   std::optional<HallState> hall;
   std::optional<BalconyState> balcony;
@@ -456,8 +452,6 @@ struct WalkRoom {
   std::optional<DanceFloor> danceFloor;
   std::optional<Delusion> delusion;
   std::optional<Steam> steam;
-  std::vector<MetalDetector> detectors;
-  std::optional<Prison> prison;
   std::optional<Wardrobe> wardrobe;
   std::optional<HallArt> hall;
   std::optional<BalconyArt> balcony;

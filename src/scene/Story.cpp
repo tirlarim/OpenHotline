@@ -416,11 +416,6 @@ void WalkSession::stepDream(const WalkInput& input) {
 }
 
 std::optional<glm::vec2> WalkSession::speakerPosition() const {
-  if (state_.prison) {
-    const auto chief = std::ranges::find(state_.enemies, EnemyKind::Chief, &EnemyState::kind);
-    const bool speech = state_.prison->chief == PrisonState::Chief::Speech && chief != state_.enemies.end();
-    return speech ? chief->position : state_.prison->prisoner;
-  }
   if (state_.ritual) return room_->ritual->victim;
   if (room_->deadTable && state_.story->corpseMet) return room_->deadTable->frames.front().position;
   if (const auto& hall = state_.hall) {

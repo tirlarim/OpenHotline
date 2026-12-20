@@ -71,7 +71,7 @@ public:
   // The first player has come for the biker.
   bool intruderCame() const { return state_.phoneRaid && state_.phoneRaid->arrived(); }
   // A metal detector of this floor rings.
-  bool ringing() const;
+  bool ringing() const { return sceneHold().alarm; }
   // The old man is dead and the photograph has flown away. The credits follow.
   bool storyEnds() const { return state_.balcony && state_.balcony->over(); }
   // The stairs that he takes.
@@ -251,7 +251,6 @@ private:
   // The murder and the dream after it.
   void homecomingHolds(SceneHold& hold) const;
   void wardrobeHolds(SceneHold& hold) const;
-  void stationHolds(SceneHold& hold) const;
   void hallHolds(SceneHold& hold) const;
   void balconyHolds(SceneHold& hold) const;
   // The helmet, the bar and the hideout.
@@ -329,15 +328,6 @@ private:
   bool ritualHoldsPlayer() const { return state_.ritual && state_.ritual->holdsPlayer(); }
   void appendRiderDraws(std::vector<SpriteDraw>& draws) const;
   void appendRiderSceneDraws(std::vector<SpriteDraw>& draws) const;
-  // The police station.
-  void stepStation();
-  void stepDetectors();
-  void stepSpeechOfChief();
-  void stepPrisoner();
-  bool takeKeys();
-  bool unlockCell();
-  bool stranglesPrisoner() const;
-  void appendStationDraws(std::vector<SpriteDraw>& draws) const;
   // The flat after the hospital.
   bool wearsGown() const;
   void stepWardrobe(const WalkInput& input, bool acts);

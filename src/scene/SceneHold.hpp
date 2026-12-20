@@ -76,6 +76,8 @@ struct SceneHold {
   // The player sees everything twice.
   std::optional<DizzyView> vision;
 
+  // A siren rings in this room.
+  bool alarm = false;
   // How loud the music of this room is.
   f32 musicVolume = 1;
   // The player goes back to the last checkpoint, because somebody has caught him.

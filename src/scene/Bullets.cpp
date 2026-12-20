@@ -70,7 +70,6 @@ std::optional<BulletHit> stepBullets(const WalkRoom& room, std::optional<glm::ve
         return true;
       }
       if (!bullet.hostile && std::ranges::any_of(state.scenes, [&](auto& scene) { return scene->stopBullet(bullet, shape, room, state); })) return true;
-      if (!bullet.hostile && hitPrisoner(room, state, shape, bullet.direction)) return true;
       for (usize index = 0; index < state.doors.size(); ++index) {
         auto& door = state.doors[index];
         if (!overlaps(shape, door.shape(room.doors[index]))) continue;

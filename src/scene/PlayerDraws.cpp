@@ -77,11 +77,6 @@ std::optional<PlayerPose> WalkSession::scenePose() const {
     play(pose, *room_, player_, chokes ? room_->hall->choke : room_->hall->bash, state_.hall->guard.frame, chokes ? MaskPose::Choke : MaskPose::FistExecution);
   } else if (state_.hall && state_.hall->phase == HallPhase::Call) {
     call(pose, *room_, player_, room_->hall->call, state_.hall->callSteps);
-  } else if (stranglesPrisoner()) {
-    play(pose, *room_, player_, room_->prison->strangle, state_.prison->frame, MaskPose::Strangle);
-  } else if (state_.prison && state_.prison->unlocking) {
-    addStandingLegs(pose, *room_, player_);
-    play(pose, *room_, player_, room_->prison->unlock, *state_.prison->unlocking, MaskPose::Still);
   } else if (state_.wardrobe && state_.wardrobe->tearing) {
     pose.parts.push_back({.sprite = &at(room_->wardrobe->tape->tear, static_cast<usize>(*state_.wardrobe->tearing)), .placed = true});
   } else {

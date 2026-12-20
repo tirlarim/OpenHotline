@@ -52,7 +52,6 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.checkpoint = false;
     state_.clearedFloors.clear();
     for (auto& elevator : state_.elevators) elevator.wait = ElevatorState::arrivalWait;
-    std::ranges::fill(state_.alarms, 0);
     // Some rooms get more enemies later, but nobody leaves the list.
     if (state_.elevators.size() != room.elevators.size() || state_.doors.size() != room.doors.size() || state_.scenes.size() != room.scenes.size() ||
         state_.enemies.size() < room.enemies.size()) {
@@ -74,9 +73,7 @@ WalkSession::WalkSession(const WalkRoom& room, glm::vec2 spawn, std::optional<Wa
     state_.crushedGlass.resize(room.glass.size());
     state_.aquariumBursts.resize(room.aquariums.size());
     state_.elevators.resize(room.elevators.size());
-    state_.alarms.resize(room.detectors.size());
     for (const auto& art : room.scenes) state_.scenes.push_back(art->start());
-    if (room.prison) state_.prison = PrisonState{.prisoner = room.prison->prisoner};
     if (room.wardrobe) {
       // He comes in from the street only when the day begins.
       state_.wardrobe = WardrobeState{.arrived = !inHomeHall(room.id) || spawn != room.spawn};
@@ -189,7 +186,6 @@ SceneHold WalkSession::sceneHold() const {
   storyHolds(hold);
   homecomingHolds(hold);
   wardrobeHolds(hold);
-  stationHolds(hold);
   hallHolds(hold);
   balconyHolds(hold);
   riderHolds(hold);
@@ -275,7 +271,6 @@ bool WalkSession::stepSurroundings(const WalkInput& input) {
 void WalkSession::stepFixtures(const WalkInput& input) {
   stepElevators();
   stepScenesAt(SceneStage::Fixtures, input);
-  stepStation();
   stepKnives();
   stepBanners();
 }
@@ -376,10 +371,8 @@ void WalkSession::stepCombat(const WalkInput& input) {
 
 bool WalkSession::useRoom(const WalkInput& input) {
   if (stepScenesAt(SceneStage::Use, input)) return true;
-  if ((input.attackPressed || input.secondaryPressed || input.executePressed) && unlockCell()) return true;
-  if (input.attackPressed) takeKeys();
   // scrPlayerPickUp looks for a letter before anything else, with any weapon in the hands.
-  if (input.secondaryReleased && player_.secondaryHold < Player::dropHoldSteps && (takeHiddenLetter(player_, world()) || takeHiddenMask(player_, world()) || takeKeys())) {
+  if (input.secondaryReleased && player_.secondaryHold < Player::dropHoldSteps && (takeHiddenLetter(player_, world()) || takeHiddenMask(player_, world()))) {
     player_.secondaryHold = 0;
     return true;
   }
@@ -477,7 +470,6 @@ void WalkSession::appendRoomDraws(std::vector<SpriteDraw>& draws, bool leaving) 
   appendDanceFloorDraws(draws);
   appendDelusionDraws(draws);
   if (room_->steam) appendSteam(draws, *room_->steam, state_.effects.ticks);
-  appendStationDraws(draws);
   appendWardrobeDraws(draws);
   appendHallDraws(draws);
   appendBalconyDraws(draws);
