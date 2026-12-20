@@ -1,4 +1,5 @@
 #include "BarLoader.hpp"
+#include "RiderLoader.hpp"
 #include "scene/Bar.hpp"
 #include <string_view>
 #include <utility>
@@ -13,7 +14,8 @@ bool BarLoader::place(RoomInstance& instance, const RoomDraft& draft) {
   bar_->push = draft.resources.animation("sprMCPushPig", instance.draw.depth);
   bar_->keeper = draft.resources.animation("sprBartender", draft.resources.object("objBartender").depth);
   // The biker himself is in these pictures, so this is his place too.
-  return false;
+  standRider(instance.draw.position, draft);
+  return true;
 }
 
 std::shared_ptr<const SceneArt> BarLoader::finish(const RoomDraft&) { return std::move(bar_); }

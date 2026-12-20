@@ -1,4 +1,5 @@
 #include "AlleyLoader.hpp"
+#include "EnemyLoader.hpp"
 #include "errors/RuntimeError.hpp"
 #include "scene/Alley.hpp"
 #include <array>

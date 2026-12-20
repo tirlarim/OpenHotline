@@ -39,14 +39,6 @@ void loadLastGun(const RoomDraft& draft) {
                                   draft.resources.animation(gun.sprite, gun.depth).front(), draft.resources.sprite(gun.sprite).mask};
 }
 
-void loadActors(const RoomDraft& draft, std::span<const ActorArt> actors) {
-  for (const auto& actor : actors) {
-    const auto& object = draft.resources.object(actor.object);
-    const auto& mask = draft.resources.sprite(object.mask.empty() ? actor.sprite : std::string_view(object.mask)).mask;
-    draft.room.enemyAssets.actors[static_cast<usize>(actor.actor)] = {draft.resources.animation(actor.sprite, object.depth), mask, actor.legs};
-  }
-}
-
 std::vector<std::unique_ptr<SceneArtLoader>> sceneArtLoaders() {
   std::vector<std::unique_ptr<SceneArtLoader>> loaders;
   loaders.push_back(std::make_unique<SubwayLoader>());

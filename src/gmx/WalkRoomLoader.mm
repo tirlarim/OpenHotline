@@ -1,12 +1,20 @@
 #include "AtlasIndex.hpp"
 #include "Catalog.hpp"
+#include "DecorationLoader.hpp"
+#include "EffectArtLoader.hpp"
+#include "EnemyLoader.hpp"
+#include "ExitLoader.hpp"
+#include "Furniture.hpp"
+#include "HudArtLoader.hpp"
+#include "PlayerArtLoader.hpp"
+#include "RiderLoader.hpp"
 #include "SceneArtLoader.hpp"
+#include "SecretLoader.hpp"
 #include "errors/RuntimeError.hpp"
 #include "scene/Angles.hpp"
 #include "scene/Palette.hpp"
 #include "scene/WalkRoom.hpp"
 #include <glm/trigonometric.hpp>
-#import <AppKit/NSColor.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -20,188 +28,6 @@ namespace oh {
 namespace {
 
 using namespace gmx;
-
-constexpr std::array enemyArt{
-    ActorArt{EnemySprite::Pee, "objEnemyIdlePee", "sprEIdlePee", false},
-    ActorArt{EnemySprite::Smoke, "objEnemyIdleSmoke", "sprEIdleSmoke", false},
-    ActorArt{EnemySprite::Club, "objEnemyMelee", "sprEWalkClub", true},
-    ActorArt{EnemySprite::Pipe, "objEnemyMelee", "sprEWalkPipe", true},
-    ActorArt{EnemySprite::Bat, "objEnemyMelee", "sprEWalkBat", true},
-    ActorArt{EnemySprite::Knife, "objEnemyMelee", "sprEWalkKnife", true},
-    ActorArt{EnemySprite::Briefcase, "objESubwayStatic", "sprESubwayBriefcase", true},
-    ActorArt{EnemySprite::Unarmed, "objEnemy", "sprEWalkUnarmed", true},
-    ActorArt{EnemySprite::KnockedOut, "objKnockedOut", "sprEGetUp", false},
-    ActorArt{EnemySprite::AttackClub, "objEnemyMelee", "sprEAttackClub", true},
-    ActorArt{EnemySprite::AttackPipe, "objEnemyMelee", "sprEAttackPipe", true},
-    ActorArt{EnemySprite::AttackBat, "objEnemyMelee", "sprEAttackBat", true},
-    ActorArt{EnemySprite::AttackKnife, "objEnemyMelee", "sprEAttackKnife", true},
-    ActorArt{EnemySprite::SearchClub, "objEnemyMelee", "sprESearchClub", false},
-    ActorArt{EnemySprite::SearchPipe, "objEnemyMelee", "sprESearchPipe", false},
-    ActorArt{EnemySprite::SearchBat, "objEnemyMelee", "sprESearchBat", false},
-    ActorArt{EnemySprite::SearchKnife, "objEnemyMelee", "sprESearchKnife", false},
-    ActorArt{EnemySprite::BackBlunt, "objDeadBody", "sprEBackBlunt", false},
-    ActorArt{EnemySprite::FrontBlunt, "objDeadBody", "sprEFrontBlunt", false},
-    ActorArt{EnemySprite::BackCut, "objDeadBody", "sprEBackCut", false},
-    ActorArt{EnemySprite::BackBashed, "objDeadBody", "sprEBackBashed", false},
-    ActorArt{EnemySprite::BluntKill, "objDeadBody", "sprEBluntKill", false},
-    ActorArt{EnemySprite::FrontSlit, "objDeadBody", "sprEFrontSlit", false},
-    ActorArt{EnemySprite::SubwayDead, "objDeadBody", "sprESubwayDead", false},
-    ActorArt{EnemySprite::BackShotgun, "objDeadBody", "sprEBackShotgun", false},
-    ActorArt{EnemySprite::FrontShotgun, "objDeadBody", "sprEFrontShotgun", false},
-    ActorArt{EnemySprite::Crawl, "objECrawl", "sprECrawl", false},
-    ActorArt{EnemySprite::BackThroat, "objDeadBody", "sprEBackThroat", false},
-    ActorArt{EnemySprite::FrontSnap, "objDeadBody", "sprEFrontSnap", false},
-    ActorArt{EnemySprite::BackCracked, "objDeadBody", "sprEBackCracked", false},
-    ActorArt{EnemySprite::BackVomit, "objDeadBody", "sprEBackShotgunVomit", false},
-    ActorArt{EnemySprite::BackJerk, "objDeadBody", "sprEBackHeadJerk", false},
-    ActorArt{EnemySprite::BackHeadshot, "objDeadBody", "sprEBackHeadshot", false},
-    ActorArt{EnemySprite::BackSnapped, "objDeadBody", "sprEBackShieldSnap", false},
-    ActorArt{EnemySprite::Rifle, "objEnemy", "sprEWalkM16", true},
-    ActorArt{EnemySprite::Shotgun, "objEnemy", "sprEWalkShotgun", true},
-    ActorArt{EnemySprite::DoubleBarrel, "objEnemy", "sprEWalkDoubleBarrel", true},
-    ActorArt{EnemySprite::GroundPierced, "objPPoolKill", "sprESwordKill", false},
-    ActorArt{EnemySprite::DeadPierced, "objDeadBody", "sprEPoolKill", false},
-    ActorArt{EnemySprite::Hewn, "objPAxeKill", "sprEAxeKill", false},
-    ActorArt{EnemySprite::BackSlashed, "objDeadBody", "sprEBackSlashed", false},
-    ActorArt{EnemySprite::GroundImpaled, "objPBrokenPoolKill", "sprEBrokenPoolKill", false},
-    ActorArt{EnemySprite::BackImpaled, "objDeadBody", "sprEDeadBackPool", false},
-    ActorArt{EnemySprite::FrontImpaled, "objDeadBody", "sprEDeadFrontPool", false},
-    ActorArt{EnemySprite::GroundScalded, "objPBoilingPotKill", "sprEGroundBoiling", false},
-    ActorArt{EnemySprite::DeadScalded, "objDeadBody", "sprEDeadBoiling", false},
-    ActorArt{EnemySprite::Pistol, "objEnemy", "sprEWalkSilencer", true},
-    ActorArt{EnemySprite::SearchPistol, "objEnemy", "sprESearchSilencer", false},
-    ActorArt{EnemySprite::SearchRifle, "objEnemy", "sprESearchM16", false},
-    ActorArt{EnemySprite::SearchShotgun, "objEnemy", "sprESearchShotgun", false},
-    ActorArt{EnemySprite::SearchDoubleBarrel, "objEnemy", "sprESearchDoubleBarrel", false},
-    ActorArt{EnemySprite::Sit, "objEnemySit", "sprEnemySit", false},
-    ActorArt{EnemySprite::Rise, "objEnemySit", "sprEnemyRise", false},
-    ActorArt{EnemySprite::BackRifle, "objDeadBody", "sprEBackMachinegun", false},
-    ActorArt{EnemySprite::FrontRifle, "objDeadBody", "sprEFrontMachinegun", false},
-    ActorArt{EnemySprite::Dog, "objDogPatrol", "sprDogWalk", false},
-    ActorArt{EnemySprite::DogEat, "objDogBite", "sprDogEat", false},
-    ActorArt{EnemySprite::Kneel, "objEHideM16", "sprEM16Crouching", false},
-    ActorArt{EnemySprite::KneelAim, "objEHideM16", "sprEWalkM16", false},
-    ActorArt{EnemySprite::Brute, "objEnemyFat", "sprEFatWalk", true},
-    ActorArt{EnemySprite::BruteAttack, "objEnemyFat", "sprEFatAttack", true},
-    ActorArt{EnemySprite::BruteSearch, "objEnemyFat", "sprESearchFat", false},
-    ActorArt{EnemySprite::BruteDying, "objEnemyFat", "sprEFatDie", false},
-    ActorArt{EnemySprite::BruteDead, "objDeadBody", "sprEFatDead", false},
-    ActorArt{EnemySprite::Doorman, "objEnemyIdleGuard", "sprEStandGuard", false},
-    ActorArt{EnemySprite::WaiterBottle, "objWaiter", "sprWaiterWalkWine", true},
-    ActorArt{EnemySprite::WaiterTray, "objWaiter", "sprWaiterWalkFood", true},
-    ActorArt{EnemySprite::WaiterGun, "objWaiter", "sprWaiterWalkUzi", true},
-    ActorArt{EnemySprite::WaiterShotgun, "objDeadBody", "sprWaiterDeadShotgun", false},
-    ActorArt{EnemySprite::WaiterRifle, "objDeadBody", "sprWaiterDeadMachinegun", false},
-    ActorArt{EnemySprite::EatingGuest, "objFatmanEating", "sprFatmanEating", false},
-    ActorArt{EnemySprite::EatingSurrender, "objFatmanEating", "sprFatmanEatingGiveUp", false},
-    ActorArt{EnemySprite::EatingDead, "objFatmanEating", "sprFatmanEatingDie", false},
-    ActorArt{EnemySprite::CallingGuest, "objFatmanTelephone", "sprFatmanTelephone", false},
-    ActorArt{EnemySprite::CallingSurrender, "objFatmanTelephone", "sprFatmanTelephoneGiveUp", false},
-    ActorArt{EnemySprite::CallingDead, "objFatmanTelephone", "sprFatmanTelephoneDie", false},
-    ActorArt{EnemySprite::ToiletGuest, "objFatmanShit", "sprFatmanShit", false},
-    ActorArt{EnemySprite::ToiletSurrender, "objFatmanShit", "sprFatmanShitGiveUp", false},
-    ActorArt{EnemySprite::ToiletDead, "objFatmanShit", "sprFatmanShitDie", false},
-    ActorArt{EnemySprite::ToiletBeheaded, "objFatmanShit", "sprFatmanShitDecapitated", false},
-    ActorArt{EnemySprite::DogShot, "objDeadBody", "sprDogDeadShot", false},
-    ActorArt{EnemySprite::DogBlunt, "objDeadBody", "sprDogDeadBlunt", false},
-    ActorArt{EnemySprite::DogCut, "objDeadBody", "sprDogDeadCut", false},
-    ActorArt{EnemySprite::Drinking, "objEnemySitDrink", "sprEDrinking", false},
-    ActorArt{EnemySprite::Phoning, "objEnemyPhone", "sprEnemyCellPhone", false},
-    ActorArt{EnemySprite::BackDrilled, "objDeadBody", "sprEBackDrill", false},
-};
-
-constexpr std::array stationArt{
-    ActorArt{EnemySprite::PoliceRifle, "objPolice", "sprPoliceWalkM16", true},
-    ActorArt{EnemySprite::PoliceShotgun, "objPolice", "sprPoliceWalkShotgun", true},
-    ActorArt{EnemySprite::PoliceStick, "objPoliceMelee", "sprPoliceWalkNightStick", true},
-    ActorArt{EnemySprite::PoliceUnarmed, "objPolice", "sprPoliceWalkUnarmed", true},
-    ActorArt{EnemySprite::PoliceAttack, "objPoliceMelee", "sprPoliceAttackNightStick", true},
-    ActorArt{EnemySprite::PoliceSearchRifle, "objPolice", "sprPoliceSearchM16", false},
-    ActorArt{EnemySprite::PoliceSearchShotgun, "objPolice", "sprPoliceSearchShotgun", false},
-    ActorArt{EnemySprite::PoliceSearchStick, "objPoliceMelee", "sprPoliceSearchNightStick", false},
-    ActorArt{EnemySprite::PoliceDown, "objKnockedOut", "sprPoliceGetUp", false},
-    ActorArt{EnemySprite::PoliceBackBlunt, "objDeadBody", "sprPoliceBackBlunt", false},
-    ActorArt{EnemySprite::PoliceFrontBlunt, "objDeadBody", "sprPoliceFrontBlunt", false},
-    ActorArt{EnemySprite::PoliceBackShotgun, "objDeadBody", "sprPoliceBackShotgun", false},
-    ActorArt{EnemySprite::PoliceFrontShotgun, "objDeadBody", "sprPoliceFrontShotgun", false},
-    ActorArt{EnemySprite::PoliceBackRifle, "objDeadBody", "sprPoliceBackMachinegun", false},
-    ActorArt{EnemySprite::PoliceFrontRifle, "objDeadBody", "sprPoliceFrontMachinegun", false},
-    ActorArt{EnemySprite::PoliceBluntKill, "objDeadBody", "sprPoliceBluntKill", false},
-    ActorArt{EnemySprite::PoliceBashed, "objDeadBody", "sprPoliceBackBashed", false},
-    ActorArt{EnemySprite::PoliceDrilled, "objDeadBody", "sprPoliceDeadDrill", false},
-    ActorArt{EnemySprite::Inspector, "objInspector", "sprPInspectorWalk", true},
-    ActorArt{EnemySprite::InspectorAttack, "objInspector", "sprPInspectorAttack", true},
-    ActorArt{EnemySprite::InspectorSearch, "objInspector", "sprPInspectorSearch", false},
-    ActorArt{EnemySprite::InspectorDying, "objInspector", "sprPInspectorDie", false},
-    ActorArt{EnemySprite::InspectorDead, "objDeadBody", "sprPInspectorDead", false},
-    ActorArt{EnemySprite::ChiefTalk, "objChief", "sprChiefTalk", false},
-    ActorArt{EnemySprite::ChiefArm, "objChief", "sprChiefArm", false},
-    ActorArt{EnemySprite::ChiefShoot, "objChief", "sprChiefShoot", false},
-    ActorArt{EnemySprite::ChiefDying, "objChief", "sprChiefDie", false},
-    ActorArt{EnemySprite::ChiefDead, "objDeadBody", "sprChiefDead", false},
-};
-
-// The people of the police station. All of them but the chief wear a uniform.
-std::optional<EnemyKind> policeKind(std::string_view name) {
-  if (name == "objPolice") return EnemyKind::Gunman;
-  if (name == "objPolicePatrol") return EnemyKind::Guard;
-  if (name == "objPoliceStationary") return EnemyKind::Sentry;
-  if (name == "objPoliceMelee") return EnemyKind::Mobile;
-  if (name == "objPoliceMeleeStationary") return EnemyKind::Stationary;
-  if (name == "objInspector") return EnemyKind::Brute;
-  if (name == "objChief") return EnemyKind::Chief;
-  return std::nullopt;
-}
-
-std::optional<EnemyKind> enemyKind(std::string_view name, std::string_view sprite) {
-  // Other sprites of objEnemy carry guns.
-  if (name == "objEnemy") return sprite == "sprEWalkUnarmed" ? EnemyKind::Unarmed : EnemyKind::Gunman;
-  if (name == "objEnemyPatrol") return EnemyKind::Guard;
-  if (name == "objEnemyStationary") return EnemyKind::Sentry;
-  if (name == "objEnemySit") return EnemyKind::Sitting;
-  if (name == "objEnemyIdleGuard") return EnemyKind::Doorman;
-  if (name == "objEnemyFat") return EnemyKind::Brute;
-  if (name == "objWaiter") return EnemyKind::Waiter;
-  if (name == "objFatmanEating") return EnemyKind::EatingGuest;
-  if (name == "objFatmanTelephone") return EnemyKind::CallingGuest;
-  if (name == "objFatmanShit") return EnemyKind::ToiletGuest;
-  if (name == "objEnemyIdlePee") return EnemyKind::Pee;
-  if (name == "objEnemyIdleSmoke") return EnemyKind::Smoke;
-  if (name == "objEnemyMelee") return EnemyKind::Mobile;
-  if (name == "objEnemyMeleeStationary") return EnemyKind::Stationary;
-  if (name == "objEHideM16") return EnemyKind::Ambusher;
-  if (name == "objDogPatrol") return EnemyKind::Dog;
-  if (name == "objESubwayStatic") return EnemyKind::Briefcase;
-  if (name == "objEnemySitDrink") return EnemyKind::Drinking;
-  if (name == "objEnemyPhone") return EnemyKind::Phoning;
-  return std::nullopt;
-}
-
-// These couches and desks go around a corner, and people stand between their parts. Their square mask would cover that place.
-std::span<const CollisionBox> cornerCouch(std::string_view name) {
-  static constexpr std::array office{CollisionBox{-32, -32, -8, 32}, CollisionBox{-8, 8, 32, 32}};
-  static constexpr std::array black{CollisionBox{-32, -32, 32, -13}, CollisionBox{-32, -32, -13, 32}};
-  static constexpr std::array pink{CollisionBox{-32, -32, 32, -13}, CollisionBox{13, -32, 32, 32}};
-  // The way behind the bar is between a post and the counter.
-  static constexpr std::array bar{CollisionBox{-89, -3, -84, 13}, CollisionBox{-54, -13, 128, 13}};
-  static constexpr std::array suite{CollisionBox{-26, -40, -2, 41}, CollisionBox{-2, 19, 25, 41}};
-  // The machine, the pile and the boxes of the janitors stand along two walls, and their manhole lies between them.
-  static constexpr std::array equipment{CollisionBox{0, 32, 6, 48}, CollisionBox{0, 48, 36, 96}, CollisionBox{0, 96, 30, 120}, CollisionBox{0, 120, 69, 140},
-                                        CollisionBox{69, 132, 120, 140}, CollisionBox{99, 124, 114, 132}, CollisionBox{90, 20, 105, 28}};
-  // The front desk is a ring with two gates, and the other one is open at its lower side.
-  static constexpr std::array frontDesk{CollisionBox{-96, -48, 96, -30}, CollisionBox{-96, -30, -79, -17}, CollisionBox{79, -30, 96, -17},
-                                        CollisionBox{-96, 11, -79, 31}, CollisionBox{79, 11, 96, 31}, CollisionBox{-96, 31, 96, 48}};
-  static constexpr std::array entryDesk{CollisionBox{-63, -16, 62, 1}, CollisionBox{-63, 1, -46, 21}, CollisionBox{45, 1, 62, 21}};
-  if (name == "objPoliceFrontDesk") return frontDesk;
-  if (name == "objPoliceEntryDesk") return entryDesk;
-  if (name == "objAndersCouch" || name == "objOldCouch") return office;
-  if (name == "objHotelSuiteSofa") return suite;
-  if (name == "objShittyBar") return bar;
-  if (name == "objManholeEquipment") return equipment;
-  if (name == "objKaraokeCouchBlack") return black;
-  if (name == "objKaraokeCouchPink") return pink;
-  return {};
-}
 
 // Every transition widens sprMask by 0.25 per iteration across its direction, until its probe one pixel
 // further hits a solid.
@@ -244,29 +70,17 @@ public:
   const std::optional<CollisionBox>& walker() const { return walker_; }
 
 private:
-  bool placeTransition(RoomInstance& instance);
   bool placePlayer(const RoomInstance& instance);
-  bool placeEnemy(const RoomInstance& instance);
   bool placeBarrier(const RoomInstance& instance);
-  bool placeHiddenMask(const RoomInstance& instance);
-  bool placeHotel(const RoomInstance& instance);
-  bool placeClub(const RoomInstance& instance);
-  bool placeSauna(const RoomInstance& instance);
   bool placeScene(RoomInstance& instance);
-  bool placeRider(const RoomInstance& instance);
-  bool placeCar(const RoomInstance& instance);
   bool placeSolid(RoomInstance& instance);
   bool placeLight(const RoomInstance& instance);
   bool placeWeapon(const RoomInstance& instance);
   bool placeGlass(const RoomInstance& instance);
-  bool placeDecoration(const RoomInstance& instance);
+  bool placeAquarium(const RoomInstance& instance);
 
   void closeHouse();
   void loadBriefcaseArt();
-  void loadPlayerArt();
-  void loadRiderArt();
-  void loadEffectArt();
-  void loadHudArt();
 
   RoomDraft draft() { return {room_, resources_, AtlasIndex::of(directory_.parent_path()), directory_, static_cast<f32>(bounds_.width), walker_}; }
   CollisionBox maskBounds(const RoomInstance& instance) { return draft().maskBounds(instance); }
@@ -276,16 +90,18 @@ private:
   PixelRect bounds_;
   Resources& resources_;
   std::vector<CollisionBox> rails_;
-  // The floor of glass looks the same on every visit.
-  std::mt19937 sparkle_;
   std::optional<CollisionBox> walker_;
   std::vector<std::unique_ptr<SceneArtLoader>> scenes_ = sceneArtLoaders();
 };
 
 bool WalkRoomBuilder::place(RoomInstance& instance) {
-  const bool taken = placeTransition(instance) || placePlayer(instance) || placeEnemy(instance) ||
-         placeBarrier(instance) || placeHiddenMask(instance) || placeHotel(instance) || placeClub(instance) || placeSauna(instance) || placeScene(instance) || placeRider(instance) || placeCar(instance) || placeLight(instance) || placeWeapon(instance) ||
-         placeGlass(instance) || placeSolid(instance) || placeDecoration(instance);
+  if (instance.name == "objBackgroundColor") room_.gradient = true;
+  if (instance.name == "objBackgroundColorClear") room_.gradient = room_.brightGradient = true;
+  // The scenery of the scenes and everything that moves comes before the furniture, because some of it has a mask that stops nobody.
+  const auto room = draft();
+  const bool taken = placeExit(instance, room) || placePlayer(instance) || placeEnemy(instance, room) || placeBarrier(instance) || placeHiddenMask(instance, room) ||
+                     placeShow(instance, room) || placeScene(instance) || placeRider(instance, room) || placeLight(instance) || placeWeapon(instance) ||
+                     placeGlass(instance) || placeSolid(instance) || placeHiddenThing(instance, room) || placeAquarium(instance) || placeDecoration(instance, room);
   if (taken) resources_.addDepth(instance.draw.depth);
   return taken;
 }
@@ -304,31 +120,6 @@ void WalkRoomBuilder::finishScenes() {
   }
 }
 
-bool WalkRoomBuilder::placeTransition(RoomInstance& instance) {
-  if (instance.name == "objBackgroundColor") room_.gradient = true;
-  if (instance.name == "objBackgroundColorClear") room_.gradient = room_.brightGradient = true;
-  if (instance.name != "objTransitioner" && instance.name != "objTeleporter") return false;
-  const auto* stairs = instance.placement.stair_direction();
-  // Stairs of a room without gameplay rules lead nowhere.
-  if (!stairs) return true;
-  const glm::vec2 direction{stairs->x(), stairs->y()};
-  auto destination = destinationPath(directory_, instance.placement);
-  if (std::abs(direction.x) + std::abs(direction.y) != 1 || destination.empty()) {
-    throw RuntimeError("Invalid stair direction or destination");
-  }
-  const auto arrival = instance.draw.position - direction * 22.0F;
-  const auto* shift = instance.placement.stair_shift();
-  // The frames of the arrow point right, up, left and down.
-  resources_.setSprite(instance.draw, "sprGoArrow", direction.x > 0 ? 0 : direction.y < 0 ? 1 : direction.x < 0 ? 2 : 3);
-  auto& stairway = room_.stairs.emplace_back(std::move(destination), arrival, direction, resources_.sprite(instance.mask).mask,
-                                             shift ? glm::vec2(shift->x(), shift->y()) : glm::vec2(0), instance.draw, resources_.animation("sprArrowGray", instance.draw.depth));
-  for (auto& frame : stairway.usedArrow) {
-    frame.position = instance.draw.position;
-    frame.rotation = direction.x != 0 ? direction.x * 90 : direction.y > 0 ? 0 : 180;
-  }
-  return true;
-}
-
 bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
   if (instance.name != "objPlayerMouse" && instance.name != "objPlayerMouseHouse") return false;
   room_.spawn = instance.draw.position;
@@ -337,22 +128,6 @@ bool WalkRoomBuilder::placePlayer(const RoomInstance& instance) {
   room_.body = resources_.animation(room_.spawnInventory.briefcase || gown ? std::string_view(instance.object.sprite) : instance.sprite,
                                     instance.draw.depth);
   room_.playerMask = resources_.sprite(instance.mask).mask;
-  return true;
-}
-
-bool WalkRoomBuilder::placeEnemy(const RoomInstance& instance) {
-  const auto police = policeKind(instance.name);
-  const auto kind = police ? police : enemyKind(instance.name, instance.sprite);
-  if (!kind || !instance.visible) return false;
-  // The source turns the men at the suite in its room, but draws them in a random direction.
-  const auto direction = *kind == EnemyKind::Doorman ? flatbuffers::Optional<f32>(instance.draw.rotation) : instance.placement.direction();
-  room_.enemies.push_back({*kind, instance.draw.position, direction,
-                           // The idle men of the Metro have no guns.
-                           room_.id == RoomId::StationEntrance && (*kind == EnemyKind::Pee || *kind == EnemyKind::Smoke) ? WeaponKind::None :
-                           instance.sprite == "sprEWalkSilencer" ? WeaponKind::Pistol :
-                           instance.sprite == "sprEWalkDoubleBarrel" ? WeaponKind::DoubleBarrel :
-                           instance.sprite == "sprEWalkShotgun" || instance.sprite == "sprPoliceWalkShotgun" ? WeaponKind::Shotgun : WeaponKind::Rifle, instance.sprite == "sprWaiterWalkFood",
-                           police && *police != EnemyKind::Chief});
   return true;
 }
 
@@ -365,215 +140,11 @@ bool WalkRoomBuilder::placeBarrier(const RoomInstance& instance) {
   return false;
 }
 
-bool WalkRoomBuilder::placeHiddenMask(const RoomInstance& instance) {
-  const auto& draw = instance.draw;
-  if (instance.name != "objSecretMask") return false;
-  HiddenMask find{static_cast<i32>(instance.frame), std::nullopt, draw, {}};
-  resources_.setSprite(find.head, instance.sprite, static_cast<i32>(instance.frame));
-  find.head.rotation = 20;
-  find.bounds = placedMask(resources_.sprite(instance.sprite).mask, find.head);
-  room_.hiddenMasks.push_back(std::move(find));
-  return true;
-}
-
-bool WalkRoomBuilder::placeHotel(const RoomInstance& instance) {
-  const auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite, i32 depth) {
-    auto frames = resources_.animation(sprite, depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = draw.rotation;
-    }
-    return frames;
-  };
-  if (instance.name == "objElevator" || instance.name == "objHospitalElevator") {
-    const auto* shift = instance.placement.stair_shift();
-    auto destination = destinationPath(directory_, instance.placement);
-    // The last elevators of the hospital and of the game only let the player out.
-    if (!shift && !destination.empty()) throw RuntimeError("An elevator needs a shift");
-    const auto part = [&](CollisionBox box) { return placedMask(box, draw); };
-    Elevator elevator{.floor = placed("sprElevatorFloor", draw.depth).front(), .cabin = placed(instance.sprite, draw.depth),
-                      .inside = part(resources_.sprite("sprElevatorFloor").mask), .gate = part({-32, -32, 40, -26}),
-                      .destination = std::move(destination), .shift = shift ? glm::vec2(shift->x(), shift->y()) : glm::vec2(0),
-                      .arrow = resources_.animation("sprArrow", draw.depth).front()};
-    elevator.arrow.position = draw.position;
-    elevator.arrow.rotation = draw.rotation;
-    // sprElevator has a thin wall around the floor, with the door in the middle of its upper side.
-    for (const auto& wall : {part({-40, -32, -32, 40}), part({40, -32, 48, 40}), part({-40, 33, 48, 40}), elevator.gate}) room_.obstacles.push_back(wall);
-    room_.elevators.push_back(std::move(elevator));
-    return true;
-  }
-  if (instance.name == "objPoolChair") {
-    // The room places the pool first. Half of the chair has to fit in at each side.
-    const auto holds = [&](const CollisionBox& box) {
-      return draw.position.x > box.left && draw.position.x < box.right && draw.position.y > box.top && draw.position.y < box.bottom;
-    };
-    const auto pool = std::ranges::find_if(room_.obstacles, holds);
-    if (pool == room_.obstacles.end()) throw RuntimeError("A chair floats without a pool");
-    auto chair = placed(instance.sprite, draw.depth).front();
-    chair.rotation = 20;
-    const Decoration::Drift drift{0.05F * directionVector(130), {pool->left + 24, pool->top + 24, pool->right - 23, pool->bottom - 23}};
-    room_.decorations.push_back({.frames = {std::move(chair)}, .firstFrame = 0, .frameSpeed = 0, .drift = drift});
-    return true;
-  }
-  return false;
-}
-
-bool WalkRoomBuilder::placeClub(const RoomInstance& instance) {
-  const auto& draw = instance.draw;
-  const bool tile = instance.name == "objDanceFloor";
-  const bool lamp = instance.name == "objDiscoLight";
-  const bool spotlight = instance.name == "objSpotlight";
-  if (!tile && !lamp && !spotlight && instance.name != "objDiscoLights") return false;
-  if (!room_.danceFloor) room_.danceFloor.emplace();
-  auto& floor = *room_.danceFloor;
-  const auto placed = [&] {
-    auto picture = resources_.animation(instance.sprite, draw.depth).front();
-    picture.position = draw.position;
-    return picture;
-  };
-  if (lamp) floor.lamps.push_back(placed());
-  if (spotlight) {
-    const auto* area = instance.placement.area();
-    if (!area) throw RuntimeError("A spotlight needs an area");
-    floor.spotlights.push_back({placed(), {static_cast<f32>(area->x()), static_cast<f32>(area->y()), static_cast<f32>(area->x() + area->width()),
-                                           static_cast<f32>(area->y() + area->height())}});
-  }
-  if (!tile) return true;
-  if (floor.tiles.empty()) {
-    floor.patterns = resources_.animation(instance.sprite, draw.depth);
-    floor.frame = resources_.animation("sprDanceFloorFrame", draw.depth);
-    for (usize index = 0; index < floor.glow.size(); ++index) floor.glow[index] = resources_.animation(fmt::format("sprDanceFloorLight{}", index), draw.depth);
-  }
-  // Each tile starts at its own step. Five is prime to the eight steps of the pulse, so a tile never starts with the next one.
-  floor.tiles.push_back({draw.position, static_cast<i32>(floor.tiles.size() * 5 % 8)});
-  return true;
-}
-
-bool WalkRoomBuilder::placeSauna(const RoomInstance& instance) {
-  const auto& draw = instance.draw;
-  if (instance.name == "objSaunaSteam") {
-    auto clouds = resources_.animation(instance.sprite, draw.depth);
-    for (auto& cloud : clouds) {
-      cloud.position = draw.position;
-      cloud.additive = true;
-    }
-    room_.steam = Steam{std::move(clouds)};
-    return true;
-  }
-  // These two are not solid at first, but scrLook makes all furniture solid as soon as somebody looks for the player.
-  if (instance.name == "objSaunaCurtain" || instance.name == "objEnormousFountain") {
-    room_.obstacles.push_back(maskBounds(instance));
-    room_.lowObstacles.push_back(maskBounds(instance));
-  }
-  return false;
-}
-
-// The rooms of the biker: his motorcycle, the people whom he asks, and the curtains of the restaurant.
-bool WalkRoomBuilder::placeRider(const RoomInstance& instance) {
-  if (!withBiker(room_.id)) return false;
-  const auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite) {
-    auto frames = resources_.animation(sprite, draw.depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = draw.rotation;
-    }
-    return frames;
-  };
-  if (instance.name == "objPlayerBiker" || instance.name == "objPlayerBikerHouse" || instance.name == "objMCBartender") {
-    const auto& player = resources_.object("objPlayerBiker");
-    room_.spawn = draw.position;
-    room_.body = resources_.animation(player.sprite, player.depth);
-    room_.playerMask = resources_.sprite(player.mask).mask;
-    return true;
-  }
-  if (instance.name == "objMCBike") {
-    auto destination = destinationPath(directory_, instance.placement);
-    if (destination.empty()) throw RuntimeError("A motorcycle needs a destination");
-    room_.bike = Bike{placed(instance.sprite).front(), resources_.animation("sprMCGetOnBike", draw.depth), maskBounds(instance), std::move(destination)};
-    room_.obstacles.push_back(room_.bike->bounds);
-    room_.lowObstacles.push_back(room_.bike->bounds);
-    return true;
-  }
-  if (instance.name == "objBannerV") {
-    room_.banners.push_back({placed(instance.sprite), maskBounds(instance)});
-    return true;
-  }
-  if (instance.name.starts_with("objArcadeLight")) {
-    // The lamps of the arcade run through all colors and swell a little. Their other picture darkens the rest of the room.
-    constexpr usize colors = 204;
-    constexpr f32 swells = 11;
-    const auto pictures = placed(instance.sprite);
-    std::vector<SpriteDraw> glow(colors, pictures.at(0));
-    for (usize index = 0; index < colors; ++index) {
-      const auto share = static_cast<f32>(index) / static_cast<f32>(colors);
-      const auto value = (180 + 30 * gm::cosine(share * 360 * swells)) / 255;
-      glow[index].additive = true;
-      glow[index].color = gm::pack(gm::hue(share, 150.0F / 255) * value);
-    }
-    room_.decorations.push_back({std::move(glow), 0, 0.2F, std::nullopt});
-    auto shade = pictures.at(1);
-    shade.subtract = true;
-    room_.decorations.push_back({{std::move(shade)}, 0, 0, std::nullopt});
-    return true;
-  }
-  return false;
-}
-
-bool WalkRoomBuilder::placeCar(const RoomInstance& instance) {
-  if (instance.name != "objPlayerCarEnter") return false;
-  if (room_.car) throw RuntimeError("The Metro walk-through supports one car per room");
-  const auto& draw = instance.draw;
-  const auto& bottomObject = resources_.object("objCarBottom");
-  auto bottom = draw;
-  bottom.depth = bottomObject.depth;
-  resources_.addDepth(bottom.depth);
-  resources_.setSprite(bottom, bottomObject.sprite, 0);
-  auto frames = resources_.animation(instance.sprite, draw.depth);
-  if (frames.size() != 13) throw RuntimeError("Missing GMX car frames");
-  for (auto& frame : frames) {
-    frame.position = draw.position;
-    frame.rotation = draw.rotation;
-    frame.scale = draw.scale;
-    frame.color = draw.color;
-  }
-  auto destination = destinationPath(directory_, instance.placement);
-  if (destination.empty() && room_.id != RoomId::Other) throw RuntimeError("A car needs a destination");
-  const auto radians = glm::radians(draw.rotation);
-  const glm::vec2 boardingDirection{std::round(std::sin(radians)), std::round(std::cos(radians))};
-  room_.car = Car{std::move(bottom), std::move(frames), placedMask(resources_.sprite(instance.sprite).mask, draw),
-                  std::move(destination), boardingDirection};
-  // sprCarMask leaves out the place of the open door.
-  constexpr CollisionBox doorway{-7, -23, 20, 16};
-  const CollisionBox whole = resources_.sprite(instance.mask).mask;
-  room_.car->doorway = placedMask(doorway, draw);
-  for (const auto& part : {CollisionBox{whole.left, whole.top, doorway.left, whole.bottom}, CollisionBox{doorway.right, whole.top, whole.right, whole.bottom},
-                           CollisionBox{doorway.left, doorway.bottom, doorway.right, whole.bottom}, doorway}) {
-    room_.obstacles.push_back(placedMask(part, draw));
-    room_.lowObstacles.push_back(placedMask(part, draw));
-  }
-  return true;
-}
-
 bool WalkRoomBuilder::placeSolid(RoomInstance& instance) {
   if (instance.mask.empty()) return false;
-  const bool solid = instance.placement.solid().value_or(instance.object.solid);
+  const bool solid = instance.placement.solid().value_or(instance.object.solid) || becomesSolid(instance.name);
   const auto bounds = maskBounds(instance);
-  std::vector<CollisionBox> parts{bounds};
-  if (const auto halves = cornerCouch(instance.name); !halves.empty()) {
-    parts.clear();
-    for (const auto& half : halves) parts.push_back(placedMask(half, instance.draw));
-  }
-  // The tables of the bowling alley. The square ones stand at an angle of 45 degrees, where they are almost round, and a box
-  // around them would close the ways between them. The others are as large in every direction that they can look in, so the
-  // path behind them stays open.
-  if (const bool square = instance.name == "objSquareTable"; square || instance.name == "objLaptopTable") {
-    const auto reach = square ? glm::vec2(21) : glm::vec2(11, 24);
-    const auto low = instance.draw.position - reach;
-    const auto high = instance.draw.position + reach;
-    parts = {{low.x, low.y, high.x, high.y}};
-  }
+  const auto parts = solidParts(instance, bounds);
   for (const auto& part : parts) {
     if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(part);
     if (solid && !resources_.inherits(instance.name, "objSolid")) room_.lowObstacles.push_back(part);
@@ -622,7 +193,6 @@ bool WalkRoomBuilder::placeLight(const RoomInstance& instance) {
   return true;
 }
 
-// objVictimWall and the men around him. The clerk of this store keeps the player busy while they kill him.
 bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
   if (instance.name == "objWeapon") {
     room_.randomWeapons.push_back({instance.draw.position, {}, instance.draw.depth});
@@ -643,6 +213,23 @@ bool WalkRoomBuilder::placeWeapon(const RoomInstance& instance) {
   return true;
 }
 
+bool WalkRoomBuilder::placeAquarium(const RoomInstance& instance) {
+  if (instance.name != "objAquarium") return false;
+  const auto placed = [&](std::string_view sprite, i32 depth, u32 color) {
+    auto frames = resources_.animation(sprite, depth);
+    for (auto& frame : frames) {
+      frame.position = instance.draw.position;
+      frame.rotation = instance.draw.rotation;
+      frame.color = color;
+    }
+    return frames;
+  };
+  room_.aquariums.push_back({placed(instance.sprite, instance.draw.depth, 0xffffffff),
+                             placed("sprAquariumBreak", resources_.object("objAquariumBreak").depth, 0xffffffff),
+                             placed("sprAquariumWater", resources_.object("objAquariumWater").depth, 0x80ffffff), maskBounds(instance)});
+  return true;
+}
+
 bool WalkRoomBuilder::placeGlass(const RoomInstance& instance) {
   const bool upright = instance.name == "objGlassPanelV";
   if (!upright && instance.name != "objGlassPanelH") return false;
@@ -652,184 +239,6 @@ bool WalkRoomBuilder::placeGlass(const RoomInstance& instance) {
   room_.obstacles.push_back(panel.bounds);
   room_.lowObstacles.push_back(panel.bounds);
   room_.glass.push_back(std::move(panel));
-  return true;
-}
-
-bool WalkRoomBuilder::placeDecoration(const RoomInstance& instance) {
-  if (instance.name == "objToken") {
-    auto frames = resources_.animation(instance.sprite, instance.draw.depth);
-    for (auto& frame : frames) frame.position = instance.draw.position;
-    const auto letter = instance.placement.letter();
-    if (letter < 0 || static_cast<usize>(letter) >= letterCount) throw RuntimeError("Unknown hidden letter: {}", letter);
-    room_.token = HiddenToken{static_cast<usize>(letter), std::move(frames),
-                              placedMask(resources_.sprite(instance.sprite).mask, instance.draw)};
-    return true;
-  }
-  // The player reaches a little ahead of himself for the mask of Earl. On the other two bodies he has to stand.
-  struct Corpse {
-    std::string_view object;
-    i32 mask;
-    f32 reach;
-  };
-  constexpr std::array corpses{Corpse{"objWalrusDead", earlMask, 8}, Corpse{"objLocustDead", carlMask, 0}, Corpse{"objCobraDead", jakeMask, 0}};
-  if (const auto* const corpse = std::ranges::find(corpses, instance.name, &Corpse::object); corpse != corpses.end()) {
-    HiddenMask find{corpse->mask, instance.draw, instance.draw, maskBounds(instance), corpse->reach};
-    resources_.setSprite(*find.body, instance.sprite, 0);
-    resources_.setSprite(find.head, instance.sprite, 1);
-    room_.hiddenMasks.push_back(std::move(find));
-    return true;
-  }
-  if (instance.name == "objAquarium") {
-    const auto placed = [&](std::string_view sprite, i32 depth, u32 color) {
-      auto frames = resources_.animation(sprite, depth);
-      for (auto& frame : frames) {
-        frame.position = instance.draw.position;
-        frame.rotation = instance.draw.rotation;
-        frame.color = color;
-      }
-      return frames;
-    };
-    room_.aquariums.push_back({placed(instance.sprite, instance.draw.depth, 0xffffffff),
-                               placed("sprAquariumBreak", resources_.object("objAquariumBreak").depth, 0xffffffff),
-                               placed("sprAquariumWater", resources_.object("objAquariumWater").depth, 0x80ffffff), maskBounds(instance)});
-    return true;
-  }
-  if (!instance.visible) return false;
-  const auto& draw = instance.draw;
-  const auto placed = [&](std::string_view sprite) {
-    auto frames = resources_.animation(sprite, draw.depth);
-    for (auto& frame : frames) {
-      frame.position = draw.position;
-      frame.rotation = draw.rotation;
-      frame.scale = draw.scale;
-      frame.color = draw.color;
-    }
-    return frames;
-  };
-  // Glass and lamps that change their color. Each frame of the long animation has its own one.
-  const auto addGlow = [&](std::string_view sprite, usize count, auto&& colorOf) {
-    const auto pictures = placed(sprite);
-    std::vector<SpriteDraw> glow;
-    for (usize index = 0; index < count; ++index) {
-      auto& frame = glow.emplace_back(pictures[index % pictures.size()]);
-      frame.additive = true;
-      frame.color = colorOf(static_cast<f32>(index) / static_cast<f32>(count));
-    }
-    room_.decorations.push_back({std::move(glow), 0, 0.2F, std::nullopt});
-  };
-  const auto neon = [](f32 share) { return gm::pack(glm::mix(gm::fuchsia, gm::aqua, 0.5F + 0.5F * gm::cosine(share * 360))); };
-  if (instance.name == "objBarRegister") addGlow("sprBarRegisterGlow", 144, neon);
-  if (instance.name == "objBarShelf") addGlow("sprBarShelfGlow", 144, neon);
-  if (instance.name == "objPornLight") {
-    // A triangle of light with 35 degrees to each side. The fourth corner is as black as the two far ones.
-    constexpr f32 length = 28;
-    constexpr f32 turn = glm::radians(70.0F);
-    const auto bright = gm::pack(glm::mix(gm::gray, gm::darkGray, 0.15F));
-    constexpr u32 black = 0xff000000;
-    SpriteDraw light{.texture = additiveTexture, .source = {0, 0, 1, 1}, .position = draw.position, .scale = {length, length * std::sin(turn)},
-                     .rotation = draw.rotation + 35, .depth = draw.depth, .corners = std::array{bright, black, black, black},
-                     .slant = length * std::cos(turn)};
-    room_.decorations.push_back({{std::move(light)}, 0, 0, std::nullopt});
-  }
-  if (instance.name == "objPeterCloset") {
-    // A light runs through all colors in eight and a half seconds.
-    constexpr usize colors = 102;
-    const auto hue = [](usize index) {
-      const auto share = static_cast<f32>(index) / static_cast<f32>(colors);
-      const auto channel = [&](f32 shift) { return std::clamp(std::abs(std::fmod(share + shift, 1.0F) * 6 - 3) - 1, 0.0F, 1.0F); };
-      return gm::pack({channel(1), channel(2.0F / 3), channel(1.0F / 3)});
-    };
-    for (const bool glow : {false, true}) {
-      const auto picture = glow ? placed("sprClosetGlow").front() : placed(instance.sprite).at(1);
-      std::vector<SpriteDraw> frames(colors, picture);
-      for (usize index = 0; index < colors; ++index) {
-        frames[index].color = hue(index);
-        frames[index].additive = glow;
-      }
-      room_.decorations.push_back({std::move(frames), 0, 0.2F, std::nullopt});
-    }
-  }
-  if (instance.name == "objSecretSewerShadow" || instance.name == "objSewerShadow") {
-    auto shade = placed(instance.sprite).front();
-    shade.subtract = true;
-    room_.decorations.push_back({{std::move(shade)}, 0, 0, std::nullopt});
-    return true;
-  }
-  if (instance.name == "objProjectorLight") {
-    // It darkens the room around the ray of the projector, and each picture is a little different.
-    const auto pictures = placed(instance.sprite);
-    constexpr usize flickers = 60;
-    std::vector<SpriteDraw> frames;
-    for (usize index = 0; index < flickers; ++index) {
-      auto& frame = frames.emplace_back(pictures[index % pictures.size()]);
-      frame.subtract = true;
-      frame.color = gm::pack(gm::white * (1 - 0.05F * std::fmod(static_cast<f32>(index) * 0.618F, 1.0F)));
-    }
-    room_.decorations.push_back({std::move(frames), 0, 1, std::nullopt});
-    return true;
-  }
-  if (instance.name == "objSurveillanceCamera") {
-    auto camera = placed("sprCamera").front();
-    camera.position += 5.0F * directionVector(draw.rotation);
-    room_.decorations.push_back({{std::move(camera)}, 0, 0, std::nullopt, 0, static_cast<i32>(room_.decorations.size()) * 137});
-  }
-  if (instance.frameSpeed == 0) return false;
-  auto frames = placed(instance.sprite);
-  if (frames.empty()) return false;
-  if (instance.name.starts_with("objSewerWater")) {
-    for (auto& frame : frames) frame.color = 0x99ffffff;
-  }
-  if (instance.name == "objNigelScream") {
-    // He screams once in ten seconds and talks in between.
-    const auto talk = placed("sprNigelTalk");
-    while (frames.size() < 90) frames.push_back(talk[frames.size() % talk.size()]);
-  }
-  if (instance.name == "objMCDate") {
-    const auto pictures = frames;
-    for (i32 round = 1; round < 4; ++round) std::ranges::copy(pictures, std::back_inserter(frames));
-  }
-  if (instance.name == "objEirik") {
-    const auto pictures = std::exchange(frames, {});
-    for (const i32 index : {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1}) {
-      frames.push_back(pictures[static_cast<usize>(index)]);
-    }
-  }
-  room_.decorations.push_back({std::move(frames), instance.frame, instance.frameSpeed, instance.shadow, instance.pause});
-  if (instance.name == "objBrandon") room_.decorations.back().smokes = true;
-  if (instance.name == "objPizzaDisplay") {
-    auto glass = room_.decorations.back().frames.front();
-    resources_.setSprite(glass, "sprPizzaGlass", 0);
-    glass.color = 0x80ffffff;
-    room_.decorations.push_back({{std::move(glass)}, 0, 0.2F, std::nullopt});
-  }
-  // The grate of the pipe hides the beginning of the water.
-  if (instance.name == "objSewerFall1" || instance.name == "objSewerFall2") {
-    room_.decorations.push_back({{placed(instance.object.sprite).front()}, 0, 0, std::nullopt});
-  }
-  if (instance.name == "objClawMachine") {
-    auto glass = placed("sprClawMachineGlass").front();
-    glass.color = 0x4cffffff;
-    room_.decorations.push_back({{std::move(glass)}, 0, 0, std::nullopt});
-  }
-  if (instance.name == "objJukebox") {
-    // All hues, as make_color_hsv gives them.
-    addGlow("sprJukeboxGlow", 408, [](f32 share) {
-      const auto channel = [&](f32 shift) { return std::clamp(std::abs(std::fmod(share * 8 + shift, 1.0F) * 6 - 3) - 1, 0.0F, 1.0F); };
-      return gm::pack({channel(1), channel(2.0F / 3), channel(1.0F / 3)});
-    });
-    auto glass = placed("sprJukeGlass");
-    glass.front().color = 0x40ffffff;
-    room_.decorations.push_back({{std::move(glass.front())}, 0, 0, std::nullopt});
-  }
-  if (instance.name == "objNeonSign") {
-    auto glow = resources_.animation("sprSignGlow", draw.depth);
-    for (auto& frame : glow) {
-      frame.position = draw.position;
-      frame.rotation = draw.rotation;
-      frame.additive = true;
-    }
-    room_.decorations.push_back({std::move(glow), 0, 0.2F, std::nullopt});
-  }
   return true;
 }
 
@@ -858,192 +267,6 @@ void WalkRoomBuilder::loadBriefcaseArt() {
                                     resources_.sprite(object.sprite).mask};
 }
 
-void WalkRoomBuilder::loadPlayerArt() {
-  auto& assets = room_.enemyAssets;
-  assets.weapons = resources_.animation("sprWeapons", resources_.object("objWeaponThrow").depth);
-  assets.weaponMask = resources_.sprite("sprWeaponMask").mask;
-  // GMX sprWeapons uses a separate collision mask for each frame.
-  assets.bulletMask = resources_.sprite("sprBullet").mask;
-  struct WeaponName {
-    WeaponKind kind;
-    std::string_view name;
-  };
-  constexpr std::array<WeaponName, weaponSlots - 1> weapons{{
-      {WeaponKind::Rifle, "M16"}, {WeaponKind::Shotgun, "Shotgun"}, {WeaponKind::Club, "Club"}, {WeaponKind::Pipe, "Pipe"},
-      {WeaponKind::Bat, "Bat"}, {WeaponKind::Knife, "Knife"}, {WeaponKind::DoubleBarrel, "DoubleBarrel"}, {WeaponKind::Pistol, "Silencer"},
-      {WeaponKind::Uzi, "Uzi"}, {WeaponKind::SubmachineGun, "MP5"}, {WeaponKind::Cue, "Pool"}, {WeaponKind::BrokenCue, "PoolBroke"}, {WeaponKind::Axe, "Axe"}, {WeaponKind::NightStick, "NightStick"}, {WeaponKind::Crowbar, "Crowbar"}, {WeaponKind::Drill, "Drill"}, {WeaponKind::Pan, "Pan"}, {WeaponKind::BoilingPot, "BoilingPot"}, {WeaponKind::Pot, "Pot"}, {WeaponKind::SilencedUzi, "SilencedUzi"}, {WeaponKind::Trophy, "Trophy"}, {WeaponKind::ThrowingKnife, "Throw"}}};
-  for (const auto& [kind, name] : weapons) {
-    assets.weaponHitMasks[weaponSlot(kind)] = opaqueBounds(AtlasIndex::of(directory_.parent_path()), assets.weapons.at(static_cast<usize>(kind)));
-  }
-  assets.waterMask = resources_.sprite("sprBloodDrop2").mask;
-
-  const auto deadDepth = resources_.object("objPlayerDead").depth;
-  room_.deathFrames = {resources_.animation("sprPBackBlunt", deadDepth), resources_.animation("sprPFrontBlunt", deadDepth),
-                       resources_.animation("sprPBackCut", deadDepth), resources_.animation("sprPBackShotgun", deadDepth),
-                       resources_.animation("sprPBackMachinegun", deadDepth), resources_.animation("sprPBackEaten", deadDepth),
-                       resources_.animation("sprPDeadExploded", resources_.object("objPlayerBombDead").depth),
-                       resources_.animation("sprPBackCar", deadDepth), resources_.animation("sprPBackNinjaKnife", deadDepth)};
-
-  const auto depth = room_.body.front().depth;
-  room_.legs = resources_.animation("sprLegs", depth);
-  room_.masks = resources_.animation("sprMasks", depth);
-  room_.maskSlip = resources_.animation("sprPMaskSlip", depth);
-  constexpr std::array covers{std::pair{richardMask, "sprRoosterMask"}, std::pair{rasmusMask, "sprOwlMask"}, std::pair{tonyMask, "sprTigerMask"},
-                              std::pair{aubreyMask, "sprPigMask"}, std::pair{donJuanMask, "sprHorseMask"},
-                              std::pair{grahamMask, "sprRabbitMask"}, std::pair{dennisMask, "sprWolfMask"}, std::pair{georgeMask, "sprGiraffeMask"}, std::pair{tedMask, "sprCollieMask"},
-                              std::pair{rufusMask, "sprElephantMask"}, std::pair{ramiMask, "sprCamelMask"}, std::pair{willemMask, "sprMonkeyMask"}, std::pair{peterMask, "sprUnicornMask"}, std::pair{oscarMask, "sprMoleMask"},
-                              std::pair{earlMask, "sprWalrusMask"}, std::pair{jonesMask, "sprCrocodileMask"}, std::pair{carlMask, "sprLocustMask"}, std::pair{jakeMask, "sprCobraMask"},
-                              std::pair{zackMask, "sprFrogMask"}, std::pair{rickMask, "sprFoxMask"}, std::pair{brandonMask, "sprPantherMask"}, std::pair{charlieMask, "sprOctopusMask"},
-                              std::pair{louieMask, "sprChamelionMask"}, std::pair{philMask, "sprFishMask"}, std::pair{nigelMask, "sprBatMask"},
-                              std::pair{richterMask, "sprRatMask"}};
-  for (const auto& [mask, sprite] : covers) room_.maskSlipCovers[static_cast<usize>(mask)] = resources_.animation(sprite, depth);
-  room_.bagWalk = resources_.animation("sprPWalkBag", depth);
-  room_.bagAttack = resources_.animation("sprPAttackBag", depth);
-  room_.bagExecution = resources_.animation("sprPBagKill", resources_.object("objPBluntKill").depth);
-  room_.attacks[0] = resources_.animation("sprPAttackPunch", depth);
-  room_.executions[0] = resources_.animation("sprPAttackBash", resources_.object("objEnemyBash").depth);
-  room_.heldKnife = resources_.animation("sprThrowWeapons", depth).at(7);
-  room_.bullet = resources_.animation("sprBullet", resources_.object("objBullet").depth);
-  const auto shieldDepth = resources_.object("objPlayerShieldMouse").depth;
-  room_.throat = resources_.animation("sprPAttackThroat", resources_.object("objPAttackThroat").depth);
-  room_.snap = resources_.animation("sprPAttackSnap", resources_.object("objPAttackSnap").depth);
-  room_.secondBarrel = resources_.animation("sprPAttackDoubleBarrel2", depth);
-  room_.water = resources_.animation("sprBloodDrop2", resources_.object("objPWater").depth);
-  for (const auto& [kind, name] : weapons) {
-    const auto slot = weaponSlot(kind);
-    const bool tool = kind >= WeaponKind::Crowbar && kind <= WeaponKind::Pot && kind != WeaponKind::Trophy;
-    const auto* const execution = kind == WeaponKind::Knife ? "objPKnifeKill" : kind == WeaponKind::BoilingPot ? "objPBoilingPotKill" :
-                                  kind == WeaponKind::Cue ? "objPPoolKill" : kind == WeaponKind::BrokenCue ? "objPBrokenPoolKill" :
-                                  kind == WeaponKind::Axe ? "objPAxeKill" : kind == WeaponKind::Drill ? "objPDrillKill" : "objPBluntKill";
-    room_.armedWalks[slot] = resources_.animation(fmt::format("sprPWalk{}", name), depth);
-    room_.attacks[slot] = resources_.animation(fmt::format("sprPAttack{}{}", name, name == "DoubleBarrel" ? "1" : ""), depth);
-    if (oneHanded(kind)) {
-      const auto held = [&](std::string_view action) { return resources_.animation(fmt::format("sprPHumanShield{}{}", name, action), shieldDepth); };
-      const bool twoBarrels = kind == WeaponKind::DoubleBarrel;
-      room_.shields[slot] = {held(""), held(twoBarrels ? "Shoot1" : "Shoot"), held(twoBarrels ? "Shoot2" : "Shoot"),
-                             resources_.animation(fmt::format("sprShieldSnap{}", name), shieldDepth)};
-    }
-    // Nobody is on the floor where these knives are.
-    if (isGun(kind) || kind == WeaponKind::ThrowingKnife) continue;
-    room_.executions[slot] = resources_.animation(kind == WeaponKind::BrokenCue ? "sprPBrokenPoolKill" : tool ? fmt::format("sprPKill{}", name) : fmt::format("sprP{}Kill", name), resources_.object(execution).depth);
-  }
-}
-
-void WalkRoomBuilder::loadRiderArt() {
-  const auto depth = room_.body.front().depth;
-  const auto self = [&](std::string_view sprite) { return resources_.animation(sprite, depth); };
-  const auto kill = [&](std::string_view sprite, std::string_view object) { return resources_.animation(sprite, resources_.object(object).depth); };
-  room_.rider = RiderArt{.armed = self("sprBoss2WalkCleaver"), .unarmed = self("sprBoss2Walk"), .bare = self("sprMCWalkNoHelmet"), .helmet = self("sprMCPutOnHelmet"),
-                         .swing = self("sprBoss2AttackCleaver"), .toss = self("sprBoss2ThrowKnife"), .slit = kill("sprMCKillCut", "objMCKnifeKill"),
-                         .chop = kill("sprMCKillChop", "objMCChopKill"), .stomp = kill("sprMCKillStomp", "objMCStompKill"),
-                         .knife = resources_.animation("sprBikerKnife", resources_.object("objThrowingKnife").depth).front(), .knifeMask = resources_.sprite("sprBikerKnife").mask};
-  room_.legs = self("sprBikerLegs");
-  room_.spawnInventory.knives = riderKnives;
-  const auto deadDepth = resources_.object("objPlayerDead").depth;
-  constexpr std::array<std::string_view, 6> deaths{"sprMCBackBlunt", "sprMCFrontBlunt", "sprMCBackCut", "sprMCBackShotgun", "sprMCBackMachinegun", "sprMCDeadDog"};
-  for (usize index = 0; index < deaths.size(); ++index) room_.deathFrames[index] = resources_.animation(deaths[index], deadDepth);
-  if (room_.enemies.empty()) return;
-  // His boot and his cleaver leave these bodies instead of the ones from an axe and a club.
-  loadActors(draft(), std::array{ActorArt{EnemySprite::Hewn, "objDeadBody", "sprEHeadStomp", false}, ActorArt{EnemySprite::BluntKill, "objDeadBody", "sprEChopKill", false}});
-}
-
-void WalkRoomBuilder::loadEffectArt() {
-  const auto load = [&](EffectSprite effect, std::string_view sprite, std::string_view object) {
-    room_.effectArt[static_cast<usize>(effect)] = resources_.animation(sprite, resources_.object(object).depth);
-  };
-  load(EffectSprite::BloodDrop, "sprBloodDrop", "objBloodDrop");
-  load(EffectSprite::BloodSpray, "sprBloodSplatSmall", "objBloodDrop");
-  load(EffectSprite::BloodSmoke, "sprBloodSmoke", "objBloodSmoke");
-  load(EffectSprite::BloodStain, "sprBloodSplat", "objBloodSplat");
-  load(EffectSprite::BloodPool, "sprBloodPool", "objBloodPool");
-  load(EffectSprite::ShortSquirt, "sprBloodSquirt1", "objBloodSquirt");
-  load(EffectSprite::LongSquirt, "sprBloodSquirt2", "objBloodSquirt");
-  load(EffectSprite::Smoke, "sprSmokeHit", "objSmokeHit");
-  load(EffectSprite::Vomit, "sprVomit", "objVomit");
-  load(EffectSprite::Shell, "sprShotgunShell", "objShell");
-  load(EffectSprite::RifleShell, "sprM16Shell", "objShell");
-  load(EffectSprite::PistolShell, "sprUziShell", "objShell");
-  load(EffectSprite::Steam, "sprSteamSmoke", "objSteam");
-  load(EffectSprite::Puddle, "sprWaterPuddle", "objWaterPuddle");
-  load(EffectSprite::Shard, "sprShards", "objShard");
-  load(EffectSprite::Impact, "sprHit", "objHit");
-  load(EffectSprite::Debris, "sprDebris", "objDoorDebris");
-  load(EffectSprite::GoreDrop, "sprBloodDrop2", "objBloodDrop2");
-  load(EffectSprite::GoreSmoke, "sprBloodSmoke2", "objBloodSmoke2");
-  load(EffectSprite::GoreHit, "sprBloodHit1", "objBloodHit");
-  load(EffectSprite::GoreStain, "sprBloodSplat2", "objBloodSplat2");
-  load(EffectSprite::Skin, "sprSkinPiece2", "objSkinPiece2");
-  load(EffectSprite::Brains, "sprBrains2", "objBrains2");
-  load(EffectSprite::BrainChunk, "sprBrainChunk2", "objBrainChunk2");
-  load(EffectSprite::Guts, "sprGuts2", "objGuts2");
-  load(EffectSprite::GoreCut, "sprCut", "objBloodCut");
-  load(EffectSprite::BulletWound, "sprBulletHit", "objBulletHit");
-  load(EffectSprite::Limb, "sprEBackSlashedPiece", "objBodyPart");
-  load(EffectSprite::Head, "sprFatmanHead", "objBodyPart");
-  load(EffectSprite::EmployeePiece, "sprEmployeeDeadPiece", "objBodyPart");
-  load(EffectSprite::Helmet, "sprHelmetBroken", "objMCHelmet");
-  load(EffectSprite::BrokenCleaver, "sprCleaverDrop", "objMCHelmet");
-  load(EffectSprite::WallDebris, "sprWallDebris", "objDebris");
-  load(EffectSprite::LargeFlame, "sprFlameBig", "objFlameParticle");
-  load(EffectSprite::SmallFlame, "sprFlameSmall1", "objFlameParticle");
-  load(EffectSprite::TinyFlame, "sprFlameSmall2", "objFlameParticle");
-  load(EffectSprite::Scorch, "sprBombGround", "objBombGround");
-  load(EffectSprite::PoliceHat, "sprPoliceHat", "objPoliceHat");
-  load(EffectSprite::InspectorHat, "sprInspectorHat", "objPoliceHat");
-  load(EffectSprite::Spark, "sprSpark1", "objSpark1");
-  load(EffectSprite::SparkDust, "sprSpark2", "objSpark2");
-  // The flash of the sparks shrinks in ten steps.
-  const auto flashDepth = resources_.object("objElectricLight").depth;
-  room_.effectArt[static_cast<usize>(EffectSprite::SparkLight)].assign(
-      10, {.texture = lightTexture, .origin = glm::vec2(static_cast<f32>(lightTextureSize) * 0.5F), .depth = flashDepth});
-  resources_.addDepth(flashDepth);
-  load(EffectSprite::Sword, "sprBGSword", "objMCHelmet");
-  load(EffectSprite::RiderHelmet, "sprMCHelmet", "objMCHelmet");
-  load(EffectSprite::JanitorCap, "sprJanitorCap", "objMCHelmet");
-  load(EffectSprite::Magazine, "sprMag", "objClip");
-  load(EffectSprite::Bottle, "sprBreakingBottle", "objWineBottle");
-  load(EffectSprite::Tray, "sprFoodTray", "objFoodTray");
-  load(EffectSprite::CellPhone, "sprCellPhone", "objCellPhone");
-  load(EffectSprite::Glasses, "sprOwnerGlasses", "objMCHelmet");
-  load(EffectSprite::MaskFront, "sprMaskDropFront", "objMaskDrop");
-  load(EffectSprite::MaskBack, "sprMaskDropBack", "objMaskDrop");
-}
-
-void WalkRoomBuilder::loadHudArt() {
-  const auto root = directory_.parent_path();
-  room_.hudArt = {.points = loadFont(root, "fntPointShow"), .banner = loadFont(root, "fntCheckpoint"),
-                  .score = loadFont(root, "fntScore"), .scoreRising = loadFont(root, "fntScoreUpdate"),
-                  .title = loadFont(root, "fntDate"), .menu = loadFont(root, "fntMenu"),
-                  .description = loadFont(root, "fntDescription"), .cursor = resources_.animation("sprCursor", 0),
-                  .actions = resources_.animation("sprCursorAction", 0),
-                  .masks = resources_.animation("sprMasksBig", 0),
-                  .phoneLine = resources_.animation("sprPhoneLine", 0).front(),
-                  .faces = {resources_.animation("sprHoboFace", 0), resources_.animation("sprDreamPeople", 0),
-                            resources_.animation("sprPhone", 0), resources_.animation("sprMaskLetter", 0),
-                            resources_.animation("sprNicklasStoreFace", 0), resources_.animation("sprForms", 0),
-                            resources_.animation("sprNicklasPizzaFace", 0), resources_.animation("sprClueBig", 0),
-                            resources_.animation("sprNicklasVideoFace", 0), resources_.animation("sprBlackGuy", 0),
-                            resources_.animation("sprBlackGuyHurt", 0), resources_.animation("sprGirlfriendFace", 0),
-                            resources_.animation("sprNicklasBarFace", 0), resources_.animation("sprCrocodileFace", 0),
-                            resources_.animation("sprDennisFace", 0), resources_.animation("sprJonatanFace", 0),
-                            resources_.animation("sprBiker", 0), resources_.animation("sprBikerHurt", 0),
-                            resources_.animation("sprBikerDestroyedFace", 0), resources_.animation("sprAssassinBloodyFace", 0),
-                            resources_.animation("sprDogCorpseFace", 0), resources_.animation("sprDogFace", 0),
-                            resources_.animation("sprFatCorpseFace", 0), resources_.animation("sprDeadGuyFace", 0), resources_.animation("sprBoss3Face", 0),
-                            resources_.animation("sprAssassinRatFace", 0), resources_.animation("sprGirlfriendDeadFace", 0),
-                            resources_.animation("sprDoctorFace", 0), resources_.animation("sprPoliceFace", 0),
-                            resources_.animation("sprChiefFace", 0), resources_.animation("sprAssassinFace", 0), resources_.animation("sprAssassinBruisedFace", 0),
-                            resources_.animation("sprFilesBig", 0), resources_.animation("sprClubOwnerFace", 0), resources_.animation("sprClubOwnerScaredFace", 0),
-                            resources_.animation("sprBoss4Face", 0), resources_.animation("sprBoss4CrazyFace", 0),
-                            resources_.animation("sprBodyguardFace", 0), resources_.animation("sprOldmanFace", 0),
-                            resources_.animation("sprBartenderFace", 0), resources_.animation("sprSushiGuyFace", 0),
-                            resources_.animation("sprCEOFace", 0),
-                            resources_.animation("sprDennisStraightFace", 0), resources_.animation("sprJonatanStraightFace", 0),
-                            resources_.animation("sprBrandonFace", 0), resources_.animation("sprWileyFace", 0)}};
-  // The space of this font is one pixel wide, which runs the words together.
-  room_.hudArt.description.glyphs.at(' ').advance = 4;
-}
-
 void WalkRoomBuilder::loadArt() {
   for (auto& stairs : room_.stairs) stairs.trigger = stairTrigger(stairs, room_.obstacles);
   closeHouse();
@@ -1061,30 +284,12 @@ void WalkRoomBuilder::loadArt() {
     enemy.direction = glm::degrees(std::atan2(-delta.y, delta.x));
   }
   if (std::ranges::contains(room_.enemies, EnemyKind::Briefcase, &EnemySpawn::kind)) loadBriefcaseArt();
-  auto& assets = room_.enemyAssets;
-  if (!room_.enemies.empty()) {
-    loadActors(draft(), enemyArt);
-    assets.legs = resources_.animation("sprELegs", resources_.object("objEnemyMelee").depth);
-    assets.bruteLegs = resources_.animation("sprEFatLegs", resources_.object("objEnemyFat").depth);
-    assets.waiterLegs = resources_.animation("sprWaiterLegs", resources_.object("objWaiter").depth);
-    assets.kneelingLegs = resources_.animation("sprEM16CourchingLegs", resources_.object("objEHideM16").depth);
-    assets.drinkingLegs = resources_.animation("sprEDrinkingLegs", resources_.object("objEnemySitDrink").depth);
-  }
-  if (std::ranges::contains(room_.enemies, true, &EnemySpawn::police)) {
-    loadActors(draft(), stationArt);
-    // The pistols in his hands are no part of the chief.
-    for (const auto pose : {EnemySprite::ChiefArm, EnemySprite::ChiefShoot}) {
-      assets.actors[static_cast<usize>(pose)].mask = assets.art(EnemySprite::ChiefTalk).mask;
-    }
-    assets.policeLegs = resources_.animation("sprPoliceLegs", resources_.object("objPolice").depth);
-    room_.policeBash = resources_.animation("sprPAttackBashPolice", resources_.object("objEnemyBash").depth);
-    room_.policeDrill = resources_.animation("sprPDrillKillPolice", resources_.object("objPDrillKill").depth);
-  }
+  loadEnemyArt(draft());
   if (!room_.body.empty()) {
-    loadPlayerArt();
-    if (withBiker(room_.id)) loadRiderArt();
-    loadEffectArt();
-    loadHudArt();
+    loadPlayerArt(draft());
+    if (withBiker(room_.id)) loadRiderArt(draft());
+    loadEffectArt(draft());
+    loadHudArt(draft());
   }
 }
 

@@ -1,4 +1,5 @@
 #include "RaidLoader.hpp"
+#include "EnemyLoader.hpp"
 #include "scene/Palette.hpp"
 #include "scene/Raid.hpp"
 #include <glm/common.hpp>

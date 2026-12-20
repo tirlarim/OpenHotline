@@ -464,7 +464,15 @@ The app loads each room in the order of the story and plays 300 frames of it wit
 | [`src/AppOptions.cpp`](src/AppOptions.cpp) | Command-line options |
 | [`src/App.cpp`](src/App.cpp) | Mode selection |
 | [`src/gmx/SceneLoader.mm`](src/gmx/SceneLoader.mm) | Room scenery: backgrounds, tiles, and placed instances |
-| [`src/gmx/WalkRoomLoader.mm`](src/gmx/WalkRoomLoader.mm) | Gameplay instances, collision bounds, actor art, and Metro room links |
+| [`src/gmx/WalkRoomLoader.mm`](src/gmx/WalkRoomLoader.mm) | Loading a room: the order in which its objects find their loaders, walls, doors, glass, weapons, lights and the ways of the enemies |
+| [`src/gmx/RoomDraft.hpp`](src/gmx/RoomDraft.hpp) | The room that is being loaded, for all loaders |
+| [`src/gmx/EnemyLoader.cpp`](src/gmx/EnemyLoader.cpp) | The enemies and their pictures |
+| [`src/gmx/ExitLoader.cpp`](src/gmx/ExitLoader.cpp) | The ways out: stairs, elevators, the car and the motorcycle |
+| [`src/gmx/DecorationLoader.cpp`](src/gmx/DecorationLoader.cpp) | Scenery that moves or glows |
+| [`src/gmx/Furniture.cpp`](src/gmx/Furniture.cpp) | The shapes of furniture that is no box |
+| [`src/gmx/SecretLoader.cpp`](src/gmx/SecretLoader.cpp) | The hidden masks and letters |
+| [`src/gmx/RiderLoader.cpp`](src/gmx/RiderLoader.cpp) | The biker as the player |
+| [`src/gmx/PlayerArtLoader.cpp`](src/gmx/PlayerArtLoader.cpp), [`EffectArtLoader.cpp`](src/gmx/EffectArtLoader.cpp), [`HudArtLoader.cpp`](src/gmx/HudArtLoader.cpp) | The pictures of the player, of the blood and the smoke, and of the interface |
 | [`src/gmx/SceneArtLoader.cpp`](src/gmx/SceneArtLoader.cpp) | The list of all scenes. Each of them has a loader beside it, which takes its objects out of a room |
 | [`src/gmx/`](src/gmx) | The baked rooms and the catalog of sprites, objects, fonts and sounds, and the art of the menus |
 | [`src/scene/WalkSession.cpp`](src/scene/WalkSession.cpp) | Fixed-step movement, stair collision, and camera |
