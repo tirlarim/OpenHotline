@@ -398,6 +398,41 @@ TEST_F(TouchTest, AttackButtonShowsWhatItUses) {
   EXPECT_EQ(touch(1, Phase::Up, attack), std::vector{Press::Attack});
 }
 
+TEST_F(TouchTest, FingerThatAnswersThePhoneLetsGoInTheTalk) {
+  facts.use = UseAction::Phone;
+  EXPECT_EQ(touch(1, Phase::Down, attack), std::vector{Press::Attack});
+  // The talk begins under the finger, and the finger leaves while somebody speaks.
+  facts.use.reset();
+  facts.stage = TouchStage::Talk;
+  facts.step = 10;
+  controls.follow(facts);
+  EXPECT_EQ(touch(1, Phase::Up, attack), nothing);
+
+  facts.stage = TouchStage::Fight;
+  facts.step = 100;
+  controls.follow(facts);
+  EXPECT_FALSE(input().attackHeld) << "No finger holds the attack after the talk";
+  // A button that is down is filled with the fuchsia of the interface.
+  const auto all = draws();
+  EXPECT_FALSE(std::ranges::any_of(all, [&](const SpriteDraw& draw) { return draw.texture == "sprTouchDisc_0" && draw.position == attack && draw.color == 0x968c3cffU; }))
+      << "The button is not down";
+  EXPECT_EQ(touch(2, Phase::Down, attack), std::vector{Press::Attack}) << "The button works again";
+  EXPECT_EQ(touch(2, Phase::Up, attack), nothing);
+  EXPECT_FALSE(input().attackHeld);
+}
+
+TEST_F(TouchTest, FingersOfTheFightLetGoInThePause) {
+  touch(1, Phase::Down, {60, 200});
+  touch(1, Phase::Move, {80, 200});
+  EXPECT_EQ(input().movement, glm::vec2(1, 0));
+  facts.stage = TouchStage::Pause;
+  controls.follow(facts);
+  touch(1, Phase::Up, {80, 200});
+  facts.stage = TouchStage::Fight;
+  controls.follow(facts);
+  EXPECT_EQ(input().movement, glm::vec2(0, 0)) << "He does not walk on alone after the pause";
+}
+
 TEST_F(TouchTest, PauseIsFaintUntilTouched) {
   const auto pause = controls.center(Button::Back);
   const auto alphaOf = [&] {

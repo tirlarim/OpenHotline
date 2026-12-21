@@ -39,8 +39,9 @@ void MurderScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   const bool waits = murder.phase == MurderState::Phase::Waiting;
   hold.player.mortal = hold.picture.quietHud = true;
   hold.camera.speaker = waits ? facts.player.position : art_->position;
-  // objPlayerMouseHouse is not active any more as soon as the murderer speaks.
-  if (!waits) hold.player.limitTo(PlayerControl::Look);
+  // objPlayerMouseHouse is not active any more as soon as the murderer speaks: he does not even turn. A tap that goes on
+  // with the talk would turn his back to the murderer.
+  if (!waits) hold.player.limitTo(PlayerControl::None);
 }
 
 void MurderScene::report(Progress& progress, const RoomState&) const { progress.fadeSpeed = 10; }

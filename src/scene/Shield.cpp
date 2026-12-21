@@ -101,8 +101,8 @@ void moveWithShield(Player& player, const Ground& ground, glm::vec2 direction) {
   if (shield.strength < freshBody - 1 || shield.snap) return;
   constexpr f32 speed = 2;
   player.velocity = speed * glm::sign(direction);
-  moveAxis(player, ground, true, speed);
-  moveAxis(player, ground, false, speed);
+  moveAxis(player, ground, true, speed, direction);
+  moveAxis(player, ground, false, speed, direction);
   player.velocity = {0, 0};
   if (direction == glm::vec2(0)) return;
   player.strideDirection = directionOf(direction);
