@@ -19,6 +19,11 @@ endif()
 project(openhotline VERSION 0.1.0 LANGUAGES C CXX OBJC OBJCXX)
 set(CMAKE_OBJCXX_STANDARD ${CMAKE_CXX_STANDARD})
 set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+# The Xcode generator drops options under $<COMPILE_LANGUAGE:OBJCXX>, so -fobjc-arc never reaches the iPad build.
+# Without ARC the game leaks every Metal object, and Metal frees residency sets that a command queue still holds.
+if(CMAKE_GENERATOR STREQUAL "Xcode")
+  set(CMAKE_XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
+endif()
 # The preset release-arm64-ipados builds for the iPad. Everything else is macOS.
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   set(OPENHOTLINE_IPADOS ON)
