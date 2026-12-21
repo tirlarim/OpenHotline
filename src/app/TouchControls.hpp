@@ -14,7 +14,8 @@ namespace oh {
 
 // What the fingers can do now.
 enum class TouchStage : u8 {
-  // The title and its menus: a tap on a line chooses it, and arrows at the sides turn the pages.
+  // The title and its menus: a tap on a line chooses it. A finger drags the row of chapters, and arrows at the sides turn
+  // the other pages.
   Menu,
   // The same in the pause menu.
   Pause,
@@ -53,8 +54,10 @@ struct TouchFacts {
   u64 step = 0;
   // Something is open that the player can leave. On the first page of the title the way back would close the game.
   bool back = true;
-  // The page turns or changes a value to the sides, such as the list of chapters or a volume.
+  // The page turns or changes a value to the sides, such as the pages of the controls or a volume.
   bool arrows = false;
+  // The page follows a finger that drags it, such as the row of chapters. Only a finger that has not slid taps there.
+  bool scrolls = false;
 };
 
 TouchFacts touchFacts(const GameLoop& loop);
@@ -63,8 +66,9 @@ TouchFacts touchFacts(const GameLoop& loop);
 // buttons. Places are in GMX pixels of the view, from its top-left corner, so the buttons are as large as the game draws
 // them. Nothing here knows the system, so the tests can move the fingers.
 //
-// In a menu a tap on a line chooses it, and a finger that slides away before it leaves changes its mind. Pages that turn
-// to the sides have an arrow on each side, which holds the direction like a key.
+// In a menu a tap on a line chooses it, and a finger that slides away before it leaves changes its mind. The row of
+// chapters follows a finger that slides. The other pages that turn to the sides have an arrow on each side, which holds
+// the direction like a key.
 //
 // In a fight a finger in the left part of the view walks with a stick that begins under it. The attack button is a stick too: fists and
 // blunt weapons hit when the finger lands, and pulling the finger away from where it landed aims by hand. A gun is loud, so
@@ -120,6 +124,8 @@ private:
     u64 dragStep = 0;
     // The attack button used something as the finger landed, so it does not fire again when the finger leaves.
     bool used = false;
+    // Where the finger began to drag a page that follows it.
+    glm::vec2 grab{0, 0};
   };
 
   struct Stick {

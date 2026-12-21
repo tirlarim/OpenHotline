@@ -36,6 +36,9 @@ constexpr u64 tapSteps = 15;
 constexpr f32 tapSlack = 4;
 // A finger on a line of a menu may slide this far and still choose it when it leaves.
 constexpr f32 menuSlack = 12;
+// On a page that follows the finger, one that has slid further than this drags it. That is about as far as the lists of
+// the system let a finger slide before they move.
+constexpr f32 dragSlack = 4;
 // A finger that pointed in a talk points for two more steps, so the step that reads its click still sees it.
 constexpr u64 pointerSteps = 2;
 // The pause button in a fight is a faint shape, so it does not draw the eye. A touch shows it for three seconds.
@@ -119,7 +122,9 @@ TouchFacts touchFacts(const GameLoop& loop) {
   if (const auto* menu = loop.menu()) {
     const auto* title = menu->title();
     facts.back = !menu->splash() && !(title && title->menu() == TitleScreen::Menu::Main);
-    facts.arrows = menu->chapters() || menu->controls() || (title && title->menu() == TitleScreen::Menu::Volume);
+    facts.arrows = menu->controls() || (title && title->menu() == TitleScreen::Menu::Volume);
+    // The details of a chapter stay on it.
+    facts.scrolls = menu->chapters() && !menu->chapters()->details();
     return facts;
   }
   if (const auto* pause = loop.pause()) {
@@ -226,10 +231,18 @@ std::vector<TouchControls::Asked> TouchControls::touchMenu(u64 id, Phase phase, 
     auto& held = finger(role);
     if (!held || held->id != id) continue;
     held->place = place;
+    // The page moves from where the finger has left the slack, so it does not jump.
+    if (role == Role::Pointer && facts.scrolls && !held->dragged && glm::distance(place, held->origin) > dragSlack) {
+      held->dragged = true;
+      held->dragStep = facts.step;
+      held->grab = place;
+    }
     if (phase == Phase::Move) return {};
     const auto finger = *held;
     held.reset();
     if (role != Role::Pointer || phase == Phase::Cancel) return {};
+    // A finger that has dragged the page taps nothing, even back where it landed.
+    if (finger.dragged) return {};
     if (talks) {
       keptPointer_ = place - view_ * 0.5F;
       pointerUntil_ = facts.step + pointerSteps;
@@ -344,6 +357,7 @@ void TouchControls::apply(PlayerInput& input, const TouchFacts& facts) const {
     // The letters of the puzzle follow a finger that drags them. In a talk it only points, like the mouse.
     if (stage == TouchStage::Puzzle || stage == TouchStage::Talk) input.look = pointer->place - view_ * 0.5F;
     if (stage == TouchStage::Puzzle) input.attackHeld = true;
+    if (stage == TouchStage::Menu && facts.scrolls && pointer->dragged) input.drag = pointer->place - pointer->grab;
   } else if (stage == TouchStage::Talk && facts.step < pointerUntil_) {
     input.look = keptPointer_;
   }

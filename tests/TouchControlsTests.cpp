@@ -288,6 +288,45 @@ TEST_F(TouchTest, ArrowsHoldTheirDirection) {
   EXPECT_FALSE(shows(draws(), "sprTouchRing_1", next));
 }
 
+TEST_F(TouchTest, PageThatFollowsTheFingerTellsATapFromADrag) {
+  facts.stage = TouchStage::Menu;
+  facts.scrolls = true;
+  EXPECT_EQ(touch(1, Phase::Down, open), nothing);
+  touch(1, Phase::Move, open + glm::vec2(3, 0));
+  EXPECT_FALSE(input().drag) << "A finger that stays where it landed still taps";
+  const auto asked = controls.touch(1, Phase::Up, open + glm::vec2(3, 0), facts);
+  ASSERT_EQ(asked.size(), 1U);
+  EXPECT_EQ(asked.front().press, Press::Tap);
+  EXPECT_EQ(asked.front().place, open - glm::vec2(240, 135)) << "Where it landed";
+
+  touch(1, Phase::Down, open);
+  touch(1, Phase::Move, open + glm::vec2(-6, 0));
+  EXPECT_EQ(input().drag, glm::vec2(0, 0)) << "The page moves from where the finger has left the slack, so it does not jump";
+  touch(1, Phase::Move, open + glm::vec2(-60, 2));
+  EXPECT_EQ(input().drag, glm::vec2(-54, 2));
+  touch(2, Phase::Down, open + glm::vec2(0, 50));
+  touch(2, Phase::Move, open + glm::vec2(90, 50));
+  EXPECT_EQ(input().drag, glm::vec2(-54, 2)) << "A second finger does not pull at the page";
+  EXPECT_EQ(touch(2, Phase::Up, open + glm::vec2(90, 50)), nothing);
+  touch(1, Phase::Move, open);
+  EXPECT_EQ(input().drag, glm::vec2(6, 0));
+  EXPECT_EQ(touch(1, Phase::Up, open), nothing) << "A finger that has dragged taps nothing, even back where it landed";
+  EXPECT_FALSE(input().drag);
+
+  touch(1, Phase::Down, open);
+  touch(1, Phase::Move, open + glm::vec2(-60, 0));
+  EXPECT_TRUE(input().drag);
+  touch(1, Phase::Cancel, open + glm::vec2(-60, 0));
+  EXPECT_FALSE(input().drag) << "The system has taken the finger away";
+
+  // The other menus keep the wider slack of a line, and nothing follows the finger there.
+  facts.scrolls = false;
+  touch(1, Phase::Down, open);
+  touch(1, Phase::Move, open + glm::vec2(8, 0));
+  EXPECT_FALSE(input().drag);
+  EXPECT_EQ(touch(1, Phase::Up, open + glm::vec2(8, 0)), std::vector{Press::Tap});
+}
+
 TEST_F(TouchTest, TalksTakeAFingerLikeTheMouse) {
   facts.stage = TouchStage::Talk;
   EXPECT_EQ(touch(1, Phase::Down, {100, 100}), std::vector{Press::Attack}) << "A talk goes on at once";

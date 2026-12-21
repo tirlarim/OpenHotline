@@ -537,20 +537,47 @@ TEST_F(TouchLoopTest, TapsChooseTheLinesOfTheMenus) {
   framesUntil([&] { return loop->mode() == GameLoop::Mode::Menu; });
 }
 
-TEST_F(TouchLoopTest, ArrowsTurnTheChapters) {
+TEST_F(TouchLoopTest, FingerDragsTheChapters) {
   begin();
   touchFrames(30);
   tapOn({240, 270.0F / 3 - 12 + 66 + 20});
   framesUntil([&] { return loop->menu() && loop->menu()->chapters(); });
-  EXPECT_TRUE(facts().arrows);
+  const auto* chapters = loop->menu()->chapters();
+  EXPECT_FALSE(facts().arrows) << "The row of chapters needs no buttons";
+  EXPECT_TRUE(facts().scrolls);
   touchFrames(30);
-  finger(1, Phase::Down, controls.center(Button::Next));
+
+  // A slow finger pulls the next chapter in and stops.
+  finger(1, Phase::Down, {300, 135});
+  for (f32 x = 298; x >= 200; x -= 2) finger(1, Phase::Move, {x, 135});
   touchFrames(10);
-  finger(1, Phase::Up, controls.center(Button::Next));
-  EXPECT_EQ(loop->menu()->chapters()->chapter(), 1U) << "A held arrow turns one page";
+  EXPECT_EQ(chapters->chapter(), 0U);
+  EXPECT_NEAR(chapters->offset(), 94.0F / 480, 1e-4F) << "The row has come as far as the finger since it began to slide";
+  finger(1, Phase::Up, {200, 135});
+  touchFrames(40);
+  EXPECT_EQ(chapters->chapter(), 0U) << "A page that was not pulled far enough goes back";
+  EXPECT_EQ(chapters->offset(), 0);
+  EXPECT_FALSE(chapters->details()) << "A drag is no tap";
+
+  // A quick one turns the page.
+  finger(1, Phase::Down, {300, 135});
+  for (f32 x = 285; x >= 240; x -= 15) finger(1, Phase::Move, {x, 135});
+  finger(1, Phase::Up, {240, 135});
+  touchFrames(40);
+  EXPECT_EQ(chapters->chapter(), 1U);
+  EXPECT_EQ(chapters->offset(), 0);
+  EXPECT_FALSE(chapters->details());
+
   tapOn({240, 135});
   touchFrames(2);
-  EXPECT_TRUE(loop->menu()->chapters()->details()) << "A tap beside the arrows confirms";
+  EXPECT_TRUE(chapters->details()) << "A tap anywhere confirms";
+  EXPECT_FALSE(facts().scrolls) << "The details stay on their chapter";
+  // The lines about the story stand right of the middle.
+  ASSERT_FALSE(chapters->intro());
+  tapOn({260, 135 + 26});
+  touchFrames(2);
+  EXPECT_TRUE(chapters->intro());
+  EXPECT_TRUE(chapters->details());
 }
 
 TEST_F(GameLoopTest, StepsDoNotDependOnTheDisplay) {

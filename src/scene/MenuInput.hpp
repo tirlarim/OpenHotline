@@ -19,6 +19,8 @@ struct MenuInput {
   // A click or a tap at this place, in GMX pixels from the center of the view. A tap only acts on what it hits, while a
   // click also confirms.
   std::optional<glm::vec2> click;
+  // A finger drags the page, such as the row of chapters: how far it has come since it began to slide, in GMX pixels.
+  std::optional<glm::vec2> drag;
   // The size of the view, for the lines that a click can hit.
   glm::vec2 view{480, 270};
 };

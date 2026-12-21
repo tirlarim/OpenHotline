@@ -189,6 +189,7 @@ GameLoop::Next GameLoop::stepMenu() {
                                     .key = std::exchange(frontKey_, std::nullopt),
                                     .touch = input_.assist,
                                     .click = menuClick(),
+                                    .drag = input_.drag,
                                     .view = input_.view});
   pending_ = {};
   if (heard_) host_.play(front_->sounds(), static_cast<f32>(front_->settings().sound) / 100);

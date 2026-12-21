@@ -25,6 +25,8 @@ struct PlayerInput {
   // A finger has tapped the picture here, from the center of the view. It locks the aim on whoever stands there, and a
   // second tap on him lets him go.
   std::optional<glm::vec2> tap;
+  // A finger drags a page that follows it, such as the row of chapters: how far it has come since it began to slide.
+  std::optional<glm::vec2> drag;
 
   // Space works like the mouse buttons wherever nobody fights.
   bool acts() const { return attackPressed || secondaryPressed || executePressed; }

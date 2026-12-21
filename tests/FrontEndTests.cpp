@@ -142,6 +142,211 @@ TEST_F(FrontEndTest, ChapterCanStartWithItsStory) {
   EXPECT_EQ(settle(front), FrontEndChoice::ChapterWithIntro);
 }
 
+// A finger on the row of chapters, in a view that is 480 pixels wide. It tells every step how far it has slid.
+class ChapterRowTest : public testing::Test {
+protected:
+  ChapterScreen screen{GameProgress{}};
+
+  void drag(f32 x) { screen.step({.drag = glm::vec2(x, 0)}); }
+  // The finger slides on from a place to another one, this far in each step, and rests there for a moment if it is slow.
+  void slide(f32 from, f32 to, f32 speed) {
+    for (auto x = from; (to - x) * (to - from) > 0; x += to > from ? speed : -speed) drag(x);
+    drag(to);
+  }
+  void rest(f32 at) {
+    for (i32 step = 0; step < 10; ++step) drag(at);
+  }
+  // The finger leaves. Returns the steps until the row stands still, and checks that it only comes nearer to its chapter.
+  i32 letGo() {
+    i32 steps = 0;
+    screen.step({});
+    for (auto last = std::abs(screen.offset()); screen.offset() != 0 && steps < 100; ++steps) {
+      const auto side = screen.offset() > 0;
+      screen.step({});
+      EXPECT_LE(std::abs(screen.offset()), last) << "step " << steps;
+      EXPECT_TRUE(screen.offset() == 0 || (screen.offset() > 0) == side) << "The row swings past its chapter in step " << steps;
+      last = std::abs(screen.offset());
+    }
+    return steps;
+  }
+};
+
+TEST_F(ChapterRowTest, RowFollowsTheFinger) {
+  drag(0);
+  EXPECT_EQ(screen.offset(), 0);
+  drag(-48);
+  EXPECT_FLOAT_EQ(screen.offset(), 0.1F) << "A finger that drags to the left pulls the next chapter in by as much";
+  drag(-192);
+  EXPECT_FLOAT_EQ(screen.offset(), 0.4F);
+  EXPECT_EQ(screen.chapter(), 0U);
+  drag(-264);
+  EXPECT_EQ(screen.chapter(), 1U) << "The chapter that is nearer to the middle is the chosen one";
+  EXPECT_NEAR(screen.offset(), -0.45F, 1e-5F) << "The row stays where it is under the finger";
+  drag(-480);
+  EXPECT_EQ(screen.chapter(), 1U);
+  EXPECT_NEAR(screen.offset(), 0, 1e-5F);
+  drag(-960);
+  EXPECT_EQ(screen.chapter(), 2U) << "A finger that goes on drags more chapters";
+  drag(-800);
+  EXPECT_NEAR(screen.offset(), -1.0F / 3, 1e-5F) << "And back";
+  EXPECT_FALSE(screen.details()) << "A drag confirms nothing";
+}
+
+TEST_F(ChapterRowTest, RowComesToRestOnTheNearestChapter) {
+  slide(0, -200, 2);
+  rest(-200);
+  EXPECT_EQ(screen.chapter(), 0U);
+  EXPECT_LT(letGo(), 30) << "Less than half a page takes less than half a second";
+  EXPECT_EQ(screen.chapter(), 0U) << "A page that was not pulled far enough goes back";
+
+  slide(0, -280, 2);
+  rest(-280);
+  EXPECT_EQ(screen.chapter(), 1U);
+  EXPECT_LT(letGo(), 30);
+  EXPECT_EQ(screen.chapter(), 1U);
+
+  // The next finger begins at zero again.
+  slide(0, 280, 2);
+  rest(280);
+  letGo();
+  EXPECT_EQ(screen.chapter(), 0U) << "To the right comes the chapter before";
+}
+
+TEST_F(ChapterRowTest, QuickFingerTurnsOnePage) {
+  slide(0, -40, 10);
+  EXPECT_EQ(screen.chapter(), 0U);
+  EXPECT_LT(letGo(), 30);
+  EXPECT_EQ(screen.chapter(), 1U) << "A flick turns the page that it has begun to pull in";
+
+  slide(0, 60, 20);
+  letGo();
+  EXPECT_EQ(screen.chapter(), 0U);
+  slide(0, 60, 20);
+  letGo();
+  EXPECT_EQ(screen.chapter(), chapterCount - 1) << "The row is a ring";
+  slide(0, -300, 60);
+  letGo();
+  EXPECT_EQ(screen.chapter(), 0U) << "A flick that has crossed the middle turns no second page";
+
+  // The finger pulls the next chapter in and flicks it back out.
+  slide(0, -150, 2);
+  slide(-150, -110, 10);
+  screen.step({});
+  EXPECT_EQ(screen.chapter(), 0U) << "A flick back keeps the chapter";
+  for (i32 step = 0; step < 60; ++step) screen.step({});
+  EXPECT_EQ(screen.chapter(), 0U);
+  EXPECT_EQ(screen.offset(), 0);
+}
+
+TEST_F(ChapterRowTest, NextFingerCatchesTheMovingRow) {
+  // Where the row stands, in pages from the first chapter.
+  const auto place = [&] { return static_cast<f32>(screen.chapter()) + screen.offset(); };
+  slide(0, -40, 10);
+  screen.step({});
+  screen.step({});
+  ASSERT_EQ(screen.chapter(), 1U) << "The quick finger has chosen the next chapter";
+  const auto early = place();
+  ASSERT_LT(early, 0.5F) << "The row has most of the page to go";
+  drag(0);
+  EXPECT_NEAR(place(), early, 1e-5F) << "It stops under the finger without a jump";
+  EXPECT_EQ(screen.chapter(), 0U) << "Under a finger the nearest chapter is the chosen one";
+  rest(0);
+  EXPECT_NEAR(place(), early, 1e-5F);
+  letGo();
+  EXPECT_EQ(screen.chapter(), 0U);
+
+  slide(0, -40, 10);
+  for (i32 step = 0; step < 6; ++step) screen.step({});
+  const auto late = place();
+  ASSERT_GT(late, 0.5F);
+  ASSERT_LT(late, 1);
+  drag(0);
+  EXPECT_NEAR(place(), late, 1e-5F);
+  rest(0);
+  letGo();
+  EXPECT_EQ(screen.chapter(), 1U);
+}
+
+TEST_F(ChapterRowTest, KeysTurnThePagesAtOnce) {
+  slide(0, -100, 2);
+  screen.step({.direction = {1, 0}, .drag = glm::vec2(-100, 0)});
+  EXPECT_EQ(screen.chapter(), 1U);
+  EXPECT_EQ(screen.offset(), 0) << "A key leaves nothing between two chapters";
+  screen.step({.direction = {1, 0}});
+  screen.step({});
+  screen.step({.direction = {-1, 0}});
+  EXPECT_EQ(screen.chapter(), 0U);
+  screen.step({});
+  screen.step({.direction = {-1, 0}});
+  EXPECT_EQ(screen.chapter(), chapterCount - 1);
+}
+
+TEST_F(ChapterRowTest, DetailsStayOnTheirChapter) {
+  screen.step({.click = glm::vec2(0, 60)});
+  ASSERT_TRUE(screen.details());
+  slide(0, -300, 20);
+  EXPECT_EQ(screen.chapter(), 0U);
+  EXPECT_EQ(screen.offset(), 0);
+  screen.step({});
+
+  // A tap on the lines about the story says whether the chapter starts with it. They stand right of the middle.
+  screen.step({.click = glm::vec2(20, 26)});
+  EXPECT_TRUE(screen.intro());
+  screen.step({.click = glm::vec2(150, 14)});
+  EXPECT_FALSE(screen.intro());
+  EXPECT_TRUE(screen.details());
+  EXPECT_EQ(screen.step({.click = glm::vec2(20, 60)}), ChapterScreen::Choice::Play) << "A tap anywhere else plays the chapter";
+}
+
+TEST_F(FrontEndTest, NextChapterComesInBesideTheChosenOne) {
+  ChapterScreen screen{GameProgress{}};
+  const glm::vec2 view{480, 270};
+  // The lowest layer of the building of a chapter, if the picture shows it.
+  const auto building = [&](usize chapter, f32 amount = 1) -> std::optional<f32> {
+    std::vector<SpriteDraw> draws;
+    screen.append(draws, art.chapters, view, amount);
+    const auto& texture = art.chapters.maps[chapter].front().texture;
+    const auto found = std::ranges::find_if(draws, [&](const SpriteDraw& draw) { return draw.texture == texture && draw.color != 0xff000000; });
+    return found == draws.end() ? std::nullopt : std::optional(found->position.x);
+  };
+  const auto layers = [&](usize chapter) {
+    std::vector<SpriteDraw> draws;
+    screen.append(draws, art.chapters, view, 1);
+    const auto& map = art.chapters.maps[chapter];
+    return std::ranges::count_if(draws, [&](const SpriteDraw& draw) {
+      return draw.color != 0xff000000 && std::ranges::any_of(map, [&](const SpriteDraw& layer) { return layer.texture == draw.texture; });
+    });
+  };
+  screen.step({});
+  EXPECT_EQ(building(0), 240);
+  EXPECT_FALSE(building(1)) << "A chapter at rest has the view to itself";
+  EXPECT_FALSE(building(chapterCount - 1));
+
+  screen.step({.drag = glm::vec2(0, 0)});
+  screen.step({.drag = glm::vec2(-120, 0)});
+  EXPECT_EQ(building(0), 120);
+  EXPECT_EQ(building(1), 600) << "The next chapter stands a view further to the right";
+  EXPECT_FALSE(building(chapterCount - 1));
+  EXPECT_EQ(building(0, 0.5F), 180) << "The frames between two steps move with the finger";
+  EXPECT_EQ(building(1, 0.5F), 660);
+  // The first building has just begun to grow, and the one that comes in is complete.
+  EXPECT_LT(layers(0), 4);
+  EXPECT_EQ(layers(1), 8);
+
+  screen.step({.drag = glm::vec2(-360, 0)});
+  ASSERT_EQ(screen.chapter(), 1U);
+  EXPECT_EQ(building(0), -120);
+  EXPECT_EQ(building(1), 360);
+  EXPECT_EQ(building(0, 0.5F), 0) << "The chapter that the finger drags across the middle does not jump";
+  EXPECT_LT(layers(0), 4) << "And it keeps its building";
+  EXPECT_EQ(layers(1), 8);
+
+  screen.step({.drag = glm::vec2(-600, 0)});
+  EXPECT_FALSE(building(0));
+  EXPECT_EQ(building(1), 120);
+  EXPECT_EQ(building(2), 600);
+}
+
 TEST_F(FrontEndTest, NamesOfTheMusiciansFitIntoTheView) {
   const auto names = nameLines(art.credits.bands);
   ASSERT_EQ(names.size(), 9u);
