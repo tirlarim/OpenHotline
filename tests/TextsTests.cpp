@@ -24,7 +24,9 @@ TEST_F(GameTest, LanguageFollowsTheSystem) {
   EXPECT_EQ(chosen({"ru-RU", "en-US"}), "ru");
   EXPECT_EQ(chosen({"uk-UA", "ru-UA"}), "ru") << "The first one that the game has";
   EXPECT_EQ(chosen({"en-GB", "ru"}), "en");
-  EXPECT_EQ(chosen({"ja"}), "en");
+  EXPECT_EQ(chosen({"ja-JP"}), "ja");
+  EXPECT_EQ(chosen({"pt-PT"}), "pt") << "Brazilian Portuguese stands for all of them";
+  EXPECT_EQ(chosen({"zh-Hans"}), "en");
   EXPECT_EQ(chosen({}), "en");
 }
 
@@ -143,6 +145,7 @@ TEST_F(LanguageTest, FontsHaveEveryLetterOfTheTexts) {
   letters.erase('\n');
   letters.erase(0x2014);
   EXPECT_TRUE(letters.contains(0x416)) << "There is a Russian text";
+  EXPECT_TRUE(letters.contains(0x65E5)) << "There is a Japanese text";
   // The musicians keep their names in every language, so fntBands is not here.
   for (const auto* name : {"fntChapter", "fntCheckpoint", "fntCredits", "fntDate", "fntDescription", "fntDetails", "fntFeats", "fntGrading",
                            "fntMenu", "fntPart", "fntPointShow", "fntScore", "fntScoreUpdate", "fntUnlock"}) {

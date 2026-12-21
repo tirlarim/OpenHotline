@@ -1,0 +1,1567 @@
+{
+  "language": "日本語",
+  "menu": {
+    "start_game": "ゲームスタート",
+    "continue_game": "コンティニュー",
+    "options": "オプション",
+    "exit_game": "ゲームを終える",
+    "controls": "コントロール",
+    "volume": "音量",
+    "back": "もどる",
+    "music": "音楽 {percent}%",
+    "sound": "サウンド {percent}%",
+    "background_sound": "バックグラウンドの音：{state}",
+    "less_talk": "会話を少なく：{state}",
+    "on": "オン",
+    "off": "オフ",
+    "language": "言語：{language}",
+    "credits": "音楽"
+  },
+  "pause": {
+    "title": "ポーズ",
+    "resume": "レジューム",
+    "puzzle": "パズル",
+    "restart": "リスタート",
+    "quit": "やめる"
+  },
+  "controls": {
+    "walk": {
+      "title": "歩く",
+      "input": "{keys}"
+    },
+    "interact": {
+      "title": "インタラクション",
+      "input": "マウスの左/右ボタン",
+      "condition": "（ストーリーに関連したもの）"
+    },
+    "punch": {
+      "title": "パンチ",
+      "input": "マウスの左ボタン",
+      "condition": "（素手）"
+    },
+    "pick_up": {
+      "title": "ピックアップ",
+      "input": "マウスの右ボタン",
+      "condition": "（武器の近く）"
+    },
+    "swing": {
+      "title": "武器でスイング",
+      "input": "マウスの左ボタン",
+      "condition": "（近接武器）"
+    },
+    "shoot": {
+      "title": "武器で射撃",
+      "input": "マウスの左ボタン",
+      "condition": "（銃火器）"
+    },
+    "throw_weapon": {
+      "title": "武器を投げる",
+      "input": "マウスの右ボタン",
+      "condition": "（武装しているとき）"
+    },
+    "drop_weapon": {
+      "title": "武器を捨てる",
+      "input": "マウスの右ボタンを押したまま",
+      "condition": "（武装しているとき）"
+    },
+    "finish": {
+      "title": "敵にトドメを刺す",
+      "input": "{keys}"
+    },
+    "look": {
+      "title": "見回す",
+      "input": "{keys}"
+    },
+    "lock_on": {
+      "title": "ロックオン",
+      "input": "マウスホイールか{keys}"
+    },
+    "advance_dialogue": {
+      "title": "会話のスクロール",
+      "input": "マウスの左ボタン",
+      "condition": "（カットシーン）"
+    },
+    "skip_dialogue": {
+      "title": "会話のスキップ",
+      "input": "マウスの右ボタンを押したまま",
+      "condition": "（カットシーン）"
+    },
+    "pause": {
+      "title": "ポーズメニュー",
+      "input": "ESC"
+    },
+    "restart": {
+      "title": "リスタート",
+      "input": "{keys}"
+    },
+    "change": "[enter]で変更",
+    "press_key": "[{control}のキーを押す]",
+    "names": [
+      "上",
+      "左",
+      "下",
+      "右",
+      "見回す",
+      "トドメ",
+      "ロックオン",
+      "リスタート"
+    ],
+    "space": "スペース"
+  },
+  "levels": {
+    "high_score": "ハイスコア：",
+    "grade": "グレード ：",
+    "start_with_intro": "イントロ付き：",
+    "yes": "はい",
+    "no": "いいえ",
+    "locked": "ロック中"
+  },
+  "chapters": [
+    {
+      "number": "PRELUDE",
+      "title": "THE METRO",
+      "opening": "PRELUDE",
+      "street": "ブリッケル地下鉄駅",
+      "date": "1989年4月3日"
+    },
+    {
+      "number": "CHAPTER ONE",
+      "title": "NO TALK",
+      "opening": "FIRST CHAPTER",
+      "street": "東7番通り",
+      "date": "1989年4月8日"
+    },
+    {
+      "number": "CHAPTER TWO",
+      "title": "OVERDOSE",
+      "opening": "SECOND CHAPTER",
+      "street": "北西184番通り",
+      "date": "1989年4月16日"
+    },
+    {
+      "number": "CHAPTER THREE",
+      "title": "DECADENCE",
+      "opening": "THIRD CHAPTER",
+      "street": "南西53番",
+      "date": "1989年4月25日"
+    },
+    {
+      "number": "CHAPTER FOUR",
+      "title": "TENSION",
+      "opening": "FOURTH CHAPTER",
+      "street": "北東24番通り",
+      "date": "1989年5月5日"
+    },
+    {
+      "number": "CHAPTER FIVE",
+      "title": "FULL HOUSE",
+      "opening": "FIFTH CHAPTER",
+      "street": "南西104番通り",
+      "date": "1989年5月11日"
+    },
+    {
+      "number": "CHAPTER SIX",
+      "title": "CLEAN HIT",
+      "opening": "SIXTH CHAPTER",
+      "street": "北西151番",
+      "date": "1989年5月13日"
+    },
+    {
+      "number": "CHAPTER SEVEN",
+      "title": "NEIGHBORS",
+      "opening": "SEVENTH CHAPTER",
+      "street": "南東122番通り",
+      "date": "1989年5月23日"
+    },
+    {
+      "number": "CHAPTER EIGHT",
+      "title": "PUSH IT",
+      "opening": "EIGHTH CHAPTER",
+      "street": "北東165番通り",
+      "date": "1989年5月27日"
+    },
+    {
+      "number": "CHAPTER NINE",
+      "title": "CRACKDOWN",
+      "opening": "NINTH CHAPTER",
+      "street": "北東24番通り",
+      "date": "1989年5月31日"
+    },
+    {
+      "number": "CHAPTER TEN",
+      "title": "HOT&HEAVY",
+      "opening": "TENTH CHAPTER",
+      "street": "東7番通り",
+      "date": "1989年6月3日"
+    },
+    {
+      "number": "CHAPTER ELEVEN",
+      "title": "DEADLINE",
+      "opening": "ELEVENTH CHAPTER",
+      "street": "南東24番通り",
+      "date": "1989年6月8日"
+    },
+    {
+      "number": "CHAPTER TWELVE",
+      "title": "TRAUMA",
+      "opening": "TWELFTH CHAPTER",
+      "date": "1989年7月21日"
+    },
+    {
+      "number": "CHAPTER THIRTEEN",
+      "title": "ASSAULT",
+      "opening": "THIRTEENTH CHAPTER",
+      "street": "西25番通り",
+      "date": "1989年7月22日"
+    },
+    {
+      "number": "CHAPTER FOURTEEN",
+      "title": "VENGEANCE",
+      "opening": "FOURTEENTH CHAPTER",
+      "street": "南86番通り",
+      "date": "1989年7月23日"
+    },
+    {
+      "number": "FINAL CHAPTER",
+      "title": "SHOWDOWN",
+      "opening": "FINAL CHAPTER"
+    },
+    {
+      "number": "CHAPTER SIXTEEN",
+      "title": "SAFEHOUSE",
+      "opening": "SIXTEENTH CHAPTER",
+      "street": "北東56番通り",
+      "date": "1989年5月13日"
+    },
+    {
+      "number": "CHAPTER SEVENTEEN",
+      "title": "FUN&GAMES",
+      "opening": "SEVENTEENTH CHAPTER",
+      "street": "南西107番",
+      "date": "1989年5月16日"
+    },
+    {
+      "number": "CHAPTER EIGHTEEN",
+      "title": "PRANKCALL",
+      "opening": "EIGHTEENTH CHAPTER",
+      "street": "北西342番通り",
+      "date": "1989年5月23日"
+    },
+    {
+      "number": "CHAPTER NINETEEN",
+      "title": "RESOLUTION",
+      "opening": "NINETEENTH CHAPTER",
+      "street": "北87番",
+      "date": "1989年5月24日"
+    },
+    {
+      "number": "BONUS CHAPTER",
+      "title": "HIGHBALL",
+      "opening": "BONUS CHAPTER"
+    },
+    {
+      "number": "SPECIAL CHAPTER",
+      "title": "EXPOSED",
+      "opening": "SPECIAL CHAPTER"
+    }
+  ],
+  "city": "マイアミ - フロリダ州",
+  "part_one": [
+    "PART ONE.",
+    "PHONECALLS."
+  ],
+  "part_two": [
+    "PART TWO.",
+    "QUESTIONS."
+  ],
+  "part_three": [
+    "PART THREE.",
+    "VISITATIONS."
+  ],
+  "part_four": [
+    "PART FOUR.",
+    "CONNECTIONS."
+  ],
+  "part_five": [
+    "PART FIVE.",
+    "ANSWERS."
+  ],
+  "tips": [
+    "ヒント：近接武器はサイレント",
+    "ヒント：ガンは敵の注意をひく",
+    "ヒント：武器は投げることができる",
+    "ヒント：死を恐れてはいけない",
+    "ヒント：無茶が報われる",
+    "ヒント：敵は予測可能",
+    "ヒント：ドアを戦略的に使え",
+    "ヒント：動きを工夫しろ",
+    "ヒント：ハイスコアでマスクをアンロック",
+    "ヒント：赤い矢印を追え",
+    "ヒント：細部にまで注意をはらえ",
+    "ヒント：迅速かつ能率的に行動せよ",
+    "ヒント：銃だんが貫通するカベもある",
+    "ヒント：たおれた相手にトドメを"
+  ],
+  "rewind": {
+    "date": "1989年{month}{day}{ending}日",
+    "months": [
+      "5月",
+      "6月",
+      "7月"
+    ],
+    "endings": [
+      "",
+      "",
+      "",
+      ""
+    ]
+  },
+  "interrogation": {
+    "pick": "聞きたい質問を選たく",
+    "questions": [
+      "ここで起きてる事は何だ？",
+      "お前たちは何者だ？",
+      "だれのために働いている？",
+      "電話はお前の仕業か？",
+      "ゲームだとでも思ってるのか？",
+      "なぜこんな事を？",
+      "なぜ人殺しをする？",
+      "何もかも無意味だと？",
+      "これで終わりか？",
+      "最後の言葉は？"
+    ]
+  },
+  "trauma_tips": [
+    "ヒント：もう十分だ",
+    "ヒント：起きろ",
+    "ヒント：立ち去る時間だ",
+    "ヒント：事を焦るな",
+    "ヒント：物事よく考えろ",
+    "ヒント：警察に話せ",
+    "ヒント：犯罪に対する償いを",
+    "ヒント：息をするのをやめろ",
+    "ヒント：かのじょはもう死んでいる",
+    "ヒント：あなたはもう一人ぼっち",
+    "ヒント： これ以上痛むことはない"
+  ],
+  "biker_tips": [
+    "ヒント：投げナイフが３本ある",
+    "ヒント：スピードを生かせ",
+    "ヒント：死を恐れてはいけない",
+    "ヒント：無茶が報われる",
+    "ヒント：敵は予測可能",
+    "ヒント：ドアを戦略的に使え",
+    "ヒント：ハイスコアでマスクをアンロック",
+    "ヒント：赤い矢印を追え",
+    "ヒント：細部にまで注意をはらえ",
+    "ヒント：肉切り包丁がある",
+    "ヒント：たおれた相手にトドメを"
+  ],
+  "hud": {
+    "points": "{points}pts",
+    "award": "+{points}pts",
+    "combo": "{size}Xコンボ",
+    "rounds": "{loaded}/{capacity}だん丸",
+    "no_gun": "ガンなし！",
+    "dead": "あなたは死んだ！",
+    "restart": "{restart} リスタート！",
+    "chapter_done": "クリア！",
+    "final_points": "獲得 {points}pts",
+    "go_to_car": "車へ行け ！",
+    "go_to_bike": "バイクへ行け！",
+    "knives": "{count} ナイフ",
+    "no_knives": "ナイフなし！",
+    "stage_clear": "ステージクリア",
+    "chapter_clear": "チャプタークリアー",
+    "hint_execute": "[{execute}]でたおれた相手にトドメ",
+    "hint_throw": "[マウス右]で武器を投げる",
+    "hint_take": "[マウス右]で武器を手に取る",
+    "hint_aim": "[{look}]でねらいを定める"
+  },
+  "masks": [
+    {
+      "name": "Richard"
+    },
+    {
+      "name": "Rasmus",
+      "description": "秘密のひとみ"
+    },
+    {
+      "name": "Tony",
+      "description": "いかりの拳"
+    },
+    {
+      "name": "Aubrey",
+      "description": "ガンがふえる"
+    },
+    {
+      "name": "Don Juan",
+      "description": "ちめい的なドア"
+    },
+    {
+      "name": "Graham",
+      "description": "早歩き"
+    },
+    {
+      "name": "Dennis",
+      "description": "ナイフで開始"
+    },
+    {
+      "name": "George",
+      "description": "遠くを見る"
+    },
+    {
+      "name": "Ted",
+      "description": "犬は攻撃してきません"
+    },
+    {
+      "name": "Rufus",
+      "description": "ショット一発は受けても生存"
+    },
+    {
+      "name": "Rami",
+      "description": "追加だんやく"
+    },
+    {
+      "name": "Willem",
+      "description": "切りさきひったくる"
+    },
+    {
+      "name": "Peter",
+      "description": "サイレントショット"
+    },
+    {
+      "name": "Zack",
+      "description": "コンボ時間延長"
+    },
+    {
+      "name": "Oscar",
+      "description": "闇"
+    },
+    {
+      "name": "Rick",
+      "description": "いいショット"
+    },
+    {
+      "name": "Brandon",
+      "description": "速く歩く"
+    },
+    {
+      "name": "Charlie",
+      "description": "近接武器がふえる"
+    },
+    {
+      "name": "Louie",
+      "description": "見つけるのが困難"
+    },
+    {
+      "name": "Phil",
+      "description": "フランス語訳"
+    },
+    {
+      "name": "Nigel",
+      "description": "リバースコントロール"
+    },
+    {
+      "name": "Earl",
+      "description": "ショット二発は受けても生存"
+    },
+    {
+      "name": "Jones",
+      "description": "血の量を多く"
+    },
+    {
+      "name": "Carl",
+      "description": "ドリルでスタート"
+    },
+    {
+      "name": "Jake",
+      "description": "必殺投げ"
+    },
+    {
+      "name": "Richter",
+      "description": "サイレンス仕様のウージーでスタート"
+    }
+  ],
+  "unavailable_mask": "使用不可",
+  "weapons": [
+    "日本刀",
+    "ガラスびん",
+    "マグナム",
+    "ナタ",
+    "ビール缶",
+    "スコーピオン",
+    "ハンマー",
+    "レンガ",
+    "ウージーマシンガン",
+    "スレッジハンマー",
+    "手裏剣",
+    "ダーツ",
+    "MP5サブマシンガン",
+    "消防オノ",
+    "ハサミ",
+    "サイレントピストル"
+  ],
+  "results": {
+    "killings": "キル：",
+    "boldness": "大たんさ：",
+    "combos": "コンボ ：",
+    "time_bonus": "タイムボーナス：",
+    "flexibility": "柔なん性：",
+    "mobility": "機動性 ：",
+    "total": "{points}/{par}pts",
+    "weapon_unlocked": "新しい武器がアンロックされた！",
+    "points_to_weapon": "{points} 次の武器のアンロックに必要な残りポイント",
+    "level": "レベル： \"{title}\"",
+    "time": "タイム：{seconds}s",
+    "high_score": "ハイスコア： {points}",
+    "score": "スコア： {points}",
+    "grade": "グレード ：",
+    "play_style": "プレイスタイル：",
+    "feats": {
+      "exposure": "リスク",
+      "double_exposure": "ダブルリスク",
+      "triple_exposure": "トリプルリスク",
+      "severe_exposure": "ひどいリスク",
+      "execution": "処刑",
+      "door_slam": "ドア・スラム",
+      "mercy_kill": "トドメ",
+      "sharp_shooter": "射撃の名手",
+      "sneaky_shot": "隠れた射撃",
+      "dangerous_pickup": "危険なピックアップ",
+      "combo": "{size}Xコンボ"
+    },
+    "play_styles": {
+      "generic": "ふつう",
+      "invisible_man": "見えない男",
+      "sadist": "サディスト",
+      "executioner": "処刑人",
+      "combo_master": "コンボマスター",
+      "combo_specialist": "コンボのプロ",
+      "combo_trainee": "コンボ見ならい",
+      "chiropractor": "カイロプラクター",
+      "door_man": "ドアマン",
+      "coward": "おく病者",
+      "combo_breaker": "コンボブレイカー",
+      "marksman": "射撃の名手",
+      "exhibitionist": "目立ちたがり"
+    },
+    "new_mask": "新しいマスク",
+    "new_weapon": "新兵器",
+    "chapter_complete": "チャプタークリア",
+    "best_score": "ハイスコア {points}",
+    "career_score": "合計スコア {points}",
+    "prompt": "左クリック：コンティニュー     {restart}：リプレイ"
+  },
+  "speeches": {
+    "tutorial_welcome": [
+      "俺は人の殺し方を\n教えに来ただけ。",
+      "ゲームのコントロールは、\n{move}キーとマウスだ。",
+      "マウスの左ボタンを押して\nパンチだ。顔面にな！",
+      "だれかをノックアウトしたら\nとどめをささなきゃならん！",
+      "そのためには、{execute}を押せ。\nわかったか？本当だな？",
+      "マウスの左ボタンでパンチ！\n{execute}でフィニッシュ！",
+      "わかってるな？\n間違えるなよ！"
+    ],
+    "tutorial_bat": [
+      "よし、次のやつを\n殺しに行け。",
+      "向こうの赤い部屋にある\nバットを使ってだ、いいな？",
+      "そのとなりに立ち、\nマウスの右ボタンを押せ。",
+      "そして、マウスの左ボタンを\n押して振り回せ！",
+      "お前のトロい頭でも\n理解できたか？え？",
+      "マウス右でピックアップ！\nマウス左でスイング！",
+      "聞いてんのか？\nじゃあ、行け！"
+    ],
+    "tutorial_gun": [
+      "よくやった！今度は\nガンを取りに行け、いいな？",
+      "青い部屋に行き、\nショットガンを入手しろ。",
+      "バットを取った時と\n同じ要領だ・・・",
+      "マウスの右ボタンを押すだけ\nできるな？",
+      "{look}を押すと\n視界の外の敵を確認できるぞ！",
+      "これは殺されないためには、\nかなり便利になるはずだ。",
+      "スクロールホイールを押して\n敵をロックオンすることもできる。",
+      "最初に必ず\n照準をあわせること！",
+      "マウス右ボタンでピックアップ！\n{look}を押して見回し！",
+      "マウス左ボタンで射撃！\nスクロールホイールでロックオン！",
+      "さあ、黄色い部屋に行って\nあの男を殺せ！"
+    ],
+    "tutorial_farewell": [
+      "いいだろう、基本操作は\nこれで全部だ。でも・・・",
+      "まだいろいろなトリックを\n学べるぜ！",
+      "手に取った武器は\n手放すことができる・・・",
+      "マウス右ボタンを\n押すだけだ。",
+      "敵をたおすのに\nドアを使うこともできる。",
+      "銃はかなり音が大きいから\n敵も警戒するようになる。",
+      "だから、慎重に行動し\n可能な限り、近接武器を使え。",
+      "まあ、いずれにせよお前は\nすぐに殺されるだろうな・・・",
+      "そうじゃないって？\n・・・"
+    ],
+    "dream_horse_greets": [
+      "だれだろう、そこにいるのは？",
+      "まあ、君は自分のこと\nだれだか知らないって？",
+      "じゃあそのままに\nしておくべきかな？"
+    ],
+    "dream_rooster_knows": [
+      "でも私は君を知っている。",
+      "私の顔を見ろ。\n以前会ったことが・・・",
+      "あるよな？"
+    ],
+    "dream_owl_rejects": [
+      "知らないよ！",
+      "なんで君はここにいるんだ？",
+      "私が招いた\n覚えはないぞ！"
+    ],
+    "dream_horse_warns": [
+      "君がだれだか、本当に\n知りたいのか？",
+      "だれかを知るということは\nその行為も知るということだ。",
+      "最近君がやったことは\nとても酷い事だ・・・"
+    ],
+    "dream_rooster_hints": [
+      "私を覚えてないって？\nヒントをあげよう・・・",
+      "4月3日に何があったか\n覚えているかい？",
+      "私たちが最初に\n会った日だ。",
+      "どうやら何かを\n思い出したようだな・・・",
+      "・・・"
+    ],
+    "dream_horse_returns": [
+      "ああ、またお前か・・・",
+      "前回会った時から\nいそがしかったようだな。"
+    ],
+    "dream_rooster_doubts": [
+      "もう私のことを\n思い出しただろう？",
+      "でも私がだれかは\nまだ知らないようだ。",
+      "だれが私たちを紹介したのかさえ\n覚えていないんだろう？"
+    ],
+    "dream_owl_insults": [
+      "なぜもどってきた？",
+      "君はあまりいいやつじゃ\nなさそうだな？",
+      "嫌なやつだ！"
+    ],
+    "dream_horse_wonders": [
+      "パズルのピースが徐々に\n組み合わさってきた・・・",
+      "合ってるどうかは知らんが。",
+      "ピースの中にはちゃんと\nはまってないのもある。",
+      "いや、私がその出来上がりに\n不快感を感じるだけなのかも、な。"
+    ],
+    "dream_rooster_asks": [
+      "どうやら時間のようだ・・・\nだがまた会おう。",
+      "君が去る前に4つの\n質問を出そう、考えておいてほしい。",
+      "質問その1：",
+      "他人を傷つけるのが\n好きか？",
+      "質問その2：",
+      "留守番電話に\nメッセージを残しているのはだれ？",
+      "質問その3：",
+      "今、君は何者か？",
+      "そして最後の質問：",
+      "なぜ私たちは\nこの会話をしているのか？",
+      "とりあえず、これだけだ。\nまた近いうちに・・・"
+    ],
+    "dream_horse_worries": [
+      "帰ってきたんだね？",
+      "気分はどう？\n顔色が悪いよ・・・",
+      "医者に行ったら\nどう？"
+    ],
+    "dream_owl_leaves": [
+      "ここにもどってくるなと\n言ったはずだ！",
+      "私のあなたに対する意見は\nどうでもいいんだね・・・",
+      "もしどうしてもここにもどるというのなら、\n俺が出て行く！"
+    ],
+    "dream_rooster_refuses": [
+      "この間、私があなたに聞いたこと\n考えてくれた？",
+      "私は答えを教えるために\nここにいるのじゃない・・・",
+      "あなたのような人には\n質問するしか方法がない。"
+    ],
+    "dream_horse_advises": [
+      "もし気分が優れないのなら、\n休んだほうがいいんじゃない？",
+      "一生懸命にやらないほうが\nうまくいくこともある。",
+      "あなたがだれであろうと\n重すぎる荷を背負うのは・・・",
+      "全てを壊してしまうのを\nさけられない。"
+    ],
+    "dream_rooster_predicts": [
+      "次の機会が私たちの\n最後の出会い。",
+      "それはあなたの目でわかる。",
+      "あなたが去る前、3つの預言を\n残しておきましょう・・・",
+      "「あなたが知っている人は、\nあなたが考えているような人じゃない。」",
+      "「間もなく何かが\nあなたから奪われる。」",
+      "「7月21日、あなたは\nより大きな家で目を覚ます。」",
+      "これだけ。\n・・・"
+    ],
+    "phone_bakery": [
+      "一件の新しいメッセージがあります！\n*ピー*",
+      "もしもし、こちらパン屋のティムです。\nご注文の",
+      "クッキーが、もう\n届いているはずですが・・・",
+      "材料のリストも\n入っています・・どうぞ",
+      "それをよく\n読んで下さいね！",
+      "・・・\n*クリック*"
+    ],
+    "phone_babysitter": [
+      "一件の新しいメッセージがあります！\n*ピー*",
+      "もしもし？リンダよ・・・\n今すぐ子供の世話が",
+      "必要なの。ここに子供が\n何人かいるんだけど、",
+      "しつけが必要で。私は今、\n東7番通りにいるわ。",
+      "かれらをしっかり\n教育してやって、",
+      "あの悪ガキどもに\n目に物見せてくれる人が",
+      "必要なの。あと、\n前回と同じく・・・",
+      "内緒にしてね！\n*クリック*"
+    ],
+    "phone_clinic": [
+      "一件の新しいメッセージがあります！\n*ピー*",
+      "こちらメタドンしんりょう所の\nトーマスだ。",
+      "君のために今晩ちょっとした\nミーティングを行うことになった。",
+      "我々はNW184番通り105のアパートに\nいる。心配するな・・・",
+      "顧客には機密が重要だって\n我々も知っている。",
+      "・・・\n*クリック*"
+    ],
+    "phone_date": [
+      "もしもし、こちらマイアミデートサービスの\nホットライン担当のケイトです。",
+      "あなたのために今晩\nデートのセッティングをしました。",
+      "かのじょは南西通り53番で\nあなたをお待ちしています。",
+      "いつものように\nいい身なりで来て下さい。",
+      "・・・\n*クリック*"
+    ],
+    "phone_outage": [
+      "こんばんは！\nこちらはブレーク！",
+      "仕事があるんです。\nNE24番通りで・・・",
+      "停電が起こりました。\nあなたに行ってもらいたい。",
+      "ちょっと前、別の人を\nそこに送ったんだが・・・",
+      "あまりいい仕事が\nできなかったようだ。",
+      "今すぐそこに向かって下さい！\nかれらはあなたを待っています。",
+      "なるべく早く解決して下さい！\n*クリック*"
+    ],
+    "phone_vermin": [
+      "こちらマイアミ衛生局の\nデーブだ。君を必要としている。",
+      "SW104番通りの客が\n害虫の問題に直面している。",
+      "それをできるだけ早く\n解決できるよう、やってくれ。",
+      "君が終わり次第、だれか別の人に\nそこを片付けさせる。",
+      "りん人たちのジャマにならないよう\n気をつけてくれ。",
+      "・・・\n*クリック*"
+    ],
+    "phone_hotel": [
+      "やあ、こちらホテル・ブルーの\nドンだ、今晩君の助けが必要だ！",
+      "うちの受付が腹痛で\n家に帰っちまって・・・",
+      "ちょうど今、VIP客たちが\nこちらにとまっている！",
+      "かれらが快適に過ごせるよう\nがんばってくれ・・・",
+      "それが君の今晩の\n最優先事項だ！",
+      "さあ、仕事だ！\n*クリック*"
+    ],
+    "phone_flood": [
+      "こちら経営陣のハリーだ。\n問題が起こった！",
+      "SE122番通りのアパートで\n大混乱が起きている！",
+      "ある一角で水道管が破れつし、\n大洪水が起きている！",
+      "まもなくビル全体が\n水浸しになる・・・",
+      "なるべく早く君がこの事態に\n対処してくれることを・・・",
+      "モップを惜しむな！\n*クリック*"
+    ],
+    "phone_office": [
+      "こちら「事務所の」\nジムだ・・・「オッホン」",
+      "明日君のレポートを\n読みたいんだが、",
+      "忘れてないね。朝8時までに\n私の机の上に置くように。",
+      "住所は知ってるね、\nSE312番通りだ・・・",
+      "・・・\n*クリック*",
+      "*クリック*\n*クリック*",
+      "*クリック*　*クリック*\n*クリック*",
+      "・・・",
+      "*クリック*　*クリック*　*クリック*\n*クリック*　*クリック*　*クリック*",
+      "・・・\n*クリック*"
+    ],
+    "phone_sauna": [
+      "もしもし、「ダウンタウンリラックス」の\nトーマスです。",
+      "今晩、あなたに代理として\n受付の仕事をお願いしたいのですが。",
+      "従業員の一人が\n「病休」をとっちゃって。",
+      "相応の服を\n着て来てくださいね。",
+      "・・・\n*クリック*"
+    ],
+    "phone_open_house": [
+      "一件の新しいメッセージがあります！\n*ピー*",
+      "もしもし、こちら\n不動産事務所のリックです。",
+      "今日、ダウンタウンで\nアパートのプレゼンテーションがあります。",
+      "場所はSW121通り、\n35番です。入場は無料。",
+      "もし時間があれば\nちょっと立ち寄って下さい。",
+      "・・・\n*クリック*"
+    ],
+    "phone_club": [
+      "もしもし、こちらクラブのパットだ。\n今晩、君にDJになってほしい。",
+      "選曲は君の\n好きなようにすればいい。",
+      "ビール代はこちら持ちだぜ！",
+      "俺たちはNE24番通りにいる。\n支度しな、殺し屋よ。じゃあな・・・",
+      "・・・\n*クリック*"
+    ],
+    "phone_change_of_plans": [
+      "計画に少々\n変更があった・・・",
+      "電話会社にどうやら\nいたずら者がいるようだ。",
+      "そこに行ってそいつに\n「道理をわからせる」",
+      "ことはできるかな。\nわかるね、言ってる意味が。",
+      "NW342番通りだ。今すぐ\nそこに行け！さあ。",
+      "・・・\n*クリック*"
+    ],
+    "letter_order": [
+      "目標はブリーフケース。\n大切なのは内密にすること。",
+      "目標をゴミ箱の中、\nF-32地点に置き残すこと。",
+      "失敗はオプションにない。\n我々は君を観察している。"
+    ],
+    "newsletter": [
+      "私たちのニュースレターを\n購読いただきありがとうございます。",
+      "この問題にご興味をいだかれたこと\nありがたく存じます。",
+      "アメリカとは歌。一緒に\n歌い継ぐものです。",
+      "– 50の祝福"
+    ],
+    "cutting_six_bodies": [
+      "・・・東7番通りで死体が\n6体見つかりました・・・",
+      "・・・\n違法薬物取引・・・"
+    ],
+    "cutting_monster": [
+      "・・・目撃者によると、現場には\nモンスターがいたそうです・・・"
+    ],
+    "cutting_massacre": [
+      "・・・今度の虐殺はNW184通りで\n起こりました・・・",
+      "・・・マイアミ中で起こっている\nギャング同士の一連の抗争・・・"
+    ],
+    "cutting_producer": [
+      "・・・映画プロデューサーが昨夜\n自宅で死体で発見されました・・・",
+      "・・・ふく面をかぶった侵入者が\n監視カメラのテープに写っています・・・",
+      "・・・身元不詳の女性が\n現場から連れ去られました・・・"
+    ],
+    "cutting_bomb": [
+      "・・・ばくだんのようなばく発音が\nダウンタウン一帯に鳴り響きました・・・",
+      "・・・犠牲者の数は不明です。\n焼け焦げた一帯・・・",
+      "・・・数人のふく面をかぶった容疑者たちが\n目撃されたのは・・・"
+    ],
+    "cutting_mask_murders": [
+      "・・・ふく面殺人事件が続いています。\n昨晩、12体の死体が・・・",
+      "・・・今回もまた、地元の\nロシアマフィアとのつながりが・・・",
+      "・・・警察は自警団設立の動きが\nあるとの噂を否定しています・・・"
+    ],
+    "cutting_shoot_out": [
+      "・・・昨晩、ホテル・ブルーで\n銃撃事件が起こりました・・・",
+      "・・・犠牲者の中には\n政治家も三人含まれています・・・",
+      "・・・ロシア・アメリカ連合に\n深刻な打撃となり・・・",
+      "・・・犠牲者の中には\n犯罪組織との関わりを持つ人々も・・・"
+    ],
+    "police_files": [
+      "・・・容疑者たちは、殺しを行うよう\n脅されたと・・・",
+      "言っており・・・\n電話記録をたどると・・・",
+      "・・・南86通りのクラブに\nたどり着く・・・",
+      "・・・ロシアマフィアの\n地下ネットワークとの結びつき・・・",
+      "・・・多数の違法行為が\n報告された・・・",
+      "・・・証拠不十分として\nタイホされず・・・"
+    ],
+    "store_clerk": [
+      "やあ！\n久しぶりだな。",
+      "君の身に何か\n起こったのかと思ったよ。",
+      "ガールフレンドを失ったのが\n相当こたえたみたいだな。",
+      "その後まだ\n会ってなかったな・・・",
+      "・・・",
+      "何か別のことを\n話そうか・・・",
+      "ナイトバーにでも\n行こうか？",
+      "いや、気にするな。\nおごりだ・・・",
+      "会えてうれしいよ！\nおやすみ！"
+    ],
+    "pizza_clerk": [
+      "やあ、ようこそ！",
+      "いや、注文する必要はない、\nピザはもう出来上がってるから。",
+      "アンタがここに来るような\n気がしてて、ハハ・・・",
+      "まあ、そのことは\n気にしないでね？",
+      "しはらいはいいさ、\nおごりだ！"
+    ],
+    "video_clerk": [
+      "やあ！\nまた会えたな！",
+      "この間の「虐殺」のこと\n聞いたかい？",
+      "ロシア人どもの叫びが聞こえたぜ。\n俺にとっちゃ、どうでもいいことだ！",
+      "噂によると、ゴムマスクをかぶった\nイカれたヤツの仕業だとよ！",
+      "B級ホラーの\n1場面のようだな！",
+      "ああ、君にぴったりの\n映画がある。",
+      "テーブルの上に・・・\n受け取って、お金はいらん。",
+      "楽しみな！"
+    ],
+    "barkeeper": [
+      "ああ、いらっしゃい！\n・・・",
+      "あまり顔色が良くないようだね。\n大丈夫か？",
+      "ここで飲んでも\n大丈夫？",
+      "そう・・・じゃあ何か\n特別なのを出そう。",
+      "甘いの、それとも酸っぱいの？\nそれとも、苦いのがいいか？",
+      "何が欲しいか分かった気がします…\n少々お待ちを。"
+    ],
+    "worried_clerk": [
+      "おいおい！\n会えてうれしいよ！",
+      "お前のこと、ちょっと\n心配してたところだ・・・",
+      "町中はすっかり\n危険になっちまったようだな？",
+      "この殺りくさわぎは一体、\n何なんだ。",
+      "金のことは心配するな。\n仲間同士だ・・・",
+      "お前の金に興味はない。\nじゃあ、おやすみ！"
+    ],
+    "gloomy_cook": [
+      "こんばんは！\nどうだい調子は？",
+      "ソワソワしてるようだが\n何か心配事でも？",
+      "ひでえ時代に生きてるもんだ、\nわかってるさ。",
+      "最近は客も\nめっきり減っててな・・・",
+      "ピザにもう\nあきちゃったのかもな・・・",
+      "この店ももう\n引き際かもな。",
+      "とにかく、次の指示が\nそこにある。",
+      "達者でな！"
+    ],
+    "excited_clerk": [
+      "やあ、友よ！\n会えてうれしいよ！",
+      "ニュースを見た？\n殺人事件のこと？",
+      "これは極秘事項だぜ！\nだれにも言うなよ・・・",
+      "俺には警察に\nダチがいる。",
+      "そいつによれば、\nある噂が流れてて・・・",
+      "犯人は複数いるかもってよ！\n大勢かもしれないって！",
+      "マスクをかぶった一団が、\nロシア人のヤツらを殺しまくってるって！",
+      "映画のモチーフか\n何かみたいだろ？",
+      "俺にはかなり\n興味深く思えるんだが！",
+      "とにかく・・・好きな映画、\nどれでも持って行きな！",
+      "お代はこちら持ちだ！\n俺たちゃ友よ！"
+    ],
+    "sad_barkeeper": [
+      "お帰りなさい！\n・・・",
+      "今夜の気分はどう？\nあまり良さそうじゃないみたいだね。",
+      "正直に言うと、俺もあんまり\n気分が優れなくてね。",
+      "何かが起きそうな気配だ・・・\nよくわからんが・・・",
+      "ひどく悪い予感が\nなんとなくしてな。まるで・・・",
+      "まるで今夜何かひどい事が\n起こったような。",
+      "サンフランシスコの時以来、\nこんな感じはなかった・・・",
+      "嫌な気分だ。\nまったくな。",
+      "まあ、１っぱいどうだ？\nおごるぜ。"
+    ],
+    "bar_stranger": [
+      "おい、お前！\n・・・",
+      "今日はVIP専用だぜ！\n出て行きなよ。"
+    ],
+    "familiar_stranger": [
+      "なに見てやがる？\n・・・",
+      "おい・・・知ってるぞ！\nお前の顔、確かどっかで！",
+      "どっかで会っただろ？\n・・・"
+    ],
+    "cook_killer": [
+      "何が望みだ？\n・・・",
+      "急いでくれねえか？\nもう閉めるとこだ。"
+    ],
+    "dog_owner": [
+      "俺たちゃ外部の者は\n歓迎しねえ・・・",
+      "そうだろ、パーカー？\n・・・"
+    ],
+    "dead_dog": [
+      "グワアアアア！"
+    ],
+    "clerk_warns": [
+      "やあ、友よ！お前に伝えたい\n大切なことがある・・・",
+      "これ・・・これら全部のことは、\n現実に起こっていることじゃない。",
+      "見てみろよ・・・"
+    ],
+    "biker_gurgles": [
+      "*ゴボ、ゴボ* *ゴボ、ゴボ*\n・・・"
+    ],
+    "clerk_denies": [
+      "今お前が見た事は、\n実際に起きた事じゃねえ。",
+      "俺の言うことが\n信じられないようだな・・・",
+      "じゃあちょと\nデモンストレーションさせてくれ！"
+    ],
+    "clerk_forgets": [
+      "やあ、友よ！\n会えてうれしいよ・・・",
+      "ここ数日は、友の顔を見る機会も\nめっきり減ってな。",
+      "好きなもの何でも持っていけ、\n俺のおごりだ。",
+      "よい夜を！\nまたな！"
+    ],
+    "biker_threatens": [
+      "お前は死体だ\n・・・"
+    ],
+    "biker_despairs": [
+      "これ・・・これは\n現実じゃない・・・",
+      "まだ終われない。\nこんな風には・・・",
+      "・・・\n*ゴホゴホ*"
+    ],
+    "driver_gives_up": [
+      "降参だ！君の勝ち！\n・・・"
+    ],
+    "chief_orders": [
+      "俺は人の殺し方を\n教えに来ただけ。",
+      "ヤツに俺たちの恐ろしさを\n見せつける時だ・・・",
+      "トレーニングを思い出しながら\n身を守れ！",
+      "手順通りにやれば\n無事に皆、生還できる。"
+    ],
+    "prisoner_excuses": [
+      "気でも狂ったか？\nなんでお前は・・・？",
+      "・・・\nなあ、お前・・・",
+      "テメエの女のことは、悪かった。\n個人的なことじゃない。",
+      "ここまでたどり着いたとは\nたいしたもんだが・・・",
+      "がっかりするために\n来たようなもんだ。",
+      "お前の質問に対する\n答えはない。"
+    ],
+    "prisoner_beaten": [
+      "クソ、イテーぜ。\n・・・*ゴホゴホ*",
+      "なあ、お前と俺、\n俺たちゃよく似てるのかもな。",
+      "お前にもあのきみょうな\n電話が来るか？",
+      "・・・\n*ゴホゴホ*",
+      "何か言えりゃいいんだが\n・・・何もねえ。",
+      "この事についちゃ\n警察の方が俺より知ってる。",
+      "この件に関するファイルが\nここのどこかにあるはずだ。",
+      "俺の命を助けて欲しいんだが\n*ゴホゴホ*",
+      "もう決心は\nついてるようだな・・・"
+    ],
+    "prisoner_shot": [
+      "クソ、イテーぜ。\n*ゴホゴホ*",
+      "なあ、お前と俺、\n俺たちゃよく似てるのかもな。",
+      "お前にもあのきみょうな\n電話が来るか？",
+      "・・・\n*ゴホゴホ*",
+      "何か言えりゃいいんだが\n・・・何もねえ。",
+      "この事についちゃ\n警察の方が俺より知ってる。",
+      "この件に関するファイルが\nここのどこかにあるはずだ。",
+      "俺の命を助けて欲しいんだが\n*ゴホゴホ*",
+      "もう決心は\nついてるようだな・・・"
+    ],
+    "club_owner_denies": [
+      "なあ、俺は\nめんどうなこと起こしたくない・・・",
+      "金庫は開いている、\n何でも持ってきゃいい。",
+      "・・・",
+      "なあ、俺はオーナーじゃない、\nかれはここにいない・・・",
+      "俺はただ、このクラブを経営してるだけだ！\n穏やかにやろうじゃないか！"
+    ],
+    "club_owner_pleads": [
+      "わかった！わかった！\nかれの住所をわたすから！",
+      "ただ・・・俺に危害を\n加えないでくれ、な？",
+      "かれはNE114番にいる。\n今すぐそこに行ってくれ、な？"
+    ],
+    "janitor": [
+      "・・・"
+    ],
+    "murderer_waits": [
+      "ああ、ここにいたのか！\n・・・",
+      "アンタがいつもどるかと\n考えていたところ。",
+      "じゃあもう\n片付けちまおう・・・"
+    ],
+    "dead_girl": [
+      "・・・"
+    ],
+    "dream_player_leaves": [
+      "どうやら君と私だけが\n残されているようだ・・・",
+      "ハッピーエンドじゃないことは\nもうわかっているはずだ。",
+      "間もなく君は一人ぼっちになる。\nでも大したことじゃない。",
+      "サヨナラを言う前に、\n秘密を教えよう・・・",
+      "これから何をしようが\n何の意味も持たない。",
+      "全体像は決して\n見えることはないだろう。",
+      "それは全て、君の責任だ。\n・・・",
+      "さあ、君がここを去る\n時が来た。",
+      "ホールの先に\n暖かいベッドがある・・・",
+      "君にはどうやら\n休息が必要なようだ。"
+    ],
+    "police_asks": [
+      "なあ、先生よ！このヤロウは\nいつ目を覚ますんで？"
+    ],
+    "doctor_answers": [
+      "わからん・・・もう何週間も\n昏睡状態だ。"
+    ],
+    "police_insists": [
+      "だが目を覚ます\nはずだよ・・・ね？",
+      "こいつは重要事件の\n主犯容疑者だ！"
+    ],
+    "doctor_sighs": [
+      "いや、私にも\nよくわからない！",
+      "だが、しばらく時間が\nかかりそうだ。*ハア*",
+      "手術の後\nまだ完全に治ってもいない・・・"
+    ],
+    "police_complains": [
+      "何かできることはないですか？\n我々にはかれが必要だ！",
+      "あなたたちはやつの女さえ\n守ってやれなかった・・・",
+      "つまり、ロッカールームで\nヤツらに射撃した犯人をつかまえてるってこと。",
+      "だがそのヤロウは\n何も言おうとしない！"
+    ],
+    "doctor_doubts": [
+      "あなたはなぜかれが\nそうだと考えているのですか・・・"
+    ],
+    "doctor_stops_patient": [
+      "おい！止まれ！\nお前はあそこを出ちゃためだ。",
+      "今すぐ部屋にもどれ！\n俺が警備を呼ぶ前にな！"
+    ],
+    "police_stops_patient": [
+      "おい！どこにいくつもりだ、\nこのマヌケが？",
+      "お前をしばっておいたほうが\nいいのかもな！"
+    ],
+    "kitchen_corpse": [
+      "失せろ、\nクソヤロウ！",
+      "*ゴホゴホ*\n・・・"
+    ],
+    "dead_drinker": [
+      "何見てるんだよ、\nボケが？",
+      "*ゴホゴホ*\n・・・"
+    ],
+    "crocodile": [
+      "*ゴホゴホ*\nやっとわかった・・・",
+      "これ・・・これが全てだ。\n全ての原因。",
+      "ただの夢だったんだ。\n・・・そうでしょ？",
+      "ただの悪い\n夢だったんだよね？",
+      "・・・\n*ゴホゴホ*",
+      "思ったとおりだ・・・\n*ゴホゴホ*"
+    ],
+    "alley_hobo": [
+      "だれだ？聞こえるぞ！\nそこにいるんだな！"
+    ],
+    "producer_greets": [
+      "何もかも俺の手で\nやらなくちゃな、フウ・・・"
+    ],
+    "producer_pleads": [
+      "神よ・・・*ゴホゴホ*\nだめだ、お願いだ！"
+    ],
+    "girl_gives_up": [
+      "そうよ・・早く\nやっちゃって・・・",
+      "こんな風に終わるって\n*ゴホゴホ*"
+    ],
+    "girl_left_behind": [
+      "おい・・・チキショウ・・・\n止めろ・・・",
+      "*ゴホゴホ*\n俺にかまうな・・・",
+      "行く場所なんて\nどこにもねえ・・・",
+      "始めたことを、\nなぜ終わらせない？"
+    ],
+    "boss_greets": [
+      "おやおや、だれかと思えば？\n・・・",
+      "お前は俺の手下を殺った\n一味のヤツだな。",
+      "話し合いをしに\n来たんじゃねえようだな・・・",
+      "とっとと片付けて\nしまわねえか？"
+    ],
+    "bodyguard_steps_in": [
+      "私に任せろ！\n・・・"
+    ],
+    "boss_is_impressed": [
+      "どうやらここに残っているのは\n俺とお前だけのようだ。",
+      "悪くはねえ！\n大したもんだぜ。",
+      "お前は一体なぜそんなに\n血に飢えているのか。",
+      "こんな事見たの、\n初めてだぜ！",
+      "マスクの下のツラ、\n見せてもらおうか？"
+    ],
+    "boss_gives_up": [
+      "わかったぜ、\nどこに続くのかが・・・ヒ、ヒ！",
+      "この喜びを\n分けてやるよ！"
+    ],
+    "phone_sleepless": [
+      "もしもし・・・？もしもし？！\n・・・",
+      "そこで何が起こってるんだ？\nねむいんだよ！",
+      "・・・",
+      "だれかいるの？\n聞こえてる？もしもし？",
+      "・・・",
+      "チキショウ電話め！\nクソうぜえ！",
+      "・・・\n*クリック*"
+    ],
+    "old_man": [
+      "ああ、テメエがこのさわぎの\n張本人だな？",
+      "何が目的だ？\n*ゴホゴホ*",
+      "まあ・・・細かいことは\n省いてだな？",
+      "酷いことをこれまで\nいくらでもやってきた・・・",
+      "今となってはもう\n何の意味もない、なあ？",
+      "見ての通り俺は、\nもうどこにも行かねえ・・・",
+      "さあやれ、お前がここで\nやりたいことを。"
+    ],
+    "biker_wants_out": [
+      "私がバカに見えるか？\nええ？お前にはバカに見えるって？",
+      "まだ話していないことが\nあるだろう・・・",
+      "お前のせいで俺はこんな事に\n巻き込まれたんだ！",
+      "エキサイティングになるって\n俺に言ってたよな？",
+      "ああ、クソつまんねえ！\nもういい、ウンザリだ！",
+      "終わりにする！だから俺に\nどうすればいいか言え！",
+      "このバカなゲームはもう\n終わりだ、いいな？！？"
+    ],
+    "bar_keeper_talks": [
+      "わかった、わかった！\n落ち着いて！",
+      "俺がどんな状況にいるか\nアンタにはわかっちゃいない！",
+      "*ハア*\n・・・",
+      "「青いリュウ」という場所に\n隠れている男がいる。",
+      "ダウンタウンにある小さな\n中華レストランだ。そいつはもっと知ってるはず。",
+      "ただし、私の名前を\nだれにも言わないように、いいな？",
+      "俺はもう死んでるも同然！\n・・・"
+    ],
+    "biker_asks": [
+      "おい聞け、このヤロウ！\n知らなきゃならんことがある。",
+      "俺の質問に\n答えろ、いいな？",
+      "俺にメッセージを残し続けている\nヤツらは一体何者なんだ？",
+      "デタラメなこと\n言うんじゃないぜ？",
+      "お前の頭を\n粉々にすることだってできるんだぜ！"
+    ],
+    "hideout_man_talks": [
+      "知ってることは話す！\n傷つけないでくれ！",
+      "だれが背後にいるのかは\n私にはわからない・・・",
+      "だが、ヤツらはPHONEHOMを使って\n足跡を消し去っている。",
+      "俺は駅でその設置を\n手伝っただけだ。",
+      "それを追跡するにはヤツらの\nシステムにハッキングする必要がある。",
+      "俺はその作業が終わって\nすぐに身を隠した。",
+      "ヤツらは何らかの政治団体のような\n形態を取っているようだ・・・",
+      "こわくてチビリそうだ！\n・・・",
+      "この小屋を買うため\nたくわえを全部使ったんだ！",
+      "私の全てだ！\n・・・"
+    ],
+    "phone_parcel": [
+      "一件の新しいメッセージがあります！\n*ピー*",
+      "もしもし、こちらは\nマイアミ受取所のマークです・・・",
+      "あなたはどうやら昨晩\n小包を配達できなかったようですね。",
+      "今日、またあなたに\n別の小包を届けて欲しいのです・・・",
+      "それをSW107番に\n届けて下さい。",
+      "お客様はこれ以上の\nおくれを容認されないでしょう！",
+      "・・・\n*クリック*"
+    ],
+    "phone_jane": [
+      "一件の新しいメッセージがあります！\n*ピー*",
+      "もしもし、ジェーンです。あなたと\nまた会えて、うれしかった。",
+      "今晩また\n会わない？",
+      "午後9時頃、NE158通りで\n待ってるから、いいわね？",
+      "あと、あなたがお持ちの\nかっこいいスーツを着てきてね。",
+      "今晩ステキな所に\n連れてってくれるわよね！",
+      "・・・\n*クリック*"
+    ],
+    "executive_pleads": [
+      "近寄るな！\n・・・",
+      "ガードマン！ガードマン！\n・・・",
+      "ねえ・・・おい・・・\n殺さないでくれ！",
+      "お願いだ・・・\n何でもするから！"
+    ],
+    "biker_finds_address": [
+      "・・・",
+      "興味深い\n・・・",
+      "北87通りだって？",
+      "君が隠れていた所は\nそこだったのか・・・"
+    ],
+    "biker_warns": [
+      "死にたくなけりゃ、\nここから失せろ！",
+      "・・・",
+      "わかった、そう言うなら！"
+    ],
+    "biker_mocks": [
+      "チャンスは過ぎ去った\n・・・"
+    ],
+    "phone_tombstone": [
+      "一件の新しいメッセージがあります！\n*ピー*",
+      "もしもし、こちらマイアミ葬儀場の\nベンです・・・",
+      "ご注文の墓石が\n出来上がりましたので、",
+      "お受け取りになれますこと\nお知らせいたします。",
+      "うまくいけば\n週末までにそれを",
+      "おわたしできると思います！\n・・・",
+      "・・・\n*クリック*"
+    ],
+    "computer_locked": [
+      "・・・",
+      "何これ？\n・・・",
+      "どうやらこのコンピューターへの\nアクセスには、パスワードが必要なようだ。"
+    ],
+    "computer_opens": [
+      "・・・",
+      "何これ？\n・・・",
+      "どうやらこのコンピューターへの\nアクセスには、パスワードが必要なようだ。",
+      "・・・",
+      "やってみよう！",
+      "ああ、ほら！",
+      "・・・",
+      "そうか・・・\nお前の仕業だったんだな？"
+    ],
+    "answer_down_here": [
+      "これはただのゲーム・・・\nそうだろ？",
+      "そしてお前は単なる\n俺たちのコマだろ？",
+      "どうやらこれが\nゲームオーバーのようだな・・・"
+    ],
+    "answer_who_are_you": [
+      "わからねえって？ハハ、\nにぶいヤロウだ！",
+      "さすがにもう\nバレたと思ってたんだがな！",
+      "推理して見ろよ、バカが！",
+      "今となっては\n何の意味もない、なあ？"
+    ],
+    "answer_working_for": [
+      "だれにとってもな、ハハ！",
+      "俺たちはだれにもたよらん、\n全て俺たちだけでやった！",
+      "信じられんだろ？"
+    ],
+    "answer_phone_guys": [
+      "何てふざけた質問だ！\n本当に聞く必要があるのか？",
+      "お前の目には\nこれがどう映る、マヌケよ？",
+      "お前は何にもわかっちゃいねえ、\nそうだろ？"
+    ],
+    "answer_a_game": [
+      "そうだろう？",
+      "お前はこれを\n楽しまなかったって？",
+      "そりゃ残念だな、ハハ！"
+    ],
+    "answer_why_do_this": [
+      "俺たちゃ退屈だった、それだけだ！",
+      "なぜ俺たちの行動を\n正当化する必要がある？",
+      "お前のやったことの方が\n俺たちのよりよっぽど酷いだろ？",
+      "それに、俺たちがどんだけの\nカネを稼いだのか、知ってるか？"
+    ],
+    "answer_why_kill": [
+      "俺たちはだれも殺さず、\nお前は・・・",
+      "ヤツらは全員クズだった、\nそうだろ？",
+      "ヤツらに生きる権利が\n会ったのか？え？"
+    ],
+    "answer_pointless": [
+      "もしそう思うんなら・・・",
+      "俺たちがなぜやったのかを\nわからねえのなら・・・",
+      "なぜ俺たちがお前に教えなきゃならん？"
+    ],
+    "answer_thats_it": [
+      "ハハ、失望したって？",
+      "何を期待してたんだ？",
+      "質問はもう\n十分だろう！",
+      "さあ殺れ、クズが！"
+    ],
+    "answer_last_words": [
+      "「ファックユー」なんてのはどうだ？",
+      "そうだ、ファックユー！"
+    ],
+    "janitors_confess": [
+      "ここがお前らの\nアジトだな？",
+      "敵に潜入する・・・\n賢いやり方だ。",
+      "お前が昨夜の\n電話のヤロウだな・・・？",
+      "望みは何だ？\n・・・",
+      "上の階にある、お前のコンピューターを\n調べた・・・",
+      "で、お前の「仕事のやり方」\nについて、ちょっと",
+      "話しておこうと思ってな・・・\n・・・",
+      "何を知っている。俺たちのシステムには\nパスワードがかかってる。",
+      "パスワードを知ってるやつは\n2人だけだ。",
+      "「俺はアメリカ生まれ」？",
+      "なぜそれを\n知っている？",
+      "まあちょっとした\nマジックだな・・・",
+      "単刀直入に言おう。\nお前は極右のクズだ・・・",
+      "お前の組織のヤツらを脅し、\n汚ねえ仕事をさせている。",
+      "このさわぎは全て\nたった2人で起こしたって？",
+      "そうも言えるだろう、ただし俺たちは\n「愛国者」とは呼ばれたくないな。",
+      "俺たちはこの小さな実験を\n俺らの手でやりたかった。",
+      "だが一つ言えるのは、俺たちはただの\n氷山の一角ってこと。",
+      "俺たちはこの国全体で\n行動を起こす。",
+      "このイカれた計画を\nどうやって思いついた？",
+      "イカれた、だと・・・？\nじゃあ教えてやろう・・・",
+      "だれかに何かをさせたいなら、\nもしそれをしなければ",
+      "どんな結果になるのかを、\n教えてやるだけでいい。",
+      "この原理を元に、俺たちの\n社会全体が築き上げられている。",
+      "だから人々を脅し、殺し合いを\nさせることに、何の罪がある？",
+      "目を覚ませよ。わからねえのか、\nこの国が今、戦争状態にあることを。",
+      "「50の祝福」とは、\n愛国者の団体だ。",
+      "俺たちのメンバーは皆、\nこの国に命をささげる",
+      "用意があると書かれた\n誓約書にサインする。",
+      "お前もメンバーだから、\nそのことは知っているはずだ。",
+      "だからロシア・アメリカ連合を\n切りくずすことができるとでも・・・",
+      "このような手段を使って？\n・・・",
+      "そのことについては\n心配するな。",
+      "間もなくこの国を\n安定した国にもどす。",
+      "5年ももらえりゃ、\n俺たちの力がわかるだろう。",
+      "これは単なる第一段階・・・\n時が経てばわかる。",
+      "俺たちの中には強大な\n権力を持つ者もいる。",
+      "知ってるか？\nもう十分だ。",
+      "政治にはさっぱり\n興味ねえ・・・",
+      "お前らはずい分と\n俺の時間を食いやがった。"
+    ],
+    "brandon_chants": [
+      "・・・闇の主よ、我らに\nあなたの永遠の力を与え給え・・・"
+    ],
+    "wiley_asks": [
+      "おいブランドン？\n・・・",
+      "今何か\n聞こえなかった？"
+    ],
+    "brandon_scolds": [
+      "だまれ、ウィリー！\n今、聖歌を歌っているところだ！"
+    ]
+  },
+  "french": {
+    "alley_hobo": [
+      "QUI EST LÀ? JE PEUX VOUS\nENTENDRE! JE SAIS VOUS Y ÊTES!"
+    ],
+    "producer_greets": [
+      "FAIRE TOUT PAR\nMOI-MÊME, HEIN..."
+    ],
+    "producer_pleads": [
+      "OH DIEU... *TOUX*\nS'IL VOUS PLAÎT NE!"
+    ],
+    "girl_gives_up": [
+      "OUAIS... JUSTE\nFINIR AVEC...",
+      "JE SAVAIS QU'IL FINIRAIT\nCOMME ÇA *TOUX*"
+    ],
+    "girl_left_behind": [
+      "HÉ... CON...\nVOUS NE PEUT PAS JUSTE",
+      "LAISSER MOI ICI...",
+      "VOUS NE PEUT PAS JE N'AI\nAUCUNE OÙ ALLER...",
+      "POURQUOI NE PAS TERMINER\nCE QUE VOUS COMMENCÉ?"
+    ],
+    "phone_change_of_plans": [
+      "IL Y A EU UN PETIT\nCHANGEMENT DE PLANS...",
+      "NOUS AVONS UN APPELANT DE FARCE\nÀ LA COMPAGNIE DE TÉLÉPHONE.",
+      "POURQUOI NE PAS Y ALLER ET\nVOIR SI VOUS...",
+      "PEUT PARLER DES SENS AVEC LUI.\nVOUS SAVEZ CE QUE JE VEUX DIRE.",
+      "342ND ST. NW ALLEZ Y MAINTENANT!\nDÉPÊCHE-TOI!",
+      "...\n*CLIC*"
+    ],
+    "biker_threatens": [
+      "..."
+    ],
+    "biker_despairs": [
+      "CE... CELA NE PEUT\nSE PASSER...",
+      "IL NE PEUT PAS METTRE FIN\nMAINTENANT. PAS COMME ÇA...",
+      "JE SUIS SI PROCHE...\n*TOUX*"
+    ],
+    "driver_gives_up": [
+      "J'ABANDONNE! VOUS GAGNEZ!\n..."
+    ],
+    "chief_orders": [
+      "OK, GARÇONS! LE BÂTARD SERA\nICI TOUTE SECONDE MAINTENANT.",
+      "IL EST TEMPS POUR NOUS DE LUI\nMONTRER DE QUOI NOUS SOMMES FAITS!",
+      "N'OUBLIEZ PAS VOTRE FORMATION ET\nJOUER EN TOUTE SÉCURITÉ!",
+      "PROTOCOLE SUIVI ET NOUS\nALLONS TOUS FONT DES VIVANTS!"
+    ],
+    "prisoner_excuses": [
+      "QUI DIABLE ÊTES VOUS?\nOH, ATTENDEZ UNE SECONDE...",
+      "...\nREGARDEZ, HOMME...",
+      "JE SUIS DÉSOLÉ DE VOTRE FILLE.\nCE N'EST PAS PERSONNEL.",
+      "JE SAIS QUE VOUS LE FAITES\nTOUT LE CHEMIN MAIS ICI...",
+      "JE PENSE QUE VOUS ÊTES\nDANS UNE DÉCEPTION.",
+      "VRAIMENT AI PAS DE\nRÉPONSES POUR VOUS."
+    ],
+    "prisoner_beaten": [
+      "MERDE, QUE BLESSÉ!\n... *TOUX*",
+      "JE PENSE QUE NOUS PEUT-ÊTRE\nPAS SI DIFFÉRENTS VOUS ET MOI.",
+      "VOUS AUSSI OBTIENNENT TUYAU\nD'APPELS TÉLÉPHONIQUES FOUTU?",
+      "...\n*TOUX*",
+      "JE TIENS J'AVAIS QUELQUE CHOSE\nÀ VOUS DIRE... JE N'EST PAS.",
+      "LA POLICE SEMBLE EN SAVOIR PLUS\nSUR CE DÉSORDRE QUE MOI.",
+      "ILS ONT PROBABLEMENT UN DOSSIER\nDE L'AFFAIRE ICI QUELQUE PART.",
+      "JE VOUS DEMANDE D'ÉPARGNER\nMA VIE, MAIS... *TOUX*",
+      "VOUS RESSEMBLER VOUS AVEZ\nCONSTITUÉ VOTRE ESPRIT..."
+    ],
+    "prisoner_shot": [
+      "MERDE, QUE BLESSÉ!\n... *TOUX*",
+      "JE PENSE QUE NOUS PEUT-ÊTRE\nPAS SI DIFFÉRENTS VOUS ET MOI.",
+      "VOUS AUSSI OBTIENNENT TUYAU\nD'APPELS TÉLÉPHONIQUES FOUTU?",
+      "...\n*TOUX*",
+      "JE TIENS J'AVAIS QUELQUE CHOSE\nÀ VOUS DIRE... JE N'EST PAS.",
+      "LA POLICE SEMBLE EN SAVOIR PLUS\nSUR CE DÉSORDRE QUE MOI.",
+      "ILS ONT PROBABLEMENT UN DOSSIER\nDE L'AFFAIRE ICI QUELQUE PART.",
+      "JE VOUS DEMANDE D'ÉPARGNER\nMA VIE, MAIS... *TOUX*",
+      "VOUS RESSEMBLER VOUS AVEZ\nCONSTITUÉ VOTRE ESPRIT..."
+    ],
+    "club_owner_denies": [
+      "REGARDEZ HOMME, JE NE\nVEUX PAS DE MAL ICI...",
+      "LE COFFRE EST OUVERT, IL SUFFIT\nDE PRENDRE CE QUE VOUS VOULEZ",
+      "ET C'EST PARTI.\n...",
+      "REGARDEZ, JE NE SUIS PAS LE\nPROPRIÉTAIRE, IL N'EST PAS LÀ!",
+      "JE VIENS DE PASSER LE CLUB!\nSOYONS CIVILE AU SUJET DE CE!"
+    ],
+    "club_owner_pleads": [
+      "TRÈS BIEN! TRÈS BIEN! JE VAIS\nVOUS DONNER SON ADRESSE!",
+      "S'IL VOUS PLAÎT NE ME BLESSE\nPAS, D'ACCORD?",
+      "IL EST SUR PLACE NE 114TH.\n...",
+      "S'IL VOUS PLAÎT LAISSER\nMAINTENANT, D'ACCORD?"
+    ],
+    "boss_greets": [
+      "ET QUI AVONS-NOUS ICI?\n...",
+      "VOUS DEVEZ ÊTRE UN DU CUL\nTUER MES HOMMES.",
+      "NE RESSEMBLE QUE VOUS\nÊTES ICI POUR CHAT...",
+      "ALORS POURQUOI NE NOUS\nOBTENONS CECI AVEC?"
+    ],
+    "bodyguard_steps_in": [
+      "LUI LAISSER ME\n..."
+    ],
+    "boss_is_impressed": [
+      "JE SUPPOSE QUE C'EST JUSTE\nTOI ET MOI À GAUCHE MAINTENANT.",
+      "PAS MAL!\nJE SUIS IMPRESSIONNÉE!",
+      "QUE JE ME DEMANDE CE QUI VOUS\nA DONNÉ CETTE SOIF DE SANG.",
+      "JE N'AI JAMAIS VU QUOI QUE CE\nSOIT TOUT À FAIT COMME ELLE!",
+      "MAINTENANT JE VEUX VOIR QUI\nSE CACHE DERRIÈRE CE MASQUE!"
+    ],
+    "boss_gives_up": [
+      "JE NE VOIS PAS OÙ CELA\nSE PASSE... *HE!*",
+      "JE VAIS VOUS ÉPARGNER\nLE PLAISIR!"
+    ],
+    "phone_sleepless": [
+      "BONJOUR...? BONJOUR!\n...",
+      "QU'EST-CE QUI SE PASSE\nLÀ-BAS? J'ESSAIE DE DORMIR!",
+      "...",
+      "Y A-T-IL QUELQU'UN?\nPOUVEZ-VOUS ME ENTENDRE?",
+      "...",
+      "TÉLÉPHONES PUTAIN! JE\nDÉTESTE CES TRUCS PUTAIN!",
+      "...\n*CLIQUEZ*"
+    ],
+    "old_man": [
+      "EUH, DONC, VOUS ÊTES\nCELLE CAUSANT CE RAFFUT?",
+      "QU'EST VOTRE ENTREPRISE ICI?\n... *TOUX*",
+      "EN FAIT, POURQUOI NE PAS\nNOUS IGNORER LES DÉTAILS?",
+      "J'AI FAIT TELLEMENT DE\nCHOSES HORRIBLES...",
+      "RIEN NE SEMBLE VRAIMENT\nD'IMPORTANCE, LE FAIT?",
+      "JE VAIS PAS N'IMPORTE OÙ,\nCOMME VOUS POUVEZ LE VOIR.",
+      "JUSTE ALLER DE L'AVANT ET\nFAIRE CE QUE JAMAIS VOUS",
+      "ÊTES ARRIVÉ ICI À FAIRE.\n*TOUX*"
+    ],
+    "wiley_asks": [
+      "Salut, je suis\nWiley Wiggins!",
+      "Bienvenue à FANTASTIC\nARCADE!"
+    ]
+  },
+  "window": {
+    "rooms": {
+      "tutorial": "チュートリアル",
+      "dream": "夢",
+      "apartment": "アパート",
+      "apartment_downstairs": "Apartment — 下の階",
+      "station_entrance": "The Metro — 駅のエントランス",
+      "station_downstairs": "The Metro — 下の階",
+      "alley": "The Metro — ろじ",
+      "store": "店",
+      "building_entrance": "No Talk — エントランス",
+      "building_upstairs": "No Talk — 上の階",
+      "pizza_shop": "ピザ屋",
+      "clinic_entrance": "Overdose — エントランス",
+      "clinic_upstairs": "Overdose — 上の階",
+      "video_store": "ビデオ店",
+      "villa_entrance": "Decadence — エントランス",
+      "villa_upstairs": "Decadence — 上の階",
+      "bar": "バー",
+      "bomb_house_entrance": "Tension — エントランス",
+      "bomb_house_upstairs": "Tension — 上の階",
+      "house_entrance": "Full House — エントランス",
+      "house_upstairs": "Full House — 上の階",
+      "sewer": "Full House — 下水道",
+      "hotel_entrance": "Clean Hit — エントランス",
+      "hotel_suite": "Clean Hit — スイート",
+      "condo_1": "Neighbors — 1階",
+      "condo_2": "Neighbors — 2階",
+      "condo_3": "Neighbors — 3階",
+      "condo_4": "Neighbors — 4階",
+      "phone_company_entrance": "Neighbors — 電話会社",
+      "phone_company_office": "Neighbors — オフィス",
+      "club_entrance": "Push It — エントランス",
+      "club_basement": "Push It — 地下",
+      "club_upstairs": "Push It — 上の階",
+      "den_entrance": "Crackdown — エントランス",
+      "den_upstairs": "Crackdown — 上の階",
+      "sauna_entrance": "Hot & Heavy — エントランス",
+      "sauna_left": "Hot & Heavy — 左",
+      "sauna_right": "Hot & Heavy — 右",
+      "sauna_upstairs": "Hot & Heavy — 上の階",
+      "office_entrance": "Deadline — エントランス",
+      "office_2": "Deadline — 2階",
+      "office_3": "Deadline — 3階",
+      "coma": "Trauma — こん睡",
+      "hospital_room": "Trauma — びょういんのへや",
+      "hospital_upstairs": "Trauma — 上の階",
+      "hospital_entrance": "Trauma — でぐち",
+      "police_1": "Assault — 1階",
+      "police_2": "Assault — 2階",
+      "police_3": "Assault — 3階",
+      "mafia_club_1": "Vengeance — 1階",
+      "mafia_club_2": "Vengeance — 2階",
+      "mafia_club_3": "Vengeance — 3階",
+      "mansion_entrance": "Showdown — エントランス",
+      "mansion_hall": "Showdown — ホール",
+      "mansion_balcony": "Showdown — バルコニー",
+      "biker_bar": "Safehouse — バー",
+      "noodle_shop": "Safehouse — レストラン",
+      "biker_apartment": "Fun & Games — アパート",
+      "biker_apartment_downstairs": "Fun & Games — 下の階",
+      "arcade_entrance": "Fun & Games — エントランス",
+      "arcade_upstairs": "Fun & Games — 上の階",
+      "biker_apartment_2": "Prank Call — アパート",
+      "biker_apartment_2_downstairs": "Prank Call — 下の階",
+      "phone_raid_entrance": "Prank Call — エントランス",
+      "phone_raid_office": "Prank Call — オフィス",
+      "biker_apartment_3": "Resolution — アパート",
+      "biker_apartment_3_downstairs": "Resolution — 下の階",
+      "janitors": "Resolution — 用務員の家",
+      "hideout": "Resolution — かくれが",
+      "bowling_alley": "Highball — ボウリング場",
+      "game_expo": "Exposed — エキスポ"
+    },
+    "results": "結果",
+    "retry": "{restart}：リトライ",
+    "alley_cleared": "ろじをせいあつ",
+    "enter_car": "車にのれ"
+  }
+}
