@@ -67,7 +67,7 @@ Press **Space** near a knocked-out enemy to begin an execution. With fists or a 
 
 Tap **right mouse button** to pick up a settled weapon within 32 world pixels. If you are holding a weapon, a tap throws it toward the cursor and picks up another nearby weapon if available. Hold the right button for 20 simulation steps (about one third of a second) to drop the held weapon to the side. Fast blunt throws knock out enemies. A knife throw can kill or knock out. Held weapons, enemy corpses, and dropped weapons persist through stair travel. The scripted mission encounters and mission progression are covered by the [remaining P0 tasks](metro-features-todo.md).
 
-The downstairs carrier drops a briefcase when defeated. Get close enough to touch it and press **RMB**. Picking up the case drops your weapon and switches to the carrying animation. Walk up the stairs with the case. **LMB** still swings the briefcase while carrying it.
+The downstairs carrier drops a briefcase when defeated. Get close enough to touch it and press **RMB**. Picking up the case drops your weapon and switches to the carrying animation. The stairs stay shut and show no **GO** until you have it. Walk up the stairs with the case. **LMB** still swings the briefcase while carrying it.
 
 On returning with the briefcase, the left train appears at the platform. The camera pans to the train and pauses player input during the arrival. Two doors open, release one fighter each, then close. Defeat both fighters to unlock the car. Walk toward it at the south end of the station. The door opens as you approach and boarding starts on contact. The car lights turn on, it pulls away, and the scene fades to the alley. The player arrives at the alley entrance with the briefcase.
 

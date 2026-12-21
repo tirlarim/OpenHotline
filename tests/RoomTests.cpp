@@ -275,7 +275,7 @@ TEST_F(GameTest, StairGateCountsIdleAndKnockedOutEnemiesAndVisibleTrain) {
   EXPECT_TRUE(cleared.stairsContact());
 }
 
-TEST_F(GameTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
+TEST_F(GameTest, LowerFloorStairsRequireTheBriefcaseOfItsCarrier) {
   const auto room = loadRoom(rooms / "rmTrainstationDownstairs.room");
   ASSERT_FALSE(room.stairs.empty());
   const auto spawn = room.arrivalFrom(room.stairs.front().destination);
@@ -292,7 +292,13 @@ TEST_F(GameTest, LowerFloorStairsRequireDefeatingTheBriefcaseCarrier) {
   EXPECT_FALSE(player.stairsOpen());
   player.step({.movement = {1, 0}, .attackPressed = true});
   EXPECT_EQ(player.remainingEnemies(), 0u);
-  EXPECT_TRUE(player.stairsOpen());
+  EXPECT_FALSE(player.stairsOpen()) << "Upstairs nothing happens without the case";
+  walk(player, {0, 0}, 30);
+  ASSERT_TRUE(player.state().briefcase);
+  RoomSession taking(room, player.state().briefcase->position, player.state());
+  taking.step({.secondaryPressed = true});
+  ASSERT_TRUE(taking.inventory().briefcase);
+  EXPECT_TRUE(taking.stairsOpen());
 }
 
 TEST_F(GameTest, AutomaticStairRoundTripPreservesCorpsesAndWeapons) {

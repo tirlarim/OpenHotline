@@ -90,7 +90,7 @@ TEST_F(GameTest, ReturningUpstairsWithTheBriefcaseStartsTheTrain) {
 
   EXPECT_FALSE(run.step({.attackPressed = true}));
   ASSERT_TRUE(run.player().state().briefcase);
-  EXPECT_TRUE(run.player().stairsOpen());
+  EXPECT_FALSE(run.player().stairsOpen()) << "Without the case the stairs lead nowhere";
   for (i32 tick = 0; tick < 24; ++tick) EXPECT_FALSE(run.step({}));
   const auto target = run.player().state().briefcase->position;
   for (i32 tick = 0; tick < 18; ++tick) {
@@ -102,6 +102,7 @@ TEST_F(GameTest, ReturningUpstairsWithTheBriefcaseStartsTheTrain) {
   ASSERT_TRUE(run.player().inventory().briefcase);
   EXPECT_EQ(run.player().inventory().weapon, WeaponKind::None);
   EXPECT_FALSE(run.player().state().briefcase);
+  EXPECT_TRUE(run.player().stairsOpen());
   ASSERT_EQ(run.player().state().weapons.size(), 1u);
   EXPECT_EQ(run.player().state().weapons.front().kind, WeaponKind::Bat);
   EXPECT_EQ(run.player().state().weapons.front().ammo, 12);

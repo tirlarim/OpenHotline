@@ -23,7 +23,9 @@ bool missionDone(const RoomState& state) { return state.missionDone || progressO
 bool stairsOpen(const Room& room, const RoomState& state) {
   if (room.stairs.empty()) return false;
   if (const auto open = progressOf(state).stairsOpen) return *open;
-  return remainingEnemies(state) == 0;
+  // objTransitioner waits only for the carrier of the briefcase and says GO while his case still lies on the floor. But
+  // nothing happens upstairs without it, so the stairs stay shut until the player has taken it.
+  return remainingEnemies(state) == 0 && !state.briefcase;
 }
 
 // These stairs stop the player and the briefcase like walls until everybody is dead.
