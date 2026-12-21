@@ -149,7 +149,7 @@ void slideRevolver(Revolver& gun, const Room& room, const RoomState& state) {
   if (gun.speed <= 0) return;
   const auto next = gun.position + gun.speed * directionVector(gun.direction);
   const auto shape = collisionShape(room.lastGun->mask, next, gun.angle);
-  if (std::ranges::any_of(room.geometry(state).obstacles, [&](const CollisionBox& box) { return overlaps(shape, box); })) {
+  if (room.geometry(state).collisions.overlapsAny(shape, [](usize) { return true; })) {
     gun.speed = 0;
     return;
   }
@@ -162,10 +162,10 @@ void slideRevolver(Revolver& gun, const Room& room, const RoomState& state) {
 bool HallScene::clear(const SceneWorld& world, glm::vec2 from, glm::vec2 to) const {
   const auto delta = to - from;
   const auto samples = static_cast<i32>(std::round(glm::length(delta) / 4));
-  const auto& obstacles = world.room.geometry(world.state).obstacles;
+  const auto geometry = world.room.geometry(world.state);
   for (i32 index = 1; index <= samples; ++index) {
     const auto shape = collisionShape(world.room.enemyAssets.weaponMask, from + delta * (static_cast<f32>(index) / static_cast<f32>(samples)));
-    if (std::ranges::any_of(obstacles, [&](const CollisionBox& box) { return overlaps(shape, box) && box != art_->pool; })) return false;
+    if (geometry.collisions.overlapsAny(shape, [&](usize obstacle) { return geometry.obstacles[obstacle] != art_->pool; })) return false;
   }
   return true;
 }

@@ -64,7 +64,7 @@ Turn BombScene::step(SceneStage stage, const SceneWorld& world) {
     body.position += body.speed * directionVector(body.direction);
     body.speed = std::max(0.0F, body.speed - friction);
     const auto shape = collisionShape(mask, body.position, angle);
-    if (std::ranges::none_of(world.room.geometry(world.state).obstacles, [&](const auto& box) { return overlaps(shape, box); })) return;
+    if (!world.room.geometry(world.state).collisions.overlapsAny(shape, [](usize) { return true; })) return;
     body.speed = 0;
     addBloodPool(effects, body.position);
   };

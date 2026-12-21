@@ -69,11 +69,17 @@ void checkSprites(const Checks& checks, const catalogdata::Catalog& catalog) {
     checks.expect(std::abs(static_cast<f32>(origin.x())) <= pictureLimit && std::abs(static_cast<f32>(origin.y())) <= pictureLimit, "the origin", name);
     checks.expect(isPart(mask.x(), mask.y(), mask.width(), mask.height()) && mask.width() > 0 && mask.height() > 0, "the mask", name);
     checks.expect(sprite->frames() > 0 && sprite->frames() <= frameLimit, "the number of frames", name);
-    if (sprite->shape()) {
-      checks.expect(sprite->precise() && std::ranges::all_of(*sprite->shape(), [&](const catalogdata::Rect* box) {
-        return box->width() > 0 && box->height() > 0 && box->x() >= mask.x() && box->y() >= mask.y() &&
-               box->x() + box->width() <= mask.x() + mask.width() && box->y() + box->height() <= mask.y() + mask.height();
-      }), "the shape inside the mask", name);
+    const auto inside = [&](const catalogdata::Rect* box) {
+      return box->width() > 0 && box->height() > 0 && box->x() >= mask.x() && box->y() >= mask.y() &&
+             box->x() + box->width() <= mask.x() + mask.width() && box->y() + box->height() <= mask.y() + mask.height();
+    };
+    if (sprite->shapes()) {
+      checks.expect(sprite->precise() && sprite->shapes()->size() == sprite->frames() && std::ranges::all_of(*sprite->shapes(), [&](const catalogdata::FrameShape* frame) {
+        return !frame->boxes() || std::ranges::all_of(*frame->boxes(), inside);
+      }), "the shapes inside the mask", name);
+    }
+    if (sprite->steady()) {
+      checks.expect(sprite->precise() && (!sprite->steady()->boxes() || std::ranges::all_of(*sprite->steady()->boxes(), inside)), "the steady shape inside the mask", name);
     }
     frames += sprite->frames();
     checks.expect(frames <= allFramesLimit, "the number of all frames at the sprite", name);

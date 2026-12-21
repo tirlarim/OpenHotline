@@ -189,6 +189,7 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`src/scene/Bullets.cpp`](../src/scene/Bullets.cpp) | What every bullet hits on its way |
 | [`src/scene/ThrownWeapons.cpp`](../src/scene/ThrownWeapons.cpp) | Weapons that fly through the room, and whom they hit |
 | [`src/scene/Collision.cpp`](../src/scene/Collision.cpp) | Shared rotated collision shapes |
+| [`src/scene/CollisionWorld.cpp`](../src/scene/CollisionWorld.cpp) | The obstacles of a room in a Box2D world, which finds what a body may touch. The exact tests of the game decide |
 | [`src/scene/NavigationGrid.cpp`](../src/scene/NavigationGrid.cpp) | 16-pixel grid, A* routes, diagonal clearance, and path smoothing |
 | [`src/scene/Gunman.cpp`](../src/scene/Gunman.cpp) | Enemies with guns: wandering, attack, aiming over furniture, ambushes |
 | [`src/scene/Dog.cpp`](../src/scene/Dog.cpp) | Dogs: walking along the walls, attack and bite |

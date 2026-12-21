@@ -141,9 +141,12 @@ bool RoomBuilder::placeSolid(RoomInstance& instance) {
   if (instance.mask.empty()) return false;
   const bool solid = instance.placement.solid().value_or(instance.object.solid) || becomesSolid(instance.name);
   const auto bounds = maskBounds(instance);
-  const auto parts = solidParts(instance, bounds, resources_.sprite(instance.mask).shape);
-  for (const auto& part : parts) {
-    if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(part);
+  const auto& mask = resources_.sprite(instance.mask);
+  for (const auto& [part, turned] : solidParts(instance, mask)) {
+    if (solid || instance.name.starts_with("objWall")) {
+      room_.obstacles.push_back(part);
+      if (turned) room_.turnedObstacles.push_back({part, *turned});
+    }
     if (instance.name.starts_with("objWall")) walls_.push_back(part);
     if (solid && !resources_.inherits(instance.name, "objSolid")) room_.lowObstacles.push_back(part);
     if (instance.name.starts_with("objWallSoft")) room_.thinWalls.push_back(part);
@@ -368,6 +371,7 @@ Room loadRoom(const std::filesystem::path& path) {
     for (const auto& decoration : room.decorations) resources.addDepth(decoration.frames.front().depth);
     resources.addDepth(WeaponDrop{}.depth); // A thrown weapon that lies still.
     room.depths = resources.depths();
+    room.rebuildCollisions();
     buildNavigation(room, builder.walker());
 
     if (room.body.empty() || room.legs.empty()) {

@@ -335,7 +335,7 @@ void HospitalScene::stepStaff(const SceneWorld& world) {
   const auto& art = *art_;
   const auto free = [&](glm::vec2 place) {
     const auto shape = collisionShape(art.staffMask, place);
-    return std::ranges::none_of(world.room.geometry(world.state).obstacles, [&](const auto& box) { return overlaps(shape, box); });
+    return !world.room.geometry(world.state).collisions.overlapsAny(shape, [](usize) { return true; });
   };
   // Nobody sees the player outside of the window, on his way down or behind the front door. A trial can hide him as well.
   const bool hidden = ward.outside() || world.state.mercy > 0 || world.player.invulnerable || world.state.story->over || world.player.position.x < exitLine;

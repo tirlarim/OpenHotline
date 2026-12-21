@@ -11,8 +11,17 @@ void RoomState::startNoise(i32 steps) {
 }
 
 RoomGeometry Room::geometry(const RoomState& state) const {
-  if (state.opened) return {state.opened->obstacles, state.opened->navigation};
-  return {obstacles, navigation};
+  if (state.opened) return {state.opened->obstacles, state.opened->collisions, state.opened->navigation};
+  return {obstacles, collisions, navigation};
+}
+
+std::vector<std::optional<CollisionShape>> Room::turnedShapes(std::span<const CollisionBox> list) const {
+  std::vector<std::optional<CollisionShape>> shapes(list.size());
+  for (usize index = 0; index < list.size(); ++index) {
+    const auto found = std::ranges::find(turnedObstacles, list[index], &TurnedObstacle::bounds);
+    if (found != turnedObstacles.end()) shapes[index] = found->shape;
+  }
+  return shapes;
 }
 
 void Room::updateGeometry(RoomState& state) const {
@@ -37,6 +46,7 @@ void Room::updateGeometry(RoomState& state) const {
     if (state.doors[index].barred) next->obstacles.push_back(doors[index].bounds);
   }
   next->obstacles.append_range(shape.closed);
+  next->collisions = CollisionWorld(next->obstacles, turnedShapes(next->obstacles));
   if (clearance > 0) {
     next->navigation = NavigationGrid(scenery.camera.width, scenery.camera.height, next->obstacles, clearance);
   }

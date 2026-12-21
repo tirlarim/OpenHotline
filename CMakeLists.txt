@@ -118,6 +118,7 @@ find_package(xyz_value_types CONFIG REQUIRED)
 find_package(flatbuffers CONFIG REQUIRED)
 find_package(magic_enum CONFIG REQUIRED)
 find_package(Taskflow CONFIG REQUIRED)
+find_package(box2d CONFIG REQUIRED)
 set(schema_headers_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
 # The game reads and writes the saved files as JSON, so it needs their schemas at run time.
 set(saved_schemas settings progress window)
@@ -159,6 +160,7 @@ target_link_libraries(project_core
     glm::glm
     flatbuffers::flatbuffers
     xyz_value_types::xyz_value_types
+    box2d::box2d
   PRIVATE
     CLI11::CLI11
     magic_enum::magic_enum

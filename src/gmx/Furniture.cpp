@@ -25,26 +25,36 @@ std::span<const CollisionBox> handMadeParts(std::string_view name) {
 
 }
 
-std::vector<CollisionBox> solidParts(const RoomInstance& instance, const CollisionBox& bounds, std::span<const CollisionBox> shape) {
-  if (const auto halves = handMadeParts(instance.name); !halves.empty()) {
-    std::vector<CollisionBox> parts;
-    for (const auto& half : halves) parts.push_back(placedMask(half, instance.draw));
+std::vector<SolidPart> solidParts(const RoomInstance& instance, const Sprite& maskSprite) {
+  const auto mask = maskSprite.mask;
+  const auto& draw = instance.draw;
+  const auto place = [&](CollisionBox part) {
+    const auto placed = collisionShape(part, draw.position, draw.rotation, draw.scale);
+    return SolidPart{enclosingBox(placed), turned(placed) ? std::optional(placed) : std::nullopt};
+  };
+  const auto placeAll = [&](std::span<const CollisionBox> boxes) {
+    std::vector<SolidPart> parts;
+    for (const auto& box : boxes) parts.push_back(place(box));
     return parts;
-  }
+  };
+  if (const auto halves = handMadeParts(instance.name); !halves.empty()) return placeAll(halves);
   // The tables of the bowling alley. The square ones stand at an angle of 45 degrees, where they are almost round, and a box
   // around them would close the ways between them. The others are as large in every direction that they can look in, so the
   // path behind them stays open.
   if (const bool square = instance.name == "objSquareTable"; square || instance.name == "objLaptopTable") {
     const auto reach = square ? glm::vec2(21) : glm::vec2(11, 24);
-    const auto low = instance.draw.position - reach;
-    const auto high = instance.draw.position + reach;
-    return {{low.x, low.y, high.x, high.y}};
+    const auto low = draw.position - reach;
+    const auto high = draw.position + reach;
+    return {{{low.x, low.y, high.x, high.y}, std::nullopt}};
   }
   // Nobody walks around the corners of a parked car, and shots hit its turned body, which the room keeps apart.
-  if (shape.empty() || isCar(instance.name)) return {bounds};
-  std::vector<CollisionBox> parts;
-  for (const auto& box : shape) parts.push_back(placedMask(box, instance.draw));
-  return parts;
+  if (isCar(instance.name)) return {{place(mask).bounds, std::nullopt}};
+  // GameMaker tests the frame that an object shows. One that plays its frames would change its shape at every step.
+  if (instance.frameSpeed != 0 && maskSprite.steady) return maskSprite.steady->empty() ? std::vector{place(mask)} : placeAll(*maskSprite.steady);
+  if (maskSprite.shapes.empty()) return {place(mask)};
+  const auto& shape = maskSprite.shapes[static_cast<usize>(std::max(instance.frame, 0.0F)) % maskSprite.shapes.size()];
+  if (shape.empty()) return {place(mask)};
+  return placeAll(shape);
 }
 
 bool becomesSolid(std::string_view name) { return name == "objSaunaCurtain" || name == "objEnormousFountain"; }

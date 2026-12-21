@@ -32,9 +32,18 @@ f32 sweep(const Player& player, const Ground& ground, f32 distance, bool horizon
     if (distance < 0 && back >= far) distance = std::max(distance, far - back);
   };
   const bool doorOpen = carReady(ground.room, ground.state, player.inventory, ground.talks);
-  for (const auto& box : ground.room.geometry(ground.state).obstacles) {
-    if (!doorOpen || box != ground.room.car->doorway) block(box);
-  }
+  const auto geometry = ground.room.geometry(ground.state);
+  const CollisionBox body{horizontal ? back : crossMin, horizontal ? crossMin : back, horizontal ? front : crossMax, horizontal ? crossMax : front};
+  const auto translation = horizontal ? glm::vec2(distance, 0) : glm::vec2(0, distance);
+  geometry.collisions.along(body, translation, [&](usize obstacle) {
+    if (doorOpen && geometry.obstacles[obstacle] == ground.room.car->doorway) return;
+    // The edges of an upright box decide exactly, as in GameMaker. A turned shape needs the test of its axes.
+    if (const auto* shape = geometry.collisions.turned(obstacle)) {
+      distance *= reachBefore(body, horizontal ? glm::vec2(distance, 0) : glm::vec2(0, distance), *shape);
+    } else {
+      block(geometry.obstacles[obstacle]);
+    }
+  });
   for (const auto& stairs : blockedStairs(ground.room, ground.state)) block(stairs.trigger);
   // objHorBarrier lets the player enter before the objective is complete.
   if (!mayLeave(ground.state)) {
@@ -68,8 +77,11 @@ bool placeFree(const Player& player, const Ground& ground, glm::vec2 position) {
         return leaves && intersects(box);
       })) return false;
   const bool doorOpen = carReady(ground.room, ground.state, player.inventory, ground.talks);
+  const auto geometry = ground.room.geometry(ground.state);
   return std::ranges::none_of(blockedStairs(ground.room, ground.state), intersects, &Stairway::trigger) &&
-         std::ranges::none_of(ground.room.geometry(ground.state).obstacles, [&](const CollisionBox& box) { return intersects(box) && !(doorOpen && box == ground.room.car->doorway); });
+         !geometry.collisions.overlapsAny(CollisionBox{left, top, right, bottom}, [&](usize obstacle) {
+           return !(doorOpen && geometry.obstacles[obstacle] == ground.room.car->doorway);
+         });
 }
 
 void moveAxis(Player& player, const Ground& ground, bool horizontal, f32 walkSpeed) {
@@ -156,9 +168,8 @@ bool noticedFrom(const Player& player, const Ground& ground, glm::vec2 watcher, 
   const auto samples = static_cast<i32>(std::round((distance - 8) / 4));
   for (i32 index = 0; index < samples; ++index) {
     const auto shape = collisionShape(mask, watcher + step * static_cast<f32>(index));
-    for (const auto& obstacle : ground.room.geometry(ground.state).obstacles) {
-      if (overlaps(shape, obstacle) && !ground.room.low(obstacle)) return false;
-    }
+    const auto geometry = ground.room.geometry(ground.state);
+    if (geometry.collisions.overlapsAny(shape, [&](usize obstacle) { return !ground.room.low(geometry.obstacles[obstacle]); })) return false;
     for (usize door = 0; door < ground.state.doors.size(); ++door) {
       if (overlaps(shape, ground.state.doors[door].shape(ground.room.doors[door]))) return false;
     }

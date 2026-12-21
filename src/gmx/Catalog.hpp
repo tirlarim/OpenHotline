@@ -4,6 +4,7 @@
 #include "scene/Text.hpp"
 #include <types/types.h>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -27,8 +28,11 @@ struct Sprite {
   glm::vec2 origin;
   // Relative to the origin.
   CollisionBox mask;
-  // The boxes of a precise mask, relative to the origin. Empty when the mask is the shape.
-  std::vector<CollisionBox> shape;
+  // The boxes of a precise mask in each frame, relative to the origin. A frame without boxes collides with the mask.
+  std::vector<std::vector<CollisionBox>> shapes;
+  // The boxes of what every frame of a precise mask shows, relative to the origin, for an object that plays them. No boxes
+  // stand for the whole mask.
+  std::optional<std::vector<CollisionBox>> steady;
 };
 
 struct SoundFile {

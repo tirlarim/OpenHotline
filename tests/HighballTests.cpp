@@ -230,6 +230,28 @@ TEST_F(HighballTest, PlayerWalksBetweenTheTables) {
   }
 }
 
+// The arcade cabinets stand at 45 degrees. The box around one of them has empty corners, where the player stands now.
+TEST_F(HighballTest, ArcadeCabinetsCollideWithTheirTurnedShape) {
+  const auto room = loadRoom(alley());
+  const auto all = [](usize) { return true; };
+  const auto blocked = [&](glm::vec2 place) {
+    const auto& mask = room.playerMask;
+    return room.collisions.overlapsAny(CollisionBox{place.x + mask.left, place.y + mask.top, place.x + mask.right, place.y + mask.bottom}, all);
+  };
+  i32 cabinets = 0;
+  for (const auto& [bounds, shape] : room.turnedObstacles) {
+    if (bounds.left > 200 || bounds.top < 380) continue;
+    ++cabinets;
+    EXPECT_TRUE(blocked(shape.center)) << shape.center.x << ' ' << shape.center.y;
+    i32 corners = 0;
+    for (f32 y = bounds.top; y < bounds.bottom; ++y) {
+      for (f32 x = bounds.left; x < bounds.right; ++x) corners += overlaps(room, {x, y}) && !blocked({x, y}) ? 1 : 0;
+    }
+    EXPECT_GT(corners, 0) << "The box around the cabinet at " << shape.center.x << ' ' << shape.center.y << " was solid";
+  }
+  EXPECT_EQ(cabinets, 8);
+}
+
 TEST_F(HighballTest, PlayerReachesEverybodyButNotTheRitual) {
   const auto room = loadRoom(alley());
   const auto region = room.navigation.region(room.spawn);
