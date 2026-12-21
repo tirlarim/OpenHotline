@@ -245,6 +245,26 @@ TEST_F(GameTest, FallenHoboMovesOutOfTheWallBesideHim) {
   EXPECT_LT(glm::distance(hobo.position, glm::vec2(183.65F, 251.93F)), 16);
 }
 
+TEST_F(GameTest, FallenHoboDoesNotSlideOutOfTheAlley) {
+  GameRun run(rooms / "rmAlley.room");
+  // The player hits him at the way out from below. The fallen body grows and reaches into the barrier, and it must not
+  // slide out to the street, where neither of them could reach the other any more.
+  auto player = ambush(run, {120, 64}, [](EnemyState& hobo) {
+    hobo.position = {120, 55};
+    hobo.direction = 90;
+    hobo.speed = 2;
+    hobo.knockedOut = true;
+    hobo.recovery = 100;
+    hobo.weapon = WeaponKind::None;
+  });
+  for (i32 tick = 0; tick < 60; ++tick) {
+    player.step({});
+    const auto& hobo = player.state().enemies.front();
+    ASSERT_GE(hobo.position.y, 52) << tick;
+  }
+  EXPECT_TRUE(free(player, player.state().enemies.front()));
+}
+
 TEST_F(GameTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
   GameRun run(rooms / "rmAlley.room");
   startTrial(run, RunTrial::AlleyDeparture);

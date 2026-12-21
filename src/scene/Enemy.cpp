@@ -370,7 +370,14 @@ std::span<const CollisionBox> exitsFor(const Room& room, const RoomState& state,
   const auto& exits = state.shutExits;
   if (!std::ranges::any_of(exits, [&](const CollisionBox& exit) { return glm::distance(exit.center(), enemy.position) < near; })) return {};
   const auto shape = enemyShape(room, enemy, enemy.position);
-  const bool passes = std::ranges::any_of(exits, [&](const CollisionBox& exit) { return overlaps(shape, exit); });
+  // Somebody inside can reach into the way out with his body, for instance when he falls and his mask grows and turns.
+  // He must not slide out through it.
+  const auto comesIn = [&](const CollisionBox& exit) {
+    const auto barrier = std::ranges::find(room.exitBarriers, exit, &ExitBarrier::bounds);
+    const CollisionBox middle{enemy.position.x, enemy.position.y, enemy.position.x, enemy.position.y};
+    return barrier == room.exitBarriers.end() || !barrier->behind(middle);
+  };
+  const bool passes = std::ranges::any_of(exits, [&](const CollisionBox& exit) { return overlaps(shape, exit) && comesIn(exit); });
   if (passes || (room.street && room.street->contains(enemy.position))) return {};
   return exits;
 }
