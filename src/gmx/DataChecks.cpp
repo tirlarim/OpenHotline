@@ -10,6 +10,8 @@ namespace {
 // FlatBuffers checks the structure of a file, but its schemas have no limits for the values. Only the game knows them, so
 // they are here. Each is several times as large as the largest value in resources/.
 constexpr i32 pictureLimit = 4'096;
+// The international font and the pages of the Japanese one.
+constexpr i32 fallbackLimit = 8;
 constexpr u32 frameLimit = 1'000;
 constexpr usize allFramesLimit = 100'000;
 constexpr i32 ancestorLimit = 32;
@@ -93,10 +95,11 @@ void checkFonts(const Checks& checks, const catalogdata::Catalog& catalog) {
   for (const auto* font : *catalog.fonts()) {
     const auto name = checks.name(font->name());
     checks.expect(font->rise() >= 0 && font->rise() <= pictureLimit, "the rise", name);
-    if (const auto* const fallback = font->fallback()) {
-      const auto* const other = catalog.fonts()->LookupByKey(fallback->c_str());
-      // So a font cannot lead back to itself.
-      checks.expect(other && !other->fallback(), "the fallback", name);
+    // The fallbacks form a short chain, so a font cannot lead back to itself.
+    const auto* next = font;
+    for (i32 depth = 0; next && next->fallback(); ++depth) {
+      next = catalog.fonts()->LookupByKey(next->fallback()->c_str());
+      checks.expect(next && depth < fallbackLimit, "the fallback", name);
     }
     bool space = false;
     for (const auto* glyph : *font->glyphs()) {

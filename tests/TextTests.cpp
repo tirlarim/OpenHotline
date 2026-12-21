@@ -82,5 +82,30 @@ TEST(TextTest, TextWithAMissingLetterUsesTheOtherFont) {
   EXPECT_EQ(&font.covering("Ж"), font.fallback.get());
 }
 
+TEST(TextTest, FallbacksFormAChain) {
+  auto font = fontWith(U" ?1");
+  font.texture = "english";
+  auto international = fontWith(U" 1Ж");
+  international.texture = "international";
+  auto first = fontWith(U" あ");
+  first.texture = "japanese";
+  auto second = fontWith(U" 字");
+  second.texture = "kanji";
+  first.fallback = std::make_shared<const Font>(second);
+  international.fallback = std::make_shared<const Font>(first);
+  font.fallback = std::make_shared<const Font>(international);
+  const auto textures = [&](std::string_view text) {
+    std::vector<SpriteDraw> draws;
+    appendText(draws, font, text, {}, 0xffffffff);
+    std::string names;
+    for (const auto& draw : draws) names += draw.texture.string().front();
+    return names;
+  };
+  EXPECT_EQ(textures("あ"), "j") << "The first font that has all letters";
+  EXPECT_EQ(textures("1あ字Ю"), "ijke") << "The first fallback, then the others, then a question mark";
+  EXPECT_EQ(&font.covering("字"), font.fallback->fallback->fallback.get());
+  EXPECT_EQ(&font.covering("あ字"), font.fallback.get()) << "No font has both";
+}
+
 }
 }

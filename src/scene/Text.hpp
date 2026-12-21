@@ -23,11 +23,13 @@ struct Font {
 
   // The pictures of the letters begin this far above the line.
   f32 rise = 0;
-  // The fonts of GMX know only English. This one has the letters of other alphabets and is as high.
+  // The fonts of GMX know only English. This one has the letters of other alphabets and is as high. It can have a
+  // fallback of its own, for the Japanese letters, which need more than one picture.
   std::shared_ptr<const Font> fallback;
 
-  // The font for the whole text: this one, or the fallback if a letter is missing here. Effects that move single
-  // letters need it, because every letter has to come from the same font.
+  // The font for the whole text: this one, or the first fallback that has all its letters. Effects that move single
+  // letters need it, because every letter has to come from the same font. A text that no font covers, such as Japanese
+  // with digits, takes the first fallback and the missing letters from the others.
   const Font& covering(std::string_view text) const;
 };
 

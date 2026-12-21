@@ -95,6 +95,10 @@ TEST_F(DataCheckTest, ParentsAndFontsFormNoCircle) {
   });
   rejectCatalog("objects.bin", "a parent that is missing", [](auto& catalog) { catalog.objects.front()->parent = "objMissing"; });
   rejectCatalog("fonts.bin", "its own fallback", [](auto& catalog) { catalog.fonts.front()->fallback = catalog.fonts.front()->name; });
+  rejectCatalog("fonts.bin", "two fallbacks of each other", [](auto& catalog) {
+    catalog.fonts[0]->fallback = catalog.fonts[1]->name;
+    catalog.fonts[1]->fallback = catalog.fonts[0]->name;
+  });
   rejectCatalog("fonts.bin", "no letters", [](auto& catalog) { catalog.fonts.front()->glyphs.clear(); });
   rejectCatalog("sounds.bin", "a loud sound", [](auto& catalog) { catalog.sounds.front()->volume = 1'000; });
   rejectCatalog("sounds.bin", "no number", [](auto& catalog) { catalog.sounds.front()->volume = nan; });

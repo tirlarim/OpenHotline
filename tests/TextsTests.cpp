@@ -24,7 +24,9 @@ TEST_F(GameTest, LanguageFollowsTheSystem) {
   EXPECT_EQ(chosen({"ru-RU", "en-US"}), "ru");
   EXPECT_EQ(chosen({"uk-UA", "ru-UA"}), "ru") << "The first one that the game has";
   EXPECT_EQ(chosen({"en-GB", "ru"}), "en");
-  EXPECT_EQ(chosen({"ja"}), "en");
+  EXPECT_EQ(chosen({"ja-JP"}), "ja");
+  EXPECT_EQ(chosen({"pt-PT"}), "pt") << "Brazilian Portuguese stands for all of them";
+  EXPECT_EQ(chosen({"zh-Hans"}), "en");
   EXPECT_EQ(chosen({}), "en");
 }
 
@@ -143,15 +145,20 @@ TEST_F(LanguageTest, FontsHaveEveryLetterOfTheTexts) {
   letters.erase('\n');
   letters.erase(0x2014);
   EXPECT_TRUE(letters.contains(0x416)) << "There is a Russian text";
+  EXPECT_TRUE(letters.contains(0x65E5)) << "There is a Japanese text";
   // The musicians keep their names in every language, so fntBands is not here.
   for (const auto* name : {"fntChapter", "fntCheckpoint", "fntCredits", "fntDate", "fntDescription", "fntDetails", "fntFeats", "fntGrading",
                            "fntMenu", "fntPart", "fntPointShow", "fntScore", "fntScoreUpdate", "fntUnlock"}) {
     const auto font = gmx::loadFont(rooms.parent_path(), name);
     ASSERT_TRUE(font.fallback) << name;
-    EXPECT_EQ(lineHeight(*font.fallback), lineHeight(font)) << name;
-    for (const auto letter : letters) {
-      EXPECT_TRUE(font.glyphs.contains(letter) || font.fallback->glyphs.contains(letter)) << name << " has no U+" << std::hex << letter;
-    }
+    for (const auto* other = font.fallback.get(); other; other = other->fallback.get()) EXPECT_EQ(lineHeight(*other), lineHeight(font)) << name;
+    const auto has = [&](i32 letter) {
+      for (const auto* other = &font; other; other = other->fallback.get()) {
+        if (other->glyphs.contains(letter)) return true;
+      }
+      return false;
+    };
+    for (const auto letter : letters) EXPECT_TRUE(has(letter)) << name << " has no U+" << std::hex << letter;
   }
 }
 
