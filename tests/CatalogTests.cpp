@@ -58,24 +58,26 @@ TEST(MaskShapeTest, FullMaskNeedsNoShape) {
 }
 
 TEST(MaskShapeTest, CornerCouchLeavesItsNotchOpen) {
-  const Picture couch({"####....", "####....", "####....", "####....", "########", "########"});
-  EXPECT_EQ(gmx::maskShape(couch.bounds(), couch), (std::vector<PixelRect>{{0, 0, 4, 4}, {0, 4, 8, 2}}));
+  const Picture couch({"####........", "####........", "####........", "####........", "####........", "####........", "####........",
+                       "####........", "############", "############", "############", "############"});
+  EXPECT_EQ(gmx::maskShape(couch.bounds(), couch), (std::vector<PixelRect>{{0, 0, 4, 8}, {0, 8, 12, 4}}));
 }
 
 TEST(MaskShapeTest, SmallNotchesGapsAndHolesAreFilled) {
-  // A notch three pixels deep, a gap of one pixel between two parts, and a hole that opens to no side.
+  // A notch three pixels wide, a gap of one pixel between two parts, and a hole that opens to no side.
   const Picture table({"#####...######", "#####...######", "#####...######", "##############", "#####.########", "#####.###..###",
                        "#####.###..###", "#####.########"});
   EXPECT_TRUE(gmx::maskShape(table.bounds(), table).empty());
 }
 
 TEST(MaskShapeTest, StraySpecksAreLeftOut) {
-  const Picture speck({"######.....", "######.....", "######.....", "######.....", "######...#."});
-  EXPECT_EQ(gmx::maskShape(speck.bounds(), speck), (std::vector<PixelRect>{{0, 0, 6, 5}}));
+  const Picture speck({"######..........", "######..........", "######..........", "######..........", "######..........",
+                       "######..........", "######..........", "######......#..."});
+  EXPECT_EQ(gmx::maskShape(speck.bounds(), speck), (std::vector<PixelRect>{{0, 0, 6, 8}}));
 }
 
-TEST(MaskShapeTest, RowsThatDifferByTwoPixelsAreOneBox) {
-  const Picture round({"..######..", ".########.", "##########", "##########", ".########.", "..######.."});
+TEST(MaskShapeTest, RowsThatDifferByThreePixelsAreOneBox) {
+  const Picture round({"...####...", ".########.", "##########", "##########", ".########.", "...####..."});
   EXPECT_EQ(gmx::maskShape(round.bounds(), round), (std::vector<PixelRect>{}));
 }
 

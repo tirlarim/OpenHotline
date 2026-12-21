@@ -27,7 +27,7 @@ private:
   std::vector<bool> cells_;
 };
 
-// The empty pixels that lie in an empty square of the smallest detail, all inside the mask.
+// The empty pixels that lie in an empty square of the smallest opening, all inside the mask.
 Grid openSpace(const Grid& solid) {
   const auto width = solid.width();
   const auto height = solid.height();
@@ -38,7 +38,7 @@ Grid openSpace(const Grid& solid) {
     for (i32 x = 0; x < width; ++x) sum(x + 1, y + 1) = sum(x, y + 1) + sum(x + 1, y) - sum(x, y) + (solid.at(x, y) ? 1 : 0);
   }
   Grid open(width, height, false);
-  constexpr auto side = smallestDetail;
+  constexpr auto side = smallestOpening;
   for (i32 y = 0; y + side <= height; ++y) {
     for (i32 x = 0; x + side <= width; ++x) {
       if (sum(x + side, y + side) - sum(x, y + side) - sum(x + side, y) + sum(x, y) != 0) continue;
@@ -70,7 +70,7 @@ void fill(const Grid& part, Grid& seen, std::vector<glm::ivec2> stack, bool corn
   }
 }
 
-// The pixels without the pieces of fewer pixels than a square of the smallest detail.
+// The pixels without the pieces that are too small.
 Grid withoutSpecks(const Grid& solid) {
   auto result = solid;
   Grid seen(solid.width(), solid.height(), false);
@@ -80,7 +80,7 @@ Grid withoutSpecks(const Grid& solid) {
       seen.set(x, y, true);
       std::vector<glm::ivec2> piece;
       fill(solid, seen, {{x, y}}, true, [&](i32 column, i32 row) { piece.emplace_back(column, row); });
-      if (piece.size() >= static_cast<usize>(smallestDetail * smallestDetail)) continue;
+      if (piece.size() >= static_cast<usize>(smallestPiece)) continue;
       for (const auto pixel : piece) result.set(pixel.x, pixel.y, false);
     }
   }
@@ -138,8 +138,7 @@ std::vector<PixelRect> maskShape(PixelRect mask, const std::function<bool(i32 x,
   }
   const auto colliding = collidingPixels(withoutSpecks(solid));
 
-  // Rows with the same runs, give or take two pixels at their ends, are one box over all of them.
-  constexpr i32 slack = 2;
+  // Rows with the same runs, give or take a small step at their ends, are one box over all of them.
   std::vector<PixelRect> boxes;
   std::vector<Run> current;
   i32 top = 0;
@@ -149,7 +148,7 @@ std::vector<PixelRect> maskShape(PixelRect mask, const std::function<bool(i32 x,
   for (i32 y = 0; y <= mask.height; ++y) {
     const auto row = y < mask.height ? runs(colliding, y) : std::vector<Run>{};
     const bool same = !row.empty() && row.size() == current.size() && std::ranges::equal(row, current, [](Run a, Run b) {
-      return std::abs(a.begin - b.begin) <= slack && std::abs(a.end - b.end) <= slack;
+      return std::abs(a.begin - b.begin) <= largestStep && std::abs(a.end - b.end) <= largestStep;
     });
     if (same) {
       for (usize index = 0; index < row.size(); ++index) current[index] = {std::min(row[index].begin, current[index].begin), std::max(row[index].end, current[index].end)};

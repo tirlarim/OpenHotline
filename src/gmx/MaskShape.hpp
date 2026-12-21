@@ -6,14 +6,16 @@
 
 namespace oh::gmx {
 
-// The smallest notch, gap and piece of a precise mask that the shape keeps, in pixels. A body of the game is 8 to 16 pixels
-// wide, so smaller ones only make it jitter along the edge.
-inline constexpr i32 smallestDetail = 4;
+// What a shape keeps of a precise mask, in pixels. The bodies of the game are 8 to 16 pixels wide, so they do not reach into a
+// narrower notch, and smaller details would only make them jitter along the edge.
+inline constexpr i32 smallestOpening = 8;
+inline constexpr i32 smallestPiece = 16;
+inline constexpr i32 largestStep = 3;
 
 // The boxes in the image that collide like a precise GameMaker mask: the pixels inside the mask for which opaque is true.
-// A notch or a gap that no square of smallestDetail pixels fits into is filled, and so is a hole that opens to no side. A
-// piece of fewer pixels than such a square is left out. Rows that differ by up to two pixels at their ends become one box
-// over both. The list is empty if the mask is the whole shape.
+// A piece of fewer than smallestPiece pixels is left out. A notch or a gap that no square of smallestOpening pixels fits
+// into is filled, and so is a hole that opens to no side. Rows whose ends differ by up to largestStep pixels become one box
+// over all of them. The list is empty if the mask is the whole shape.
 std::vector<PixelRect> maskShape(PixelRect mask, const std::function<bool(i32 x, i32 y)>& opaque);
 
 }
