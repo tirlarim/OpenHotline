@@ -421,6 +421,22 @@ TEST_F(TouchTest, FingerThatAnswersThePhoneLetsGoInTheTalk) {
   EXPECT_FALSE(input().attackHeld);
 }
 
+TEST_F(TouchTest, FingerThatLandsAgainUnderTheSameNumberHasLeftBefore) {
+  // The system numbers a finger by its record in memory, so a new finger often has the number of an old one. Here the
+  // game never heard the old finger leave.
+  touch(7, Phase::Down, {60, 200});
+  facts.stage = TouchStage::Talk;
+  EXPECT_EQ(touch(7, Phase::Down, open), std::vector{Press::Attack}) << "The new finger goes on with the talk";
+  // The talk ends with that tap, and the finger leaves in the fight.
+  facts.stage = TouchStage::Fight;
+  touch(7, Phase::Up, open);
+  facts.stage = TouchStage::Talk;
+  EXPECT_EQ(touch(8, Phase::Down, open), std::vector{Press::Attack}) << "The next talk takes taps too";
+  touch(8, Phase::Up, open);
+  facts.stage = TouchStage::Fight;
+  EXPECT_EQ(input().movement, glm::vec2(0, 0)) << "Nobody walks for the old finger";
+}
+
 TEST_F(TouchTest, FingersOfTheFightLetGoInThePause) {
   touch(1, Phase::Down, {60, 200});
   touch(1, Phase::Move, {80, 200});

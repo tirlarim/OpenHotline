@@ -267,6 +267,13 @@ std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm:
   const auto stage = facts.stage;
   const bool fights = stage == TouchStage::Fight;
   if (phase == Phase::Down) {
+    // The system numbers a finger by the place of its record in memory, and the next finger often gets the same place. A
+    // finger that lands has left the screen before, even if the game never heard it leave. Otherwise its old job would
+    // live on under the same number and take the leaving of the new finger, which would then hold its job for good: the
+    // pointer of a talk, so that no tap went on with any talk.
+    for (auto& held : fingers_) {
+      if (held && held->id == id) held.reset();
+    }
     if (facts.back && hits(Button::Back, place)) {
       pauseShownUntil_ = facts.step + pauseShowSteps;
       return {{Press::Back}};
