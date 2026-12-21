@@ -42,5 +42,26 @@ TEST(IconTest, HasEverySizeWithSharpPixels) {
   EXPECT_EQ(sizes, expected);
 }
 
+TEST(IconTest, TheIpadGetsOneOpaquePictureWithSharpPixels) {
+  const auto source = readPng(OPENHOTLINE_TEST_RESOURCES "/icons/OpenHotline.png");
+  auto* picture = (NSBitmapImageRep*)[NSBitmapImageRep imageRepWithContentsOfFile:@OPENHOTLINE_TEST_IPAD_ICON];
+  ASSERT_TRUE([picture isKindOfClass:NSBitmapImageRep.class]);
+  constexpr i32 side = 1'024;
+  ASSERT_EQ(picture.pixelsWide, side);
+  ASSERT_EQ(picture.pixelsHigh, side);
+  // The iPad refuses an icon that may be transparent.
+  EXPECT_FALSE(picture.hasAlpha);
+  i32 blurred = 0;
+  for (i32 y = 0; y < side; ++y) {
+    for (i32 x = 0; x < side; ++x) {
+      NSUInteger color[4]{};
+      [picture getPixel:color atX:x y:y];
+      const auto at = static_cast<usize>(y * source.height / side * source.width + x * source.width / side) * 4;
+      blurred += !std::equal(color, color + 3, &source.pixels[at]);
+    }
+  }
+  EXPECT_EQ(blurred, 0);
+}
+
 }
 }

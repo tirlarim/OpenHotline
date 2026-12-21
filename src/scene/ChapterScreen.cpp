@@ -40,8 +40,9 @@ std::optional<ChapterScreen::Choice> ChapterScreen::step(const MenuInput& input)
   if (input.back) {
     if (!details_) return Choice::Back;
     details_ = false;
-  } else if (input.confirm) {
-    // The bonus chapters have no score, no finds and no story, so they start at once.
+  } else if (input.confirm || input.click) {
+    // The arrows of a touch screen turn the pages, so a tap anywhere else confirms. The bonus chapters have no score, no
+    // finds and no story, so they start at once.
     const bool bonus = chapterInfo(static_cast<Chapter>(chapter_)).bonus;
     if ((details_ || bonus) && !locked()) return Choice::Play;
     details_ = true;

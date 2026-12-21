@@ -141,6 +141,8 @@ public:
 
 private:
   void direct(const SceneWorld& world);
+  // He stands behind the desk with the computer.
+  bool reachesSeat(const Player& player, const Room& room) const;
   void sitDown(const SceneWorld& world);
   void kick(const SceneWorld& world);
   void stepWorkers(const SceneWorld& world);

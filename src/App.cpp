@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "App.hpp"
-#include "macos/MacApp.hpp"
+#include "app/Game.hpp"
 #include "scene/GmxScene.hpp"
 #include "scene/Texts.hpp"
 
@@ -14,5 +14,5 @@ i32 App::run(const AppOptions& options) {
 
   const auto view = options.useCamera ? oh::SceneView::Camera : oh::SceneView::Room;
   const auto scene = oh::loadGmxScene(oh::roomPath(rooms, options.room.value_or(oh::RoomId::StationEntrance)), view);
-  return oh::runMacApp(scene, rooms, options.capture);
+  return oh::runStaticView(scene, rooms, options.capture);
 }

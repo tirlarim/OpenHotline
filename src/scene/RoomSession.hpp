@@ -95,8 +95,14 @@ public:
   const Hud& hud() const { return hud_; }
   // The index of the enemy that the player aims at without the mouse. The targets of the scenes follow after the last enemy.
   std::optional<usize> lockedEnemy() const { return player_.lock; }
+  // The same for the enemy that an attack without a pointer goes to.
+  std::optional<usize> assistedEnemy() const { return view_.assist; }
   // What a click or Space would do here.
   CursorAction cursorAction() const;
+  // What the attack button does here where it does not hit, such as answering a telephone.
+  std::optional<UseAction> useAction() const;
+  // The second button takes something here that is no weapon: the briefcase, a letter or a mask.
+  bool takesFind() const;
   const RoomState& state() const { return state_; }
   const MissionScore& score() const { return score_; }
   const std::vector<DoorState>& doors() const { return state_.doors; }
@@ -156,6 +162,8 @@ public:
   bool rewinding() const { return talk_.rewinding(); }
   // Somebody speaks to the player, who can only look around.
   bool talking() const { return talk_.talking(); }
+  // A scene has taken the player out of the hands of the player for a while, such as a cut scene.
+  bool heldByScene() const;
   const std::optional<Conversation>& conversation() const { return talk_.conversation; }
   // The last talk of the biker.
   const std::optional<Interrogation>& interrogation() const { return talk_.interrogation; }
@@ -293,6 +301,8 @@ private:
   usize stairway_ = 0;
   // How dark it is for Oscar. Night falls when he puts on his mask, and a new floor is dark at once.
   f32 gloom_ = 1;
+  // The last step came from a touch screen.
+  bool touch_ = false;
   // The share of the last step that this copy shows.
   f32 viewAmount_ = 1;
   CarState car_;

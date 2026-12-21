@@ -2,6 +2,11 @@
 #include "App.hpp"
 #include "AppOptions.hpp"
 #include <CLI/CLI.hpp>
+#include <TargetConditionals.h>
+#if TARGET_OS_IOS
+// UIKit owns the start of an app. SDL starts UIApplication and calls this main from it.
+#include <SDL3/SDL_main.h>
+#endif
 
 i32 main(const i32 argc, char* argv[]) try {
 #ifdef DEBUG

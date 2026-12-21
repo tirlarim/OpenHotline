@@ -16,6 +16,9 @@ namespace {
 using namespace gm;
 
 constexpr usize choiceCount = 4;
+// The middle of the left end of the first choice, from the center of the view, and the distance to the next one.
+constexpr glm::vec2 firstChoice{-56, 0};
+constexpr f32 choiceSpacing = 20;
 constexpr i32 quitDuration = 36;
 
 constexpr u32 blackColor = 0xff000000;
@@ -58,13 +61,24 @@ std::optional<PauseChoice> PauseMenu::step(const PauseInput& input) {
     selected_ = next();
     if (selected_ == PauseChoice::Puzzle && letters_.none()) selected_ = next();
   }
-  if (input.back || (input.confirm && (selected_ == PauseChoice::Resume || selected_ == PauseChoice::Puzzle))) {
+  auto confirm = input.confirm;
+  if (input.click) {
+    const auto hit = lineAt(*input.click, firstChoice, choiceSpacing, choiceCount, -14, 150);
+    // The puzzle stays gray without letters, and a click on it does nothing.
+    if (hit && !(static_cast<PauseChoice>(*hit) == PauseChoice::Puzzle && letters_.none())) {
+      selected_ = static_cast<PauseChoice>(*hit);
+      confirm = true;
+    } else if (hit) {
+      confirm = false;
+    }
+  }
+  if (input.back || (confirm && (selected_ == PauseChoice::Resume || selected_ == PauseChoice::Puzzle))) {
     // The menu leaves at a steady speed from wherever it is.
     slide_ = progress();
     phase_ = input.back || selected_ == PauseChoice::Resume ? Phase::Closing : Phase::Puzzle;
-  } else if (input.confirm && selected_ == PauseChoice::Quit) {
+  } else if (confirm && selected_ == PauseChoice::Quit) {
     phase_ = Phase::Quitting;
-  } else if (input.confirm) {
+  } else if (confirm) {
     return selected_;
   }
   return std::nullopt;
@@ -121,7 +135,7 @@ GmxScene PauseMenu::scene(const PauseArt& art, glm::vec2 view) const {
   const std::array<std::string_view, choiceCount> labels{words.resume, words.puzzle, words.restart, words.quit};
   for (usize index = 0; index < labels.size(); ++index) {
     const auto side = index % 2 == 0 ? -1.0F : 1.0F;
-    const glm::vec2 anchor{middle.x - 56 + side * distance, middle.y + static_cast<f32>(index) * 20};
+    const auto anchor = middle + firstChoice + glm::vec2(side * distance, static_cast<f32>(index) * choiceSpacing);
     const auto append = [&](glm::vec2 shift, glm::vec3 color) {
       appendText(text, art.menu, labels[index], {.anchor = anchor + shift, .alignment = {0, 0.5F}}, pack(color));
     };

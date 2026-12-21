@@ -3,6 +3,7 @@
 #include "Palette.hpp"
 #include "Texts.hpp"
 #include <glm/common.hpp>
+#include <glm/mat2x2.hpp>
 #include <fmt/format.h>
 #include <string>
 
@@ -13,7 +14,8 @@ using namespace gm;
 
 // The lines of the menus, in their order.
 enum MainLine : usize { NewGame, Continue, Options, Exit };
-enum OptionsLine : usize { Controls, Volume, Language, LessTalk, OptionsBack };
+// Back is the last line. The line before it is only there for a touch screen.
+enum OptionsLine : usize { Controls, Volume, Language, LessTalk, GunFires };
 enum VolumeLine : usize { Music, Sounds, Background, VolumeBack };
 
 std::string followingLanguage() {
@@ -31,17 +33,43 @@ TitleScreen::TitleScreen(TitleChoice selected) {
   phase_ = std::uniform_real_distribution<f32>(0, 10'000)(random);
 }
 
+f32 TitleScreen::tilt(f32 amount) const {
+  return -3 * sine(colorPhase(amount) * 3.33F);
+}
+
+f32 TitleScreen::colorPhase(f32 amount) const {
+  return phase_ + (static_cast<f32>(steps_) + amount - 1) * 0.25F;
+}
+
+std::optional<usize> TitleScreen::clickedLine(glm::vec2 click, glm::vec2 view, usize count) const {
+  // The whole title is tilted around the middle of the view, so the click turns back by the same angle.
+  const auto angle = -tilt(1);
+  const glm::mat2 rotation(cosine(angle), -sine(angle), sine(angle), cosine(angle));
+  const auto place = view * 0.5F + rotation * click;
+  return lineAt(place, firstLine(view), lineSpacing, count, -120, 120);
+}
+
+glm::vec2 TitleScreen::firstLine(glm::vec2 view) {
+  return {view.x * 0.5F, view.y / 3 - 12 + 66};
+}
+
 void TitleScreen::open(Menu menu, usize line) {
   menu_ = menu;
   line_ = line;
 }
 
-std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings) {
+std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings) const {
   const auto& words = *texts().menu;
   switch (menu) {
     case Menu::Main: return {words.start_game, words.continue_game, words.options, words.exit_game};
-    case Menu::Options: return {words.controls, words.volume, withValue(words.language, "language", texts().language),
-                                withValue(words.less_talk, "state", settings.skipBossTalk ? words.on : words.off), words.back};
+    case Menu::Options: {
+      std::vector<std::string> lines{words.controls, words.volume, withValue(words.language, "language", texts().language),
+                                     withValue(words.less_talk, "state", settings.skipBossTalk ? words.on : words.off)};
+      // A mouse fires with its button, so only fingers have this choice.
+      if (touch_) lines.push_back(withValue(words.gun_fires, "mode", settings.fireOnRelease ? words.on_release : words.on_touch));
+      lines.push_back(words.back);
+      return lines;
+    }
     case Menu::Volume: return {withValue(words.music, "percent", settings.music), withValue(words.sound, "percent", settings.sound),
                                withValue(words.background_sound, "state", settings.backgroundSound ? words.on : words.off), words.back};
   }
@@ -53,16 +81,25 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
   testsSound_ = false;
   palms_.step();
   if (reveal_ < 180) reveal_ += reveal_ < 90 ? 5 : 2;
+  touch_ = input.touch;
   const auto count = labels(menu_, settings).size();
   line_ = (line_ + count + static_cast<usize>(press_.step(input.direction.y))) % count;
+  // A click on a line chooses it. A tap does nothing beside the lines, and a click confirms the chosen line anywhere.
+  auto confirms = input.confirm;
+  if (input.click) {
+    if (const auto hit = clickedLine(*input.click, input.view, count)) {
+      line_ = *hit;
+      confirms = true;
+    }
+  }
 
   const bool aside = sidePress_.step(input.direction.x) != 0;
 
   if (menu_ == Menu::Volume) {
-    if (input.back || (input.confirm && line_ == VolumeBack)) {
+    if (input.back || (confirms && line_ == VolumeBack)) {
       open(Menu::Options, Volume);
     } else if (line_ == Background) {
-      if (input.confirm || aside) settings.backgroundSound = !settings.backgroundSound;
+      if (confirms || aside) settings.backgroundSound = !settings.backgroundSound;
     } else if (line_ != VolumeBack && input.direction.x != 0 && steps_ % 2 == 0) {
       // objTitleUpdated changes one percent every second step while the key is down.
       auto& value = line_ == Music ? settings.music : settings.sound;
@@ -73,18 +110,19 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
     return std::nullopt;
   }
   if (menu_ == Menu::Options) {
-    if (input.back || (input.confirm && line_ == OptionsBack)) open(Menu::Main, Options);
-    else if (line_ == LessTalk && (input.confirm || aside)) settings.skipBossTalk = !settings.skipBossTalk;
-    else if (input.confirm && line_ == Volume) open(Menu::Volume, Music);
-    else if (input.confirm && line_ == Language) settings.language = followingLanguage();
-    else if (input.confirm && line_ == Controls) return TitleChoice::Controls;
+    if (input.back || (confirms && line_ == count - 1)) open(Menu::Main, Options);
+    else if (line_ == LessTalk && (confirms || aside)) settings.skipBossTalk = !settings.skipBossTalk;
+    else if (line_ == GunFires && (confirms || aside)) settings.fireOnRelease = !settings.fireOnRelease;
+    else if (confirms && line_ == Volume) open(Menu::Volume, Music);
+    else if (confirms && line_ == Language) settings.language = followingLanguage();
+    else if (confirms && line_ == Controls) return TitleChoice::Controls;
     return std::nullopt;
   }
   if (input.back) {
     line_ = Exit;
     return TitleChoice::Exit;
   }
-  if (!input.confirm) return std::nullopt;
+  if (!confirms) return std::nullopt;
   if (line_ == Options) {
     open(Menu::Options, Controls);
     return std::nullopt;
@@ -93,7 +131,7 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
 }
 
 void TitleScreen::append(std::vector<SpriteDraw>& draws, const TitleArt& art, const Settings& settings, glm::vec2 view, f32 amount) const {
-  const auto dir = phase_ + (static_cast<f32>(steps_) + amount - 1) * 0.25F;
+  const auto dir = colorPhase(amount);
   const auto middle = view * 0.5F;
   const auto first = draws.size();
 
@@ -108,7 +146,7 @@ void TitleScreen::append(std::vector<SpriteDraw>& draws, const TitleArt& art, co
   const glm::vec2 center{middle.x, view.y / 3 - 12};
   const auto lines = labels(menu_, settings);
   for (usize index = 0; index < lines.size(); ++index) {
-    const glm::vec2 anchor{center.x, center.y + 66 + static_cast<f32>(index) * 20};
+    const auto anchor = firstLine(view) + glm::vec2(0, static_cast<f32>(index) * lineSpacing);
     const auto label = [&](glm::vec2 shift, glm::vec3 color) {
       appendText(sprites, art.menu, lines[index], {.anchor = anchor + shift, .alignment = {0.5F, 0.5F}}, pack(color));
     };
@@ -146,7 +184,7 @@ void TitleScreen::append(std::vector<SpriteDraw>& draws, const TitleArt& art, co
   }
   appendOutlined(draws, std::move(sprites));
 
-  turn(std::span(draws).subspan(first), middle, -3 * sine(dir * 3.33F));
+  turn(std::span(draws).subspan(first), middle, tilt(amount));
   appendBars(draws, view, 15);
 }
 

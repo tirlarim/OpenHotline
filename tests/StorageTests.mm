@@ -1,6 +1,6 @@
 #include "errors/RuntimeError.hpp"
 #include "gmx/BinaryFile.hpp"
-#include "macos/OldProfile.hpp"
+#include "storage/OldProfile.hpp"
 #include "storage/Storage.hpp"
 #include <gtest/gtest.h>
 #include <filesystem>
@@ -36,7 +36,7 @@ TEST_F(StorageTest, EmptyDirectoryGivesANewPlayer) {
 }
 
 TEST_F(StorageTest, SettingsComeBack) {
-  Settings settings{.music = 35, .sound = 0, .backgroundSound = true, .skipBossTalk = true, .language = "ru"};
+  Settings settings{.music = 35, .sound = 0, .backgroundSound = true, .skipBossTalk = true, .fireOnRelease = false, .language = "ru"};
   settings.bind(Control::Restart, keyFor(23));
   storage.save(settings);
   EXPECT_EQ(storage.loadSettings(), settings);

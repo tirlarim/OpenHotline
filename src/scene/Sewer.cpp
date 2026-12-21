@@ -34,6 +34,10 @@ Turn SewerScene::step(SceneStage stage, const SceneWorld& world) {
   return Turn::Open;
 }
 
+void SewerScene::hold(SceneHold& hold, const SceneFacts& facts) const {
+  if (!facts.talk.conversation && reachedHiddenMask(facts.player, facts.room, facts.state)) hold.picture.use = UseAction::Take;
+}
+
 void SewerScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts&) const {
   const auto& frames = phase == CrocodilePhase::Dies ? art_->die : art_->talk;
   const auto& pose = frames[std::min(static_cast<usize>(frame), frames.size() - 1)];

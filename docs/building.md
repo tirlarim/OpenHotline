@@ -16,6 +16,18 @@ All images go into one atlas, `atlas.ktx2`: a lossless KTX2 array texture with p
 
 CTest discovers the GoogleTest cases in [`tests/`](../tests), checks the command-line help and the importer, and captures a frame offscreen. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The tests play the packed rooms and skip them if the images and sounds are absent.
 
+## iPad
+
+The iPad needs Metal 4, which means an M1 or newer chip, and iPadOS 26 or later. Xcode signs the app: sign in to Xcode with an Apple account once. The iPad app takes the packed images, sounds and music from the macOS build, so build that first:
+
+```sh
+./scripts/build.sh release-arm64-apple
+./scripts/build.sh release-arm64-ipados
+xcrun devicectl device install app --device <name or UDID> cmake-build-release-arm64-ipados/Release-iphoneos/OpenHotline.app
+```
+
+The preset uses the Xcode generator, because Xcode creates the certificate and the profile and registers a connected iPad. The team comes from the account that Xcode last used, or from `OPENHOTLINE_DEVELOPMENT_TEAM`. A free account signs an app for seven days, and the iPad starts it only after **Settings → General → VPN & Device Management** trusts the developer. [`build.sh`](../scripts/build.sh) configures the iPad build before each build, because Xcode would configure it again in an environment where vcpkg cannot build the tools for the Mac.
+
 ## Presets
 
 The presets, toolchains and vcpkg triplets come from the pinned `cmake-helpers` submodule. Every preset builds with vcpkg, with Apple Clang (`*-apple`), Homebrew LLVM (`*-llvm`) or LLVM trunk (`*-llvm-trunk`), for `native`, `arm64` or `x86_64`, as `debug`, `release` or `relwithdebinfo`. The game needs Metal 4, so it runs only from a `native` or `arm64` build. Pass any preset to the build script:

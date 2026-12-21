@@ -121,10 +121,19 @@ std::string Hud::scoreText() const {
   return doneSteps_ <= doneCycle / 2 ? withValue(words.final_points, "points", shownScore_) : words.chapter_done;
 }
 
+std::string Hud::rounds() const {
+  if (status_.dead) return "";
+  if (!status_.knives) return status_.ammo ? ammoText() : "";
+  if (status_.story && !status_.armed) return "";
+  if (*status_.knives > 0) return withValue(texts().hud->knives, "count", *status_.knives);
+  return status_.story ? "" : texts().hud->no_knives;
+}
+
 std::string Hud::prompt() const {
-  if (status_.dead) return texts().hud->restart;
+  if (status_.dead) return status_.touch ? texts().hud->tap_to_restart : texts().hud->restart;
   if (status_.done) return status_.knives ? texts().hud->go_to_bike : texts().hud->go_to_car;
-  if (status_.story || promptHeight_ <= -32) return "";
+  // The sign lies where a thumb walks on a touch screen.
+  if (status_.story || promptHeight_ <= -32 || status_.touch) return "";
   if (status_.knives) return *status_.knives > 0 ? withValue(texts().hud->knives, "count", *status_.knives) : texts().hud->no_knives;
   return status_.ammo ? ammoText() : texts().hud->no_gun;
 }
@@ -215,7 +224,7 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
     appendRectangle(draws, {0, y - 11}, {24 + width, y + 11}, blackColor);
     label(art.score, text, {18 + width * 0.5F, y}, 1, 0, inner);
   }
-  if (status_.ammo && !status_.dead && status_.story) {
+  if (status_.ammo && !status_.dead && status_.story && !status_.touch) {
     // scrStoryDrawAmmo has no sign behind the rounds in the tutorial.
     const auto text = ammoText();
     const auto phase = static_cast<f32>(steps_) * 32;
@@ -223,7 +232,7 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
     appendText(draws, art.score, text, {.anchor = {9, view.y - 43}}, pack(glm::mix(gm::black, maroon, level)));
     appendText(draws, art.score, text, {.anchor = {8, view.y - 44}}, pack(glm::mix(white, red, level)));
   }
-  if (status_.armed && *status_.knives > 0 && !status_.dead) {
+  if (status_.armed && *status_.knives > 0 && !status_.dead && !status_.touch) {
     // The same for the knives of the biker.
     const auto text = withValue(texts().hud->knives, "count", *status_.knives);
     const auto level = 0.25F + 0.25F * cosine(static_cast<f32>(steps_) * 32);

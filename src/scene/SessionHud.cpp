@@ -34,6 +34,24 @@ CursorAction RoomSession::cursorAction() const {
   return std::ranges::any_of(state_.weapons, near) ? CursorAction::PickUp : CursorAction::None;
 }
 
+std::optional<UseAction> RoomSession::useAction() const {
+  if (dead() || executing() || player_.shield) return std::nullopt;
+  return sceneHold().picture.use;
+}
+
+bool RoomSession::heldByScene() const {
+  return sceneHold().player.control != PlayerControl::Full;
+}
+
+bool RoomSession::takesFind() const {
+  if (dead() || executing() || player_.shield) return false;
+  if (state_.briefcase && !player_.inventory.briefcase &&
+      overlaps(collisionShape(room_->briefcaseArt->mask, state_.briefcase->position, state_.briefcase->angle), collisionShape(room_->playerMask, player_.position))) {
+    return true;
+  }
+  return reachesHiddenLetter(player_, *room_, state_) || reachedHiddenMask(player_, *room_, state_);
+}
+
 void RoomSession::stepHud() {
   gloom_ = seesDarkness() ? std::min(1.0F, gloom_ + 0.05F) : 0.0F;
   stepOutcome();
@@ -41,7 +59,7 @@ void RoomSession::stepHud() {
   hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone() && !hold.picture.hidesWay, .quiet = hold.picture.quietHud, .story = hold.picture.storyHud, .hint = hint(),
              .ammo = isGun(player_.inventory.weapon) && !player_.shield ? std::optional(std::pair(player_.inventory.ammo, capacity(player_, player_.inventory.weapon))) : std::nullopt,
              .knives = room_->rider ? std::optional(player_.inventory.knives) : std::nullopt,
-             .armed = hold.picture.showsArms && riderArmed() && !talking() && !missionDone()});
+             .armed = hold.picture.showsArms && riderArmed() && !talking() && !missionDone(), .touch = touch_});
 }
 
 void RoomSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {
@@ -79,6 +97,11 @@ void RoomSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
     const auto place = target ? *target :
                        dead() && view_.crosshair ? *view_.crosshair : player_.position + cursorOffset(view_, *cursor);
     hud_.appendCursor(draws, room_->hudArt, view_.camera.toView(place, viewSize), cursorAction(), target.has_value());
+  } else if (!cursor && view_.assist && showsCrosshair() && !dead()) {
+    // Without a pointer the crosshair lies on whoever the next attack goes to. The buttons of the screen say what else he can do.
+    if (const auto place = targetPlace(state_, *view_.assist)) {
+      hud_.appendCursor(draws, room_->hudArt, view_.camera.toView(*place, viewSize), CursorAction::None, false);
+    }
   }
   appendNoise(draws, viewSize);
 }

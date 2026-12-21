@@ -18,7 +18,7 @@ The build and the game also check the values: [`DataChecks.cpp`](../src/gmx/Data
 
 Two more schemas are for files that the game itself writes on the computer of the player: [`settings.fbs`](settings.fbs) and [`progress.fbs`](progress.fbs). These files stay JSON, and the app contains their schemas. Do not rename a field, a chapter or a mask there, because the files of the players have the old names.
 
-Git tracks the media files alongside the JSON data. The media files have the name of their resource: `sprites/sprToken_0.png` is the first frame of `sprToken`, and there are `tilesets/`, `fonts/`, `sounds/` and `music/`. [`PackGame.cpp`](PackGame.cpp) copies the sounds and puts the images into one atlas during the build.
+Git tracks the media files alongside the JSON data. The media files have the name of their resource: `sprites/sprToken_0.png` is the first frame of `sprToken`, and there are `tilesets/`, `fonts/`, `sounds/` and `music/`. [`PackGame.cpp`](PackGame.cpp) copies the sounds and puts the images into one atlas during the build. The frames of `sprTouchRing`, `sprTouchDisc` and `sprTouchIcon` are the buttons of the touch screen. The original game has none, so [`draw_touch_controls.py`](../scripts/draw_touch_controls.py) draws them.
 
 The tracks in `music/` are the Ogg Vorbis files of the original game. [`BakeMusic.mm`](BakeMusic.mm) turns each one into AAC with 256 kbit/s, because iOS (27.2, in the simulator) does not open Ogg Vorbis, and macOS cuts up to 128 frames off a track, which makes its loop shorter. The baked tracks have exactly the length of the originals. They are in `BakedResources/music/` of the build directory. Ninja encodes them on all cores, and again only after a change of the track or of `BakeMusic.mm`.
 
@@ -28,7 +28,7 @@ The atlas is an array texture in `atlas.ktx2`. An array has independent layers o
 
 [`icons/OpenHotline.png`](icons/OpenHotline.png) is the icon of the app: the picture of Hotline Miami in the library of Steam, a man with a mask. The macOS app of the original game has another one, a man with a battered face, in `HotlineMiami.icns` of the Steam version.
 
-The build turns the PNG file into `OpenHotline.icns` with all sizes that macOS needs, from 16 to 1024 pixels, so the repository has no icns file. [`MakeIcon.cpp`](MakeIcon.cpp) repeats or skips whole pixels and never blends them, so the pixel art stays sharp. To change the icon, replace the file with another square PNG and build again. Its sides should be 16 pixels or that times a power of two. The drawing has 16 × 16 large pixels now, so it is sharp and complete in every size.
+The build turns the PNG file into `OpenHotline.icns` with all sizes that macOS needs, from 16 to 1024 pixels, so the repository has no icns file. It also writes `OpenHotline-iPad.png`, one opaque picture of 1024 pixels, which the iPad build puts into an asset catalog. [`MakeIcon.cpp`](MakeIcon.cpp) repeats or skips whole pixels and never blends them, so the pixel art stays sharp. To change the icon, replace the file with another square PNG and build again. Its sides should be 16 pixels or that times a power of two. The drawing has 16 × 16 large pixels now, so it is sharp and complete in every size.
 
 macOS rounds the corners of the icon in Finder, and in the Dock while the game is closed. The game sets the square picture itself when it starts, see [the workarounds for macOS](../docs/macos-workarounds.md#rounded-icon).
 

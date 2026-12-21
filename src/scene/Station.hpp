@@ -104,6 +104,9 @@ private:
   void pace(const SceneWorld& world);
   void takeBlow(const SceneWorld& world);
   // Takes the keys or the files.
+  // The keys or the files are in reach, or the door of the cell that the keys open.
+  bool reachesThings(const Player& player, const Room& room) const;
+  bool reachesLock(const Player& player, const Room& room, const RoomState& state) const;
   bool takeThings(const SceneWorld& world);
   // Returns true when the player begins to open the cell.
   bool unlockCell(const SceneWorld& world);

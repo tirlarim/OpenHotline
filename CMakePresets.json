@@ -2,5 +2,38 @@
   "version": 10,
   "include": [
     "external/cmake-helpers/presets/macos-headers.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "release-arm64-ipados",
+      "displayName": "vcpkg / Xcode / iPadOS arm64 / Release",
+      "description": "iPad with Metal 4. Xcode signs the app with the team of its account. The images and sounds come from the release-arm64-apple build.",
+      "generator": "Xcode",
+      "binaryDir": "${sourceDir}/cmake-build-${presetName}",
+      "environment": {
+        "MACOSX_DEPLOYMENT_TARGET": "26.0"
+      },
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/cmake/vcpkg-triplets;${sourceDir}/external/cmake-helpers/cmake/vcpkg-triplets",
+        "VCPKG_FEATURE_FLAGS": "manifests",
+        "VCPKG_TARGET_TRIPLET": "arm64-ios-apple",
+        "VCPKG_HOST_TRIPLET": "arm64-osx-apple",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/ios",
+        "CMAKE_SYSTEM_NAME": "iOS",
+        "CMAKE_OSX_SYSROOT": "iphoneos",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "26.0",
+        "CMAKE_CONFIGURATION_TYPES": "Release",
+        "CMAKE_CXX_STANDARD": "26",
+        "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+        "CPU_MODE": "none",
+        "BUILD_TESTING": "OFF",
+        "CMAKE_SUPPRESS_REGENERATION": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "release-arm64-ipados", "displayName": "vcpkg / Xcode / iPadOS arm64 / Release", "configurePreset": "release-arm64-ipados", "configuration": "Release" }
   ]
 }

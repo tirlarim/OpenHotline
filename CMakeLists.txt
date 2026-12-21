@@ -13,12 +13,20 @@ if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
   set(CMAKE_OSX_DEPLOYMENT_TARGET "26.0" CACHE STRING "Minimum macOS version" FORCE)
 endif()
 if(CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "26.0")
-  message(FATAL_ERROR "OpenHotline requires macOS 26 or later for Metal 4.")
+  message(FATAL_ERROR "OpenHotline requires macOS or iPadOS 26 or later for Metal 4.")
 endif()
 
 project(openhotline VERSION 0.1.0 LANGUAGES C CXX OBJC OBJCXX)
 set(CMAKE_OBJCXX_STANDARD ${CMAKE_CXX_STANDARD})
 set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+# The preset release-arm64-ipados builds for the iPad. Everything else is macOS.
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  set(OPENHOTLINE_IPADOS ON)
+  set(platform_dir ios)
+else()
+  set(OPENHOTLINE_IPADOS OFF)
+  set(platform_dir macos)
+endif()
 
 include(FetchContent)
 set(SDL_SHARED OFF CACHE BOOL "Build the SDL shared library")
@@ -88,6 +96,15 @@ file(GLOB_RECURSE PROJECT_CORE_SOURCES CONFIGURE_DEPENDS
     "${SRC_DIR}/*.mm"
 )
 list(REMOVE_ITEM PROJECT_CORE_SOURCES "${MAIN_SOURCE}")
+# Each system has a directory of its own, and the build takes only its own.
+list(FILTER PROJECT_CORE_SOURCES EXCLUDE REGEX "^${SRC_DIR}/(macos|ios)/")
+file(GLOB_RECURSE platform_sources CONFIGURE_DEPENDS "${SRC_DIR}/${platform_dir}/*")
+list(APPEND PROJECT_CORE_SOURCES ${platform_sources})
+if(OPENHOTLINE_IPADOS)
+  set(window_framework UIKit)
+else()
+  set(window_framework AppKit)
+endif()
 
 find_package(types CONFIG REQUIRED)
 find_package(logger CONFIG REQUIRED)
@@ -150,7 +167,7 @@ target_link_libraries(project_core
     Taskflow::Taskflow
     compression
     icucore
-    "-framework AppKit"
+    "-framework ${window_framework}"
     "-framework AVFAudio"
     "-framework ImageIO"
     "-framework Metal"
@@ -174,7 +191,12 @@ target_sources(${PROJECT_NAME} PRIVATE "${sdl3_SOURCE_DIR}/LICENSE.txt")
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_26)
 target_precompile_headers(${PROJECT_NAME} PRIVATE "${PCH_HEADER}")
 target_link_libraries(${PROJECT_NAME} PRIVATE project_core CLI11::CLI11)
-find_program(CODESIGN_EXECUTABLE codesign REQUIRED)
+if(OPENHOTLINE_IPADOS)
+  target_link_libraries(${PROJECT_NAME} PRIVATE SDL3::SDL3-static)
+endif()
+if(OPENHOTLINE_IPADOS)
+  include(cmake/IPadOS.cmake)
+endif()
 set(metal_library "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.metallib")
 add_metal_shader_library("${SHADER_DIR}" "${metal_library}")
 set_source_files_properties("${metal_library}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
@@ -182,12 +204,17 @@ set_source_files_properties("${metal_library}" PROPERTIES MACOSX_PACKAGE_LOCATIO
 target_sources(${PROJECT_NAME} PRIVATE "${metal_library}")
 set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${metal_library}")
 
-include(cmake/AppIcon.cmake)
-set_source_files_properties("${app_icon}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-target_sources(${PROJECT_NAME} PRIVATE "${app_icon}")
-set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${app_icon}")
+if(NOT OPENHOTLINE_IPADOS)
+  include(cmake/AppIcon.cmake)
+  set_source_files_properties("${app_icon}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  target_sources(${PROJECT_NAME} PRIVATE "${app_icon}")
+  set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${app_icon}")
+endif()
 
-if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/resources/sprites")
+if(OPENHOTLINE_IPADOS)
+  # The programs that bake and pack the resources run on the Mac, so the macOS build makes them.
+  add_ipados_game_resources(${PROJECT_NAME})
+elseif(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/resources/sprites")
   include(cmake/GameResources.cmake)
   add_dependencies(${PROJECT_NAME} openhotline_game_resources)
   set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${game_stamp}")
@@ -196,10 +223,14 @@ else()
 endif()
 
 apply_target_flags_for_stacktrace(${PROJECT_NAME})
-add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-  COMMAND "${CODESIGN_EXECUTABLE}" --force --sign - "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>"
-  VERBATIM
-)
+# Xcode signs the iPad app with a certificate of the team.
+if(NOT OPENHOTLINE_IPADOS)
+  find_program(CODESIGN_EXECUTABLE codesign REQUIRED)
+  add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND "${CODESIGN_EXECUTABLE}" --force --sign - "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>"
+    VERBATIM
+  )
+endif()
 
 include(CTest)
 if(BUILD_TESTING)
@@ -236,6 +267,7 @@ if(BUILD_TESTING)
   add_dependencies(metro_walk_test openhotline_icon)
   target_compile_definitions(metro_walk_test PRIVATE
     OPENHOTLINE_TEST_ICON="${app_icon}"
+    OPENHOTLINE_TEST_IPAD_ICON="${ipad_icon}"
     OPENHOTLINE_TEST_ROOMS="${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/rooms"
     OPENHOTLINE_TEST_RESOURCES="${CMAKE_CURRENT_SOURCE_DIR}/resources")
   if(TARGET openhotline_game_resources)

@@ -71,6 +71,9 @@ struct Frame {
   std::optional<glm::vec2> cursor;
   // With a menu, everything above is the frozen picture behind it.
   const PauseMenu* pause = nullptr;
+  // The controls of a touch screen, over everything else. The window adds them. In GMX pixels of what the window shows,
+  // from its top-left corner.
+  std::vector<SpriteDraw> controls;
 };
 
 // The main menu, the pause menu and the game itself. Every frame takes the presses, makes the steps that are due, and then
@@ -97,6 +100,8 @@ public:
   void press(const Key& key);
   void press(Button button);
   void release(Button button);
+  // A finger has tapped the picture at this place, from the center of the view.
+  void tap(glm::vec2 place);
   // One frame after the presses. Returns false when the player quits.
   bool advance();
 
@@ -139,6 +144,8 @@ private:
   void showCurrent();
   void showTitle(FrontEnd::Start start = FrontEnd::Start::Title);
   bool confirms() const;
+  // A click or a tap in a menu since the last step, from the center of the view.
+  std::optional<glm::vec2> menuClick() const;
   void goBack();
   void restart(const InspectorRequest& request);
   void keepTime();

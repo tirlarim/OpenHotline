@@ -72,7 +72,11 @@ void HallScene::hold(SceneHold& hold, const SceneFacts& facts) const {
     hold.player.limitTo(PlayerControl::Look);
     hold.picture.cursor = CursorAction::None;
   }
-  if (reachesGun(facts.player)) hold.picture.cursor = CursorAction::PickUp;
+  if (reachesGun(facts.player)) {
+    hold.picture.cursor = CursorAction::PickUp;
+    hold.picture.use = UseAction::Take;
+  }
+  if (hall.phase == HallPhase::Ringing && hall.wait == 0 && overlaps(reach(facts.player, facts.room), art_->phoneBounds)) hold.picture.use = UseAction::Phone;
   // Nothing hurts a player who watches a scene, and neither does the bullet that the boss keeps for himself.
   if (hall.holdsPlayer() || hall.shotHimself) hold.player.safe = true;
   if (hall.calm()) {

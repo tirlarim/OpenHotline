@@ -129,6 +129,8 @@ private:
   void type(const SceneWorld& world);
   // In the source the biker gets only one try. Whoever solves the puzzle of the letters after that had to start the chapter again.
   bool offersTerminal(const Player& player, const RoomState& state) const;
+  // He stands at the desk and may sit down to type.
+  bool reachesTerminal(const Player& player, const Room& room, const RoomState& state) const;
   // The view goes to the janitor and comes back to the biker.
   void moveView(const SceneWorld& world) const;
 

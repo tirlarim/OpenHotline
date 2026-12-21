@@ -78,6 +78,8 @@ public:
   f32 musicVolume() const override { return volume_; }
 
 private:
+  // He stands at the window that leads out to the ledge.
+  bool reachesWindow(const Player& player, const Room& room) const;
   bool openWindow(const SceneWorld& world);
   void walkOutside(const SceneWorld& world);
   void meetJanitor(const SceneWorld& world);

@@ -300,6 +300,26 @@ The mission starts with a choice of mask. Move with **W** and **S** or the arrow
 
 A small letter lies on the left platform of the station entrance, past the hall at the top of the steps. It moves when the player is within 32 pixels, or from any distance for a player in the Rasmus mask. Stand on it and tap **RMB** to take it. The game keeps it at once, so it does not return after a death. A trial of the inspector does not change the saved letters.
 
+## Touch controls
+
+The iPad plays with the touch screen, a keyboard, a mouse or a trackpad. A key or the mouse hides the controls of the screen until the next touch. The game stops in the pause menu when it goes into the background. Two thumbs play the game, one in each lower corner.
+
+| Finger | What it does |
+| --- | --- |
+| Anywhere on the left | Walks. The stick begins under the finger and stays there |
+| The large button on the right, with the weapon in your hands | Attacks the nearest enemy in sight. The crosshair lies on him. Pull the finger away from where it landed to aim by hand. Where it does something else, it lights up and shows what: a hand takes, an arrow into a box puts away, a receiver answers the telephone, a bubble speaks, a door opens and a finger uses a machine |
+| The button with the hand or the thrown weapon | Takes the weapon at your feet, or throws the one in your hands. Pull to aim the throw. Rest the finger to drop the weapon. It also lights up for the briefcase, a letter or a mask in reach |
+| The button with the skull | Finishes an enemy on the floor. It lights up when you stand over one |
+| Anywhere else | Turns the player without an attack. Pull to the rim of the stick to look further |
+| A tap on an enemy | Locks the aim on him. Tap him again to let him go |
+| The button in the top left corner | Pauses, and leads back in the menus. In a room it is a faint shape that shows itself for three seconds after a touch |
+
+Fists and blunt weapons hit when the finger lands. A gun is loud and brings the other enemies, so it fires only when the finger leaves the button: aim first, then let go. Bring the finger back to the middle to keep the shot. **Options → Gun fires** changes this to a gun that fires as soon as the finger lands. A gun that answers a telephone or opens a door does so as the finger lands and does not fire. The rounds stand below the buttons, in the corner where the original shows them on the left: the left thumb would cover them there.
+
+After a death, a tap anywhere tries again. The menus have no stick: a tap on a line chooses it, and a finger that slides away before it leaves changes its mind. The list of chapters, the pages of the controls and the volume have an arrow on each side, which turns the page or changes the value while the finger rests on it. A tap beside the arrows opens a chapter. Talks and cut scenes show nothing but the pause, and the buttons of a fight come back half a second after them, so they do not flash between two lines. In a talk a finger points and clicks like the mouse, and a tap on a mask chooses it, and a second tap puts it on. A mouse click on a line of a menu chooses it on the Mac too.
+
+The pictures of the buttons are the only sprites that do not come from the original game. [`scripts/draw_touch_controls.py`](../scripts/draw_touch_controls.py) draws them.
+
 ## Pause
 
 Press **Esc** to stop the game at any moment, including the results. Choose with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. **Resume**, or **Esc** again, continues from the same moment. **Restart** begins the mission again from its first room. **Quit** returns to the title screen. The music plays at half volume meanwhile.

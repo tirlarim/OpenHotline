@@ -169,23 +169,33 @@ i32 capacity(const Player& player, WeaponKind weapon) {
   return player.masked && player.mask == ramiMask ? moreAmmo(magazine(weapon)) : magazine(weapon);
 }
 
+bool reachesHiddenLetter(const Player& player, const Room& room, const RoomState& state) {
+  const auto& token = room.token;
+  return token && !state.letterTaken && overlaps(collisionShape(room.playerMask, player.position), token->bounds);
+}
+
 bool takeHiddenLetter(const Player& player, const PlayerWorld& world) {
   const auto& token = world.room.token;
-  if (!token || world.state.letterTaken || !overlaps(collisionShape(world.room.playerMask, player.position), token->bounds)) return false;
+  if (!reachesHiddenLetter(player, world.room, world.state)) return false;
   world.state.letterTaken = true;
   world.state.sounds.push_back(Sound::Letter);
   world.hud.showFind(letterMessage(token->letter));
   return true;
 }
 
-bool takeHiddenMask(const Player& player, const PlayerWorld& world) {
+const HiddenMask* reachedHiddenMask(const Player& player, const Room& room, const RoomState& state) {
   const auto reaches = [&](const HiddenMask& find, f32 distance) {
-    return overlaps(collisionShape(world.room.playerMask, player.position + distance * directionVector(player.facing)), find.bounds);
+    return overlaps(collisionShape(room.playerMask, player.position + distance * directionVector(player.facing)), find.bounds);
   };
-  const auto find = std::ranges::find_if(world.room.hiddenMasks, [&](const HiddenMask& mask) {
-    return !world.state.masksTaken.test(static_cast<usize>(mask.mask)) && (mask.body ? reaches(mask, mask.reach) : reaches(mask, 10) || reaches(mask, 0));
+  const auto find = std::ranges::find_if(room.hiddenMasks, [&](const HiddenMask& mask) {
+    return !state.masksTaken.test(static_cast<usize>(mask.mask)) && (mask.body ? reaches(mask, mask.reach) : reaches(mask, 10) || reaches(mask, 0));
   });
-  if (find == world.room.hiddenMasks.end()) return false;
+  return find == room.hiddenMasks.end() ? nullptr : &*find;
+}
+
+bool takeHiddenMask(const Player& player, const PlayerWorld& world) {
+  const auto* find = reachedHiddenMask(player, world.room, world.state);
+  if (!find) return false;
   world.state.masksTaken.set(static_cast<usize>(find->mask));
   world.state.sounds.push_back(Sound::Letter);
   world.hud.showFind(fmt::format("\"{}\"", maskInfo(find->mask).name));

@@ -7,7 +7,10 @@
 namespace oh {
 
 struct Ground;
+struct HiddenMask;
 struct PlayerWorld;
+struct Room;
+struct RoomState;
 
 // What the player can do to others, and what they do to him. Nothing here knows a scene.
 
@@ -19,6 +22,9 @@ i32 capacity(const Player& player, WeaponKind weapon);
 void letGoOfWeapon(Player& player, RoomState& state, f32 side);
 bool takeHiddenLetter(const Player& player, const PlayerWorld& world);
 bool takeHiddenMask(const Player& player, const PlayerWorld& world);
+// The same without taking anything, for the buttons of the touch screen.
+bool reachesHiddenLetter(const Player& player, const Room& room, const RoomState& state);
+const HiddenMask* reachedHiddenMask(const Player& player, const Room& room, const RoomState& state);
 // Steam rises from every pot of boiling water.
 void steamPots(const Player& player, RoomState& state);
 

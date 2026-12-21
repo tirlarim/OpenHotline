@@ -137,6 +137,7 @@ Settings Storage::loadSettings() const {
   settings.sound = std::clamp(saved.sound.value_or(settings.sound), 0, 100);
   settings.backgroundSound = saved.background_sound.value_or(settings.backgroundSound);
   settings.skipBossTalk = saved.skip_boss_talk.value_or(settings.skipBossTalk);
+  settings.fireOnRelease = saved.fire_on_release.value_or(settings.fireOnRelease);
   settings.language = saved.language;
   if (!saved.keys) return settings;
   std::array<i32, controlCount> codes{};
@@ -192,6 +193,7 @@ void Storage::save(const Settings& settings) const {
   saved.sound = settings.sound;
   saved.background_sound = settings.backgroundSound;
   saved.skip_boss_talk = settings.skipBossTalk;
+  saved.fire_on_release = settings.fireOnRelease;
   saved.language = settings.language;
   saved.keys = std::make_unique<savedata::KeysT>();
   for (usize index = 0; index < controlCount; ++index) (*saved.keys).*keyFields[index] = settings.keys[index].code;

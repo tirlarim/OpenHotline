@@ -17,9 +17,13 @@ constexpr i32 vanishingNoise = 10;
 
 xyz::polymorphic<Scene> DelusionArt::start(RoomState&) const { return makeScene<DelusionScene>(*this); }
 
-void DelusionScene::hold(SceneHold& hold, const SceneFacts&) const {
+void DelusionScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   // The clerk talks to a player in the picture.
   if (delusion.phase == DelusionState::Phase::Gurgle) hold.camera.speaker = art_->corpse.front().position;
+  if (delusion.phase == DelusionState::Phase::Silence && !facts.talk.conversation &&
+      overlaps(collisionShape(facts.room.playerMask, facts.player.position), art_->counter)) {
+    hold.picture.use = UseAction::Talk;
+  }
 }
 
 void DelusionScene::reshape(RoomShape& shape) const {

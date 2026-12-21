@@ -74,6 +74,10 @@ void GameLoop::release(Button button) {
   if (button == Button::Right && !host_.inspector().mouse) pending_.secondaryReleased = true;
 }
 
+void GameLoop::tap(glm::vec2 place) {
+  if (!host_.inspector().mouse) pending_.tap = place;
+}
+
 bool GameLoop::advance() {
   if (std::exchange(back_, false)) goBack();
   const auto request = host_.takeInspectorRequest();
@@ -156,7 +160,8 @@ void GameLoop::readInput() {
     input_.look.reset();
     input_.attackHeld = input_.secondaryHeld = false;
   }
-  if (!input_.look) pending_.attackPressed = pending_.secondaryPressed = pending_.secondaryReleased = pending_.lockPressed = false;
+  // A click outside of the picture is no click in the game. A finger always touches the picture.
+  if (!input_.look && !input_.assist) pending_.attackPressed = pending_.secondaryPressed = pending_.secondaryReleased = pending_.lockPressed = false;
   if (inspector.keyboard || !host_.focused()) pending_.executePressed = false;
 }
 
@@ -181,7 +186,10 @@ GameLoop::Next GameLoop::stepMenu() {
   const auto choice = front_->step({.direction = input_.movement,
                                     .confirm = pending_.attackPressed || pending_.executePressed,
                                     .back = std::exchange(frontBack_, false),
-                                    .key = std::exchange(frontKey_, std::nullopt)});
+                                    .key = std::exchange(frontKey_, std::nullopt),
+                                    .touch = input_.assist,
+                                    .click = menuClick(),
+                                    .view = input_.view});
   pending_ = {};
   if (heard_) host_.play(front_->sounds(), static_cast<f32>(front_->settings().sound) / 100);
   if (splash && !front_->splash()) {
@@ -204,13 +212,20 @@ GameLoop::Next GameLoop::stepMenu() {
   return Next::Frame;
 }
 
+std::optional<glm::vec2> GameLoop::menuClick() const {
+  // A finger taps a place. The mouse clicks where it points.
+  if (pending_.tap) return pending_.tap;
+  return pending_.attackPressed ? input_.look : std::nullopt;
+}
+
 GameLoop::Next GameLoop::stepPause() {
   const auto choice = pause_->menu.step({.vertical = input_.movement.y,
                                          .confirm = pending_.attackPressed || pending_.executePressed,
                                          .back = std::exchange(pause_->back, false),
                                          .pointer = input_.look,
                                          .pressed = pending_.attackPressed,
-                                         .held = input_.attackHeld});
+                                         .held = input_.attackHeld,
+                                         .click = menuClick()});
   pending_ = {};
   if (const auto& puzzle = pause_->menu.puzzle()) {
     if (puzzle->solved() && !run_.progress().puzzleSolved) run_.solvePuzzle();
@@ -247,6 +262,7 @@ void GameLoop::stepRoom() {
   input_.secondaryReleased = std::exchange(pending_.secondaryReleased, false);
   input_.executePressed = std::exchange(pending_.executePressed, false);
   input_.lockPressed = std::exchange(pending_.lockPressed, false);
+  input_.tap = std::exchange(pending_.tap, std::nullopt);
   const bool reload = run_.step(input_);
   if (heard_) host_.play(run_.sounds(), soundVolume());
   if (!run_.noisy()) host_.stop(Sound::Noise);

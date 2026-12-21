@@ -38,7 +38,7 @@ bool openWay(const EnemyEnvironment& world, glm::vec2 from, glm::vec2 to) {
 
 xyz::polymorphic<Scene> ProducerArt::start(RoomState&) const { return makeScene<ProducerScene>(*this); }
 
-void ProducerScene::hold(SceneHold& hold, const SceneFacts&) const {
+void ProducerScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (!producer) return;
   hold.picture.storyHud = hold.picture.lit = true;
   hold.camera.speaker = producer->phase == ProducerPhase::Dead ? art_->girl.front().position : producer->position - glm::vec2(0, 32);
@@ -47,6 +47,9 @@ void ProducerScene::hold(SceneHold& hold, const SceneFacts&) const {
     hold.player.pinned = hold.player.turned = true;
   }
   if (carriesGirl()) hold.player.slowTo(1.5F);
+  if (producer->girl == GirlPhase::Ready && !facts.talk.conversation && overlaps(reach(facts.player, facts.room), art_->girlBounds)) {
+    hold.picture.use = UseAction::Take;
+  }
 }
 
 void ProducerScene::report(Progress& progress, const RoomState&) const {

@@ -47,6 +47,8 @@ struct HudStatus {
   std::optional<i32> knives = {};
   // He may throw them although nobody counts points here.
   bool armed = false;
+  // The player uses a touch screen. Its controls show the rounds, and no key restarts.
+  bool touch = false;
 };
 
 // Points that rise from a hit in the room. The second line is empty for a single award.
@@ -90,6 +92,8 @@ public:
   std::string scoreText() const;
   // These name the keys as placeholders for withKeys.
   std::string prompt() const;
+  // The rounds or the knives that are left, for controls that show them at another place. Empty if he counts neither.
+  std::string rounds() const;
   std::string_view bannerText() const { return banner_ ? banner_->text : std::string_view{}; }
   std::string_view title() const { return titleSteps_ > 0 ? title_ : std::string_view{}; }
   std::string_view hint() const { return status_.hint; }

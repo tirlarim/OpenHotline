@@ -22,6 +22,7 @@ void AlleyScene::hold(SceneHold& hold, const SceneFacts& facts) const {
     hold.camera.limitTo(CameraMode::Stops);
     hold.player.turned = true;
   }
+  if (reachesBin(facts.player, facts.room)) hold.picture.use = UseAction::Put;
   if (!encounter) return;
   const auto hobo = std::ranges::find(facts.state.enemies, EnemyKind::Hobo, &EnemyState::kind);
   if (hobo != facts.state.enemies.end()) hold.camera.speaker = hobo->position;
@@ -61,14 +62,17 @@ Turn AlleyScene::step(SceneStage stage, const SceneWorld& world) {
   return Turn::Open;
 }
 
-bool AlleyScene::deposit(const SceneWorld& world) {
-  if (encounter || !world.player.inventory.briefcase) return false;
+bool AlleyScene::reachesBin(const Player& player, const Room& room) const {
+  if (encounter || !player.inventory.briefcase) return false;
   const auto bin = art_->frames.front().position;
-  const auto probe = world.player.position + 12.0F * directionVector(world.player.facing);
+  const auto probe = player.position + 12.0F * directionVector(player.facing);
   // objDumpster checks the player's forward mask from the left side of the opening.
-  if (world.player.position.x >= bin.x + 40 || !overlaps(collisionShape(world.room.playerMask, probe), art_->bounds)) {
-    return false;
-  }
+  return player.position.x < bin.x + 40 && overlaps(collisionShape(room.playerMask, probe), art_->bounds);
+}
+
+bool AlleyScene::deposit(const SceneWorld& world) {
+  if (!reachesBin(world.player, world.room)) return false;
+  const auto bin = art_->frames.front().position;
 
   world.player.inventory = {};
   world.player.velocity = {0, 0};

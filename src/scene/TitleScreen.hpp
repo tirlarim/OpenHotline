@@ -32,12 +32,23 @@ public:
   void append(std::vector<SpriteDraw>& draws, const TitleArt& art, const Settings& settings, glm::vec2 view, f32 amount) const;
 
 private:
+  static constexpr f32 lineSpacing = 20;
+
+  // The middle of the first line of the menu.
+  static glm::vec2 firstLine(glm::vec2 view);
+  // The line under a click from the center of the view.
+  std::optional<usize> clickedLine(glm::vec2 click, glm::vec2 view, usize count) const;
+  // The colors and the tilt of the whole picture follow this angle.
+  f32 colorPhase(f32 amount) const;
+  f32 tilt(f32 amount) const;
   void open(Menu menu, usize line);
-  static std::vector<std::string> labels(Menu menu, const Settings& settings);
+  std::vector<std::string> labels(Menu menu, const Settings& settings) const;
 
   Menu menu_ = Menu::Main;
   usize line_ = 0;
   bool testsSound_ = false;
+  // The player uses a touch screen.
+  bool touch_ = false;
   DirectionPress press_;
   DirectionPress sidePress_;
   PalmRoad palms_{10};

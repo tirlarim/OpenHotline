@@ -230,6 +230,75 @@ TEST_F(GameTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
   EXPECT_FALSE(alley.player().lockedEnemy());
 }
 
+TEST_F(GameTest, AttackWithoutAPointerGoesToTheNearestEnemyInSight) {
+  const auto room = loadRoom(rooms / "rmTutorial.room");
+  auto state = RoomSession(room, room.spawn).state();
+  state.story.reset();
+  RoomSession player(room, {273, 200}, std::move(state), {.weapon = WeaponKind::Shotgun, .ammo = 6}, 270);
+  const auto& enemies = player.state().enemies;
+  player.step({.movement = {-1, 0}});
+  EXPECT_FALSE(player.assistedEnemy()) << "A mouse aims by itself";
+
+  // He still looks where he walks, and the crosshair lies on the enemy that a shot would go to.
+  player.step({.movement = {-1, 0}, .assist = true});
+  ASSERT_TRUE(player.assistedEnemy());
+  const auto target = *player.assistedEnemy();
+  const auto place = enemies[target].position;
+  EXPECT_TRUE(combatLineClear(room, player.state(), player.position(), place));
+  for (usize index = 0; index < enemies.size(); ++index) {
+    if (index == target || !lockTarget(enemies[index]) || !combatLineClear(room, player.state(), player.position(), enemies[index].position)) continue;
+    EXPECT_GT(glm::distance(player.position(), enemies[index].position) + 90, glm::distance(player.position(), place)) << "Enemy " << index << " is much nearer";
+  }
+  EXPECT_NEAR(std::remainder(player.facing() - 180, 360.0F), 0, 0.01F);
+  std::vector<SpriteDraw> draws;
+  player.appendHudDraws(draws, {480, 270}, std::nullopt);
+  EXPECT_LT(glm::distance(draws.back().position, viewOffset(player, place) + glm::vec2(240, 135)), 0.01F);
+  EXPECT_EQ(draws.back().color, 0xffffffffU) << "Only a lock is red";
+
+  // The shot turns him at once, so the first one already goes to the enemy. He stays turned while he walks the other way.
+  player.step({.movement = {-1, 0}, .attackPressed = true, .assist = true});
+  EXPECT_EQ(player.inventory().ammo, 5);
+  EXPECT_NEAR(std::remainder(player.facing() - directionOf(place - player.position()), 360.0F), 0, 2.0F);
+  for (i32 tick = 0; tick < 200 && !enemies[target].corpse; ++tick) player.step({.movement = {-1, 0}, .attackHeld = true, .assist = true});
+  EXPECT_TRUE(enemies[target].corpse) << "The shots hit although nothing pointed at him";
+
+  // A finger that aims counts more than the nearest enemy.
+  player.step({.look = glm::vec2(0, 90), .attackHeld = true, .assist = true});
+  EXPECT_LT(std::abs(std::remainder(player.facing() - 270, 360.0F)), 40);
+}
+
+TEST_F(GameTest, AttackWithoutAPointerIgnoresAnEnemyBehindAWall) {
+  auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  auto open = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
+  open.step({.assist = true});
+  EXPECT_EQ(open.assistedEnemy(), 0u);
+  room.obstacles.push_back({310, 270, 314, 290});
+  auto blocked = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
+  blocked.step({.assist = true});
+  EXPECT_FALSE(blocked.assistedEnemy());
+}
+
+TEST_F(GameTest, TapLocksTheAimOnTheEnemyUnderTheFinger) {
+  const auto room = loadRoom(rooms / "rmTutorial.room");
+  auto state = RoomSession(room, room.spawn).state();
+  state.story.reset();
+  RoomSession player(room, {273, 190}, std::move(state), {}, 0);
+  const auto& enemies = player.state().enemies;
+  // The view looks ahead of the player, so the place of a finger comes from the camera.
+  for (i32 tick = 0; tick < 30; ++tick) player.step({.movement = {0, 1}, .assist = true});
+  player.step({.assist = true, .tap = viewOffset(player, enemies[1].position) + glm::vec2(60, 60)});
+  EXPECT_FALSE(player.lockedEnemy()) << "Nobody stands under the finger";
+  player.step({.assist = true, .tap = viewOffset(player, enemies[1].position)});
+  ASSERT_EQ(player.lockedEnemy(), 1u);
+  EXPECT_EQ(std::ranges::count(player.state().sounds, Sound::Lock), 1);
+  EXPECT_FALSE(player.assistedEnemy()) << "The lock aims now";
+  player.step({.assist = true, .tap = viewOffset(player, enemies[1].position) + glm::vec2(60, 60)});
+  EXPECT_EQ(player.lockedEnemy(), 1u) << "A tap beside everybody keeps the lock";
+  player.step({.assist = true, .tap = viewOffset(player, enemies[1].position)});
+  EXPECT_FALSE(player.lockedEnemy());
+  EXPECT_EQ(std::ranges::count(player.state().sounds, Sound::Release), 1);
+}
+
 TEST_F(GameTest, SpaceKillsAnEnemyOnHisFeet) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   for (const auto inventory : {PlayerInventory{}, PlayerInventory{.weapon = WeaponKind::Bat}, PlayerInventory{.weapon = WeaponKind::Rifle, .ammo = 9}}) {

@@ -67,6 +67,24 @@ void StationScene::hold(SceneHold& hold, const SceneFacts& facts) const {
     hold.picture.lit = true;
   }
   if (prison->phase == Strangled || prison->unlocking) hold.player.turned = true;
+  if (reachesThings(facts.player, facts.room)) hold.picture.use = UseAction::Take;
+  else if (reachesLock(facts.player, facts.room, facts.state)) hold.picture.use = UseAction::Open;
+}
+
+bool StationScene::reachesThings(const Player& player, const Room& room) const {
+  if (!prison || player.death) return false;
+  const auto reaches = [&](const CollisionBox& thing) {
+    return overlaps(reach(player, room), thing) || overlaps(collisionShape(room.playerMask, player.position), thing);
+  };
+  return (!prison->keysTaken && reaches(art_->prison->keysBounds)) || (!prison->filesTaken && prison->filesKnown() && reaches(art_->prison->filesBounds));
+}
+
+bool StationScene::reachesLock(const Player& player, const Room& room, const RoomState& state) const {
+  if (!prison || !prison->keysTaken || remainingEnemies(state) > 0 || player.execution || player.shield) return false;
+  const auto index = art_->prison->door;
+  auto bounds = room.doors[index].bounds;
+  bounds.bottom += 4;
+  return !state.doors[index].unlocked && overlaps(collisionShape(room.playerMask, player.position), bounds);
 }
 
 void StationScene::report(Progress& progress, const RoomState&) const {
@@ -268,13 +286,11 @@ void StationScene::takeBlow(const SceneWorld& world) {
 }
 
 bool StationScene::takeThings(const SceneWorld& world) {
-  if (!prison || world.player.death) return false;
+  if (!reachesThings(world.player, world.room)) return false;
   const auto reaches = [&](const CollisionBox& thing) {
     return overlaps(reach(world.player, world.room), thing) || overlaps(collisionShape(world.room.playerMask, world.player.position), thing);
   };
   const bool keys = !prison->keysTaken && reaches(art_->prison->keysBounds);
-  const bool files = !prison->filesTaken && prison->filesKnown() && reaches(art_->prison->filesBounds);
-  if (!keys && !files) return false;
   if (keys) prison->keysTaken = true;
   else prison->filesTaken = true;
   world.state.sounds.push_back(Sound::PickUp);
@@ -282,11 +298,8 @@ bool StationScene::takeThings(const SceneWorld& world) {
 }
 
 bool StationScene::unlockCell(const SceneWorld& world) {
-  if (!prison || !prison->keysTaken || remainingEnemies(world.state) > 0 || world.player.execution || world.player.shield) return false;
+  if (!reachesLock(world.player, world.room, world.state)) return false;
   const auto index = art_->prison->door;
-  auto bounds = world.room.doors[index].bounds;
-  bounds.bottom += 4;
-  if (world.state.doors[index].unlocked || !overlaps(collisionShape(world.room.playerMask, world.player.position), bounds)) return false;
   world.state.doors[index].unlocked = true;
   world.room.updateGeometry(world.state);
   letGoOfWeapon(world.player, world.state, 1);

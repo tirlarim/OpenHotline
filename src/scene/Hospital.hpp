@@ -156,6 +156,8 @@ private:
   void stepVision(const SceneWorld& world);
   void stepStaff(const SceneWorld& world);
   void walkDizzily(const SceneWorld& world, glm::vec2 direction);
+  // What a reach of the hand would do here.
+  std::optional<UseAction> reachable(const SceneFacts& facts) const;
   void reachOut(const SceneWorld& world);
   void stepUnlocking(const SceneWorld& world);
   void stepOutside(const SceneWorld& world, const PlayerInput& input);

@@ -1,0 +1,8 @@
+# iPadOS devices with Apple Clang from the active Xcode. The game needs Metal 4, so the minimum is iPadOS 26.
+set(VCPKG_TARGET_ARCHITECTURE arm64)
+set(VCPKG_CRT_LINKAGE dynamic)
+set(VCPKG_LIBRARY_LINKAGE static)
+set(VCPKG_CMAKE_SYSTEM_NAME iOS)
+set(VCPKG_OSX_SYSROOT iphoneos)
+set(VCPKG_OSX_DEPLOYMENT_TARGET 26.0)
+set(VCPKG_BUILD_TYPE release)

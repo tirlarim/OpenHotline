@@ -34,6 +34,8 @@ struct PlayerView {
   bool away = false;
   // The place of the crosshair in the room after the last step. It stays there when the player dies.
   std::optional<glm::vec2> crosshair;
+  // Whom an attack without a pointer goes to, by his index as for a lock.
+  std::optional<usize> assist;
 };
 
 glm::vec2 roomCenter(const Room& room);
@@ -43,7 +45,11 @@ void reachFurther(PlayerView& view, f32 reach);
 void leanCursor(PlayerView& view, glm::vec2 lean);
 // The vector from the player to the crosshair. The mouse position is relative to the center of the view.
 glm::vec2 cursorOffset(const PlayerView& view, glm::vec2 look);
+// Where an enemy is, by his index. The targets of the scenes follow after the last enemy.
+std::optional<glm::vec2> targetPlace(const RoomState& state, usize index);
 std::optional<glm::vec2> lockedPlace(const Player& player, const RoomState& state);
+// Whom an attack goes to while no pointer aims: the nearest enemy in sight, and rather one that the player faces already.
+std::optional<usize> assistTarget(const Player& player, const PlayerView& view, const Room& room, const RoomState& state);
 // The vector from the player to whatever he aims at, if there is a target or a cursor.
 std::optional<glm::vec2> aimOffset(const Player& player, const PlayerView& view, const RoomState& state, std::optional<glm::vec2> look);
 // Locks the aim on somebody, or releases it.

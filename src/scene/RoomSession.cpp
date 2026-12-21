@@ -69,6 +69,7 @@ const Settings& RoomSession::defaultSettings() {
 void RoomSession::step(const PlayerInput& requested) {
   auto input = requested;
   if (stepProbe) stepProbe->before(*this, input);
+  touch_ = input.assist;
   state_.sounds.clear();
   state_.checkpoint = false;
   if (state_.mercy > 0) --state_.mercy;
@@ -143,6 +144,7 @@ void RoomSession::stepWorld(const PlayerInput& input) {
   // Behind the noise nobody speaks, so the view has nobody to turn to.
   if (rewound) control.listening = false;
   stepLock(player_, view_, *room_, state_, control.input);
+  view_.assist = control.input.assist && !player_.lock ? assistTarget(player_, view_, *room_, state_) : std::nullopt;
   stepWalk(control);
   if (input.look) view_.crosshair = player_.position + *aimOffset(player_, view_, state_, input.look);
   turnPlayer(control);
@@ -248,7 +250,15 @@ void RoomSession::stepWalk(const Control& control) {
 
 void RoomSession::turnPlayer(const Control& control) {
   if (executing() || sceneHold().player.turned) return;
-  turnTo(player_, aimOffset(player_, view_, state_, control.input.look).value_or(control.direction));
+  const auto& input = control.input;
+  auto aim = aimOffset(player_, view_, state_, input.look);
+  // Without a pointer he looks where he walks. For a blow, a shot or a throw he turns to his target, and stays turned
+  // until the blow is over, because it hits what is in front of him in every step.
+  const bool throwsKnife = room_->rider && (input.secondaryPressed || input.secondaryHeld);
+  if (!aim && view_.assist && (input.attackPressed || input.attackHeld || input.secondaryReleased || throwsKnife || player_.attacking)) {
+    if (const auto place = targetPlace(state_, *view_.assist)) aim = *place - player_.position;
+  }
+  turnTo(player_, aim.value_or(control.direction));
 }
 
 void RoomSession::stepActions(const Control& control) {

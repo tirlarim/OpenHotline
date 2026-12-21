@@ -39,11 +39,12 @@ xyz::polymorphic<Scene> CleanerArt::start(RoomState&) const {
   return scene;
 }
 
-void CleanerScene::hold(SceneHold& hold, const SceneFacts&) const {
+void CleanerScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (holdsPlayer()) {
     hold.player.limitTo(PlayerControl::Look);
     hold.camera.limitTo(CameraMode::Stands);
   }
+  if (reachesTerminal(facts.player, facts.room, facts.state) && !facts.talk.conversation) hold.picture.use = UseAction::Use;
   // He does not turn to the cursor while he types.
   if (terminal.steps) hold.player.turned = true;
 }
@@ -113,6 +114,12 @@ void CleanerScene::moveView(const SceneWorld& world) const {
   world.view.camera.tilt(subject - roomCenter(world.room));
 }
 
+bool CleanerScene::reachesTerminal(const Player& player, const Room& room, const RoomState& state) const {
+  const auto& desk = art_->terminal;
+  return !missionDone(state) && !player.inventory.files && !holdsPlayer() && std::abs(player.position.x - desk.position.x) < 12 &&
+         overlaps(collisionShape(room.playerMask, player.position), desk.touch);
+}
+
 bool CleanerScene::offersTerminal(const Player& player, const RoomState& state) const {
   return !missionDone(state) && !player.inventory.files && !holdsPlayer() && !(terminal.used && !player.knowsPassword);
 }
@@ -132,8 +139,7 @@ void CleanerScene::type(const SceneWorld& world) {
     return;
   }
   const bool acts = input.attackPressed || input.secondaryPressed || input.executePressed;
-  if (!acts || world.talk.conversation || missionDone(world.state) || world.player.inventory.files || holdsPlayer()) return;
-  if (std::abs(world.player.position.x - desk.position.x) >= 12 || !overlaps(collisionShape(world.room.playerMask, world.player.position), desk.touch)) return;
+  if (!acts || world.talk.conversation || !reachesTerminal(world.player, world.room, world.state)) return;
   terminal = {.steps = 0, .spoke = false, .used = true};
   if (placeFree(world.player, world.players().ground(), desk.seat)) world.player.position = desk.seat;
   world.player.velocity = {0, 0};
@@ -161,8 +167,9 @@ xyz::polymorphic<Scene> JanitorsArt::start(RoomState&) const {
   return scene;
 }
 
-void JanitorsScene::hold(SceneHold& hold, const SceneFacts&) const {
+void JanitorsScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   hold.player.armed = armed();
+  if (!armed() && !talk.holdsPlayer() && reachedHiddenMask(facts.player, facts.room, facts.state)) hold.picture.use = UseAction::Take;
   // He does not turn to the cursor while the pictures show him together with somebody.
   if (talk.holdsPlayer()) {
     hold.player.limitTo(PlayerControl::Look);

@@ -27,8 +27,14 @@ constexpr f32 janitorSight = 80;
 
 xyz::polymorphic<Scene> HotelArt::start(RoomState&) const { return makeScene<HotelScene>(*this); }
 
-void HotelScene::hold(SceneHold& hold, const SceneFacts&) const {
+void HotelScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (walk) hold.player.safe = hold.player.turned = true;
+  if (reachesWindow(facts.player, facts.room)) hold.picture.use = UseAction::Open;
+}
+
+bool HotelScene::reachesWindow(const Player& player, const Room& room) const {
+  const auto& ledge = art_->ledge;
+  return ledge && !hotel.windowSteps && overlaps(collisionShape(room.playerMask, player.position), ledge->touch);
 }
 
 Turn HotelScene::step(SceneStage stage, const SceneWorld& world) {
@@ -48,7 +54,7 @@ Turn HotelScene::step(SceneStage stage, const SceneWorld& world) {
 
 bool HotelScene::openWindow(const SceneWorld& world) {
   const auto& ledge = art_->ledge;
-  if (!ledge || hotel.windowSteps || !overlaps(collisionShape(world.room.playerMask, world.player.position), ledge->touch)) return false;
+  if (!reachesWindow(world.player, world.room)) return false;
   letGoOfWeapon(world.player, world.state, -1);
   hotel.windowSteps = 0;
   world.player.position = ledge->start;

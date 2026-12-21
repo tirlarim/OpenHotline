@@ -242,11 +242,17 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`src/render/StaticScene.mm`](../src/render/StaticScene.mm) | A scene in a texture: the scenery of a room, and the PNG files |
 | [`src/render/SpriteQuads.mm`](../src/render/SpriteQuads.mm) | The vertices of a sprite. All renderers use them |
 | [`src/render/`](../src/render) | The atlas, the pipelines, the buffers of the frames in flight, and the profile |
-| [`src/macos/MacApp.mm`](../src/macos/MacApp.mm) | SDL window, input, and Metal presentation |
-| [`src/storage/Storage.cpp`](../src/storage/Storage.cpp) | The saved settings and the saved progress, as JSON files |
-| [`src/macos/OldProfile.mm`](../src/macos/OldProfile.mm) | Copies the profile of earlier versions out of the defaults of macOS |
+| [`src/render/MetalView.mm`](../src/render/MetalView.mm) | Draws every frame of the game into the layer of the window |
+| [`src/app/Game.mm`](../src/app/Game.mm) | Connects the game to the window, the renderer, the speakers and the saved files |
+| [`src/app/GameWindow.hpp`](../src/app/GameWindow.hpp) | The window, the input and the refreshes of the display, which each system implements |
+| [`src/macos/GameWindow.mm`](../src/macos/GameWindow.mm) | The window on macOS: full screen, the cursor and the mouse |
 | [`src/macos/DisplayLink.mm`](../src/macos/DisplayLink.mm) | Display refresh notifications |
-| [`src/macos/Inspector.mm`](../src/macos/Inspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
+| [`src/ios/GameWindow.mm`](../src/ios/GameWindow.mm) | The window on iPadOS: the whole screen, the display link and the background |
+| [`src/app/TouchControls.cpp`](../src/app/TouchControls.cpp) | The sticks and the buttons of the touch screen: what each finger does, and their pictures |
+| [`src/app/HeldKeys.cpp`](../src/app/HeldKeys.cpp) | Walking and the further look from the keys that are down |
+| [`src/storage/Storage.cpp`](../src/storage/Storage.cpp) | The saved settings and the saved progress, as JSON files |
+| [`src/storage/OldProfile.mm`](../src/storage/OldProfile.mm) | Copies the profile of earlier versions out of the defaults of macOS |
+| [`src/inspector/Inspector.mm`](../src/inspector/Inspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
 | [`resources/`](../resources/README.md) | JSON, images, sounds and music of the game, the schemas, and the programs that bake the music and pack the app bundle |
 | [`scripts/compare_simulation.py`](../scripts/compare_simulation.py) | Checks that the game plays the same after a change of the code |
 | [`scripts/import_gmx.py`](../scripts/import_gmx.py) | Copies resources of the original game into `resources/` |

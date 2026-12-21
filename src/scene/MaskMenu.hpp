@@ -2,6 +2,7 @@
 #include "Hud.hpp"
 #include "Mask.hpp"
 #include <types/types.h>
+#include <array>
 #include <bitset>
 #include <optional>
 
@@ -13,9 +14,10 @@ class MaskMenu {
 public:
   MaskMenu(UnlockedMasks unlocked, i32 selected);
 
-  // Moves the selection when the vertical direction is pressed again, one mask at a time.
+  // Moves the selection when the vertical direction is pressed again, one mask at a time. A click on another mask in the
+  // column chooses it, and one on the chosen mask confirms it. The click is from the center of the view.
   // Returns the chosen mask in the step that confirms it. Locked masks cannot be chosen.
-  std::optional<i32> step(f32 vertical, bool confirm);
+  std::optional<i32> step(f32 vertical, bool confirm, std::optional<glm::vec2> click = {}, glm::vec2 view = {480, 270});
   bool finished() const { return finished_; }
   bool choosing() const { return choosing_; }
   i32 selected() const { return selected_; }
@@ -25,6 +27,8 @@ public:
 
 private:
   bool unlocked(i32 mask) const { return unlocked_.test(static_cast<usize>(mask)); }
+  // How far below the top of the column each mask stands. The chosen one is larger and takes more room.
+  std::array<f32, maskCount> offsets() const;
 
   UnlockedMasks unlocked_;
   i32 selected_;

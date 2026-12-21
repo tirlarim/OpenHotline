@@ -3,6 +3,7 @@
 #include "Palette.hpp"
 #include "Texts.hpp"
 #include <glm/common.hpp>
+#include <cmath>
 
 namespace oh {
 namespace {
@@ -48,6 +49,15 @@ constexpr Page pages[]{
     {&textdata::ControlsT::restart, restartKey, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true}};
 
 constexpr i32 poseSteps = 90;
+// The line that offers to change the keys, as a share of the height of the view.
+constexpr f32 changeLine = 0.75F;
+
+// A tap on the line that offers new keys. Anywhere else it would wait for a key that a touch screen does not have.
+bool clicksChange(const MenuInput& input) {
+  if (!input.click) return false;
+  const auto y = input.view.y * 0.5F + input.click->y;
+  return std::abs(y - input.view.y * changeLine) <= 10;
+}
 
 }
 
@@ -80,7 +90,7 @@ bool ControlsScreen::step(const MenuInput& input, Settings& settings) {
   if (turn != 0) {
     page_ = (page_ + std::size(pages) + static_cast<usize>(turn)) % std::size(pages);
     pageSteps_ = 0;
-  } else if (input.confirm && !pages[page_].keys.empty()) {
+  } else if ((input.confirm || clicksChange(input)) && !pages[page_].keys.empty()) {
     before_ = settings;
     edited_ = 0;
   }
@@ -129,9 +139,9 @@ void ControlsScreen::append(std::vector<SpriteDraw>& draws, const ControlsArt& a
   }
   const auto edited = editing();
   line(withValue(shown.input, "keys", control), view.y * 0.67F, edited ? lime : orange);
-  if (edited) line(withValue(words.press_key, "control", words.names[static_cast<usize>(*edited)]), view.y * 0.75F, lime);
-  else if (!page.keys.empty()) line(words.change, view.y * 0.75F, lime);
-  else if (!shown.condition.empty()) line(shown.condition, view.y * 0.75F, lime);
+  if (edited) line(withValue(words.press_key, "control", words.names[static_cast<usize>(*edited)]), view.y * changeLine, lime);
+  else if (!page.keys.empty()) line(words.change, view.y * changeLine, lime);
+  else if (!shown.condition.empty()) line(shown.condition, view.y * changeLine, lime);
   appendOutlined(draws, std::move(text));
 
   // The figure and its item turn together.
