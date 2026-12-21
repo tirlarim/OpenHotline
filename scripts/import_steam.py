@@ -7,10 +7,12 @@ Nothing else in the repository reads the files of the Steam version. Run this ag
 
 A text that the translation already has stays as it is, so corrections are safe. The script looks up the others by
 their English words. What the Steam version does not have stays in English, and the script lists it.
-The fonts with the letters of other alphabets are copied only with --fonts, which needs Pillow.
+The fonts with the letters of other alphabets are copied only with --fonts, which needs Pillow. Run it after a change
+of text/ja.json, because the Japanese fonts take only the letters of that file.
 """
 
 import argparse
+import difflib
 import json
 from pathlib import Path
 import re
@@ -22,7 +24,12 @@ from import_gmx import REPOSITORY, format_json, rect
 
 DEFAULT_ARCHIVE = Path.home() / ("Library/Application Support/Steam/steamapps/common/hotline_miami/Hotline Miami.app/Contents/MacOS/"
                                  "HotlineMiamiSteam.app/Contents/Resources/HotlineMiami_GL.wad")
-LANGUAGES = {"fr": "French", "pt": "Brazilian", "es": "Spanish", "ru": "Russian", "de": "German", "pl": "Polish", "it": "Italian"}
+# The Italian of the Steam version is a stub: dots in place of most texts.
+LANGUAGES = {"fr": "French", "pt": "Brazilian", "es": "Spanish", "ru": "Russian", "de": "German", "pl": "Polish", "ja": "Japanese"}
+# The name of each language in the language itself, for the options of the game.
+NAMES = {"fr": "FRANÇAIS", "pt": "PORTUGUÊS", "es": "ESPAÑOL", "ru": "РУССКИЙ", "de": "DEUTSCH", "pl": "POLSKI", "ja": "日本語"}
+# Lines that the port has corrected count as the same if this share of their letters stays.
+SIMILARITY = 0.8
 
 # For each font of GMX: the international font of the same size, and by how many pixels its baseline has to go down.
 FONTS = {
@@ -43,8 +50,10 @@ FONTS = {
 }
 # Latin, Cyrillic and the punctuation of both. The fonts also have pictures of gamepad buttons.
 ALPHABETS = (range(0x20, 0x250), range(0x400, 0x530), range(0x2010, 0x2123))
-# A picture has to fit into a page of the atlas, which has 1024 pixels in each direction.
+# A picture has to fit into a page of the atlas, which has 1024 pixels in each direction. A font with more letters
+# gets more pictures.
 IMAGE_WIDTH = 512
+PAGE_HEIGHT = 1024
 GLYPH_GAP = 2
 
 # The Steam version names keys in its own way.
@@ -106,7 +115,7 @@ class Translator:
     """Finds a translation by the English text."""
 
     def __init__(self, english, translated):
-        self.lines = [(spaced(english[key]), translated[key]) for key in sorted(english) if key in translated]
+        self.lines = [(spaced(english[key]), cleaned(translated[key])) for key in sorted(english) if key in translated]
         self.words = {}
         for source, target in [*self.lines, *((source.lower(), target) for source, target in self.lines)]:
             # "#" is a line break of GameMaker.
@@ -141,13 +150,13 @@ class Translator:
     def speech(self, pages):
         """Translate the pages of a speech. The same words can be in several speeches, so look for the whole row."""
         wanted = [spaced(line) for page in pages for line in page.split("\n")]
-        rows = [index for index, (words, _) in enumerate(self.lines) if words == wanted[0]]
+        rows = [index for index, (words, _) in enumerate(self.lines) if similar(words, wanted[0])]
 
         def matches(start):
             found, place = {}, start
             for number, words in enumerate(wanted):
                 for index in range(place, min(place + 4, len(self.lines))):
-                    if self.lines[index][0] == words:
+                    if similar(self.lines[index][0], words):
                         found[number], place = self.lines[index][1].strip(), index + 1
                         break
             return len(found), start - place, found
@@ -166,12 +175,30 @@ class Translator:
         return result, missing
 
 
+def cleaned(text):
+    """The Japanese breaks lines with a wide "＃", some texts name keys in their own way, and some have invisible spaces."""
+    for old, new in (("＃", "#"), ("%MOVEMENT_KEYS%", "{move}"), ("%AIM_CONTROL%", "{look}"), ("\u200b", "")):
+        text = text.replace(old, new)
+    return text
+
+
 def spaced(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+def similar(steam, port):
+    """The port has corrected typos and capital letters of the original, such as "capable off" or "dirtywork"."""
+    if steam == port:
+        return True
+    letters = [re.sub(r"[^a-z0-9]", "", text.lower()) for text in (steam, port)]
+    return all(letters) and difflib.SequenceMatcher(None, *letters).ratio() >= SIMILARITY
+
+
 def translate(english, existing, translator, path=""):
     """Add what the translation misses, in the order of the English file. Return it with the places that stay English."""
+    # The French of the mask of Phil is the same in every language.
+    if path == "/french":
+        return english, []
     if isinstance(english, dict):
         result, missing = {}, []
         for key, value in english.items():
@@ -214,20 +241,28 @@ def read_font(archive, name):
     return characters, picture.getchannel(mode[-1])
 
 
-def import_font(archive, name, down, space):
+def read_base(archive, name):
+    """The distance from the top of a line to the line of the letters."""
+    return int(ElementTree.fromstring(archive.read(f"Fonts/{name}.fnt")).find("common").get("base"))
+
+
+def import_font(archive, name, down, space, wanted=None):
     """Convert a font to the layout of GMX, where every glyph begins at the same height.
 
-    Return the glyphs, the picture, and how many of its rows lie above the line."""
+    Take the letters of ALPHABETS, or only the wanted ones. Return pages that each fit into a page of the atlas, every
+    one with its glyphs, its picture and how many of its rows lie above the line. Each page has the space."""
     characters, picture = read_font(archive, name)
     letters = []
     for character in sorted(characters, key=lambda entry: entry["id"]):
-        if any(character["id"] in alphabet for alphabet in ALPHABETS):
+        if character["id"] == ord(" ") or (character["id"] in wanted if wanted else any(character["id"] in alphabet for alphabet in ALPHABETS)):
             left, top = character["x"], character["y"]
             letters.append((character, picture.crop((left, top, left + character["width"], top + character["height"]))))
+    space_letter = next(entry for entry in letters if entry[0]["id"] == ord(" "))
     rise = max(0, *(-down - character["yoffset"] for character, letter in letters if letter.getbbox()))
-    glyphs, places = [], []
-    x = y = line = 0
+    pages, current = [], None
     for character, letter in letters:
+        if character["id"] == ord(" ") and current is not None:
+            continue
         above = max(0, character["yoffset"] + down + rise)
         height = above + letter.height
         advance = character["xadvance"]
@@ -235,35 +270,77 @@ def import_font(archive, name, down, space):
             height = space["source"]["height"]
             # The smallest fonts have a space of two pixels, which runs the words together.
             advance = max(advance, 4)
-        if x + letter.width > IMAGE_WIDTH:
-            x, y, line = 0, y + line + GLYPH_GAP, 0
-        line = max(line, height)
-        places.append((letter, (x, y + above)))
-        glyphs.append({"character": character["id"], "source": rect(x, y, letter.width, height),
-                       "advance": float(advance), "offset": float(character["xoffset"])})
-        x += letter.width + GLYPH_GAP
+        if current is None or current["x"] + letter.width > IMAGE_WIDTH:
+            if current is not None:
+                current.update(x=0, y=current["y"] + current["line"] + GLYPH_GAP, line=0)
+            if current is None or current["y"] + height > PAGE_HEIGHT:
+                current = {"glyphs": [], "places": [], "x": 0, "y": 0, "line": 0}
+                pages.append(current)
+                if character["id"] != ord(" "):
+                    # Every page needs a space for the height of its lines.
+                    space_glyph = {"character": ord(" "), "source": rect(0, 0, space_letter[1].width, space["source"]["height"]),
+                                   "advance": float(max(space_letter[0]["xadvance"], 4)), "offset": float(space_letter[0]["xoffset"])}
+                    current["glyphs"].append(space_glyph)
+                    current["places"].append((space_letter[1], (0, 0)))
+                    current.update(x=space_letter[1].width + GLYPH_GAP, line=space["source"]["height"])
+                    if current["x"] + letter.width > IMAGE_WIDTH:
+                        current.update(x=0, y=current["line"] + GLYPH_GAP, line=0)
+        current["line"] = max(current["line"], height)
+        current["places"].append((letter, (current["x"], current["y"] + above)))
+        current["glyphs"].append({"character": character["id"], "source": rect(current["x"], current["y"], letter.width, height),
+                                  "advance": float(advance), "offset": float(character["xoffset"])})
+        current["x"] += letter.width + GLYPH_GAP
     image = pillow()
-    transparency = image.new("L", (IMAGE_WIDTH, y + line))
-    for letter, place in places:
-        transparency.paste(letter, place)
-    result = image.new("RGBA", transparency.size, "white")
-    result.putalpha(transparency)
-    return glyphs, result, rise
+    result = []
+    for page in pages:
+        transparency = image.new("L", (IMAGE_WIDTH, page["y"] + page["line"]))
+        for letter, place in page["places"]:
+            transparency.paste(letter, place)
+        picture = image.new("RGBA", transparency.size, "white")
+        picture.putalpha(transparency)
+        result.append((page["glyphs"], picture, rise))
+    return result
+
+
+def japanese_letters(resources, fonts):
+    """The letters of text/ja.json that neither a font of GMX nor an international font has."""
+    text = (resources / "text/ja.json").read_text(encoding="utf-8") if (resources / "text/ja.json").is_file() else ""
+    known = {glyph["character"] for font in fonts.values() for glyph in font["glyphs"]}
+    return {ord(letter) for letter in text if ord(letter) > 0x7f and ord(letter) not in known} - {0x2014}
 
 
 def import_fonts(archive, resources):
     path = resources / "fonts.json"
     fonts = {font["name"]: font for font in json.loads(path.read_text(encoding="utf-8"))["fonts"]}
+    # The pages of an older import go first, so a font with fewer pages leaves none behind.
+    for name in [name for name in fonts if re.search(r"Japanese\d*$", name)]:
+        del fonts[name]
+        (resources / "fonts" / f"{name}.png").unlink(missing_ok=True)
+    pictures = []
     for name, (international, down) in FONTS.items():
         font = fonts[name]
         space = next(glyph for glyph in font["glyphs"] if glyph["character"] == ord(" "))
-        glyphs, image, rise = import_font(archive, international, down, space)
+        [(glyphs, image, rise)] = import_font(archive, international, down, space)
         fallback = f"{name}International"
-        image.save(resources / "fonts" / f"{fallback}.png", optimize=True)
+        pictures.append((fallback, image))
         fonts[name] = {"name": name, "fallback": fallback, "glyphs": font["glyphs"]}
         fonts[fallback] = {"name": fallback, **({"rise": rise} if rise else {}), "glyphs": glyphs}
+    wanted = japanese_letters(resources, fonts)
+    for name, (international, down) in FONTS.items():
+        space = next(glyph for glyph in fonts[name]["glyphs"] if glyph["character"] == ord(" "))
+        japanese = international.replace("_INT", "_JP")
+        # The Japanese letters stand on the same line as the international ones.
+        pages = import_font(archive, japanese, down + read_base(archive, international) - read_base(archive, japanese), space, wanted) if wanted else []
+        previous = fonts[f"{name}International"]
+        for number, (glyphs, image, rise) in enumerate(pages):
+            page = f"{name}Japanese{number + 1 if number else ''}"
+            pictures.append((page, image))
+            previous["fallback"] = page
+            fonts[page] = previous = {"name": page, **({"rise": rise} if rise else {}), "glyphs": glyphs}
+    for name, image in pictures:
+        image.save(resources / "fonts" / f"{name}.png", optimize=True)
     path.write_text(format_json({"fonts": [fonts[name] for name in sorted(fonts)]}) + "\n", encoding="utf-8")
-    print(f"Copied {len(FONTS)} fonts")
+    print(f"Copied {len(FONTS)} fonts, {len(wanted)} Japanese letters in {len(pictures) - len(FONTS)} more pictures")
 
 
 def import_text(archive, resources, language):
@@ -273,6 +350,7 @@ def import_text(archive, resources, language):
     path = resources / f"text/{language}.json"
     existing = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     result, missing = translate(english, existing, translator)
+    result["language"] = existing.get("language", NAMES[language])
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{path.name}: {len(missing)} texts are still in English")
     for place in missing:

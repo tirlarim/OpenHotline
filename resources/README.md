@@ -38,7 +38,7 @@ macOS rounds the corners of the icon in Finder, and in the Dock while the game i
 
 - A name in braces stands for a value or for the name of a key, such as `{points}` or `{look}`. It can move to another place in the sentence.
 - Each text in `speeches` is one page on the screen, and `\n` begins a new line. The view has room for two lines.
-- The files are UTF-8. The fonts of the original game have only ASCII. A text with any other letter uses the `fallback` of its font in `fonts.json`, which has Cyrillic letters and those of most European languages. A question mark stands for a letter that is in neither of them.
+- The files are UTF-8. The fonts of the original game have only ASCII. A text with any other letter uses the `fallback` of its font in `fonts.json`, which has Cyrillic letters and those of most European languages. That font has a fallback of its own with the Japanese letters, which take one or more pictures, each with the next one as its fallback. A letter comes from the first font that has the whole text, and else from the first font in the chain that has the letter. A question mark stands for a letter that is in none of them.
 
 To add a language, copy the file under the code of the language, such as `text/de.json`, and translate the values. The options of the game offer every language in this directory. The tests check that a translation keeps all values, that its speeches fit into the view, and that the fonts have its letters. The letters of the puzzle, the credits, the command line and the inspector are not part of these files.
 
@@ -63,4 +63,6 @@ scripts/import_steam.py ru        # the Russian words that text/ru.json does not
 scripts/import_steam.py --fonts   # the fallback fonts, with Pillow: python3 -m pip install Pillow
 ```
 
-Run it again after new words in `text/en.json`. It finds a translation by the English words, keeps everything that is in the file already, and lists what stays in English. Read the new words before a commit, because the official translations have mistakes.
+The languages are `fr`, `de`, `es`, `pt` (Brazilian), `pl`, `ru` and `ja`. The Steam version also lists Italian, but has only dots in place of its texts. Run the script again after new words in `text/en.json`, and the fonts again after new words in `text/ja.json`: the Japanese fonts take only the letters of that file, and a letter that the Japanese fonts of the Steam version do not have fails the tests. Write such a word in kana, as the official translation does.
+
+The script finds a translation by the English words, also where the port has corrected a typo of the original, keeps everything that is in the file already, and lists what stays in English. Read the new words before a commit, because the official translations have mistakes. The titles of the chapters and parts stay in English in every language, as in the Steam version. The French that the mask of Phil makes the player hear is the same in every file.

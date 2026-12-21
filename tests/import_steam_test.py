@@ -55,7 +55,7 @@ class FontTest(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec("PIL"), "The fonts need Pillow")
     def test_moves_the_letters_to_the_line_of_gmx(self):
-        glyphs, picture, rise = import_steam.import_font(FontFiles(), "fntTest_INT", -2, self.SPACE)
+        [(glyphs, picture, rise)] = import_steam.import_font(FontFiles(), "fntTest_INT", -2, self.SPACE)
         self.assertEqual(rise, 1, "The accent of the second letter lies above the line")
         self.assertEqual([glyph["character"] for glyph in glyphs], [32, 1046, 1049], "The pictures of buttons stay out")
         self.assertEqual(glyphs[0]["source"]["height"], 10)
