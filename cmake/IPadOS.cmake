@@ -25,22 +25,36 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   # Only the iPad: the iPhones that the game knows have no Metal 4.
   XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY 2
   XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "${CMAKE_OSX_DEPLOYMENT_TARGET}"
+  XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME AppIcon
 )
 
 set(OPENHOTLINE_HOST_BUILD "${CMAKE_CURRENT_SOURCE_DIR}/cmake-build-release-arm64-apple" CACHE PATH
     "The macOS build whose bundle has the packed images, sounds and music")
 
-# Copies the resources of the macOS build into the iPad app. The macOS build first packs what has changed. It runs in an
-# empty environment, because the variables of Xcode for the iPad would reach its compiler.
+# Copies the resources and the icon of the macOS build into the iPad app. The macOS build first packs what has changed. It
+# runs in an empty environment, because the variables of Xcode for the iPad would reach its compiler.
 function(add_ipados_game_resources target)
   set(host_game "${OPENHOTLINE_HOST_BUILD}/OpenHotline.app/Contents/Resources/Game")
   if(NOT EXISTS "${OPENHOTLINE_HOST_BUILD}/CMakeCache.txt")
     message(FATAL_ERROR "The iPad app takes its resources from the macOS build. Run ./scripts/build.sh release-arm64-apple first.")
   endif()
+  # Xcode compiles the catalog into the app, and the icon comes into it before that.
+  set(catalog "${CMAKE_CURRENT_BINARY_DIR}/Icon.xcassets")
+  file(MAKE_DIRECTORY "${catalog}/AppIcon.appiconset")
+  file(WRITE "${catalog}/Contents.json" "{\"info\": {\"author\": \"xcode\", \"version\": 1}}\n")
+  file(WRITE "${catalog}/AppIcon.appiconset/Contents.json" [=[{
+  "images": [{"filename": "OpenHotline.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
+  "info": {"author": "xcode", "version": 1}
+}
+]=])
+  set_source_files_properties("${catalog}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  target_sources(${target} PRIVATE "${catalog}")
   add_custom_target(openhotline_host_resources
     COMMAND /usr/bin/env -i "HOME=$ENV{HOME}" "PATH=/usr/bin:/bin:/usr/sbin:/sbin"
-            "${CMAKE_COMMAND}" --build "${OPENHOTLINE_HOST_BUILD}" --target openhotline_game_resources
-    COMMENT "Pack the resources in the macOS build"
+            "${CMAKE_COMMAND}" --build "${OPENHOTLINE_HOST_BUILD}" --target openhotline_game_resources openhotline_icon
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${OPENHOTLINE_HOST_BUILD}/OpenHotline-iPad.png"
+            "${catalog}/AppIcon.appiconset/OpenHotline.png"
+    COMMENT "Pack the resources and the icon in the macOS build"
     VERBATIM
   )
   add_dependencies(${target} openhotline_host_resources)

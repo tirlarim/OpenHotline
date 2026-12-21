@@ -267,6 +267,7 @@ if(BUILD_TESTING)
   add_dependencies(metro_walk_test openhotline_icon)
   target_compile_definitions(metro_walk_test PRIVATE
     OPENHOTLINE_TEST_ICON="${app_icon}"
+    OPENHOTLINE_TEST_IPAD_ICON="${ipad_icon}"
     OPENHOTLINE_TEST_ROOMS="${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Resources/Game/rooms"
     OPENHOTLINE_TEST_RESOURCES="${CMAKE_CURRENT_SOURCE_DIR}/resources")
   if(TARGET openhotline_game_resources)
