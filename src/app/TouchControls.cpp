@@ -38,6 +38,9 @@ constexpr f32 tapSlack = 4;
 constexpr f32 menuSlack = 12;
 // A finger that pointed in a talk points for two more steps, so the step that reads its click still sees it.
 constexpr u64 pointerSteps = 2;
+// The pause button in a fight is a faint shape, so it does not draw the eye. A touch shows it for three seconds.
+constexpr u32 hiddenAlpha = 26;
+constexpr u64 pauseShowSteps = 180;
 constexpr i32 escapeCode = 41;
 
 // The frames of sprTouchRing and sprTouchDisc, and those of sprTouchIcon. scripts/draw_touch_controls.py draws them.
@@ -223,7 +226,10 @@ std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm:
   const auto stage = facts.stage;
   const bool fights = stage == TouchStage::Fight;
   if (phase == Phase::Down) {
-    if (facts.back && hits(Button::Back, place)) return {{Press::Back}};
+    if (facts.back && hits(Button::Back, place)) {
+      pauseShownUntil_ = facts.step + pauseShowSteps;
+      return {{Press::Back}};
+    }
     if (stage == TouchStage::Dead) return {{Press::Restart}};
     if (stage == TouchStage::Scene) return {{Press::Attack}};
   }
@@ -342,8 +348,13 @@ void TouchControls::append(std::vector<SpriteDraw>& draws, const TouchFacts& fac
   const auto stage = facts.stage;
   const bool menu = stage == TouchStage::Menu || stage == TouchStage::Pause || stage == TouchStage::Puzzle;
   if (facts.back) {
+    // In a fight the pause is a faint shape until a finger touches it. Everywhere else it is the way back and always clear.
+    const bool faded = stage == TouchStage::Fight && facts.step >= pauseShownUntil_;
+    const auto alpha = [&](u32 color) { return faded ? (color & 0xffffffU) | (((color >> 24) * hiddenAlpha / 255) << 24) : color; };
+    const auto first = draws.size();
     appendRing(draws, Tiny, center(Button::Back), white, dark);
     appendIcon(draws, menu ? Back : Pause, center(Button::Back), white);
+    for (auto& draw : std::span(draws).subspan(first)) draw.color = alpha(draw.color);
   }
   if (stage == TouchStage::Menu && facts.arrows) {
     // The arrow that is held lights up. The right one is the left one mirrored.

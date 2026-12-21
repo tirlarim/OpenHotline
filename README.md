@@ -46,7 +46,7 @@ Two thumbs play the game, one in each lower corner.
 | The button with the skull | Finishes an enemy on the floor. It lights up when you stand over one |
 | Anywhere else | Turns the player without an attack. Pull to the rim of the stick to look further |
 | A tap on an enemy | Locks the aim on him. Tap him again to let him go |
-| The button in the top left corner | Pauses, and leads back in the menus. |
+| The button in the top left corner | Pauses, and leads back in the menus. In a fight it is a faint shape that shows itself for three seconds after a touch |
 
 Fists and blunt weapons hit when the finger lands. A gun is loud and brings the other enemies, so it fires only when the finger leaves the button: aim first, then let go. Bring the finger back to the middle to keep the shot. **Options → Gun fires** changes this to a gun that fires as soon as the finger lands. A gun that answers a telephone or opens a door does so as the finger lands and does not fire. The rounds stand below the buttons, in the corner where the original shows them on the left: the left thumb would cover them there.
 

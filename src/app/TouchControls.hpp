@@ -145,6 +145,8 @@ private:
   u64 aimUntil_ = 0;
   // A gun that fires when the finger leaves goes on for these steps, like a short press of the mouse button.
   u64 fireUntil_ = 0;
+  // The pause button stays faint in a fight until a finger touches it. Then it shows itself until this step.
+  u64 pauseShownUntil_ = 0;
   // A finger that pointed in a talk still points until the game has read its click.
   glm::vec2 keptPointer_{0, 0};
   u64 pointerUntil_ = 0;

@@ -321,6 +321,25 @@ TEST_F(TouchTest, AttackButtonShowsWhatItUses) {
   EXPECT_EQ(touch(1, Phase::Up, attack), std::vector{Press::Attack});
 }
 
+TEST_F(TouchTest, PauseIsFaintUntilTouched) {
+  const auto pause = controls.center(Button::Back);
+  const auto alphaOf = [&] {
+    const auto all = draws();
+    const auto ring = std::ranges::find_if(all, [&](const SpriteDraw& draw) { return draw.texture == "sprTouchRing_2" && draw.position == pause; });
+    return ring == all.end() ? 0U : ring->color >> 24;
+  };
+  EXPECT_LT(alphaOf(), 30U) << "A faint shape in a fight";
+  EXPECT_EQ(touch(1, Phase::Down, pause), std::vector{Press::Back});
+  touch(1, Phase::Up, pause);
+  EXPECT_EQ(alphaOf(), 255U) << "A touch shows it";
+  facts.step += 179;
+  EXPECT_EQ(alphaOf(), 255U);
+  facts.step += 1;
+  EXPECT_LT(alphaOf(), 30U) << "Three seconds later it fades again";
+  facts.stage = TouchStage::Menu;
+  EXPECT_EQ(alphaOf(), 255U) << "The way back of a menu is always clear";
+}
+
 TEST_F(TouchTest, PuzzleFollowsTheFinger) {
   facts.stage = TouchStage::Puzzle;
   EXPECT_EQ(touch(1, Phase::Down, {100, 100}), std::vector{Press::Attack});
