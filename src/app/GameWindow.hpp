@@ -31,8 +31,8 @@ public:
 
   // The keys and the buttons that are down, and the place of the pointer in this view.
   PlayerInput playerInput(PixelRect view, const Settings& settings) const;
-  // Returns true for an event that only the window needs, such as a finger on a control of the touch screen.
-  bool takeEvent(const SDL_Event& event);
+  // Returns true for an event that only the window needs. A control of the touch screen gives its presses to the loop.
+  bool takeEvent(const SDL_Event& event, GameLoop& loop);
   // Follows what the game shows: the title, the cursor and the controls. Call it once per frame after the events.
   void update(const GameLoop& loop);
 

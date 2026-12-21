@@ -145,7 +145,7 @@ private:
   bool takeEvents() {
     SDL_Event event{};
     while (SDL_PollEvent(&event)) {
-      if (window_.takeEvent(event)) continue;
+      if (window_.takeEvent(event, loop_)) continue;
       inspector_.processEvent(event);
       if (!windowEvent(event, exposed_)) return false;
       // A crash keeps the choice of the full screen, if not the last size of the window.

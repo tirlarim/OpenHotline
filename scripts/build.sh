@@ -70,7 +70,7 @@ fail() {
   exit "$status"
 }
 
-if [ ! -f "$build_dir/build.ninja" ] && ! cmake --list-presets 2>&1 | grep -qF "\"$preset\""; then
+if [ ! -f "$build_dir/CMakeCache.txt" ] && ! cmake --list-presets 2>&1 | grep -qF "\"$preset\""; then
   printf 'Unknown preset "%s"; see cmake --list-presets\n' "$preset" >&2
   exit 2
 fi
@@ -79,14 +79,22 @@ start=$(date +%s)
 mkdir -p "$build_dir"
 : >"$log"
 
-if [ ! -f "$build_dir/build.ninja" ]; then
+# Xcode would configure the iPad build again in its own environment, where vcpkg cannot build for the Mac. So the
+# project has no step that configures it, and the script configures it before every build.
+if [ ! -f "$build_dir/CMakeCache.txt" ] || grep -q '^CMAKE_GENERATOR:INTERNAL=Xcode$' "$build_dir/CMakeCache.txt"; then
   cmake --preset "$preset" >>"$log" 2>&1 || fail "$?"
 fi
 
 if [ "$#" -gt 0 ]; then
   set -- --target "$@"
 fi
-cmake --build "$build_dir" "$@" -- --quiet >>"$log" 2>&1 || fail "$?"
+if grep -q '^CMAKE_GENERATOR:INTERNAL=Xcode$' "$build_dir/CMakeCache.txt"; then
+  # The iPad build: Xcode may create the certificate and the profile, and register a connected device.
+  set -- "$@" -- -quiet -allowProvisioningUpdates -allowProvisioningDeviceRegistration
+else
+  set -- "$@" -- --quiet
+fi
+cmake --build "$build_dir" "$@" >>"$log" 2>&1 || fail "$?"
 
 warnings=$(grep -E '(^|: )warning: ' "$log" | sort -u | wc -l | tr -d ' ')
 printf 'BUILD OK (%ss' "$(($(date +%s) - start))"

@@ -1,6 +1,6 @@
 # OpenHotline
 
-OpenHotline is a native macOS port of Hotline Miami. The [checklist](metro-features-todo.md) tracks the remaining work. [The architecture](docs/architecture.md) explains how the code is put together and how to add a scene.
+OpenHotline is a native macOS and iPadOS port of Hotline Miami. The [checklist](metro-features-todo.md) tracks the remaining work. [The architecture](docs/architecture.md) explains how the code is put together and how to add a scene.
 
 ## Build the macOS target
 
@@ -19,6 +19,20 @@ The build writes `cmake-build-release-arm64-apple/OpenHotline.app` with everythi
 All images go into one atlas, `atlas.ktx2`: a lossless KTX2 array texture with pages of 1024 × 1024 pixels. The packer leaves out the transparent edges and keeps equal pictures once, so more than 5000 images fit into 12 pages. The images stay RGBA8, because pixel art shows the errors of block compression such as ASTC or BC7.
 
 CTest discovers the GoogleTest cases in [`tests/`](tests), checks the command-line help and the importer, and captures a frame offscreen. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The tests play the packed rooms and skip them if the images and sounds are absent.
+
+## Build the iPad target
+
+The iPad needs Metal 4, which means an M1 or newer chip, and iPadOS 26 or later. Xcode signs the app: sign in to Xcode with an Apple account once. The iPad app takes the packed images, sounds and music from the macOS build, so build that first:
+
+```sh
+./scripts/build.sh release-arm64-apple
+./scripts/build.sh release-arm64-ipados
+xcrun devicectl device install app --device <name or UDID> cmake-build-release-arm64-ipados/Release-iphoneos/OpenHotline.app
+```
+
+The preset uses the Xcode generator, because Xcode creates the certificate and the profile and registers a connected iPad. The team comes from the account that Xcode last used, or from `OPENHOTLINE_DEVELOPMENT_TEAM`. A free account signs an app for seven days, and the iPad starts it only after **Settings → General → VPN & Device Management** trusts the developer. [`build.sh`](scripts/build.sh) configures the iPad build before each build, because Xcode would configure it again in an environment where vcpkg cannot build the tools for the Mac.
+
+The iPad plays with the touch screen, a keyboard, a mouse or a trackpad. A finger in the lower left part of the screen is a stick that walks. A finger anywhere else aims there and attacks, and holding it keeps the attack held. The round buttons grab or throw (**GRAB**), finish a ground kill (**KILL**), lock the aim (**LOCK**), look further (**LOOK**), retry (**R**) and go back or pause (**BACK**). In the menus the stick chooses and a tap confirms. A key or the mouse hides the controls until the next touch. The game stops in the pause menu when it goes into the background.
 
 After a change that must not change the game, such as a refactoring, compare it with an earlier commit:
 
@@ -591,6 +605,9 @@ This is what each file is for. How they work together is in [the architecture](d
 | [`src/app/GameWindow.hpp`](src/app/GameWindow.hpp) | The window, the input and the refreshes of the display, which each system implements |
 | [`src/macos/GameWindow.mm`](src/macos/GameWindow.mm) | The window on macOS: full screen, the cursor and the mouse |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
+| [`src/ios/GameWindow.mm`](src/ios/GameWindow.mm) | The window on iPadOS: the whole screen, the display link and the background |
+| [`src/ios/TouchControls.mm`](src/ios/TouchControls.mm) | The stick and the buttons of the touch screen |
+| [`src/app/HeldKeys.cpp`](src/app/HeldKeys.cpp) | Walking and the further look from the keys that are down |
 | [`src/storage/Storage.cpp`](src/storage/Storage.cpp) | The saved settings and the saved progress, as JSON files |
 | [`src/storage/OldProfile.mm`](src/storage/OldProfile.mm) | Copies the profile of earlier versions out of the defaults of macOS |
 | [`src/inspector/Inspector.mm`](src/inspector/Inspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |

@@ -245,7 +245,7 @@ PlayerInput GameWindow::playerInput(PixelRect view, const Settings& settings) co
 }
 
 // The mouse and the keys reach the game as they are.
-bool GameWindow::takeEvent(const SDL_Event&) { return false; }
+bool GameWindow::takeEvent(const SDL_Event&, GameLoop&) { return false; }
 
 void GameWindow::update(const GameLoop& loop) {
   if (auto title = loop.title(); title != state_->title) {
