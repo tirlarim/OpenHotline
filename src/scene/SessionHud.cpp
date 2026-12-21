@@ -79,6 +79,11 @@ void RoomSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
     const auto place = target ? *target :
                        dead() && view_.crosshair ? *view_.crosshair : player_.position + cursorOffset(view_, *cursor);
     hud_.appendCursor(draws, room_->hudArt, view_.camera.toView(place, viewSize), cursorAction(), target.has_value());
+  } else if (!cursor && view_.assist && showsCrosshair() && !dead()) {
+    // Without a pointer the crosshair lies on whoever the next attack goes to. The buttons of the screen say what else he can do.
+    if (const auto place = targetPlace(state_, *view_.assist)) {
+      hud_.appendCursor(draws, room_->hudArt, view_.camera.toView(*place, viewSize), CursorAction::None, false);
+    }
   }
   appendNoise(draws, viewSize);
 }

@@ -74,6 +74,10 @@ void GameLoop::release(Button button) {
   if (button == Button::Right && !host_.inspector().mouse) pending_.secondaryReleased = true;
 }
 
+void GameLoop::tap(glm::vec2 place) {
+  if (!host_.inspector().mouse) pending_.tap = place;
+}
+
 bool GameLoop::advance() {
   if (std::exchange(back_, false)) goBack();
   const auto request = host_.takeInspectorRequest();
@@ -156,7 +160,8 @@ void GameLoop::readInput() {
     input_.look.reset();
     input_.attackHeld = input_.secondaryHeld = false;
   }
-  if (!input_.look) pending_.attackPressed = pending_.secondaryPressed = pending_.secondaryReleased = pending_.lockPressed = false;
+  // A click outside of the picture is no click in the game. A finger always touches the picture.
+  if (!input_.look && !input_.assist) pending_.attackPressed = pending_.secondaryPressed = pending_.secondaryReleased = pending_.lockPressed = false;
   if (inspector.keyboard || !host_.focused()) pending_.executePressed = false;
 }
 
@@ -247,6 +252,7 @@ void GameLoop::stepRoom() {
   input_.secondaryReleased = std::exchange(pending_.secondaryReleased, false);
   input_.executePressed = std::exchange(pending_.executePressed, false);
   input_.lockPressed = std::exchange(pending_.lockPressed, false);
+  input_.tap = std::exchange(pending_.tap, std::nullopt);
   const bool reload = run_.step(input_);
   if (heard_) host_.play(run_.sounds(), soundVolume());
   if (!run_.noisy()) host_.stop(Sound::Noise);

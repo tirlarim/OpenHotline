@@ -97,6 +97,8 @@ public:
   void press(const Key& key);
   void press(Button button);
   void release(Button button);
+  // A finger has tapped the picture at this place, from the center of the view.
+  void tap(glm::vec2 place);
   // One frame after the presses. Returns false when the player quits.
   bool advance();
 

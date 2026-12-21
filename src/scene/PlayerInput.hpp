@@ -19,6 +19,12 @@ struct PlayerInput {
   bool lockPressed = false;
   // The size of the view, for the lines in it that the mouse can choose.
   glm::vec2 view{480, 270};
+  // A touch screen has no pointer that aims all the time. Without a look, a blow, a shot or a throw goes to the nearest
+  // enemy in sight.
+  bool assist = false;
+  // A finger has tapped the picture here, from the center of the view. It locks the aim on whoever stands there, and a
+  // second tap on him lets him go.
+  std::optional<glm::vec2> tap;
 
   // Space works like the mouse buttons wherever nobody fights.
   bool acts() const { return attackPressed || secondaryPressed || executePressed; }

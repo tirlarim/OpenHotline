@@ -417,6 +417,19 @@ TEST_F(GameLoopTest, InspectorTakesTheKeysAndTheMouse) {
   EXPECT_TRUE(loop->showsSystemCursor());
 }
 
+TEST_F(GameLoopTest, PressCountsWithoutAPointerOnATouchScreen) {
+  play(RoomId::StationEntrance);
+  frames(30);
+  host.held.look.reset();
+  loop->press(GameLoop::Button::Left);
+  frames(2);
+  EXPECT_FALSE(loop->run().player().attacking()) << "The mouse is outside of the picture";
+  host.held.assist = true;
+  loop->press(GameLoop::Button::Left);
+  frames(2);
+  EXPECT_TRUE(loop->run().player().attacking());
+}
+
 TEST_F(GameLoopTest, StepsDoNotDependOnTheDisplay) {
   for (const u64 rate : {30, 60, 144}) {
     SCOPED_TRACE(rate);

@@ -95,6 +95,8 @@ public:
   const Hud& hud() const { return hud_; }
   // The index of the enemy that the player aims at without the mouse. The targets of the scenes follow after the last enemy.
   std::optional<usize> lockedEnemy() const { return player_.lock; }
+  // The same for the enemy that an attack without a pointer goes to.
+  std::optional<usize> assistedEnemy() const { return view_.assist; }
   // What a click or Space would do here.
   CursorAction cursorAction() const;
   const RoomState& state() const { return state_; }
