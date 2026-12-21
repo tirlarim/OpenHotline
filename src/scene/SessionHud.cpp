@@ -39,6 +39,10 @@ std::optional<UseAction> RoomSession::useAction() const {
   return sceneHold().picture.use;
 }
 
+bool RoomSession::heldByScene() const {
+  return sceneHold().player.control != PlayerControl::Full;
+}
+
 bool RoomSession::takesFind() const {
   if (dead() || executing() || player_.shield) return false;
   if (state_.briefcase && !player_.inventory.briefcase &&

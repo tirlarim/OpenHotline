@@ -173,7 +173,10 @@ bool GameWindow::takeEvent(const SDL_Event& event, GameLoop& loop) {
   return true;
 }
 
-void GameWindow::update(const GameLoop& loop) { state_->facts = touchFacts(loop); }
+void GameWindow::update(const GameLoop& loop) {
+  state_->facts = touchFacts(loop);
+  state_->touch.follow(state_->facts);
+}
 
 std::vector<SpriteDraw> GameWindow::controls() const {
   std::vector<SpriteDraw> draws;

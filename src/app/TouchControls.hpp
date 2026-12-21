@@ -21,7 +21,8 @@ enum class TouchStage : u8 {
   Puzzle,
   // The results and the other pictures between the rooms: a finger anywhere goes on.
   Scene,
-  // Somebody speaks or the player chooses a mask: a finger points and clicks like the mouse.
+  // Somebody speaks, a cut scene holds the player or he chooses a mask: a finger points and clicks like the mouse, and
+  // nothing but the pause is on the screen.
   Talk,
   Fight,
   // A finger anywhere tries again.
@@ -91,6 +92,8 @@ public:
   void touch(u64 finger, Phase phase, glm::vec2 place, const TouchFacts& facts, GameLoop& loop);
   // The player last touched the screen, rather than a mouse or the keys.
   bool active() const { return active_; }
+  // What the game shows in this frame. The controls of a fight wait for a calm moment after a talk or a cut scene.
+  void follow(const TouchFacts& facts);
   // A mouse or a key takes over until the next touch. No finger stays down behind it.
   void deactivate();
   // Walking, aiming and the buttons that are down.
@@ -145,7 +148,9 @@ private:
   u64 aimUntil_ = 0;
   // A gun that fires when the finger leaves goes on for these steps, like a short press of the mouse button.
   u64 fireUntil_ = 0;
-  // The pause button stays faint in a fight until a finger touches it. Then it shows itself until this step.
+  // The controls of a fight stay hidden until this step.
+  u64 calmUntil_ = 0;
+  // The pause button stays faint in a room until a finger touches it. Then it shows itself until this step.
   u64 pauseShownUntil_ = 0;
   // A finger that pointed in a talk still points until the game has read its click.
   glm::vec2 keptPointer_{0, 0};

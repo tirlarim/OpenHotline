@@ -41,6 +41,8 @@ constexpr u64 pointerSteps = 2;
 // The pause button in a fight is a faint shape, so it does not draw the eye. A touch shows it for three seconds.
 constexpr u32 hiddenAlpha = 26;
 constexpr u64 pauseShowSteps = 180;
+// The controls of a fight come back half a second after a talk or a cut scene, so they do not flash between two lines.
+constexpr u64 calmSteps = 30;
 constexpr i32 escapeCode = 41;
 
 // The frames of sprTouchRing and sprTouchDisc, and those of sprTouchIcon. scripts/draw_touch_controls.py draws them.
@@ -117,7 +119,8 @@ TouchFacts touchFacts(const GameLoop& loop) {
   facts.stage = TouchStage::Scene;
   if (run.showsScene()) return facts;
   const auto& player = run.player();
-  facts.stage = player.dead() ? TouchStage::Dead : player.talking() || player.choosingMask() ? TouchStage::Talk : TouchStage::Fight;
+  const bool watches = player.talking() || player.choosingMask() || player.heldByScene();
+  facts.stage = player.dead() ? TouchStage::Dead : watches ? TouchStage::Talk : TouchStage::Fight;
   if (facts.stage != TouchStage::Fight) return facts;
 
   const auto weapon = player.inventory().weapon;
@@ -182,6 +185,10 @@ bool TouchControls::take(Role role, u64 id, glm::vec2 place, const TouchFacts& f
   if (held) return false;
   held = Finger{.id = id, .origin = place, .place = place, .downStep = facts.step};
   return true;
+}
+
+void TouchControls::follow(const TouchFacts& facts) {
+  if (facts.stage != TouchStage::Fight) calmUntil_ = facts.step + calmSteps;
 }
 
 void TouchControls::deactivate() {
@@ -348,8 +355,8 @@ void TouchControls::append(std::vector<SpriteDraw>& draws, const TouchFacts& fac
   const auto stage = facts.stage;
   const bool menu = stage == TouchStage::Menu || stage == TouchStage::Pause || stage == TouchStage::Puzzle;
   if (facts.back) {
-    // In a fight the pause is a faint shape until a finger touches it. Everywhere else it is the way back and always clear.
-    const bool faded = stage == TouchStage::Fight && facts.step >= pauseShownUntil_;
+    // In a room the pause is a faint shape until a finger touches it. In the menus it is the way back and always clear.
+    const bool faded = !menu && facts.step >= pauseShownUntil_;
     const auto alpha = [&](u32 color) { return faded ? (color & 0xffffffU) | (((color >> 24) * hiddenAlpha / 255) << 24) : color; };
     const auto first = draws.size();
     appendRing(draws, Tiny, center(Button::Back), white, dark);
@@ -370,8 +377,8 @@ void TouchControls::append(std::vector<SpriteDraw>& draws, const TouchFacts& fac
       }
     }
   }
-  // Menus and talks take taps where they show something, and need nothing more on the screen.
-  if (stage != TouchStage::Fight) return;
+  // Menus, talks and cut scenes take taps where they show something, and need nothing more on the screen.
+  if (stage != TouchStage::Fight || facts.step < calmUntil_) return;
 
   // The stick begins under the finger that walks. Until then a pale ring shows where a left thumb may land.
   if (const auto& walk = finger(Role::Walk)) {

@@ -46,11 +46,11 @@ Two thumbs play the game, one in each lower corner.
 | The button with the skull | Finishes an enemy on the floor. It lights up when you stand over one |
 | Anywhere else | Turns the player without an attack. Pull to the rim of the stick to look further |
 | A tap on an enemy | Locks the aim on him. Tap him again to let him go |
-| The button in the top left corner | Pauses, and leads back in the menus. In a fight it is a faint shape that shows itself for three seconds after a touch |
+| The button in the top left corner | Pauses, and leads back in the menus. In a room it is a faint shape that shows itself for three seconds after a touch |
 
 Fists and blunt weapons hit when the finger lands. A gun is loud and brings the other enemies, so it fires only when the finger leaves the button: aim first, then let go. Bring the finger back to the middle to keep the shot. **Options → Gun fires** changes this to a gun that fires as soon as the finger lands. A gun that answers a telephone or opens a door does so as the finger lands and does not fire. The rounds stand below the buttons, in the corner where the original shows them on the left: the left thumb would cover them there.
 
-After a death, a tap anywhere tries again. The menus have no stick: a tap on a line chooses it, and a finger that slides away before it leaves changes its mind. The list of chapters, the pages of the controls and the volume have an arrow on each side, which turns the page or changes the value while the finger rests on it. A tap beside the arrows opens a chapter. In a talk a finger points and clicks like the mouse, and a tap on a mask chooses it, and a second tap puts it on. A mouse click on a line of a menu chooses it on the Mac too.
+After a death, a tap anywhere tries again. The menus have no stick: a tap on a line chooses it, and a finger that slides away before it leaves changes its mind. The list of chapters, the pages of the controls and the volume have an arrow on each side, which turns the page or changes the value while the finger rests on it. A tap beside the arrows opens a chapter. Talks and cut scenes show nothing but the pause, and the buttons of a fight come back half a second after them, so they do not flash between two lines. In a talk a finger points and clicks like the mouse, and a tap on a mask chooses it, and a second tap puts it on. A mouse click on a line of a menu chooses it on the Mac too.
 
 The pictures of the buttons are the only sprites that do not come from the original game. [`scripts/draw_touch_controls.py`](scripts/draw_touch_controls.py) draws them.
 

@@ -31,6 +31,7 @@ TEST_F(GameTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   run.step({.look = glm::vec2(0, -50), .attackPressed = true});
   ASSERT_TRUE(depositing(run.player()));
   EXPECT_FALSE(run.player().useAction());
+  EXPECT_TRUE(run.player().heldByScene()) << "The touch screen hides its controls while he puts the briefcase away";
   EXPECT_TRUE(run.player().inventory().unarmed());
   ASSERT_EQ(run.player().remainingEnemies(), 1u);
   EXPECT_EQ(run.player().state().enemies.front().position, glm::vec2(52, 304));

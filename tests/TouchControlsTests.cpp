@@ -340,6 +340,28 @@ TEST_F(TouchTest, PauseIsFaintUntilTouched) {
   EXPECT_EQ(alphaOf(), 255U) << "The way back of a menu is always clear";
 }
 
+TEST_F(TouchTest, FightControlsWaitForACalmMoment) {
+  const auto fightRings = [&] {
+    const auto all = draws();
+    return std::ranges::count_if(all, [](const SpriteDraw& draw) {
+      // The pause and its shadow stay.
+      return draw.texture.string().starts_with("sprTouchRing") && glm::distance(draw.position, glm::vec2(20, 20)) > 2;
+    });
+  };
+  EXPECT_GT(fightRings(), 0);
+  facts.stage = TouchStage::Talk;
+  facts.step = 100;
+  controls.follow(facts);
+  EXPECT_EQ(fightRings(), 0) << "A talk or a cut scene shows nothing but the pause";
+  facts.stage = TouchStage::Fight;
+  facts.step = 101;
+  controls.follow(facts);
+  EXPECT_EQ(fightRings(), 0) << "A moment between two lines does not flash the buttons";
+  facts.step = 130;
+  controls.follow(facts);
+  EXPECT_GT(fightRings(), 0) << "Half a second later the fight goes on";
+}
+
 TEST_F(TouchTest, PuzzleFollowsTheFinger) {
   facts.stage = TouchStage::Puzzle;
   EXPECT_EQ(touch(1, Phase::Down, {100, 100}), std::vector{Press::Attack});
