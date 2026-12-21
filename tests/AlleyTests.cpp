@@ -1,5 +1,7 @@
 #include "TestSupport.hpp"
 #include "scene/Alley.hpp"
+#include "scene/EnemyRules.hpp"
+#include <functional>
 
 namespace oh::test {
 namespace {
@@ -190,6 +192,57 @@ TEST_F(GameTest, AlleyExitAllowsEntryAndBlocksReturnUntilExecution) {
   EXPECT_FALSE(before.carReady());
   EXPECT_EQ(before.car().phase, CarPhase::Parked);
   EXPECT_NEAR(before.position().y + room.playerMask.top, 52, 0.01);
+}
+
+// The ambush right after the hobo has got up from his bed. The player stands somewhere else.
+RoomSession ambush(GameRun& run, glm::vec2 player, const std::function<void(EnemyState&)>& place) {
+  startTrial(run, RunTrial::Alley);
+  run.step({.attackPressed = true});
+  for (i32 tick = 0; tick < 15; ++tick) run.step({});
+  auto state = run.player().state();
+  place(state.enemies.front());
+  return {run.room(), player, std::move(state), {}, 90};
+}
+
+bool free(const RoomSession& player, const EnemyState& enemy) {
+  const auto& room = player.room();
+  const EnemyEnvironment world{room, room.geometry(player.state()), player.state().doors};
+  return freePosition(world, enemyShape(room, enemy, enemy.position));
+}
+
+TEST_F(GameTest, HoboTurnsOnlyHisPictureAndNotHisMask) {
+  GameRun run(rooms / "rmAlley.room");
+  // objHobo draws himself with his direction, but his image_angle stays 0. A turned square would reach into the wall at
+  // the corner of the passage, and then he could not move any more.
+  auto player = ambush(run, {150, 200}, [](EnemyState& hobo) {
+    hobo.position = {104, 168};
+    hobo.direction = -178.7F;
+  });
+  const auto& hobo = player.state().enemies.front();
+  ASSERT_EQ(hobo.weapon, WeaponKind::Bat);
+  EXPECT_TRUE(free(player, hobo));
+  auto turned = hobo;
+  turned.direction = 45;
+  const auto& room = player.room();
+  EXPECT_EQ(enclosingBox(enemyShape(room, turned, turned.position)), enclosingBox(enemyShape(room, hobo, hobo.position)));
+}
+
+TEST_F(GameTest, FallenHoboMovesOutOfTheWallBesideHim) {
+  GameRun run(rooms / "rmAlley.room");
+  // He fell in the corner of the bed room, and his turned mask reaches into both walls there.
+  auto player = ambush(run, {173, 241}, [](EnemyState& hobo) {
+    hobo.position = {183.65F, 251.93F};
+    hobo.direction = -45.4F;
+    hobo.knockedOut = true;
+    hobo.recovery = 100;
+    hobo.weapon = WeaponKind::None;
+  });
+  ASSERT_FALSE(free(player, player.state().enemies.front()));
+  player.step({});
+  const auto& hobo = player.state().enemies.front();
+  EXPECT_TRUE(free(player, hobo));
+  EXPECT_TRUE(hobo.knockedOut);
+  EXPECT_LT(glm::distance(hobo.position, glm::vec2(183.65F, 251.93F)), 16);
 }
 
 TEST_F(GameTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {

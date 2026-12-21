@@ -41,8 +41,10 @@ enum class Sight { Clear, Blocked, ThroughFurniture };
 Sight look(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 target);
 
 bool moveEnemy(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 delta);
-// A body that turns beside a wall or a pool can reach into it, and then every way is blocked. This moves it out.
-void leaveWall(const EnemyEnvironment& world, EnemyState& enemy);
+// A body that turns beside a wall or a pool can reach into it, and then every way is blocked. This moves it out by up to
+// limit pixels, first along way and then ever further aside. Returns false if he is still stuck.
+bool leaveWall(const EnemyEnvironment& world, EnemyState& enemy, f32 way, i32 limit);
+inline bool leaveWall(const EnemyEnvironment& world, EnemyState& enemy) { return leaveWall(world, enemy, enemy.direction, 6); }
 void animate(const Room& room, EnemyState& enemy, f32 increment);
 
 void stopPath(EnemyState& enemy);

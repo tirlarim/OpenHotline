@@ -26,7 +26,9 @@ CollisionShape enemyShape(const Room& room, const EnemyState& enemy, glm::vec2 p
   const bool idles = !enemy.knockedOut && !enemy.corpse && (enemy.kind == EnemyKind::Pee || enemy.kind == EnemyKind::Smoke ||
                                                             enemy.kind == EnemyKind::Sitting || enemy.kind == EnemyKind::Doorman ||
                                                             enemy.kind == EnemyKind::Drinking || enemy.kind == EnemyKind::Phoning);
-  const bool turns = !idles && enemy.kind != EnemyKind::Gunman && enemy.kind != EnemyKind::Guard && enemy.kind != EnemyKind::Sentry &&
+  // objHobo turns only its picture too. Only the body that he leaves when he falls turns its mask.
+  const bool hobo = enemy.kind == EnemyKind::Hobo && !enemy.knockedOut && !enemy.corpse;
+  const bool turns = !idles && !hobo && enemy.kind != EnemyKind::Gunman && enemy.kind != EnemyKind::Guard && enemy.kind != EnemyKind::Sentry &&
                      enemy.kind != EnemyKind::Dog && enemy.kind != EnemyKind::Waiter && enemy.kind != EnemyKind::Brute && enemy.kind != EnemyKind::Officer && enemy.kind != EnemyKind::Chief;
   return collisionShape(room.enemyAssets.art(enemy.sprite()).mask, position, turns ? enemy.direction : 0, {1, enemy.scaleY});
 }
@@ -182,17 +184,18 @@ bool moveEnemy(const EnemyEnvironment& world, EnemyState& enemy, glm::vec2 delta
 }
 
 // objEnemyMelee and the path of a gunman do the same in the source.
-void leaveWall(const EnemyEnvironment& world, EnemyState& enemy) {
+bool leaveWall(const EnemyEnvironment& world, EnemyState& enemy, f32 way, i32 limit) {
   const auto fits = [&](glm::vec2 position) { return freePosition(world, enemyShape(world.room, enemy, position)); };
-  if (fits(enemy.position)) return;
-  for (i32 pixel = 1; pixel <= 6; ++pixel) {
+  if (fits(enemy.position)) return true;
+  for (i32 pixel = 1; pixel <= limit; ++pixel) {
     for (const f32 turn : {0.0F, 45.0F, -45.0F, 90.0F, -90.0F, 135.0F, -135.0F, 180.0F}) {
-      const auto position = enemy.position + static_cast<f32>(pixel) * directionVector(enemy.direction + turn);
+      const auto position = enemy.position + static_cast<f32>(pixel) * directionVector(way + turn);
       if (!fits(position)) continue;
       enemy.position = position;
-      return;
+      return true;
     }
   }
+  return false;
 }
 
 void animate(const Room& room, EnemyState& enemy, f32 increment) {

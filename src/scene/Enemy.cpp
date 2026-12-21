@@ -31,28 +31,23 @@ void knockOut(EnemyState& enemy, const DoorDefinition& door, const DoorState& st
 
 // The standing mask is larger than the knocked-out mask, so a body that came to rest at a wall may not fit.
 void placeRecoveredEnemy(const EnemyEnvironment& world, EnemyState& enemy) {
-  const auto fits = [&](glm::vec2 position) { return freePosition(world, enemyShape(world.room, enemy, position)); };
-  const auto resting = enemy.position;
-  if (fits(resting)) return;
-  if (enemy.kind != EnemyKind::Hobo && fits(enemy.spawn)) {
+  if (freePosition(world, enemyShape(world.room, enemy, enemy.position))) return;
+  if (enemy.kind != EnemyKind::Hobo && freePosition(world, enemyShape(world.room, enemy, enemy.spawn))) {
     enemy.position = enemy.spawn;
     return;
   }
-  // objHobo calls move_outside_solid with a limit of 16 pixels. The recovered enemy faces back along its slide,
-  // so try that direction first at each distance and fan out from it.
-  for (i32 pixel = 1; pixel <= 16; ++pixel) {
-    for (const f32 turn : {0.0F, 45.0F, -45.0F, 90.0F, -90.0F, 135.0F, -135.0F, 180.0F}) {
-      const auto position = resting + static_cast<f32>(pixel) * directionVector(enemy.direction + turn);
-      if (!fits(position)) continue;
-      enemy.position = position;
-      return;
-    }
-  }
-  enemy.position = enemy.spawn;
+  // objHobo calls move_outside_solid with a limit of 16 pixels. The recovered enemy faces back along its slide.
+  if (!leaveWall(world, enemy, enemy.direction, 16)) enemy.position = enemy.spawn;
 }
 
 void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
   const auto& room = world.room;
+  // objHoboKnockedOut turns its mask with the slide, so at a wall it can reach into it. Then it moves back out and lies
+  // still. move_outside_solid takes it 8 pixels a step until it is free, and a turned mask in a corner needs two steps.
+  if (enemy.kind == EnemyKind::Hobo && !freePosition(world, enemyShape(room, enemy, enemy.position))) {
+    leaveWall(world, enemy, enemy.direction - 180, 16);
+    enemy.speed = 0;
+  }
   if (enemy.speed > 0) {
     if (moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction))) {
       enemy.speed = std::max(0.0F, enemy.speed - 0.1F);
