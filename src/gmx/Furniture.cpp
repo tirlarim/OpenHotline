@@ -12,6 +12,8 @@ std::span<const CollisionBox> cornerCouch(std::string_view name) {
   static constexpr std::array pink{CollisionBox{-32, -32, 32, -13}, CollisionBox{13, -32, 32, 32}};
   // The way behind the bar is between a post and the counter.
   static constexpr std::array bar{CollisionBox{-89, -3, -84, 13}, CollisionBox{-54, -13, 128, 13}};
+  // The leather couch of the houses of the mob has a short end at its lower side.
+  static constexpr std::array leather{CollisionBox{-24, -32, 0, 32}, CollisionBox{0, 8, 15, 32}};
   static constexpr std::array suite{CollisionBox{-26, -40, -2, 41}, CollisionBox{-2, 19, 25, 41}};
   // The machine, the pile and the boxes of the janitors stand along two walls, and their manhole lies between them.
   static constexpr std::array equipment{CollisionBox{0, 32, 6, 48}, CollisionBox{0, 48, 36, 96}, CollisionBox{0, 96, 30, 120}, CollisionBox{0, 120, 69, 140},
@@ -24,6 +26,7 @@ std::span<const CollisionBox> cornerCouch(std::string_view name) {
   if (name == "objPoliceEntryDesk") return entryDesk;
   if (name == "objAndersCouch" || name == "objOldCouch") return office;
   if (name == "objHotelSuiteSofa") return suite;
+  if (name == "objLeatherCouch") return leather;
   if (name == "objShittyBar") return bar;
   if (name == "objManholeEquipment") return equipment;
   if (name == "objKaraokeCouchBlack") return black;

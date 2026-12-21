@@ -149,6 +149,15 @@ TEST_F(ClubTest, HasGuestsOnThreeFloors) {
   EXPECT_EQ(basement.token->letter, chapterInfo(Chapter::PushIt).letter);
 }
 
+// The leather couches beside the dance floor go around a corner. The player stands above their short ends, where their
+// square mask kept him away.
+TEST_F(ClubTest, PlayerStandsAboveTheShortEndOfTheCouch) {
+  EXPECT_FALSE(overlaps(entrance, {106, 210}));
+  EXPECT_TRUE(overlaps(entrance, {106, 244}));
+  EXPECT_FALSE(overlaps(entrance, {510, 210}));
+  EXPECT_TRUE(overlaps(entrance, {510, 244}));
+}
+
 TEST_F(ClubTest, DrinkerTakesASipNowAndThen) {
   auto player = meet(basement, EnemyKind::Drinking, {220, -200});
   i32 sips = 0;
