@@ -71,6 +71,18 @@ class FontTest(unittest.TestCase):
         self.assertEqual(letter(glyphs[1]), white((0, 0), (0, 0), (1, 2), (3, 4)))
         self.assertEqual(letter(glyphs[2]), white((10, 11), (7, 8), (5, 6)))
 
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "The fonts need Pillow")
+    def test_draws_sharp_letters_of_a_pixel_font(self):
+        path = Path(import_steam.REPOSITORY) / "resources/pixel_fonts/PixelMplus10-Regular.ttf"
+        (characters, picture), base = import_steam.draw_font(path, 10, {ord("敵"), 0xE000})
+        self.assertEqual(base, 9)
+        self.assertEqual([character["id"] for character in characters], [32, ord("敵")], "A letter that the font does not have stays out")
+        kanji = characters[1]
+        self.assertLessEqual(kanji["height"], 10)
+        self.assertEqual(kanji["xadvance"], 10)
+        letter = picture.crop((kanji["x"], kanji["y"], kanji["x"] + kanji["width"], kanji["y"] + kanji["height"]))
+        self.assertEqual(set(letter.getdata()), {0, 255}, "Every pixel is either empty or full")
+
     def test_names_the_missing_library(self):
         with mock.patch.dict(sys.modules, {"PIL": None}), self.assertRaisesRegex(import_steam.SteamError, "pip install Pillow"):
             import_steam.import_font(FontFiles(), "fntTest_INT", -2, self.SPACE)

@@ -48,6 +48,14 @@ FONTS = {
     "fntScoreUpdate": ("fntScoreUpdate_INT", 1),
     "fntUnlock": ("fntUnlock_INT", -3),
 }
+# The small Japanese fonts of the Steam version are drawn with grey edges, which blurs the kanji into blots. These get
+# their letters from pixel fonts instead, at a size where every pixel is sharp: the file in pixel_fonts/ and the size.
+PIXEL_FONTS = {
+    "fntDescription": ("PixelMplus10-Regular.ttf", 10),
+    "fntDetails": ("PixelMplus10-Regular.ttf", 10),
+    "fntDate": ("PixelMplus10-Bold.ttf", 10),
+    "fntCheckpoint": ("PixelMplus12-Bold.ttf", 12),
+}
 # Latin, Cyrillic and the punctuation of both. The fonts also have pictures of gamepad buttons.
 ALPHABETS = (range(0x20, 0x250), range(0x400, 0x530), range(0x2010, 0x2123))
 # A picture has to fit into a page of the atlas, which has 1024 pixels in each direction. A font with more letters
@@ -246,12 +254,45 @@ def read_base(archive, name):
     return int(ElementTree.fromstring(archive.read(f"Fonts/{name}.fnt")).find("common").get("base"))
 
 
-def import_font(archive, name, down, space, wanted=None):
+def draw_font(path, size, wanted):
+    """Draw the wanted letters and the space of a pixel font like read_font, and return its base like read_base.
+
+    The pixel fonts are drawn on a grid of whole pixels, so the letters come without grey edges at this size."""
+    image = pillow()
+    from PIL import ImageDraw, ImageFont
+    font = ImageFont.truetype(str(path), size)
+    ascent, descent = font.getmetrics()
+    # A letter that the font does not have looks like this one from the private area.
+    missing = bytes(font.getmask(chr(0xE000), mode="1"))
+    characters, letters = [], []
+    for letter in sorted(wanted | {ord(" ")}):
+        if letter != ord(" ") and bytes(font.getmask(chr(letter), mode="1")) == missing:
+            continue
+        # Some letters reach above the ascent of the font, so the canvas has room around the letter.
+        canvas = image.new("L", (3 * size, 3 * size))
+        draw = ImageDraw.Draw(canvas)
+        draw.fontmode = "1"
+        draw.text((size, size), chr(letter), font=font, fill=255)
+        box = canvas.getbbox() or (size, size, size + 1, size + 1)
+        letters.append(canvas.crop(box))
+        characters.append({"id": letter, "width": box[2] - box[0], "height": box[3] - box[1], "xoffset": box[0] - size, "yoffset": box[1] - size,
+                           "xadvance": round(font.getlength(chr(letter)))})
+    picture = image.new("L", (sum(letter.width for letter in letters), max(letter.height for letter in letters)))
+    x = 0
+    for character, letter in zip(characters, letters):
+        picture.paste(letter, (x, 0))
+        character.update(x=x, y=0)
+        x += letter.width
+    return (characters, picture), ascent
+
+
+def import_font(archive, name, down, space, wanted=None, drawn=None):
     """Convert a font to the layout of GMX, where every glyph begins at the same height.
 
     Take the letters of ALPHABETS, or only the wanted ones. Return pages that each fit into a page of the atlas, every
-    one with its glyphs, its picture and how many of its rows lie above the line. Each page has the space."""
-    characters, picture = read_font(archive, name)
+    one with its glyphs, its picture and how many of its rows lie above the line. Each page has the space. The letters
+    come from the archive, or from drawn, which draw_font returns."""
+    characters, picture = drawn or read_font(archive, name)
     letters = []
     for character in sorted(characters, key=lambda entry: entry["id"]):
         if character["id"] == ord(" ") or (character["id"] in wanted if wanted else any(character["id"] in alphabet for alphabet in ALPHABETS)):
@@ -329,8 +370,14 @@ def import_fonts(archive, resources):
     for name, (international, down) in FONTS.items():
         space = next(glyph for glyph in fonts[name]["glyphs"] if glyph["character"] == ord(" "))
         japanese = international.replace("_INT", "_JP")
+        drawn = None
+        if name in PIXEL_FONTS:
+            file, size = PIXEL_FONTS[name]
+            drawn, base = draw_font(resources / "pixel_fonts" / file, size, wanted)
+        else:
+            base = read_base(archive, japanese)
         # The Japanese letters stand on the same line as the international ones.
-        pages = import_font(archive, japanese, down + read_base(archive, international) - read_base(archive, japanese), space, wanted) if wanted else []
+        pages = import_font(archive, japanese, down + read_base(archive, international) - base, space, wanted, drawn) if wanted else []
         previous = fonts[f"{name}International"]
         for number, (glyphs, image, rise) in enumerate(pages):
             page = f"{name}Japanese{number + 1 if number else ''}"
