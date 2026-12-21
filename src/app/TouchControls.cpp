@@ -419,15 +419,15 @@ void TouchControls::append(std::vector<SpriteDraw>& draws, const TouchFacts& fac
   if (facts.use) {
     appendIcon(draws, iconOf(*facts.use), first, white);
   } else if (facts.weapon) {
-    // Only the shape of the weapon, in white like the icons, and as it lies on the floor. Its visible part stands in the
-    // middle of the ring and fills it about as much as a fist would its own.
+    // The weapon in its own colors, as it lies on the floor: a white shape of a knife or a pistol says nothing. Its visible
+    // part stands in the middle of the ring and fills it about as much as a fist would its own. The shadow is its shape.
     const auto& bounds = facts.weaponBounds;
     const auto scale = weaponScale({bounds.right - bounds.left, bounds.bottom - bounds.top});
     const glm::vec2 middle{(bounds.left + bounds.right) * 0.5F, (bounds.top + bounds.bottom) * 0.5F};
     auto weapon = *facts.weapon;
     weapon.rotation = 0;
     weapon.scale = glm::vec2(scale);
-    weapon.white = true;
+    weapon.white = false;
     const auto place = glm::floor(first - middle * scale);
     for (const auto& [shift, color] : {std::pair(glm::vec2(1, 1), shadowOf(white)), std::pair(glm::vec2(0, 0), white)}) {
       weapon.position = place + shift;

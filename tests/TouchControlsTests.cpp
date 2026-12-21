@@ -415,13 +415,13 @@ TEST_F(TouchTest, ButtonsShowWhatTheyDo) {
   facts.finishes = true;
   EXPECT_TRUE(lit(Button::Finish, 1));
 
-  // The weapon in his hands, as a white shape, and its rounds below.
+  // The weapon in his hands, in its own colors, and its rounds below.
   facts.weapon = SpriteDraw{.texture = "sprWeapons_1", .source = {0, 0, 60, 60}, .origin = {30, 24}, .rotation = 45, .depth = 7};
   facts.rounds = {SpriteDraw{.texture = "fntScore", .source = {0, 0, 8, 8}}};
   const auto armed = draws();
   const auto weapon = std::ranges::find_if(armed, [&](const SpriteDraw& draw) { return draw.texture == "sprWeapons_1" && draw.position == controls.center(Button::Attack); });
   ASSERT_NE(weapon, armed.end());
-  EXPECT_TRUE(weapon->white && weapon->rotation == 0);
+  EXPECT_TRUE(!weapon->white && weapon->rotation == 0) << "In its own colors";
   EXPECT_FALSE(icon(4, Button::Attack));
   EXPECT_TRUE(shows(armed, "fntScore", {472, 256}));
 
