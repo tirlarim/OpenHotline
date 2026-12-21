@@ -254,7 +254,7 @@ For each milestone, run the same input sequence in the reference GMX game when a
 
 Run the existing checks with `ctest --test-dir cmake-build-release-arm64-apple --output-on-failure`. Use GoogleTest for deterministic checks of the simulation. Use offscreen captures with Metal API Validation for rendering checks, and manual GUI runs for animation, input feel, audio, and timing. Keep a capture or short trace of each completed scenario for comparison.
 
-The [Metro inspector trials](README.md#metro-inspector) reproduce player combat, enemy pursuit, doors, the train wave, the alley encounter, and the results sequence. GoogleTest covers scoring, result and reward transitions, combat, navigation, collision, and the mission gates. The native simulation uses a fixed random seed and a collision-checked A* grid. Mask powers, audio, effects, and the post-mission interlude are still open. Rare corpse and wall-leaning execution variants and exact GameMaker mask comparisons remain open.
+The [Metro inspector trials](docs/development.md#metro-inspector) reproduce player combat, enemy pursuit, doors, the train wave, the alley encounter, and the results sequence. GoogleTest covers scoring, result and reward transitions, combat, navigation, collision, and the mission gates. The native simulation uses a fixed random seed and a collision-checked A* grid. Mask powers, audio, effects, and the post-mission interlude are still open. Rare corpse and wall-leaning execution variants and exact GameMaker mask comparisons remain open.
 
 P0 is complete when the station-to-alley mission can be completed and restarted from its checkpoints through the normal controls. All linked P0 source behaviors are implemented and their scenarios pass.
 
