@@ -22,6 +22,21 @@ TEST_F(GameTest, CarOpensForAPlayerAsSoonAsTheHoboIsDead) {
   EXPECT_FALSE(placeFree(player, ground, {-100, -100})) << "Nobody stands outside of the room";
 }
 
+TEST_F(GameTest, DiagonalStepRestsInAGapNarrowerThanThePlayer) {
+  // Beside the stairs of the house a post and a wall leave a gap of 13 pixels, and the player is 16 wide. A diagonal step
+  // into it stops there. Before, the wall zeroed the speed across, the other axis nudged him aside like a straight step,
+  // and he shook between the nudge and the post.
+  const auto room = loadRoom(rooms / "rmSequence12bDownstairs.room");
+  RoomSession player(room, {536, 90});
+  ASSERT_EQ(player.position(), glm::vec2(536, 90));
+  std::vector<glm::vec2> path;
+  for (i32 tick = 0; tick < 60; ++tick) {
+    player.step({.movement = {-1, 1}});
+    path.push_back(player.position());
+  }
+  for (usize tick = 30; tick < path.size(); ++tick) EXPECT_EQ(path[tick], path[29]) << "He stands still at step " << tick;
+}
+
 TEST_F(GameTest, HostageWhoFallsClosesTheStairs) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto state = RoomSession(room, room.spawn).state();

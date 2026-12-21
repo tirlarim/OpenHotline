@@ -84,7 +84,7 @@ bool placeFree(const Player& player, const Ground& ground, glm::vec2 position) {
          });
 }
 
-void moveAxis(Player& player, const Ground& ground, bool horizontal, f32 walkSpeed) {
+void moveAxis(Player& player, const Ground& ground, bool horizontal, f32 walkSpeed, glm::vec2 direction) {
   auto& velocity = horizontal ? player.velocity.x : player.velocity.y;
   const auto otherVelocity = horizontal ? player.velocity.y : player.velocity.x;
   auto& coordinate = horizontal ? player.position.x : player.position.y;
@@ -94,9 +94,14 @@ void moveAxis(Player& player, const Ground& ground, bool horizontal, f32 walkSpe
     return;
   }
 
-  // scrPlayerMoveKeyboard tries an 8-pixel side offset at a wall or doorway before stopping.
+  // scrPlayerMoveKeyboard tries an 8-pixel side offset at a wall or doorway before stopping. The source does it only for a
+  // straight step. Here a diagonal one that the wall has stopped across slips around a corner too, which a stick on the
+  // touch screen needs, because it is hardly ever straight. But never against the way that he pushes: in a gap narrower
+  // than him he would shake between the nudge and the wall.
+  const auto pushed = horizontal ? direction.y : direction.x;
   if (otherVelocity == 0) {
     for (const auto side : {-1.0F, 1.0F}) {
+      if (side * pushed < 0) continue;
       auto target = player.position;
       if (horizontal) target += glm::vec2(velocity, side * 8);
       else target += glm::vec2(side * 8, velocity);
@@ -115,8 +120,8 @@ void moveAxis(Player& player, const Ground& ground, bool horizontal, f32 walkSpe
 void walk(Player& player, const Ground& ground, glm::vec2 direction, f32 speed) {
   constexpr f32 acceleration = 0.5F;
   player.velocity += glm::clamp(direction * speed - player.velocity, -acceleration, acceleration);
-  moveAxis(player, ground, true, speed);
-  moveAxis(player, ground, false, speed);
+  moveAxis(player, ground, true, speed, direction);
+  moveAxis(player, ground, false, speed, direction);
 }
 
 // In the source whoever is outside when the barrier closes can never be reached again, and the mission never ends.

@@ -29,8 +29,9 @@ struct PlayerWorld {
 
 // He can stand here and did not have to pass a closed exit.
 bool placeFree(const Player& player, const Ground& ground, glm::vec2 position);
-// One step along one axis with his velocity. He slips around the corner of a wall or of a doorway.
-void moveAxis(Player& player, const Ground& ground, bool horizontal, f32 walkSpeed);
+// One step along one axis with his velocity. He slips around the corner of a wall or of a doorway, but not against the
+// direction that he pushes.
+void moveAxis(Player& player, const Ground& ground, bool horizontal, f32 walkSpeed, glm::vec2 direction);
 // One step on his feet. The direction is not longer than one.
 void walk(Player& player, const Ground& ground, glm::vec2 direction, f32 speed);
 // Nobody leaves the house any more when he is in it.
