@@ -19,12 +19,10 @@ struct Speech {
   std::optional<usize> frame;
 };
 
-// What the bosses say around their fights. The player hears it again after each death.
-enum class BossTalk : u8 {
-  Hobo, ProducerGreets, ProducerPleads, BikerThreatens, BikerDespairs, ChiefOrders, DriverGivesUp,
-  BossGreets, BodyguardStepsIn, BossIsImpressed, BossGivesUp, BikerWarns, BikerMocks, Count
-};
-using BossTalks = std::bitset<static_cast<usize>(BossTalk::Count)>;
+// What the bosses say before their fights. It lies behind the checkpoint, so the player comes to it again after each death.
+// What they say between two fights and after the last one is not here: it lets the player breathe, so it always stays.
+enum class Opening : u8 { Hobo, Producer, Biker, Chief, Boss, Intruder, Count };
+using Openings = std::bitset<static_cast<usize>(Opening::Count)>;
 
 // A talking head that slides in from the right, with its words below. The game waits until the player has read them.
 class Conversation {

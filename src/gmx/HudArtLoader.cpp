@@ -14,6 +14,7 @@ void loadHudArt(const RoomDraft& draft) {
                        .actions = frames("sprCursorAction"),
                        .masks = frames("sprMasksBig"),
                        .phoneLine = frames("sprPhoneLine").front(),
+                       .noise = frames("sprNoise"),
                        .faces = {frames("sprHoboFace"), frames("sprDreamPeople"),
                                  frames("sprPhone"), frames("sprMaskLetter"),
                                  frames("sprNicklasStoreFace"), frames("sprForms"),

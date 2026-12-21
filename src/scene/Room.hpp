@@ -370,8 +370,6 @@ struct Room {
   std::optional<DanceFloor> danceFloor;
   std::optional<Steam> steam;
   std::optional<LastGunArt> lastGun;
-  // Covers the whole view now and then in the store and at the end of Deadline.
-  std::vector<SpriteDraw> noise;
   EffectArt effectArt;
   HudArt hudArt;
   // The room has the pulsing GMX gradient behind its tiles.

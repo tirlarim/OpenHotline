@@ -331,19 +331,20 @@ TEST_F(GameTest, HoboRepeatsHisWordsOnlyIfThePlayerWants) {
   for (const bool skip : {false, true}) {
     SCOPED_TRACE(skip);
     GameRun run(rooms / "rmAlley.room");
-    Settings settings;
-    settings.skipBossTalk = skip;
-    run.setSettings(settings);
+    rewindOpenings(run, skip);
     startTrial(run, RunTrial::Alley);
     run.step({.attackPressed = true});
     ASSERT_TRUE(run.player().talking());
     for (i32 tick = 0; tick < 120; ++tick) run.step({});
     finishConversation(run);
-    run.retry();
-    run.step({});
-    EXPECT_EQ(run.player().talking(), !skip);
-    EXPECT_FALSE(depositing(run.player())) << "The checkpoint is the one in front of him";
-    finishConversation(run);
+    for (i32 death = 0; death < 2; ++death) {
+      run.retry();
+      EXPECT_EQ(run.player().rewinding(), skip) << "The noise is there from the first picture on";
+      EXPECT_EQ(run.player().conversation().has_value(), !skip);
+      EXPECT_FALSE(depositing(run.player())) << "The checkpoint is the one in front of him";
+      if (skip) expectRewind(run);
+      else finishConversation(run);
+    }
     const auto start = run.player().position();
     for (i32 tick = 0; tick < 20; ++tick) run.step({.movement = {0, 1}});
     EXPECT_NE(run.player().position(), start) << "The fight goes on";

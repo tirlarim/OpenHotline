@@ -397,6 +397,18 @@ TEST_F(StationTest, ChiefSpeaksToHisMenBeforeTheElevatorOpens) {
   EXPECT_FALSE(run.player().talking());
 }
 
+TEST_F(StationTest, ChiefSpeaksOnlyOnceIfThePlayerWants) {
+  GameRun run(rooms / "rmPoliceHQFloor3.room");
+  rewindOpenings(run);
+  for (i32 tick = 0; tick < 60 && !run.player().talking(); ++tick) run.step({});
+  ASSERT_TRUE(run.player().conversation());
+  run.retry();
+  expectRewind(run);
+  EXPECT_FALSE(run.player().state().elevators.front().open()) << "His men still have to take their places";
+  for (i32 tick = 0; tick < 120; ++tick) run.step({});
+  EXPECT_TRUE(run.player().state().elevators.front().open());
+}
+
 // The source makes a new player after the speech.
 TEST_F(StationTest, SpeechOfTheChiefHealsThePlayer) {
   const auto room = loadRoom(rooms / "rmPoliceHQFloor3.room");

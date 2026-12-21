@@ -211,7 +211,17 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 - [x] Open the app with the GMX title screen. Start a game, continue from the list of chapters, or leave through the credits of the musicians. The pause menu and the drive home from the store return to the title.
 - [x] Show the logos of the publisher and the studio before the title screen, with their sounds. They come only when the program starts, and a key skips each of them. See [objDevolver](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDevolver.object.gmx>) and [objSplash](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSplash.object.gmx>).
 - [x] Add the options of the title screen: the volume of music and sounds, and new keys for every action on the keyboard. Hints name the bound keys.
-- [x] Let the bosses leave out what the player has already heard in this chapter. In GMX the checkpoint comes before their words, so they repeat them after each death. A line in **Options** changes it, as well as `--skip-boss-talk` and `--repeat-boss-talk`. The original behavior is the default.
+- [x] Rewind what a boss says before his fight if the player has already heard it in this chapter. In GMX the checkpoint comes before these words, so they repeat after each death. A line in **Options** changes it, as well as `--skip-boss-talk` and `--repeat-boss-talk`. The original behavior is the default. The noise is the one with which GMX cuts out time that the player forgets.
+
+  | Boss | Rewound after a death | Always spoken |
+  | --- | --- | --- |
+  | The hobo in the alley, The Metro | His threat at the dumpster | |
+  | The producer, Decadence | His greeting at the gate | He begs for his life; the girl |
+  | The biker, Neighbors | His threat in the office | He gives up |
+  | The chief of the police, Assault | His order to his men | The prisoner |
+  | The boss, Showdown | His greeting at the desk | The bodyguard steps in; the boss is impressed; he gives up; the telephone |
+  | The first player, Prank Call | The warning of the biker | The biker mocks him |
+  | The man in the van, Deadline | | He gives up |
 - [x] Start a new game with the GMX tutorial, the title of part one and the first dream. The rooms are dark except around people and under the spotlights of the story.
   - [x] Lock on to an enemy with the scroll wheel, or with E on a trackpad. The tutorial explains it.
 - [x] Add the pre-mission apartment, phone message, travel to the station, and chapter title. See [rmSequence1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1.room.gmx>), [rmSequence1Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1Downstairs.room.gmx>), [objAnsweringMachine](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAnsweringMachine.object.gmx>), and [scrLoadLevel](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrLoadLevel.gml>).

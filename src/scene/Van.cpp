@@ -435,7 +435,7 @@ void VanScene::finishDriver(const SceneWorld& world) {
       if (--van.driverWait > 0) break;
       van.phase = VanPhase::Kneel;
       van.frame = 0;
-      world.talk.sayAsBoss(world.player, BossTalk::DriverGivesUp, {texts().speeches->driver_gives_up, Face::Driver});
+      world.talk.say(world.player, {texts().speeches->driver_gives_up, Face::Driver});
       break;
     case VanPhase::Kneel:
       van.frame = std::min(static_cast<f32>(art.kneel.size() - 1), van.frame + 0.2F);

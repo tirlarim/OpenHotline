@@ -9,7 +9,6 @@ bool DelusionLoader::place(RoomInstance& instance, const RoomDraft& draft) {
   if (instance.name != "objBoss2Corpse" && instance.name != "objAssassinWait") return false;
   if (!delusion_) delusion_ = std::make_shared<DelusionArt>();
   auto& art = *delusion_;
-  draft.room.noise = draft.resources.animation("sprNoise", 0);
   const bool stranger = instance.name == "objAssassinWait";
   auto& frames = stranger ? art.stranger : art.corpse;
   frames = draft.resources.animation(instance.sprite, instance.draw.depth);

@@ -168,49 +168,56 @@ TEST_F(ShowdownTest, BossTakesTheWeaponAndShutsTheDoor) {
 
 // In GMX the checkpoint comes before his words.
 TEST_F(ShowdownTest, BossRepeatsHisWordsOnlyIfThePlayerWants) {
-  const auto walksUp = [](GameRun& run) {
-    run.setInvulnerable(true);
-    bool talked = false;
-    for (i32 tick = 0; tick < 600 && findScene<HallScene>(run.player().state().scenes)->hall.phase != HallPhase::Panthers; ++tick) {
-      run.step({.movement = {0, -1}, .attackPressed = tick % 12 == 0});
-      talked |= run.player().talking();
-    }
-    EXPECT_EQ(findScene<HallScene>(run.player().state().scenes)->hall.phase, HallPhase::Panthers);
-    EXPECT_FALSE(findScene<HallScene>(run.player().state().scenes)->hall.holdsPlayer());
-    return talked;
+  const auto phase = [](const GameRun& run) { return findScene<HallScene>(run.player().state().scenes)->hall.phase; };
+  const auto walkUp = [&](GameRun& run) {
+    for (i32 tick = 0; tick < 600 && !run.player().talking(); ++tick) run.step({.movement = {0, -1}});
+    ASSERT_EQ(phase(run), HallPhase::Greeting);
   };
-  for (const bool skip : {false, true}) {
-    SCOPED_TRACE(skip);
+  for (const bool rewinds : {false, true}) {
+    SCOPED_TRACE(rewinds);
     GameRun run(hall());
-    Settings settings;
-    settings.skipBossTalk = skip;
-    run.setSettings(settings);
-    EXPECT_TRUE(walksUp(run)) << "The first time he always speaks";
-    run.retry();
-    EXPECT_EQ(walksUp(run), !skip);
-    run.restartMission();
-    EXPECT_EQ(walksUp(run), !skip);
+    rewindOpenings(run, rewinds);
+    walkUp(run);
+    EXPECT_TRUE(run.player().conversation()) << "The first time he always speaks";
+    finishConversation(run);
+    for (const bool restarts : {false, true}) {
+      if (restarts) run.restartMission();
+      else run.retry();
+      walkUp(run);
+      EXPECT_EQ(run.player().conversation().has_value(), !rewinds);
+      if (rewinds) {
+        expectRewind(run);
+        EXPECT_NEAR(run.player().camera().center.x, run.player().position().x, 30) << "The view makes no room for a face that does not appear";
+      } else {
+        finishConversation(run);
+      }
+      run.step({});
+      EXPECT_EQ(phase(run), HallPhase::Panthers);
+    }
   }
 }
 
-// The words between the fights are left out as well, and all fights still follow each other.
-TEST_F(ShowdownTest, FightsGoOnWithoutTheWordsBetweenThem) {
+// The words between the fights let the player breathe, so nothing rewinds them.
+TEST_F(ShowdownTest, WordsBetweenTheFightsAlwaysStay) {
   GameRun run(hall());
-  Settings settings;
-  settings.skipBossTalk = true;
-  run.setSettings(settings);
-  MansionBot(run).playTo(HallPhase::Ringing);
-  ASSERT_EQ(findScene<HallScene>(run.player().state().scenes)->hall.phase, HallPhase::Ringing);
-  run.retry();
-  ASSERT_EQ(findScene<HallScene>(run.player().state().scenes)->hall.phase, HallPhase::Entry);
-  MansionBot bot(run);
-  bool talked = false;
-  for (i32 tick = 0; tick < 12'000 && bot.hall().phase != HallPhase::Ringing; ++tick) {
-    bot.step();
-    talked |= run.player().talking();
+  rewindOpenings(run);
+  for (const bool again : {false, true}) {
+    SCOPED_TRACE(again);
+    std::set<HallPhase> spoken;
+    std::set<HallPhase> rewound;
+    MansionBot bot(run);
+    for (i32 tick = 0; tick < 12'000 && bot.hall().phase != HallPhase::Ringing; ++tick) {
+      bot.step();
+      if (run.player().rewinding()) rewound.insert(bot.hall().phase);
+      else if (run.player().talking()) spoken.insert(bot.hall().phase);
+    }
+    ASSERT_EQ(bot.hall().phase, HallPhase::Ringing);
+    for (const auto phase : {HallPhase::Challenge, HallPhase::Impressed, HallPhase::Despair}) EXPECT_TRUE(spoken.contains(phase));
+    EXPECT_EQ(spoken.contains(HallPhase::Greeting), !again);
+    EXPECT_EQ(rewound, again ? std::set{HallPhase::Greeting} : std::set<HallPhase>{});
+    run.retry();
+    ASSERT_EQ(bot.hall().phase, HallPhase::Entry);
   }
-  EXPECT_EQ(bot.hall().phase, HallPhase::Ringing);
-  EXPECT_FALSE(talked);
 }
 
 TEST_F(ShowdownTest, PanthersAttackOneAfterTheOther) {

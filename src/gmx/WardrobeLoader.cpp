@@ -30,7 +30,6 @@ bool WardrobeLoader::place(RoomInstance& instance, const RoomDraft& draft) {
     tape.torn.color = gm::pack(gm::lightGray);
     wardrobe.tape = std::move(tape);
     for (auto* const list : {&draft.room.obstacles, &draft.room.lowObstacles, &draft.room.furniture}) list->push_back(bounds);
-    draft.room.noise = draft.resources.animation("sprNoise", 0);
     return true;
   }
   if (instance.name == "objLaundryBasket") {

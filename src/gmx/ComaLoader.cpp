@@ -16,7 +16,6 @@ bool ComaLoader::place(RoomInstance& instance, const RoomDraft& draft) {
   coma_->legs = resources.animation("sprLegsHospital", depth);
   coma_->walk = resources.animation("sprPWalkHospital", depth);
   coma_->burst = resources.animation("sprPHeadExplode", depth);
-  draft.room.noise = resources.animation("sprNoise", 0);
   draft.room.darkness = Darkness::Coma;
   return true;
 }

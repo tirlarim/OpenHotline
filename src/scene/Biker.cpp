@@ -291,7 +291,7 @@ std::optional<EnemyHit> BikerScene::act(const SceneWorld& world) {
         world.player.stride = std::fmod(world.player.stride + 0.25F, static_cast<f32>(world.room.legs.size()));
         break;
       }
-      world.talk.sayAsBoss(world.player, BossTalk::BikerThreatens, {texts().speeches->biker_threatens, Face::Biker});
+      world.talk.sayOpening(world.player, Opening::Biker, {texts().speeches->biker_threatens, Face::Biker});
       biker.phase = BikerPhase::Threat;
       break;
     case BikerPhase::Threat:
@@ -334,7 +334,7 @@ void BikerScene::fallDown(const SceneWorld& world) {
   biker.phase = BikerPhase::Crawl;
   biker.frame = 0;
   biker.wait = 70;
-  world.talk.sayAsBoss(world.player, BossTalk::BikerDespairs, {texts().speeches->biker_despairs, Face::BikerHurt});
+  world.talk.say(world.player, {texts().speeches->biker_despairs, Face::BikerHurt});
 }
 
 void BikerScene::finish(const SceneWorld& world) {
