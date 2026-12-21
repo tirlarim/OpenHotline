@@ -51,7 +51,7 @@ std::span<const Sound> SplashScreen::allSounds() {
 bool SplashScreen::step(const MenuInput& input) {
   ++steps_;
   sounds_.clear();
-  const bool skips = input.confirm || input.back;
+  const bool skips = input.confirm || input.back || input.click;
   return logo_ == Logo::Publisher ? stepPublisher(skips) : stepStudio(skips);
 }
 

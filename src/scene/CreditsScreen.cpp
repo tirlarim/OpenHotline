@@ -37,7 +37,7 @@ bool CreditsScreen::step(const MenuInput& input) {
     tick_ = 1;
   }
   if (name_ > names_.size()) bars_ += (bars_ - 29) * 0.05F;
-  return bars_ >= 150 || input.back || input.confirm;
+  return bars_ >= 150 || input.back || input.confirm || input.click;
 }
 
 void CreditsScreen::append(std::vector<SpriteDraw>& draws, const CreditsArt& art, glm::vec2 view, f32 amount) const {

@@ -183,12 +183,12 @@ TEST_F(TouchTest, FingerOnTheOpenViewLooksAndLocks) {
   facts.step += 5;
   const auto asked = controls.touch(2, Phase::Up, open, facts);
   ASSERT_EQ(asked.size(), 1u);
-  EXPECT_EQ(asked.front().press, Press::Lock);
+  EXPECT_EQ(asked.front().press, Press::Tap);
   EXPECT_EQ(asked.front().place, open - glm::vec2(240, 135));
 
   // The same on the side that walks.
   touch(3, Phase::Down, {100, 100});
-  EXPECT_EQ(touch(3, Phase::Up, {100, 100}), std::vector{Press::Lock});
+  EXPECT_EQ(touch(3, Phase::Up, {100, 100}), std::vector{Press::Tap});
   // A finger that stays is no tap.
   touch(4, Phase::Down, open);
   facts.step += 40;
@@ -226,33 +226,79 @@ TEST_F(TouchTest, OtherButtonsPressOnce) {
   EXPECT_EQ(touch(1, Phase::Down, controls.center(Button::Back)), std::vector{Press::Back});
 }
 
-TEST_F(TouchTest, MenusTakeTheStickAndATap) {
+TEST_F(TouchTest, MenusTakeTapsWhereTheyLand) {
   facts.stage = TouchStage::Menu;
-  // A slanted push moves by one line and leaves the value of the line alone.
-  touch(1, Phase::Down, {60, 200});
-  touch(1, Phase::Move, {66, 208});
-  EXPECT_EQ(input().movement, glm::vec2(0, 0)) << "A menu needs a clear push";
-  touch(1, Phase::Move, {70, 220});
-  EXPECT_EQ(input().movement, glm::vec2(0, 1));
-  touch(1, Phase::Move, {40, 190});
-  EXPECT_EQ(input().movement, glm::vec2(-1, 0));
-  EXPECT_EQ(touch(1, Phase::Up, {40, 190}), nothing);
+  facts.arrows = false;
+  for (const auto place : {glm::vec2(60, 200), open, attack}) {
+    EXPECT_EQ(touch(1, Phase::Down, place), nothing) << "A menu waits for the finger to leave";
+    EXPECT_EQ(input().movement, glm::vec2(0, 0)) << "There is no stick in a menu";
+    const auto asked = controls.touch(1, Phase::Up, place, facts);
+    ASSERT_EQ(asked.size(), 1U);
+    EXPECT_EQ(asked.front().press, Press::Tap);
+    EXPECT_EQ(asked.front().place, place - glm::vec2(240, 135)) << "From the center of the view";
+  }
+  EXPECT_EQ(draws().size(), 5U) << "Nothing but the way back: a ring with a shadow and a fill, and its icon with a shadow";
 
-  EXPECT_EQ(touch(1, Phase::Down, open), std::vector{Press::Attack});
-  EXPECT_EQ(touch(1, Phase::Up, open), nothing);
-  EXPECT_EQ(touch(1, Phase::Down, attack), std::vector{Press::Attack}) << "There are no buttons of the fight here";
-  touch(1, Phase::Up, attack);
-  touch(1, Phase::Down, {60, 200});
-  EXPECT_EQ(touch(1, Phase::Up, {60, 200}), std::vector{Press::Attack}) << "A tap confirms on the side of the stick too";
+  // A finger that slides away has changed its mind.
+  touch(1, Phase::Down, open);
+  touch(1, Phase::Move, open + glm::vec2(30, 0));
+  EXPECT_EQ(touch(1, Phase::Up, open + glm::vec2(30, 0)), nothing);
+  touch(1, Phase::Down, open);
+  EXPECT_EQ(touch(1, Phase::Cancel, open), nothing);
 
   // The first page of the title has no way back: it would close the game.
   facts.back = false;
-  EXPECT_EQ(touch(1, Phase::Down, controls.center(Button::Back)), nothing);
-  touch(1, Phase::Up, controls.center(Button::Back));
+  touch(1, Phase::Down, controls.center(Button::Back));
+  EXPECT_EQ(touch(1, Phase::Up, controls.center(Button::Back)), std::vector{Press::Tap}) << "Only a tap there";
   EXPECT_FALSE(shows(draws(), "sprTouchRing_2", controls.center(Button::Back)));
+  EXPECT_TRUE(draws().empty());
+
+  facts.stage = TouchStage::Pause;
+  facts.back = true;
+  touch(1, Phase::Down, open);
+  EXPECT_EQ(touch(1, Phase::Up, open), std::vector{Press::Tap});
 
   facts.stage = TouchStage::Scene;
   EXPECT_EQ(touch(1, Phase::Down, {60, 200}), std::vector{Press::Attack}) << "A finger anywhere goes on";
+}
+
+TEST_F(TouchTest, ArrowsHoldTheirDirection) {
+  facts.stage = TouchStage::Menu;
+  facts.arrows = true;
+  const auto previous = controls.center(Button::Previous);
+  const auto next = controls.center(Button::Next);
+  EXPECT_EQ(previous, glm::vec2(24, 135));
+  EXPECT_EQ(next, glm::vec2(456, 135));
+  EXPECT_TRUE(shows(draws(), "sprTouchRing_1", previous));
+  EXPECT_TRUE(shows(draws(), "sprTouchRing_1", next));
+
+  EXPECT_EQ(touch(1, Phase::Down, next), nothing);
+  EXPECT_EQ(input().movement, glm::vec2(1, 0)) << "Like a key that is down";
+  touch(1, Phase::Move, next + glm::vec2(0, 6));
+  EXPECT_EQ(input().movement, glm::vec2(1, 0));
+  EXPECT_EQ(touch(1, Phase::Up, next), nothing) << "An arrow is no tap";
+  EXPECT_EQ(input().movement, glm::vec2(0, 0));
+  touch(1, Phase::Down, {2, 140});
+  EXPECT_EQ(input().movement, glm::vec2(-1, 0)) << "A thumb at the very edge still means the arrow";
+  touch(1, Phase::Up, {2, 140});
+
+  facts.arrows = false;
+  touch(1, Phase::Down, next);
+  EXPECT_EQ(input().movement, glm::vec2(0, 0)) << "Without arrows the place is a line like any other";
+  EXPECT_FALSE(shows(draws(), "sprTouchRing_1", next));
+}
+
+TEST_F(TouchTest, TalksTakeAFingerLikeTheMouse) {
+  facts.stage = TouchStage::Talk;
+  EXPECT_EQ(touch(1, Phase::Down, {100, 100}), std::vector{Press::Attack}) << "A talk goes on at once";
+  EXPECT_EQ(input().look, glm::vec2(-140, -35)) << "The finger points like the mouse";
+  EXPECT_FALSE(input().attackHeld);
+  EXPECT_EQ(input().movement, glm::vec2(0, 0));
+  EXPECT_EQ(touch(1, Phase::Up, {100, 100}), nothing);
+  EXPECT_EQ(input().look, glm::vec2(-140, -35)) << "The step that reads the click still sees where it was";
+  facts.step += 2;
+  EXPECT_FALSE(input().look);
+  EXPECT_EQ(draws().size(), 5U) << "Nothing but the pause";
 }
 
 TEST_F(TouchTest, PuzzleFollowsTheFinger) {

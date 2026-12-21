@@ -12,7 +12,7 @@ namespace oh {
 
 // What the fingers can do now.
 enum class TouchStage : u8 {
-  // The title and its menus: the stick chooses a line, and a tap confirms.
+  // The title and its menus: a tap on a line chooses it, and arrows at the sides turn the pages.
   Menu,
   // The same in the pause menu.
   Pause,
@@ -20,7 +20,7 @@ enum class TouchStage : u8 {
   Puzzle,
   // The results and the other pictures between the rooms: a finger anywhere goes on.
   Scene,
-  // Somebody speaks or the player chooses a mask: the stick chooses, and a finger anywhere else goes on.
+  // Somebody speaks or the player chooses a mask: a finger points and clicks like the mouse.
   Talk,
   Fight,
   // A finger anywhere tries again.
@@ -47,6 +47,8 @@ struct TouchFacts {
   u64 step = 0;
   // Something is open that the player can leave. On the first page of the title the way back would close the game.
   bool back = true;
+  // The page turns or changes a value to the sides, such as the list of chapters or a volume.
+  bool arrows = false;
 };
 
 TouchFacts touchFacts(const GameLoop& loop);
@@ -55,7 +57,10 @@ TouchFacts touchFacts(const GameLoop& loop);
 // buttons. Places are in GMX pixels of the view, from its top-left corner, so the buttons are as large as the game draws
 // them. Nothing here knows the system, so the tests can move the fingers.
 //
-// A finger in the left part of the view walks with a stick that begins under it. The attack button is a stick too: fists and
+// In a menu a tap on a line chooses it, and a finger that slides away before it leaves changes its mind. Pages that turn
+// to the sides have an arrow on each side, which holds the direction like a key.
+//
+// In a fight a finger in the left part of the view walks with a stick that begins under it. The attack button is a stick too: fists and
 // blunt weapons hit when the finger lands, and pulling the finger away from where it landed aims by hand. A gun is loud, so
 // it fires only when the finger leaves, and a finger that came back to the middle has called the shot off. The second
 // button takes and throws in the same way, and a finger that rests on it drops the weapon. A finger anywhere else turns the
@@ -66,10 +71,11 @@ TouchFacts touchFacts(const GameLoop& loop);
 class TouchControls {
 public:
   enum class Phase : u8 { Down, Move, Up, Cancel };
-  enum class Press : u8 { Attack, Secondary, SecondaryRelease, Finish, Back, Restart, Lock };
+  // A tap locks the aim on somebody in a fight and chooses a line in a menu.
+  enum class Press : u8 { Attack, Secondary, SecondaryRelease, Finish, Back, Restart, Tap };
   struct Asked {
     Press press;
-    // For a lock: the place of the tap from the center of the view.
+    // For a tap: its place from the center of the view.
     glm::vec2 place{0, 0};
   };
 
@@ -89,12 +95,12 @@ public:
   // The pictures of the controls. Nothing while a mouse or the keys play.
   void append(std::vector<SpriteDraw>& draws, const TouchFacts& facts) const;
 
-  enum class Button : u8 { Attack, Secondary, Finish, Back };
+  enum class Button : u8 { Attack, Secondary, Finish, Back, Previous, Next };
   // The middle of a button in the view.
   glm::vec2 center(Button button) const;
 
 private:
-  enum class Role : u8 { Walk, Look, Attack, Secondary, Pointer, Count };
+  enum class Role : u8 { Walk, Look, Attack, Secondary, Pointer, Arrow, Count };
 
   struct Finger {
     u64 id = 0;
@@ -118,6 +124,7 @@ private:
   bool take(Role role, u64 id, glm::vec2 place, const TouchFacts& facts);
   bool hits(Button button, glm::vec2 place) const;
   bool inWalkZone(glm::vec2 place) const { return place.x < view_.x * 0.42F; }
+  std::vector<Asked> touchMenu(u64 id, Phase phase, glm::vec2 place, const TouchFacts& facts);
   Stick stick(Role role) const;
   // The finger rests on the second button. The game counts the steps and drops the weapon.
   static bool rests(const Finger& finger);
@@ -133,6 +140,9 @@ private:
   u64 aimUntil_ = 0;
   // A gun that fires when the finger leaves goes on for these steps, like a short press of the mouse button.
   u64 fireUntil_ = 0;
+  // A finger that pointed in a talk still points until the game has read its click.
+  glm::vec2 keptPointer_{0, 0};
+  u64 pointerUntil_ = 0;
 };
 
 }

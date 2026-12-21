@@ -6,6 +6,7 @@
 #include <glm/geometric.hpp>
 #include <algorithm>
 #include <cmath>
+#include <span>
 #include <string>
 
 namespace oh {
@@ -20,8 +21,6 @@ constexpr f32 slack = 1.25F;
 // A smaller push of a stick does nothing. A larger one walks at full speed, as the keys do.
 constexpr f32 walkDead = 0.22F;
 constexpr f32 aimDead = 0.24F;
-// A menu takes a clear push, because each one moves a line.
-constexpr f32 menuPush = 0.5F;
 // The stick of the look moves the view from here on.
 constexpr f32 farLook = 0.8F;
 // How far the crosshair stands from the player: in the middle of a stick and at its rim.
@@ -35,6 +34,10 @@ constexpr u64 fireSteps = 8;
 // A tap is short and stays where it landed.
 constexpr u64 tapSteps = 15;
 constexpr f32 tapSlack = 4;
+// A finger on a line of a menu may slide this far and still choose it when it leaves.
+constexpr f32 menuSlack = 12;
+// A finger that pointed in a talk points for two more steps, so the step that reads its click still sees it.
+constexpr u64 pointerSteps = 2;
 constexpr i32 escapeCode = 41;
 
 // The frames of sprTouchRing and sprTouchDisc, and those of sprTouchIcon. scripts/draw_touch_controls.py draws them.
@@ -88,6 +91,7 @@ TouchFacts touchFacts(const GameLoop& loop) {
   if (const auto* menu = loop.menu()) {
     const auto* title = menu->title();
     facts.back = !menu->splash() && !(title && title->menu() == TitleScreen::Menu::Main);
+    facts.arrows = menu->chapters() || menu->controls() || (title && title->menu() == TitleScreen::Menu::Volume);
     return facts;
   }
   if (const auto* pause = loop.pause()) {
@@ -120,12 +124,17 @@ glm::vec2 TouchControls::center(Button button) const {
     case Button::Secondary: return view_ - glm::vec2(102, 48);
     case Button::Finish: return view_ - glm::vec2(34, 132);
     case Button::Back: return {20, 20};
+    case Button::Previous: return {24, view_.y * 0.5F};
+    case Button::Next: return {view_.x - 24, view_.y * 0.5F};
   }
   return {0, 0};
 }
 
 bool TouchControls::hits(Button button, glm::vec2 place) const {
   const auto radius = button == Button::Attack ? stickRadius : button == Button::Back ? backRadius : buttonRadius;
+  // The arrows of a menu stand at the edges, and a thumb that misses them towards the edge still means them.
+  if (button == Button::Previous && place.x < center(button).x && std::abs(place.y - center(button).y) <= radius * slack) return true;
+  if (button == Button::Next && place.x > center(button).x && std::abs(place.y - center(button).y) <= radius * slack) return true;
   return glm::distance(place, center(button)) <= radius * slack;
 }
 
@@ -162,7 +171,37 @@ bool TouchControls::take(Role role, u64 id, glm::vec2 place, const TouchFacts& f
 void TouchControls::deactivate() {
   active_ = false;
   fingers_ = {};
-  aimUntil_ = fireUntil_ = 0;
+  aimUntil_ = fireUntil_ = pointerUntil_ = 0;
+}
+
+std::vector<TouchControls::Asked> TouchControls::touchMenu(u64 id, Phase phase, glm::vec2 place, const TouchFacts& facts) {
+  const bool talks = facts.stage == TouchStage::Talk;
+  if (phase == Phase::Down) {
+    if (facts.arrows && (hits(Button::Previous, place) || hits(Button::Next, place))) {
+      take(Role::Arrow, id, place, facts);
+      return {};
+    }
+    // A talk goes on as the finger lands, like a click of the mouse. A menu waits for the finger to leave.
+    if (take(Role::Pointer, id, place, facts) && talks) return {{Press::Attack}};
+    return {};
+  }
+  for (const auto role : {Role::Pointer, Role::Arrow}) {
+    auto& held = finger(role);
+    if (!held || held->id != id) continue;
+    held->place = place;
+    if (phase == Phase::Move) return {};
+    const auto finger = *held;
+    held.reset();
+    if (role != Role::Pointer || phase == Phase::Cancel) return {};
+    if (talks) {
+      keptPointer_ = place - view_ * 0.5F;
+      pointerUntil_ = facts.step + pointerSteps;
+      return {};
+    }
+    if (glm::distance(finger.place, finger.origin) <= menuSlack) return {{Press::Tap, finger.origin - view_ * 0.5F}};
+    return {};
+  }
+  return {};
 }
 
 std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm::vec2 place, const TouchFacts& facts) {
@@ -174,6 +213,9 @@ std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm:
     if (facts.back && hits(Button::Back, place)) return {{Press::Back}};
     if (stage == TouchStage::Dead) return {{Press::Restart}};
     if (stage == TouchStage::Scene) return {{Press::Attack}};
+  }
+  if (stage == TouchStage::Menu || stage == TouchStage::Pause || stage == TouchStage::Talk) return touchMenu(id, phase, place, facts);
+  if (phase == Phase::Down) {
     if (stage == TouchStage::Puzzle) {
       if (take(Role::Pointer, id, place, facts)) asked.push_back({Press::Attack});
     } else if (fights && hits(Button::Attack, place)) {
@@ -185,10 +227,8 @@ std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm:
       asked.push_back({Press::Finish});
     } else if (inWalkZone(place)) {
       take(Role::Walk, id, place, facts);
-    } else if (fights) {
-      take(Role::Look, id, place, facts);
     } else {
-      asked.push_back({Press::Attack});
+      take(Role::Look, id, place, facts);
     }
     return asked;
   }
@@ -226,10 +266,11 @@ std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm:
         keepAim(pull, facts);
         [[fallthrough]];
       case Role::Walk:
-        // In a fight a tap picks an enemy. Everywhere else it confirms, like a finger beside the stick.
-        if (tap) asked.push_back(fights ? Asked{Press::Lock, finger.place - view_ * 0.5F} : Asked{Press::Attack});
+        // A tap picks an enemy.
+        if (tap && fights) asked.push_back({Press::Tap, finger.place - view_ * 0.5F});
         break;
       case Role::Pointer:
+      case Role::Arrow:
       case Role::Count: break;
     }
     return asked;
@@ -246,28 +287,25 @@ void TouchControls::touch(u64 finger, Phase phase, glm::vec2 place, const TouchF
       case Press::Finish: loop.press(loop.settings().key(Control::Execute)); break;
       case Press::Back: loop.press(keyFor(escapeCode)); break;
       case Press::Restart: loop.press(loop.settings().key(Control::Restart)); break;
-      case Press::Lock: loop.tap(at); break;
+      case Press::Tap: loop.tap(at); break;
     }
   }
 }
 
 void TouchControls::apply(PlayerInput& input, const TouchFacts& facts) const {
   input.assist = true;
-  const bool fights = facts.stage == TouchStage::Fight;
-  if (const auto walk = stick(Role::Walk); walk.aim) {
-    if (fights) {
-      input.movement = *walk.aim;
-    } else if (walk.push >= menuPush) {
-      // A menu moves by one line for each push, so a slanted push must not change the value of the line as well.
-      const bool sideways = std::abs(walk.aim->x) > std::abs(walk.aim->y);
-      input.movement = sideways ? glm::vec2(std::copysign(1.0F, walk.aim->x), 0) : glm::vec2(0, std::copysign(1.0F, walk.aim->y));
-    }
-  }
+  const auto stage = facts.stage;
+  // An arrow holds its direction like a key, so a page turns once and a volume runs on.
+  if (const auto& arrow = finger(Role::Arrow); arrow && facts.arrows) input.movement = {arrow->origin.x < view_.x * 0.5F ? -1 : 1, 0};
   if (const auto& pointer = finger(Role::Pointer)) {
-    input.look = pointer->place - view_ * 0.5F;
-    input.attackHeld = true;
+    // The letters of the puzzle follow a finger that drags them. In a talk it only points, like the mouse.
+    if (stage == TouchStage::Puzzle || stage == TouchStage::Talk) input.look = pointer->place - view_ * 0.5F;
+    if (stage == TouchStage::Puzzle) input.attackHeld = true;
+  } else if (stage == TouchStage::Talk && facts.step < pointerUntil_) {
+    input.look = keptPointer_;
   }
-  if (!fights) return;
+  if (stage != TouchStage::Fight) return;
+  if (const auto walk = stick(Role::Walk); walk.aim) input.movement = *walk.aim;
 
   // The stick of the attack leads, then that of the throw, then the look, and last the aim that a finger has left behind.
   auto aim = stick(Role::Attack);
@@ -291,7 +329,22 @@ void TouchControls::append(std::vector<SpriteDraw>& draws, const TouchFacts& fac
     appendRing(draws, Tiny, center(Button::Back), white, dark);
     appendIcon(draws, menu ? Back : Pause, center(Button::Back), white);
   }
-  if (stage == TouchStage::Dead || stage == TouchStage::Scene || stage == TouchStage::Puzzle) return;
+  if (stage == TouchStage::Menu && facts.arrows) {
+    // The arrow that is held lights up. The right one is the left one mirrored.
+    const auto& arrow = finger(Role::Arrow);
+    for (const auto button : {Button::Previous, Button::Next}) {
+      const bool next = button == Button::Next;
+      const bool held = arrow && (arrow->origin.x >= view_.x * 0.5F) == next;
+      appendRing(draws, Small, center(button), white, held ? lit : dark);
+      const auto first = draws.size();
+      appendIcon(draws, Back, center(button), white);
+      if (next) {
+        for (auto& draw : std::span(draws).subspan(first)) draw.scale.x = -1;
+      }
+    }
+  }
+  // Menus and talks take taps where they show something, and need nothing more on the screen.
+  if (stage != TouchStage::Fight) return;
 
   // The stick begins under the finger that walks. Until then a pale ring shows where a left thumb may land.
   if (const auto& walk = finger(Role::Walk)) {
@@ -300,7 +353,6 @@ void TouchControls::append(std::vector<SpriteDraw>& draws, const TouchFacts& fac
   } else {
     appendRing(draws, Large, {56, view_.y - 74}, faint, std::nullopt);
   }
-  if (stage != TouchStage::Fight) return;
 
   const auto& secondary = finger(Role::Secondary);
   const bool useful = facts.takes || facts.armed;

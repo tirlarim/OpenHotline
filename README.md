@@ -50,7 +50,7 @@ Two thumbs play the game, one in each lower corner.
 
 Fists and blunt weapons hit when the finger lands. A gun is loud and brings the other enemies, so it fires only when the finger leaves the button: aim first, then let go. Bring the finger back to the middle to keep the shot. **Options → Gun fires** changes this to a gun that fires as soon as the finger lands. The rounds stand below the buttons.
 
-After a death, a tap anywhere tries again. In the menus the stick chooses a line, and a tap confirms.
+After a death, a tap anywhere tries again. The menus have no stick: a tap on a line chooses it, and a finger that slides away before it leaves changes its mind. The list of chapters, the pages of the controls and the volume have an arrow on each side, which turns the page or changes the value while the finger rests on it. A tap beside the arrows opens a chapter. In a talk a finger points and clicks like the mouse, and a tap on a mask chooses it, and a second tap puts it on. A mouse click on a line of a menu chooses it on the Mac too.
 
 The pictures of the buttons are the only sprites that do not come from the original game. [`scripts/draw_touch_controls.py`](scripts/draw_touch_controls.py) draws them.
 

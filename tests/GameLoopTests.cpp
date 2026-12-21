@@ -457,6 +457,10 @@ protected:
     finger(1, Phase::Down, place);
     finger(1, Phase::Up, place);
   }
+
+  // The third line of the title, Options, on a view of 480 by 270. The title tilts by a few degrees, which moves its
+  // middle by less than a pixel.
+  static glm::vec2 optionsLine() { return {240, 270.0F / 3 - 12 + 66 + 2 * 20}; }
 };
 
 TEST_F(TouchLoopTest, FingersPlayTheGame) {
@@ -499,19 +503,54 @@ TEST_F(TouchLoopTest, TitleHasNoWayBackThatWouldCloseTheGame) {
   touchFrames(30);
   EXPECT_EQ(facts().stage, TouchStage::Menu);
   EXPECT_FALSE(facts().back);
-  // Down to the options and into them: there the way back leads to the first page.
-  for (i32 line = 0; line < 2; ++line) {
-    finger(1, Phase::Down, {60, 200});
-    finger(1, Phase::Move, {60, 230});
-    finger(1, Phase::Up, {60, 230});
-  }
-  tapOn({300, 100});
+  // Beside the lines a tap does nothing.
+  tapOn({240, 30});
+  touchFrames(2);
+  ASSERT_EQ(loop->menu()->title()->menu(), TitleScreen::Menu::Main);
+  EXPECT_EQ(loop->menu()->title()->line(), 0U);
+  // The options: there the way back leads to the first page.
+  tapOn(optionsLine());
   touchFrames(2);
   ASSERT_EQ(loop->menu()->title()->menu(), TitleScreen::Menu::Options);
   EXPECT_TRUE(facts().back);
   tapOn(controls.center(Button::Back));
   touchFrames(2);
   EXPECT_EQ(loop->menu()->title()->menu(), TitleScreen::Menu::Main);
+}
+
+TEST_F(TouchLoopTest, TapsChooseTheLinesOfTheMenus) {
+  begin();
+  touchFrames(30);
+  // Start game leads to the first mission.
+  tapOn({240, 270.0F / 3 - 12 + 66});
+  framesUntil([&] { return loop->mode() == GameLoop::Mode::Game; });
+  EXPECT_EQ(loop->run().room().id, RoomId::Tutorial);
+
+  // The pause opens with the button, and a tap on its last line leads back to the title.
+  tapOn(controls.center(Button::Back));
+  ASSERT_EQ(loop->mode(), GameLoop::Mode::Pause);
+  EXPECT_EQ(facts().stage, TouchStage::Pause);
+  touchFrames(30);
+  tapOn({240 - 56 + 20, 135 + 3 * 20});
+  ASSERT_EQ(loop->mode(), GameLoop::Mode::Pause) << "The menu fades out first";
+  EXPECT_EQ(loop->pause()->selected(), PauseChoice::Quit);
+  framesUntil([&] { return loop->mode() == GameLoop::Mode::Menu; });
+}
+
+TEST_F(TouchLoopTest, ArrowsTurnTheChapters) {
+  begin();
+  touchFrames(30);
+  tapOn({240, 270.0F / 3 - 12 + 66 + 20});
+  framesUntil([&] { return loop->menu() && loop->menu()->chapters(); });
+  EXPECT_TRUE(facts().arrows);
+  touchFrames(30);
+  finger(1, Phase::Down, controls.center(Button::Next));
+  touchFrames(10);
+  finger(1, Phase::Up, controls.center(Button::Next));
+  EXPECT_EQ(loop->menu()->chapters()->chapter(), 1U) << "A held arrow turns one page";
+  tapOn({240, 135});
+  touchFrames(2);
+  EXPECT_TRUE(loop->menu()->chapters()->details()) << "A tap beside the arrows confirms";
 }
 
 TEST_F(GameLoopTest, StepsDoNotDependOnTheDisplay) {

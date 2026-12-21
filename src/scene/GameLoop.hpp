@@ -144,6 +144,8 @@ private:
   void showCurrent();
   void showTitle(FrontEnd::Start start = FrontEnd::Start::Title);
   bool confirms() const;
+  // A click or a tap in a menu since the last step, from the center of the view.
+  std::optional<glm::vec2> menuClick() const;
   void goBack();
   void restart(const InspectorRequest& request);
   void keepTime();

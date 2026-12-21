@@ -1,5 +1,6 @@
 #pragma once
 #include "LetterPuzzle.hpp"
+#include "MenuInput.hpp"
 #include "Text.hpp"
 #include <types/types.h>
 #include <glm/vec2.hpp>
@@ -28,6 +29,9 @@ struct PauseInput {
   std::optional<glm::vec2> pointer;
   bool pressed = false;
   bool held = false;
+  // A click or a tap there, from the center of the view. A tap only acts on the line that it hits, while a click also
+  // confirms beside the lines.
+  std::optional<glm::vec2> click;
 };
 
 // How to show the frozen picture behind the menu: two copies on top of each other that circle around the center.
