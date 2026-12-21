@@ -13,7 +13,8 @@ using namespace gm;
 
 // The lines of the menus, in their order.
 enum MainLine : usize { NewGame, Continue, Options, Exit };
-enum OptionsLine : usize { Controls, Volume, Language, LessTalk, OptionsBack };
+// Back is the last line. The line before it is only there for a touch screen.
+enum OptionsLine : usize { Controls, Volume, Language, LessTalk, GunFires };
 enum VolumeLine : usize { Music, Sounds, Background, VolumeBack };
 
 std::string followingLanguage() {
@@ -36,12 +37,18 @@ void TitleScreen::open(Menu menu, usize line) {
   line_ = line;
 }
 
-std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings) {
+std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings) const {
   const auto& words = *texts().menu;
   switch (menu) {
     case Menu::Main: return {words.start_game, words.continue_game, words.options, words.exit_game};
-    case Menu::Options: return {words.controls, words.volume, withValue(words.language, "language", texts().language),
-                                withValue(words.less_talk, "state", settings.skipBossTalk ? words.on : words.off), words.back};
+    case Menu::Options: {
+      std::vector<std::string> lines{words.controls, words.volume, withValue(words.language, "language", texts().language),
+                                     withValue(words.less_talk, "state", settings.skipBossTalk ? words.on : words.off)};
+      // A mouse fires with its button, so only fingers have this choice.
+      if (touch_) lines.push_back(withValue(words.gun_fires, "mode", settings.fireOnRelease ? words.on_release : words.on_touch));
+      lines.push_back(words.back);
+      return lines;
+    }
     case Menu::Volume: return {withValue(words.music, "percent", settings.music), withValue(words.sound, "percent", settings.sound),
                                withValue(words.background_sound, "state", settings.backgroundSound ? words.on : words.off), words.back};
   }
@@ -53,6 +60,7 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
   testsSound_ = false;
   palms_.step();
   if (reveal_ < 180) reveal_ += reveal_ < 90 ? 5 : 2;
+  touch_ = input.touch;
   const auto count = labels(menu_, settings).size();
   line_ = (line_ + count + static_cast<usize>(press_.step(input.direction.y))) % count;
 
@@ -73,8 +81,9 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
     return std::nullopt;
   }
   if (menu_ == Menu::Options) {
-    if (input.back || (input.confirm && line_ == OptionsBack)) open(Menu::Main, Options);
+    if (input.back || (input.confirm && line_ == count - 1)) open(Menu::Main, Options);
     else if (line_ == LessTalk && (input.confirm || aside)) settings.skipBossTalk = !settings.skipBossTalk;
+    else if (line_ == GunFires && (input.confirm || aside)) settings.fireOnRelease = !settings.fireOnRelease;
     else if (input.confirm && line_ == Volume) open(Menu::Volume, Music);
     else if (input.confirm && line_ == Language) settings.language = followingLanguage();
     else if (input.confirm && line_ == Controls) return TitleChoice::Controls;

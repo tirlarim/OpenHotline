@@ -304,6 +304,30 @@ TEST_F(FrontEndTest, VolumeChangesWhileTheKeyIsDown) {
   EXPECT_EQ(front.title()->line(), 2u);
 }
 
+TEST_F(FrontEndTest, OptionsOfATouchScreenChooseWhenAGunFires) {
+  FrontEnd front(art, {});
+  settle(front);
+  const MenuInput idle{.touch = true};
+  const auto press = [&](MenuInput input) {
+    input.touch = true;
+    front.step(input);
+    front.step(idle);
+  };
+  for (i32 line = 0; line < 2; ++line) press(down);
+  press(confirm);
+  ASSERT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
+  for (i32 line = 0; line < 4; ++line) press(down);
+  EXPECT_TRUE(front.settings().fireOnRelease) << "A shot is loud, so the player aims first";
+  press(confirm);
+  EXPECT_FALSE(front.settings().fireOnRelease);
+  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Options) << "The menu stays open";
+  press({.direction = {1, 0}});
+  EXPECT_TRUE(front.settings().fireOnRelease);
+  press(down);
+  press(confirm);
+  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Main) << "The last line leads back";
+}
+
 TEST_F(FrontEndTest, BossesRepeatThemselvesUnlessTheOptionsSayNo) {
   FrontEnd front(art, {});
   settle(front);

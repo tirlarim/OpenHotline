@@ -21,6 +21,8 @@ table Settings {
   sound:int = null;
   background_sound:bool = null;
   skip_boss_talk:bool = null;
+  // For a touch screen: a gun waits until the finger leaves its button.
+  fire_on_release:bool = null;
   // The code of the language. An empty one follows the system.
   language:string;
   keys:Keys;

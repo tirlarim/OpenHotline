@@ -28,6 +28,9 @@ struct Settings {
   bool backgroundSound = false;
   // A boss repeats his words before the fight after each death, as in the source. With this, noise takes their place.
   bool skipBossTalk = false;
+  // On a touch screen a gun fires when the finger leaves the attack button, so the player aims first: a shot is loud. Without
+  // this it fires as soon as the finger lands.
+  bool fireOnRelease = true;
   // The code of the language. Until the player chooses one, it is empty and the game follows the system.
   std::string language;
 

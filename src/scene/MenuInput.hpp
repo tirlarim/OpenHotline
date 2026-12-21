@@ -13,6 +13,8 @@ struct MenuInput {
   bool back = false;
   // The key that was pressed in this step, for the page that changes the keys.
   std::optional<Key> key;
+  // The player uses a touch screen, so the options have a line for it.
+  bool touch = false;
 };
 
 // Turns a held direction into single presses. A key that is down at the start does not count.

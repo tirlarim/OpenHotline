@@ -186,7 +186,8 @@ GameLoop::Next GameLoop::stepMenu() {
   const auto choice = front_->step({.direction = input_.movement,
                                     .confirm = pending_.attackPressed || pending_.executePressed,
                                     .back = std::exchange(frontBack_, false),
-                                    .key = std::exchange(frontKey_, std::nullopt)});
+                                    .key = std::exchange(frontKey_, std::nullopt),
+                                    .touch = input_.assist});
   pending_ = {};
   if (heard_) host_.play(front_->sounds(), static_cast<f32>(front_->settings().sound) / 100);
   if (splash && !front_->splash()) {

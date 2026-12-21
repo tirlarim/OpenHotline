@@ -33,11 +33,13 @@ public:
 
 private:
   void open(Menu menu, usize line);
-  static std::vector<std::string> labels(Menu menu, const Settings& settings);
+  std::vector<std::string> labels(Menu menu, const Settings& settings) const;
 
   Menu menu_ = Menu::Main;
   usize line_ = 0;
   bool testsSound_ = false;
+  // The player uses a touch screen.
+  bool touch_ = false;
   DirectionPress press_;
   DirectionPress sidePress_;
   PalmRoad palms_{10};

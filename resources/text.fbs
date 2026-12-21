@@ -18,6 +18,10 @@ table Menu {
   background_sound:string (required);
   // Whether the bosses leave out what they have already said before a death. {state} is the same.
   less_talk:string (required);
+  // When a gun fires on a touch screen: as the finger leaves its button, or as it lands. {mode} is one of the two below.
+  gun_fires:string (required);
+  on_release:string (required);
+  on_touch:string (required);
   on:string (required);
   off:string (required);
   // {language} is the name below.
