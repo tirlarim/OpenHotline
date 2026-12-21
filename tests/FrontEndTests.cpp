@@ -405,6 +405,22 @@ TEST_F(FrontEndTest, EscapeReturnsToTheTitleAndThenToTheCredits) {
   EXPECT_GT(steps, 9 * 80) << "All musicians appear";
 }
 
+TEST_F(FrontEndTest, TitleHasNoWayOutWhereTheSystemEndsTheGame) {
+  // On iPadOS the player leaves through the home screen. A game that ends itself only turns the screen black.
+  FrontEnd front(art, {});
+  const MenuInput still{.quits = false};
+  for (i32 tick = 0; tick < 60; ++tick) front.step(still);
+  ASSERT_TRUE(front.title());
+  for (i32 line = 0; line < 3; ++line) {
+    front.step({.direction = {0, 1}, .quits = false});
+    for (i32 tick = 0; tick < 20; ++tick) front.step(still);
+  }
+  EXPECT_EQ(front.title()->line(), 0u) << "Three lines and no Exit after Options";
+  front.step({.back = true, .quits = false});
+  for (i32 tick = 0; tick < 60; ++tick) EXPECT_FALSE(front.step(still));
+  EXPECT_TRUE(front.title()) << "The way back leads nowhere from the title";
+}
+
 TEST_F(FrontEndTest, SecondChapterOpensAfterTheFirst) {
   FrontEnd front(art, {.chapters = {{{16'200, 9, true}}}});
   settle(front);

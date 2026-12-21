@@ -16,6 +16,9 @@ struct MenuInput {
   std::optional<Key> key;
   // The player uses a touch screen, so the options have a line for it.
   bool touch = false;
+  // The program may end itself, so the title has a line for it. iPadOS has no such thing: the player leaves through the
+  // home screen, and the system ends the game later.
+  bool quits = true;
   // A click or a tap at this place, in GMX pixels from the center of the view. A tap only acts on what it hits, while a
   // click also confirms.
   std::optional<glm::vec2> click;

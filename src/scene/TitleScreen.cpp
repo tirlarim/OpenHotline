@@ -61,7 +61,11 @@ void TitleScreen::open(Menu menu, usize line) {
 std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings) const {
   const auto& words = *texts().menu;
   switch (menu) {
-    case Menu::Main: return {words.start_game, words.continue_game, words.options, words.exit_game};
+    case Menu::Main: {
+      std::vector<std::string> lines{words.start_game, words.continue_game, words.options};
+      if (quits_) lines.push_back(words.exit_game);
+      return lines;
+    }
     case Menu::Options: {
       std::vector<std::string> lines{words.controls, words.volume, withValue(words.language, "language", texts().language),
                                      withValue(words.less_talk, "state", settings.skipBossTalk ? words.on : words.off)};
@@ -82,6 +86,7 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
   palms_.step();
   if (reveal_ < 180) reveal_ += reveal_ < 90 ? 5 : 2;
   touch_ = input.touch;
+  quits_ = input.quits;
   const auto count = labels(menu_, settings).size();
   line_ = (line_ + count + static_cast<usize>(press_.step(input.direction.y))) % count;
   // A click on a line chooses it. A tap does nothing beside the lines, and a click confirms the chosen line anywhere.
@@ -118,7 +123,8 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
     else if (confirms && line_ == Controls) return TitleChoice::Controls;
     return std::nullopt;
   }
-  if (input.back) {
+  // Without the line that leaves, the way back leads nowhere from here.
+  if (input.back && quits_) {
     line_ = Exit;
     return TitleChoice::Exit;
   }

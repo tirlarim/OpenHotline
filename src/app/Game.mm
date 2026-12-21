@@ -130,6 +130,9 @@ public:
     loadTexts(rooms_.parent_path(), chosenLanguage(settings));
     storage_.save(settings);
   }
+  // An app of iPadOS that ends itself leaves a black screen. The progress and the settings are saved as they change, so
+  // nothing is lost when the system ends the game in the background.
+  bool quits() const override { return !TARGET_OS_IOS; }
 
 private:
   // The game opens as the player has closed it, unless the command line chooses for this one start.

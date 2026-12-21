@@ -188,6 +188,7 @@ GameLoop::Next GameLoop::stepMenu() {
                                     .back = std::exchange(frontBack_, false),
                                     .key = std::exchange(frontKey_, std::nullopt),
                                     .touch = input_.assist,
+                                    .quits = host_.quits(),
                                     .click = menuClick(),
                                     .drag = input_.drag,
                                     .view = input_.view});

@@ -57,6 +57,8 @@ public:
 
   // The player has changed them. Saves them and loads the texts of their language.
   virtual void changeSettings(const Settings& settings) = 0;
+  // The program may end itself. On iPadOS only the system ends it, after the player has left for the home screen.
+  virtual bool quits() const { return true; }
 };
 
 // What to draw in one frame. Without a session or a scene, the view shows the static scene.

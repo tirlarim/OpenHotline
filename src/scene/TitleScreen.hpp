@@ -49,6 +49,8 @@ private:
   bool testsSound_ = false;
   // The player uses a touch screen.
   bool touch_ = false;
+  // The main page has the line that leaves the game.
+  bool quits_ = true;
   DirectionPress press_;
   DirectionPress sidePress_;
   PalmRoad palms_{10};
