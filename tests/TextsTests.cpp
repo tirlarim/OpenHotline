@@ -148,10 +148,14 @@ TEST_F(LanguageTest, FontsHaveEveryLetterOfTheTexts) {
                            "fntMenu", "fntPart", "fntPointShow", "fntScore", "fntScoreUpdate", "fntUnlock"}) {
     const auto font = gmx::loadFont(rooms.parent_path(), name);
     ASSERT_TRUE(font.fallback) << name;
-    EXPECT_EQ(lineHeight(*font.fallback), lineHeight(font)) << name;
-    for (const auto letter : letters) {
-      EXPECT_TRUE(font.glyphs.contains(letter) || font.fallback->glyphs.contains(letter)) << name << " has no U+" << std::hex << letter;
-    }
+    for (const auto* other = font.fallback.get(); other; other = other->fallback.get()) EXPECT_EQ(lineHeight(*other), lineHeight(font)) << name;
+    const auto has = [&](i32 letter) {
+      for (const auto* other = &font; other; other = other->fallback.get()) {
+        if (other->glyphs.contains(letter)) return true;
+      }
+      return false;
+    };
+    for (const auto letter : letters) EXPECT_TRUE(has(letter)) << name << " has no U+" << std::hex << letter;
   }
 }
 

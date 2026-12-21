@@ -12,9 +12,18 @@ struct FoundGlyph {
   const Glyph& glyph;
 };
 
-// Some keys have signs that the fallback does not have. A question mark stands for a letter that is in neither font.
+bool hasAll(const Font& font, std::string_view text) {
+  while (!text.empty()) {
+    if (!font.glyphs.contains(takeLetter(text))) return false;
+  }
+  return true;
+}
+
+// Some keys have signs that the fallbacks do not have, and a Japanese text keeps its digits in the first fallback. A
+// question mark stands for a letter that is in none of the fonts.
 FoundGlyph find(const Font& covering, const Font& font, i32 letter) {
-  for (const auto* const source : {&covering, &font}) {
+  if (const auto glyph = covering.glyphs.find(letter); glyph != covering.glyphs.end()) return {covering, glyph->second};
+  for (const auto* source = &font; source; source = source->fallback.get()) {
     if (const auto glyph = source->glyphs.find(letter); glyph != source->glyphs.end()) return {*source, glyph->second};
   }
   return {font, font.glyphs.at('?')};
@@ -23,11 +32,11 @@ FoundGlyph find(const Font& covering, const Font& font, i32 letter) {
 }
 
 const Font& Font::covering(std::string_view text) const {
-  if (!fallback) return *this;
-  while (!text.empty()) {
-    if (!glyphs.contains(takeLetter(text))) return *fallback;
+  if (!fallback || hasAll(*this, text)) return *this;
+  for (const auto* other = fallback.get(); other; other = other->fallback.get()) {
+    if (hasAll(*other, text)) return *other;
   }
-  return *this;
+  return *fallback;
 }
 
 i32 takeLetter(std::string_view& text) {
