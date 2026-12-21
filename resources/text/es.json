@@ -1,0 +1,1567 @@
+{
+  "language": "ESPAÑOL",
+  "menu": {
+    "start_game": "INICIAR PARTIDA",
+    "continue_game": "CONTINUAR",
+    "options": "OPCIONES",
+    "exit_game": "SALIR DEL JUEGO",
+    "controls": "CONTROLES",
+    "volume": "VOLUMEN",
+    "back": "ATRÁS",
+    "music": "MÚSICA {percent}%",
+    "sound": "SONIDO {percent}%",
+    "background_sound": "SONIDO DE FONDO: {state}",
+    "less_talk": "MENOS CHÁCHARA: {state}",
+    "on": "SÍ",
+    "off": "NO",
+    "language": "IDIOMA: {language}",
+    "credits": "MÚSICA DE"
+  },
+  "pause": {
+    "title": "PAUSA",
+    "resume": "Reanudar",
+    "puzzle": "Rompecabezas",
+    "restart": "Reiniciar",
+    "quit": "Salir"
+  },
+  "controls": {
+    "walk": {
+      "title": "Caminar",
+      "input": "{keys}"
+    },
+    "interact": {
+      "title": "Interactuar",
+      "input": "Botón de ratón Izquierdo / Derecho",
+      "condition": "(objeto de historia)"
+    },
+    "punch": {
+      "title": "Puñetazo",
+      "input": "Botón del ratón izquierdo",
+      "condition": "(desarmado)"
+    },
+    "pick_up": {
+      "title": "Recoger",
+      "input": "Botón del ratón derecho",
+      "condition": "(cerca del arma)"
+    },
+    "swing": {
+      "title": "Golpear con el arma",
+      "input": "Botón del ratón izquierdo",
+      "condition": "(arma cuerpo a cuerpo)"
+    },
+    "shoot": {
+      "title": "Disparar arma",
+      "input": "Botón del ratón izquierdo",
+      "condition": "(arma de fuego)"
+    },
+    "throw_weapon": {
+      "title": "Lanzar arma",
+      "input": "Botón del ratón derecho",
+      "condition": "(cuando se tiene un arma)"
+    },
+    "drop_weapon": {
+      "title": "Soltar arma",
+      "input": "Mantén presionado el botón del ratón derecho",
+      "condition": "(cuando se tiene un arma)"
+    },
+    "finish": {
+      "title": "Rematar al enemigo",
+      "input": "{keys}"
+    },
+    "look": {
+      "title": "Mirar",
+      "input": "{keys}"
+    },
+    "lock_on": {
+      "title": "Fijar objetivo",
+      "input": "Rueda del ratón o {keys}"
+    },
+    "advance_dialogue": {
+      "title": "Avanzar diálogo",
+      "input": "Botón del ratón izquierdo",
+      "condition": "(escena intermedia)"
+    },
+    "skip_dialogue": {
+      "title": "Omitir diálogo",
+      "input": "Mantén presionado el botón del ratón derecho",
+      "condition": "(escena intermedia)"
+    },
+    "pause": {
+      "title": "Menú Pausa",
+      "input": "ESC"
+    },
+    "restart": {
+      "title": "Reiniciar",
+      "input": "{keys}"
+    },
+    "change": "[intro] para cambiar",
+    "press_key": "[pulsa una tecla: {control}]",
+    "names": [
+      "arriba",
+      "izquierda",
+      "abajo",
+      "derecha",
+      "mirar",
+      "rematar",
+      "fijar objetivo",
+      "reiniciar"
+    ],
+    "space": "Espacio"
+  },
+  "levels": {
+    "high_score": "MEJOR PUNTUACIÓN:",
+    "grade": "NOTA:",
+    "start_with_intro": "INICIAR CON INTRO:",
+    "yes": "SÍ",
+    "no": "NO",
+    "locked": "BLOQUEADO"
+  },
+  "chapters": [
+    {
+      "number": "PRELUDE",
+      "title": "THE METRO",
+      "opening": "PRELUDE",
+      "street": "Estación de metro de Brickell",
+      "date": "3 de abril de 1989"
+    },
+    {
+      "number": "CHAPTER ONE",
+      "title": "NO TALK",
+      "opening": "FIRST CHAPTER",
+      "street": "East 7th St.",
+      "date": "8 de abril de 1989"
+    },
+    {
+      "number": "CHAPTER TWO",
+      "title": "OVERDOSE",
+      "opening": "SECOND CHAPTER",
+      "street": "North West 184th St.",
+      "date": "16 de abril de 1989"
+    },
+    {
+      "number": "CHAPTER THREE",
+      "title": "DECADENCE",
+      "opening": "THIRD CHAPTER",
+      "street": "South West 53rd Place",
+      "date": "25 de abril de 1989"
+    },
+    {
+      "number": "CHAPTER FOUR",
+      "title": "TENSION",
+      "opening": "FOURTH CHAPTER",
+      "street": "North East 24th St.",
+      "date": "5 de mayo de 1989"
+    },
+    {
+      "number": "CHAPTER FIVE",
+      "title": "FULL HOUSE",
+      "opening": "FIFTH CHAPTER",
+      "street": "South West 104th St.",
+      "date": "11 de mayo de 1989"
+    },
+    {
+      "number": "CHAPTER SIX",
+      "title": "CLEAN HIT",
+      "opening": "SIXTH CHAPTER",
+      "street": "North West 151st Place",
+      "date": "13 de mayo de 1989"
+    },
+    {
+      "number": "CHAPTER SEVEN",
+      "title": "NEIGHBORS",
+      "opening": "SEVENTH CHAPTER",
+      "street": "South East 122nd St.",
+      "date": "23 de mayo de 1989"
+    },
+    {
+      "number": "CHAPTER EIGHT",
+      "title": "PUSH IT",
+      "opening": "EIGHTH CHAPTER",
+      "street": "North East 165th St.",
+      "date": "27 de mayo de 1989"
+    },
+    {
+      "number": "CHAPTER NINE",
+      "title": "CRACKDOWN",
+      "opening": "NINTH CHAPTER",
+      "street": "North East 24th St.",
+      "date": "31 de mayo de 1989"
+    },
+    {
+      "number": "CHAPTER TEN",
+      "title": "HOT&HEAVY",
+      "opening": "TENTH CHAPTER",
+      "street": "East 7th St.",
+      "date": "3 de junio de 1989"
+    },
+    {
+      "number": "CHAPTER ELEVEN",
+      "title": "DEADLINE",
+      "opening": "ELEVENTH CHAPTER",
+      "street": "South East 24th St.",
+      "date": "8 de junio de 1989"
+    },
+    {
+      "number": "CHAPTER TWELVE",
+      "title": "TRAUMA",
+      "opening": "TWELFTH CHAPTER",
+      "date": "21 de julio de 1989"
+    },
+    {
+      "number": "CHAPTER THIRTEEN",
+      "title": "ASSAULT",
+      "opening": "THIRTEENTH CHAPTER",
+      "street": "West 25th St.",
+      "date": "22 de julio de 1989"
+    },
+    {
+      "number": "CHAPTER FOURTEEN",
+      "title": "VENGEANCE",
+      "opening": "FOURTEENTH CHAPTER",
+      "street": "South 86th St.",
+      "date": "23 de julio de 1989"
+    },
+    {
+      "number": "FINAL CHAPTER",
+      "title": "SHOWDOWN",
+      "opening": "FINAL CHAPTER"
+    },
+    {
+      "number": "CHAPTER SIXTEEN",
+      "title": "SAFEHOUSE",
+      "opening": "SIXTEENTH CHAPTER",
+      "street": "North East 56th St.",
+      "date": "13 de mayo de 1989"
+    },
+    {
+      "number": "CHAPTER SEVENTEEN",
+      "title": "FUN&GAMES",
+      "opening": "SEVENTEENTH CHAPTER",
+      "street": "South West 107th Place",
+      "date": "16 de mayo de 1989"
+    },
+    {
+      "number": "CHAPTER EIGHTEEN",
+      "title": "PRANKCALL",
+      "opening": "EIGHTEENTH CHAPTER",
+      "street": "North West 342nd St.",
+      "date": "23 de mayo de 1989"
+    },
+    {
+      "number": "CHAPTER NINETEEN",
+      "title": "RESOLUTION",
+      "opening": "NINETEENTH CHAPTER",
+      "street": "North 87th Place",
+      "date": "24 de mayo de 1989"
+    },
+    {
+      "number": "BONUS CHAPTER",
+      "title": "HIGHBALL",
+      "opening": "BONUS CHAPTER"
+    },
+    {
+      "number": "SPECIAL CHAPTER",
+      "title": "EXPOSED",
+      "opening": "SPECIAL CHAPTER"
+    }
+  ],
+  "city": "Miami - Florida",
+  "part_one": [
+    "PART ONE.",
+    "PHONECALLS."
+  ],
+  "part_two": [
+    "PART TWO.",
+    "QUESTIONS."
+  ],
+  "part_three": [
+    "PART THREE.",
+    "VISITATIONS."
+  ],
+  "part_four": [
+    "PART FOUR.",
+    "CONNECTIONS."
+  ],
+  "part_five": [
+    "PART FIVE.",
+    "ANSWERS."
+  ],
+  "tips": [
+    "CONSEJO: LAS ARMAS CUERPO A CUERPO SON SILENCIOSAS",
+    "CONSEJO: LAS ARMAS LLAMAN LA ATENCIÓN",
+    "CONSEJO: PUEDES LANZAR LAS ARMAS",
+    "CONSEJO: NO TENGAS MIEDO DE MORIR",
+    "CONSEJO: LA IMPRUDENCIA SE RECOMPENSA",
+    "CONSEJO: LOS ENEMIGOS SON PREDECIBLES",
+    "CONSEJO: USA LAS PUERTAS ESTRATÉGICAMENTE",
+    "CONSEJO: LA VARIEDAD SE RECOMPENSA",
+    "CONSEJO: LOS RÉCORDS DESBLOQUEAN MÁSCARAS",
+    "CONSEJO: SIGUE LAS FLECHAS ROJAS",
+    "CONSEJO: ATENTO A LOS DETALLES",
+    "CONSEJO: SÉ RÁPIDO Y EFICAZ",
+    "CONSEJO: PUEDES DISPARAR A TRAVÉS DE ALGUNAS PAREDES",
+    "CONSEJO: ACABA CON LOS ENEMIGOS CAÍDOS"
+  ],
+  "rewind": {
+    "date": "{day}{ending} de {month} de 1989",
+    "months": [
+      "mayo",
+      "junio",
+      "julio"
+    ],
+    "endings": [
+      "",
+      "",
+      "",
+      ""
+    ]
+  },
+  "interrogation": {
+    "pick": "ELIGE UNA PREGUNTA",
+    "questions": [
+      "¿Qué está pasando aquí abajo?",
+      "¿Quién sois vosotros?",
+      "¿Para quién trabajáis?",
+      "¿Sois los del teléfono?",
+      "¿Crees que esto es un juego?",
+      "¿Por qué hacéis esto?",
+      "¿Por qué matáis a la gente?",
+      "¿Es todo un sinsentido?",
+      "¿Ya está?",
+      "¿Alguna última palabra?"
+    ]
+  },
+  "trauma_tips": [
+    "CONSEJO: HAS HECHO BASTANTE",
+    "CONSEJO: DESPIERTA",
+    "CONSEJO: HA LLEGADO EL MOMENTO DE DEJARLO IR",
+    "CONSEJO: NO HAGAS COSAS A LO LOCO",
+    "CONSEJO: PIENSA LAS COSAS",
+    "CONSEJO: CONFIESA A LA POLICÍA",
+    "CONSEJO: PAGA POR TUS CRÍMENES",
+    "CONSEJO: DEJA DE RESPIRAR",
+    "CONSEJO: YA ESTÁ MUERTA",
+    "CONSEJO: AHORA ESTÁS SOLO",
+    "CONSEJO: SE ACABÓ EL DOLOR"
+  ],
+  "biker_tips": [
+    "CONSEJO: TIENES TRES CUCHILLOS PARA LANZAR",
+    "CONSEJO: USA LA VELOCIDAD A TU FAVOR",
+    "CONSEJO: NO TENGAS MIEDO DE MORIR",
+    "CONSEJO: LA IMPRUDENCIA SE RECOMPENSA",
+    "CONSEJO: LOS ENEMIGOS SON PREDECIBLES",
+    "CONSEJO: USA LAS PUERTAS ESTRATÉGICAMENTE",
+    "CONSEJO: LOS RÉCORDS AÚN DESBLOQUEAN MÁSCARAS",
+    "CONSEJO: SIGUE LAS FLECHAS ROJAS",
+    "CONSEJO: ATENTO A LOS DETALLES",
+    "CONSEJO: TU CUCHILLO DE CARNICERO NO SE VA A NINGUNA PARTE",
+    "CONSEJO: ACABA CON LOS ENEMIGOS CAÍDOS"
+  ],
+  "hud": {
+    "points": "{points}pts",
+    "award": "+{points}pts",
+    "combo": "combo x{size}",
+    "rounds": "{loaded}/{capacity}Balas",
+    "no_gun": "¡NO TIENES ARMA!",
+    "dead": "¡ESTÁS MUERTO!",
+    "restart": "{restart} PARA REINICIAR.",
+    "chapter_done": "¡CAPÍTULO COMPLETADO!",
+    "final_points": "TIENES {points}pts",
+    "go_to_car": "¡VE AL COCHE!",
+    "go_to_bike": "VE A LA MOTO",
+    "knives": "{count} CUCHILLOS",
+    "no_knives": "¡NO HAY CUCHILLOS!",
+    "stage_clear": "FASE SUPERADA",
+    "chapter_clear": "CAPÍTULO SUPERADO",
+    "hint_execute": "[{execute}] PARA MATAR EN EL SUELO",
+    "hint_throw": "[RIGHT MOUSE] PARA LANZAR EL ARMA",
+    "hint_take": "[RIGHT MOUSE] PARA COGER EL ARMA",
+    "hint_aim": "[{look}] PARA APUNTAR"
+  },
+  "masks": [
+    {
+      "name": "Richard"
+    },
+    {
+      "name": "Rasmus",
+      "description": "BUEN OJO PARA LOS SECRETOS"
+    },
+    {
+      "name": "Tony",
+      "description": "PUÑOS DE FURIA"
+    },
+    {
+      "name": "Aubrey",
+      "description": "Más armas"
+    },
+    {
+      "name": "Don Juan",
+      "description": "Puertas letales"
+    },
+    {
+      "name": "Graham",
+      "description": "Paso rápido"
+    },
+    {
+      "name": "Dennis",
+      "description": "COMENZAR CON CUCHILLO"
+    },
+    {
+      "name": "George",
+      "description": "Mira más allá"
+    },
+    {
+      "name": "Ted",
+      "description": "Los perros no atacan"
+    },
+    {
+      "name": "Rufus",
+      "description": "Sobrevive a una bala"
+    },
+    {
+      "name": "Rami",
+      "description": "Munición extra"
+    },
+    {
+      "name": "Willem",
+      "description": "Rasga y roba"
+    },
+    {
+      "name": "Peter",
+      "description": "Disparos silenciosos"
+    },
+    {
+      "name": "Zack",
+      "description": "MÁS TIEMPO PARA COMBOS"
+    },
+    {
+      "name": "Oscar",
+      "description": "Oscuridad"
+    },
+    {
+      "name": "Rick",
+      "description": "Buen tiro"
+    },
+    {
+      "name": "Brandon",
+      "description": "Paso más rápido"
+    },
+    {
+      "name": "Charlie",
+      "description": "MÁS ARMAS DE CUERPO A CUERPO"
+    },
+    {
+      "name": "Louie",
+      "description": "Difícil de ver"
+    },
+    {
+      "name": "Phil",
+      "description": "Traducción francesa"
+    },
+    {
+      "name": "Nigel",
+      "description": "Controles inversos"
+    },
+    {
+      "name": "Earl",
+      "description": "Sobrevive a dos balas"
+    },
+    {
+      "name": "Jones",
+      "description": "Más bestia"
+    },
+    {
+      "name": "Carl",
+      "description": "Comenzar con taladro"
+    },
+    {
+      "name": "Jake",
+      "description": "Lanzamientos mortales"
+    },
+    {
+      "name": "Richter",
+      "description": "Comenzar con uzi silenciada"
+    }
+  ],
+  "unavailable_mask": "No disponible",
+  "weapons": [
+    "ESPADA SAMURÁI",
+    "BOTELLA DE CRISTAL",
+    "MAGNUM",
+    "MACHETE",
+    "LATA DE CERVEZA",
+    "ESCORPIÓN",
+    "MARTILLO",
+    "LADRILLO",
+    "AMETRALLADORA UZI",
+    "MAZA",
+    "ESTRELLA NINJA",
+    "DARDO",
+    "AMETRALLADORA MP5",
+    "HACHA DE BOMBERO",
+    "TIJERAS",
+    "PISTOLA CON SILENCIADOR"
+  ],
+  "results": {
+    "killings": "ELIMINADOS:",
+    "boldness": "AUDACIA:",
+    "combos": "COMBOS:",
+    "time_bonus": "BONIF. POR TIEMPO:",
+    "flexibility": "FLEXIBILIDAD:",
+    "mobility": "MOVILIDAD:",
+    "total": "{points}/{par}pts",
+    "weapon_unlocked": "¡NUEVA ARMA DESBLOQUEADA!",
+    "points_to_weapon": "{points} PUNTOS HASTA DESBLOQUEAR LA PRÓXIMA ARMA",
+    "level": "NIVEL: \"{title}\"",
+    "time": "TIEMPO: {seconds} s",
+    "high_score": "MEJOR PUNTUACIÓN: {points}",
+    "score": "PUNTOS: {points}",
+    "grade": "NOTA:",
+    "play_style": "ESTILO DE JUEGO:",
+    "feats": {
+      "exposure": "Exposición",
+      "double_exposure": "Doble exposición",
+      "triple_exposure": "Triple exposición",
+      "severe_exposure": "Exposición severa",
+      "execution": "Ejecución",
+      "door_slam": "Portazo",
+      "mercy_kill": "Tiro de gracia",
+      "sharp_shooter": "Tirador preciso",
+      "sneaky_shot": "Tiro furtivo",
+      "dangerous_pickup": "Recogida peligrosa",
+      "combo": "combo x{size}"
+    },
+    "play_styles": {
+      "generic": "NORMAL",
+      "invisible_man": "HOMBRE INVISIBLE",
+      "sadist": "SÁDICO",
+      "executioner": "VERDUGO",
+      "combo_master": "MAESTRO DEL COMBO",
+      "combo_specialist": "ESPECIALISTA EN COMBOS",
+      "combo_trainee": "APRENDIZ DE COMBOS",
+      "chiropractor": "QUIROPRÁCTICO",
+      "door_man": "PORTERO",
+      "coward": "COBARDE",
+      "combo_breaker": "ROMPECOMBOS",
+      "marksman": "TIRADOR",
+      "exhibitionist": "EXHIBICIONISTA"
+    },
+    "new_mask": "MÁSCARA NUEVA",
+    "new_weapon": "ARMA NUEVA",
+    "chapter_complete": "CAPÍTULO COMPLETADO",
+    "best_score": "MEJOR PUNTUACIÓN {points}",
+    "career_score": "PUNTUACIÓN TOTAL {points}",
+    "prompt": "CLIC IZQ.: CONTINUAR     {restart}: REPETIR"
+  },
+  "speeches": {
+    "tutorial_welcome": [
+      "Estoy aquí para enseñarte\na matar gente.",
+      "El juego se controla con las\nteclas {move} y el RATÓN.",
+      "Pulsa el botón izquierdo del ratón\npara dar un puñetazo. ¡Apunta a la cara!",
+      "¡Cuando hayas golpeado a alguien\ntienes que acabar con él!",
+      "Para hacerlo, pulsa {execute}.\n¿Lo tienes? ¿Seguro?",
+      "¡Botón izquierdo para golpear!\n¡{execute} para rematar!",
+      "¿Entendido?\n¡No te equivoques!"
+    ],
+    "tutorial_bat": [
+      "Vale, ahora deberías intentar\neliminar al siguiente tipo.",
+      "Pero usa el bate de la\nhabitación roja de aquí, ¿vale?",
+      "Pulsa el botón izquierdo del ratón\ncuando estés junto a él para cogerlo.",
+      "¡Después pulsa el botón\nizquierdo del ratón para balancearlo!",
+      "¿Te ha entrado en esa\ndura cabeza? ¿Seguro?",
+      "¡Botón derecho para recoger!\n¡Izquierdo para usarlo!",
+      "¿Me escuchas?\n¡Venga, a ello entonces!"
+    ],
+    "tutorial_gun": [
+      "¡Bien hecho! Ahora vamos\na por las armas, ¿vale?",
+      "Ve a por la escopeta\nen la sala azul.",
+      "Se hace igual que con el\nbate...",
+      "Solo pulsa el botón derecho\ndel ratón, ¿podrás?",
+      "¡Usa la tecla {look} para buscar\nenemigos fuera de la vista!",
+      "Es muy útil para que\nno te maten.",
+      "Puedes usar la rueda del ratón\npara fijar el objetivo en los enemigos.",
+      "¡Asegúrate de que pones la\nmirilla sobre ellos!",
+      "¡Botón derecho para recoger!\n¡{look} para mirar!",
+      "¡Botón izquierdo del ratón para disparar!\n¡Rueda del ratón para fijar!",
+      "¡Ahora debes eliminar al tipo\nde la habitación amarilla!"
+    ],
+    "tutorial_farewell": [
+      "Vale, eso resume las\nnociones básicas. Pero...",
+      "¡Siempre hay más trucos\nque aprender!",
+      "Puedes lanzar cualquier arma\nque recojas...",
+      "Solo debes pulsar el\nbotón derecho del ratón.",
+      "Puedes usar las puertas para\nderribar a los enemigos.",
+      "Las armas son muy ruidosas,\nalertarán a tus enemigos.",
+      "Planifica tus movimientos y usa\nlas armas cuerpo a cuerpo si puedes.",
+      "Maldita sea, de todas maneras\nvas a conseguir que te maten...",
+      "¿A que sí?\n..."
+    ],
+    "dream_horse_greets": [
+      "¿Y A QUIÉN TENEMOS AQUÍ?",
+      "VAYA, ¿NO SABES\nQUIÉN ERES...?",
+      "A LO MEJOR DEBERÍAMOS\nDEJARLO ASÍ."
+    ],
+    "dream_rooster_knows": [
+      "PERO YO SÍ LO SÉ.",
+      "Mírame a la cara.\nNOS HEMOS VISTO ANTES...",
+      "¿A QUE SÍ?"
+    ],
+    "dream_owl_rejects": [
+      "¡No te conozco!",
+      "¿Por qué estás aquí?",
+      "¡Nadie te ha\ninvitado!"
+    ],
+    "dream_horse_warns": [
+      "¿De verdad quieres que\nrevele tu identidad?",
+      "Conocerse a uno mismo\nsupone ser responsable de sus actos.",
+      "Y como últimamente has\nhecho cosas horribles..."
+    ],
+    "dream_rooster_hints": [
+      "¿No sabes quién soy?\nTe daré una pista...",
+      "¿Te dice algo el\n3 de abril?",
+      "Creo que ese fue el día de\nnuestro primer encuentro.",
+      "Parece que ya vas\nrecordando algo...",
+      "..."
+    ],
+    "dream_horse_returns": [
+      "Oh, eres tú otra vez...",
+      "Parece que has estado\nocupado desde que nos vimos."
+    ],
+    "dream_rooster_doubts": [
+      "Veo que ahora te acuerdas\nde mí. ¿Verdad?",
+      "Pero aún no sabes\nquién soy.",
+      "Ni siquiera sabes quién nos\npresentó, ¿verdad?"
+    ],
+    "dream_owl_insults": [
+      "¿Por qué has vuelto a venir?",
+      "No eres una buena persona.\n¿A que no?",
+      "¡Me das asco!"
+    ],
+    "dream_horse_wonders": [
+      "Se está empezando a\nformar una imagen...",
+      "No sé si es real.",
+      "Algunas piezas no parecen\nencajar.",
+      "O simplemente no me\ngusta el aspecto que tiene."
+    ],
+    "dream_rooster_asks": [
+      "Creo que nuestro tiempo se acaba...\nPero nos volveremos a ver.",
+      "Pero antes de que te vayas,\ncuatro preguntas para ti.",
+      "Pregunta número uno:",
+      "¿Te gusta herir a otras\npersonas?",
+      "Pregunta número dos:",
+      "¿Quién deja mensajes en\ntu contestador?",
+      "Pregunta número tres:",
+      "¿Dónde estás ahora mismo?",
+      "Y la pregunta final:",
+      "¿Por qué estamos teniendo\nesta conversación?",
+      "Es todo por ahora.\nNos vemos pronto..."
+    ],
+    "dream_horse_worries": [
+      "¿Entonces has vuelto?",
+      "¿Cómo te sientes?\nPareces enfermo...",
+      "Quizás deberías ir a\nver un médico."
+    ],
+    "dream_owl_leaves": [
+      "¡Te he dicho que no\nvolvieses!",
+      "Veo que mi opinión sobre\nti no importa...",
+      "¡Si sigues volviendo por aquí\ntendré que dejar de venir!"
+    ],
+    "dream_rooster_refuses": [
+      "¿Has pensado en lo que\nte pregunté la última vez?",
+      "No estoy aquí para darte\nrespuestas...",
+      "Todo lo que tengo para\nti son preguntas."
+    ],
+    "dream_horse_advises": [
+      "Si no te sientes bien\ndeberías descansar.",
+      "Algunas cosas funcionan\ncuando no lo intentas tanto.",
+      "No importa quién seas,\nsi llevas demasiada carga...",
+      "al final siempre es\ninevitable colapsar."
+    ],
+    "dream_rooster_predicts": [
+      "La próxima vez que nos veamos\nserá la última.",
+      "Lo veo en tu mirada.",
+      "Antes de que te vayas, te\ndejaré tres predicciones...",
+      "\"Alguien que conoces no es\nquien tú crees que es\".",
+      "\"Pronto te quitarán algo\nque te pertenece\".",
+      "\"El 21 de julio te despertarás\nen una casa más grande\".",
+      "Eso es todo.\n..."
+    ],
+    "phone_bakery": [
+      "¡TIENES UN MENSAJE NUEVO!\n*BIP*",
+      "HOLA, AQUÍ \"TIM\" DESDE\nLA PASTELERÍA. LAS GALLETAS QUE",
+      "PEDISTE DEBEN HABERTE\nLLEGADO YA...",
+      "SE INCLUYE UNA LISTA DE\nINGREDIENTES... ASEGÚRATE",
+      "DE LEERLA CON\nATENCIÓN.",
+      "...\n*CLIC*"
+    ],
+    "phone_babysitter": [
+      "¡TIENES UN MENSAJE NUEVO!\n*BIP*",
+      "HOLA, AQUÍ \"LINDA\"...\nNECESITO UNA CANGURO",
+      "AHORA MISMO. TENGO VARIOS\nNIÑOS QUE DEBEN SER",
+      "EDUCADOS POR AQUÍ. ESTOY\nEN EL 7 DE EAST STREET.",
+      "ASEGÚRATE DE DARLES\nUNA BUENA CHARLA,",
+      "TENGO QUE IMPONERME A\nESOS DIABLILLOS DE",
+      "UNA VEZ POR TODAS. Y COMO\nLA ÚLTIMA VEZ...",
+      "¡DEBES SER DISCRETO!\n*CLIC*"
+    ],
+    "phone_clinic": [
+      "¡TIENES UN MENSAJE NUEVO!\n*BIIIP*",
+      "Soy Thomas de la clínica\nde metadona.",
+      "Hemos organizado una reunión\ncontigo esta noche.",
+      "Estamos en NW 184th Street,\nApt. 105. Y no te preocupes...",
+      "sabemos que la discreción\nes importante para nuestros clientes.",
+      "...\n*CLIC*"
+    ],
+    "phone_date": [
+      "Hola, soy Kate del servicio de citas\nHotline Miami.",
+      "Tenemos una cita concertada\npara esta noche.",
+      "LE ESTARÁ ESPERANDO EN\nSOUTHWEST 53rd PLACE.",
+      "Como siempre, asegúrese\nde llevar algo elegante.",
+      "...\n*CLIC*"
+    ],
+    "phone_outage": [
+      "¡Buenas noches!\nAquí Blake.",
+      "Tenemos un trabajo para ti.\nHay un corte de luz...",
+      "En la 24th NE St. Queremos\nque te encargues de ello.",
+      "Ya hemos enviado a alguien\nhace un rato...",
+      "Pero parece que no ha\nhecho un buen trabajo.",
+      "¡Vete hacia allí ahora mismo!\nTe están esperando.",
+      "¡Hazlo rápido y limpio!\n*CLIC*"
+    ],
+    "phone_vermin": [
+      "HOLA, AQUÍ DAVE DEL CONTROL DE\nPLAGAS DE MIAMI. TE NECESITAMOS.",
+      "UN CLIENTE DE SW 104 STREET\nTIENE PROBLEMAS DE GUSANOS.",
+      "INTENTA SOLUCIONARLO\nLO ANTES POSIBLE.",
+      "OTRA PERSONA SE ENCARGARÁ DE\nLIMPIAR CUANDO TE VAYAS.",
+      "Asegúrate de no molestar\na los vecinos.",
+      "...\n*CLIC*"
+    ],
+    "phone_hotel": [
+      "Hola, soy Don del hotel\nBlue, ¡te necesitamos esta noche!",
+      "El recepcionista se ha ido a\ncasa con problemas de estómago...",
+      "Y tenemos algunos clientes VIP\nque vendrán esta noche.",
+      "Asegúrate de que se lo pasan\nmuy bien...",
+      "¡Esta será tu mayor\nprioridad esta noche!",
+      "¡En marcha!\n*CLIC*"
+    ],
+    "phone_flood": [
+      "Aquí \"Harry\" de gerencia.\n¡Tenemos un problema!",
+      "¡Hay un gran revuelo en los\nadosados de 122nd SE St.!",
+      "Una tubería de agua de un\nresidente ha explotado.",
+      "Todo el edificio se va a inundar\nmuy pronto...",
+      "Espero que puedas ocuparte\nde esto pronto... ¡No te cortes con",
+      "la fregona!\n*CLIC*"
+    ],
+    "phone_office": [
+      "Soy Jim de la oficina\n... *EJEM*",
+      "Solo quiero recordarte que\nel \"informe\" hay que entregarlo",
+      "mañana por la mañana. Lo espero\nen mi mesa a las ocho.",
+      "312 SE St. es la dirección,\npor si la has olvidado...",
+      "...\n*CLIC*",
+      "*CLIC*\n*CLIC-CLIC*",
+      "*CLIC* *CLIC*\n*CLIC*",
+      "...",
+      "*CLIC* *CLIC* *CLIC*\n*CLIC* *CLIC* *CLIC*",
+      "...\n*CLIC*"
+    ],
+    "phone_sauna": [
+      "Hola, aquí Thomas\nde \"RELAJACIÓN CENTRAL\".",
+      "Necesitamos que entres en\nrecepción esta noche.",
+      "Uno de nuestros empleados\nestá enfermo.",
+      "Lleva algo adecuado y\ndiscreto.",
+      "...\n*CLIC*"
+    ],
+    "phone_open_house": [
+      "¡TIENES UN MENSAJE NUEVO!\n*BIIIP*",
+      "Hola, aquí Rick de\nla oficina inmobiliaria.",
+      "Hay una visita a un apartamento\nen el centro para hoy.",
+      "Es en SW 121st Street,\nApt 35. Casa piloto.",
+      "Pásate por allí cuando\ntengas tiempo.",
+      "...\n*CLIC*"
+    ],
+    "phone_club": [
+      "Hola, aquí Pat del Club.\nQueremos que pinches esta noche.",
+      "PUEDES PONER EL TIPO DE\nMÚSICA QUE QUIERAS.",
+      "¡HABRÁ CERVEZA GRATIS!",
+      "Estamos en 212 NE 24th Street.\n¡Vístete para impresionar! ¡Hasta luego!",
+      "...\n*CLIC*"
+    ],
+    "phone_change_of_plans": [
+      "TENEMOS UN PEQUEÑO\nCAMBIO DE PLANES...",
+      "HAY ALGUIEN LLAMANDO EN\nFALSO A LA COMPAÑÍA TELEFÓNICA.",
+      "¿PORQUÉ NO VAS E INTENTAS\nPEDIRLE QUE TENGA...",
+      "\"UN POCO DE SENTIDO COMÚN\".\nYA SABES A QUÉ ME REFIERO.",
+      "342nd NW St.. ¡VE AHORA\nMISMO! AL TAJO.",
+      "...\n*CLIC*"
+    ],
+    "letter_order": [
+      "El objetivo es un maletín.\nEs esencial ser discretos.",
+      "Deja el objetivo en el punto\nF-32, dentro del contenedor.",
+      "No podemos fallar.\nTe estaremos observando."
+    ],
+    "newsletter": [
+      "¡Gracias por suscribirte\na nuestra nota de prensa!",
+      "Apreciamos tu interés en\nnuestra causa.",
+      "América es un himno. debe\ncantarse a coro.",
+      "- 50 bendiciones"
+    ],
+    "cutting_six_bodies": [
+      "... SEIS CADÁVERES ENCONTRADOS EN\nEast 7th St...",
+      "... LA POLICÍA SOSPECHA DE ENLACES\nCON EL COMERCIO ILEGAL DE DROGAS..."
+    ],
+    "cutting_monster": [
+      "...UN TESTIGO AFIRMA HABER VISTO\nA UN MONSTRUO HUIR DE LA ESCENA..."
+    ],
+    "cutting_massacre": [
+      "... OTRO MASACRE DENUNCIADO\nEN NW 184th St...",
+      "CADENA DE BANDAS RELACIONADAS\nCON LA VIOLENCIA POR TODO MIAMI..."
+    ],
+    "cutting_producer": [
+      "... PRODUCTOR DE CINE ENCONTRADO\nMUERTO ANOCHE EN SU MANSIÓN...",
+      "... LAS CÁMARAS DE SEGURIDAD\nCAPTARON A UN ASALTANTE ENMASCARADO...",
+      "... MUJER NO IDENTIFICADA\nRAPTADA DE LA ESCENA..."
+    ],
+    "cutting_bomb": [
+      "... SE ESCUCHA UNA EXPLOSIÓN\nEN EL CENTRO DE LA CIUDAD ...",
+      "... AÚN NO SE SABE SI HAY VÍCTIMAS.\nHAY VARIOS DESTROZOS...",
+      "... VARIOS SOSPECHOSOS ENMASCARADOS\nHAN SIDO VISTOS EN..."
+    ],
+    "cutting_mask_murders": [
+      "... CONTINÚAN LOS ASESINATOS.\nANOCHE UNA DOCENA DE CADÁVERES...",
+      "... RELACIONADOS DE NUEVO CON\nLA MAFIA RUSA LOCAL...",
+      "... LA POLICÍA NIEGA LOS RUMORES\nDE UN MOVIMIENTO DE VIGILANCIA..."
+    ],
+    "cutting_shoot_out": [
+      "... TIROTEO EN EL HOTEL BLUE\nANOCHE MUY TEMPRANO...",
+      "... HAY TRES POLÍTICOS ENTRE\nLAS VÍCTIMAS...",
+      "... HA SIDO UN DURO GOLPE A\nLA COALICIÓN RUSSO-AMERICANA...",
+      "... VARIAS VÍCTIMAS RELACIONADAS\nCON UNA RED CRIMINAL..."
+    ],
+    "police_files": [
+      "... LOS SOSPECHOSOS DICEN\nHABER SIDO AMENAZADOS...",
+      "PARA MATAR A TRAVÉS DE\nMENSAJES A SUS...",
+      "TELÉFONOS Y LAS LLAMADAS\nREGISTRADAS A UN CLUB DE 86TH STREET...",
+      "CON ENLACES\nA LA RED DE LA MAFIA RUSA...",
+      "SE HA INFORMADO DE VARIAS\nCUENTAS DE ACTIVIDAD ILEGAL...",
+      "NO HAY PISTAS SUFICIENTES\nPARA UNA DETENCIÓN..."
+    ],
+    "store_clerk": [
+      "¡Hola, tío!\nNo te he visto por aquí.",
+      "Creí que te había\npasado algo.",
+      "Pareces muy afectado por\nhaber perdido a tu novia.",
+      "No recuerdo haberte visto\ndesde entonces...",
+      "...",
+      "Quizás deberíamos hablar\nde otra cosa...",
+      "Bien, sales a por un tentempié\nnocturno, ¿no?",
+      "Oh, no te preocupes.\nInvita la casa...",
+      "¡Me alegro de verte!\n¡Que tengas una buena noche!"
+    ],
+    "pizza_clerk": [
+      "¡Hola, bienvenido!",
+      "No hace falta que pidas,\ntu pizza ya está hecha.",
+      "Tenía el presentimiento de\nque ibas a venir, je, je...",
+      "Bueno, vamos dejarlo así\npor ahora, ¿vale?",
+      "No te preocupes por la cuenta,\n¡invita la casa!"
+    ],
+    "video_clerk": [
+      "¡Hey, tío!\n¡Me alegro de verte de nuevo!",
+      "¿Has oído lo de esa\n\"masacre\" de la otra noche\"",
+      "Un puñado de rusos, creo.\n¡No se pierde nada, creo yo!",
+      "¡Dicen que fue algún colgado con\nuna máscara de goma!",
+      "Parece una escena de una\npelícula gore, ¿verdad?",
+      "Sí, ¡tengo la película perfecta\npara ti!",
+      "Está sobre la mesa...\n¡Llévatela! Invita la casa.",
+      "¡Que disfrutes, tío!"
+    ],
+    "barkeeper": [
+      "¡Hola, bienvenido!\n...",
+      "No tiene buen aspecto, señor.\n¿Está bien?",
+      "¿Seguro que le conviene\nbeber alcohol?",
+      "Vale... Entonces le traeré\nalgo especial.",
+      "¿Le gusta dulce o amargo?\n¿Lo quiere amargo?",
+      "Creo que sé lo que\nquiere... Un momento."
+    ],
+    "worried_clerk": [
+      "¡Ah! ¡Hola!\n¡Me alegro de verte!",
+      "Estaba algo preocupado\npor ti...",
+      "Las calles de la ciudad ya\nno parecen tan seguras, ¿sabes?",
+      "Con todos esos asesinato\ny eso, ya sabes.",
+      "No te preocupes por la cuenta.\nEres mi amigo...",
+      "Aquí tu dinero no vale.\n¡Que tengas una buena noche!"
+    ],
+    "gloomy_cook": [
+      "¡Buenas noches!\n¿Cómo va?",
+      "Pareces algo distraído,\n¿te preocupa algo?",
+      "Son tiempos oscuros los que\nvivimos, lo sé.",
+      "No he visto muchos clientes\núltimamente...",
+      "Puede que ya no le\nguste la pizza...",
+      "Quizás sea el momento de\ncerrar de una vez por todas",
+      "Bueno, tengo tu comanda\naquí mismo.",
+      "¡Cuídate!"
+    ],
+    "excited_clerk": [
+      "¡Hey, tío!\n¡Me alegro de verte!",
+      "¿Has estado siguiendo las\nnoticias? ¿Sobre los asesinatos?",
+      "¡Ahora esto es alto secreto!\nNo puedes contárselo a nadie...",
+      "Pero tengo un amigo que\nestá en la policía.",
+      "Me ha dicho que se hay\nrumores en la calle…",
+      "¡Podría haber más de un\nasesino! ¡Puede que toda una banda!",
+      "¡Un grupo de personas con\nmáscaras matando russos!",
+      "¡Es como una película\no algo así! ¿Verdad?",
+      "¡Bueno, yo creo que\nes genial!",
+      "Bueno... Entonces coge la\npelícula que quieras.",
+      "¡Invita la casa! ¡Para eso\nestán los amigos!"
+    ],
+    "sad_barkeeper": [
+      "¡Bienvenido de nuevo, señor!\n...",
+      "¿Cómo se encuentra?\nNo parece muy contento.",
+      "A decir verdad, no me siento\nmuy bien tampoco.",
+      "Hay algo en el aire...\nNo lo sé...",
+      "Tengo este horrible\npresentimiento... Como...",
+      "Como si algo horrible\nhubiese pasado esta noche.",
+      "No me sentía así\ndesde San Francisco...",
+      "No me gusta.\nNi un poquito.",
+      "¿Te apetece un trago?\nYo invito."
+    ],
+    "bar_stranger": [
+      "¡Eh!\n...",
+      "¡Hoy es noche VIP!\nCreo que será mejor te vayas."
+    ],
+    "familiar_stranger": [
+      "¿Qué estás mirando?\n...",
+      "¡Oye...! ¡Yo te conozco!\n¡Tu cara me suena!",
+      "¿Nos hemos visto antes?\n..."
+    ],
+    "cook_killer": [
+      "¿Qué quieres?\n...",
+      "¿Podrías darte prisa?\nVamos a cerrar pronto."
+    ],
+    "dog_owner": [
+      "No me gusta que haya\nextraños por aquí...",
+      "¿No es cierto, Parker?\n..."
+    ],
+    "dead_dog": [
+      "¡GRRRRRR!"
+    ],
+    "clerk_warns": [
+      "¡Oye, tío! Tengo que decirte\nalgo importante...",
+      "Esto... Todo esto no\nestá pasando en realidad.",
+      "Echa un vistazo..."
+    ],
+    "biker_gurgles": [
+      "*GORGOTEO* *GORGOTEO*\n..."
+    ],
+    "clerk_denies": [
+      "Lo que acabas de ver\nen realidad no ha ocurrido.",
+      "Parece que no me\ncrees...",
+      "¡Entonces, permíteme\ndemostrártelo!"
+    ],
+    "clerk_forgets": [
+      "¡Oye tío! Me alegro de\nverte...",
+      "Las caras amigas son pocas\ny lejanas estos días.",
+      "Coge lo que quieras,\nyo invito.",
+      "¡Que tengas una buena noche!\n¡Hasta luego!"
+    ],
+    "biker_threatens": [
+      "¡¡ESTÁS MUERTO!!\n..."
+    ],
+    "biker_despairs": [
+      "ESTO... ESTO NO PUEDE\nESTAR PASANDO...",
+      "AHORA NO PUEDE TERMINAR.\nASÍ NO...",
+      "...\n*TOS*"
+    ],
+    "driver_gives_up": [
+      "¡Me rindo! ¡Tú ganas!\n..."
+    ],
+    "chief_orders": [
+      "¡Vale, chicos! El cabrón estará\naquí en cualquier momento.",
+      "Llegó la hora de demostrarle\nde qué estamos hechos...",
+      "Recordad el entrenamiento\ny no os arriesguéis.",
+      "Seguid el protocolo y\nsaldremos vivos de esta."
+    ],
+    "prisoner_excuses": [
+      "¡TIENES QUE ESTAR DE BROMA!\n¿PORQUÉ ESTÁS…?",
+      "...\nMira, tío...",
+      "Siento lo de tu chica.\nNo ha sido nada personal.",
+      "Sé que has conseguido\nllegar hasta aquí, pero...",
+      "Creo que te vas a llevar\nuna decepción.",
+      "No tengo ninguna\nrespuesta para ti."
+    ],
+    "prisoner_beaten": [
+      "Mierda, eso duele.\n... *Tos*",
+      "Sabes, no creo que seamos\ntan diferentes tú y yo.",
+      "¿También has recibido esas\nllamadas tan raras?",
+      "...\n*TOS*",
+      "Ojalá tuviera algo que\ndecirte... Pero no es así.",
+      "Puede que la policía sepa más\nde este lío que yo mismo.",
+      "Deben tener un archivo del\ncaso por aquí.",
+      "Te pediría que me perdones\nla vida, pero... *Tos*",
+      "Parece que ya has tomado\nuna decisión..."
+    ],
+    "prisoner_shot": [
+      "Mierda, eso duele.\n... *Tos*",
+      "Sabes, no creo que seamos\ntan diferentes tú y yo.",
+      "¿También has recibido esas\nllamadas tan raras?",
+      "...\n*TOS*",
+      "Ojalá tuviera algo que\ndecirte... Pero no es así.",
+      "Parece que la policía sabe más\nde este lío que yo mismo.",
+      "Deben tener un archivo del\ncaso por aquí.",
+      "Te pediría que me perdones\npero… *Tos*",
+      "Parece que ya has tomado\nuna decisión..."
+    ],
+    "club_owner_denies": [
+      "Mira tío, no quiero\nproblemas aquí...",
+      "La caja fuerte está abierta,\ncoge lo que quieras y vete.",
+      "...",
+      "MIRA, NO SOY EL DUEÑO,\nNO ESTÁ AQUÍ...",
+      "¡SOLO DIRIJO EL CLUB!\n¡SEAMOS RAZONABLES!"
+    ],
+    "club_owner_pleads": [
+      "¡BIEN! ¡VALE!\n¡TE DARÉ SU DIRECCIÓN!",
+      "PERO... NO ME HAGAS\nDAÑO, ¿VALE?",
+      "ESTÁ EN NE 114TH PLACE.\nAHORA VETE, ¿VALE?"
+    ],
+    "janitor": [
+      "..."
+    ],
+    "murderer_waits": [
+      "Ah, aquí estás.\n...",
+      "Me preguntaba cuándo\nvolverías.",
+      "Bueno, vamos a\nterminar con esto.."
+    ],
+    "dead_girl": [
+      "..."
+    ],
+    "dream_player_leaves": [
+      "Parece que solo\nquedamos tú y yo...",
+      "Seguro que ya sabes que\nesto no va a terminar bien.",
+      "Pronto estarás solo.\nPero no importa.",
+      "Antes de que nos despidamos, te\ncontaré un secreto...",
+      "Lo que hagas a partir de ahora\nno servirá de nada.",
+      "Nunca lograrás saber\ntoda la verdad...",
+      "Y todo es culpa tuya.\n...",
+      "Ahora tienes que\nirte.",
+      "Hay una cama muy agradable\nal otro lado de la sala...",
+      "Y tienes aspecto de\nestar cansado."
+    ],
+    "police_asks": [
+      "¡Oye, doc! ¿Cuándo se\ndespertará este bastardo?"
+    ],
+    "doctor_answers": [
+      "No lo sé... Lleva\nsemanas en coma."
+    ],
+    "police_insists": [
+      "Pero se va a\ndespertar... ¿verdad?",
+      "¡Este tipo es un testigo principal\nde un importante caso!"
+    ],
+    "doctor_sighs": [
+      "¡Mira, solo puedo suponer\nlo mismo que tú!",
+      "Pero puedo decirte que\ntardará bastante. *suspiro*",
+      "Aún no se ha recuperado\nde la operación..."
+    ],
+    "police_complains": [
+      "¿No hay nada que podamos\nhacer? ¡Lo necesitamos!",
+      "No habéis podido salvar a\nsu novia...",
+      "Nosotros hemos pillado al que\nle disparó.",
+      "¡Pero ese capullo no\ndice nada!"
+    ],
+    "doctor_doubts": [
+      "¿Y por qué crees que este\ntipo dirá algo...?"
+    ],
+    "doctor_stops_patient": [
+      "¡Oye! ¡Alto ahí!\nNo puedes estar ahí fuera.",
+      "¡Vuelve a tu habitación ahora mismo!\n¡Antes de que llame a seguridad!"
+    ],
+    "police_stops_patient": [
+      "¡Oye! ¿Dónde te crees que\nvas, capullo?",
+      "¡Será mejor que te\namarremos!"
+    ],
+    "kitchen_corpse": [
+      "¡Apártate de mi vista,\ncapullo!",
+      "*Tos*\n..."
+    ],
+    "dead_drinker": [
+      "¿Qué coño\nestás mirando?",
+      "*Tos*\n..."
+    ],
+    "crocodile": [
+      "OYE... *TOS*\nCREO QUE YA LO TENGO...",
+      "ESTA... TODO ESTO.\nTODO LO QUE HA PASADO.",
+      "FUE SOLO UN SUEÑO.\n¿... VERDAD?",
+      "FUE SOLO UN MAL\nSUEÑO, ¿VERDAD?",
+      "...\n*TOS*",
+      "LO SABÍA...\n*TOS*"
+    ],
+    "alley_hobo": [
+      "¿Quién es? ¡Te oigo!\n¡Sé que estáis aquí!"
+    ],
+    "producer_greets": [
+      "¿TENGO QUE HACERLO TODO YO SOLO?\nYO SOLO?"
+    ],
+    "producer_pleads": [
+      "OH DIOS... *TOS*\n¡POR FAVOR, NO!"
+    ],
+    "girl_gives_up": [
+      "SÍ... SIMPLEMENTE\nTERMINA...",
+      "SABÍA QUE ESTO\nACABARÍA ASÍ. *TOS*"
+    ],
+    "girl_left_behind": [
+      "OYE... CAPULLO...\nNO, NO PUEDES...",
+      "*TOS* DEJARME\nAQUÍ...",
+      "NO TENGO A DÓNDE\nIR...",
+      "¿PORQUÉ NO TERMINAS\nLO QUE HAS EMPEZADO?"
+    ],
+    "boss_greets": [
+      "¿Y A QUIÉN TENEMOS AQUÍ?\n...",
+      "TÚ DEBES SER UNO DE ESOS\nCAPULLOS QUE MATA A MI GENTE.",
+      "NO PARECE QUE HAYAS\nVENIDO PARA CHARLAR...",
+      "¿PORQUÉ NO TERMINAMOS\nCON ESTO?"
+    ],
+    "bodyguard_steps_in": [
+      "DEJÁDMELO A MÍ,\n..."
+    ],
+    "boss_is_impressed": [
+      "SUPONGO QUE AHORA\nSOLO SOMOS TÚ Y YO.",
+      "¡NO ESTÁ MAL!\nME IMPRESIONAS,",
+      "ME PREGUNTO QUÉ TE HACE\nTENER ESTA SED DE SANGRE.",
+      "NUNCA HE VISTO\nNADA IGUAL.",
+      "¡AHORA QUIERO VER QUIÉN\nHAY TRAS ESA MÁSCARA!"
+    ],
+    "boss_gives_up": [
+      "PUEDO VER DÓNDE\nLLEVA ESTO... ¡EH!*",
+      "¡TE RESERVO\nEL PLACER!"
+    ],
+    "phone_sleepless": [
+      "¡HOLA...? ¡¿HOLA?!\n...",
+      "¿QUÉ ESTÁ PASANDO AHÍ?\n¡ESTOY INTENTANDO DORMIR!",
+      "...",
+      "¿HAY ALGUIEN AHÍ?\n¿PODÉIS OÍRME? ¿HOLA?",
+      "...",
+      "¡MALDITOS TELÉFONOS! ¡ODIO ESTOS\nAPARATOS!",
+      "...\n*CLIC*"
+    ],
+    "old_man": [
+      "AH, ASÍ QUE ERES EL QUE\nHA PROVOCADO ESTE LÍO...",
+      "¿QUÉ TE TRAE POR AQUÍ?\n... *TOS*",
+      "EN REALIDAD... ¿PORQUÉ NO NOS\nAHORRAMOS LOS DETALLES?",
+      "HE HECHO TANTAS\nCOSAS HORRIBLES...",
+      "NADA PARECE IMPORTAR\nYA, ¿A QUE NO?",
+      "NO VOY A IR A NINGÚN SITIO,\nCOMO PUEDES VER...",
+      "SIMPLEMENTE SIGUE Y HAZ LO\nQUE HAS VENIDO A HACER."
+    ],
+    "biker_wants_out": [
+      "¿CREES QUE SOY TONTO?\n¿EN SERIO? ¿TE PAREZCO TONTO?",
+      "SÉ QUE NO ME ESTÁS CONTANDO\nTODO LO QUE SABES...",
+      "¡TÚ ME HAS METIDO EN\nESTE LÍO!",
+      "ME DIJISTE QUE SERÍA INTERESANTE\n, ¿A QUE SÍ?",
+      "BIEN, ¡PUES ME HE CANSADO!\n¡SE ACABÓ, HE TENIDO BASTANTE!",
+      "¡QUIERO DEJARLO! ¡Y TÚ ME VAS A\nDECIR CÓMO HACERLO!",
+      "ESTE ESTÚPIDO JUEGO SE\nTERMINA AHORA MISMO, ¡¿ME OYES?!"
+    ],
+    "bar_keeper_talks": [
+      "¡VALE, VALE!\n¡RELÁJATE, TÍO!",
+      "¿¡NO TE DAS CUENTA DE LOS\nPROBLEMAS QUE TENDRÉ!?",
+      "*SUSPIRO*\n...",
+      "HAY UN TIPO ESCONDIDO EN\nEL \"THE BLUE DRAGON\"...",
+      "UN PEQUEÑO RESTAURANTE CHINO\nDEL CENTRO. ÉL SABRÁ MÁS.",
+      "PERO NO MENCIONES MI NOMBRE\nA NADIE, ¿ENTENDIDO?",
+      "¡YA SOY HOMBRE MUERTO!\n..."
+    ],
+    "biker_asks": [
+      "¡MIRA, MACARRA! HAY COSAS\nQUE TENGO QUE ACLARAR.",
+      "ASÍ QUE MEJOR QUE RESPONDAS\nMIS PREGUNTAS, ¿VALE?",
+      "¿QUIÉN ES ESA GENTE QUE\nME DEJA MENSAJES?",
+      "Y NI SE TE OCURRA MENTIRME,\n¿VALE?",
+      "¡TE DESCUARTIZARÉ SIN DUDARLO\nSI TENGO QUE HACERLO!"
+    ],
+    "hideout_man_talks": [
+      "¡TE DIRÉ TODO LO QUE SÉ!\n¡PERO NO ME HAGAS DAÑO!",
+      "NO TE PUEDO DECIR QUIÉN\nORGANIZA LOS GOLPES...",
+      "PERO ESTÁN USANDO EL FENÓMENO\nPARA BORRAR SUS HUELLAS.",
+      "YO SOLO LOS AYUDÉ A COLOCARLO\nEN LA OFICINA.",
+      "TENDRÁS QUE ENTRAR EN EL\nSISTEMA PARA RASTREARLOS.",
+      "ME ESCONDÍ EN CUANTO\nTERMINÉ EL TRABAJO.",
+      "PARECEN TENER ALGÚN TIPO DE\nAGENDA POLÍTICA...",
+      "¡ME QUERÍA MORIR DEL MIEDO!\n...",
+      "¡INVERTÍ TODOS MIS AHORROS\nEN SALIR DE ESTA POCILGA!",
+      "¡ES TODO LO QUE TENGO!\n..."
+    ],
+    "phone_parcel": [
+      "¡TIENES UN MENSAJE NUEVO!\n*BIP*",
+      "HOLA, AQUÍ \"MARK\" DEL\nPUNTO DE ENTREGA DE MIAMI...",
+      "PARECE QUE TE HAS OLVIDADO\nDE LA ENTREGA DE ANOCHE.",
+      "TENEMOS OTRO PAQUETE\nPARA TI HOY...",
+      "DEBES DEJARLO EN\nEL 107 DE SW PLACE.",
+      "¡NUESTROS CLIENTES NO\nTOLERARÁN MÁS RETRASOS!",
+      "...\n*CLIC*"
+    ],
+    "phone_jane": [
+      "¡TIENES UN MENSAJE NUEVO!\n*BIIIP*",
+      "HOLA, AQUÍ JANE. HA SIDO\nUN PLACER VERTE DE NUEVO.",
+      "¿Y SI NOS VEMOS OTRA VEZ\nESTA NOCHE?",
+      "RECÓGEME EN NE 158TH ST\nSOBRE LAS NUEVE, ¿VALE?",
+      "Y PONTE UNO DE ESOS BONITOS\nTRAJES QUE TIENES.",
+      "¡ME VAS A LLEVAR A UN SITIO CARO\nESTA NOCHE!",
+      "...\n*CLIC*"
+    ],
+    "executive_pleads": [
+      "¡MANTENTE ALEJADO!\n...",
+      "¡SEGURIDAD! ¡SEGURIDAD!\n...",
+      "MIRE... SEÑOR...\n¡NO ME MATE, POR FAVOR!",
+      "POR FAVOR...\n¡HARÉ LO QUE SEA!"
+    ],
+    "biker_finds_address": [
+      "...",
+      "INTERESANTE\n...",
+      "NORTE, 87TH PLACE, ¿NO?",
+      "ASÍ QUE AHÍ ES DONDE HAS\nESTADO ESCONDIDO..."
+    ],
+    "biker_warns": [
+      "¡SAL DE AQUÍ SI NO QUIERES\nMORIR!",
+      "...",
+      "¡VALE, COMO QUIERAS!"
+    ],
+    "biker_mocks": [
+      "HAS TENIDO TU OPORTUNIDAD\n..."
+    ],
+    "phone_tombstone": [
+      "¡TIENES UN MENSAJE NUEVO!\n*BIIIP*",
+      "HOLA, AQUÍ BEN DE LA\nFUNERARIA DE MIAMI...",
+      "SOLO LLAMO PARA DECIR QUE\nYA TENEMOS LA LÁPIDA QUE HABÍAS",
+      "PEDIDO, LISTA PARA SER\nENTREGADA.",
+      "CON SUERTE LA RECIBIRÁS\nALGO ANTES DEL",
+      "FIN DE SEMANA.\n...",
+      "...\n*CLIC*"
+    ],
+    "computer_locked": [
+      "...",
+      "¿Qué es esto?\n...",
+      "Parece que necesito una contraseña\npara acceder a este equipo."
+    ],
+    "computer_opens": [
+      "...",
+      "¿Qué es esto?\n...",
+      "Parece que necesito una contraseña\npara acceder a este equipo.",
+      "...",
+      "¡Vamos a probar una cosa!",
+      "Oh, ¡ya está!",
+      "...",
+      "Ya veo...\nEntonces ese es tu juego, ¿no?"
+    ],
+    "answer_down_here": [
+      "Estamos jugando...\n¿Verdad?",
+      "Y tú eres una de las\ngarras, ¿verdad?",
+      "Supongo que esto significa\nque es el fin de partida..."
+    ],
+    "answer_who_are_you": [
+      "¿No sabes? ¡Ja, ja!\n¡Qué patético!",
+      "¡Creía que sabrías jugar\na esta altura!",
+      "¡Atrévete, capullo!",
+      "No es que eso vaya\na cambiar las cosas.."
+    ],
+    "answer_working_for": [
+      "¡Para nada, jajaja!",
+      "Somos independientes,\nlo hemos hecho todo solos.",
+      "Difícil de creer, ¿verdad?"
+    ],
+    "answer_phone_guys": [
+      "¡Vaya pregunta tonta!\n¿De verdad tienes que preguntar?",
+      "¿A ti qué te parece\ncapullo?",
+      "No sabes nada,\n¿verdad?"
+    ],
+    "answer_a_game": [
+      "¿Verdad?",
+      "¿Quieres decir que no\nte ha gustado?",
+      "Es una pena, ¡jajaja!"
+    ],
+    "answer_why_do_this": [
+      "Estábamos aburridos, ¡por eso!",
+      "¿Por qué tendríamos que\njustificar nuestros actos?",
+      "Has hecho cosas mucho peores\nque nosotros, ¿verdad?",
+      "Además, ¿sabes cuánto dinero\nestamos consiguiendo?"
+    ],
+    "answer_why_kill": [
+      "No hemos matado a nadie,\ntú lo has hecho...",
+      "De todas maneras eran basura,\n¿a que sí?",
+      "¿Crees que se merecían\nvivir? ¿En serio?"
+    ],
+    "answer_pointless": [
+      "Si tú lo dices...",
+      "Si no entiendes por qué\nestamos haciendo esto...",
+      "No deberíamos explicártelo..."
+    ],
+    "answer_thats_it": [
+      "Jaja... ¿decepcionado?",
+      "¿En qué estabas pensando?",
+      "¡Creo que ya hemos\nterminado con tus preguntas!",
+      "Venga, tu turno, ¡idiota!"
+    ],
+    "answer_last_words": [
+      "¿Qué me dices de \"que te den\"?",
+      "Sí, ¡jódete!"
+    ],
+    "janitors_confess": [
+      "Así que esta es la base\nde operaciones, ¿no?",
+      "Infiltrar al enemigo...\nMuy original.",
+      "Tú eres el capullo del\nfenómeno de anoche, ¿no?",
+      "¿Qué quieres?\n...",
+      "He buscado en tu equipo\nde arriba...",
+      "Y creo que deberíamos\nhablar un poco de tu...",
+      "\"línea de trabajo\".\n...",
+      "No sabes nada. Nuestro\nsistema está protegido por contraseña.",
+      "Nadie sabe la contraseña excepto\nnosotros dos.",
+      "'I was born in the usa'?",
+      "¿Cómo demonios la has\nadivinado?",
+      "Digamos que he usado un\npoco de magia...",
+      "A ver si lo entiendo.\nSois basura nacionalista...",
+      "Amenazáis a vuestros miembros para\nque hagan el trabajo sucio.",
+      "¿Y todo esto es una\noperación de dos personas?",
+      "Podría decirse que sí, pero\nnos llamamos patriotas.",
+      "Nos hemos ofrecido a dirigir este\npequeño experimento solos.",
+      "Pero te puedo asegurar que\nesto es solo la punta del iceberg.",
+      "Estamos montando operaciones\npor todo el país.",
+      "¿Cómo se os ocurrió toda esta\nlocura?",
+      "¿Locura? Lo que necesitas para\ndarte cuenta es...",
+      "Todo lo que tienes que hacer es\nque la gente haga lo que quieres",
+      "Es hacerles pensar que habrá\ngraves consecuencias si no lo hacen.",
+      "Es la base de nuestra\nsociedad.",
+      "¿Así que está bien amenazar a\nlas personas para que se maten?",
+      "Despierta, tío. ¿No veis que el\npaís está en guerra?",
+      "50 bendiciones es una asociación\npara patriotas.",
+      "Nuestros miembros deben\nrellenar un formulario declarando...",
+      "Que quieren morir por\nla gloria de nuestra nación.",
+      "Debes recordar esto,\ntú también eres miembro, ¿verdad?",
+      "Y se supone que vais a quebrar la\ncoalición russo americana...",
+      "¿Usando estos métodos?\n...",
+      "Oh, no te preocupes\npor eso.",
+      "Pondremos a este país en\nsu sitio en un periquete.",
+      "Danos cinco años y verás lo\nque podemos hacer.",
+      "Este es el primer paso...\nLo entenderás muy pronto.",
+      "Tenemos a gente muy poderosa\nde nuestra parte.",
+      "¿Sabes una cosa?\nCreo que ya he oído suficiente.",
+      "No tengo ningún interés\nen la política...",
+      "Y me habéis hecho perder bastante\nde mi precioso tiempo."
+    ],
+    "brandon_chants": [
+      "OH, OSCURO SEÑOR, CONCÉDENOS\nTU PODER ETERNO..."
+    ],
+    "wiley_asks": [
+      "OYE, BRANDON,\n...",
+      "¿HAS OÍDO ALGO?\n¿JUSTO AHORA?"
+    ],
+    "brandon_scolds": [
+      "¡CÁLLATE WILEY!\n¡NO MIENTRAS CANTO!"
+    ]
+  },
+  "french": {
+    "alley_hobo": [
+      "QUI EST LÀ? JE PEUX VOUS\nENTENDRE! JE SAIS VOUS Y ÊTES!"
+    ],
+    "producer_greets": [
+      "FAIRE TOUT PAR\nMOI-MÊME, HEIN..."
+    ],
+    "producer_pleads": [
+      "OH DIEU... *TOUX*\nS'IL VOUS PLAÎT NE!"
+    ],
+    "girl_gives_up": [
+      "OUAIS... JUSTE\nFINIR AVEC...",
+      "JE SAVAIS QU'IL FINIRAIT\nCOMME ÇA *TOUX*"
+    ],
+    "girl_left_behind": [
+      "HÉ... CON...\nVOUS NE PEUT PAS JUSTE",
+      "LAISSER MOI ICI...",
+      "VOUS NE PEUT PAS JE N'AI\nAUCUNE OÙ ALLER...",
+      "POURQUOI NE PAS TERMINER\nCE QUE VOUS COMMENCÉ?"
+    ],
+    "phone_change_of_plans": [
+      "IL Y A EU UN PETIT\nCHANGEMENT DE PLANS...",
+      "NOUS AVONS UN APPELANT DE FARCE\nÀ LA COMPAGNIE DE TÉLÉPHONE.",
+      "POURQUOI NE PAS Y ALLER ET\nVOIR SI VOUS...",
+      "PEUT PARLER DES SENS AVEC LUI.\nVOUS SAVEZ CE QUE JE VEUX DIRE.",
+      "342ND ST. NW ALLEZ Y MAINTENANT!\nDÉPÊCHE-TOI!",
+      "...\n*CLIC*"
+    ],
+    "biker_threatens": [
+      "..."
+    ],
+    "biker_despairs": [
+      "CE... CELA NE PEUT\nSE PASSER...",
+      "IL NE PEUT PAS METTRE FIN\nMAINTENANT. PAS COMME ÇA...",
+      "JE SUIS SI PROCHE...\n*TOUX*"
+    ],
+    "driver_gives_up": [
+      "J'ABANDONNE! VOUS GAGNEZ!\n..."
+    ],
+    "chief_orders": [
+      "OK, GARÇONS! LE BÂTARD SERA\nICI TOUTE SECONDE MAINTENANT.",
+      "IL EST TEMPS POUR NOUS DE LUI\nMONTRER DE QUOI NOUS SOMMES FAITS!",
+      "N'OUBLIEZ PAS VOTRE FORMATION ET\nJOUER EN TOUTE SÉCURITÉ!",
+      "PROTOCOLE SUIVI ET NOUS\nALLONS TOUS FONT DES VIVANTS!"
+    ],
+    "prisoner_excuses": [
+      "QUI DIABLE ÊTES VOUS?\nOH, ATTENDEZ UNE SECONDE...",
+      "...\nREGARDEZ, HOMME...",
+      "JE SUIS DÉSOLÉ DE VOTRE FILLE.\nCE N'EST PAS PERSONNEL.",
+      "JE SAIS QUE VOUS LE FAITES\nTOUT LE CHEMIN MAIS ICI...",
+      "JE PENSE QUE VOUS ÊTES\nDANS UNE DÉCEPTION.",
+      "VRAIMENT AI PAS DE\nRÉPONSES POUR VOUS."
+    ],
+    "prisoner_beaten": [
+      "MERDE, QUE BLESSÉ!\n... *TOUX*",
+      "JE PENSE QUE NOUS PEUT-ÊTRE\nPAS SI DIFFÉRENTS VOUS ET MOI.",
+      "VOUS AUSSI OBTIENNENT TUYAU\nD'APPELS TÉLÉPHONIQUES FOUTU?",
+      "...\n*TOUX*",
+      "JE TIENS J'AVAIS QUELQUE CHOSE\nÀ VOUS DIRE... JE N'EST PAS.",
+      "LA POLICE SEMBLE EN SAVOIR PLUS\nSUR CE DÉSORDRE QUE MOI.",
+      "ILS ONT PROBABLEMENT UN DOSSIER\nDE L'AFFAIRE ICI QUELQUE PART.",
+      "JE VOUS DEMANDE D'ÉPARGNER\nMA VIE, MAIS... *TOUX*",
+      "VOUS RESSEMBLER VOUS AVEZ\nCONSTITUÉ VOTRE ESPRIT..."
+    ],
+    "prisoner_shot": [
+      "MERDE, QUE BLESSÉ!\n... *TOUX*",
+      "JE PENSE QUE NOUS PEUT-ÊTRE\nPAS SI DIFFÉRENTS VOUS ET MOI.",
+      "VOUS AUSSI OBTIENNENT TUYAU\nD'APPELS TÉLÉPHONIQUES FOUTU?",
+      "...\n*TOUX*",
+      "JE TIENS J'AVAIS QUELQUE CHOSE\nÀ VOUS DIRE... JE N'EST PAS.",
+      "LA POLICE SEMBLE EN SAVOIR PLUS\nSUR CE DÉSORDRE QUE MOI.",
+      "ILS ONT PROBABLEMENT UN DOSSIER\nDE L'AFFAIRE ICI QUELQUE PART.",
+      "JE VOUS DEMANDE D'ÉPARGNER\nMA VIE, MAIS... *TOUX*",
+      "VOUS RESSEMBLER VOUS AVEZ\nCONSTITUÉ VOTRE ESPRIT..."
+    ],
+    "club_owner_denies": [
+      "REGARDEZ HOMME, JE NE\nVEUX PAS DE MAL ICI...",
+      "LE COFFRE EST OUVERT, IL SUFFIT\nDE PRENDRE CE QUE VOUS VOULEZ",
+      "ET C'EST PARTI.\n...",
+      "REGARDEZ, JE NE SUIS PAS LE\nPROPRIÉTAIRE, IL N'EST PAS LÀ!",
+      "JE VIENS DE PASSER LE CLUB!\nSOYONS CIVILE AU SUJET DE CE!"
+    ],
+    "club_owner_pleads": [
+      "TRÈS BIEN! TRÈS BIEN! JE VAIS\nVOUS DONNER SON ADRESSE!",
+      "S'IL VOUS PLAÎT NE ME BLESSE\nPAS, D'ACCORD?",
+      "IL EST SUR PLACE NE 114TH.\n...",
+      "S'IL VOUS PLAÎT LAISSER\nMAINTENANT, D'ACCORD?"
+    ],
+    "boss_greets": [
+      "ET QUI AVONS-NOUS ICI?\n...",
+      "VOUS DEVEZ ÊTRE UN DU CUL\nTUER MES HOMMES.",
+      "NE RESSEMBLE QUE VOUS\nÊTES ICI POUR CHAT...",
+      "ALORS POURQUOI NE NOUS\nOBTENONS CECI AVEC?"
+    ],
+    "bodyguard_steps_in": [
+      "LUI LAISSER ME\n..."
+    ],
+    "boss_is_impressed": [
+      "JE SUPPOSE QUE C'EST JUSTE\nTOI ET MOI À GAUCHE MAINTENANT.",
+      "PAS MAL!\nJE SUIS IMPRESSIONNÉE!",
+      "QUE JE ME DEMANDE CE QUI VOUS\nA DONNÉ CETTE SOIF DE SANG.",
+      "JE N'AI JAMAIS VU QUOI QUE CE\nSOIT TOUT À FAIT COMME ELLE!",
+      "MAINTENANT JE VEUX VOIR QUI\nSE CACHE DERRIÈRE CE MASQUE!"
+    ],
+    "boss_gives_up": [
+      "JE NE VOIS PAS OÙ CELA\nSE PASSE... *HE!*",
+      "JE VAIS VOUS ÉPARGNER\nLE PLAISIR!"
+    ],
+    "phone_sleepless": [
+      "BONJOUR...? BONJOUR!\n...",
+      "QU'EST-CE QUI SE PASSE\nLÀ-BAS? J'ESSAIE DE DORMIR!",
+      "...",
+      "Y A-T-IL QUELQU'UN?\nPOUVEZ-VOUS ME ENTENDRE?",
+      "...",
+      "TÉLÉPHONES PUTAIN! JE\nDÉTESTE CES TRUCS PUTAIN!",
+      "...\n*CLIQUEZ*"
+    ],
+    "old_man": [
+      "EUH, DONC, VOUS ÊTES\nCELLE CAUSANT CE RAFFUT?",
+      "QU'EST VOTRE ENTREPRISE ICI?\n... *TOUX*",
+      "EN FAIT, POURQUOI NE PAS\nNOUS IGNORER LES DÉTAILS?",
+      "J'AI FAIT TELLEMENT DE\nCHOSES HORRIBLES...",
+      "RIEN NE SEMBLE VRAIMENT\nD'IMPORTANCE, LE FAIT?",
+      "JE VAIS PAS N'IMPORTE OÙ,\nCOMME VOUS POUVEZ LE VOIR.",
+      "JUSTE ALLER DE L'AVANT ET\nFAIRE CE QUE JAMAIS VOUS",
+      "ÊTES ARRIVÉ ICI À FAIRE.\n*TOUX*"
+    ],
+    "wiley_asks": [
+      "Salut, je suis\nWiley Wiggins!",
+      "Bienvenue à FANTASTIC\nARCADE!"
+    ]
+  },
+  "window": {
+    "rooms": {
+      "tutorial": "Tutorial",
+      "dream": "Sueño",
+      "apartment": "Apartamento",
+      "apartment_downstairs": "Apartment — Planta baja",
+      "station_entrance": "The Metro — Entrada de la estación",
+      "station_downstairs": "The Metro — Planta baja",
+      "alley": "The Metro — Callejón",
+      "store": "Tienda",
+      "building_entrance": "No Talk — Entrada",
+      "building_upstairs": "No Talk — Planta de arriba",
+      "pizza_shop": "Pizzería",
+      "clinic_entrance": "Overdose — Entrada",
+      "clinic_upstairs": "Overdose — Planta de arriba",
+      "video_store": "Videoclub",
+      "villa_entrance": "Decadence — Entrada",
+      "villa_upstairs": "Decadence — Planta de arriba",
+      "bar": "Bar",
+      "bomb_house_entrance": "Tension — Entrada",
+      "bomb_house_upstairs": "Tension — Planta de arriba",
+      "house_entrance": "Full House — Entrada",
+      "house_upstairs": "Full House — Planta de arriba",
+      "sewer": "Full House — Cloaca",
+      "hotel_entrance": "Clean Hit — Entrada",
+      "hotel_suite": "Clean Hit — Suite",
+      "condo_1": "Neighbors — Planta 1",
+      "condo_2": "Neighbors — Planta 2",
+      "condo_3": "Neighbors — Planta 3",
+      "condo_4": "Neighbors — Planta 4",
+      "phone_company_entrance": "Neighbors — Compañía telefónica",
+      "phone_company_office": "Neighbors — Oficina",
+      "club_entrance": "Push It — Entrada",
+      "club_basement": "Push It — Sótano",
+      "club_upstairs": "Push It — Planta de arriba",
+      "den_entrance": "Crackdown — Entrada",
+      "den_upstairs": "Crackdown — Planta de arriba",
+      "sauna_entrance": "Hot & Heavy — Entrada",
+      "sauna_left": "Hot & Heavy — Ala izquierda",
+      "sauna_right": "Hot & Heavy — Ala derecha",
+      "sauna_upstairs": "Hot & Heavy — Planta de arriba",
+      "office_entrance": "Deadline — Entrada",
+      "office_2": "Deadline — Planta 2",
+      "office_3": "Deadline — Planta 3",
+      "coma": "Trauma — Coma",
+      "hospital_room": "Trauma — Habitación del hospital",
+      "hospital_upstairs": "Trauma — Planta de arriba",
+      "hospital_entrance": "Trauma — Salida",
+      "police_1": "Assault — Planta 1",
+      "police_2": "Assault — Planta 2",
+      "police_3": "Assault — Planta 3",
+      "mafia_club_1": "Vengeance — Planta 1",
+      "mafia_club_2": "Vengeance — Planta 2",
+      "mafia_club_3": "Vengeance — Planta 3",
+      "mansion_entrance": "Showdown — Entrada",
+      "mansion_hall": "Showdown — Vestíbulo",
+      "mansion_balcony": "Showdown — Balcón",
+      "biker_bar": "Safehouse — Bar",
+      "noodle_shop": "Safehouse — Restaurante",
+      "biker_apartment": "Fun & Games — Apartamento",
+      "biker_apartment_downstairs": "Fun & Games — Planta baja",
+      "arcade_entrance": "Fun & Games — Entrada",
+      "arcade_upstairs": "Fun & Games — Planta de arriba",
+      "biker_apartment_2": "Prank Call — Apartamento",
+      "biker_apartment_2_downstairs": "Prank Call — Planta baja",
+      "phone_raid_entrance": "Prank Call — Entrada",
+      "phone_raid_office": "Prank Call — Oficina",
+      "biker_apartment_3": "Resolution — Apartamento",
+      "biker_apartment_3_downstairs": "Resolution — Planta baja",
+      "janitors": "Resolution — Casa de los conserjes",
+      "hideout": "Resolution — Escondite",
+      "bowling_alley": "Highball — Bolera",
+      "game_expo": "Exposed — Feria"
+    },
+    "results": "Resultados",
+    "retry": "{restart}: Repetir",
+    "alley_cleared": "Callejón despejado",
+    "enter_car": "Sube al coche"
+  }
+}
