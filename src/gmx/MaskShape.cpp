@@ -1,5 +1,6 @@
 #include "MaskShape.hpp"
 #include <glm/vec2.hpp>
+#include <optional>
 #include <algorithm>
 #include <concepts>
 #include <cstdlib>
@@ -27,27 +28,26 @@ private:
   std::vector<bool> cells_;
 };
 
-// The empty pixels that lie in an empty square of the smallest opening, all inside the mask.
-Grid openSpace(const Grid& solid) {
-  const auto width = solid.width();
-  const auto height = solid.height();
-  // The sums of the solid pixels above and to the left of each corner.
+// The pixels of this value that lie in a square of them with this side, all inside the mask.
+Grid covered(const Grid& grid, bool value, i32 side) {
+  const auto width = grid.width();
+  const auto height = grid.height();
+  // The sums of the pixels of the other value above and to the left of each corner.
   std::vector<i32> sums(static_cast<usize>((width + 1) * (height + 1)), 0);
   const auto sum = [&](i32 x, i32 y) -> i32& { return sums[static_cast<usize>(y * (width + 1) + x)]; };
   for (i32 y = 0; y < height; ++y) {
-    for (i32 x = 0; x < width; ++x) sum(x + 1, y + 1) = sum(x, y + 1) + sum(x + 1, y) - sum(x, y) + (solid.at(x, y) ? 1 : 0);
+    for (i32 x = 0; x < width; ++x) sum(x + 1, y + 1) = sum(x, y + 1) + sum(x + 1, y) - sum(x, y) + (grid.at(x, y) != value ? 1 : 0);
   }
-  Grid open(width, height, false);
-  constexpr auto side = smallestOpening;
+  Grid result(width, height, false);
   for (i32 y = 0; y + side <= height; ++y) {
     for (i32 x = 0; x + side <= width; ++x) {
       if (sum(x + side, y + side) - sum(x, y + side) - sum(x + side, y) + sum(x, y) != 0) continue;
       for (i32 row = y; row < y + side; ++row) {
-        for (i32 column = x; column < x + side; ++column) open.set(column, row, true);
+        for (i32 column = x; column < x + side; ++column) result.set(column, row, true);
       }
     }
   }
-  return open;
+  return result;
 }
 
 // Visits the pixels connected to the first ones that are part, side by side or, with corners, also diagonally.
@@ -91,7 +91,7 @@ Grid withoutSpecks(const Grid& solid) {
 Grid collidingPixels(const Grid& solid) {
   const auto width = solid.width();
   const auto height = solid.height();
-  const auto open = openSpace(solid);
+  const auto open = covered(solid, false, smallestOpening);
   Grid outside(width, height, false);
   std::vector<glm::ivec2> edge;
   for (i32 y = 0; y < height; ++y) {
@@ -129,14 +129,35 @@ std::vector<Run> runs(const Grid& colliding, i32 y) {
   return result;
 }
 
-}
-
-std::vector<PixelRect> maskShape(PixelRect mask, const std::function<bool(i32 x, i32 y)>& opaque) {
+// The opaque pixels without wires, sparks and other details that no body would stop at.
+Grid cleanPixels(PixelRect mask, const std::function<bool(i32 x, i32 y)>& opaque) {
   Grid solid(mask.width, mask.height, false);
   for (i32 y = 0; y < mask.height; ++y) {
     for (i32 x = 0; x < mask.width; ++x) solid.set(x, y, opaque(mask.x + x, mask.y + y));
   }
-  const auto colliding = collidingPixels(withoutSpecks(solid));
+  return withoutSpecks(covered(solid, true, thickestLine + 1));
+}
+
+}
+
+std::optional<PixelRect> steadyBox(PixelRect mask, const std::function<bool(i32 x, i32 y)>& opaque) {
+  const auto pixels = cleanPixels(mask, opaque);
+  auto left = mask.width, top = mask.height, right = 0, bottom = 0;
+  for (i32 y = 0; y < mask.height; ++y) {
+    for (i32 x = 0; x < mask.width; ++x) {
+      if (!pixels.at(x, y)) continue;
+      left = std::min(left, x);
+      top = std::min(top, y);
+      right = std::max(right, x + 1);
+      bottom = std::max(bottom, y + 1);
+    }
+  }
+  if (right == 0) return std::nullopt;
+  return PixelRect{mask.x + left, mask.y + top, right - left, bottom - top};
+}
+
+std::vector<PixelRect> maskShape(PixelRect mask, const std::function<bool(i32 x, i32 y)>& opaque) {
+  const auto colliding = collidingPixels(cleanPixels(mask, opaque));
 
   // Rows with the same runs, give or take a small step at their ends, are one box over all of them.
   std::vector<PixelRect> boxes;

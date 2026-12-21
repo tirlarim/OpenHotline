@@ -163,27 +163,36 @@ void packAtlas(const std::map<std::string, PngImage>& images, const fs::path& ga
   Logger::info("Packed {} images with {} different pictures into {} pages", cuts.size(), placed.size(), pages.size());
 }
 
-// Bakes the shapes of the precise masks into the catalog of the sprites: what collides in any of the frames.
+// Bakes the shapes of the precise masks into the catalog of the sprites: what collides in each frame, and what all frames show.
 std::vector<u8> withShapes(std::span<const u8> bytes, const fs::path& file, const std::map<std::string, PngImage>& images) {
   catalogdata::CatalogT catalog;
   gmx::checkedCatalog(bytes, file).UnPackTo(&catalog);
   usize shaped = 0;
   for (auto& sprite : catalog.sprites) {
-    sprite->shape.clear();
+    sprite->shapes.clear();
+    sprite->steady.reset();
     if (!sprite->precise) continue;
     std::vector<const PngImage*> frames;
     for (u32 frame = 0; frame < sprite->frames; ++frame) frames.push_back(&images.at(fmt::format("{}_{}", sprite->name, frame)));
     const auto& mask = *sprite->mask;
-    const auto opaque = [&](i32 x, i32 y) {
-      return std::ranges::any_of(frames, [&](const PngImage* png) {
-        return x >= 0 && y >= 0 && x < png->width && y < png->height &&
-               png->pixels[(static_cast<usize>(y) * static_cast<usize>(png->width) + static_cast<usize>(x)) * 4 + 3] != 0;
-      });
+    const PixelRect box{mask.x(), mask.y(), mask.width(), mask.height()};
+    const auto opaqueIn = [](const PngImage& png, i32 x, i32 y) {
+      return x >= 0 && y >= 0 && x < png.width && y < png.height &&
+             png.pixels[(static_cast<usize>(y) * static_cast<usize>(png.width) + static_cast<usize>(x)) * 4 + 3] != 0;
     };
-    for (const auto& box : gmx::maskShape({mask.x(), mask.y(), mask.width(), mask.height()}, opaque)) {
-      sprite->shape.emplace_back(box.x, box.y, box.width, box.height);
+    bool anyShape = false;
+    for (const auto* png : frames) {
+      auto& frame = *sprite->shapes.emplace_back(std::make_unique<catalogdata::FrameShapeT>());
+      for (const auto& part : gmx::maskShape(box, [&](i32 x, i32 y) { return opaqueIn(*png, x, y); })) frame.boxes.emplace_back(part.x, part.y, part.width, part.height);
+      anyShape = anyShape || !frame.boxes.empty();
     }
-    if (!sprite->shape.empty()) ++shaped;
+    if (!anyShape) sprite->shapes.clear();
+    const auto everywhere = [&](i32 x, i32 y) { return std::ranges::all_of(frames, [&](const PngImage* png) { return opaqueIn(*png, x, y); }); };
+    if (frames.size() > 1 && gmx::steadyBox(box, everywhere)) {
+      sprite->steady = std::make_unique<catalogdata::FrameShapeT>();
+      for (const auto& part : gmx::maskShape(box, everywhere)) sprite->steady->boxes.emplace_back(part.x, part.y, part.width, part.height);
+    }
+    if (anyShape || sprite->steady) ++shaped;
   }
   flatbuffers::FlatBufferBuilder builder;
   catalogdata::FinishCatalogBuffer(builder, catalogdata::Catalog::Pack(builder, &catalog));

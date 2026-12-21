@@ -25,7 +25,8 @@ std::span<const CollisionBox> handMadeParts(std::string_view name) {
 
 }
 
-std::vector<SolidPart> solidParts(const RoomInstance& instance, CollisionBox mask, std::span<const CollisionBox> shape) {
+std::vector<SolidPart> solidParts(const RoomInstance& instance, const Sprite& maskSprite) {
+  const auto mask = maskSprite.mask;
   const auto& draw = instance.draw;
   const auto place = [&](CollisionBox part) {
     const auto placed = collisionShape(part, draw.position, draw.rotation, draw.scale);
@@ -48,6 +49,10 @@ std::vector<SolidPart> solidParts(const RoomInstance& instance, CollisionBox mas
   }
   // Nobody walks around the corners of a parked car, and shots hit its turned body, which the room keeps apart.
   if (isCar(instance.name)) return {{place(mask).bounds, std::nullopt}};
+  // GameMaker tests the frame that an object shows. One that plays its frames would change its shape at every step.
+  if (instance.frameSpeed != 0 && maskSprite.steady) return maskSprite.steady->empty() ? std::vector{place(mask)} : placeAll(*maskSprite.steady);
+  if (maskSprite.shapes.empty()) return {place(mask)};
+  const auto& shape = maskSprite.shapes[static_cast<usize>(std::max(instance.frame, 0.0F)) % maskSprite.shapes.size()];
   if (shape.empty()) return {place(mask)};
   return placeAll(shape);
 }

@@ -20,6 +20,11 @@ struct Rect {
   height:int;
 }
 
+// The boxes of a precise mask in one frame, in the image.
+table FrameShape {
+  boxes:[Rect];
+}
+
 table Sprite {
   name:string (key);
   size:Size (required);
@@ -30,9 +35,11 @@ table Sprite {
   frames:uint;
   // Only the opaque pixels inside the mask collide.
   precise:bool;
-  // The packer bakes the opaque pixels of a precise mask into boxes in the image, which together cover what collides in any
-  // frame. It leaves the list empty when the mask itself is the shape.
-  shape:[Rect];
+  // The packer bakes the opaque pixels of a precise mask into boxes in the image, one list for each frame. A list is empty
+  // when the mask itself is the shape.
+  shapes:[FrameShape];
+  // The boxes of what every frame of a precise mask shows, for an object that plays them. No boxes stand for the whole mask.
+  steady:FrameShape;
 }
 
 table Object {

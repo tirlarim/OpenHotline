@@ -13,9 +13,9 @@ struct SolidPart {
   std::optional<CollisionShape> turned;
 };
 
-// The places that this piece of furniture really takes, turned with it: the baked shape of its precise mask, relative to the
-// origin, or the whole mask, unless a piece of furniture takes another place on purpose.
-std::vector<SolidPart> solidParts(const RoomInstance& instance, CollisionBox mask, std::span<const CollisionBox> shape);
+// The places that this piece of furniture really takes, turned with it: the baked shape of its precise mask in its frame, the
+// shape of what all frames show if it plays them, or the whole mask, unless it takes another place on purpose.
+std::vector<SolidPart> solidParts(const RoomInstance& instance, const Sprite& mask);
 // It is not solid at first, but scrLook makes all furniture solid as soon as somebody looks for the player.
 bool becomesSolid(std::string_view name);
 // The source counts parked cars as furniture.

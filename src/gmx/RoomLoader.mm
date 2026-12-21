@@ -142,7 +142,7 @@ bool RoomBuilder::placeSolid(RoomInstance& instance) {
   const bool solid = instance.placement.solid().value_or(instance.object.solid) || becomesSolid(instance.name);
   const auto bounds = maskBounds(instance);
   const auto& mask = resources_.sprite(instance.mask);
-  for (const auto& [part, turned] : solidParts(instance, mask.mask, mask.shape)) {
+  for (const auto& [part, turned] : solidParts(instance, mask)) {
     if (solid || instance.name.starts_with("objWall")) {
       room_.obstacles.push_back(part);
       if (turned) room_.turnedObstacles.push_back({part, *turned});

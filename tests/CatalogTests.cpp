@@ -70,6 +70,20 @@ TEST(MaskShapeTest, SmallNotchesGapsAndHolesAreFilled) {
   EXPECT_TRUE(gmx::maskShape(table.bounds(), table).empty());
 }
 
+TEST(MaskShapeTest, WiresAreLeftOut) {
+  // A wire of two pixels runs from the machine along an empty place, which stays open.
+  const Picture machine({"################", "##..............", "##..............", "##..............", "##..............",
+                         "##..............", "##..............", "##..............", "##..............", "########........",
+                         "########........", "########........", "########........", "########........", "########........",
+                         "########........"});
+  EXPECT_EQ(gmx::maskShape(machine.bounds(), machine), (std::vector<PixelRect>{{0, 9, 8, 7}}));
+}
+
+TEST(MaskShapeTest, SteadyBoxLeavesOutTheSparks) {
+  const Picture embers({"#.........#", "...........", "..######...", "..######...", "..######...", "..######...", "...........", ".......#..."});
+  EXPECT_EQ(gmx::steadyBox(embers.bounds(), embers), (PixelRect{2, 2, 6, 4}));
+}
+
 TEST(MaskShapeTest, StraySpecksAreLeftOut) {
   const Picture speck({"######..........", "######..........", "######..........", "######..........", "######..........",
                        "######..........", "######..........", "######......#..."});
@@ -85,9 +99,15 @@ TEST_F(CatalogTest, PackedSpritesHaveTheShapesOfTheirPreciseMasks) {
   const auto& catalog = gmx::Catalog::of(root);
   // The leather couch of the mob houses goes around a corner.
   const auto couch = catalog.sprite("sprLeatherCouch");
-  EXPECT_EQ(couch.shape, (std::vector<CollisionBox>{{-24, -32, 0, 8}, {-24, 8, 15, 32}}));
+  ASSERT_EQ(couch.shapes.size(), 1U);
+  EXPECT_EQ(couch.shapes.front(), (std::vector<CollisionBox>{{-24, -32, 0, 8}, {-24, 8, 15, 32}}));
   // A wall is as large as its mask.
-  EXPECT_TRUE(catalog.sprite("sprWallHeavyV").shape.empty());
+  EXPECT_TRUE(catalog.sprite("sprWallHeavyV").shapes.empty());
+  // The fire of the burning trash can flickers, so it collides with the can and what burns in every frame.
+  const auto fire = catalog.sprite("sprBurningTrashcan");
+  ASSERT_TRUE(fire.steady && !fire.steady->empty());
+  // The sparks above it fly in single frames.
+  for (const auto& box : *fire.steady) EXPECT_GT(box.top, fire.mask.top + 4);
 }
 
 TEST_F(CatalogTest, HasEverythingThatItNames) {

@@ -70,10 +70,22 @@ Sprite Catalog::sprite(std::string_view name) const {
   Sprite sprite{{}, {0, 0, data.size()->width(), data.size()->height()}, origin, {start.x, start.y, end.x, end.y}};
   sprite.frames.reserve(data.frames());
   for (u32 frame = 0; frame < data.frames(); ++frame) sprite.frames.emplace_back(fmt::format("{}_{}", name, frame));
-  if (data.shape()) {
-    for (const auto* box : *data.shape()) {
-      const auto low = glm::vec2(box->x(), box->y()) - origin;
-      sprite.shape.push_back({low.x, low.y, low.x + static_cast<f32>(box->width()), low.y + static_cast<f32>(box->height())});
+  const auto relative = [&](const catalogdata::Rect& box) {
+    const auto low = glm::vec2(box.x(), box.y()) - origin;
+    return CollisionBox{low.x, low.y, low.x + static_cast<f32>(box.width()), low.y + static_cast<f32>(box.height())};
+  };
+  if (data.shapes()) {
+    for (const auto* frame : *data.shapes()) {
+      auto& boxes = sprite.shapes.emplace_back();
+      if (frame->boxes()) {
+        for (const auto* box : *frame->boxes()) boxes.push_back(relative(*box));
+      }
+    }
+  }
+  if (data.steady()) {
+    auto& boxes = sprite.steady.emplace();
+    if (data.steady()->boxes()) {
+      for (const auto* box : *data.steady()->boxes()) boxes.push_back(relative(*box));
     }
   }
   return sprite;
