@@ -25,7 +25,9 @@ void crawl(const EnemyEnvironment& world, EnemyState& enemy) {
     return false;
   };
   if (blocked(16)) enemy.direction += 4;
-  if (!blocked(0.5F)) enemy.position += 0.5F * directionVector(enemy.direction);
+  // objECrawl has no collision event, so nothing stops him. Here he keeps out of a wall that he has not reached, but his
+  // mask turns with him and can reach into one where he lies. If that held him, he would turn on the spot for good.
+  if (!blocked(0.5F) || blocked(0)) enemy.position += 0.5F * directionVector(enemy.direction);
 }
 
 }

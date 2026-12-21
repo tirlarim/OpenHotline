@@ -368,6 +368,32 @@ TEST_F(GameTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
   EXPECT_GT(glm::distance(player.state().enemies.front().position, start), 10);
   EXPECT_EQ(player.state().enemies.front().corpse, EnemySprite::Crawl);
 
+  // He turns at a wall, and his turned mask can reach into it where he lies. objECrawl has no collision event, so he
+  // crawls on and gets away instead of turning on the spot for good.
+  {
+    std::optional<glm::vec2> place;
+    for (const auto& wall : room.obstacles) {
+      if (wall.right - wall.left < 32) continue;
+      const glm::vec2 below{(wall.left + wall.right) * 0.5F, wall.bottom + 12};
+      const CollisionBox free{below.x - 36, wall.bottom + 1, below.x + 36, wall.bottom + 60};
+      if (std::ranges::none_of(room.obstacles, [&](const CollisionBox& other) {
+            return other.left < free.right && free.left < other.right && other.top < free.bottom && free.top < other.bottom;
+          })) {
+        place = below;
+        break;
+      }
+    }
+    ASSERT_TRUE(place);
+    auto state = player.state();
+    auto& crawler = state.enemies.front();
+    crawler.position = *place;
+    crawler.direction = 90;
+    RoomSession walled(room, makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat).position(), std::move(state));
+    for (i32 tick = 0; tick < 600; ++tick) walled.step({});
+    EXPECT_GT(glm::distance(walled.state().enemies.front().position, *place), 10) << "He does not turn on the spot for good";
+    EXPECT_GT(walled.state().enemies.front().position.y, place->y - 12) << "He does not crawl into the wall";
+  }
+
   RoomSession hunter(room, player.state().enemies.front().position, player.state(), {.weapon = WeaponKind::Bat});
   hunter.step({.executePressed = true});
   ASSERT_TRUE(hunter.executing());
