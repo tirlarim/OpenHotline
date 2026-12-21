@@ -32,6 +32,26 @@ glm::vec3 hsv(f32 hue, f32 saturation, f32 value) {
   return {channel(1), channel(2.0F / 3), channel(1.0F / 3)};
 }
 
+// GMX darkens the picture with a wide circle: it takes nothing away in the middle, and gray at the edge. A grid of quads with a
+// color in each corner stands in for it. Its lines cross in the middle, where the circle has its point.
+void appendDarkCircle(std::vector<SpriteDraw>& draws, glm::vec2 view, glm::vec2 middle) {
+  constexpr i32 cells = 4;
+  const auto radius = view.x * 0.8F;
+  // Lines 0 to cells reach the middle, and the others go on to the edge.
+  const auto line = [&](f32 extent, f32 center, i32 index) {
+    return index <= cells ? center * static_cast<f32>(index) / cells : center + (extent - center) * static_cast<f32>(index - cells) / cells;
+  };
+  const auto shade = [&](glm::vec2 point) { return pack(gray * std::min(1.0F, glm::distance(point, middle) / radius)); };
+  for (i32 row = 0; row < 2 * cells; ++row) {
+    for (i32 column = 0; column < 2 * cells; ++column) {
+      const glm::vec2 first{line(view.x, middle.x, column), line(view.y, middle.y, row)};
+      const glm::vec2 last{line(view.x, middle.x, column + 1), line(view.y, middle.y, row + 1)};
+      draws.push_back({.source = {0, 0, 1, 1}, .position = first, .scale = last - first,
+                       .corners = std::array{shade(first), shade({last.x, first.y}), shade({first.x, last.y}), shade(last)}, .subtract = true});
+    }
+  }
+}
+
 }
 
 void ResultsScreen::appendMaskPage(GmxScene& scene, f32 steps, f32 revealed) const {
@@ -45,9 +65,8 @@ void ResultsScreen::appendMaskPage(GmxScene& scene, f32 steps, f32 revealed) con
   const auto glow = -0.1F - 0.1F * opening;
   const auto above = merge(merge(black, purple, 0.2F + 0.2F * cosine(dir * 0.623F)), black, 0.95F + glow + 0.05F * cosine(dir * 0.9F));
   const auto below = merge(merge(fuchsia, red, 0.5F - 0.3F * opening + 0.2F * cosine(dir * 0.832F)), black, 0.9F + glow + 0.1F * cosine(dir * 1.32F));
-  const auto top = 56 + 12 * opening - lift;
-  const auto bottom = view.y - (56 + 12 * opening) - lift;
-  draws.push_back(filledRectangle({0, top}, {view.x, bottom}, pack(above), Gradient{pack(below), false}));
+  // GMX leaves black bars above and below a low strip. The port fills the whole screen.
+  draws.push_back(filledRectangle({0, 0}, view, pack(above), Gradient{pack(below), false}));
 
   const auto middle = glm::vec2(view.x * 0.5F, view.y * 0.5F - lift);
   const auto ray = hsv(25 + 10 * cosine(dir * 4), 155 + 100 * cosine(dir * 2.523F), 25 + 5 * cosine(dir * 5.545F));
@@ -61,14 +80,7 @@ void ResultsScreen::appendMaskPage(GmxScene& scene, f32 steps, f32 revealed) con
     draws.push_back({.texture = additiveTexture, .source = {0, 0, 1, 1}, .position = middle, .origin = {0, 0.5F}, .scale = {glm::length(end), width},
                      .rotation = glm::degrees(std::atan2(-end.y, end.x)), .color = pack(ray), .gradient = Gradient{pack(black), true}});
   }
-  // GMX darkens the picture with a wide circle. On this low strip only the sides show it.
-  const auto edge = pack(gray * std::min(1.0F, 0.5F / 0.8F));
-  for (const bool right : {false, true}) {
-    draws.push_back({.source = {0, 0, 1, 1}, .position = {right ? view.x * 0.5F : 0, top}, .scale = {view.x * 0.5F, bottom - top},
-                     .color = right ? pack(black) : edge, .gradient = Gradient{right ? edge : pack(black), true}, .subtract = true});
-  }
-  draws.push_back(filledRectangle({0, 0}, {view.x, top}, pack(black)));
-  draws.push_back(filledRectangle({0, bottom}, view, pack(black)));
+  appendDarkCircle(draws, view, middle);
 
   // The light moves over the mask from corner to corner.
   const auto lit = [&](f32 limit) { return pack(hidden < limit ? glm::mix(black, white, pulse(hidden * 180 / limit)) : black); };

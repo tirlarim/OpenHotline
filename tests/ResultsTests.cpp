@@ -317,11 +317,24 @@ TEST_F(GameTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) {
   EXPECT_EQ(results.shownFeats(), 4u);
   advance(ResultsPage::Mask);
   settle();
+  // The colors of the mask page fill the whole screen, without black bars above and below them.
+  const auto expectFullScreenMaskPage = [&] {
+    const glm::vec2 view{560, 270};
+    const auto draws = results.scene(0, 1, view).draws;
+    EXPECT_TRUE(std::ranges::any_of(draws, [&](const SpriteDraw& draw) {
+      return draw.texture == solidTexture && draw.gradient && draw.position == glm::vec2(0, 0) && draw.scale == view;
+    }));
+    EXPECT_TRUE(std::ranges::none_of(draws, [](const SpriteDraw& draw) {
+      return draw.texture == solidTexture && !draw.gradient && !draw.subtract && draw.color == 0xff000000;
+    }));
+  };
+  expectFullScreenMaskPage();
   run.step({.attackPressed = true});
   EXPECT_TRUE(results.rewardRevealed());
   EXPECT_TRUE(results.progress().masks.test(rasmusMask));
   EXPECT_FALSE(results.canContinue());
   settle();
+  expectFullScreenMaskPage();
   advance(ResultsPage::Weapon);
   settle();
   run.step({.attackPressed = true});
