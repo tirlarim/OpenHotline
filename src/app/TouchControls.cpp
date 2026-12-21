@@ -208,7 +208,12 @@ bool TouchControls::take(Role role, u64 id, glm::vec2 place, const TouchFacts& f
 }
 
 void TouchControls::follow(const TouchFacts& facts) {
-  if (facts.stage != TouchStage::Fight) calmUntil_ = facts.step + calmSteps;
+  if (facts.stage == TouchStage::Fight) return;
+  calmUntil_ = facts.step + calmSteps;
+  // Outside of a fight the menus read only their own fingers, so a finger of the fight would never leave: one that answered
+  // the phone on the attack button would hold the attack down in every room after the talk. A finger that still rests
+  // there after a talk lands again for the fight.
+  for (const auto role : {Role::Walk, Role::Look, Role::Attack, Role::Secondary}) finger(role).reset();
 }
 
 void TouchControls::deactivate() {
