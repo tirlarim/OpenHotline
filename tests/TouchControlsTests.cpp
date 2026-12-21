@@ -301,6 +301,26 @@ TEST_F(TouchTest, TalksTakeAFingerLikeTheMouse) {
   EXPECT_EQ(draws().size(), 5U) << "Nothing but the pause";
 }
 
+TEST_F(TouchTest, AttackButtonShowsWhatItUses) {
+  const auto icon = [&](usize frame) { return shows(draws(), "sprTouchIcon_" + std::to_string(frame), attack); };
+  EXPECT_TRUE(icon(4)) << "A fist";
+  for (const auto& [use, frame] : {std::pair(UseAction::Take, 0), std::pair(UseAction::Put, 6), std::pair(UseAction::Phone, 7),
+                                   std::pair(UseAction::Talk, 8), std::pair(UseAction::Open, 9), std::pair(UseAction::Use, 10)}) {
+    facts.use = use;
+    EXPECT_TRUE(icon(static_cast<usize>(frame))) << frame;
+    EXPECT_FALSE(icon(4)) << "No fist where the button does something else";
+  }
+
+  // A gun waits for the finger to leave, but something to use answers at once and does not fire afterwards.
+  facts.gun = facts.armed = true;
+  facts.use = UseAction::Phone;
+  EXPECT_EQ(touch(1, Phase::Down, attack), std::vector{Press::Attack});
+  facts.use.reset();
+  EXPECT_EQ(touch(1, Phase::Up, attack), nothing);
+  EXPECT_EQ(touch(1, Phase::Down, attack), nothing) << "Without it the gun aims first again";
+  EXPECT_EQ(touch(1, Phase::Up, attack), std::vector{Press::Attack});
+}
+
 TEST_F(TouchTest, PuzzleFollowsTheFinger) {
   facts.stage = TouchStage::Puzzle;
   EXPECT_EQ(touch(1, Phase::Down, {100, 100}), std::vector{Press::Attack});

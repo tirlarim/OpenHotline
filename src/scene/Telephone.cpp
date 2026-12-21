@@ -15,8 +15,13 @@ constexpr i32 ringInterval = 200;
 
 xyz::polymorphic<Scene> TelephoneArt::start(RoomState&) const { return makeScene<TelephoneScene>(*this); }
 
-void TelephoneScene::hold(SceneHold& hold, const SceneFacts&) const {
+void TelephoneScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (phone.call) hold.picture.lit = true;
+  if (reachesPhone(facts.player, facts.room)) hold.picture.use = UseAction::Phone;
+}
+
+bool TelephoneScene::reachesPhone(const Player& player, const Room& room) const {
+  return phone.rings() && !player.execution && !player.shield && overlaps(reach(player, room), art_->bounds);
 }
 
 std::optional<PlayerPose> TelephoneScene::playerPose(const SceneFacts& facts) const {
@@ -43,8 +48,7 @@ void TelephoneScene::ring(const SceneWorld& world) {
 
 bool TelephoneScene::answer(const SceneWorld& world) {
   const auto& input = world.input;
-  if (!phone.rings() || world.player.execution || world.player.shield) return false;
-  if (!(input.attackPressed || input.secondaryPressed || input.executePressed) || !overlaps(reach(world.player, world.room), art_->bounds)) return false;
+  if (!(input.attackPressed || input.secondaryPressed || input.executePressed) || !reachesPhone(world.player, world.room)) return false;
   if (world.player.inventory.weapon != WeaponKind::None) letGoOfWeapon(world.player, world.state, 1);
   phone.answered = true;
   phone.call = 0;

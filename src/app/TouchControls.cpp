@@ -42,7 +42,19 @@ constexpr i32 escapeCode = 41;
 
 // The frames of sprTouchRing and sprTouchDisc, and those of sprTouchIcon. scripts/draw_touch_controls.py draws them.
 enum Ring : usize { Large, Small, Tiny, Knob };
-enum Icon : usize { Take, Throw, Finish, Pause, Fist, Back };
+enum Icon : usize { Take, Throw, Finish, Pause, Fist, Back, Put, Phone, Talk, Open, Use };
+
+Icon iconOf(UseAction action) {
+  switch (action) {
+    case UseAction::Take: return Take;
+    case UseAction::Put: return Put;
+    case UseAction::Phone: return Phone;
+    case UseAction::Talk: return Talk;
+    case UseAction::Open: return Open;
+    case UseAction::Use: return Use;
+  }
+  return Use;
+}
 constexpr i32 ringSize = 48;
 constexpr i32 iconSize = 17;
 
@@ -109,7 +121,8 @@ TouchFacts touchFacts(const GameLoop& loop) {
   facts.gun = isGun(weapon);
   facts.armed = weapon != WeaponKind::None;
   const auto action = player.cursorAction();
-  facts.takes = action == CursorAction::PickUp;
+  facts.takes = action == CursorAction::PickUp || player.takesFind();
+  facts.use = player.useAction();
   facts.finishes = action == CursorAction::Execute;
   // The values of the weapons are the frames of their pictures on the floor.
   const auto& pictures = run.room().enemyAssets.weapons;
@@ -219,8 +232,11 @@ std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm:
     if (stage == TouchStage::Puzzle) {
       if (take(Role::Pointer, id, place, facts)) asked.push_back({Press::Attack});
     } else if (fights && hits(Button::Attack, place)) {
-      // A gun that waits for the finger to leave only aims now.
-      if (take(Role::Attack, id, place, facts) && !(facts.gun && facts.fireOnRelease)) asked.push_back({Press::Attack});
+      // A gun that waits for the finger to leave only aims now. Something to use answers at once, as a click would.
+      if (take(Role::Attack, id, place, facts) && (facts.use || !(facts.gun && facts.fireOnRelease))) {
+        finger(Role::Attack)->used = facts.use.has_value();
+        asked.push_back({Press::Attack});
+      }
     } else if (fights && hits(Button::Secondary, place)) {
       if (take(Role::Secondary, id, place, facts)) asked.push_back({Press::Secondary});
     } else if (fights && hits(Button::Finish, place)) {
@@ -253,7 +269,7 @@ std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm:
     switch (role) {
       case Role::Attack:
         keepAim(pull, facts);
-        if (fights && facts.gun && facts.fireOnRelease && !calledOff) {
+        if (fights && facts.gun && facts.fireOnRelease && !calledOff && !finger.used) {
           asked.push_back({Press::Attack});
           fireUntil_ = facts.step + fireSteps;
         }
@@ -364,8 +380,13 @@ void TouchControls::append(std::vector<SpriteDraw>& draws, const TouchFacts& fac
   const auto& attack = finger(Role::Attack);
   const auto first = center(Button::Attack);
   const bool calledOff = attack && attack->dragged && !stick(Role::Attack).aim;
-  appendRing(draws, Large, first, white, attack && !calledOff ? lit : dark);
-  if (facts.weapon) {
+  const bool down = attack && !calledOff;
+  // Where the button takes, puts, answers, speaks, opens or uses instead of a blow, it lights up in the fuchsia of the
+  // interface, like the finish button for somebody on the floor.
+  appendRing(draws, Large, first, white, down ? (facts.use ? fuchsia : lit) : facts.use ? lit : dark);
+  if (facts.use) {
+    appendIcon(draws, iconOf(*facts.use), first, white);
+  } else if (facts.weapon) {
     // Only the shape of the weapon, in white like the icons, and as it lies on the floor.
     auto weapon = *facts.weapon;
     weapon.rotation = 0;
@@ -376,7 +397,7 @@ void TouchControls::append(std::vector<SpriteDraw>& draws, const TouchFacts& fac
       weapon.color = color;
       draws.push_back(weapon);
     }
-  } else {
+  } else if (!facts.use) {
     appendIcon(draws, Fist, first, white);
   }
   if (attack && attack->dragged) appendKnob(draws, first, attack->place - attack->origin);

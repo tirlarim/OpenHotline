@@ -1,4 +1,5 @@
 #include "Wardrobe.hpp"
+#include "Talk.hpp"
 #include "DateTitle.hpp"
 #include "Palette.hpp"
 #include "Player.hpp"
@@ -30,6 +31,13 @@ void WardrobeScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (wearsGown(facts.player)) {
     hold.player.slowTo(2);
     hold.picture.paleSky = true;
+  }
+  if (art_->hasClothes() && wearsGown(facts.player) && !facts.player.inventory.order && !facts.talk.conversation) {
+    // The basket opens, and then the clothes that fell out of it are there to take.
+    const auto hand = reach(facts.player, facts.room);
+    const auto body = collisionShape(facts.room.playerMask, facts.player.position);
+    if (!wardrobe.emptied && overlaps(hand, art_->basket)) hold.picture.use = UseAction::Open;
+    else if (wardrobe.emptied && wardrobe.wait == 0 && (overlaps(hand, art_->jacketBounds) || overlaps(body, art_->jacketBounds))) hold.picture.use = UseAction::Take;
   }
   // The arrows of a flat are hidden, but the dressed player has to know that he can go now.
   if (art_->hasClothes() && facts.player.inventory.order) hold.picture.showsWay = true;

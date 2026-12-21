@@ -80,7 +80,10 @@ xyz::polymorphic<Scene> PhoneRaidArt::start(RoomState& state) const {
   return scene;
 }
 
-void PhoneRaidScene::hold(SceneHold& hold, const SceneFacts&) const {
+void PhoneRaidScene::hold(SceneHold& hold, const SceneFacts& facts) const {
+  if (raid.phase == PhoneRaidPhase::Desk && !facts.talk.talking() && !facts.player.execution && reachesSeat(facts.player, facts.room)) {
+    hold.picture.use = UseAction::Use;
+  }
   if (art_->office) hold.picture.storyHud = hold.picture.showsArms = true;
   if (raid.handsFree) hold.player.armed = false;
   const bool sits = raid.sits();
@@ -322,12 +325,18 @@ void PhoneRaidScene::direct(const SceneWorld& world) {
 }
 
 // The biker at the computer.
-void PhoneRaidScene::sitDown(const SceneWorld& world) {
+bool PhoneRaidScene::reachesSeat(const Player& player, const Room& room) const {
+  if (!art_->office) return false;
   const auto& office = *art_->office;
   auto behind = office.deskBounds;
   behind.top -= 8;
   behind.bottom -= 8;
-  if (std::abs(world.player.position.x - office.desk.x - seat.x) >= seatWidth || !overlaps(collisionShape(world.room.playerMask, world.player.position), behind)) return;
+  return std::abs(player.position.x - office.desk.x - seat.x) < seatWidth && overlaps(collisionShape(room.playerMask, player.position), behind);
+}
+
+void PhoneRaidScene::sitDown(const SceneWorld& world) {
+  const auto& office = *art_->office;
+  if (!reachesSeat(world.player, world.room)) return;
   raid.phase = PhoneRaidPhase::Computer;
   raid.wait = typingSteps;
   raid.frame = 0;

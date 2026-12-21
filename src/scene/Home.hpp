@@ -62,6 +62,7 @@ public:
   HomeState home;
 
   Turn step(SceneStage stage, const SceneWorld& world) override;
+  void hold(SceneHold& hold, const SceneFacts& facts) const override;
   void draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const override;
   std::optional<PlayerPose> playerPose(const SceneFacts& facts) const override;
 

@@ -2,6 +2,7 @@
 #include "scene/GameLoop.hpp"
 #include "scene/GmxScene.hpp"
 #include "scene/PlayerInput.hpp"
+#include "scene/SceneHold.hpp"
 #include <types/types.h>
 #include <glm/vec2.hpp>
 #include <array>
@@ -37,6 +38,8 @@ struct TouchFacts {
   bool takes = false;
   // Somebody lies at his feet.
   bool finishes = false;
+  // The attack button does this here instead of a blow, and shows it.
+  std::optional<UseAction> use;
   // The picture of his weapon, for the attack button.
   std::optional<SpriteDraw> weapon;
   // The rounds or the knives that he has left, as a text that ends at the origin.
@@ -110,6 +113,8 @@ private:
     // It has left the middle of its stick at least once, and when.
     bool dragged = false;
     u64 dragStep = 0;
+    // The attack button used something as the finger landed, so it does not fire again when the finger leaves.
+    bool used = false;
   };
 
   struct Stick {

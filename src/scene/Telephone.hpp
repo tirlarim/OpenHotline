@@ -44,6 +44,7 @@ public:
 
 private:
   void ring(const SceneWorld& world);
+  bool reachesPhone(const Player& player, const Room& room) const;
   bool answer(const SceneWorld& world);
 
   std::shared_ptr<const TelephoneArt> art_;

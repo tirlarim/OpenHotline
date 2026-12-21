@@ -34,6 +34,20 @@ CursorAction RoomSession::cursorAction() const {
   return std::ranges::any_of(state_.weapons, near) ? CursorAction::PickUp : CursorAction::None;
 }
 
+std::optional<UseAction> RoomSession::useAction() const {
+  if (dead() || executing() || player_.shield) return std::nullopt;
+  return sceneHold().picture.use;
+}
+
+bool RoomSession::takesFind() const {
+  if (dead() || executing() || player_.shield) return false;
+  if (state_.briefcase && !player_.inventory.briefcase &&
+      overlaps(collisionShape(room_->briefcaseArt->mask, state_.briefcase->position, state_.briefcase->angle), collisionShape(room_->playerMask, player_.position))) {
+    return true;
+  }
+  return reachesHiddenLetter(player_, *room_, state_) || reachedHiddenMask(player_, *room_, state_);
+}
+
 void RoomSession::stepHud() {
   gloom_ = seesDarkness() ? std::min(1.0F, gloom_ + 0.05F) : 0.0F;
   stepOutcome();

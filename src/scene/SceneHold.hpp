@@ -11,6 +11,10 @@ namespace oh {
 
 enum class CursorAction : u8;
 
+// What the attack button does where it does not hit, for the icon on the touch screen: take or put something, answer a
+// telephone, speak to somebody, open a door or a window, or use a machine.
+enum class UseAction : u8 { Take, Put, Phone, Talk, Open, Use };
+
 // What is left to the player, from everything to nothing.
 enum class PlayerControl : u8 {
   Full,
@@ -80,6 +84,8 @@ struct PictureHold {
   bool hidesCrosshair = false;
   // What a click would do here.
   std::optional<CursorAction> cursor;
+  // The attack button does this here instead of a blow.
+  std::optional<UseAction> use;
   // The interface of the story, without the points.
   bool storyHud = false;
   // Nothing but the sign to restart appears after the death of the player.

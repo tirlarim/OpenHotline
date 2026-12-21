@@ -41,14 +41,14 @@ Two thumbs play the game, one in each lower corner.
 | Finger | What it does |
 | --- | --- |
 | Anywhere on the left | Walks. The stick begins under the finger and stays there |
-| The large button on the right, with the weapon in your hands | Attacks the nearest enemy in sight. The crosshair lies on him. Pull the finger away from where it landed to aim by hand |
-| The button with the hand or the thrown weapon | Takes the weapon at your feet, or throws the one in your hands. Pull to aim the throw. Rest the finger to drop the weapon |
+| The large button on the right, with the weapon in your hands | Attacks the nearest enemy in sight. The crosshair lies on him. Pull the finger away from where it landed to aim by hand. Where it does something else, it lights up and shows what: a hand takes, an arrow into a box puts away, a receiver answers the telephone, a bubble speaks, a door opens and a finger uses a machine |
+| The button with the hand or the thrown weapon | Takes the weapon at your feet, or throws the one in your hands. Pull to aim the throw. Rest the finger to drop the weapon. It also lights up for the briefcase, a letter or a mask in reach |
 | The button with the skull | Finishes an enemy on the floor. It lights up when you stand over one |
 | Anywhere else | Turns the player without an attack. Pull to the rim of the stick to look further |
 | A tap on an enemy | Locks the aim on him. Tap him again to let him go |
-| The button in the top left corner | Pauses, and leads back in the menus |
+| The button in the top left corner | Pauses, and leads back in the menus. |
 
-Fists and blunt weapons hit when the finger lands. A gun is loud and brings the other enemies, so it fires only when the finger leaves the button: aim first, then let go. Bring the finger back to the middle to keep the shot. **Options → Gun fires** changes this to a gun that fires as soon as the finger lands. The rounds stand below the buttons.
+Fists and blunt weapons hit when the finger lands. A gun is loud and brings the other enemies, so it fires only when the finger leaves the button: aim first, then let go. Bring the finger back to the middle to keep the shot. **Options → Gun fires** changes this to a gun that fires as soon as the finger lands. A gun that answers a telephone or opens a door does so as the finger lands and does not fire. The rounds stand below the buttons, in the corner where the original shows them on the left: the left thumb would cover them there.
 
 After a death, a tap anywhere tries again. The menus have no stick: a tap on a line chooses it, and a finger that slides away before it leaves changes its mind. The list of chapters, the pages of the controls and the volume have an arrow on each side, which turns the page or changes the value while the finger rests on it. A tap beside the arrows opens a chapter. In a talk a finger points and clicks like the mouse, and a tap on a mask chooses it, and a second tap puts it on. A mouse click on a line of a menu chooses it on the Mac too.
 

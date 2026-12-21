@@ -99,6 +99,10 @@ public:
   std::optional<usize> assistedEnemy() const { return view_.assist; }
   // What a click or Space would do here.
   CursorAction cursorAction() const;
+  // What the attack button does here where it does not hit, such as answering a telephone.
+  std::optional<UseAction> useAction() const;
+  // The second button takes something here that is no weapon: the briefcase, a letter or a mask.
+  bool takesFind() const;
   const RoomState& state() const { return state_; }
   const MissionScore& score() const { return score_; }
   const std::vector<DoorState>& doors() const { return state_.doors; }

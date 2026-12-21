@@ -25,8 +25,12 @@ TEST_F(GameTest, DumpsterRequiresAimedContactWithTheBagAndOpensOnce) {
   run.step({.look = glm::vec2(0, 50), .attackPressed = true});
   EXPECT_FALSE(findScene<AlleyScene>(run.player().state().scenes)->encounter);
   EXPECT_TRUE(run.player().inventory().briefcase);
+  EXPECT_FALSE(run.player().useAction()) << "His back is to the dumpster";
+  run.step({.look = glm::vec2(0, -50)});
+  EXPECT_EQ(run.player().useAction(), UseAction::Put) << "The attack button of a touch screen shows what it does here";
   run.step({.look = glm::vec2(0, -50), .attackPressed = true});
   ASSERT_TRUE(depositing(run.player()));
+  EXPECT_FALSE(run.player().useAction());
   EXPECT_TRUE(run.player().inventory().unarmed());
   ASSERT_EQ(run.player().remainingEnemies(), 1u);
   EXPECT_EQ(run.player().state().enemies.front().position, glm::vec2(52, 304));

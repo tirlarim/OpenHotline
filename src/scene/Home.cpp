@@ -127,6 +127,27 @@ void HomeScene::live(const SceneWorld& world) {
   }
 }
 
+void HomeScene::hold(SceneHold& hold, const SceneFacts& facts) const {
+  if (facts.talk.conversation) return;
+  const auto& art = *art_;
+  const auto hand = reach(facts.player, facts.room);
+  if (home.machineOn && overlaps(hand, art.machineBounds)) {
+    hold.picture.use = UseAction::Phone;
+    return;
+  }
+  for (usize index = 0; index < art.papers.size(); ++index) {
+    const auto& paper = art.papers[index];
+    const bool files = paper.note == HomeNote::PoliceFiles;
+    if (!home.notesRead.test(index) && overlaps(files ? collisionShape(facts.room.playerMask, facts.player.position) : hand, paper.bounds)) {
+      hold.picture.use = UseAction::Take;
+      return;
+    }
+  }
+  if (!art.openBox.empty() && home.package != PackageState::Empty && overlaps(hand, art.boxBounds)) {
+    hold.picture.use = home.package == PackageState::Closed ? UseAction::Open : UseAction::Take;
+  }
+}
+
 void HomeScene::draw(std::vector<SpriteDraw>& draws, const SceneFacts& facts) const {
   const auto& art = *art_;
   const auto ticks = static_cast<f32>(facts.state.effects.ticks);

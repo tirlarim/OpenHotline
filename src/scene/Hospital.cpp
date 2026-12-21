@@ -88,8 +88,9 @@ xyz::polymorphic<Scene> HospitalArt::start(RoomState&) const {
   return xyz::polymorphic<Scene>(std::in_place_type<HospitalScene>, std::move(scene));
 }
 
-void HospitalScene::hold(SceneHold& hold, const SceneFacts&) const {
+void HospitalScene::hold(SceneHold& hold, const SceneFacts& facts) const {
   if (!patientTurns()) hold.player.turned = true;
+  if (const auto use = reachable(facts)) hold.picture.use = *use;
   // Nothing shows the patient the way to the elevator.
   hold.picture.hidesWay = true;
   // Nobody plays beside the hospital bed.
@@ -242,6 +243,19 @@ void HospitalScene::walkDizzily(const SceneWorld& world, glm::vec2 direction) {
 }
 
 // Either mouse button opens the window, takes the letter or the card, and opens the door with the card.
+std::optional<UseAction> HospitalScene::reachable(const SceneFacts& facts) const {
+  const auto& art = *art_;
+  if (art.talk || ward.headache || ward.unlocking || ward.outside() || facts.talk.talking()) return std::nullopt;
+  const auto body = collisionShape(facts.room.playerMask, facts.player.position);
+  if (art.window && ward.window == HospitalState::WindowPhase::Closed && overlaps(body, art.window->touch)) return UseAction::Open;
+  if (reachesHiddenLetter(facts.player, facts.room, facts.state)) return UseAction::Take;
+  if (art.keycard && !ward.hasCard && overlaps(body, art.keycard->bounds)) return UseAction::Take;
+  if (!art.lockedDoor || !ward.hasCard || !facts.state.doors[*art.lockedDoor].locked(facts.room.doors[*art.lockedDoor])) return std::nullopt;
+  const auto& door = facts.room.doors[*art.lockedDoor];
+  if (overlaps(collisionShape(door.mask, door.draw.position - glm::vec2(8, 0)), body)) return UseAction::Open;
+  return std::nullopt;
+}
+
 void HospitalScene::reachOut(const SceneWorld& world) {
   const auto& art = *art_;
   const auto body = collisionShape(world.room.playerMask, world.player.position);

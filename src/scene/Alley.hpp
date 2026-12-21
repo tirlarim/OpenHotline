@@ -49,6 +49,8 @@ public:
   const AlleyArt& art() const { return *art_; }
 
 private:
+  // He carries the briefcase and stands at the opening of the dumpster.
+  bool reachesBin(const Player& player, const Room& room) const;
   bool deposit(const SceneWorld& world);
   // The player throws up after he has killed the man.
   void sicken(const SceneWorld& world) const;

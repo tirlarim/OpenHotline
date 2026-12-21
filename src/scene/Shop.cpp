@@ -59,7 +59,13 @@ xyz::polymorphic<Scene> ShopArt::start(RoomState& state) const {
   return scene;
 }
 
-void ShopScene::hold(SceneHold& hold, const SceneFacts& facts) const { hold.camera.speaker = shop.tableMet ? art_->deadTable.front().position : facts.player.position; }
+void ShopScene::hold(SceneHold& hold, const SceneFacts& facts) const {
+  hold.camera.speaker = shop.tableMet ? art_->deadTable.front().position : facts.player.position;
+  if (facts.talk.conversation) return;
+  const auto& art = *art_;
+  if (!shop.greeted && overlaps(collisionShape(facts.room.playerMask, facts.player.position), art.counter)) hold.picture.use = UseAction::Talk;
+  else if (art.talks && shop.greeted && !shop.giftTaken && giftReady() && overlaps(reach(facts.player, facts.room), art.giftBounds)) hold.picture.use = UseAction::Take;
+}
 
 void ShopScene::reshape(RoomShape& shape) const {
   if (shop.threat == ShopState::Threat::Present) return;
