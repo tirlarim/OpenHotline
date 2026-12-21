@@ -23,8 +23,8 @@ enum class TouchStage : u8 {
   Puzzle,
   // The results and the other pictures between the rooms: a finger anywhere goes on.
   Scene,
-  // Somebody speaks, a cut scene holds the player or he chooses a mask: a finger points and clicks like the mouse, and
-  // nothing but the pause is on the screen.
+  // Somebody speaks, a cut scene holds the player or he chooses a mask: a finger points and clicks like the mouse, or
+  // drags the column of masks, and nothing but the pause is on the screen.
   Talk,
   Fight,
   // A finger anywhere tries again.
@@ -56,7 +56,8 @@ struct TouchFacts {
   bool back = true;
   // The page turns or changes a value to the sides, such as the pages of the controls or a volume.
   bool arrows = false;
-  // The page follows a finger that drags it, such as the row of chapters. Only a finger that has not slid taps there.
+  // The page follows a finger that drags it, such as the row of chapters or the column of masks. Only a finger that has
+  // not slid taps there, and only as it leaves.
   bool scrolls = false;
 };
 
@@ -67,8 +68,8 @@ TouchFacts touchFacts(const GameLoop& loop);
 // them. Nothing here knows the system, so the tests can move the fingers.
 //
 // In a menu a tap on a line chooses it, and a finger that slides away before it leaves changes its mind. The row of
-// chapters follows a finger that slides. The other pages that turn to the sides have an arrow on each side, which holds
-// the direction like a key.
+// chapters and the column of masks follow a finger that slides. The other pages that turn to the sides have an arrow on
+// each side, which holds the direction like a key.
 //
 // In a fight a finger in the left part of the view walks with a stick that begins under it. The attack button is a stick too: fists and
 // blunt weapons hit when the finger lands, and pulling the finger away from where it landed aims by hand. A gun is loud, so

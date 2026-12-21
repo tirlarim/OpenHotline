@@ -147,6 +147,175 @@ TEST_F(GameTest, MenuMovesOneMaskPerPressAndWraps) {
   EXPECT_EQ(menu.selected(), richardMask);
 }
 
+// A finger on the column of masks. It tells every step how far it has slid, and the column is open and at rest before.
+class MaskColumnTest : public testing::Test {
+protected:
+  MaskMenu menu{UnlockedMasks{}.set(), richardMask};
+  static constexpr glm::vec2 view{480, 270};
+
+  void SetUp() override { wait(120); }
+  void wait(i32 steps) {
+    for (i32 step = 0; step < steps; ++step) menu.step(0, false);
+  }
+  void drag(f32 y) { menu.step(0, false, {}, view, glm::vec2(0, y)); }
+  std::optional<i32> click(glm::vec2 place) { return menu.step(0, false, place - view * 0.5F, view); }
+};
+
+TEST_F(MaskColumnTest, ColumnFollowsTheFinger) {
+  ASSERT_NEAR(menu.scroll(), 0, 0.01F);
+  drag(0);
+  drag(-30);
+  EXPECT_NEAR(menu.scroll(), -30, 0.01F) << "A finger that drags up pulls the next masks up by as much";
+  EXPECT_EQ(menu.selected(), richardMask);
+  drag(-50);
+  EXPECT_EQ(menu.selected(), 1) << "The mask that is nearer to the middle is the chosen one";
+  drag(-410);
+  EXPECT_NEAR(menu.scroll(), -410, 0.01F);
+  EXPECT_EQ(menu.selected(), 5);
+  drag(-330);
+  EXPECT_EQ(menu.selected(), 4) << "And back";
+  for (i32 step = 0; step < 10; ++step) drag(-330);
+  wait(120);
+  EXPECT_EQ(menu.selected(), 4) << "A finger that rests and leaves keeps the mask";
+  EXPECT_NEAR(menu.scroll(), -320, 0.01F) << "The column comes to rest with it in the middle";
+  EXPECT_TRUE(menu.choosing()) << "A drag puts no mask on";
+}
+
+TEST_F(MaskColumnTest, QuickFingerThrowsTheColumnOn) {
+  for (const f32 y : {0.0F, -20.0F, -40.0F, -60.0F, -80.0F}) drag(y);
+  ASSERT_EQ(menu.selected(), 1);
+  menu.step(0, false);
+  // The mean speed is a little below 20 pixels a step, and the column comes ten times as far.
+  EXPECT_EQ(menu.selected(), 3) << "The column glides on as far as its speed carries it";
+  const auto first = menu.scroll() + 80;
+  EXPECT_LT(first, -12) << "It goes on about as fast as the finger was, without a jerk";
+  EXPECT_GT(first, -24);
+  auto last = menu.scroll();
+  for (i32 step = 0; step < 120; ++step) {
+    menu.step(0, false);
+    EXPECT_LE(menu.scroll(), last) << "It never turns around";
+    last = menu.scroll();
+  }
+  EXPECT_NEAR(menu.scroll(), -240, 0.01F);
+
+  // The next finger catches the column where it is.
+  for (const f32 y : {0.0F, 30.0F, 60.0F, 90.0F}) drag(y);
+  menu.step(0, false);
+  const auto caught = menu.scroll();
+  ASSERT_GT(caught, -150);
+  drag(0);
+  EXPECT_EQ(menu.scroll(), caught) << "It stops under the finger without a jump";
+  drag(-10);
+  EXPECT_NEAR(menu.scroll(), caught - 10, 0.01F);
+}
+
+TEST_F(MaskColumnTest, ColumnGivesWayBeyondItsEnds) {
+  drag(0);
+  drag(90);
+  EXPECT_NEAR(menu.scroll(), 30, 0.01F) << "Above the first mask the column follows by a third";
+  EXPECT_EQ(menu.selected(), richardMask);
+  drag(-60);
+  EXPECT_NEAR(menu.scroll(), -60, 0.01F) << "A finger that comes back finds the column where it left it";
+  drag(90);
+  wait(120);
+  EXPECT_NEAR(menu.scroll(), 0, 0.01F) << "It comes back to the first mask";
+
+  const auto end = -80.0F * (maskCount - 1);
+  for (f32 y = 0; y >= end - 300; y -= 60) drag(y);
+  drag(end - 300);
+  EXPECT_EQ(menu.selected(), maskCount - 1);
+  EXPECT_NEAR(menu.scroll(), end - 100, 0.01F);
+  wait(120);
+  EXPECT_EQ(menu.selected(), maskCount - 1) << "A throw ends at the last mask";
+  EXPECT_NEAR(menu.scroll(), end, 0.01F);
+}
+
+TEST_F(MaskColumnTest, TapChoosesAndConfirms) {
+  // The chosen mask stands 20 pixels below the middle of the view, and the next one 100 pixels further down.
+  EXPECT_FALSE(click({80, 255}));
+  EXPECT_EQ(menu.selected(), 1) << "A tap on another mask chooses it";
+  wait(120);
+  for (f32 y = 0; y >= -100; y -= 5) drag(y);
+  for (i32 step = 0; step < 10; ++step) drag(-100);
+  wait(120);
+  ASSERT_EQ(menu.selected(), 2);
+  EXPECT_FALSE(click({300, 155})) << "A tap beside the column does nothing";
+  EXPECT_EQ(click({80, 155}), 2) << "A tap on the chosen mask puts it on";
+}
+
+TEST_F(MaskColumnTest, FingerWaitsForTheColumnToComeUp) {
+  MaskMenu fresh{UnlockedMasks{}.set(), 3};
+  const auto pull = [&](f32 y) { fresh.step(0, false, {}, view, glm::vec2(0, y)); };
+  // The column is on its way from below the view, and a finger slides up already.
+  for (i32 step = 0; step <= 8; ++step) pull(static_cast<f32>(step) * -20);
+  EXPECT_EQ(fresh.selected(), 3) << "It does not drag the column yet";
+  EXPECT_GT(fresh.scroll(), 0);
+  // The finger rests, and the column comes up under it.
+  for (i32 step = 0; step < 120; ++step) pull(-160);
+  EXPECT_EQ(fresh.selected(), 3);
+  const auto caught = fresh.scroll();
+  EXPECT_NEAR(caught, -240, 40) << "The finger has caught the column as it came";
+  pull(-240);
+  EXPECT_NEAR(fresh.scroll(), caught - 80, 0.01F) << "From here on it follows, without a jump";
+  EXPECT_EQ(fresh.selected(), 4);
+}
+
+TEST_F(GameTest, MasksChangeWithoutAJumpUnderAFinger) {
+  GameRun run(rooms / "rmTrainstationEntrance.room", {.masks = 0b1111});
+  run.startWithMaskMenu();
+  settle(run, 120);
+  const auto& art = run.room().hudArt;
+  // The masks themselves, without their shadows, by their numbers.
+  const auto masks = [&](f32 amount = 1) {
+    std::vector<SpriteDraw> draws;
+    run.player().maskMenu()->append(draws, art, {480, 270}, amount);
+    std::array<SpriteDraw, 4> found;
+    for (usize mask = 0; mask < found.size(); ++mask) {
+      const auto draw = std::ranges::find_if(draws, [&](const SpriteDraw& each) { return each.texture == art.masks[mask].texture && each.color != 0x80000000; });
+      EXPECT_NE(draw, draws.end());
+      if (draw != draws.end()) found[mask] = *draw;
+    }
+    return found;
+  };
+  const auto rest = masks();
+  EXPECT_NEAR(rest[0].position.y, 155, 0.01F);
+  EXPECT_EQ(rest[0].scale, glm::vec2(1.5F));
+  EXPECT_EQ(rest[0].color, 0xffffffff);
+  EXPECT_NEAR(rest[1].position.y, 255, 0.01F) << "The chosen mask takes more room";
+  EXPECT_EQ(rest[1].scale, glm::vec2(1));
+  EXPECT_EQ(rest[1].color, 0xffc0c0c0);
+
+  // The finger drags two masks up, 4 pixels in each step. No mask moves much faster than the finger or changes its size at once.
+  auto before = rest;
+  for (f32 y = 0; y >= -160; y -= 4) {
+    run.step({.drag = glm::vec2(0, y)});
+    const auto now = masks();
+    for (usize mask = 0; mask < now.size(); ++mask) {
+      EXPECT_LE(std::abs(now[mask].position.y - before[mask].position.y), 5.01F) << "mask " << mask << " at " << y;
+      EXPECT_LE(std::abs(now[mask].scale.x - before[mask].scale.x), 0.03F) << "mask " << mask << " at " << y;
+    }
+    if (y == -40) {
+      EXPECT_NEAR(now[0].scale.x, 1.25F, 0.01F) << "Half way both masks share the middle";
+      EXPECT_NEAR(now[1].scale.x, 1.25F, 0.01F);
+      const auto between = masks(0.5F);
+      EXPECT_NEAR(between[0].position.y, (now[0].position.y + before[0].position.y) / 2, 0.01F) << "The frames between two steps move with the finger";
+    }
+    before = now;
+  }
+  EXPECT_EQ(run.player().maskMenu()->selected(), 2);
+  EXPECT_NEAR(before[2].position.y, 155, 0.01F) << "The third mask stands where the first one stood";
+  EXPECT_NEAR(before[2].scale.x, 1.5F, 0.001F);
+  EXPECT_NEAR(before[0].position.y, 135 - 160, 0.01F);
+  EXPECT_TRUE(run.player().choosingMask());
+
+  // The keys change the masks at once, as in GMX.
+  run.step({});
+  run.step(nextMask);
+  const auto pressed = masks();
+  EXPECT_EQ(pressed[3].scale, glm::vec2(1.5F));
+  EXPECT_EQ(pressed[2].scale, glm::vec2(1));
+}
+
 TEST_F(GameTest, LockedMasksCannotBeChosenAndRasmusOpensWithProgress) {
   GameRun locked(rooms / "rmTrainstationEntrance.room");
   locked.startWithMaskMenu();

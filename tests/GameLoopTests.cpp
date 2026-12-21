@@ -580,6 +580,41 @@ TEST_F(TouchLoopTest, FingerDragsTheChapters) {
   EXPECT_TRUE(chapters->details());
 }
 
+TEST_F(TouchLoopTest, FingerDragsTheMasksAndTapsOne) {
+  begin(RoomId::StationEntrance);
+  touchFrames(120);
+  ASSERT_TRUE(loop->run().player().choosingMask());
+  EXPECT_EQ(facts().stage, TouchStage::Talk);
+  EXPECT_TRUE(facts().scrolls);
+  const auto selected = [&] { return loop->run().player().maskMenu()->selected(); };
+  ASSERT_EQ(selected(), richardMask);
+  // The chosen mask stands a little below the middle of the view, in the column on the left.
+  const glm::vec2 chosen{80, 155};
+  finger(1, Phase::Down, chosen);
+  touchFrames(30);
+  EXPECT_TRUE(loop->run().player().maskMenu()->choosing()) << "A finger that lands on the chosen mask does not put it on";
+  for (f32 y = 5; y <= 100; y += 5) finger(1, Phase::Move, chosen - glm::vec2(0, y));
+  touchFrames(10);
+  EXPECT_EQ(selected(), 1) << "The column follows the finger";
+  EXPECT_NEAR(loop->run().player().maskMenu()->scroll(), -95, 0.01F) << "As far as the finger has come since it began to slide";
+  finger(1, Phase::Up, chosen - glm::vec2(0, 100));
+  touchFrames(120);
+  EXPECT_TRUE(loop->run().player().maskMenu()->choosing()) << "A drag that began on the chosen mask does not put it on either";
+  EXPECT_EQ(selected(), 1);
+
+  // The mask above the chosen one stands 100 pixels higher.
+  tapOn(chosen - glm::vec2(0, 100));
+  touchFrames(120);
+  EXPECT_EQ(selected(), richardMask) << "A tap on another mask chooses it";
+  EXPECT_TRUE(loop->run().player().maskMenu()->choosing());
+  tapOn({300, 155});
+  touchFrames(5);
+  EXPECT_TRUE(loop->run().player().maskMenu()->choosing()) << "A tap beside the column does nothing";
+  tapOn(chosen);
+  framesUntil([&] { return !loop->run().player().choosingMask(); });
+  EXPECT_EQ(loop->run().player().mask(), richardMask) << "A tap on the chosen mask puts it on";
+}
+
 TEST_F(GameLoopTest, StepsDoNotDependOnTheDisplay) {
   for (const u64 rate : {30, 60, 144}) {
     SCOPED_TRACE(rate);

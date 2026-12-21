@@ -82,7 +82,7 @@ void RoomSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
   for (const auto& scene : state_.scenes) scene->drawOver(draws, sceneFacts(), viewSize);
   hud_.appendOverlay(draws, room_->hudArt, viewSize, *settings_);
   if (!gloom()) appendBannerDraws(draws, viewSize);
-  if (menu_) menu_->append(draws, room_->hudArt, viewSize);
+  if (menu_) menu_->append(draws, room_->hudArt, viewSize, viewAmount_);
   // The bars stay between the words of the two men.
   if (sceneHold().picture.showsBars) Conversation::appendBars(draws, viewSize, Conversation::closedBars);
   if (talk_.conversation) talk_.conversation->append(draws, room_->hudArt, viewSize, *settings_, panelColor());

@@ -137,6 +137,7 @@ TouchFacts touchFacts(const GameLoop& loop) {
   const auto& player = run.player();
   const bool watches = player.talking() || player.choosingMask() || player.heldByScene();
   facts.stage = player.dead() ? TouchStage::Dead : watches ? TouchStage::Talk : TouchStage::Fight;
+  facts.scrolls = facts.stage == TouchStage::Talk && player.choosingMask();
   if (facts.stage != TouchStage::Fight) return facts;
 
   const auto weapon = player.inventory().weapon;
@@ -223,8 +224,9 @@ std::vector<TouchControls::Asked> TouchControls::touchMenu(u64 id, Phase phase, 
       take(Role::Arrow, id, place, facts);
       return {};
     }
-    // A talk goes on as the finger lands, like a click of the mouse. A menu waits for the finger to leave.
-    if (take(Role::Pointer, id, place, facts) && talks) return {{Press::Attack}};
+    // A talk goes on as the finger lands, like a click of the mouse. A menu waits for the finger to leave, and so does a
+    // page that the finger may drag: a finger that lands on a mask to move the column must not put it on.
+    if (take(Role::Pointer, id, place, facts) && talks && !facts.scrolls) return {{Press::Attack}};
     return {};
   }
   for (const auto role : {Role::Pointer, Role::Arrow}) {
@@ -243,7 +245,7 @@ std::vector<TouchControls::Asked> TouchControls::touchMenu(u64 id, Phase phase, 
     if (role != Role::Pointer || phase == Phase::Cancel) return {};
     // A finger that has dragged the page taps nothing, even back where it landed.
     if (finger.dragged) return {};
-    if (talks) {
+    if (talks && !facts.scrolls) {
       keptPointer_ = place - view_ * 0.5F;
       pointerUntil_ = facts.step + pointerSteps;
       return {};
@@ -357,7 +359,7 @@ void TouchControls::apply(PlayerInput& input, const TouchFacts& facts) const {
     // The letters of the puzzle follow a finger that drags them. In a talk it only points, like the mouse.
     if (stage == TouchStage::Puzzle || stage == TouchStage::Talk) input.look = pointer->place - view_ * 0.5F;
     if (stage == TouchStage::Puzzle) input.attackHeld = true;
-    if (stage == TouchStage::Menu && facts.scrolls && pointer->dragged) input.drag = pointer->place - pointer->grab;
+    if (facts.scrolls && pointer->dragged) input.drag = pointer->place - pointer->grab;
   } else if (stage == TouchStage::Talk && facts.step < pointerUntil_) {
     input.look = keptPointer_;
   }

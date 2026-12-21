@@ -66,10 +66,11 @@ void RoomSession::stepMask(const PlayerInput& input) {
     if (*player_.maskSlip >= static_cast<f32>(room_->maskSlip.size())) wearMask(player_.mask);
   }
   if (!menu_) return;
-  // A finger taps the mask that it chooses, while a mouse button also confirms beside the column.
-  const auto click = input.attackPressed ? input.look : std::nullopt;
+  // A finger taps the mask that it chooses, and only as it leaves: one that slides drags the column instead. A mouse
+  // button clicks as it goes down, and also confirms beside the column.
+  const auto click = input.tap ? input.tap : input.attackPressed ? input.look : std::nullopt;
   const bool confirm = input.executePressed || (input.attackPressed && !input.assist);
-  if (const auto mask = menu_->step(input.movement.y, confirm, click, input.view)) {
+  if (const auto mask = menu_->step(input.movement.y, confirm, click, input.view, input.drag)) {
     player_.mask = *mask;
     player_.maskSlip = 0.0F;
   }

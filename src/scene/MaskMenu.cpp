@@ -8,6 +8,7 @@
 #include <cmath>
 #include <limits>
 #include <string>
+#include <vector>
 
 namespace oh {
 namespace {
@@ -19,6 +20,13 @@ constexpr f32 spacing = 80;
 constexpr f32 columnX = 80;
 // The masks start and end below the view.
 constexpr f32 hiddenScroll = 417;
+// The column comes to rest by this share of the way that is left, each step.
+constexpr f32 ease = 0.1F;
+// So a column that a finger lets go comes this many times as far as the finger moved in its last step. Its first step
+// alone is then as long as that of the finger, and nothing jerks.
+constexpr f32 glideSteps = 1 / ease;
+// Beyond its ends the column follows a finger by this share.
+constexpr f32 endShare = 1.0F / 3;
 
 constexpr u32 blackColor = 0xff000000;
 constexpr u32 whiteColor = 0xffffffff;
@@ -31,7 +39,8 @@ SpriteDraw rectangle(glm::vec2 first, glm::vec2 last, u32 start, u32 end, bool h
 }
 
 MaskMenu::MaskMenu(UnlockedMasks unlocked, i32 selected)
-    : unlocked_(unlocked), selected_(std::clamp(selected, 0, maskCount - 1)), scroll_(hiddenScroll) {
+    : unlocked_(unlocked), selected_(std::clamp(selected, 0, maskCount - 1)), scroll_(hiddenScroll), previousScroll_(hiddenScroll),
+      focus_(static_cast<f32>(selected_)), previousFocus_(focus_) {
   unlocked_.set(richardMask);
 }
 
@@ -39,18 +48,54 @@ std::string_view MaskMenu::name() const {
   return unlocked(selected_) ? maskInfo(selected_).name : texts().unavailable_mask;
 }
 
-std::array<f32, maskCount> MaskMenu::offsets() const {
-  std::array<f32, maskCount> offsets{};
+std::array<MaskMenu::Slot, maskCount> MaskMenu::slots(f32 focus) {
+  std::array<Slot, maskCount> slots{};
   f32 offset = 0;
   for (i32 mask = 0; mask < maskCount; ++mask) {
-    offsets[static_cast<usize>(mask)] = offset;
-    offset += mask == selected_ ? spacing * 1.5F : spacing;
+    const auto weight = std::max(0.0F, 1 - std::abs(static_cast<f32>(mask) - focus));
+    slots[static_cast<usize>(mask)] = {offset + 20 * weight, weight};
+    offset += spacing * (1 + 0.5F * weight);
   }
-  return offsets;
+  return slots;
 }
 
-std::optional<i32> MaskMenu::step(f32 vertical, bool confirm, std::optional<glm::vec2> click, glm::vec2 view) {
+f32 MaskMenu::scrollOf(i32 mask) { return -static_cast<f32>(mask) * spacing; }
+
+i32 MaskMenu::maskAt(f32 scroll) {
+  return static_cast<i32>(std::lround(std::clamp(-scroll / spacing, 0.0F, static_cast<f32>(maskCount - 1))));
+}
+
+void MaskMenu::scrollColumn(std::optional<glm::vec2> drag) {
+  if (!arrived_ && std::abs(scrollOf(selected_) - scroll_) < spacing * 0.5F) arrived_ = true;
+  if (drag && arrived_) {
+    if (!dragged_) speed_ = 0;
+    const auto moved = drag->y - dragged_.value_or(drag->y);
+    dragged_ = drag->y;
+    // The column follows the finger exactly, and the mask in the middle is the chosen one. Only the part of the way that
+    // lies beyond an end is shorter.
+    const auto last = scrollOf(maskCount - 1);
+    const auto beyond = [&](f32 scroll) { return scroll > 0 ? scroll : scroll < last ? scroll - last : 0.0F; };
+    const auto pulled = scroll_ + beyond(scroll_) * (1 / endShare - 1) + moved;
+    const auto before = scroll_;
+    scroll_ = pulled - beyond(pulled) * (1 - endShare);
+    // The last movements of a finger are uneven, so the speed is a mean that forgets quickly.
+    speed_ = glm::mix(speed_, scroll_ - before, 0.5F);
+    selected_ = maskAt(scroll_);
+    follows_ = true;
+    return;
+  }
+  if (dragged_) {
+    dragged_.reset();
+    selected_ = maskAt(scroll_ + speed_ * glideSteps);
+  }
+  scroll_ += (scrollOf(selected_) - scroll_) * ease;
+}
+
+std::optional<i32> MaskMenu::step(f32 vertical, bool confirm, std::optional<glm::vec2> click, glm::vec2 view,
+                                  std::optional<glm::vec2> drag) {
   ++steps_;
+  previousScroll_ = scroll_;
+  previousFocus_ = focus_;
   if (!choosing_) {
     if (scroll_ < hiddenScroll) {
       scroll_ += exitSpeed_;
@@ -66,20 +111,28 @@ std::optional<i32> MaskMenu::step(f32 vertical, bool confirm, std::optional<glm:
   }
 
   if (slide_ < 32) slide_ += 8;
-  else scroll_ += (-static_cast<f32>(selected_) * spacing - scroll_) * 0.1F;
+  else scrollColumn(drag);
   const auto direction = vertical > 0 ? 1 : vertical < 0 ? -1 : 0;
-  if (direction != 0 && direction != direction_) selected_ = (selected_ + direction + maskCount) % maskCount;
+  if (direction != 0 && direction != direction_) {
+    selected_ = (selected_ + direction + maskCount) % maskCount;
+    follows_ = false;
+  }
   direction_ = direction;
+  if (follows_) {
+    focus_ = std::clamp(-scroll_ / spacing, 0.0F, static_cast<f32>(maskCount - 1));
+  } else {
+    focus_ = previousFocus_ = static_cast<f32>(selected_);
+  }
   if (click && slide_ >= 32) {
     const auto place = view * 0.5F + *click;
     if (std::abs(place.x - columnX) <= 40) {
-      // The mask whose middle is nearest. The chosen one is drawn lower and larger than the others.
-      const auto all = offsets();
+      // The mask whose middle is nearest. The one in the middle of the view is drawn lower and larger than the others.
+      const auto all = slots(focus_);
       const auto top = view.y * 0.5F + scroll_;
       i32 nearest = selected_;
       f32 best = std::numeric_limits<f32>::max();
       for (i32 mask = 0; mask < maskCount; ++mask) {
-        const auto middle = top + all[static_cast<usize>(mask)] + (mask == selected_ ? 20.0F : 0.0F);
+        const auto middle = top + all[static_cast<usize>(mask)].middle;
         if (const auto distance = std::abs(place.y - middle); distance < best) {
           best = distance;
           nearest = mask;
@@ -98,7 +151,7 @@ std::optional<i32> MaskMenu::step(f32 vertical, bool confirm, std::optional<glm:
   return selected_;
 }
 
-void MaskMenu::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view) const {
+void MaskMenu::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, f32 amount) const {
   const auto phase = static_cast<f32>(steps_);
   draws.push_back(rectangle({0, 0}, {view.x, bars_}, blackColor, blackColor, true));
   draws.push_back(rectangle({0, view.y - bars_}, view, blackColor, blackColor, true));
@@ -115,7 +168,7 @@ void MaskMenu::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::ve
     draws.push_back(std::move(line));
   }
 
-  const auto top = view.y * 0.5F + scroll_;
+  const auto top = view.y * 0.5F + glm::mix(previousScroll_, scroll_, amount);
   const auto append = [&](i32 mask, glm::vec2 position, f32 scale, f32 angle, u32 color) {
     auto pose = art.masks.at(static_cast<usize>(mask));
     pose.position = position;
@@ -124,19 +177,25 @@ void MaskMenu::append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::ve
     pose.color = color;
     draws.push_back(std::move(pose));
   };
-  const auto all = offsets();
-  const auto selectedOffset = all[static_cast<usize>(selected_)];
-  const auto sway = 5 * cosine(selectedOffset * 1.765F + phase * 2);
+  const auto all = slots(glm::mix(previousFocus_, focus_, amount));
+  const auto sway = 5 * cosine(static_cast<f32>(selected_) * spacing * 1.765F + phase * 2);
+  // The mask in the middle is larger, brighter and sways. It lies on top of the others, and so does the one that shares
+  // the middle with it under a finger.
+  const auto body = [&](i32 mask) {
+    const auto& slot = all[static_cast<usize>(mask)];
+    const auto level = static_cast<u32>(std::lround(glm::mix(192.0F, 255.0F, slot.weight)));
+    append(mask, {columnX, top + slot.middle}, 1 + 0.5F * slot.weight, sway * slot.weight,
+           unlocked(mask) ? 0xff000000 | level << 16 | level << 8 | level : blackColor);
+  };
+  std::vector<i32> raised;
   for (i32 mask = 0; mask < maskCount; ++mask) {
-    const auto offset = all[static_cast<usize>(mask)];
-    if (mask == selected_) {
-      append(mask, {columnX + 1, top + offset + 22}, 1.5F, sway, 0x80000000);
-      continue;
-    }
-    append(mask, {columnX + 1, top + offset + 2}, 1, 0, 0x80000000);
-    append(mask, {columnX, top + offset}, 1, 0, unlocked(mask) ? 0xffc0c0c0 : blackColor);
+    const auto& slot = all[static_cast<usize>(mask)];
+    append(mask, {columnX + 1, top + slot.middle + 2}, 1 + 0.5F * slot.weight, sway * slot.weight, 0x80000000);
+    if (slot.weight > 0) raised.push_back(mask);
+    else body(mask);
   }
-  append(selected_, {columnX, top + selectedOffset + 20}, 1.5F, sway, unlocked(selected_) ? whiteColor : blackColor);
+  std::ranges::sort(raised, {}, [&](i32 mask) { return all[static_cast<usize>(mask)].weight; });
+  for (const auto mask : raised) body(mask);
 
   // Darken the edges of the view while the column is open.
   const auto darken = [&](glm::vec2 first, glm::vec2 last, u32 start, u32 end, bool horizontal) {
