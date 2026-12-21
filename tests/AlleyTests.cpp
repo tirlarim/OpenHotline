@@ -220,7 +220,7 @@ TEST_F(GameTest, HoboTurnsOnlyHisPictureAndNotHisMask) {
   // objHobo draws himself with his direction, but his image_angle stays 0. A turned square would reach into the wall at
   // the corner of the passage, and then he could not move any more.
   auto player = ambush(run, {150, 200}, [](EnemyState& hobo) {
-    hobo.position = {104, 168};
+    hobo.position = {112, 168};
     hobo.direction = -178.7F;
   });
   const auto& hobo = player.state().enemies.front();

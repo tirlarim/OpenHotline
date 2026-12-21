@@ -58,7 +58,7 @@ public:
       : room_(room), directory_(path.parent_path()), bounds_(bounds), resources_(resources) {}
 
   bool place(RoomInstance& instance);
-  void placeRailPosts(const roomdata::Room& room);
+  void placeCornerPosts(const roomdata::Room& room);
   void loadArt();
   // Scenes can take parts of the scenery for themselves.
   void hideTiles();
@@ -86,6 +86,7 @@ private:
   PixelRect bounds_;
   Resources& resources_;
   std::vector<CollisionBox> rails_;
+  std::vector<CollisionBox> walls_;
   std::optional<CollisionBox> walker_;
   std::vector<std::unique_ptr<SceneArtLoader>> scenes_ = sceneArtLoaders();
 };
@@ -143,6 +144,7 @@ bool RoomBuilder::placeSolid(RoomInstance& instance) {
   const auto parts = solidParts(instance, bounds);
   for (const auto& part : parts) {
     if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(part);
+    if (instance.name.starts_with("objWall")) walls_.push_back(part);
     if (solid && !resources_.inherits(instance.name, "objSolid")) room_.lowObstacles.push_back(part);
     if (instance.name.starts_with("objWallSoft")) room_.thinWalls.push_back(part);
     if (resources_.inherits(instance.name, "objFurniture")) room_.furniture.push_back(part);
@@ -162,21 +164,35 @@ bool RoomBuilder::placeSolid(RoomInstance& instance) {
   return true;
 }
 
-// The posts at the ends of the rails are only tiles in the source, and the player put his shoulder through them.
-void RoomBuilder::placeRailPosts(const roomdata::Room& room) {
+// The posts at the ends of the rails are only tiles in the source, and the player put his shoulder through them. So are the
+// posts where a wall ends above or below another one that ends beside it: neither wall covers that corner, and the player
+// and the enemies stood in it with a corner of their masks.
+void RoomBuilder::placeCornerPosts(const roomdata::Room& room) {
   // The red post in the picture of the corners.
-  constexpr PixelRect picture{16, 0, 8, 8};
+  constexpr PixelRect railPost{16, 0, 8, 8};
+  constexpr i32 post = 8;
   for (const auto* layer : *room.tile_layers()) {
     if (layer->tileset()->string_view() != "tlCorners1") continue;
     for (const auto* tile : *layer->tiles()) {
       const auto source = roomRect(tile->source());
-      if (source.x != picture.x || source.y != picture.y || source.width != picture.width || source.height != picture.height) continue;
+      if (source.width != post || source.height != post) continue;
       const glm::vec2 place(tile->position().x(), tile->position().y());
-      const CollisionBox post{place.x, place.y, place.x + static_cast<f32>(picture.width), place.y + static_cast<f32>(picture.height)};
+      const CollisionBox box{place.x, place.y, place.x + static_cast<f32>(post), place.y + static_cast<f32>(post)};
       const auto touches = [&](const CollisionBox& rail) {
-        return rail.left <= post.right && rail.right >= post.left && rail.top <= post.bottom && rail.bottom >= post.top;
+        return rail.left <= box.right && rail.right >= box.left && rail.top <= box.bottom && rail.bottom >= box.top;
       };
-      if (std::ranges::any_of(rails_, touches)) room_.obstacles.push_back(post);
+      const auto beside = [&](const CollisionBox& wall) {
+        return (wall.right == box.left || wall.left == box.right) && wall.top < box.bottom && wall.bottom > box.top;
+      };
+      const auto aboveOrBelow = [&](const CollisionBox& wall) {
+        return (wall.bottom == box.top || wall.top == box.bottom) && wall.left < box.right && wall.right > box.left;
+      };
+      const auto covers = [&](const CollisionBox& solid) {
+        return solid.left < box.right && solid.right > box.left && solid.top < box.bottom && solid.bottom > box.top;
+      };
+      const bool rail = source.x == railPost.x && source.y == railPost.y && std::ranges::any_of(rails_, touches);
+      const bool corner = std::ranges::any_of(walls_, beside) && std::ranges::any_of(walls_, aboveOrBelow);
+      if ((rail || corner) && std::ranges::none_of(room_.obstacles, covers)) room_.obstacles.push_back(box);
     }
   }
 }
@@ -344,7 +360,7 @@ Room loadRoom(const std::filesystem::path& path) {
     RoomBuilder builder(room, path, roomRect(*data.bounds()), resources);
     room.scenery = loadScene(data, path, SceneView::Room, resources,
                              [&](RoomInstance& instance) { return builder.place(instance); });
-    builder.placeRailPosts(data);
+    builder.placeCornerPosts(data);
     builder.loadArt();
     builder.hideTiles();
     keepOuterScenery(room, AtlasIndex::of(path.parent_path().parent_path()));

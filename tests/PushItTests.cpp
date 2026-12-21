@@ -158,6 +158,14 @@ TEST_F(ClubTest, PlayerStandsAboveTheShortEndOfTheCouch) {
   EXPECT_TRUE(overlaps(entrance, {510, 244}));
 }
 
+// Below the stairs a wall ends above the post of the corner, and another one ends beside it. Only a tile covered the post,
+// and the player put a corner of his mask into it.
+TEST_F(ClubTest, PostWhereTwoWallsEndIsSolid) {
+  EXPECT_TRUE(overlaps(upstairs, {266, 522}));
+  EXPECT_FALSE(overlaps(upstairs, {272, 522}));
+  EXPECT_FALSE(overlaps(upstairs, {266, 528}));
+}
+
 TEST_F(ClubTest, DrinkerTakesASipNowAndThen) {
   auto player = meet(basement, EnemyKind::Drinking, {220, -200});
   i32 sips = 0;
@@ -545,7 +553,8 @@ TEST_P(ClubMissionTest, EndsWhenAllThreeFloorsAreClear) {
     const auto kills = static_cast<i32>(run.room().enemies.size());
     std::set<std::string_view> banners;
     bot.clearFloor();
-    for (i32 tick = 0; tick < 20; ++tick) {
+    // The last shots of the dead still fly through the room, and the floor is clear after they have hit a wall.
+    for (i32 tick = 0; tick < 60; ++tick) {
       run.step({});
       banners.insert(run.player().hud().bannerText());
     }
