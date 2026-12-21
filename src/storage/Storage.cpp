@@ -3,6 +3,7 @@
 #include "gmx/BinaryFile.hpp"
 #include "progress_generated.h"
 #include "settings_generated.h"
+#include "window_generated.h"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_keyboard.h>
@@ -14,6 +15,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 namespace oh {
@@ -121,10 +123,12 @@ std::optional<std::array<Key, controlCount>> keysFor(const std::array<i32, contr
   return keys;
 }
 
-Storage::Storage(std::filesystem::path directory) : settings_(directory / "settings.json"), progress_(directory / "progress.json") {}
+Storage::Storage(std::filesystem::path directory)
+    : settings_(directory / "settings.json"), progress_(directory / "progress.json"), window_(directory / "window.json") {}
 
 bool Storage::hasSettings() const { return std::filesystem::exists(settings_); }
 bool Storage::hasProgress() const { return std::filesystem::exists(progress_); }
+bool Storage::hasWindow() const { return std::filesystem::exists(window_); }
 
 Settings Storage::loadSettings() const {
   const auto saved = load<savedata::SettingsT>(settings_);
@@ -161,6 +165,24 @@ GameProgress Storage::loadProgress() const {
     if (letter < letterCount) progress.letters.set(letter);
   }
   return progress;
+}
+
+WindowPlace Storage::loadWindow() const {
+  const auto saved = load<savedata::WindowT>(window_);
+  WindowPlace window;
+  window.fullScreen = saved.full_screen.value_or(window.fullScreen);
+  if (saved.width && saved.height && *saved.width > 0 && *saved.height > 0) window.size = std::pair(*saved.width, *saved.height);
+  if (saved.x && saved.y) window.position = std::pair(*saved.x, *saved.y);
+  return window;
+}
+
+void Storage::save(const WindowPlace& window) const {
+  savedata::WindowT saved;
+  saved.version = formatVersion;
+  saved.full_screen = window.fullScreen;
+  if (window.size) std::tie(saved.width, saved.height) = *window.size;
+  if (window.position) std::tie(saved.x, saved.y) = *window.position;
+  saveOrWarn(window_, saved);
 }
 
 void Storage::save(const Settings& settings) const {

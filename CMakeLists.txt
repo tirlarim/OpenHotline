@@ -103,7 +103,7 @@ find_package(magic_enum CONFIG REQUIRED)
 find_package(Taskflow CONFIG REQUIRED)
 set(schema_headers_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
 # The game reads and writes the saved files as JSON, so it needs their schemas at run time.
-set(saved_schemas settings progress)
+set(saved_schemas settings progress window)
 foreach(schema IN ITEMS room catalog atlas text credits ${saved_schemas})
   set(headers "${schema_headers_dir}/${schema}_generated.h")
   set(source "${CMAKE_CURRENT_SOURCE_DIR}/resources/${schema}.fbs")

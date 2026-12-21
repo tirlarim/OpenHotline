@@ -54,6 +54,30 @@ TEST_F(StorageTest, ProgressComesBack) {
   EXPECT_EQ(storage.loadProgress(), progress);
 }
 
+TEST_F(StorageTest, NewPlayerGetsTheFullScreen) {
+  EXPECT_EQ(storage.loadWindow(), WindowPlace{});
+  EXPECT_TRUE(storage.loadWindow().fullScreen);
+  EXPECT_FALSE(storage.hasWindow());
+}
+
+TEST_F(StorageTest, WindowComesBack) {
+  for (const WindowPlace window : {WindowPlace{.fullScreen = false, .size = std::pair(1'000, 600), .position = std::pair(-1'200, 40)},
+                                   WindowPlace{.fullScreen = true, .size = std::pair(900, 506), .position = std::pair(10, 30)}}) {
+    storage.save(window);
+    EXPECT_EQ(storage.loadWindow(), window);
+  }
+  EXPECT_TRUE(storage.hasWindow());
+  EXPECT_FALSE(storage.hasSettings()) << "The window has a file of its own";
+}
+
+TEST_F(StorageTest, WindowWithoutASizeGetsOneFromTheGame) {
+  write("window.json", R"({"version": 1, "full_screen": false, "width": 0, "height": 600, "x": 5})");
+  const auto window = storage.loadWindow();
+  EXPECT_FALSE(window.fullScreen);
+  EXPECT_FALSE(window.size);
+  EXPECT_FALSE(window.position);
+}
+
 TEST_F(StorageTest, NextSaveReplacesTheFile) {
   storage.save(Settings{.music = 35});
   storage.save(Settings{.music = 40});

@@ -1,0 +1,15 @@
+// How the game window looked when the player closed the game. The game keeps it in window.json.
+namespace oh.savedata;
+
+table Window {
+  // Grows when the meaning of a value changes. A new value does not need it.
+  version:int;
+  full_screen:bool = null;
+  // In points of the screen, for the window outside of full screen.
+  width:int = null;
+  height:int = null;
+  x:int = null;
+  y:int = null;
+}
+
+root_type Window;

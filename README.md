@@ -358,7 +358,7 @@ The music follows the mission: **Paris2** in the station, **Static** in the alle
 
 ### Window size
 
-The game fills a window of any shape with square pixels. It always shows at least the 480 × 270 GMX view, and more of the room in the longer direction. The full-screen pages, such as the title, the results and the credits, fill the window in the same way. `--full-screen` starts the game in full screen.
+The game fills a window of any shape with square pixels. It always shows at least the 480 × 270 GMX view, and more of the room in the longer direction. The full-screen pages, such as the title, the results and the credits, fill the window in the same way. The game opens in full screen the first time. After that it opens as it was closed: in full screen, or in a window with the same size and place. `--full-screen` and `--window` choose for one start and change nothing that the game remembers.
 
 The game avoids a few problems of macOS in full screen, such as purple stripes. After an update of macOS run `./scripts/check_full_screen.sh` and follow [Workarounds for macOS](docs/macos-workarounds.md) to find out whether the game still needs that.
 
@@ -438,7 +438,7 @@ Select **Unlock preview** to repeat the same result with 45,000 career points an
 
 The game saves The Metro's completion, high score, best grade, and unlocked rewards in the local OpenHotline profile after the results sequence is complete. Inspector trials use temporary progress, and so does a mission that continues after **Reset room** in any room but the first.
 
-The profile is in `~/Library/Application Support/OpenHotline/`: `settings.json` and `progress.json`. They are plain text, so you can copy them to another computer or edit them while the game is closed. A value that is missing stays as in a new game. If the game cannot read a file, it renames it to `settings.damaged.json` or `progress.damaged.json` and begins without it. Earlier versions kept the profile in the defaults of macOS. The game copies it into the files once and does not change the old one.
+The profile is in `~/Library/Application Support/OpenHotline/`: `settings.json`, `progress.json` and `window.json`. They are plain text, so you can copy them to another computer or edit them while the game is closed. A value that is missing stays as in a new game. If the game cannot read a file, it renames it to `settings.damaged.json` or `progress.damaged.json` and begins without it. Earlier versions kept the profile in the defaults of macOS. The game copies it into the files once and does not change the old one.
 
 Use `--static` to inspect the full room. Use `--capture` to export the 640 × 512 room or the saved 480 × 270 GMX camera to PNG. Capture renders offscreen and keeps focus on the current app.
 

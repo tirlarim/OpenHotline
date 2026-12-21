@@ -14,7 +14,7 @@ struct AppOptions {
   bool staticView{false};
   bool useCamera{false};
   bool profile{false};
-  bool fullScreen{false};
+  std::optional<bool> fullScreen;
   // Only to find out whether macOS still shows purple stripes. See docs/macos-workarounds.md.
   bool compressFrames{false};
   bool noSound{false};

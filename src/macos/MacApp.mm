@@ -85,22 +85,44 @@ public:
     SDL_Quit();
   }
 
-  void open(PixelRect camera) {
+  // A saved place that no screen shows any more gives a window in the middle of the main screen.
+  void open(PixelRect camera, const WindowPlace& place) {
     constexpr auto flags = SDL_WINDOW_METAL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    i32 scale = 3;
+    std::optional<SDL_Rect> saved;
+    if (place.size && place.position) saved = SDL_Rect{place.position->first, place.position->second, place.size->first, place.size->second};
+    const auto display = saved ? SDL_GetDisplayForRect(&*saved) : 0;
     SDL_Rect usable{};
-    if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &usable)) {
-      scale = std::max(1, std::min({scale, usable.w / camera.width, (usable.h - 32) / camera.height}));
+    const bool known = SDL_GetDisplayUsableBounds(display ? display : SDL_GetPrimaryDisplay(), &usable);
+    i32 scale = 3;
+    if (known) scale = std::max(1, std::min({scale, usable.w / camera.width, (usable.h - 32) / camera.height}));
+    auto width = camera.width * scale;
+    auto height = camera.height * scale;
+    if (place.size) std::tie(width, height) = *place.size;
+    if (known) {
+      width = std::min(width, usable.w);
+      height = std::min(height, usable.h);
     }
-    window_ = SDL_CreateWindow("OpenHotline", camera.width * scale, camera.height * scale, flags);
+    window_ = SDL_CreateWindow("OpenHotline", std::max(width, minimumSize.first), std::max(height, minimumSize.second), flags);
     if (!window_) throw sdlError("Could not create a window");
+    SDL_SetWindowMinimumSize(window_, minimumSize.first, minimumSize.second);
+    if (display) SDL_SetWindowPosition(window_, saved->x, saved->y);
+    windowed_ = currentPlace();
     view_ = SDL_Metal_CreateView(window_);
     if (!view_) throw sdlError("Could not create an SDL Metal view");
     SDL_RaiseWindow(window_);
+    if (place.fullScreen && !SDL_SetWindowFullscreen(window_, true)) throw sdlError("Could not fill the screen");
   }
 
-  void fillScreen() const {
-    if (!SDL_SetWindowFullscreen(window_, true)) throw sdlError("Could not fill the screen");
+  // The full screen, and the size and the place of the window outside of it.
+  WindowPlace place() const {
+    auto place = fullScreen() ? windowed_ : currentPlace();
+    place.fullScreen = fullScreen();
+    return place;
+  }
+
+  // Remembers the window while it is outside of full screen. Call it after its events.
+  void follow() {
+    if (!fullScreen() && !(SDL_GetWindowFlags(window_) & SDL_WINDOW_MINIMIZED)) windowed_ = currentPlace();
   }
 
   CAMetalLayer* layer() const {
@@ -197,6 +219,26 @@ public:
   NSView* view() const { return (__bridge NSView*)view_; }
 
 private:
+  // A smaller window would hide the words of the interface.
+  static constexpr std::pair<i32, i32> minimumSize{240, 135};
+
+  // AppKit marks the window before it begins to grow to the full screen and unmarks it after the way back. In between
+  // the size is neither of the two.
+  bool fullScreen() const {
+    return (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) || (view().window.styleMask & NSWindowStyleMaskFullScreen);
+  }
+
+  WindowPlace currentPlace() const {
+    WindowPlace place{.fullScreen = false};
+    i32 width = 0;
+    i32 height = 0;
+    i32 left = 0;
+    i32 top = 0;
+    if (SDL_GetWindowSize(window_, &width, &height)) place.size = std::pair(width, height);
+    if (SDL_GetWindowPosition(window_, &left, &top)) place.position = std::pair(left, top);
+    return place;
+  }
+
   bool cursorOverView() const {
     NSView* content = view();
     NSWindow* frame = content.window;
@@ -214,6 +256,7 @@ private:
   u64 cursorChecked_ = 0;
   // Empty while the mouse can go everywhere.
   SDL_Rect mouseArea_{};
+  WindowPlace windowed_;
 };
 
 id<MTLLibrary> bundledShaders(id<MTLDevice> device) {
@@ -551,7 +594,10 @@ public:
   void run() {
     for (;;) {
       @autoreleasepool {
-        if (!takeEvents() || !loop_.advance()) return;
+        if (!takeEvents() || !loop_.advance()) {
+          keepWindow();
+          return;
+        }
         music_.play(loop_.music(), loop_.musicVolume());
         sounds_.loop(Sound::Siren, loop_.sirenVolume());
         keepProgress();
@@ -586,10 +632,17 @@ public:
   }
 
 private:
-  CAMetalLayer* openWindow(bool fullScreen) {
-    window_.open(loop_.run().room().view);
-    if (fullScreen) window_.fillScreen();
+  // The game opens as the player has closed it, unless the command line chooses for this one start.
+  CAMetalLayer* openWindow(std::optional<bool> fullScreen) {
+    auto place = storage_.loadWindow();
+    keepsWindow_ = !fullScreen;
+    if (fullScreen) place.fullScreen = *fullScreen;
+    window_.open(loop_.run().room().view, place);
     return window_.layer();
+  }
+
+  void keepWindow() {
+    if (keepsWindow_) storage_.save(window_.place());
   }
 
   // Returns false when the window closes.
@@ -598,6 +651,8 @@ private:
     while (SDL_PollEvent(&event)) {
       inspector_.processEvent(event);
       if (!windowEvent(event, exposed_)) return false;
+      // A crash keeps the choice of the full screen, if not the last size of the window.
+      if (event.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN || event.type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN) keepWindow();
       if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) loop_.press(keyFor(event.key.scancode));
       if (event.type != SDL_EVENT_MOUSE_BUTTON_DOWN && event.type != SDL_EVENT_MOUSE_BUTTON_UP) continue;
       const auto button = event.button.button == SDL_BUTTON_LEFT ? std::optional(GameLoop::Button::Left) :
@@ -621,12 +676,15 @@ private:
       title_ = std::move(title);
       window_.setTitle(title_);
     }
+    window_.follow();
     window_.showCursor(loop_.showsSystemCursor());
     window_.confineMouse(loop_.confinesMouse());
   }
 
   std::filesystem::path rooms_;
   Storage storage_ = openStorage();
+  // The command line has chosen the window for this start only. The window opens before the members below it.
+  bool keepsWindow_ = true;
   GameProgress progress_;
   // Knows the room for which the window opens, so it comes first. It calls nothing here before it begins.
   GameLoop loop_;
@@ -675,7 +733,7 @@ i32 runMacApp(const GmxScene& scene, const std::filesystem::path& rooms, const s
     }
 
     Window window;
-    window.open(scene.camera);
+    window.open(scene.camera, {.fullScreen = false});
     MetalView renderer(rooms.parent_path(), window.layer());
     renderer.showStatic(scene);
     bool needsFrame = true;

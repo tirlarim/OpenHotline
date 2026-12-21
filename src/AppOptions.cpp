@@ -50,8 +50,8 @@ void configureCommandLine(CLI::App& cli, AppOptions& options) {
   cli.add_flag("--profile", options.profile, "Measure the loading and the frames of every room, or of --room, without a window")
       ->disable_flag_override()
       ->excludes("--static", "--camera", "--capture");
-  cli.add_flag("--full-screen", options.fullScreen, "Start in full screen")
-      ->disable_flag_override()
+  cli.add_flag("--full-screen,!--window", options.fullScreen,
+               "Start in full screen or in a window, only this time. Without either the game opens as it was closed, and in full screen the first time")
       ->excludes("--static", "--camera", "--capture", "--profile");
   cli.add_flag("--compress-frames", options.compressFrames, "Let macOS compress the frames. For scripts/check_full_screen.sh only")
       ->disable_flag_override();
