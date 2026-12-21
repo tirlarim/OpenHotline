@@ -2,6 +2,8 @@
 #include "errors/RuntimeError.hpp"
 #include "render/FramesInFlight.hpp"
 #include "scene/Alley.hpp"
+#include "scene/EnemyRules.hpp"
+#include "scene/Mission.hpp"
 #include "scene/Subway.hpp"
 #include <imgui.h>
 #include <imgui_impl_metal4.h>
@@ -97,32 +99,76 @@ const char* modeName(EnemyMode mode) {
   return "";
 }
 
-void drawPaths(const RoomSession& player, MTLViewport viewport, glm::vec2 viewSize) {
-  const auto scale = ImGui::GetIO().DisplayFramebufferScale;
-  if (scale.x <= 0 || scale.y <= 0) return;
-  const auto& camera = player.camera();
-  const auto rotation = camera.rotation();
-  const auto project = [&](glm::vec2 world) {
-    const auto logical = (rotation * (world - camera.center) + viewSize * 0.5F) / viewSize;
-    return ImVec2(static_cast<f32>((viewport.originX + logical.x * viewport.width) / scale.x),
-                  static_cast<f32>((viewport.originY + logical.y * viewport.height) / scale.y));
-  };
-  auto* draw = ImGui::GetBackgroundDrawList();
-  const ImVec2 minimum(static_cast<f32>(viewport.originX / scale.x), static_cast<f32>(viewport.originY / scale.y));
-  const ImVec2 maximum(static_cast<f32>((viewport.originX + viewport.width) / scale.x),
-                       static_cast<f32>((viewport.originY + viewport.height) / scale.y));
-  draw->PushClipRect(minimum, maximum, true);
+// Draws into the part of the window that shows the room, at the places of the world.
+class WorldOverlay {
+public:
+  WorldOverlay(const RoomSession& player, MTLViewport viewport, glm::vec2 viewSize)
+      : camera_(player.camera()), rotation_(camera_.rotation()), viewport_(viewport), viewSize_(viewSize), scale_(ImGui::GetIO().DisplayFramebufferScale) {
+    if (!ready()) return;
+    const ImVec2 minimum(static_cast<f32>(viewport.originX / scale_.x), static_cast<f32>(viewport.originY / scale_.y));
+    const ImVec2 maximum(static_cast<f32>((viewport.originX + viewport.width) / scale_.x), static_cast<f32>((viewport.originY + viewport.height) / scale_.y));
+    draw_->PushClipRect(minimum, maximum, true);
+  }
+  ~WorldOverlay() {
+    if (ready()) draw_->PopClipRect();
+  }
+  WorldOverlay(const WorldOverlay&) = delete;
+  WorldOverlay& operator=(const WorldOverlay&) = delete;
+
+  bool ready() const { return scale_.x > 0 && scale_.y > 0; }
+  ImDrawList& list() const { return *draw_; }
+
+  ImVec2 project(glm::vec2 world) const {
+    const auto logical = (rotation_ * (world - camera_.center) + viewSize_ * 0.5F) / viewSize_;
+    return ImVec2(static_cast<f32>((viewport_.originX + logical.x * viewport_.width) / scale_.x),
+                  static_cast<f32>((viewport_.originY + logical.y * viewport_.height) / scale_.y));
+  }
+
+  // The camera can turn, so a box of the world is any quadrilateral on the screen.
+  void outline(const CollisionShape& shape, ImU32 color) const {
+    const auto corner = [&](f32 x, f32 y) { return project(shape.center + shape.axes * (shape.halfSize * glm::vec2(x, y))); };
+    draw_->AddQuadFilled(corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1), (color & ~IM_COL32_A_MASK) | IM_COL32(0, 0, 0, 40));
+    draw_->AddQuad(corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1), color);
+  }
+  void outline(const CollisionBox& box, ImU32 color) const { outline(collisionShape(box), color); }
+
+private:
+  const FollowCamera& camera_;
+  glm::mat2 rotation_;
+  MTLViewport viewport_;
+  glm::vec2 viewSize_;
+  ImVec2 scale_;
+  ImDrawList* draw_ = ImGui::GetBackgroundDrawList();
+};
+
+void drawPaths(const RoomSession& player, const WorldOverlay& overlay) {
   for (const auto& enemy : player.state().enemies) {
     if (!enemy.active || enemy.knockedOut) continue;
-    auto previous = project(enemy.position);
+    auto previous = overlay.project(enemy.position);
     for (usize waypoint = enemy.waypoint; waypoint < enemy.path.size(); ++waypoint) {
-      const auto point = project(enemy.path[waypoint]);
-      draw->AddLine(previous, point, IM_COL32(255, 200, 60, 230), 2);
-      draw->AddCircleFilled(point, 3, IM_COL32(255, 200, 60, 230));
+      const auto point = overlay.project(enemy.path[waypoint]);
+      overlay.list().AddLine(previous, point, IM_COL32(255, 200, 60, 230), 2);
+      overlay.list().AddCircleFilled(point, 3, IM_COL32(255, 200, 60, 230));
       previous = point;
     }
   }
-  draw->PopClipRect();
+}
+
+// Everything that stops somebody: walls and furniture, the furniture that shots fly over, doors, the barriers of the exits,
+// the closed stairs, and the bodies of the player and of the enemies.
+void drawCollisions(const RoomSession& player, const WorldOverlay& overlay) {
+  const auto& room = player.room();
+  const auto& state = player.state();
+  for (const auto& obstacle : room.geometry(state).obstacles) {
+    overlay.outline(obstacle, room.low(obstacle) ? IM_COL32(255, 150, 40, 230) : IM_COL32(60, 255, 120, 230));
+  }
+  for (usize door = 0; door < state.doors.size(); ++door) overlay.outline(state.doors[door].shape(room.doors[door]), IM_COL32(80, 200, 255, 230));
+  for (const auto& barrier : room.exitBarriers) overlay.outline(barrier.bounds, IM_COL32(255, 240, 60, 230));
+  for (const auto& stairs : blockedStairs(room, state)) overlay.outline(stairs.trigger, IM_COL32(255, 240, 60, 230));
+  for (const auto& enemy : state.enemies) {
+    if (enemy.active) overlay.outline(enemyShape(room, enemy, enemy.position), IM_COL32(255, 70, 90, 230));
+  }
+  overlay.outline(collisionShape(room.playerMask, player.position()), IM_COL32(255, 255, 255, 230));
 }
 
 }
@@ -196,6 +242,8 @@ void Inspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> com
       ImGui::Checkbox("Invulnerable", &invulnerable_);
       ImGui::SameLine();
       ImGui::Checkbox("Show paths", &showPaths_);
+      ImGui::SameLine();
+      ImGui::Checkbox("Show collisions", &showCollisions_);
       if (player.dead()) ImGui::TextColored(ImVec4(1, 0.4F, 0.3F, 1), "Player killed. R to retry.");
 
       const auto alley = findScene<AlleyScene>(player.state().scenes);
@@ -388,7 +436,11 @@ void Inspector::render(MTL4RenderPassDescriptor* pass, id<MTL4CommandBuffer> com
       }
     }
     ImGui::End();
-    if (showPaths_) drawPaths(player, viewport, viewSize);
+    if (showPaths_ || showCollisions_) {
+      const WorldOverlay overlay(player, viewport, viewSize);
+      if (overlay.ready() && showCollisions_) drawCollisions(player, overlay);
+      if (overlay.ready() && showPaths_) drawPaths(player, overlay);
+    }
     if (!visible_) paused_ = false;
   }
   ImGui::Render();

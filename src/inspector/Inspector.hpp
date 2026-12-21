@@ -29,6 +29,7 @@ private:
   bool paused_ = false;
   bool invulnerable_ = false;
   bool showPaths_ = true;
+  bool showCollisions_ = false;
   i32 trialWeapon_ = 0;
   InspectorRequest request_;
 };

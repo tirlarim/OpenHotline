@@ -24,7 +24,7 @@ CMake bakes the JSON into FlatBuffers. At runtime the loader verifies them and r
 
 ## Metro inspector
 
-Press **Tab** or **F1** to open the Dear ImGui inspector. It uses the upstream Metal 4 and SDL3 backends from v1.93.1. Inspect enemy positions, AI states, paths, attack frames, door angles, swing attribution, recovery timers, and dropped weapons. Pause the simulation, advance one step, or reset the current room. Closing the inspector resumes simulation. The **Invulnerable** checkbox permits testing pursuit and dodging without dying.
+Press **Tab** or **F1** to open the Dear ImGui inspector. It uses the upstream Metal 4 and SDL3 backends from v1.93.1. Inspect enemy positions, AI states, paths, attack frames, door angles, swing attribution, recovery timers, and dropped weapons. Pause the simulation, advance one step, or reset the current room. Closing the inspector resumes simulation. The **Invulnerable** checkbox permits testing pursuit and dodging without dying. **Show collisions** outlines everything that stops somebody: walls and furniture in green, the furniture that shots fly over in orange, doors in blue, the barriers of the exits and the closed stairs in yellow, the enemies in red and the player in white.
 
 The AI trial buttons start paused. Use **Step** to inspect individual simulation steps or clear **Pause simulation** to let the trial run.
 
@@ -253,7 +253,7 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`src/app/HeldKeys.cpp`](../src/app/HeldKeys.cpp) | Walking and the further look from the keys that are down |
 | [`src/storage/Storage.cpp`](../src/storage/Storage.cpp) | The saved settings and the saved progress, as JSON files |
 | [`src/storage/OldProfile.mm`](../src/storage/OldProfile.mm) | Copies the profile of earlier versions out of the defaults of macOS |
-| [`src/inspector/Inspector.mm`](../src/inspector/Inspector.mm) | Dear ImGui inspection, path visualization, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
+| [`src/inspector/Inspector.mm`](../src/inspector/Inspector.mm) | Dear ImGui inspection, paths and collision outlines, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
 | [`resources/`](../resources/README.md) | JSON, images, sounds and music of the game, the schemas, and the programs that bake the music and pack the app bundle |
 | [`scripts/compare_simulation.py`](../scripts/compare_simulation.py) | Checks that the game plays the same after a change of the code |
 | [`scripts/import_gmx.py`](../scripts/import_gmx.py) | Copies resources of the original game into `resources/` |
