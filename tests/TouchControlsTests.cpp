@@ -307,6 +307,7 @@ TEST_F(TouchTest, PageThatFollowsTheFingerTellsATapFromADrag) {
     EXPECT_EQ(input().drag, glm::vec2(0, 0)) << "The page moves from where the finger has left the slack, so it does not jump";
     touch(1, Phase::Move, open + glm::vec2(-60, 2));
     EXPECT_EQ(input().drag, glm::vec2(-54, 2));
+    EXPECT_FALSE(input().look) << "The finger drags and points at nothing, so no crosshair follows it";
     touch(2, Phase::Down, open + glm::vec2(0, 50));
     touch(2, Phase::Move, open + glm::vec2(90, 50));
     EXPECT_EQ(input().drag, glm::vec2(-54, 2)) << "A second finger does not pull at the page";
@@ -322,6 +323,16 @@ TEST_F(TouchTest, PageThatFollowsTheFingerTellsATapFromADrag) {
     touch(1, Phase::Cancel, open + glm::vec2(-60, 0));
     EXPECT_FALSE(input().drag) << "The system has taken the finger away";
   }
+
+  // A finger that pointed in a talk a moment ago points no more once the masks are there.
+  facts.stage = TouchStage::Talk;
+  facts.scrolls = false;
+  touch(1, Phase::Down, open);
+  touch(1, Phase::Up, open);
+  ASSERT_TRUE(input().look);
+  facts.scrolls = true;
+  EXPECT_FALSE(input().look);
+  facts.step += 2;
 
   // The other menus keep the wider slack of a line, and nothing follows the finger there.
   facts.stage = TouchStage::Menu;

@@ -356,11 +356,12 @@ void TouchControls::apply(PlayerInput& input, const TouchFacts& facts) const {
   // An arrow holds its direction like a key, so a page turns once and a volume runs on.
   if (const auto& arrow = finger(Role::Arrow); arrow && facts.arrows) input.movement = {arrow->origin.x < view_.x * 0.5F ? -1 : 1, 0};
   if (const auto& pointer = finger(Role::Pointer)) {
-    // The letters of the puzzle follow a finger that drags them. In a talk it only points, like the mouse.
-    if (stage == TouchStage::Puzzle || stage == TouchStage::Talk) input.look = pointer->place - view_ * 0.5F;
+    // The letters of the puzzle follow a finger that drags them. In a talk it only points, like the mouse. A finger on the
+    // column of masks does neither: the player would turn to it behind the menu, and the crosshair would follow it.
+    if (stage == TouchStage::Puzzle || (stage == TouchStage::Talk && !facts.scrolls)) input.look = pointer->place - view_ * 0.5F;
     if (stage == TouchStage::Puzzle) input.attackHeld = true;
     if (facts.scrolls && pointer->dragged) input.drag = pointer->place - pointer->grab;
-  } else if (stage == TouchStage::Talk && facts.step < pointerUntil_) {
+  } else if (stage == TouchStage::Talk && !facts.scrolls && facts.step < pointerUntil_) {
     input.look = keptPointer_;
   }
   if (stage != TouchStage::Fight) return;

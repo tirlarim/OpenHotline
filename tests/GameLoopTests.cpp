@@ -590,11 +590,16 @@ TEST_F(TouchLoopTest, FingerDragsTheMasksAndTapsOne) {
   ASSERT_EQ(selected(), richardMask);
   // The chosen mask stands a little below the middle of the view, in the column on the left.
   const glm::vec2 chosen{80, 155};
+  const auto facing = loop->run().player().facing();
   finger(1, Phase::Down, chosen);
   touchFrames(30);
   EXPECT_TRUE(loop->run().player().maskMenu()->choosing()) << "A finger that lands on the chosen mask does not put it on";
-  for (f32 y = 5; y <= 100; y += 5) finger(1, Phase::Move, chosen - glm::vec2(0, y));
+  for (f32 y = 5; y <= 100; y += 5) {
+    finger(1, Phase::Move, chosen - glm::vec2(0, y));
+    EXPECT_FALSE(loop->frame().cursor) << "No crosshair follows the finger";
+  }
   touchFrames(10);
+  EXPECT_EQ(loop->run().player().facing(), facing) << "The player does not turn to the finger behind the menu";
   EXPECT_EQ(selected(), 1) << "The column follows the finger";
   EXPECT_NEAR(loop->run().player().maskMenu()->scroll(), -95, 0.01F) << "As far as the finger has come since it began to slide";
   finger(1, Phase::Up, chosen - glm::vec2(0, 100));
@@ -610,6 +615,8 @@ TEST_F(TouchLoopTest, FingerDragsTheMasksAndTapsOne) {
   tapOn({300, 155});
   touchFrames(5);
   EXPECT_TRUE(loop->run().player().maskMenu()->choosing()) << "A tap beside the column does nothing";
+  EXPECT_FALSE(loop->frame().cursor);
+  EXPECT_EQ(loop->run().player().facing(), facing);
   tapOn(chosen);
   framesUntil([&] { return !loop->run().player().choosingMask(); });
   EXPECT_EQ(loop->run().player().mask(), richardMask) << "A tap on the chosen mask puts it on";
