@@ -117,6 +117,8 @@ table Hud {
   no_gun:string (required);
   dead:string (required);
   restart:string (required);
+  // The same on a touch screen.
+  tap_to_restart:string (required);
   chapter_done:string (required);
   final_points:string (required);
   go_to_car:string (required);

@@ -80,6 +80,8 @@ private:
   // Exists while the game is paused.
   std::unique_ptr<PauseRenderer> pauseRenderer_;
   std::unique_ptr<SceneRenderer> menuRenderer_;
+  // Draws the controls of a touch screen over everything else.
+  std::unique_ptr<SceneRenderer> controlsRenderer_;
   std::unique_ptr<Inspector> inspector_;
   PixelRect view_{};
   u64 submitted_ = 0;

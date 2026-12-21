@@ -255,7 +255,10 @@ TEST_F(GameTest, AttackWithoutAPointerGoesToTheNearestEnemyInSight) {
   EXPECT_LT(glm::distance(draws.back().position, viewOffset(player, place) + glm::vec2(240, 135)), 0.01F);
   EXPECT_EQ(draws.back().color, 0xffffffffU) << "Only a lock is red";
 
-  // The shot turns him, and he stays turned while he walks the other way.
+  // The shot turns him at once, so the first one already goes to the enemy. He stays turned while he walks the other way.
+  player.step({.movement = {-1, 0}, .attackPressed = true, .assist = true});
+  EXPECT_EQ(player.inventory().ammo, 5);
+  EXPECT_NEAR(std::remainder(player.facing() - directionOf(place - player.position()), 360.0F), 0, 2.0F);
   for (i32 tick = 0; tick < 200 && !enemies[target].corpse; ++tick) player.step({.movement = {-1, 0}, .attackHeld = true, .assist = true});
   EXPECT_TRUE(enemies[target].corpse) << "The shots hit although nothing pointed at him";
 

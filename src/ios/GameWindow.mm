@@ -1,6 +1,6 @@
 #include "app/GameWindow.hpp"
-#include "TouchControls.hpp"
 #include "app/HeldKeys.hpp"
+#include "app/TouchControls.hpp"
 #include "errors/RuntimeError.hpp"
 #include "scene/ViewFit.hpp"
 #import <QuartzCore/QuartzCore.h>
@@ -58,7 +58,6 @@ struct GameWindow::State {
   ~State() {
     SDL_RemoveEventWatch(watchBackground, this);
     if (link) [link invalidate];
-    touch.reset();
     if (view) SDL_Metal_DestroyView(view);
     if (window) SDL_DestroyWindow(window);
     SDL_Quit();
@@ -77,7 +76,6 @@ struct GameWindow::State {
     if (!window) throw sdlError("Could not create a window");
     view = SDL_Metal_CreateView(window);
     if (!view) throw sdlError("Could not create an SDL Metal view");
-    touch = std::make_unique<TouchControls>((__bridge UIView*)view);
 
     auto* target = [[OpenHotlineRefreshTarget alloc] initWithFlag:refreshed];
     link = [CADisplayLink displayLinkWithTarget:target selector:@selector(refresh:)];
@@ -111,7 +109,9 @@ struct GameWindow::State {
 
   SDL_Window* window = nullptr;
   SDL_MetalView view = nullptr;
-  std::unique_ptr<TouchControls> touch;
+  TouchControls touch;
+  // What the game showed in the last frame.
+  TouchFacts facts;
   std::shared_ptr<bool> refreshed = std::make_shared<bool>(false);
   CADisplayLink* link = nil;
   bool foreground = true;
@@ -142,7 +142,9 @@ PlayerInput GameWindow::playerInput(PixelRect view, const Settings& settings) co
   // The walk view fills the window.
   input.view = fitView(sizeOf(pixels), view, ViewMode::Fill).view;
   if (SDL_GetKeyboardFocus() == state_->window) readHeldKeys(input, settings);
-  if (state_->touch->active()) state_->touch->apply(input, input.view);
+  auto& touch = state_->touch;
+  touch.resize(input.view);
+  if (touch.active()) touch.apply(input, state_->facts);
   else state_->readMouse(input);
   return input;
 }
@@ -153,12 +155,31 @@ bool GameWindow::takeEvent(const SDL_Event& event, GameLoop& loop) {
     loop.press(keyFor(SDL_SCANCODE_ESCAPE));
   }
   if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_MOUSE_MOTION || event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
-    state_->touch->deactivate();
+    state_->touch.deactivate();
   }
-  return state_->touch->takeEvent(event, loop);
+  using Phase = TouchControls::Phase;
+  std::optional<Phase> phase;
+  switch (event.type) {
+    case SDL_EVENT_FINGER_DOWN: phase = Phase::Down; break;
+    case SDL_EVENT_FINGER_MOTION: phase = Phase::Move; break;
+    case SDL_EVENT_FINGER_UP: phase = Phase::Up; break;
+    case SDL_EVENT_FINGER_CANCELED: phase = Phase::Cancel; break;
+    default: return false;
+  }
+  // SDL gives the place of a finger as a share of the window, and the view fills the window.
+  auto& touch = state_->touch;
+  const auto share = glm::clamp(glm::vec2(event.tfinger.x, event.tfinger.y), 0.0F, 1.0F);
+  touch.touch(event.tfinger.fingerID, *phase, share * touch.view(), state_->facts, loop);
+  return true;
 }
 
-void GameWindow::update(const GameLoop& loop) { state_->touch->update(loop.mode()); }
+void GameWindow::update(const GameLoop& loop) { state_->facts = touchFacts(loop); }
+
+std::vector<SpriteDraw> GameWindow::controls() const {
+  std::vector<SpriteDraw> draws;
+  state_->touch.append(draws, state_->facts);
+  return draws;
+}
 
 bool GameWindow::takeRefresh() { return std::exchange(*state_->refreshed, false); }
 

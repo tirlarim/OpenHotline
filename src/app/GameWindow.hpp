@@ -5,6 +5,7 @@
 #import <QuartzCore/CAMetalLayer.h>
 #include <SDL3/SDL.h>
 #include <memory>
+#include <vector>
 
 namespace oh {
 
@@ -35,6 +36,8 @@ public:
   bool takeEvent(const SDL_Event& event, GameLoop& loop);
   // Follows what the game shows: the title, the cursor and the controls. Call it once per frame after the events.
   void update(const GameLoop& loop);
+  // The pictures of the controls of a touch screen, for the frame. Empty where the player has none.
+  std::vector<SpriteDraw> controls() const;
 
   // Returns true once for one or more refreshes of the display since the last call.
   bool takeRefresh();

@@ -41,7 +41,7 @@ void RoomSession::stepHud() {
   hud_.step({.score = score_.points(), .enemies = remainingEnemies() > 0, .dead = dead(), .done = objectiveDone() && !hold.picture.hidesWay, .quiet = hold.picture.quietHud, .story = hold.picture.storyHud, .hint = hint(),
              .ammo = isGun(player_.inventory.weapon) && !player_.shield ? std::optional(std::pair(player_.inventory.ammo, capacity(player_, player_.inventory.weapon))) : std::nullopt,
              .knives = room_->rider ? std::optional(player_.inventory.knives) : std::nullopt,
-             .armed = hold.picture.showsArms && riderArmed() && !talking() && !missionDone()});
+             .armed = hold.picture.showsArms && riderArmed() && !talking() && !missionDone(), .touch = touch_});
 }
 
 void RoomSession::appendPopupDraws(std::vector<SpriteDraw>& draws) const {

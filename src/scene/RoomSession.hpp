@@ -295,6 +295,8 @@ private:
   usize stairway_ = 0;
   // How dark it is for Oscar. Night falls when he puts on his mask, and a new floor is dark at once.
   f32 gloom_ = 1;
+  // The last step came from a touch screen.
+  bool touch_ = false;
   // The share of the last step that this copy shows.
   f32 viewAmount_ = 1;
   CarState car_;

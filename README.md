@@ -32,7 +32,27 @@ xcrun devicectl device install app --device <name or UDID> cmake-build-release-a
 
 The preset uses the Xcode generator, because Xcode creates the certificate and the profile and registers a connected iPad. The team comes from the account that Xcode last used, or from `OPENHOTLINE_DEVELOPMENT_TEAM`. A free account signs an app for seven days, and the iPad starts it only after **Settings → General → VPN & Device Management** trusts the developer. [`build.sh`](scripts/build.sh) configures the iPad build before each build, because Xcode would configure it again in an environment where vcpkg cannot build the tools for the Mac.
 
-The iPad plays with the touch screen, a keyboard, a mouse or a trackpad. A finger in the lower left part of the screen is a stick that walks. A finger anywhere else aims there and attacks, and holding it keeps the attack held. The round buttons grab or throw (**GRAB**), finish a ground kill (**KILL**), lock the aim (**LOCK**), look further (**LOOK**), retry (**R**) and go back or pause (**BACK**). In the menus the stick chooses and a tap confirms. A key or the mouse hides the controls until the next touch. The game stops in the pause menu when it goes into the background.
+The iPad plays with the touch screen, a keyboard, a mouse or a trackpad. A key or the mouse hides the controls of the screen until the next touch. The game stops in the pause menu when it goes into the background.
+
+### Touch controls
+
+Two thumbs play the game, one in each lower corner.
+
+| Finger | What it does |
+| --- | --- |
+| Anywhere on the left | Walks. The stick begins under the finger and stays there |
+| The large button on the right, with the weapon in your hands | Attacks the nearest enemy in sight. The crosshair lies on him. Pull the finger away from where it landed to aim by hand |
+| The button with the hand or the thrown weapon | Takes the weapon at your feet, or throws the one in your hands. Pull to aim the throw. Rest the finger to drop the weapon |
+| The button with the skull | Finishes an enemy on the floor. It lights up when you stand over one |
+| Anywhere else | Turns the player without an attack. Pull to the rim of the stick to look further |
+| A tap on an enemy | Locks the aim on him. Tap him again to let him go |
+| The button in the top left corner | Pauses, and leads back in the menus |
+
+Fists and blunt weapons hit when the finger lands. A gun is loud and brings the other enemies, so it fires only when the finger leaves the button: aim first, then let go. Bring the finger back to the middle to keep the shot. **Options → Gun fires** changes this to a gun that fires as soon as the finger lands. The rounds stand below the buttons.
+
+After a death, a tap anywhere tries again. In the menus the stick chooses a line, and a tap confirms.
+
+The pictures of the buttons are the only sprites that do not come from the original game. [`scripts/draw_touch_controls.py`](scripts/draw_touch_controls.py) draws them.
 
 After a change that must not change the game, such as a refactoring, compare it with an earlier commit:
 
@@ -606,7 +626,7 @@ This is what each file is for. How they work together is in [the architecture](d
 | [`src/macos/GameWindow.mm`](src/macos/GameWindow.mm) | The window on macOS: full screen, the cursor and the mouse |
 | [`src/macos/DisplayLink.mm`](src/macos/DisplayLink.mm) | Display refresh notifications |
 | [`src/ios/GameWindow.mm`](src/ios/GameWindow.mm) | The window on iPadOS: the whole screen, the display link and the background |
-| [`src/ios/TouchControls.mm`](src/ios/TouchControls.mm) | The stick and the buttons of the touch screen |
+| [`src/app/TouchControls.cpp`](src/app/TouchControls.cpp) | The sticks and the buttons of the touch screen: what each finger does, and their pictures |
 | [`src/app/HeldKeys.cpp`](src/app/HeldKeys.cpp) | Walking and the further look from the keys that are down |
 | [`src/storage/Storage.cpp`](src/storage/Storage.cpp) | The saved settings and the saved progress, as JSON files |
 | [`src/storage/OldProfile.mm`](src/storage/OldProfile.mm) | Copies the profile of earlier versions out of the defaults of macOS |

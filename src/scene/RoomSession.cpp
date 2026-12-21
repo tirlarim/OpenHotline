@@ -69,6 +69,7 @@ const Settings& RoomSession::defaultSettings() {
 void RoomSession::step(const PlayerInput& requested) {
   auto input = requested;
   if (stepProbe) stepProbe->before(*this, input);
+  touch_ = input.assist;
   state_.sounds.clear();
   state_.checkpoint = false;
   if (state_.mercy > 0) --state_.mercy;
@@ -253,7 +254,8 @@ void RoomSession::turnPlayer(const Control& control) {
   auto aim = aimOffset(player_, view_, state_, input.look);
   // Without a pointer he looks where he walks. For a blow, a shot or a throw he turns to his target, and stays turned
   // until the blow is over, because it hits what is in front of him in every step.
-  if (!aim && view_.assist && (input.attackPressed || input.attackHeld || input.secondaryReleased || player_.attacking)) {
+  const bool throwsKnife = room_->rider && (input.secondaryPressed || input.secondaryHeld);
+  if (!aim && view_.assist && (input.attackPressed || input.attackHeld || input.secondaryReleased || throwsKnife || player_.attacking)) {
     if (const auto place = targetPlace(state_, *view_.assist)) aim = *place - player_.position;
   }
   turnTo(player_, aim.value_or(control.direction));

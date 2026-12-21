@@ -63,6 +63,7 @@ MetalView::MetalView(const std::filesystem::path& root, CAMetalLayer* layer, con
   }
   [queue_ addResidencySet:layer_.residencySet];
   presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
+  controlsRenderer_ = std::make_unique<SceneRenderer>(*atlas_, spritePipeline_, shadowPipeline_);
   if (pauseArt_) {
     pausePipeline_ = makePipeline(compiler, library, @"pauseVertex", @"pauseFragment", BlendMode::Replace);
     menuRenderer_ = std::make_unique<SceneRenderer>(*atlas_, spritePipeline_, shadowPipeline_);
@@ -124,7 +125,7 @@ MetalView::~MetalView() {
 }
 
 bool MetalView::draw(CGSize size, const Frame& content) {
-  const auto& [walk, room, scene, fade, leaving, step, cursor, pause] = content;
+  const auto& [walk, room, scene, fade, leaving, step, cursor, pause, controls] = content;
   if (size.width <= 0 || size.height <= 0) return false;
   if (!CGSizeEqualToSize(layer_.drawableSize, size)) layer_.drawableSize = size;
   id<CAMetalDrawable> drawable = [layer_ nextDrawable];
@@ -189,6 +190,14 @@ bool MetalView::draw(CGSize size, const Frame& content) {
   } else {
     [encoder setViewport:viewport];
     encodeContent(encoder, content, picture, fit, time);
+  }
+  if (!controls.empty()) {
+    // The controls stand in the corners of the window. Their scene has whole pixels, so its viewport is a little larger.
+    const auto window = fitView(glm::dvec2(pixels), view_, ViewMode::Fill);
+    const GmxScene buttons{.camera = sceneCamera(window.view), .clearColor = 0, .draws = controls};
+    const auto scale = window.size / glm::dvec2(window.view);
+    [encoder setViewport:{0, 0, buttons.camera.width * scale.x, buttons.camera.height * scale.y, 0, 1}];
+    controlsRenderer_->encode(encoder, buttons, time);
   }
   [encoder setViewport:viewport];
   if (scanlines_) scanlines_->encode(encoder, fit.view / glm::vec2(view_.width, view_.height), time);

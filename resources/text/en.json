@@ -368,6 +368,7 @@
     "no_gun": "NO GUN!",
     "dead": "YOU'RE DEAD!",
     "restart": "{restart} TO RESTART!",
+    "tap_to_restart": "TAP TO RESTART!",
     "chapter_done": "CHAPTER DONE!",
     "final_points": "YOU GOT {points}pts",
     "go_to_car": "GO TO CAR!",

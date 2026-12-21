@@ -368,6 +368,7 @@
     "no_gun": "НЕТ ПУШЕК!",
     "dead": "ТЫ УМЕР!",
     "restart": "{restart} – НАЧАТЬ ЗАНОВО!",
+    "tap_to_restart": "КОСНИСЬ – НАЧАТЬ ЗАНОВО!",
     "chapter_done": "ГЛАВА ПРОЙДЕНА!",
     "final_points": "ТЫ ПОЛУЧИЛ {points}pts",
     "go_to_car": "ИДИ К МАШИНЕ!",

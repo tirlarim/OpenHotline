@@ -1,0 +1,322 @@
+#include "app/TouchControls.hpp"
+#include <types/types.h>
+#include <glm/geometric.hpp>
+#include <gtest/gtest.h>
+#include <algorithm>
+#include <ranges>
+#include <string>
+#include <vector>
+
+namespace oh::test {
+namespace {
+
+using Phase = TouchControls::Phase;
+using Press = TouchControls::Press;
+using Button = TouchControls::Button;
+
+// The fingers of a player on a view of 480 by 270.
+class TouchTest : public testing::Test {
+protected:
+  TouchControls controls;
+  TouchFacts facts{.stage = TouchStage::Fight};
+  const glm::vec2 attack = controls.center(Button::Attack);
+  const glm::vec2 secondary = controls.center(Button::Secondary);
+  // Neither a button nor the part of the view that walks.
+  const glm::vec2 open{300, 100};
+
+  std::vector<Press> touch(u64 finger, Phase phase, glm::vec2 place) {
+    std::vector<Press> presses;
+    for (const auto& asked : controls.touch(finger, phase, place, facts)) presses.push_back(asked.press);
+    return presses;
+  }
+
+  PlayerInput input() const {
+    PlayerInput input;
+    controls.apply(input, facts);
+    return input;
+  }
+
+  std::vector<SpriteDraw> draws() const {
+    std::vector<SpriteDraw> draws;
+    controls.append(draws, facts);
+    return draws;
+  }
+
+  // The place of the knob, which is the last ring that the controls draw for a stick.
+  static bool shows(const std::vector<SpriteDraw>& draws, std::string_view texture, glm::vec2 place) {
+    return std::ranges::any_of(draws, [&](const SpriteDraw& draw) { return draw.texture == texture && glm::distance(draw.position, place) < 1; });
+  }
+};
+
+const std::vector<Press> nothing;
+
+TEST_F(TouchTest, WalkStickStaysWhereTheFingerLanded) {
+  EXPECT_EQ(touch(1, Phase::Down, {60, 200}), nothing);
+  EXPECT_EQ(input().movement, glm::vec2(0, 0)) << "The finger has not moved yet";
+  touch(1, Phase::Move, {63, 200});
+  EXPECT_EQ(input().movement, glm::vec2(0, 0)) << "A small push is no push";
+  touch(1, Phase::Move, {80, 200});
+  EXPECT_EQ(input().movement, glm::vec2(1, 0));
+  EXPECT_TRUE(input().assist);
+
+  // Far outside of the ring the stick is at its rim, and its middle has not followed the finger.
+  touch(1, Phase::Move, {200, 200});
+  EXPECT_EQ(input().movement, glm::vec2(1, 0));
+  EXPECT_TRUE(shows(draws(), "sprTouchRing_3", {84, 200})) << "The knob stays at the rim";
+  touch(1, Phase::Move, {60, 260});
+  EXPECT_EQ(input().movement, glm::vec2(0, 1)) << "Back over the middle and down";
+  touch(1, Phase::Move, {61, 201});
+  EXPECT_EQ(input().movement, glm::vec2(0, 0)) << "Only the middle stops him";
+  touch(1, Phase::Up, {61, 201});
+  EXPECT_EQ(input().movement, glm::vec2(0, 0));
+}
+
+TEST_F(TouchTest, GunFiresWhenTheFingerLeaves) {
+  facts.gun = facts.armed = true;
+  EXPECT_EQ(touch(1, Phase::Down, attack), nothing) << "A shot is loud, so the finger aims first";
+  EXPECT_FALSE(input().attackHeld);
+  EXPECT_FALSE(input().look) << "Without a pull the nearest enemy is the target";
+
+  touch(1, Phase::Move, attack + glm::vec2(0, -20));
+  ASSERT_TRUE(input().look);
+  EXPECT_NEAR(input().look->x, 0, 0.01F);
+  EXPECT_LT(input().look->y, -40) << "The crosshair stands above the player";
+  EXPECT_FALSE(input().attackHeld);
+
+  // The finger goes far beyond the ring and a little back. It still aims from the place where it landed.
+  touch(1, Phase::Move, attack + glm::vec2(-200, 0));
+  touch(1, Phase::Move, attack + glm::vec2(-150, 0));
+  EXPECT_LT(input().look->x, -90);
+  EXPECT_NEAR(input().look->y, 0, 0.01F);
+  EXPECT_FALSE(input().attackHeld);
+
+  EXPECT_EQ(touch(1, Phase::Up, attack + glm::vec2(-150, 0)), std::vector{Press::Attack});
+  EXPECT_TRUE(input().attackHeld) << "A short burst";
+  EXPECT_LT(input().look->x, -90) << "The shots go where the finger aimed";
+  facts.step += 8;
+  EXPECT_FALSE(input().attackHeld);
+  EXPECT_TRUE(input().look) << "He keeps looking there for a moment";
+  facts.step += 45;
+  EXPECT_FALSE(input().look);
+}
+
+TEST_F(TouchTest, FingerThatComesBackCallsTheShotOff) {
+  facts.gun = facts.armed = true;
+  touch(1, Phase::Down, attack);
+  touch(1, Phase::Move, attack + glm::vec2(30, 0));
+  touch(1, Phase::Move, attack + glm::vec2(2, 1));
+  EXPECT_EQ(touch(1, Phase::Up, attack + glm::vec2(2, 1)), nothing);
+  EXPECT_FALSE(input().attackHeld);
+
+  // A tap without a pull is a quick shot at the nearest enemy.
+  touch(1, Phase::Down, attack);
+  EXPECT_EQ(touch(1, Phase::Up, attack), std::vector{Press::Attack});
+}
+
+TEST_F(TouchTest, GunFiresAtOnceIfTheOptionsSaySo) {
+  facts.gun = facts.armed = true;
+  facts.fireOnRelease = false;
+  EXPECT_EQ(touch(1, Phase::Down, attack), std::vector{Press::Attack});
+  EXPECT_TRUE(input().attackHeld);
+  touch(1, Phase::Move, attack + glm::vec2(20, 0));
+  EXPECT_TRUE(input().attackHeld);
+  EXPECT_GT(input().look->x, 40);
+  EXPECT_EQ(touch(1, Phase::Up, attack + glm::vec2(20, 0)), nothing);
+  EXPECT_FALSE(input().attackHeld);
+}
+
+TEST_F(TouchTest, FistsAndBatsHitAsTheFingerLands) {
+  for (const bool armed : {false, true}) {
+    facts.armed = armed;
+    EXPECT_EQ(touch(1, Phase::Down, attack), std::vector{Press::Attack});
+    EXPECT_TRUE(input().attackHeld);
+    EXPECT_EQ(touch(1, Phase::Up, attack), nothing);
+    EXPECT_FALSE(input().attackHeld);
+  }
+}
+
+TEST_F(TouchTest, SecondButtonTakesThrowsAndDrops) {
+  facts.armed = true;
+  // A tap takes or throws, as a click of the right mouse button does.
+  EXPECT_EQ(touch(1, Phase::Down, secondary), std::vector{Press::Secondary});
+  EXPECT_TRUE(input().secondaryHeld);
+  EXPECT_EQ(touch(1, Phase::Up, secondary), std::vector{Press::SecondaryRelease});
+  EXPECT_FALSE(input().secondaryHeld);
+
+  // A pull aims the throw. The game must not count the steps meanwhile, or it would drop the weapon.
+  touch(1, Phase::Down, secondary);
+  facts.step += 5;
+  touch(1, Phase::Move, secondary + glm::vec2(0, -20));
+  EXPECT_FALSE(input().secondaryHeld);
+  EXPECT_LT(input().look->y, -40);
+  facts.step += 60;
+  EXPECT_EQ(touch(1, Phase::Up, secondary + glm::vec2(0, -20)), std::vector{Press::SecondaryRelease});
+  EXPECT_LT(input().look->y, -40) << "The throw goes where the finger aimed";
+
+  // Back in the middle, the finger keeps the weapon.
+  facts.step += 100;
+  touch(1, Phase::Down, secondary);
+  touch(1, Phase::Move, secondary + glm::vec2(0, -20));
+  touch(1, Phase::Move, secondary);
+  EXPECT_EQ(touch(1, Phase::Up, secondary), nothing);
+
+  // A finger that rests drops the weapon after twenty steps. If it moves afterwards, it must not pick the weapon up again.
+  touch(1, Phase::Down, secondary);
+  facts.step += 30;
+  EXPECT_TRUE(input().secondaryHeld);
+  touch(1, Phase::Move, secondary + glm::vec2(0, -20));
+  EXPECT_TRUE(input().secondaryHeld);
+}
+
+TEST_F(TouchTest, FingerOnTheOpenViewLooksAndLocks) {
+  EXPECT_EQ(touch(1, Phase::Down, open), nothing);
+  touch(1, Phase::Move, open + glm::vec2(10, 0));
+  EXPECT_GT(input().look->x, 40);
+  EXPECT_FALSE(input().attackHeld) << "Looking never attacks";
+  EXPECT_FALSE(input().lookFurther);
+  touch(1, Phase::Move, open + glm::vec2(22, 0));
+  EXPECT_TRUE(input().lookFurther) << "At the rim he looks further";
+  EXPECT_EQ(touch(1, Phase::Up, open + glm::vec2(22, 0)), nothing);
+
+  // A short tap picks the enemy under the finger. Its place counts from the middle of the view.
+  touch(2, Phase::Down, open);
+  facts.step += 5;
+  const auto asked = controls.touch(2, Phase::Up, open, facts);
+  ASSERT_EQ(asked.size(), 1u);
+  EXPECT_EQ(asked.front().press, Press::Lock);
+  EXPECT_EQ(asked.front().place, open - glm::vec2(240, 135));
+
+  // The same on the side that walks.
+  touch(3, Phase::Down, {100, 100});
+  EXPECT_EQ(touch(3, Phase::Up, {100, 100}), std::vector{Press::Lock});
+  // A finger that stays is no tap.
+  touch(4, Phase::Down, open);
+  facts.step += 40;
+  EXPECT_EQ(touch(4, Phase::Up, open), nothing);
+}
+
+TEST_F(TouchTest, EveryFingerHasItsOwnJob) {
+  facts.gun = facts.armed = true;
+  touch(1, Phase::Down, {60, 200});
+  touch(2, Phase::Down, attack);
+  touch(1, Phase::Move, {60, 170});
+  touch(2, Phase::Move, attack + glm::vec2(24, 0));
+  EXPECT_EQ(input().movement, glm::vec2(0, -1));
+  EXPECT_GT(input().look->x, 90);
+  // A second finger on a button that is down changes nothing.
+  EXPECT_EQ(touch(3, Phase::Down, attack), nothing);
+  EXPECT_EQ(touch(3, Phase::Up, attack), nothing);
+  EXPECT_EQ(touch(2, Phase::Up, attack + glm::vec2(24, 0)), std::vector{Press::Attack});
+  EXPECT_EQ(input().movement, glm::vec2(0, -1));
+  // The system takes a finger away, for example for a gesture of its own.
+  touch(1, Phase::Cancel, {60, 170});
+  EXPECT_EQ(input().movement, glm::vec2(0, 0));
+}
+
+TEST_F(TouchTest, OtherButtonsPressOnce) {
+  EXPECT_EQ(touch(1, Phase::Down, controls.center(Button::Finish)), std::vector{Press::Finish});
+  EXPECT_EQ(touch(1, Phase::Up, controls.center(Button::Finish)), nothing);
+  EXPECT_EQ(touch(1, Phase::Down, controls.center(Button::Back)), std::vector{Press::Back});
+
+  facts.stage = TouchStage::Dead;
+  for (const auto place : {open, attack, glm::vec2(60, 200)}) {
+    EXPECT_EQ(touch(1, Phase::Down, place), std::vector{Press::Restart}) << "A finger anywhere tries again";
+    touch(1, Phase::Up, place);
+  }
+  EXPECT_EQ(touch(1, Phase::Down, controls.center(Button::Back)), std::vector{Press::Back});
+}
+
+TEST_F(TouchTest, MenusTakeTheStickAndATap) {
+  facts.stage = TouchStage::Menu;
+  // A slanted push moves by one line and leaves the value of the line alone.
+  touch(1, Phase::Down, {60, 200});
+  touch(1, Phase::Move, {66, 208});
+  EXPECT_EQ(input().movement, glm::vec2(0, 0)) << "A menu needs a clear push";
+  touch(1, Phase::Move, {70, 220});
+  EXPECT_EQ(input().movement, glm::vec2(0, 1));
+  touch(1, Phase::Move, {40, 190});
+  EXPECT_EQ(input().movement, glm::vec2(-1, 0));
+  EXPECT_EQ(touch(1, Phase::Up, {40, 190}), nothing);
+
+  EXPECT_EQ(touch(1, Phase::Down, open), std::vector{Press::Attack});
+  EXPECT_EQ(touch(1, Phase::Up, open), nothing);
+  EXPECT_EQ(touch(1, Phase::Down, attack), std::vector{Press::Attack}) << "There are no buttons of the fight here";
+  touch(1, Phase::Up, attack);
+  touch(1, Phase::Down, {60, 200});
+  EXPECT_EQ(touch(1, Phase::Up, {60, 200}), std::vector{Press::Attack}) << "A tap confirms on the side of the stick too";
+
+  // The first page of the title has no way back: it would close the game.
+  facts.back = false;
+  EXPECT_EQ(touch(1, Phase::Down, controls.center(Button::Back)), nothing);
+  touch(1, Phase::Up, controls.center(Button::Back));
+  EXPECT_FALSE(shows(draws(), "sprTouchRing_2", controls.center(Button::Back)));
+
+  facts.stage = TouchStage::Scene;
+  EXPECT_EQ(touch(1, Phase::Down, {60, 200}), std::vector{Press::Attack}) << "A finger anywhere goes on";
+}
+
+TEST_F(TouchTest, PuzzleFollowsTheFinger) {
+  facts.stage = TouchStage::Puzzle;
+  EXPECT_EQ(touch(1, Phase::Down, {100, 100}), std::vector{Press::Attack});
+  touch(1, Phase::Move, {120, 150});
+  EXPECT_EQ(input().look, glm::vec2(-120, 15));
+  EXPECT_TRUE(input().attackHeld) << "The finger drags a letter";
+  touch(1, Phase::Up, {120, 150});
+  EXPECT_FALSE(input().look);
+  EXPECT_FALSE(input().attackHeld);
+}
+
+TEST_F(TouchTest, ButtonsShowWhatTheyDo) {
+  const auto icon = [&](usize frame, Button button) { return shows(draws(), "sprTouchIcon_" + std::to_string(frame), controls.center(button)); };
+  const auto lit = [&](Button button, usize ring) {
+    const auto all = draws();
+    return std::ranges::any_of(all, [&](const SpriteDraw& draw) {
+      return draw.texture == "sprTouchDisc_" + std::to_string(ring) && draw.position == controls.center(button) && (draw.color & 0xffffff) != 0;
+    });
+  };
+  EXPECT_TRUE(icon(4, Button::Attack)) << "A fist";
+  EXPECT_TRUE(icon(0, Button::Secondary)) << "An open hand";
+  EXPECT_TRUE(icon(3, Button::Back)) << "The pause";
+  EXPECT_FALSE(lit(Button::Finish, 1));
+
+  facts.armed = true;
+  EXPECT_TRUE(icon(1, Button::Secondary)) << "A thrown weapon";
+  facts.takes = true;
+  EXPECT_TRUE(icon(0, Button::Secondary)) << "The weapon on the floor comes first";
+  facts.finishes = true;
+  EXPECT_TRUE(lit(Button::Finish, 1));
+
+  // The weapon in his hands, as a white shape, and its rounds below.
+  facts.weapon = SpriteDraw{.texture = "sprWeapons_1", .source = {0, 0, 60, 60}, .origin = {30, 24}, .rotation = 45, .depth = 7};
+  facts.rounds = {SpriteDraw{.texture = "fntScore", .source = {0, 0, 8, 8}}};
+  const auto armed = draws();
+  const auto weapon = std::ranges::find_if(armed, [&](const SpriteDraw& draw) { return draw.texture == "sprWeapons_1" && draw.position == controls.center(Button::Attack); });
+  ASSERT_NE(weapon, armed.end());
+  EXPECT_TRUE(weapon->white && weapon->rotation == 0);
+  EXPECT_FALSE(icon(4, Button::Attack));
+  EXPECT_TRUE(shows(armed, "fntScore", {472, 256}));
+
+  EXPECT_FALSE(lit(Button::Attack, 0));
+  touch(1, Phase::Down, controls.center(Button::Attack));
+  EXPECT_TRUE(lit(Button::Attack, 0));
+  touch(1, Phase::Up, controls.center(Button::Attack));
+
+  facts.stage = TouchStage::Menu;
+  EXPECT_TRUE(icon(5, Button::Back)) << "The way back";
+  EXPECT_FALSE(icon(0, Button::Secondary));
+
+  // A mouse or a key takes over, and the controls of the screen go away until the next touch.
+  facts.stage = TouchStage::Fight;
+  touch(1, Phase::Down, {60, 200});
+  touch(1, Phase::Move, {90, 200});
+  controls.deactivate();
+  EXPECT_FALSE(controls.active());
+  EXPECT_TRUE(draws().empty());
+  EXPECT_EQ(input().movement, glm::vec2(0, 0)) << "No finger stays down behind the mouse";
+  touch(1, Phase::Down, open);
+  EXPECT_TRUE(controls.active());
+  EXPECT_FALSE(draws().empty());
+}
+
+}
+}

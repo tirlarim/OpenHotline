@@ -71,6 +71,9 @@ struct Frame {
   std::optional<glm::vec2> cursor;
   // With a menu, everything above is the frozen picture behind it.
   const PauseMenu* pause = nullptr;
+  // The controls of a touch screen, over everything else. The window adds them. In GMX pixels of what the window shows,
+  // from its top-left corner.
+  std::vector<SpriteDraw> controls;
 };
 
 // The main menu, the pause menu and the game itself. Every frame takes the presses, makes the steps that are due, and then

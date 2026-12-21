@@ -111,6 +111,24 @@ TEST_F(GameTest, HintsAndPromptsMatchTheSituation) {
   EXPECT_TRUE(attack.hud().hint().empty());
 }
 
+TEST_F(GameTest, TouchScreenShowsTheRoundsAtItsButtons) {
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  auto state = RoomSession(room, room.spawn).state();
+  RoomSession player(room, room.spawn, std::move(state), {.weapon = WeaponKind::Rifle, .ammo = 20});
+  for (i32 tick = 0; tick < 12; ++tick) player.step({.assist = true});
+  EXPECT_TRUE(player.hud().prompt().empty()) << "A thumb walks where the sign lies";
+  EXPECT_EQ(player.hud().rounds(), "20/24rnds");
+  player.step({});
+  EXPECT_EQ(player.hud().prompt(), "20/24rnds") << "A mouse has the sign again";
+
+  auto attack = makeAiTrial(room, AiTrial::MeleeAttack);
+  for (i32 tick = 0; tick < 200 && !attack.dead(); ++tick) attack.step({.assist = true});
+  ASSERT_TRUE(attack.dead());
+  attack.step({.assist = true});
+  EXPECT_EQ(attack.hud().prompt(), texts().hud->tap_to_restart) << "There may be no key to press";
+  EXPECT_TRUE(attack.hud().rounds().empty());
+}
+
 TEST_F(GameTest, InterfaceStaysInsideEveryView) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto player = makeAiTrial(room, AiTrial::MeleeAttack);

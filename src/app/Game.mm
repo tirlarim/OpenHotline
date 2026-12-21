@@ -99,7 +99,11 @@ public:
         keepProgress();
         window_.update(loop_);
         const bool redraws = loop_.takeRedraw() || exposed_;
-        if (window_.takeRefresh() || redraws) renderer_.draw(window_.pixelSize(), loop_.frame());
+        if (window_.takeRefresh() || redraws) {
+          auto frame = loop_.frame();
+          frame.controls = window_.controls();
+          renderer_.draw(window_.pixelSize(), frame);
+        }
         exposed_ = false;
         // The simulation and the music go on without refreshes.
         window_.wait(loop_.untilNextStep());

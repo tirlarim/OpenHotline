@@ -1,4 +1,5 @@
 #include "TestSupport.hpp"
+#include "app/TouchControls.hpp"
 #include "scene/GameLoop.hpp"
 
 namespace oh::test {
@@ -428,6 +429,89 @@ TEST_F(GameLoopTest, PressCountsWithoutAPointerOnATouchScreen) {
   loop->press(GameLoop::Button::Left);
   frames(2);
   EXPECT_TRUE(loop->run().player().attacking());
+}
+
+// A player with nothing but a touch screen. The window of the iPad does the same with the fingers that the system reports.
+class TouchLoopTest : public GameLoopTest {
+protected:
+  using Phase = TouchControls::Phase;
+  using Button = TouchControls::Button;
+  TouchControls controls;
+
+  TouchFacts facts() const { return touchFacts(*loop); }
+
+  void touchFrames(i32 count) {
+    for (i32 index = 0; index < count && !HasFatalFailure(); ++index) {
+      host.held = {};
+      controls.apply(host.held, facts());
+      ASSERT_TRUE(frame());
+    }
+  }
+
+  void finger(u64 id, Phase phase, glm::vec2 place) {
+    controls.touch(id, phase, place, facts(), *loop);
+    touchFrames(1);
+  }
+
+  void tapOn(glm::vec2 place) {
+    finger(1, Phase::Down, place);
+    finger(1, Phase::Up, place);
+  }
+};
+
+TEST_F(TouchLoopTest, FingersPlayTheGame) {
+  play(RoomId::StationEntrance);
+  touchFrames(30);
+  EXPECT_EQ(facts().stage, TouchStage::Fight);
+  EXPECT_FALSE(facts().armed);
+  const auto place = loop->run().player().position();
+  finger(1, Phase::Down, {60, 200});
+  finger(1, Phase::Move, {90, 200});
+  touchFrames(20);
+  EXPECT_GT(loop->run().player().position().x, place.x + 30);
+  finger(1, Phase::Up, {90, 200});
+
+  finger(2, Phase::Down, controls.center(Button::Attack));
+  touchFrames(1);
+  EXPECT_TRUE(loop->run().player().attacking()) << "Fists hit as the finger lands";
+  finger(2, Phase::Up, controls.center(Button::Attack));
+
+  tapOn(controls.center(Button::Back));
+  ASSERT_EQ(loop->mode(), GameLoop::Mode::Pause);
+  EXPECT_EQ(facts().stage, TouchStage::Pause);
+  touchFrames(30);
+  tapOn(controls.center(Button::Back));
+  framesUntil([&] { return loop->mode() == GameLoop::Mode::Game; });
+}
+
+TEST_F(TouchLoopTest, TapGivesADeadPlayerAnotherTry) {
+  play(RoomId::StationEntrance);
+  host.request.aiTrial = AiTrial::MeleeAttack;
+  for (i32 tries = 0; tries < 600 && !loop->run().player().dead(); ++tries) touchFrames(1);
+  ASSERT_TRUE(loop->run().player().dead());
+  EXPECT_EQ(facts().stage, TouchStage::Dead);
+  tapOn({300, 100});
+  EXPECT_FALSE(loop->run().player().dead());
+}
+
+TEST_F(TouchLoopTest, TitleHasNoWayBackThatWouldCloseTheGame) {
+  begin();
+  touchFrames(30);
+  EXPECT_EQ(facts().stage, TouchStage::Menu);
+  EXPECT_FALSE(facts().back);
+  // Down to the options and into them: there the way back leads to the first page.
+  for (i32 line = 0; line < 2; ++line) {
+    finger(1, Phase::Down, {60, 200});
+    finger(1, Phase::Move, {60, 230});
+    finger(1, Phase::Up, {60, 230});
+  }
+  tapOn({300, 100});
+  touchFrames(2);
+  ASSERT_EQ(loop->menu()->title()->menu(), TitleScreen::Menu::Options);
+  EXPECT_TRUE(facts().back);
+  tapOn(controls.center(Button::Back));
+  touchFrames(2);
+  EXPECT_EQ(loop->menu()->title()->menu(), TitleScreen::Menu::Main);
 }
 
 TEST_F(GameLoopTest, StepsDoNotDependOnTheDisplay) {
