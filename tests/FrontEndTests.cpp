@@ -2,6 +2,7 @@
 #include "scene/ChapterTitle.hpp"
 #include "scene/CityDrive.hpp"
 #include "scene/FrontEnd.hpp"
+#include "scene/Palette.hpp"
 #include "scene/WalkHome.hpp"
 
 namespace oh::test {
@@ -84,6 +85,26 @@ TEST_F(FrontEndTest, LogosFillEveryWindow) {
       front.step({});
     }
   }
+}
+
+// GMX has black bars above and below the logos and the title. The port fills the whole screen there.
+TEST_F(FrontEndTest, LogosAndTitleHaveNoBars) {
+  constexpr glm::vec2 view{480, 270};
+  const auto expectNoBars = [&](const GmxScene& scene) {
+    for (const auto& draw : scene.draws) {
+      const bool strip = draw.rotation == 0 && draw.position.x <= 0 && draw.position.x + draw.scale.x >= view.x && draw.scale.y < view.y;
+      const bool edge = draw.position.y <= 0 || draw.position.y + draw.scale.y >= view.y;
+      EXPECT_FALSE(draw.color == gm::pack(gm::black) && draw.source.height == 1 && strip && edge) << "A black bar lies at y " << draw.position.y;
+    }
+  };
+  FrontEnd front(art, {}, {}, FrontEnd::Start::Splash);
+  for (i32 tick = 0; front.splash() && tick < 1'000; ++tick) {
+    expectNoBars(front.scene(0.5F, view));
+    front.step({});
+  }
+  ASSERT_TRUE(front.title());
+  settle(front);
+  expectNoBars(front.scene(1, view));
 }
 
 TEST_F(FrontEndTest, StartGameFadesOutWithTheMusic) {
@@ -410,8 +431,12 @@ TEST_F(FrontEndTest, PagesFillTallWindows) {
                                          std::views::transform([](const SpriteDraw& draw) { return draw.position.y + draw.scale.y; }));
     EXPECT_GE(lowest, tall.y) << "The lower bar lies at the edge of the window";
   };
-  FrontEnd front(art, {});
+  FrontEnd front(art, {.chapters = {{{16'200, 9}}}});
   settle(front);
+  front.step(down);
+  front.step(confirm);
+  settle(front);
+  ASSERT_TRUE(front.chapters());
   expectCovered(front.scene(1, tall));
   CityDrive drive(loadCityArt(rooms));
   for (i32 tick = 0; tick < 60; ++tick) drive.step();

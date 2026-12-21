@@ -93,7 +93,6 @@ void SplashScreen::appendPublisher(std::vector<SpriteDraw>& draws, const SplashA
   draws.push_back(std::move(logo));
   const auto fade = glm::mix(previousFade_, fade_, amount);
   if (fade > 0) draws.push_back(screenFade(leaving_ ? -fade : fade, view));
-  appendBars(draws, view, 15);
 }
 
 void SplashScreen::appendStudio(std::vector<SpriteDraw>& draws, const SplashArt& art, glm::vec2 fullView, f32 amount) const {
@@ -119,8 +118,8 @@ void SplashScreen::appendStudio(std::vector<SpriteDraw>& draws, const SplashArt&
   const auto dir = phase_ + now * 0.25F;
   const auto sky = glm::mix(black, glm::mix(glm::mix(fuchsia, aqua, 0.5F + 0.5F * cosine(dir * 3.12F)), red, 0.125F - 0.125F * sine(dir * 1.73F)),
                             0.75F - 0.25F * sine(dir * 1.73F));
+  // GMX has black bars above and below the logos. The port fills the whole screen, as on the title.
   draws.push_back(filledRectangle({0, 0}, view, pack(sky), Gradient{pack(black), false}));
-  appendBars(draws, view, 7.5F);
 
   if (steps_ < meeting) {
     const glm::vec2 apart{256 - 16 * now, 0};
@@ -151,10 +150,7 @@ void SplashScreen::appendStudio(std::vector<SpriteDraw>& draws, const SplashArt&
     const auto games = std::min(written * 0.7F, 37.8F);
     outlined(still(art.games, games), {0, 41}, glm::mix(white, red, games / 38));
   }
-  if (steps_ >= noiseStart) {
-    appendTiles(draws, art.noise[static_cast<usize>(steps_ / 2) % art.noise.size()], view);
-    appendBars(draws, view, 7.5F);
-  }
+  if (steps_ >= noiseStart) appendTiles(draws, art.noise[static_cast<usize>(steps_ / 2) % art.noise.size()], view);
 
   for (auto& draw : std::span(draws).subspan(first)) {
     draw.position *= zoom;

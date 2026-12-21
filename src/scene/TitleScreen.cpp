@@ -184,8 +184,8 @@ void TitleScreen::append(std::vector<SpriteDraw>& draws, const TitleArt& art, co
   }
   appendOutlined(draws, std::move(sprites));
 
+  // GMX has black bars above and below the menu. The port fills the whole screen; only the chapters keep them.
   turn(std::span(draws).subspan(first), middle, tilt(amount));
-  appendBars(draws, view, 15);
 }
 
 }
