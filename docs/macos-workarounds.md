@@ -12,7 +12,7 @@ The game avoids the problems below. It does not solve them, because their causes
 
 **What we know.** Core Animation compresses the frames of a layer with `framebufferOnly = YES`, which is the default. In full screen the display reads these frames without the window server. The kernel logs `IOMFB: Decomp fail` at the same moments as the stripes, so the display fails to unpack them. Finished frames fail as well: the errors stayed when the game waited for the GPU before it showed a frame. This points to macOS and not to the rendering, but Apple has not confirmed it.
 
-**The workaround.** `MetalView` in [`MacApp.mm`](../src/macos/MacApp.mm) sets `layer_.framebufferOnly = NO`. The frames stay uncompressed, which needs more memory bandwidth. Nobody has measured how much.
+**The workaround.** `MetalView` in [`MetalView.mm`](../src/render/MetalView.mm) sets `layer_.framebufferOnly = NO`. The frames stay uncompressed, which needs more memory bandwidth. Nobody has measured how much.
 
 **Check a new macOS.**
 
@@ -35,7 +35,7 @@ The game avoids the problems below. It does not solve them, because their causes
 
 **What happens without the workaround.** A full-screen window has a space of its own. If the game closes there, macOS draws the app from another full-screen space, such as a browser, over the desktop. The window stays there until you minimize and restore it.
 
-**The workaround.** `~Window` in [`MacApp.mm`](../src/macos/MacApp.mm) leaves full screen first and closes the window after that. The window is invisible while it does so, because it would show up as a small window for a moment. This is a good way to close in any case, so it can stay even if macOS gets better.
+**The workaround.** `~GameWindow::State` in [`GameWindow.mm`](../src/macos/GameWindow.mm) leaves full screen first and closes the window after that. The window is invisible while it does so, because it would show up as a small window for a moment. This is a good way to close in any case, so it can stay even if macOS gets better.
 
 **Check it after changes to the window.** Put a browser in full screen and then start the game with `--full-screen`. Press **Cmd+Q**. The desktop must show neither the browser nor a small window of the game.
 
@@ -43,7 +43,7 @@ The game avoids the problems below. It does not solve them, because their causes
 
 **What happens without the workaround.** SDL hides the cursor with the cursor rectangles of AppKit. AppKit loses the request while the window becomes active or enters full screen, and the arrow stays over the crosshair. `NSCursor` alone is not enough either: in full screen the arrow came back after the mouse had touched the bottom edge of the screen, where the Dock waits.
 
-**The workaround.** `Window::showCursor` in [`MacApp.mm`](../src/macos/MacApp.mm) calls `NSCursor` itself, and also gives SDL an empty cursor. It asks twenty times per second whether the mouse is over the picture. `Window::confineMouse` keeps the mouse two points away from the edges during the game, so it does not touch them in the first place.
+**The workaround.** `GameWindow::State::showCursor` in [`GameWindow.mm`](../src/macos/GameWindow.mm) calls `NSCursor` itself, and also gives SDL an empty cursor. It asks twenty times per second whether the mouse is over the picture. `Window::confineMouse` keeps the mouse two points away from the edges during the game, so it does not touch them in the first place.
 
 **Check it after an update of SDL or macOS.** Replace the body of `showCursor` with `SDL_ShowCursor` and `SDL_HideCursor`. Start the game with `--full-screen`, switch to Finder and back a few times, and look for the arrow. Then do the same with the calls of `NSCursor` only, and touch the bottom edge with the mouse. With every version the arrow must appear over the Dock.
 
@@ -51,6 +51,6 @@ The game avoids the problems below. It does not solve them, because their causes
 
 **What happens without the workaround.** macOS 26 and later cut the icon of every app to the same rounded shape. The icon of the game is a square picture and loses its corners.
 
-**The workaround.** `showSquareIcon` in [`MacApp.mm`](../src/macos/MacApp.mm) gives the picture to `NSApplication` at each start. macOS does not cut an image that a running app sets itself. Finder, and the Dock while the game is closed, still show the rounded icon of the bundle. The layered `.icon` files of Icon Composer do not help, because they are made for the rounded shape and for Liquid Glass.
+**The workaround.** `showSquareIcon` in [`GameWindow.mm`](../src/macos/GameWindow.mm) gives the picture to `NSApplication` at each start. macOS does not cut an image that a running app sets itself. Finder, and the Dock while the game is closed, still show the rounded icon of the bundle. The layered `.icon` files of Icon Composer do not help, because they are made for the rounded shape and for Liquid Glass.
 
 **Check it after an update of macOS.** Start the game in a window and look at its icon in the Dock. It must be a square with sharp corners.

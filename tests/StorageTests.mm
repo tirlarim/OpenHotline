@@ -1,6 +1,6 @@
 #include "errors/RuntimeError.hpp"
 #include "gmx/BinaryFile.hpp"
-#include "macos/OldProfile.hpp"
+#include "storage/OldProfile.hpp"
 #include "storage/Storage.hpp"
 #include <gtest/gtest.h>
 #include <filesystem>

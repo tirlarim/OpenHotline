@@ -12,7 +12,7 @@ struct GmxScene;
 // The directory with the rooms of the app bundle.
 std::filesystem::path bundledRooms();
 // Shows the scene, or writes it to a file.
-i32 runMacApp(const GmxScene& scene, const std::filesystem::path& rooms, const std::filesystem::path& capture = {});
+i32 runStaticView(const GmxScene& scene, const std::filesystem::path& rooms, const std::filesystem::path& capture = {});
 // Measures one room, or all of them without a room.
 i32 runProfile(const std::filesystem::path& rooms, std::optional<RoomId> room);
 struct GameOptions {
