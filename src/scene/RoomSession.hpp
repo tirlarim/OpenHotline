@@ -103,6 +103,8 @@ public:
   std::optional<UseAction> useAction() const;
   // The second button takes something here that is no weapon: the briefcase, a letter or a mask.
   bool takesFind() const;
+  // Space snaps the neck of a wounded man who crawls here. The crosshair of the source does not show it.
+  bool reachesCrawler() const;
   const RoomState& state() const { return state_; }
   const MissionScore& score() const { return score_; }
   const std::vector<DoorState>& doors() const { return state_.doors; }

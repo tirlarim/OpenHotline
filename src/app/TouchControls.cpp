@@ -146,7 +146,7 @@ TouchFacts touchFacts(const GameLoop& loop) {
   const auto action = player.cursorAction();
   facts.takes = action == CursorAction::PickUp || player.takesFind();
   facts.use = player.useAction();
-  facts.finishes = action == CursorAction::Execute;
+  facts.finishes = action == CursorAction::Execute || player.reachesCrawler();
   // The values of the weapons are the frames of their pictures on the floor.
   const auto& pictures = run.room().enemyAssets.weapons;
   if (const auto frame = static_cast<usize>(weapon); facts.armed && frame < pictures.size()) {

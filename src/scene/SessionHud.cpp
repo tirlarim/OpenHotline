@@ -52,6 +52,14 @@ bool RoomSession::takesFind() const {
   return reachesHiddenLetter(player_, *room_, state_) || reachedHiddenMask(player_, *room_, state_);
 }
 
+bool RoomSession::reachesCrawler() const {
+  // The same test as snapNeckOfCrawler. The biker kills nobody who crawls.
+  if (dead() || executing() || player_.shield || room_->rider) return false;
+  return std::ranges::any_of(state_.enemies, [&](const EnemyState& enemy) {
+    return enemy.active && !enemy.executing && enemy.corpse == EnemySprite::Crawl && glm::distance(player_.position, enemy.position) < 12;
+  });
+}
+
 void RoomSession::stepHud() {
   gloom_ = seesDarkness() ? std::min(1.0F, gloom_ + 0.05F) : 0.0F;
   stepOutcome();

@@ -395,8 +395,10 @@ TEST_F(GameTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {
   }
 
   RoomSession hunter(room, player.state().enemies.front().position, player.state(), {.weapon = WeaponKind::Bat});
+  EXPECT_TRUE(hunter.reachesCrawler()) << "The finish button lights up over him";
   hunter.step({.executePressed = true});
   ASSERT_TRUE(hunter.executing());
+  EXPECT_FALSE(hunter.reachesCrawler());
   EXPECT_EQ(bodySprite(hunter), "sprPAttackSnap_1");
   for (i32 tick = 0; tick < 100 && hunter.executing(); ++tick) hunter.step({});
   EXPECT_EQ(hunter.state().enemies.front().corpse, EnemySprite::FrontSnap);
