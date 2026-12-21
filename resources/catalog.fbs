@@ -28,6 +28,11 @@ table Sprite {
   // The part of the image that collides.
   mask:Rect (required);
   frames:uint;
+  // Only the opaque pixels inside the mask collide.
+  precise:bool;
+  // The packer bakes the opaque pixels of a precise mask into boxes in the image, which together cover what collides in any
+  // frame. It leaves the list empty when the mask itself is the shape.
+  shape:[Rect];
 }
 
 table Object {

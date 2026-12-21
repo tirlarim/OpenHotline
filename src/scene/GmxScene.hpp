@@ -13,6 +13,8 @@ struct PixelRect {
   i32 y = 0;
   i32 width = 0;
   i32 height = 0;
+
+  bool operator==(const PixelRect&) const = default;
 };
 
 struct Gradient {

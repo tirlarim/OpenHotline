@@ -129,7 +129,8 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`src/gmx/EnemyLoader.cpp`](../src/gmx/EnemyLoader.cpp) | The enemies and their pictures |
 | [`src/gmx/ExitLoader.cpp`](../src/gmx/ExitLoader.cpp) | The ways out: stairs, elevators, the car and the motorcycle |
 | [`src/gmx/DecorationLoader.cpp`](../src/gmx/DecorationLoader.cpp) | Scenery that moves or glows |
-| [`src/gmx/Furniture.cpp`](../src/gmx/Furniture.cpp) | The shapes of furniture that is no box |
+| [`src/gmx/Furniture.cpp`](../src/gmx/Furniture.cpp) | The places that the furniture takes: the baked shapes of their masks, and the pieces that take another place on purpose |
+| [`src/gmx/MaskShape.cpp`](../src/gmx/MaskShape.cpp) | The boxes of a precise mask, which the packer bakes from the pixels |
 | [`src/gmx/SecretLoader.cpp`](../src/gmx/SecretLoader.cpp) | The hidden masks and letters |
 | [`src/gmx/RiderLoader.cpp`](../src/gmx/RiderLoader.cpp) | The biker as the player |
 | [`src/gmx/PlayerArtLoader.cpp`](../src/gmx/PlayerArtLoader.cpp), [`EffectArtLoader.cpp`](../src/gmx/EffectArtLoader.cpp), [`HudArtLoader.cpp`](../src/gmx/HudArtLoader.cpp) | The pictures of the player, of the blood and the smoke, and of the interface |

@@ -5,7 +5,7 @@ The JSON files here are the sources of the game data. Edit and commit them like 
 | Files | Contents | Schema |
 | --- | --- | --- |
 | [`rooms/`](rooms/README.md) | The rooms with their tiles and objects | [`room.fbs`](room.fbs) |
-| `sprites.json` | Size, origin, collision mask and number of frames of each sprite | [`catalog.fbs`](catalog.fbs) |
+| `sprites.json` | Size, origin, collision mask, whether the mask is precise, and number of frames of each sprite | [`catalog.fbs`](catalog.fbs) |
 | `objects.json` | Sprite, mask, parent, depth, visibility and solidity of each kind of object | [`catalog.fbs`](catalog.fbs) |
 | `fonts.json` | The place of each character in the image of a font | [`catalog.fbs`](catalog.fbs) |
 | `sounds.json` | The volume of each sound and the names of the music tracks | [`catalog.fbs`](catalog.fbs) |
@@ -18,7 +18,7 @@ The build and the game also check the values: [`DataChecks.cpp`](../src/gmx/Data
 
 Two more schemas are for files that the game itself writes on the computer of the player: [`settings.fbs`](settings.fbs) and [`progress.fbs`](progress.fbs). These files stay JSON, and the app contains their schemas. Do not rename a field, a chapter or a mask there, because the files of the players have the old names.
 
-Git tracks the media files alongside the JSON data. The media files have the name of their resource: `sprites/sprToken_0.png` is the first frame of `sprToken`, and there are `tilesets/`, `fonts/`, `sounds/` and `music/`. [`PackGame.cpp`](PackGame.cpp) copies the sounds and puts the images into one atlas during the build. The frames of `sprTouchRing`, `sprTouchDisc` and `sprTouchIcon` are the buttons of the touch screen. The original game has none, so [`draw_touch_controls.py`](../scripts/draw_touch_controls.py) draws them.
+Git tracks the media files alongside the JSON data. The media files have the name of their resource: `sprites/sprToken_0.png` is the first frame of `sprToken`, and there are `tilesets/`, `fonts/`, `sounds/` and `music/`. [`PackGame.cpp`](PackGame.cpp) copies the sounds and puts the images into one atlas during the build. A precise mask of GameMaker collides with the opaque pixels of the frames, so the packer bakes them into a few boxes in the catalog of the sprites: the shape of the furniture in the rooms. [`MaskShape.cpp`](../src/gmx/MaskShape.cpp) leaves out notches, gaps and pieces smaller than four pixels. The frames of `sprTouchRing`, `sprTouchDisc` and `sprTouchIcon` are the buttons of the touch screen. The original game has none, so [`draw_touch_controls.py`](../scripts/draw_touch_controls.py) draws them.
 
 The tracks in `music/` are the Ogg Vorbis files of the original game. [`BakeMusic.mm`](BakeMusic.mm) turns each one into AAC with 256 kbit/s, because iOS (27.2, in the simulator) does not open Ogg Vorbis, and macOS cuts up to 128 frames off a track, which makes its loop shorter. The baked tracks have exactly the length of the originals. They are in `BakedResources/music/` of the build directory. Ninja encodes them on all cores, and again only after a change of the track or of `BakeMusic.mm`.
 

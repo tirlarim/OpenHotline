@@ -27,6 +27,8 @@ struct Sprite {
   glm::vec2 origin;
   // Relative to the origin.
   CollisionBox mask;
+  // The boxes of a precise mask, relative to the origin. Empty when the mask is the shape.
+  std::vector<CollisionBox> shape;
 };
 
 struct SoundFile {

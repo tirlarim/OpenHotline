@@ -141,7 +141,7 @@ bool RoomBuilder::placeSolid(RoomInstance& instance) {
   if (instance.mask.empty()) return false;
   const bool solid = instance.placement.solid().value_or(instance.object.solid) || becomesSolid(instance.name);
   const auto bounds = maskBounds(instance);
-  const auto parts = solidParts(instance, bounds);
+  const auto parts = solidParts(instance, bounds, resources_.sprite(instance.mask).shape);
   for (const auto& part : parts) {
     if (solid || instance.name.starts_with("objWall")) room_.obstacles.push_back(part);
     if (instance.name.starts_with("objWall")) walls_.push_back(part);

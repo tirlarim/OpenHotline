@@ -70,6 +70,12 @@ Sprite Catalog::sprite(std::string_view name) const {
   Sprite sprite{{}, {0, 0, data.size()->width(), data.size()->height()}, origin, {start.x, start.y, end.x, end.y}};
   sprite.frames.reserve(data.frames());
   for (u32 frame = 0; frame < data.frames(); ++frame) sprite.frames.emplace_back(fmt::format("{}_{}", name, frame));
+  if (data.shape()) {
+    for (const auto* box : *data.shape()) {
+      const auto low = glm::vec2(box->x(), box->y()) - origin;
+      sprite.shape.push_back({low.x, low.y, low.x + static_cast<f32>(box->width()), low.y + static_cast<f32>(box->height())});
+    }
+  }
   return sprite;
 }
 

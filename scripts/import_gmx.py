@@ -168,9 +168,15 @@ class Project:
         frames = [frame.text for frame in xml.iter("frame")]
         if frames != [f"images\\{name}_{index}.png" for index in range(len(frames))]:
             raise ResourceError(f"The images of {name} do not follow its name")
-        return {"name": name, "size": {"width": value("width"), "height": value("height")},
-                "origin": {"x": value("xorig"), "y": value("yorigin")},
-                "mask": rect(left, top, value("bbox_right") + 1 - left, value("bbox_bottom") + 1 - top), "frames": len(frames)}
+        sprite = {"name": name, "size": {"width": value("width"), "height": value("height")},
+                  "origin": {"x": value("xorig"), "y": value("yorigin")},
+                  "mask": rect(left, top, value("bbox_right") + 1 - left, value("bbox_bottom") + 1 - top), "frames": len(frames)}
+        # A precise mask collides with the opaque pixels inside the box. The packer bakes their shape.
+        if value("colkind") == 0:
+            if value("coltolerance") != 0:
+                raise ResourceError(f"{name} has a precise mask with a tolerance, which the packer does not know")
+            sprite["precise"] = True
+        return sprite
 
     def object(self, name):
         xml = self.read("objects", name, "object")

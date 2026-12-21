@@ -1,5 +1,6 @@
 #include "DataChecks.hpp"
 #include "errors/RuntimeError.hpp"
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <string_view>
@@ -68,6 +69,12 @@ void checkSprites(const Checks& checks, const catalogdata::Catalog& catalog) {
     checks.expect(std::abs(static_cast<f32>(origin.x())) <= pictureLimit && std::abs(static_cast<f32>(origin.y())) <= pictureLimit, "the origin", name);
     checks.expect(isPart(mask.x(), mask.y(), mask.width(), mask.height()) && mask.width() > 0 && mask.height() > 0, "the mask", name);
     checks.expect(sprite->frames() > 0 && sprite->frames() <= frameLimit, "the number of frames", name);
+    if (sprite->shape()) {
+      checks.expect(sprite->precise() && std::ranges::all_of(*sprite->shape(), [&](const catalogdata::Rect* box) {
+        return box->width() > 0 && box->height() > 0 && box->x() >= mask.x() && box->y() >= mask.y() &&
+               box->x() + box->width() <= mask.x() + mask.width() && box->y() + box->height() <= mask.y() + mask.height();
+      }), "the shape inside the mask", name);
+    }
     frames += sprite->frames();
     checks.expect(frames <= allFramesLimit, "the number of all frames at the sprite", name);
   }

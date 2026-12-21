@@ -3,6 +3,7 @@
 #include "gmx/AtlasIndex.hpp"
 #include "gmx/BinaryFile.hpp"
 #include "gmx/Catalog.hpp"
+#include "gmx/MaskShape.hpp"
 #include "gmx/RoomFile.hpp"
 #include "gmx/SoundSources.hpp"
 
@@ -39,6 +40,54 @@ TEST_F(CatalogTest, KeepsTheFieldsOfTheJsonFiles) {
 }
 
 // Every name in the JSON files must lead to another entry or to a file.
+// A picture drawn with text, one character for each pixel: '#' is opaque.
+class Picture {
+public:
+  explicit Picture(std::vector<std::string_view> rows) : rows_(std::move(rows)) {}
+
+  PixelRect bounds() const { return {0, 0, static_cast<i32>(rows_.front().size()), static_cast<i32>(rows_.size())}; }
+  bool operator()(i32 x, i32 y) const { return rows_[static_cast<usize>(y)][static_cast<usize>(x)] == '#'; }
+
+private:
+  std::vector<std::string_view> rows_;
+};
+
+TEST(MaskShapeTest, FullMaskNeedsNoShape) {
+  const Picture full({"######", "######", "######", "######"});
+  EXPECT_TRUE(gmx::maskShape(full.bounds(), full).empty());
+}
+
+TEST(MaskShapeTest, CornerCouchLeavesItsNotchOpen) {
+  const Picture couch({"####....", "####....", "####....", "####....", "########", "########"});
+  EXPECT_EQ(gmx::maskShape(couch.bounds(), couch), (std::vector<PixelRect>{{0, 0, 4, 4}, {0, 4, 8, 2}}));
+}
+
+TEST(MaskShapeTest, SmallNotchesGapsAndHolesAreFilled) {
+  // A notch three pixels deep, a gap of one pixel between two parts, and a hole that opens to no side.
+  const Picture table({"#####...######", "#####...######", "#####...######", "##############", "#####.########", "#####.###..###",
+                       "#####.###..###", "#####.########"});
+  EXPECT_TRUE(gmx::maskShape(table.bounds(), table).empty());
+}
+
+TEST(MaskShapeTest, StraySpecksAreLeftOut) {
+  const Picture speck({"######.....", "######.....", "######.....", "######.....", "######...#."});
+  EXPECT_EQ(gmx::maskShape(speck.bounds(), speck), (std::vector<PixelRect>{{0, 0, 6, 5}}));
+}
+
+TEST(MaskShapeTest, RowsThatDifferByTwoPixelsAreOneBox) {
+  const Picture round({"..######..", ".########.", "##########", "##########", ".########.", "..######.."});
+  EXPECT_EQ(gmx::maskShape(round.bounds(), round), (std::vector<PixelRect>{}));
+}
+
+TEST_F(CatalogTest, PackedSpritesHaveTheShapesOfTheirPreciseMasks) {
+  const auto& catalog = gmx::Catalog::of(root);
+  // The leather couch of the mob houses goes around a corner.
+  const auto couch = catalog.sprite("sprLeatherCouch");
+  EXPECT_EQ(couch.shape, (std::vector<CollisionBox>{{-24, -32, 0, 8}, {-24, 8, 15, 32}}));
+  // A wall is as large as its mask.
+  EXPECT_TRUE(catalog.sprite("sprWallHeavyV").shape.empty());
+}
+
 TEST_F(CatalogTest, HasEverythingThatItNames) {
   const auto& catalog = gmx::Catalog::of(root);
   const auto& atlas = gmx::AtlasIndex::of(root);

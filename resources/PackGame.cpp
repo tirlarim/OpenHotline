@@ -5,6 +5,7 @@
 #include "errors/RuntimeError.hpp"
 #include "gmx/BinaryFile.hpp"
 #include "gmx/DataChecks.hpp"
+#include "gmx/MaskShape.hpp"
 #include "gmx/RoomFile.hpp"
 #include "render/KtxFile.hpp"
 #include <logger/Logger.hpp>
@@ -96,17 +97,19 @@ private:
   std::vector<glm::ivec2> steps_{{0, 0}};
 };
 
-void packAtlas(const std::map<std::string, fs::path>& files, const fs::path& game) {
-  std::vector<Cut> cuts;
-  for (const auto& [name, file] : files) cuts.push_back({.name = name});
+std::map<std::string, PngImage> readImages(const std::map<std::string, fs::path>& files) {
+  std::vector<std::pair<std::string, PngImage>> images;
+  for (const auto& [name, file] : files) images.emplace_back(name, PngImage{});
   tf::Executor executor;
   tf::Taskflow tasks;
-  tasks.for_each_index(usize{0}, cuts.size(), usize{1}, [&](usize index) {
-    auto& cut = cuts[index];
-    cut.png = readPng(files.at(cut.name));
-    cut.visible = visiblePart(cut.png);
-  });
+  tasks.for_each_index(usize{0}, images.size(), usize{1}, [&](usize index) { images[index].second = readPng(files.at(images[index].first)); });
   executor.run(tasks).get();
+  return {std::make_move_iterator(images.begin()), std::make_move_iterator(images.end())};
+}
+
+void packAtlas(const std::map<std::string, PngImage>& images, const fs::path& game) {
+  std::vector<Cut> cuts;
+  for (const auto& [name, png] : images) cuts.push_back({.name = name, .png = png, .visible = visiblePart(png)});
 
   // Large images first, so the small ones fill the gaps.
   std::ranges::stable_sort(cuts, std::ranges::greater{}, [](const Cut& cut) { return std::pair(cut.visible.height, cut.visible.width); });
@@ -160,9 +163,39 @@ void packAtlas(const std::map<std::string, fs::path>& files, const fs::path& gam
   Logger::info("Packed {} images with {} different pictures into {} pages", cuts.size(), placed.size(), pages.size());
 }
 
+// Bakes the shapes of the precise masks into the catalog of the sprites: what collides in any of the frames.
+std::vector<u8> withShapes(std::span<const u8> bytes, const fs::path& file, const std::map<std::string, PngImage>& images) {
+  catalogdata::CatalogT catalog;
+  gmx::checkedCatalog(bytes, file).UnPackTo(&catalog);
+  usize shaped = 0;
+  for (auto& sprite : catalog.sprites) {
+    sprite->shape.clear();
+    if (!sprite->precise) continue;
+    std::vector<const PngImage*> frames;
+    for (u32 frame = 0; frame < sprite->frames; ++frame) frames.push_back(&images.at(fmt::format("{}_{}", sprite->name, frame)));
+    const auto& mask = *sprite->mask;
+    const auto opaque = [&](i32 x, i32 y) {
+      return std::ranges::any_of(frames, [&](const PngImage* png) {
+        return x >= 0 && y >= 0 && x < png->width && y < png->height &&
+               png->pixels[(static_cast<usize>(y) * static_cast<usize>(png->width) + static_cast<usize>(x)) * 4 + 3] != 0;
+      });
+    };
+    for (const auto& box : gmx::maskShape({mask.x(), mask.y(), mask.width(), mask.height()}, opaque)) {
+      sprite->shape.emplace_back(box.x, box.y, box.width, box.height);
+    }
+    if (!sprite->shape.empty()) ++shaped;
+  }
+  flatbuffers::FlatBufferBuilder builder;
+  catalogdata::FinishCatalogBuffer(builder, catalogdata::Catalog::Pack(builder, &catalog));
+  Logger::info("Baked the shapes of {} precise masks", shaped);
+  return {builder.GetBufferPointer(), builder.GetBufferPointer() + builder.GetSize()};
+}
+
 // Media files have the name of their resource.
 struct Media {
   std::map<std::string, fs::path> images;
+  // The baked catalog with the sprites.
+  fs::path sprites;
   std::vector<fs::path> sounds;
   // Baked already, because AAC takes longer to encode than all the rest together.
   std::vector<fs::path> music;
@@ -191,6 +224,7 @@ Media findMedia(const fs::path& resources, const std::vector<fs::path>& baked) {
     if (bytes.size() >= 2 * sizeof(flatbuffers::uoffset_t) && !catalogdata::CatalogBufferHasIdentifier(bytes.data())) continue;
     const auto& catalog = gmx::checkedCatalog(bytes, file);
     if (catalog.sprites()) {
+      media.sprites = file;
       for (const auto* sprite : *catalog.sprites()) {
         for (u32 frame = 0; frame < sprite->frames(); ++frame) {
           const auto name = fmt::format("{}_{}", sprite->name()->string_view(), frame);
@@ -239,11 +273,16 @@ void packGame(const fs::path& resources, const fs::path& game, const fs::path& s
   fs::create_directories(pending / "text");
   fs::create_directories(pending / "sounds");
   fs::create_directories(pending / "music");
-  packAtlas(media.images, pending);
+  const auto images = readImages(media.images);
+  packAtlas(images, pending);
   for (const auto& file : baked) {
     if (file.extension() == ".m4a") continue;
     const auto* const directory = file.extension() == ".room" ? "rooms" : file.extension() == ".text" ? "text" : "";
-    fs::copy_file(file, pending / directory / file.filename());
+    if (file == media.sprites) {
+      gmx::writeBinaryFile(pending / file.filename(), withShapes(gmx::readBinaryFile(file), file, images));
+    } else {
+      fs::copy_file(file, pending / directory / file.filename());
+    }
   }
   for (const auto& file : media.sounds) fs::copy_file(resources / file, pending / file);
   for (const auto& file : media.music) fs::copy_file(file, pending / "music" / file.filename());
