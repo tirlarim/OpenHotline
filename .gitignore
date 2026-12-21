@@ -558,9 +558,5 @@ Network Trash Folder
 Temporary Items
 .apdisk
 
-# Conan generated files
-/build/
-/CMakeUserPresets.json
-
 # Local GameMaker source checkout
 /external/HotlineMiami.gmx/

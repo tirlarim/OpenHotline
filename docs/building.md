@@ -16,89 +16,35 @@ All images go into one atlas, `atlas.ktx2`: a lossless KTX2 array texture with p
 
 CTest discovers the GoogleTest cases in [`tests/`](../tests), checks the command-line help and the importer, and captures a frame offscreen. CMake fetches GoogleTest only with `BUILD_TESTING` enabled. The tests play the packed rooms and skip them if the images and sounds are absent.
 
-## Other presets
+## Presets
 
-A C++26 application using CMake, precompiled headers and Conan
-2 by default, with optional vcpkg compatibility and selectable Apple Clang or
-Homebrew LLVM stable/trunk toolchains.
-
-### Conan 2
-
-Use the system-installed Conan 2.35.0 (LLVM 23 needs Conan 2.33 or newer)
-and CMake 4.4 or newer. Authenticate the private `tlr-private` remote before the
-first build; Conan downloads the private TLR
-recipes and their sources from Cloudsmith when they are absent from the cache.
-
-Select one stable compiler preset (Apple Clang is supported for headers only):
+The presets, toolchains and vcpkg triplets come from the pinned `cmake-helpers` submodule. Every preset builds with vcpkg, with Apple Clang (`*-apple`), Homebrew LLVM (`*-llvm`) or LLVM trunk (`*-llvm-trunk`), for `native`, `arm64` or `x86_64`, as `debug`, `release` or `relwithdebinfo`. The game needs Metal 4, so it runs only from a `native` or `arm64` build. Pass any preset to the build script:
 
 ```sh
-python3 external/cmake-helpers/conan/install.py --preset debug-native-apple-conan
-cmake --fresh --preset debug-native-apple-conan
-cmake --build --preset debug-native-apple-conan
-ctest --test-dir cmake-build-debug-native-apple-conan --output-on-failure
+./scripts/build.sh debug-arm64-llvm
 ```
 
-Set `CONAN` to an explicit Conan executable if it is not on PATH.
-Conan presets cover native/arm64/x86_64 and Debug/Release/RelWithDebInfo.
-Their build directories are independent of the existing vcpkg presets.
-The runtime baseline is macOS 26.0; compiler and SDK are resolved when installing.
-The installed Apple SDK and LLVM keg must stay available for a configured build.
-
-### Requirements
-
-- macOS on Apple Silicon;
-- CMake 4.4 or newer and Ninja;
-- vcpkg through `VCPKG_ROOT`;
-- GitHub access to the private `tirlarim/cmake-helpers` repository and vcpkg registry.
+List all of them with:
 
 ```sh
-xcode-select --install
+cmake --list-presets
+```
+
+The LLVM presets need Homebrew LLVM, and the trunk presets LLVM trunk. The trunk compiler has only the AArch64 backend, so its `x86_64` presets are hidden:
+
+```sh
 brew install cmake ninja llvm lld
-```
-
-LLVM trunk follows the same coexistence model and contains Clang,
-`clang-scan-deps`, LLD, and the trunk libc++ runtimes:
-
-```sh
 brew tap tirlarim/llvm-trunk
 brew install --HEAD tirlarim/llvm-trunk/llvm-trunk
 ```
 
-The presets resolve exact Cellar paths; the compiler currently selected by
-`PATH`, `ccache`, or `brew link` does not affect them.
+The presets resolve exact Cellar paths, so the compiler that `PATH`, `ccache` or `brew link` selects does not affect them. Each compiler and architecture has its own vcpkg triplet and installed tree, so Apple Clang and the two LLVM channels never mix.
 
-Shared presets, toolchains, vcpkg triplets, and compiler setup come from the
-pinned `cmake-helpers` submodule; this project does not keep local copies.
+Known-good paths, workarounds, and limitations that should wait for an upstream fix are in the [compiler notes](compiler-notes/README.md).
 
-### Build
+### Compile-time trace
 
-Choose one preset family:
-
-```sh
-cmake --preset debug-native-apple
-cmake --preset debug-native-llvm
-cmake --preset debug-native-llvm-trunk
-cmake --preset debug-arm64-llvm-trunk
-cmake --preset debug-x86_64-llvm
-cmake --preset debug-x86_64-apple
-```
-
-Then use the preset with the same name, for example:
-
-```sh
-cmake --build --preset debug-x86_64-apple
-./cmake-build-debug-x86_64-apple/openhotline
-```
-
-The public preset matrix contains LLVM stable and Apple Clang for `native`,
-`arm64`, and `x86_64`, plus LLVM trunk for `native` and `arm64`. Every
-combination has `Debug`, `Release`, and `RelWithDebInfo`: 24 configure presets
-with matching build presets. The installed trunk compiler contains only the
-AArch64 backend, so its x86_64 presets are hidden.
-
-#### Compile-time trace
-
-Create one chronological Perfetto timeline from a clean LLVM trunk build:
+`enable_clang_time_trace(project_core)` turns on the trace of every Clang build. Create one Perfetto timeline from a clean LLVM trunk build:
 
 ```sh
 build_preset=debug-native-llvm-trunk
@@ -112,25 +58,4 @@ cmake --build --preset "$build_preset" \
   --output "cmake-build-${build_preset}/project-core-clang-trace.json"
 ```
 
-`enable_clang_time_trace(project_core)` directly enables trace generation for
-Clang builds; there is no cache toggle or separate trace preset. The shared
-merger orders tracks by compiler start time, rejects traces mixed from separate
-build sessions, and emits a minified JSON file for
-[Perfetto UI](https://ui.perfetto.dev/).
-
-Each public compiler/architecture pair has its own vcpkg triplet and installed
-tree, which prevents architecture or ABI mixing between Apple Clang and the two
-Homebrew LLVM channels.
-
-The unsuffixed `*-native-llvm` preset names remain backward-compatible aliases
-for LLVM stable. LLVM trunk always has the explicit `-llvm-trunk` suffix.
-
-List all configure and build presets with:
-
-```sh
-cmake --list-presets
-cmake --build --list-presets
-```
-
-Known-good paths, template workarounds, and limitations that should wait for an
-upstream fix are indexed in [docs/compiler-notes](compiler-notes/README.md).
+The merger orders the tracks by the start of each compiler, rejects traces of separate builds, and writes one JSON file for [Perfetto UI](https://ui.perfetto.dev/).
