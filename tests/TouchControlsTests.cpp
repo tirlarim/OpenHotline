@@ -301,6 +301,28 @@ TEST_F(TouchTest, TalksTakeAFingerLikeTheMouse) {
   EXPECT_EQ(draws().size(), 5U) << "Nothing but the pause";
 }
 
+TEST_F(TouchTest, WeaponFillsTheAttackButton) {
+  const auto shape = [&](CollisionBox bounds) {
+    facts.armed = true;
+    facts.weapon = SpriteDraw{.texture = "sprWeapons_5", .source = {0, 0, 60, 60}, .origin = {30, 24}, .rotation = 45};
+    facts.weaponBounds = bounds;
+    const auto all = draws();
+    const auto weapon = std::ranges::find_if(all, [](const SpriteDraw& draw) { return draw.texture == "sprWeapons_5" && draw.color == 0xffffffff; });
+    EXPECT_NE(weapon, all.end());
+    return weapon == all.end() ? SpriteDraw{} : *weapon;
+  };
+  // A knife of 12 by 3 pixels grows to twice its size, and its middle stands in the middle of the ring.
+  const auto knife = shape({-5, -2, 7, 1});
+  EXPECT_EQ(knife.scale, glm::vec2(2, 2));
+  EXPECT_EQ(knife.position + glm::vec2(1, -0.5F) * 2.0F, attack);
+  EXPECT_EQ(knife.rotation, 0);
+  // A rifle is large enough as it is.
+  EXPECT_EQ(shape({-16, -4, 15, 7}).scale, glm::vec2(1, 1));
+  // The tiny throwing knife grows three times, and the long cue shrinks into the ring.
+  EXPECT_EQ(shape({-4, 5, 4, 8}).scale, glm::vec2(3, 3));
+  EXPECT_NEAR(shape({-20, -1, 24, 1}).scale.x * 44, 34, 0.01F);
+}
+
 TEST_F(TouchTest, AttackButtonShowsWhatItUses) {
   const auto icon = [&](usize frame) { return shows(draws(), "sprTouchIcon_" + std::to_string(frame), attack); };
   EXPECT_TRUE(icon(4)) << "A fist";
