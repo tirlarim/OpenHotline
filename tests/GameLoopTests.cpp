@@ -488,6 +488,34 @@ TEST_F(TouchLoopTest, FingersPlayTheGame) {
   framesUntil([&] { return loop->mode() == GameLoop::Mode::Game; });
 }
 
+TEST_F(TouchLoopTest, TapsGoOnWithTheMurdererAndLeaveThePlayerAsHeStands) {
+  play(RoomId::Homecoming);
+  touchFrames(30);
+  const glm::vec2 stick{60, 200};
+  const auto walkTo = [&](glm::vec2 point) {
+    finger(1, Phase::Down, stick);
+    for (i32 tick = 0; tick < 400 && glm::distance(loop->run().player().position(), point) > 4 && !loop->run().player().talking(); ++tick) {
+      finger(1, Phase::Move, stick + 24.0F * glm::normalize(point - loop->run().player().position()));
+    }
+    finger(1, Phase::Up, stick);
+  };
+  for (const auto point : {glm::vec2(550, 60), glm::vec2(550, 122), glm::vec2(352, 122), glm::vec2(336, 230), glm::vec2(336, 296), glm::vec2(265, 296), glm::vec2(265, 200)}) {
+    walkTo(point);
+  }
+  ASSERT_TRUE(loop->run().player().talking()) << "The murderer speaks";
+  EXPECT_EQ(facts().stage, TouchStage::Talk);
+  const auto facing = loop->run().player().facing();
+  for (i32 tap = 0; tap < 20 && loop->run().player().talking(); ++tap) {
+    // A tap far from the murderer, where the mouse would turn the player.
+    tapOn({400, 220});
+    touchFrames(20);
+    EXPECT_EQ(loop->run().player().facing(), facing) << "objPlayerMouseHouse is not active, so he does not turn to the finger";
+  }
+  EXPECT_FALSE(loop->run().player().talking());
+  for (i32 tick = 0; tick < 300 && !loop->run().player().dead(); ++tick) touchFrames(1);
+  EXPECT_TRUE(loop->run().player().dead());
+}
+
 TEST_F(TouchLoopTest, TapGivesADeadPlayerAnotherTry) {
   play(RoomId::StationEntrance);
   host.request.aiTrial = AiTrial::MeleeAttack;
