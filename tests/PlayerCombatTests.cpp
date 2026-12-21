@@ -85,6 +85,7 @@ TEST_F(GameTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
 
   auto blockedRoom = room;
   blockedRoom.obstacles.push_back({310, 270, 314, 290});
+  blockedRoom.rebuildCollisions();
   auto blocked = makeCombatTrial(blockedRoom, CombatTrial::Strike, WeaponKind::Bat);
   blocked.step(attack);
   EXPECT_FALSE(blocked.state().enemies.front().corpse) << "A melee strike passed through a solid wall";
@@ -138,6 +139,7 @@ TEST_F(GameTest, ThrownWeaponsHitEnemiesAndBounceOffWalls) {
 
   auto blockedRoom = room;
   blockedRoom.obstacles.push_back({349, 265, 353, 295});
+  blockedRoom.rebuildCollisions();
   auto blockedThrow = makeCombatTrial(blockedRoom, CombatTrial::Throw, WeaponKind::Bat);
   blockedThrow.step(use);
   for (i32 i = 0; i < 15; ++i) blockedThrow.step({});
@@ -273,6 +275,7 @@ TEST_F(GameTest, AttackWithoutAPointerIgnoresAnEnemyBehindAWall) {
   open.step({.assist = true});
   EXPECT_EQ(open.assistedEnemy(), 0u);
   room.obstacles.push_back({310, 270, 314, 290});
+  room.rebuildCollisions();
   auto blocked = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
   blocked.step({.assist = true});
   EXPECT_FALSE(blocked.assistedEnemy());

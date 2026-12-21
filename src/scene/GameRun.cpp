@@ -520,7 +520,7 @@ void GameRun::travel(std::filesystem::path nextPath) {
     // Nothing leads back from the hall of the mansion, so its own place for the player is only the one for a start there.
     const auto landing = !returns ? left : vertical ? glm::vec2(left.x, spawn.y) : glm::vec2(spawn.x, left.y);
     const auto shape = collisionShape(nextRoom.playerMask, landing);
-    if (std::ranges::none_of(nextRoom.obstacles, [&](auto box) { return overlaps(shape, box); })) spawn = landing;
+    if (!nextRoom.collisions.overlapsAny(shape, [](usize) { return true; })) spawn = landing;
   }
   const auto inventory = leaving_ ? player_.inventory() : nextRoom.spawnInventory;
   const auto facing = leaving_ ? player_.facing() : 0;

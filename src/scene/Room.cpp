@@ -11,8 +11,8 @@ void RoomState::startNoise(i32 steps) {
 }
 
 RoomGeometry Room::geometry(const RoomState& state) const {
-  if (state.opened) return {state.opened->obstacles, state.opened->navigation};
-  return {obstacles, navigation};
+  if (state.opened) return {state.opened->obstacles, state.opened->collisions, state.opened->navigation};
+  return {obstacles, collisions, navigation};
 }
 
 void Room::updateGeometry(RoomState& state) const {
@@ -37,6 +37,7 @@ void Room::updateGeometry(RoomState& state) const {
     if (state.doors[index].barred) next->obstacles.push_back(doors[index].bounds);
   }
   next->obstacles.append_range(shape.closed);
+  next->collisions = CollisionWorld(next->obstacles);
   if (clearance > 0) {
     next->navigation = NavigationGrid(scenery.camera.width, scenery.camera.height, next->obstacles, clearance);
   }

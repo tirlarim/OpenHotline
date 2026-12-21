@@ -1,6 +1,7 @@
 #pragma once
 #include "GmxScene.hpp"
 #include "Collision.hpp"
+#include "CollisionWorld.hpp"
 #include "DanceFloor.hpp"
 #include "Decoration.hpp"
 #include "Effects.hpp"
@@ -190,6 +191,7 @@ struct Aquarium {
 // The walls of a room after a door was unlocked.
 struct OpenedGeometry {
   std::vector<CollisionBox> obstacles;
+  CollisionWorld collisions;
   NavigationGrid navigation;
 };
 
@@ -205,6 +207,8 @@ enum class Darkness : u8 { Night, Dusk, Coma };
 
 struct RoomGeometry {
   std::span<const CollisionBox> obstacles;
+  // The same obstacles, in the order of the span, for the queries.
+  const CollisionWorld& collisions;
   const NavigationGrid& navigation;
 };
 
@@ -298,6 +302,8 @@ struct Room {
   std::optional<glm::vec2> ladder;
   CollisionBox playerMask{-8, -8, 8, 8};
   std::vector<CollisionBox> obstacles;
+  // The obstacles for the queries. Call rebuildCollisions after a change of the obstacles.
+  CollisionWorld collisions;
   std::vector<CollisionBox> furniture;
   // Obstacles that nobody can walk through but that stop no shot, throw, strike or glance.
   std::vector<CollisionBox> lowObstacles;
@@ -384,6 +390,7 @@ struct Room {
   RoomGeometry geometry(const RoomState& state) const;
   // Call this after a door was unlocked or locked, or after a gate was opened.
   void updateGeometry(RoomState& state) const;
+  void rebuildCollisions() { collisions = CollisionWorld(obstacles); }
   // Opens every door that is still locked.
   void unlockDoors(RoomState& state) const;
   // Closes or opens all doors.

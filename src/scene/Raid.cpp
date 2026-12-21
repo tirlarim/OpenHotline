@@ -356,9 +356,9 @@ void RaidScene::aimSniper(const SceneWorld& world) {
   const auto& windows = art_->windows;
   const auto blocked = [&](f32 y) {
     const CollisionBox tip{raid.beam.x, y, raid.beam.x + 1, y + 4};
-    return y < 0 || std::ranges::any_of(world.room.geometry(world.state).obstacles, [&](const CollisionBox& box) {
-      return tip.left < box.right && tip.right > box.left && tip.top < box.bottom && tip.bottom > box.top &&
-             !std::ranges::contains(windows, box, &RaidArt::Window::bounds);
+    const auto geometry = world.room.geometry(world.state);
+    return y < 0 || geometry.collisions.overlapsAny(tip, [&](usize obstacle) {
+      return !std::ranges::contains(windows, geometry.obstacles[obstacle], &RaidArt::Window::bounds);
     });
   };
   while (!blocked(raid.beam.y - 1)) raid.beam.y -= 4;

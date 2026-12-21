@@ -313,6 +313,7 @@ TEST_F(GunmanTest, StrikeKnocksTheGunOutOfHisHands) {
 TEST_F(GunmanTest, ShotsCrossFurnitureButNotWalls) {
   constexpr CollisionBox block{200, 210, 216, 250};
   room.obstacles.push_back(block);
+  room.rebuildCollisions();
   auto wall = meet(EnemyKind::Gunman, WeaponKind::Shotgun, 6);
   for (i32 tick = 0; tick < 60; ++tick) wall.step({});
   EXPECT_FALSE(wall.dead());
@@ -332,6 +333,7 @@ TEST_F(GunmanTest, ShotsCrossFurnitureButNotWalls) {
 TEST_F(GunmanTest, EnemyShootsThroughAWindow) {
   constexpr CollisionBox pane{200, 214, 208, 246};
   room.obstacles.push_back(pane);
+  room.rebuildCollisions();
   room.lowObstacles.push_back(pane);
   room.glass.push_back({.bounds = pane});
   auto player = meet(EnemyKind::Gunman, WeaponKind::Shotgun, 6);

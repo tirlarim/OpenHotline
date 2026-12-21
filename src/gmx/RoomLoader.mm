@@ -368,6 +368,7 @@ Room loadRoom(const std::filesystem::path& path) {
     for (const auto& decoration : room.decorations) resources.addDepth(decoration.frames.front().depth);
     resources.addDepth(WeaponDrop{}.depth); // A thrown weapon that lies still.
     room.depths = resources.depths();
+    room.rebuildCollisions();
     buildNavigation(room, builder.walker());
 
     if (room.body.empty() || room.legs.empty()) {

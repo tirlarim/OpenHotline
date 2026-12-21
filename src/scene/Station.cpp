@@ -241,7 +241,7 @@ void StationScene::stepPrisoner(const SceneWorld& world) {
 
 bool StationScene::blocked(const SceneWorld& world, glm::vec2 shift) const {
   const auto shape = collisionShape(art_->prison->prisonerMask, prison->prisoner + shift);
-  return std::ranges::any_of(world.room.geometry(world.state).obstacles, [&](const CollisionBox& box) { return overlaps(shape, box); });
+  return world.room.geometry(world.state).collisions.overlapsAny(shape, [](usize) { return true; });
 }
 
 // He walks from one wall to the other.

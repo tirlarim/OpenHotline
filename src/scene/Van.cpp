@@ -321,7 +321,7 @@ void VanScene::stepBottles(const SceneWorld& world) {
   auto& van = *attack;
   auto& effects = world.state.effects;
   const auto& art = *art_;
-  const auto& obstacles = world.room.geometry(world.state).obstacles;
+  const auto geometry = world.room.geometry(world.state);
   const auto parked = van.parked() ? art.parkedBounds(van) : CollisionBox{};
   std::erase_if(van.bottles, [&](VanState::Bottle& bottle) {
     bottle.previous = bottle.position;
@@ -331,8 +331,9 @@ void VanScene::stepBottles(const SceneWorld& world) {
     bottle.flown += bottle.speed;
     const auto shape = collisionShape(art.bottleMask, bottle.position, bottle.angle);
     // It flies over its own van and over the windows, whole or broken.
-    const bool hits = std::ranges::any_of(obstacles, [&](const CollisionBox& box) {
-      return overlaps(shape, box) && !(box == parked) && !std::ranges::contains(world.room.glass, box, &GlassPanel::bounds);
+    const bool hits = geometry.collisions.overlapsAny(shape, [&](usize obstacle) {
+      const auto& box = geometry.obstacles[obstacle];
+      return !(box == parked) && !std::ranges::contains(world.room.glass, box, &GlassPanel::bounds);
     });
     if ((!hits && bottle.speed > 3 && bottle.flown <= bottle.limit) || overlaps(shape, parked)) return false;
     const auto place = bottle.position - step;

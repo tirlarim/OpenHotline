@@ -63,7 +63,9 @@ bool stopsBullet(const Room& room, const RoomState& state, const CollisionShape&
   const auto bounds = enclosingBox(shape);
   const auto area = room.ground();
   if (bounds.left < area.left || bounds.top < area.top || bounds.right > area.right || bounds.bottom > area.bottom) return true;
-  return std::ranges::any_of(room.geometry(state).obstacles, [&](const CollisionBox& box) {
+  const auto geometry = room.geometry(state);
+  return geometry.collisions.overlapsAny(shape, [&](usize obstacle) {
+    const auto& box = geometry.obstacles[obstacle];
     return room.obstructs(box, shape) && !std::ranges::contains(room.thinWalls, box);
   });
 }

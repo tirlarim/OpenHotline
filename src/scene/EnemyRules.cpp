@@ -40,11 +40,13 @@ bool clearOf(const EnemyEnvironment& world, const CollisionShape& shape, bool ov
   const auto& room = world.room;
   const auto area = room.ground();
   if (bounds.left < area.left || bounds.top < area.top || bounds.right > area.right || bounds.bottom > area.bottom) return false;
-  for (const auto& obstacle : world.geometry.obstacles) {
-    if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||
-        bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top) continue;
-    if (overFurniture ? room.obstructs(obstacle, shape) : overlaps(shape, obstacle)) return false;
-  }
+  const auto& obstacles = world.geometry.obstacles;
+  if (world.geometry.collisions.overlapsAny(shape, [&](usize index) {
+        const auto& obstacle = obstacles[index];
+        // The edges decide a body that only touches an obstacle, not the rounding of the test with the turned shape.
+        if (bounds.left >= obstacle.right || bounds.right <= obstacle.left || bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top) return false;
+        return !overFurniture || room.obstructs(obstacle, shape);
+      })) return false;
   if (overFurniture) return true;
   const auto crosses = [&](const CollisionBox& fence) { return overlaps(shape, fence); };
   return std::ranges::none_of(world.exits, crosses) && (!world.fences || std::ranges::none_of(room.enemyFences, crosses));
@@ -150,15 +152,17 @@ Sight look(const EnemyEnvironment& world, const EnemyState& enemy, glm::vec2 tar
   auto result = Sight::Clear;
   for (i32 index = 0; index < samples; ++index) {
     const auto shape = enemyShape(room, enemy, enemy.position + step * static_cast<f32>(index));
+    // scrLook looks over furniture and through windows, and reports them as a see-through obstruction.
     const auto bounds = enclosingBox(shape);
-    for (const auto& obstacle : world.geometry.obstacles) {
-      if (bounds.left >= obstacle.right || bounds.right <= obstacle.left ||
-          bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top || !overlaps(shape, obstacle)) continue;
-      // scrLook looks over furniture and through windows, and reports them as a see-through obstruction.
-      if (!std::ranges::contains(room.furniture, obstacle) &&
-          !std::ranges::contains(room.glass, obstacle, &GlassPanel::bounds)) return Sight::Blocked;
-      result = Sight::ThroughFurniture;
-    }
+    bool blocked = false;
+    world.geometry.collisions.overlapping(shape, [&](usize index) {
+      const auto& obstacle = world.geometry.obstacles[index];
+      if (bounds.left >= obstacle.right || bounds.right <= obstacle.left || bounds.top >= obstacle.bottom || bounds.bottom <= obstacle.top) return true;
+      blocked = !std::ranges::contains(room.furniture, obstacle) && !std::ranges::contains(room.glass, obstacle, &GlassPanel::bounds);
+      if (!blocked) result = Sight::ThroughFurniture;
+      return !blocked;
+    });
+    if (blocked) return Sight::Blocked;
     for (usize door = 0; door < doors.size(); ++door) {
       if (overlaps(shape, doors[door].shape(room.doors[door]))) return Sight::Blocked;
     }
