@@ -1,4 +1,5 @@
 #include "app/GameWindow.hpp"
+#include "app/HeldKeys.hpp"
 #include "DisplayLink.hpp"
 #include "errors/RuntimeError.hpp"
 #include "scene/ViewFit.hpp"
@@ -119,18 +120,7 @@ struct GameWindow::State {
     PlayerInput input;
     const auto pixels = pixelSize();
     if (SDL_GetKeyboardFocus() != window_) return input;
-    const auto keys = SDL_GetKeyboardState(nullptr);
-    const auto held = [&](Control control) { return keys[settings.key(control).code]; };
-    // The arrow keys always walk, unless the player gave one of them another task.
-    const auto walks = [&](Control control, i32 arrow) {
-      return held(control) || (keys[arrow] && !std::ranges::contains(settings.keys, arrow, &Key::code));
-    };
-    const bool left = walks(Control::Left, SDL_SCANCODE_LEFT);
-    const bool right = walks(Control::Right, SDL_SCANCODE_RIGHT);
-    const bool up = walks(Control::Up, SDL_SCANCODE_UP);
-    const bool down = walks(Control::Down, SDL_SCANCODE_DOWN);
-    input.movement = {static_cast<f32>(right - left), static_cast<f32>(down - up)};
-    input.lookFurther = held(Control::Look) || (isShift(settings.key(Control::Look).code) && (keys[SDL_SCANCODE_LSHIFT] || keys[SDL_SCANCODE_RSHIFT]));
+    readHeldKeys(input, settings);
 
     i32 width = 0;
     i32 height = 0;
