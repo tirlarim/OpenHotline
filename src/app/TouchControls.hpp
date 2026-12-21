@@ -1,4 +1,5 @@
 #pragma once
+#include "scene/Collision.hpp"
 #include "scene/GameLoop.hpp"
 #include "scene/GmxScene.hpp"
 #include "scene/PlayerInput.hpp"
@@ -41,8 +42,9 @@ struct TouchFacts {
   bool finishes = false;
   // The attack button does this here instead of a blow, and shows it.
   std::optional<UseAction> use;
-  // The picture of his weapon, for the attack button.
+  // The picture of his weapon, for the attack button, and the part of it that is not transparent, from its origin.
   std::optional<SpriteDraw> weapon;
+  CollisionBox weaponBounds{0, 0, 0, 0};
   // The rounds or the knives that he has left, as a text that ends at the origin.
   std::vector<SpriteDraw> rounds;
   // A gun fires when the finger leaves the button, so the player aims first. Otherwise it fires when the finger lands.

@@ -63,6 +63,17 @@ Icon iconOf(UseAction action) {
 constexpr i32 ringSize = 48;
 constexpr i32 iconSize = 17;
 
+// The shape of a weapon on the attack button fills about this box. The pictures on the floor run from 8 to 44 pixels across,
+// so a small one grows by whole pixels, and only the cue shrinks.
+constexpr glm::vec2 weaponBox{28, 20};
+constexpr f32 widestWeapon = 34;
+
+f32 weaponScale(glm::vec2 size) {
+  if (size.x <= 0 || size.y <= 0) return 1;
+  if (size.x > widestWeapon) return widestWeapon / size.x;
+  return std::max(1.0F, std::floor(std::min(weaponBox.x / size.x, weaponBox.y / size.y)));
+}
+
 // Colors are 0xAABBGGRR.
 constexpr u32 white = 0xffffffff;
 constexpr u32 faint = 0x59ffffff;
@@ -132,7 +143,10 @@ TouchFacts touchFacts(const GameLoop& loop) {
   facts.finishes = action == CursorAction::Execute;
   // The values of the weapons are the frames of their pictures on the floor.
   const auto& pictures = run.room().enemyAssets.weapons;
-  if (const auto frame = static_cast<usize>(weapon); facts.armed && frame < pictures.size()) facts.weapon = pictures[frame];
+  if (const auto frame = static_cast<usize>(weapon); facts.armed && frame < pictures.size()) {
+    facts.weapon = pictures[frame];
+    facts.weaponBounds = run.room().enemyAssets.weaponHitMasks[weaponSlot(weapon)];
+  }
   appendText(facts.rounds, run.room().hudArt.score, player.hud().rounds(), {.anchor = {0, 0}, .alignment = {1, 0.5F}}, white);
   return facts;
 }
@@ -405,13 +419,18 @@ void TouchControls::append(std::vector<SpriteDraw>& draws, const TouchFacts& fac
   if (facts.use) {
     appendIcon(draws, iconOf(*facts.use), first, white);
   } else if (facts.weapon) {
-    // Only the shape of the weapon, in white like the icons, and as it lies on the floor.
+    // The weapon in its own colors, as it lies on the floor: a white shape of a knife or a pistol says nothing. Its visible
+    // part stands in the middle of the ring and fills it about as much as a fist would its own. The shadow is its shape.
+    const auto& bounds = facts.weaponBounds;
+    const auto scale = weaponScale({bounds.right - bounds.left, bounds.bottom - bounds.top});
+    const glm::vec2 middle{(bounds.left + bounds.right) * 0.5F, (bounds.top + bounds.bottom) * 0.5F};
     auto weapon = *facts.weapon;
     weapon.rotation = 0;
-    weapon.scale = {1, 1};
-    weapon.white = true;
+    weapon.scale = glm::vec2(scale);
+    weapon.white = false;
+    const auto place = glm::floor(first - middle * scale);
     for (const auto& [shift, color] : {std::pair(glm::vec2(1, 1), shadowOf(white)), std::pair(glm::vec2(0, 0), white)}) {
-      weapon.position = first + shift;
+      weapon.position = place + shift;
       weapon.color = color;
       draws.push_back(weapon);
     }
