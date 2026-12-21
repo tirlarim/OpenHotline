@@ -1,5 +1,6 @@
 #include "TestSupport.hpp"
 #include "scene/Angles.hpp"
+#include "scene/EnemyRules.hpp"
 
 namespace oh::test {
 namespace {
@@ -335,6 +336,46 @@ TEST_F(GameTest, SpaceKillsAnEnemyOnHisFeet) {
   RoomSession carrier(room, trial.position(), near, {.briefcase = true});
   carrier.step({.executePressed = true});
   EXPECT_FALSE(carrier.executing());
+}
+
+TEST_F(GameTest, BodyThatFliesIntoADoorPushesItOpenAndStaysOnItsSide) {
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
+  bool tried = false;
+  for (usize index = 0; index < room.doors.size() && !tried; ++index) {
+    const auto& door = room.doors[index];
+    auto state = trial.state();
+    if (state.doors[index].locked(door)) continue;
+    const auto bounds = enclosingBox(state.doors[index].shape(door));
+    const auto middle = bounds.center();
+    // From below a door that lies across, or from the right of one that stands upright, straight at it.
+    const auto away = door.horizontal ? glm::vec2(0, 1) : glm::vec2(1, 0);
+    auto& body = state.enemies.front();
+    body.corpse = EnemySprite::BackBlunt;
+    body.frame = 0;
+    body.position = middle + 40.0F * away;
+    body.direction = directionOf(-away);
+    body.speed = 3;
+    const auto geometry = room.geometry(state);
+    const EnemyEnvironment world{room, geometry, state.doors};
+    if (!freePosition(world, enemyShape(room, body, body.position)) || !freePosition(world, enemyShape(room, body, middle - 40.0F * away))) continue;
+    tried = true;
+    RoomSession session(room, trial.position(), std::move(state));
+    for (i32 tick = 0; tick < 120; ++tick) session.step({});
+    const auto& after = session.state().enemies.front();
+    EXPECT_GT(glm::dot(after.position - middle, away), 0) << "The body stays in front of door " << index;
+    EXPECT_NE(session.state().doors[index].angle, 0) << "The body pushed door " << index << " open";
+
+    // A weapon that the player throws at the door does the same and bounces off it.
+    auto thrown = trial.state();
+    thrown.weapons.push_back({.kind = WeaponKind::Bat, .position = middle + 30.0F * away, .direction = directionOf(-away), .speed = 10,
+                              .angle = 0, .spin = 1, .scaleY = 1, .ammo = 0});
+    RoomSession thrower(room, trial.position(), std::move(thrown));
+    for (i32 tick = 0; tick < 30; ++tick) thrower.step({});
+    EXPECT_NE(thrower.state().doors[index].angle, 0) << "The weapon pushed door " << index << " open";
+    EXPECT_GT(glm::dot(thrower.state().weapons.back().position - middle, away), 0) << "It bounces off";
+  }
+  EXPECT_TRUE(tried) << "A door with room on both sides";
 }
 
 TEST_F(GameTest, WoundedEnemyCrawlsUntilSomebodyEndsIt) {

@@ -40,7 +40,26 @@ void placeRecoveredEnemy(const EnemyEnvironment& world, EnemyState& enemy) {
   if (!leaveWall(world, enemy, enemy.direction, 16)) enemy.position = enemy.spawn;
 }
 
-void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
+// One step of a body that slides over the floor. A locked door is a wall to it. The source lets it pass through every other
+// door, so a man who is hit next to one lands behind it. Here it pushes the door away and waits until the door has swung
+// out of its way. A door that it already lies under does not hold it.
+bool slideBody(const EnemyEnvironment& world, EnemyState& enemy, std::vector<DoorState>& doors) {
+  constexpr f32 push = 8;
+  const auto& room = world.room;
+  const auto delta = enemy.speed * directionVector(enemy.direction);
+  const auto here = enemyShape(room, enemy, enemy.position);
+  const auto there = enemyShape(room, enemy, enemy.position + delta);
+  for (usize index = 0; index < doors.size(); ++index) {
+    const auto& door = room.doors[index];
+    const auto shape = doors[index].shape(door);
+    if (!overlaps(there, shape) || overlaps(here, shape)) continue;
+    doors[index].push(door, enemy.direction, push);
+    return true;
+  }
+  return moveEnemy(world, enemy, delta);
+}
+
+void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy, std::vector<DoorState>& doors) {
   const auto& room = world.room;
   // objHoboKnockedOut turns its mask with the slide, so at a wall it can reach into it. Then it moves back out and lies
   // still. move_outside_solid takes it 8 pixels a step until it is free, and a turned mask in a corner needs two steps.
@@ -49,7 +68,7 @@ void stepKnockedOut(const EnemyEnvironment& world, EnemyState& enemy) {
     enemy.speed = 0;
   }
   if (enemy.speed > 0) {
-    if (moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction))) {
+    if (slideBody(world, enemy, doors)) {
       enemy.speed = std::max(0.0F, enemy.speed - 0.1F);
     } else {
       enemy.speed = 0;
@@ -385,7 +404,7 @@ std::span<const CollisionBox> exitsFor(const Room& room, const RoomState& state,
 // A body slides until it lies still, and then it bleeds.
 void stepCorpse(const EnemyEnvironment& world, EnemyState& enemy, RoomState& state) {
   if (enemy.speed > 0) {
-    if (moveEnemy(world, enemy, enemy.speed * directionVector(enemy.direction))) {
+    if (slideBody(world, enemy, state.doors)) {
       enemy.speed = std::max(0.0F, enemy.speed - 0.1F);
     } else {
       enemy.speed = 0;
@@ -579,7 +598,7 @@ std::optional<EnemyHit> stepEnemies(const Room& room, std::optional<glm::vec2> p
     if (enemy.corpse) {
       stepCorpse(world, enemy, state);
     } else if (enemy.knockedOut) {
-      stepKnockedOut(world, enemy);
+      stepKnockedOut(world, enemy, state.doors);
     } else if (!stepStranger(world, enemy, player, state, score) && (enemy.kind != EnemyKind::Brute || bleed(enemy, state, score))) {
       const auto blow = stepFighter(world, enemy, player, state, score, lethal);
       if (!hit) hit = blow;

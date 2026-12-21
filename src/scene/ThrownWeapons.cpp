@@ -32,6 +32,11 @@ void stepWeapons(const EnemyEnvironment& world, RoomState& state, MissionScore& 
     for (i32 step = 0; step < steps; ++step) {
       const auto target = weapon.position + movement;
       if (blocked(target)) {
+        // A door that is not locked swings away from what hits it, as from a shot. The weapon still bounces off it.
+        const auto shape = collisionShape(room.enemyAssets.weaponMask, target, weapon.angle);
+        for (usize index = 0; index < doors.size(); ++index) {
+          if (overlaps(shape, doors[index].shape(room.doors[index]))) state.doors[index].push(room.doors[index], weapon.direction, weapon.speed * 0.5F);
+        }
         const bool blockedX = blocked(weapon.position + glm::vec2(movement.x, 0));
         const bool blockedY = blocked(weapon.position + glm::vec2(0, movement.y));
         const auto reflected = glm::vec2(blockedX || !blockedY ? -delta.x : delta.x,
