@@ -10,6 +10,10 @@ namespace oh {
 struct CollisionWorld::World {
   b2WorldId id{};
   std::vector<CollisionBox> obstacles;
+  std::vector<std::optional<CollisionShape>> turned;
+
+  // What the exact tests compare with a shape.
+  CollisionShape shapeOf(usize obstacle) const { return turned[obstacle] ? *turned[obstacle] : collisionShape(obstacles[obstacle]); }
 
   World() {
     auto definition = b2DefaultWorldDef();
@@ -41,31 +45,43 @@ b2ShapeProxy proxyOf(const CollisionShape& shape) {
   return b2MakeProxy(corners.data(), static_cast<i32>(corners.size()), CollisionWorld::margin);
 }
 
-struct Overlap {
-  const std::function<bool(usize)>* visit;
-  const CollisionShape* shape;
-  const std::vector<CollisionBox>* obstacles;
-};
-
-bool overlapFound(b2ShapeId shape, void* context) {
-  const auto& overlap = *static_cast<Overlap*>(context);
-  const auto obstacle = obstacleOf(shape);
-  return !overlaps(*overlap.shape, (*overlap.obstacles)[obstacle]) || (*overlap.visit)(obstacle);
 }
 
-struct BoxOverlap {
+struct CollisionWorld::Overlap {
+  const std::function<bool(usize)>* visit;
+  const CollisionShape* shape;
+  const World* world;
+};
+
+namespace {
+
+bool overlapFound(b2ShapeId shape, void* context) {
+  const auto& overlap = *static_cast<const CollisionWorld::Overlap*>(context);
+  const auto obstacle = obstacleOf(shape);
+  const auto& world = *overlap.world;
+  const bool touches = world.turned[obstacle] ? overlaps(*overlap.shape, *world.turned[obstacle]) : overlaps(*overlap.shape, world.obstacles[obstacle]);
+  return !touches || (*overlap.visit)(obstacle);
+}
+
+}
+
+struct CollisionWorld::BoxOverlap {
   const std::function<bool(usize)>* counts;
   const CollisionBox* box;
-  const std::vector<CollisionBox>* obstacles;
+  const World* world;
   bool found = false;
 };
 
+namespace {
+
 bool boxOverlapFound(b2ShapeId shape, void* context) {
-  auto& overlap = *static_cast<BoxOverlap*>(context);
+  auto& overlap = *static_cast<CollisionWorld::BoxOverlap*>(context);
   const auto obstacle = obstacleOf(shape);
   const auto& box = *overlap.box;
-  const auto& other = (*overlap.obstacles)[obstacle];
+  const auto& world = *overlap.world;
+  const auto& other = world.obstacles[obstacle];
   if (box.left >= other.right || box.right <= other.left || box.top >= other.bottom || box.bottom <= other.top) return true;
+  if (world.turned[obstacle] && !overlaps(collisionShape(box), *world.turned[obstacle])) return true;
   overlap.found = (*overlap.counts)(obstacle);
   return !overlap.found;
 }
@@ -78,16 +94,18 @@ f32 pathHit(b2ShapeId shape, b2Pos, b2Vec2, f32, void* context) {
 
 }
 
-CollisionWorld::CollisionWorld(std::span<const CollisionBox> obstacles) {
+CollisionWorld::CollisionWorld(std::span<const CollisionBox> obstacles, std::span<const std::optional<CollisionShape>> turned) {
   auto world = std::make_shared<World>();
   auto body = b2DefaultBodyDef();
   body.type = b2_staticBody;
   const auto ground = b2CreateBody(world->id, &body);
   world->obstacles.assign(obstacles.begin(), obstacles.end());
+  world->turned.assign(turned.begin(), turned.end());
+  world->turned.resize(obstacles.size());
   for (usize index = 0; index < obstacles.size(); ++index) {
-    const auto& box = obstacles[index];
-    const auto center = box.center();
-    const auto polygon = b2MakeOffsetBox((box.right - box.left) * 0.5F, (box.bottom - box.top) * 0.5F, {center.x, center.y}, b2Rot_identity);
+    const auto placed = world->shapeOf(index);
+    // The first axis of the shape is where its own x axis points in the room.
+    const auto polygon = b2MakeOffsetBox(placed.halfSize.x, placed.halfSize.y, {placed.center.x, placed.center.y}, {placed.axes[0].x, placed.axes[0].y});
     auto shape = b2DefaultShapeDef();
     shape.userData = tag(index);
     shape.enableSensorEvents = false;
@@ -99,7 +117,7 @@ CollisionWorld::CollisionWorld(std::span<const CollisionBox> obstacles) {
 void CollisionWorld::overlapping(const CollisionShape& shape, const std::function<bool(usize obstacle)>& visit) const {
   if (!world_) return;
   const auto proxy = proxyOf(shape);
-  Overlap context{&visit, &shape, &world_->obstacles};
+  Overlap context{&visit, &shape, world_.get()};
   b2World_OverlapShape(world_->id, b2Pos_zero, &proxy, b2DefaultQueryFilter(), overlapFound, &context);
 }
 
@@ -115,7 +133,7 @@ bool CollisionWorld::overlapsAny(const CollisionShape& shape, const std::functio
 bool CollisionWorld::overlapsAny(const CollisionBox& box, const std::function<bool(usize obstacle)>& counts) const {
   if (!world_) return false;
   const b2AABB area{{box.left - margin, box.top - margin}, {box.right + margin, box.bottom + margin}};
-  BoxOverlap context{&counts, &box, &world_->obstacles};
+  BoxOverlap context{&counts, &box, world_.get()};
   b2World_OverlapAABB(world_->id, b2Pos_zero, area, b2DefaultQueryFilter(), boxOverlapFound, &context);
   return context.found;
 }
@@ -125,6 +143,10 @@ void CollisionWorld::along(const CollisionBox& body, glm::vec2 translation, cons
   const auto proxy = proxyOf(collisionShape(body));
   auto context = visit;
   b2World_CastShape(world_->id, b2Pos_zero, &proxy, {translation.x, translation.y}, b2DefaultQueryFilter(), pathHit, &context);
+}
+
+const CollisionShape* CollisionWorld::turned(usize obstacle) const {
+  return world_ && world_->turned[obstacle] ? &*world_->turned[obstacle] : nullptr;
 }
 
 }

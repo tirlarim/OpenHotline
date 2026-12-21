@@ -21,6 +21,7 @@
 #include <types/types.h>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <set>
 #include <span>
 #include <string>
@@ -188,6 +189,12 @@ struct Aquarium {
   CollisionBox bounds;
 };
 
+// An obstacle at an angle that is no right angle. The lists of the room keep the box around it, and the queries test the shape.
+struct TurnedObstacle {
+  CollisionBox bounds;
+  CollisionShape shape;
+};
+
 // The walls of a room after a door was unlocked.
 struct OpenedGeometry {
   std::vector<CollisionBox> obstacles;
@@ -302,6 +309,7 @@ struct Room {
   std::optional<glm::vec2> ladder;
   CollisionBox playerMask{-8, -8, 8, 8};
   std::vector<CollisionBox> obstacles;
+  std::vector<TurnedObstacle> turnedObstacles;
   // The obstacles for the queries. Call rebuildCollisions after a change of the obstacles.
   CollisionWorld collisions;
   std::vector<CollisionBox> furniture;
@@ -390,7 +398,10 @@ struct Room {
   RoomGeometry geometry(const RoomState& state) const;
   // Call this after a door was unlocked or locked, or after a gate was opened.
   void updateGeometry(RoomState& state) const;
-  void rebuildCollisions() { collisions = CollisionWorld(obstacles); }
+  void rebuildCollisions() { collisions = CollisionWorld(obstacles, turnedShapes()); }
+  // The turned shape of each obstacle in the order of the list, or nothing for an upright box.
+  std::vector<std::optional<CollisionShape>> turnedShapes(std::span<const CollisionBox> list) const;
+  std::vector<std::optional<CollisionShape>> turnedShapes() const { return turnedShapes(obstacles); }
   // Opens every door that is still locked.
   void unlockDoors(RoomState& state) const;
   // Closes or opens all doors.

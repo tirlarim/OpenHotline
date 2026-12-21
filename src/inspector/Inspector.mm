@@ -159,8 +159,12 @@ void drawPaths(const RoomSession& player, const WorldOverlay& overlay) {
 void drawCollisions(const RoomSession& player, const WorldOverlay& overlay) {
   const auto& room = player.room();
   const auto& state = player.state();
-  for (const auto& obstacle : room.geometry(state).obstacles) {
-    overlay.outline(obstacle, room.low(obstacle) ? IM_COL32(255, 150, 40, 230) : IM_COL32(60, 255, 120, 230));
+  const auto geometry = room.geometry(state);
+  for (usize index = 0; index < geometry.obstacles.size(); ++index) {
+    const auto& obstacle = geometry.obstacles[index];
+    const auto color = room.low(obstacle) ? IM_COL32(255, 150, 40, 230) : IM_COL32(60, 255, 120, 230);
+    if (const auto* shape = geometry.collisions.turned(index)) overlay.outline(*shape, color);
+    else overlay.outline(obstacle, color);
   }
   for (usize door = 0; door < state.doors.size(); ++door) overlay.outline(state.doors[door].shape(room.doors[door]), IM_COL32(80, 200, 255, 230));
   for (const auto& barrier : room.exitBarriers) overlay.outline(barrier.bounds, IM_COL32(255, 240, 60, 230));

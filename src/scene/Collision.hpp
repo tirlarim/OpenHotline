@@ -27,5 +27,10 @@ CollisionShape collisionShape(CollisionBox mask, glm::vec2 position = {0, 0},
 CollisionBox enclosingBox(const CollisionShape& shape);
 bool overlaps(const CollisionShape& first, const CollisionShape& second);
 bool overlaps(const CollisionShape& shape, CollisionBox box);
+// The shape stands at an angle that is no right angle.
+bool turned(const CollisionShape& shape);
+// How much of the translation an upright box moves before it touches the shape, from 0 to 1. A box that overlaps the shape
+// already goes the whole way, so a body that is stuck can leave.
+f32 reachBefore(const CollisionBox& body, glm::vec2 translation, const CollisionShape& obstacle);
 
 }

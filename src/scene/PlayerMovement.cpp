@@ -36,7 +36,13 @@ f32 sweep(const Player& player, const Ground& ground, f32 distance, bool horizon
   const CollisionBox body{horizontal ? back : crossMin, horizontal ? crossMin : back, horizontal ? front : crossMax, horizontal ? crossMax : front};
   const auto translation = horizontal ? glm::vec2(distance, 0) : glm::vec2(0, distance);
   geometry.collisions.along(body, translation, [&](usize obstacle) {
-    if (!doorOpen || geometry.obstacles[obstacle] != ground.room.car->doorway) block(geometry.obstacles[obstacle]);
+    if (doorOpen && geometry.obstacles[obstacle] == ground.room.car->doorway) return;
+    // The edges of an upright box decide exactly, as in GameMaker. A turned shape needs the test of its axes.
+    if (const auto* shape = geometry.collisions.turned(obstacle)) {
+      distance *= reachBefore(body, horizontal ? glm::vec2(distance, 0) : glm::vec2(0, distance), *shape);
+    } else {
+      block(geometry.obstacles[obstacle]);
+    }
   });
   for (const auto& stairs : blockedStairs(ground.room, ground.state)) block(stairs.trigger);
   // objHorBarrier lets the player enter before the objective is complete.
