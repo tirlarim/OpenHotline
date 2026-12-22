@@ -226,7 +226,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] Lock on to an enemy with the scroll wheel, or with E on a trackpad. The tutorial explains it.
 - [x] Add the pre-mission apartment, phone message, travel to the station, and chapter title. See [rmSequence1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1.room.gmx>), [rmSequence1Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1Downstairs.room.gmx>), [objAnsweringMachine](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAnsweringMachine.object.gmx>), and [scrLoadLevel](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrLoadLevel.gml>).
 - [x] Open the store after the results. The clerk talks, gives beer away, and the car drives home through the city. See [rmStore1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmStore1.room.gmx>), [objNicklasStore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objNicklasStore.object.gmx>), and [scrCarNextInterlude](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextInterlude.gml>).
-- [ ] Go on from the drive home to the next chapter.
+- [x] Go on from the drive home to the next chapter. Every chapter below follows the one before it.
 - [ ] Add controller movement, aim, interaction, restart, and input remapping through SDL3. See [scrXboxPlayerMove](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMove.gml>), [scrXboxPlayerLook](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerLook.gml>), and [scrXboxPlayerMouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMouse.gml>).
 
 ## Later · Text rendering
