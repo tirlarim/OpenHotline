@@ -230,7 +230,11 @@ RoomSession::Control RoomSession::takeControl(const PlayerInput& requested, bool
 
 void RoomSession::stepWalk(const Control& control) {
   const auto hold = sceneHold();
-  const f32 walkSpeed = hold.player.pace ? *hold.player.pace : room_->rider && riderArmed() ? 3.5F : player_.walkSpeed();
+  // scrPlayerMoveKeyboard slows him down on the steps after the masks and the bike, and the legs go faster there. Only the
+  // pace of a scene, such as with the girl in his arms, comes after it.
+  const auto body = collisionShape(room_->playerMask, player_.position);
+  const bool stairs = std::ranges::any_of(room_->stairShadows, [&](const CollisionBox& shadow) { return overlaps(body, shadow); });
+  const f32 walkSpeed = hold.player.pace ? *hold.player.pace : stairs ? 2.25F : room_->rider && riderArmed() ? 3.5F : player_.walkSpeed();
   const auto previousPosition = player_.position;
   script_.reset();
   stepScenesAt(SceneStage::Walk, control.input);
@@ -248,7 +252,7 @@ void RoomSession::stepWalk(const Control& control) {
   const auto movement = player_.position - previousPosition;
   const f32 travel = glm::length(movement);
   if (travel > 0 && !player_.shield) player_.strideDirection = directionOf(movement);
-  player_.stride = travel > 0 ? std::fmod(player_.stride + (script_ ? script_->stride : travel * 0.12F), static_cast<f32>((hold.picture.legs ? *hold.picture.legs : room_->legs).size())) : 0;
+  player_.stride = travel > 0 ? std::fmod(player_.stride + (script_ ? script_->stride : travel * 0.12F * (stairs ? 1.35F : 1.0F)), static_cast<f32>((hold.picture.legs ? *hold.picture.legs : room_->legs).size())) : 0;
 }
 
 void RoomSession::turnPlayer(const Control& control) {

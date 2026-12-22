@@ -96,6 +96,8 @@ bool RoomBuilder::place(RoomInstance& instance) {
   if (instance.name == "objBackgroundColorClear") room_.gradient = room_.brightGradient = true;
   // The scenery of the scenes and everything that moves comes before the furniture, because some of it has a mask that stops nobody.
   const auto room = draft();
+  // Their mask counts whether they are seen or not, and they are drawn as well.
+  if (instance.name == "objShadowH" || instance.name == "objShadowV") room_.stairShadows.push_back(room.maskBounds(instance));
   const bool taken = placeExit(instance, room) || placePlayer(instance) || placeEnemy(instance, room) || placeBarrier(instance) || placeHiddenMask(instance, room) ||
                      placeShow(instance, room) || placeScene(instance) || placeRider(instance, room) || placeLight(instance) || placeWeapon(instance) ||
                      placeGlass(instance) || placeSolid(instance) || placeHiddenThing(instance, room) || placeAquarium(instance) || placeDecoration(instance, room);

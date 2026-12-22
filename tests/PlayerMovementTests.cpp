@@ -8,6 +8,27 @@ namespace {
 
 // Both rules below change the ways out of the room in the middle of a step, so nobody may remember whether they are open.
 
+TEST_F(GameTest, PlayerWalksSlowerOnTheStairs) {
+  // scrPlayerMoveKeyboard sets the speed to 2.25 on the shadows of the steps, after the masks that make him faster.
+  const auto room = loadRoom(rooms / "rmSequence12bDownstairs.room");
+  ASSERT_FALSE(room.stairShadows.empty());
+  const auto length = [](const CollisionBox& box) { return std::max(box.right - box.left, box.bottom - box.top); };
+  const auto& shadow = *std::ranges::max_element(room.stairShadows, {}, length);
+  ASSERT_GE(length(shadow), 48);
+  const glm::vec2 along = shadow.upright() ? glm::vec2(0, 1) : glm::vec2(1, 0);
+  const auto start = shadow.center() - along * (length(shadow) * 0.5F - 4);
+  const auto pace = [&](i32 mask, glm::vec2 from) {
+    RoomSession player(room, from);
+    player.wearMask(mask);
+    for (i32 tick = 0; tick < 6; ++tick) player.step({.movement = along});
+    const auto before = player.position();
+    player.step({.movement = along});
+    return glm::length(player.position() - before);
+  };
+  EXPECT_FLOAT_EQ(pace(richardMask, start), 2.25F);
+  EXPECT_FLOAT_EQ(pace(brandonMask, start), 2.25F) << "The stairs slow Brandon down too";
+}
+
 TEST_F(GameTest, CarOpensForAPlayerAsSoonAsTheHoboIsDead) {
   const auto room = loadRoom(rooms / "rmAlley.room");
   auto state = RoomSession(room, room.spawn).state();

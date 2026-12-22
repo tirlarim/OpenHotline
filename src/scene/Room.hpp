@@ -375,6 +375,8 @@ struct Room {
   std::vector<Banner> banners;
   // A floor can have two stairways that lead to the same other floor.
   std::vector<Stairway> stairs;
+  // The shadows of objShadowH and objShadowV lie on the steps. The player walks slower on them.
+  std::vector<CollisionBox> stairShadows;
   std::optional<BriefcaseArt> briefcaseArt;
   std::vector<Decoration> decorations;
   std::optional<HiddenToken> token;
