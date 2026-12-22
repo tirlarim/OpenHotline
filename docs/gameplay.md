@@ -320,6 +320,25 @@ After a death, a tap anywhere tries again. The menus have no stick: a tap on a l
 
 The pictures of the buttons are the only sprites that do not come from the original game. [`scripts/draw_touch_controls.py`](../scripts/draw_touch_controls.py) draws them.
 
+## Gamepad
+
+Any gamepad that the system knows plays on the Mac and on the iPad, with the buttons of the original. Its buttons are named here by their place, as on an Xbox pad. The gamepad takes over as soon as a button is pressed or a stick is pushed, and hides the controls of the touch screen. A key, the mouse or a touch takes over again.
+
+| Gamepad | In a room | In the menus |
+| --- | --- | --- |
+| Left stick | Walks at any angle, always at full speed | Chooses, like the pad |
+| Pad | Walks in eight directions | Chooses |
+| Right stick | Aims and turns the player. The crosshair stays where the stick leaves it | — |
+| Right trigger | Attacks. Hold it to attack again or to fire on | — |
+| Left trigger or right shoulder | Takes a weapon or throws the one in your hands. Hold it to drop the weapon beside you | — |
+| **A** | Finishes an enemy on the floor or takes a human shield. Goes on in talks, tries again after a death | Confirms |
+| Click of the right stick | Locks the aim on the enemy nearest to the crosshair, or lets him go | — |
+| Left shoulder | Looks further, like **Shift** | — |
+| **Start** | Pauses. Tries again after a death | Confirms |
+| **B** | — | Goes back |
+
+As in the original, the player only turns when the right stick is pushed beyond a third of its way, and the crosshair goes about 300 pixels out. Unlike there, the left stick walks at any angle and not only in eight directions. The hints in the game still name the keys, the buttons cannot be bound anew yet, and the letters of the puzzle need the mouse or a finger.
+
 ## Pause
 
 Press **Esc** to stop the game at any moment, including the results. Choose with **W** and **S** or the arrow keys and confirm with **Space**, **Enter** or **LMB**. **Resume**, or **Esc** again, continues from the same moment. **Restart** begins the mission again from its first room. **Quit** returns to the title screen. The music plays at half volume meanwhile.

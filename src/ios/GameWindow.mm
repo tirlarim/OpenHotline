@@ -49,7 +49,7 @@ struct GameWindow::State {
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     // A swipe from an edge of the screen asks twice before it leaves the game.
     SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, "2");
-    if (!SDL_Init(SDL_INIT_VIDEO)) throw sdlError("Could not start SDL video");
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) throw sdlError("Could not start SDL video");
     // iPadOS ends an app that uses the GPU in the background, so the frames stop before the app leaves the screen. The
     // watch runs at once, while the events wait for the next frame.
     if (!SDL_AddEventWatch(watchBackground, this)) throw sdlError("Could not watch the app");

@@ -1,0 +1,129 @@
+#include "TestSupport.hpp"
+#include "app/GamepadControls.hpp"
+#include "scene/Angles.hpp"
+#include <glm/geometric.hpp>
+
+namespace oh::test {
+namespace {
+
+using Press = GamepadControls::Press;
+
+class GamepadTest : public testing::Test {
+protected:
+  GamepadControls pad;
+  TouchFacts facts{.stage = TouchStage::Fight};
+  const std::vector<Press> nothing;
+
+  std::vector<Press> push(PadButton button, bool down = true) { return pad.button(button, down, facts); }
+  std::vector<Press> move(PadAxis axis, f32 value) { return pad.axis(axis, value, facts); }
+
+  PlayerInput input(f32 facing = 0) const {
+    PlayerInput input{.look = glm::vec2(5, 5), .assist = true};
+    pad.apply(input, facts, facing);
+    return input;
+  }
+};
+
+TEST_F(GamepadTest, LeftStickWalksAtAnyAngleAtFullSpeed) {
+  move(PadAxis::LeftX, 0.1F);
+  move(PadAxis::LeftY, 0.1F);
+  EXPECT_EQ(input().movement, glm::vec2(0)) << "A stick that only trembles walks nowhere";
+  move(PadAxis::LeftX, 0.3F);
+  move(PadAxis::LeftY, -0.4F);
+  const auto walk = input().movement;
+  EXPECT_NEAR(glm::length(walk), 1, 1e-5F);
+  EXPECT_NEAR(directionOf(walk), directionOf(glm::vec2(0.3F, -0.4F)), 1e-3F);
+  push(PadButton::Left);
+  EXPECT_EQ(input().movement, glm::vec2(-1, 0)) << "The pad walks like the keys";
+}
+
+TEST_F(GamepadTest, RightStickAimsAndTheAimStaysWhereItWas) {
+  move(PadAxis::LeftX, 0.6F);
+  EXPECT_NEAR(glm::distance(*input(90).look, directionVector(90) * (GamepadControls::aimDead * GamepadControls::aimReach)), 0, 1e-3F)
+      << "Before the first aim the crosshair lies where the player looks";
+  EXPECT_FALSE(input().assist) << "Nothing aims for him";
+  move(PadAxis::RightX, 0.2F);
+  EXPECT_NEAR(directionOf(*input(90).look), 90, 1e-3F) << "A stick near the middle does not turn him";
+  move(PadAxis::RightX, 0.8F);
+  move(PadAxis::RightY, -0.4F);
+  const auto aim = glm::vec2(0.8F, -0.4F) * GamepadControls::aimReach;
+  EXPECT_NEAR(glm::distance(*input().look, aim), 0, 1e-3F);
+  pad.follow(facts);
+  // The stick springs back one axis after the other within a frame.
+  move(PadAxis::RightX, 0);
+  move(PadAxis::RightY, 0);
+  pad.follow(facts);
+  EXPECT_NEAR(glm::distance(*input().look, aim), 0, 1e-3F) << "He keeps looking there, as in scrXboxPlayerLook";
+  facts.stage = TouchStage::Talk;
+  pad.follow(facts);
+  facts.stage = TouchStage::Fight;
+  EXPECT_NEAR(glm::distance(glm::normalize(*input(180).look), directionVector(180)), 0, 1e-3F) << "After a talk he looks where the scene has turned him";
+}
+
+TEST_F(GamepadTest, TriggersAttackAndThrow) {
+  EXPECT_EQ(move(PadAxis::RightTrigger, 0.05F), nothing);
+  EXPECT_EQ(move(PadAxis::RightTrigger, 0.5F), std::vector{Press::Attack});
+  EXPECT_EQ(move(PadAxis::RightTrigger, 0.9F), nothing) << "One pull, one blow";
+  EXPECT_TRUE(input().attackHeld) << "A held trigger fires on";
+  EXPECT_EQ(move(PadAxis::RightTrigger, 0), nothing);
+  EXPECT_FALSE(input().attackHeld);
+
+  EXPECT_EQ(move(PadAxis::LeftTrigger, 0.5F), std::vector{Press::Secondary});
+  EXPECT_TRUE(input().secondaryHeld) << "A held trigger drops the weapon beside him";
+  EXPECT_EQ(push(PadButton::RightShoulder), nothing) << "The shoulder does the same, so it adds nothing";
+  EXPECT_EQ(move(PadAxis::LeftTrigger, 0), nothing);
+  EXPECT_EQ(push(PadButton::RightShoulder, false), std::vector{Press::SecondaryRelease});
+  EXPECT_EQ(push(PadButton::RightShoulder), std::vector{Press::Secondary});
+  EXPECT_EQ(push(PadButton::RightShoulder, false), std::vector{Press::SecondaryRelease});
+}
+
+TEST_F(GamepadTest, ButtonsOfAFight) {
+  EXPECT_EQ(push(PadButton::South), std::vector{Press::Finish});
+  EXPECT_EQ(push(PadButton::South, false), nothing);
+  EXPECT_EQ(push(PadButton::RightStick), std::vector{Press::Lock});
+  EXPECT_EQ(push(PadButton::Start), std::vector{Press::Back}) << "Start pauses";
+  EXPECT_EQ(push(PadButton::East), nothing);
+  push(PadButton::LeftShoulder);
+  EXPECT_TRUE(input().lookFurther) << "As Shift on the keys";
+
+  facts.stage = TouchStage::Dead;
+  EXPECT_EQ(push(PadButton::South), std::vector{Press::Restart});
+  EXPECT_EQ(push(PadButton::Start), std::vector{Press::Restart});
+  EXPECT_EQ(move(PadAxis::RightTrigger, 0.5F), nothing) << "A trigger does not try again";
+}
+
+TEST_F(GamepadTest, MenusTakeTheStickAsThePad) {
+  facts.stage = TouchStage::Menu;
+  push(PadButton::Start);
+  move(PadAxis::LeftY, 0.3F);
+  EXPECT_EQ(input().movement, glm::vec2(0));
+  move(PadAxis::LeftY, 0.7F);
+  EXPECT_EQ(input().movement, glm::vec2(0, 1));
+  EXPECT_FALSE(input().look) << "A menu has no crosshair";
+  EXPECT_EQ(push(PadButton::South), std::vector{Press::Confirm});
+  EXPECT_EQ(push(PadButton::Start), std::vector{Press::Confirm});
+  EXPECT_EQ(push(PadButton::East), std::vector{Press::Back});
+  EXPECT_EQ(move(PadAxis::LeftTrigger, 0.9F), nothing);
+  EXPECT_EQ(push(PadButton::RightStick), nothing);
+
+  facts.stage = TouchStage::Talk;
+  EXPECT_EQ(push(PadButton::South), std::vector{Press::Confirm}) << "A talk goes on";
+  EXPECT_EQ(push(PadButton::Start), std::vector{Press::Back}) << "and Start pauses it";
+  facts.stage = TouchStage::Puzzle;
+  EXPECT_EQ(push(PadButton::East), std::vector{Press::Back});
+}
+
+TEST_F(GamepadTest, MouseKeysAndFingersTakeOverAgain) {
+  EXPECT_EQ(input().look, glm::vec2(5, 5)) << "An untouched gamepad changes nothing";
+  move(PadAxis::LeftX, 0.1F);
+  EXPECT_FALSE(pad.active()) << "Nor does one that trembles on the table";
+  move(PadAxis::LeftX, 0.8F);
+  ASSERT_TRUE(pad.active());
+  EXPECT_FALSE(input().assist);
+  pad.deactivate();
+  EXPECT_EQ(input().look, glm::vec2(5, 5));
+  EXPECT_TRUE(input().assist);
+}
+
+}
+}

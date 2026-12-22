@@ -1,5 +1,6 @@
 #include "Game.hpp"
 #include "GameWindow.hpp"
+#include "GamepadControls.hpp"
 #include "storage/OldProfile.hpp"
 #include "audio/AudioEngine.hpp"
 #include "audio/MusicPlayer.hpp"
@@ -98,10 +99,12 @@ public:
         sounds_.loop(Sound::Siren, loop_.sirenVolume());
         keepProgress();
         window_.update(loop_);
+        gamepad_.follow(touchFacts(loop_));
         const bool redraws = loop_.takeRedraw() || exposed_;
         if (window_.takeRefresh() || redraws) {
           auto frame = loop_.frame();
-          frame.controls = window_.controls();
+          // The buttons of the screen give way to a gamepad in the hands.
+          if (!gamepad_.active()) frame.controls = window_.controls();
           renderer_.draw(window_.pixelSize(), frame);
         }
         exposed_ = false;
@@ -113,7 +116,11 @@ public:
 
   u64 now() const override { return SDL_GetTicksNS(); }
   bool focused() const override { return SDL_GetKeyboardFocus() == window_.handle(); }
-  PlayerInput heldInput(PixelRect view, const Settings& settings) const override { return window_.playerInput(view, settings); }
+  PlayerInput heldInput(PixelRect view, const Settings& settings) const override {
+    auto input = window_.playerInput(view, settings);
+    gamepad_.apply(input, loop_);
+    return input;
+  }
 
   InspectorState inspector() const override {
     return {inspector_.paused(), inspector_.invulnerable(), inspector_.captureKeyboard(), inspector_.captureMouse()};
@@ -152,7 +159,7 @@ private:
   bool takeEvents() {
     SDL_Event event{};
     while (SDL_PollEvent(&event)) {
-      if (window_.takeEvent(event, loop_)) continue;
+      if (gamepad_.takeEvent(event, loop_) || window_.takeEvent(event, loop_)) continue;
       inspector_.processEvent(event);
       if (!windowEvent(event, exposed_)) return false;
       // A crash keeps the choice of the full screen, if not the last size of the window.
@@ -185,6 +192,7 @@ private:
   ScanlineArt scanlineArt_;
   PauseArt pauseArt_;
   GameWindow window_;
+  GamepadControls gamepad_;
   MetalView renderer_;
   Inspector& inspector_;
   AudioEngine audio_;

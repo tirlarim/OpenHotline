@@ -60,8 +60,8 @@ Rely on your wits to choreograph your way through seemingly impossible situation
   <tr><td><strong>Memory</strong></td><td>8 GB RAM</td></tr>
   <tr><td><strong>Graphics</strong></td><td>Metal 4, built into every Apple silicon Mac</td></tr>
   <tr><td><strong>Storage</strong></td><td>250 MB available space</td></tr>
-  <tr><td><strong>Input</strong></td><td>Keyboard and mouse</td></tr>
-  <tr><td><strong>iPad</strong></td><td>iPadOS 26 or later with an M1 or later, played with the touch screen</td></tr>
+  <tr><td><strong>Input</strong></td><td>Keyboard and mouse, or a gamepad</td></tr>
+  <tr><td><strong>iPad</strong></td><td>iPadOS 26 or later with an M1 or later, played with the touch screen or a gamepad</td></tr>
 </table>
 
 <p align="center"><sub>Hotline Miami © 2012 Dennaton Games, published by Devolver Digital. OpenHotline is a fan port and is not affiliated with them.</sub></p>
