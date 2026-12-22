@@ -24,10 +24,6 @@ struct AttackTiming {
 // the silenced Uzi, trophy and throwing knife.
 constexpr AttackTiming bagTiming{1, 0.5F, 20};
 
-// What Rami makes of a number of shots, from scrPatchAmmo_ExtraPerk.
-i32 moreAmmo(i32 ammo) {
-  return static_cast<i32>(std::ceil(static_cast<f32>(ammo) * 1.33F));
-}
 constexpr std::array<AttackTiming, weaponSlots> attackTimings{{
     {0, 0.5F, 20}, {0, 0.5F, 2}, {0, 0.5F, 30}, {1, 0.7F, 19}, {1, 0.7F, 22}, {1, 0.7F, 25}, {0, 1, 10}, {0, 0.5F, 8}, {0, 0.5F, 10}, {0, 1, 1}, {0, 1, 2}, {1, 0.7F, 20}, {1, 0.7F, 20}, {1, 0.35F, 30}, {1, 0.7F, 15}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 20}, {1, 0.5F, 25}, {1, 0.5F, 25}, {0, 1, 2}, {0, 0.5F, 20}, {1, 0.5F, 20}
 }};
@@ -163,6 +159,10 @@ void fight(Player& player, const PlayerWorld& world, const PlayerInput& input) {
     if (player.execution || player.shield) return;
   }
   attack(player, world, input);
+}
+
+i32 moreAmmo(i32 ammo) {
+  return static_cast<i32>(std::ceil(static_cast<f32>(ammo) * 1.33F));
 }
 
 i32 capacity(const Player& player, WeaponKind weapon) {

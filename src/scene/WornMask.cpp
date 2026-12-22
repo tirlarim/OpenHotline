@@ -1,5 +1,6 @@
 #include "RoomSession.hpp"
 #include "Palette.hpp"
+#include "PlayerCombat.hpp"
 #include "WornMask.hpp"
 #include <glm/common.hpp>
 #include <algorithm>
@@ -30,6 +31,15 @@ void wearMask(Player& player, RoomState& state, i32 mask) {
     if (!weapon.untouched || std::ranges::contains(choices, weapon.kind)) continue;
     weapon.kind = choices[std::uniform_int_distribution<usize>(0, choices.size() - 1)(state.random)];
     weapon.ammo = magazine(weapon.kind);
+  }
+}
+
+void fillEnemyGuns(const Player& player, RoomState& state) {
+  if (!player.masked || player.mask != ramiMask) return;
+  for (auto& enemy : state.enemies) {
+    if (enemy.moreRounds || !isGun(enemy.weapon)) continue;
+    enemy.ammo = moreAmmo(enemy.ammo);
+    enemy.moreRounds = true;
   }
 }
 

@@ -127,6 +127,8 @@ struct EnemyState {
   i32 ammo = 0;
   // The player has held this weapon before.
   bool usedWeapon = false;
+  // Rami has put a third more rounds into his gun.
+  bool moreRounds = false;
   i32 checkDelay = 0;
   i32 alertDelay = -1;
   i32 smokeDelay = 0;

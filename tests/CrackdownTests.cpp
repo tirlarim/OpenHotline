@@ -89,6 +89,30 @@ TEST_F(GameTest, RamiFindsAThirdMoreInEveryGun) {
   EXPECT_EQ(again.inventory().ammo, 32);
 }
 
+TEST_F(GameTest, RamiPutsAThirdMoreRoundsIntoTheGunsOfTheEnemies) {
+  // The ammo patch in the alarm of objEnemy gives his gun more rounds once, as it does for every gun on the floor.
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  const auto rounds = [&](i32 mask) {
+    auto state = RoomSession(room, room.spawn).state();
+    state.enemies.push_back(spawnEnemy({EnemyKind::Gunman, room.spawn + glm::vec2(200, 0), 0}, state.random));
+    RoomSession player(room, room.spawn, std::move(state));
+    const auto weapon = player.state().enemies.back().weapon;
+    player.wearMask(mask);
+    player.step({});
+    const auto first = player.state().enemies.back().ammo;
+    // Every room puts the mask on again as the player enters it.
+    player.wearMask(mask);
+    player.step({});
+    EXPECT_EQ(player.state().enemies.back().ammo, first) << "A gun gets more only once";
+    return std::pair{weapon, first};
+  };
+  const auto [weapon, plain] = rounds(richardMask);
+  EXPECT_EQ(plain, magazine(weapon));
+  const auto [same, more] = rounds(ramiMask);
+  ASSERT_EQ(same, weapon);
+  EXPECT_EQ(more, static_cast<i32>(std::ceil(static_cast<f32>(magazine(weapon)) * 1.33F)));
+}
+
 TEST_F(CrackdownTest, BothFloorsHaveWhatTheSourcePutsThere) {
   EXPECT_EQ(downstairs.enemies.size(), 12u);
   EXPECT_EQ(upstairs.enemies.size(), 14u);

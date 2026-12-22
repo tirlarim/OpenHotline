@@ -135,6 +135,7 @@ void RoomSession::stepWorld(const PlayerInput& input) {
   }
 
   stepMask(input);
+  fillEnemyGuns(player_, state_);
   stepHelmet();
   // The click that ends the conversation belongs to it, so the player stays locked for that step.
   const bool listening = talking();

@@ -17,6 +17,8 @@ struct RoomState;
 // One step of his hands: he takes, throws and uses his weapon, or begins to finish somebody.
 void fight(Player& player, const PlayerWorld& world, const PlayerInput& input);
 // The most shots that a gun has for this player.
+// What Rami makes of a number of shots, from scrPatchAmmo_ExtraPerk.
+i32 moreAmmo(i32 ammo);
 i32 capacity(const Player& player, WeaponKind weapon);
 // Lets go of the weapon in the hands. It falls to the left for a positive side.
 void letGoOfWeapon(Player& player, RoomState& state, f32 side);
