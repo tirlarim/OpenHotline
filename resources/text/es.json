@@ -378,9 +378,10 @@
     "no_knives": "¡NO HAY CUCHILLOS!",
     "stage_clear": "FASE SUPERADA",
     "chapter_clear": "CAPÍTULO SUPERADO",
+    "right_mouse": "RIGHT MOUSE",
     "hint_execute": "[{execute}] PARA MATAR EN EL SUELO",
-    "hint_throw": "[RIGHT MOUSE] PARA LANZAR EL ARMA",
-    "hint_take": "[RIGHT MOUSE] PARA COGER EL ARMA",
+    "hint_throw": "[{take}] PARA LANZAR EL ARMA",
+    "hint_take": "[{take}] PARA COGER EL ARMA",
     "hint_aim": "[{look}] PARA APUNTAR"
   },
   "masks": [

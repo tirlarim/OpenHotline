@@ -124,6 +124,7 @@ void GamepadControls::apply(PlayerInput& input, const TouchFacts& facts, f32 fac
   if (!active_) return;
   // Nothing of the screen or the mouse stays behind the gamepad.
   input.assist = false;
+  input.pad = true;
   input.look.reset();
   input.movement = steps();
   if (!fights(facts)) return;

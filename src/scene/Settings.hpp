@@ -55,7 +55,8 @@ struct Settings {
 // The name of a key in the current language.
 std::string_view keyName(const Key& key);
 
-// Replaces {move}, {look}, {execute}, {lock} and {restart} with the names of the keys.
-std::string withKeys(std::string_view text, const Settings& settings);
+// Replaces {move}, {look}, {execute}, {lock}, {restart} and {take} with the names of the keys. With a gamepad they are
+// the names that an Xbox pad has on its buttons, except {move}, which only the first talk of the tutorial has.
+std::string withKeys(std::string_view text, const Settings& settings, bool pad = false);
 
 }

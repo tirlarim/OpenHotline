@@ -378,9 +378,10 @@
     "no_knives": "PAS DE COUTEAUX !",
     "stage_clear": "ÉTAPE TERMINÉE",
     "chapter_clear": "CHAPITRE TERMINÉ",
+    "right_mouse": "RIGHT MOUSE",
     "hint_execute": "[{execute}] POUR TUER AU SOL",
-    "hint_throw": "[RIGHT MOUSE] POUR LANCER UNE ARME",
-    "hint_take": "[RIGHT MOUSE] POUR PRENDRE UNE ARME",
+    "hint_throw": "[{take}] POUR LANCER UNE ARME",
+    "hint_take": "[{take}] POUR PRENDRE UNE ARME",
     "hint_aim": "[{look}] POUR VISER"
   },
   "masks": [

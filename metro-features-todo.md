@@ -230,7 +230,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 - [x] Go on from the drive home to the next chapter. Every chapter below follows the one before it.
 - [ ] Add controller movement, aim, interaction, restart, and input remapping through SDL3. See [scrXboxPlayerMove](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMove.gml>), [scrXboxPlayerLook](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerLook.gml>), and [scrXboxPlayerMouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMouse.gml>).
   - [x] Walk at any angle, aim with the right stick, attack, take, throw, finish, lock on, pause, restart and choose in the menus with any gamepad of SDL3, on the Mac and the iPad.
-  - [ ] Name the buttons of the gamepad in the hints.
+  - [x] Name the buttons of the gamepad in the hints at the bottom and after a death, as `scrScoreDrawStory` does. The talks of the tutorial and the results still name the keys.
   - [ ] Bind the buttons of the gamepad anew in the options.
   - [ ] Drag the letters of the puzzle with the gamepad.
 

@@ -337,7 +337,7 @@ Any gamepad that the system knows plays on the Mac and on the iPad, with the but
 | **Start** | Pauses. Tries again after a death | Confirms |
 | **B** | — | Goes back |
 
-As in the original, the player only turns when the right stick is pushed beyond a third of its way, and the crosshair goes about 300 pixels out. Unlike there, the left stick walks at any angle and not only in eight directions. The hints in the game still name the keys, the buttons cannot be bound anew yet, and the letters of the puzzle need the mouse or a finger.
+As in the original, the player only turns when the right stick is pushed beyond a third of its way, and the crosshair goes about 300 pixels out. Unlike there, the left stick walks at any angle and not only in eight directions. While the gamepad plays, the hints at the bottom of the first chapter and the prompt after a death name its buttons as an Xbox pad has them, **LT**, **LB**, **A** and **START**, as the original does. The talks of the tutorial and the results still name the keys, the buttons cannot be bound anew yet, and the letters of the puzzle need the mouse or a finger.
 
 ## Pause
 

@@ -25,7 +25,7 @@ std::string_view keyName(const Key& key) {
   return key.code == space ? std::string_view(texts().controls->space) : key.name;
 }
 
-std::string withKeys(std::string_view text, const Settings& settings) {
+std::string withKeys(std::string_view text, const Settings& settings, bool pad) {
   const auto move = [&] {
     std::string names;
     bool letters = true;
@@ -37,11 +37,19 @@ std::string withKeys(std::string_view text, const Settings& settings) {
     return names;
   };
   auto result = withValue(text, "move", move());
+  if (pad) {
+    // scrScoreDrawStory names the left shoulder for the look and A for the finish. See GamepadControls.
+    for (const auto& [name, button] : {std::pair("look", "LB"), std::pair("execute", "A"), std::pair("lock", "RS"), std::pair("restart", "START"),
+                                       std::pair("take", "LT")}) {
+      result = withValue(result, name, button);
+    }
+    return result;
+  }
   for (const auto& [name, control] : {std::pair("look", Control::Look), std::pair("execute", Control::Execute), std::pair("lock", Control::Lock),
                                       std::pair("restart", Control::Restart)}) {
     result = withValue(result, name, keyName(settings.key(control)));
   }
-  return result;
+  return withValue(result, "take", texts().hud->right_mouse);
 }
 
 }

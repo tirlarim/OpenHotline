@@ -125,6 +125,29 @@ TEST_F(GameTest, TouchScreenKeepsItsSignsWhileTheRoomFadesOut) {
   }
 }
 
+TEST_F(GameTest, HintsNameTheButtonsOfAGamepad) {
+  // scrScoreDrawStory names the left trigger, the left shoulder, A and Start when a gamepad plays.
+  const Settings settings;
+  EXPECT_EQ(withKeys(texts().hud->hint_take, settings), "[RIGHT MOUSE] TO TAKE WEAPON");
+  EXPECT_EQ(withKeys(texts().hud->hint_take, settings, true), "[LT] TO TAKE WEAPON");
+  EXPECT_EQ(withKeys(texts().hud->hint_throw, settings, true), "[LT] TO THROW WEAPON");
+  EXPECT_EQ(withKeys(texts().hud->hint_execute, settings, true), "[A] FOR GROUND KILLS");
+  EXPECT_EQ(withKeys(texts().hud->hint_aim, settings, true), "[LB] TO AIM");
+  EXPECT_EQ(withKeys(texts().hud->restart, settings, true), "START TO RESTART!");
+
+  // The player has no say while the picture fades, but the gamepad is still in his hands.
+  GameRun run(rooms / "rmTrainstationEntrance.room");
+  startTrial(run, RunTrial::Car);
+  const auto& car = run.player().car();
+  for (i32 tick = 0; tick < 200 && car.phase != CarPhase::Departing; ++tick) run.step({.movement = {0, 1}, .pad = true});
+  ASSERT_EQ(car.phase, CarPhase::Departing);
+  EXPECT_TRUE(run.player().hud().pad());
+  for (i32 tick = 0; tick < 17; ++tick) {
+    ASSERT_FALSE(run.step({.pad = true}));
+    EXPECT_TRUE(run.player().hud().pad()) << "Step " << tick << " of the fade";
+  }
+}
+
 TEST_F(GameTest, TouchScreenShowsTheRoundsAtItsButtons) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto state = RoomSession(room, room.spawn).state();

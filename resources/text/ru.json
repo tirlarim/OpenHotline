@@ -378,9 +378,10 @@
     "no_knives": "НЕТ НОЖЕЙ!",
     "stage_clear": "ЭТАП ЗАВЕРШЕН",
     "chapter_clear": "ГЛАВА ЗАВЕРШЕНА",
+    "right_mouse": "ПРАВАЯ КЛАВИША",
     "hint_execute": "[{execute}] УБИТЬ ЛЕЖАЧЕГО",
-    "hint_throw": "[ПРАВАЯ КЛАВИША] МЕТНУТЬ ОРУЖИЕ",
-    "hint_take": "[ПРАВАЯ КЛАВИША] ВЗЯТЬ ОРУЖИЕ",
+    "hint_throw": "[{take}] МЕТНУТЬ ОРУЖИЕ",
+    "hint_take": "[{take}] ВЗЯТЬ ОРУЖИЕ",
     "hint_aim": "[{look}] ЦЕЛИТЬСЯ"
   },
   "masks": [

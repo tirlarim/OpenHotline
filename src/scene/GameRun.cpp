@@ -239,7 +239,7 @@ bool GameRun::advance(const PlayerInput& input) {
 
 bool GameRun::stepRoom(const PlayerInput& input) {
   // While the picture fades the player has no say, but the screen stays a touch screen and keeps its size.
-  const PlayerInput still{.view = input.view, .assist = input.assist};
+  const PlayerInput still{.view = input.view, .assist = input.assist, .pad = input.pad};
   if (player_.storyEnds()) {
     // The music goes on, so this takes longer than any other way out.
     player_.step(still);

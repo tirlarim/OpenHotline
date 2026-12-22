@@ -120,9 +120,11 @@ TEST_F(GamepadTest, MouseKeysAndFingersTakeOverAgain) {
   move(PadAxis::LeftX, 0.8F);
   ASSERT_TRUE(pad.active());
   EXPECT_FALSE(input().assist);
+  EXPECT_TRUE(input().pad) << "The hints name its buttons";
   pad.deactivate();
   EXPECT_EQ(input().look, glm::vec2(5, 5));
   EXPECT_TRUE(input().assist);
+  EXPECT_FALSE(input().pad);
 }
 
 }

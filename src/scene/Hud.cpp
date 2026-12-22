@@ -215,7 +215,7 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
   }
 
   // The font of the hints has no small letters that match the original.
-  const auto named = [&](std::string_view value) { return upperCase(withKeys(value, settings)); };
+  const auto named = [&](std::string_view value) { return upperCase(withKeys(value, settings, status_.pad)); };
   // The rounds keep the small letters of the score.
   const auto sign = prompt();
   if (const auto text = status_.dead ? named(sign) : sign; !text.empty()) {

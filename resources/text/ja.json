@@ -378,9 +378,10 @@
     "no_knives": "ナイフなし！",
     "stage_clear": "ステージクリア",
     "chapter_clear": "チャプタークリアー",
+    "right_mouse": "マウス右",
     "hint_execute": "[{execute}]でたおれた相手にトドメ",
-    "hint_throw": "[マウス右]で武器を投げる",
-    "hint_take": "[マウス右]で武器を手に取る",
+    "hint_throw": "[{take}]で武器を投げる",
+    "hint_take": "[{take}]で武器を手に取る",
     "hint_aim": "[{look}]でねらいを定める"
   },
   "masks": [

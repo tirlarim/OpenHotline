@@ -129,7 +129,8 @@ table Hud {
   no_knives:string (required);
   stage_clear:string (required);
   chapter_clear:string (required);
-  // The hints at the bottom of the first chapter.
+  // The hints at the bottom of the first chapter. {take} is the right mouse button, or its place on a gamepad.
+  right_mouse:string (required);
   hint_execute:string (required);
   hint_throw:string (required);
   hint_take:string (required);

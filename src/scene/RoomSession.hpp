@@ -306,6 +306,7 @@ private:
   f32 gloom_ = 1;
   // The last step came from a touch screen.
   bool touch_ = false;
+  bool pad_ = false;
   // The share of the last step that this copy shows.
   f32 viewAmount_ = 1;
   CarState car_;

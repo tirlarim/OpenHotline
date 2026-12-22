@@ -70,6 +70,7 @@ void RoomSession::step(const PlayerInput& requested) {
   auto input = requested;
   if (stepProbe) stepProbe->before(*this, input);
   touch_ = input.assist;
+  pad_ = input.pad;
   state_.sounds.clear();
   state_.checkpoint = false;
   if (state_.mercy > 0) --state_.mercy;

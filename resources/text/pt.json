@@ -378,9 +378,10 @@
     "no_knives": "SEM FACAS!",
     "stage_clear": "FASE COMPLETA",
     "chapter_clear": "CAPÍTULO COMPLETO",
+    "right_mouse": "RIGHT MOUSE",
     "hint_execute": "[{execute}] PARA MATAR NO CHÃO",
-    "hint_throw": "[RIGHT MOUSE] PARA ARREMESSAR ARMA",
-    "hint_take": "[RIGHT MOUSE] PARA PEGAR ARMA",
+    "hint_throw": "[{take}] PARA ARREMESSAR ARMA",
+    "hint_take": "[{take}] PARA PEGAR ARMA",
     "hint_aim": "[{look}] PARA MIRAR"
   },
   "masks": [

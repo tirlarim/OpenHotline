@@ -378,9 +378,10 @@
     "no_knives": "ŻADNYCH NOŻY!",
     "stage_clear": "TEREN CZYSTY",
     "chapter_clear": "ROZDZIAŁ UKOŃCZONY",
+    "right_mouse": "RIGHT MOUSE",
     "hint_execute": "[{execute}], ABY DOBIĆ LEŻĄCEGO",
-    "hint_throw": "[RIGHT MOUSE], ABY RZUCIĆ BRONIĄ",
-    "hint_take": "[RIGHT MOUSE], ABY WZIĄĆ BROŃ",
+    "hint_throw": "[{take}], ABY RZUCIĆ BRONIĄ",
+    "hint_take": "[{take}], ABY WZIĄĆ BROŃ",
     "hint_aim": "[{look}], ABY WYCELOWAĆ"
   },
   "masks": [

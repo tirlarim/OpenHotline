@@ -22,6 +22,8 @@ struct PlayerInput {
   // A touch screen has no pointer that aims all the time. Without a look, a blow, a shot or a throw goes to the nearest
   // enemy in sight.
   bool assist = false;
+  // A gamepad plays, so the hints name its buttons.
+  bool pad = false;
   // A finger has tapped the picture here, from the center of the view. It locks the aim on whoever stands there, and a
   // second tap on him lets him go.
   std::optional<glm::vec2> tap;

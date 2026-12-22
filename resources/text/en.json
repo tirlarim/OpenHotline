@@ -378,9 +378,10 @@
     "no_knives": "NO KNIVES!",
     "stage_clear": "STAGE CLEAR",
     "chapter_clear": "CHAPTER CLEAR",
+    "right_mouse": "RIGHT MOUSE",
     "hint_execute": "[{execute}] FOR GROUND KILLS",
-    "hint_throw": "[RIGHT MOUSE] TO THROW WEAPON",
-    "hint_take": "[RIGHT MOUSE] TO TAKE WEAPON",
+    "hint_throw": "[{take}] TO THROW WEAPON",
+    "hint_take": "[{take}] TO TAKE WEAPON",
     "hint_aim": "[{look}] TO AIM"
   },
   "masks": [

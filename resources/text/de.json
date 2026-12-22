@@ -378,9 +378,10 @@
     "no_knives": "KEINE MESSER!",
     "stage_clear": "STUFE GESCHAFFT",
     "chapter_clear": "KAPITEL ERLEDIGT",
+    "right_mouse": "RIGHT MOUSE",
     "hint_execute": "[{execute}] FÜR ABSCHÜSSE AM BODEN",
-    "hint_throw": "[RIGHT MOUSE], UM WAFFE ZU WERFEN",
-    "hint_take": "[RIGHT MOUSE], UM WAFFE ZU NEHMEN",
+    "hint_throw": "[{take}], UM WAFFE ZU WERFEN",
+    "hint_take": "[{take}], UM WAFFE ZU NEHMEN",
     "hint_aim": "[{look}] ZUM ZIELEN"
   },
   "masks": [
