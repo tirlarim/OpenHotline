@@ -1,5 +1,6 @@
 #include "app/GameWindow.hpp"
 #include "app/HeldKeys.hpp"
+#include "AboutWindow.hpp"
 #include "DisplayLink.hpp"
 #include "Updates.hpp"
 #include "errors/RuntimeError.hpp"
@@ -44,8 +45,9 @@ struct GameWindow::State {
     NSString* version = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
     SDL_SetAppMetadata("OpenHotline", version.UTF8String, "org.openhotline.app");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) throw sdlError("Could not start SDL video");
-    // SDL has to create the application object first, because it needs a class of its own.
+    // SDL has to create the application object and its menu first, because it needs a class of its own.
     showSquareIcon();
+    replaceAboutPanel(NSApp.mainMenu);
   }
 
   ~State() {

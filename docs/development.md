@@ -249,6 +249,7 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`src/app/GameWindow.hpp`](../src/app/GameWindow.hpp) | The window, the input and the refreshes of the display, which each system implements |
 | [`src/macos/GameWindow.mm`](../src/macos/GameWindow.mm) | The window on macOS: full screen, the cursor and the mouse |
 | [`src/macos/DisplayLink.mm`](../src/macos/DisplayLink.mm) | Display refresh notifications |
+| [`src/macos/AboutWindow.mm`](../src/macos/AboutWindow.mm) | The About window behind the app menu, with the version and the number and the day of the build |
 | [`src/macos/Updates.mm`](../src/macos/Updates.mm) | Sparkle: the check for updates, its menu item, and the window of a found update, which waits for a menu |
 | [`src/ios/GameWindow.mm`](../src/ios/GameWindow.mm) | The window on iPadOS: the whole screen, the display link and the background |
 | [`src/app/TouchControls.cpp`](../src/app/TouchControls.cpp) | The sticks and the buttons of the touch screen: what each finger does, and their pictures |

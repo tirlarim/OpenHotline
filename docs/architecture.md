@@ -25,7 +25,7 @@ This document explains how the code is put together and why, and how to add a sc
 | `src/storage/` | The saved profile: JSON files for the settings and the progress. Knows SDL, but nothing of Apple | `scene`, `gmx`, `errors` |
 | `src/inspector/` | The inspector of Dear ImGui and its trials | `scene`, `gmx`, `errors` |
 | `src/app/` | The game in its window: the host of `GameLoop`, the interface of the window, and the controls of the touch screen | all but `macos` and `ios` |
-| `src/macos/` | The window, the cursor, the refreshes of the display and the updates on macOS | `app`, `scene`, `storage`, `errors` |
+| `src/macos/` | The window, the cursor, the refreshes of the display, the About window and the updates on macOS | `app`, `scene`, `storage`, `errors` |
 | `src/ios/` | The window, the fingers and the refreshes of the display on iPadOS | `app`, `scene`, `storage`, `errors` |
 
 Keep these rules:

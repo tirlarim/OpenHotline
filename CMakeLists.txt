@@ -236,8 +236,20 @@ else()
 endif()
 
 apply_target_flags_for_stacktrace(${PROJECT_NAME})
-# Xcode signs the iPad app with a certificate of the team.
 if(NOT OPENHOTLINE_IPADOS)
+  # The About window shows the number of commits behind the build and its day. Git is asked at every build, and a new
+  # number links the app again.
+  find_package(Git QUIET)
+  set(build_number_file "${CMAKE_CURRENT_BINARY_DIR}/build-number.txt")
+  add_custom_target(openhotline_build_number
+    COMMAND "${CMAKE_COMMAND}" "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}" "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DOUTPUT=${build_number_file}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CountCommits.cmake"
+    BYPRODUCTS "${build_number_file}"
+    VERBATIM
+  )
+  add_dependencies(${PROJECT_NAME} openhotline_build_number)
+  set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${build_number_file}")
+  # Xcode signs the iPad app with a certificate of the team.
   find_program(CODESIGN_EXECUTABLE codesign REQUIRED)
   # The bundle carries Sparkle as its authors have signed it, and ditto keeps the links inside the framework. Sparkle's
   # XPC services are only for sandboxed apps, and they stay unused.
@@ -245,6 +257,8 @@ if(NOT OPENHOTLINE_IPADOS)
   # Only the copy in the bundle, so the app has no path of the build machine.
   set_target_properties(${PROJECT_NAME} PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "@executable_path/../Frameworks")
   add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" "-DBUILD_NUMBER_FILE=${build_number_file}" "-DBUNDLE=$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/StampBuild.cmake"
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${app_sparkle}"
     COMMAND ditto "${sparkle_framework}" "${app_sparkle}"
     COMMAND "${CODESIGN_EXECUTABLE}" --force --sign - "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>"
@@ -288,7 +302,7 @@ if(BUILD_TESTING)
   target_compile_options(metro_walk_test PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
   # Clang 21 takes std::optional<T&> for the owner of its object and warns about every reference from GameRun::results().
   target_compile_options(metro_walk_test PRIVATE -Wno-dangling-gsl)
-  target_link_libraries(metro_walk_test PRIVATE project_core GTest::gtest_main "-framework CoreGraphics" "-framework ImageIO")
+  target_link_libraries(metro_walk_test PRIVATE project_core SDL3::SDL3-static GTest::gtest_main "-framework CoreGraphics" "-framework ImageIO")
   add_dependencies(metro_walk_test openhotline_icon)
   target_compile_definitions(metro_walk_test PRIVATE
     OPENHOTLINE_TEST_ICON="${app_icon}"
