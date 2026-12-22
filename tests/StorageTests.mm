@@ -38,6 +38,8 @@ TEST_F(StorageTest, EmptyDirectoryGivesANewPlayer) {
 TEST_F(StorageTest, SettingsComeBack) {
   Settings settings{.music = 35, .sound = 0, .backgroundSound = true, .skipBossTalk = true, .gunFire = GunFire::AtRim, .language = "ru"};
   settings.bind(Control::Restart, keyFor(23));
+  settings.bind(PadAction::Take, PadInput::RightShoulder);
+  settings.bind(PadAction::Attack, PadInput::South);
   storage.save(settings);
   EXPECT_EQ(storage.loadSettings(), settings);
 }
@@ -141,6 +143,18 @@ TEST_F(StorageTest, ImpossibleValuesAreLimited) {
   EXPECT_EQ(progress.totalScore, 0);
   EXPECT_EQ(progress.weapons, weaponLimit);
   EXPECT_EQ(progress.record(Chapter::Metro), (ChapterRecord{0, 15, false}));
+}
+
+TEST_F(StorageTest, UnusableButtonsAreIgnored) {
+  write("settings.json", R"({"pad_buttons": {"take": "RightShoulder"}})");
+  Settings moved;
+  moved.bind(PadAction::Take, PadInput::RightShoulder);
+  EXPECT_EQ(storage.loadSettings(), moved) << "The other actions keep their buttons";
+  // Two actions with one button, and a button that this game does not know.
+  for (const std::string_view buttons : {R"({"take": "RightTrigger"})", R"({"lock": 40})"}) {
+    write("settings.json", fmt::format(R"({{"music": 35, "pad_buttons": {}}})", buttons));
+    EXPECT_EQ(storage.loadSettings(), Settings{.music = 35}) << buttons;
+  }
 }
 
 TEST_F(StorageTest, UnusableKeysAreIgnored) {

@@ -19,6 +19,16 @@ struct Key {
 enum class Control : u8 { Up, Left, Down, Right, Look, Execute, Lock, Restart, Count };
 inline constexpr usize controlCount = static_cast<usize>(Control::Count);
 
+// The buttons and the triggers of a gamepad that an action can have, by their place: South is A on an Xbox pad.
+enum class PadInput : u8 { South, East, West, North, LeftShoulder, RightShoulder, LeftTrigger, RightTrigger, LeftStick, RightStick, Count };
+// What the gamepad does in a fight with the buttons that the player chooses. Start, the pad and the sticks stay as they
+// are, and so do A and B in the menus.
+enum class PadAction : u8 { Attack, Take, Finish, Look, Lock, Count };
+inline constexpr usize padActionCount = static_cast<usize>(PadAction::Count);
+
+// The name on that button of an Xbox pad, the same in every language.
+std::string_view padName(PadInput input);
+
 // When a gun fires on a touch screen. Its button is a stick that aims.
 enum class GunFire : u8 {
   // As the finger leaves the button, so the player aims first: a shot is loud.
@@ -32,6 +42,9 @@ enum class GunFire : u8 {
 
 struct Settings {
   std::array<Key, controlCount> keys{{{26, "W"}, {4, "A"}, {22, "S"}, {7, "D"}, {225, "Shift"}, {44, "Space"}, {8, "E"}, {21, "R"}}};
+  // scrXboxPlayerMouse: the right trigger attacks, the left one takes and throws, A finishes, the left shoulder looks
+  // further and a click of the right stick locks on. The right shoulder, which also takes there, stays free here.
+  std::array<PadInput, padActionCount> buttons{{PadInput::RightTrigger, PadInput::LeftTrigger, PadInput::South, PadInput::LeftShoulder, PadInput::RightStick}};
   // Percent.
   i32 music = 100;
   i32 sound = 100;
@@ -46,6 +59,9 @@ struct Settings {
   const Key& key(Control control) const { return keys[static_cast<usize>(control)]; }
   // A key that another control uses changes places with the old one, so no control loses its key.
   void bind(Control control, Key key);
+  PadInput button(PadAction action) const { return buttons[static_cast<usize>(action)]; }
+  // The same for the buttons of a gamepad.
+  void bind(PadAction action, PadInput input);
   // Keys that open menus cannot be bound.
   static bool bindable(const Key& key);
 
@@ -56,7 +72,7 @@ struct Settings {
 std::string_view keyName(const Key& key);
 
 // Replaces {move}, {look}, {execute}, {lock}, {restart} and {take} with the names of the keys. With a gamepad they are
-// the names that an Xbox pad has on its buttons, except {move}, which only the first talk of the tutorial has.
+// the names of its buttons, except {move}, which only the first talk of the tutorial has.
 std::string withKeys(std::string_view text, const Settings& settings, bool pad = false);
 
 }

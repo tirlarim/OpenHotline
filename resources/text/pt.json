@@ -19,6 +19,13 @@
     "on": "SIM",
     "off": "NÃO",
     "language": "IDIOMA: {language}",
+    "gamepad": "CONTROLE",
+    "pad_attack": "ATAQUE: {button}",
+    "pad_take": "PEGAR E ARREMESSAR: {button}",
+    "pad_finish": "FINALIZAR: {button}",
+    "pad_look": "OLHAR MAIS LONGE: {button}",
+    "pad_lock": "TRAVAR MIRA: {button}",
+    "press_button": "APERTE UM BOTÃO",
     "credits": "MÚSICAS DE"
   },
   "pause": {

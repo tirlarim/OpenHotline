@@ -34,6 +34,21 @@ std::optional<PadButton> padButton(Uint8 button) {
   }
 }
 
+// The buttons that an action can have, as the settings name them.
+std::optional<PadInput> bindable(PadButton button) {
+  switch (button) {
+    case PadButton::South: return PadInput::South;
+    case PadButton::East: return PadInput::East;
+    case PadButton::West: return PadInput::West;
+    case PadButton::North: return PadInput::North;
+    case PadButton::LeftShoulder: return PadInput::LeftShoulder;
+    case PadButton::RightShoulder: return PadInput::RightShoulder;
+    case PadButton::LeftStick: return PadInput::LeftStick;
+    case PadButton::RightStick: return PadInput::RightStick;
+    default: return std::nullopt;
+  }
+}
+
 std::optional<PadAxis> padAxis(Uint8 axis) {
   switch (static_cast<SDL_GamepadAxis>(axis)) {
     case SDL_GAMEPAD_AXIS_LEFTX: return PadAxis::LeftX;
@@ -48,50 +63,87 @@ std::optional<PadAxis> padAxis(Uint8 axis) {
 
 }
 
+bool GamepadControls::held(PadInput input) const {
+  switch (input) {
+    case PadInput::South: return held(PadButton::South);
+    case PadInput::East: return held(PadButton::East);
+    case PadInput::West: return held(PadButton::West);
+    case PadInput::North: return held(PadButton::North);
+    case PadInput::LeftShoulder: return held(PadButton::LeftShoulder);
+    case PadInput::RightShoulder: return held(PadButton::RightShoulder);
+    // gettrigger_r and gettrigger_l of GMX: the right one counts sooner, whatever it does.
+    case PadInput::LeftTrigger: return value(PadAxis::LeftTrigger) > secondaryTrigger;
+    case PadInput::RightTrigger: return value(PadAxis::RightTrigger) > attackTrigger;
+    case PadInput::LeftStick: return held(PadButton::LeftStick);
+    case PadInput::RightStick: return held(PadButton::RightStick);
+    case PadInput::Count: break;
+  }
+  return false;
+}
+
+std::vector<GamepadControls::Press> GamepadControls::change(PadInput input, bool before, const TouchFacts& facts) {
+  const bool now = held(input);
+  if (now == before) return {};
+  if (facts.stage == TouchStage::Menu) {
+    if (!now) return {};
+    lastPressed_ = input;
+    return {Press::Bind};
+  }
+  if (!fights(facts)) return {};
+  std::vector<Press> presses;
+  for (usize index = 0; index < padActionCount; ++index) {
+    if (bindings_[index] != input) continue;
+    switch (static_cast<PadAction>(index)) {
+      case PadAction::Attack: if (now) presses.push_back(Press::Attack); break;
+      case PadAction::Take: presses.push_back(now ? Press::Secondary : Press::SecondaryRelease); break;
+      // scrKillShield.
+      case PadAction::Finish: if (now) presses.push_back(Press::Finish); break;
+      case PadAction::Lock: if (now) presses.push_back(Press::Lock); break;
+      // The look lasts while the button is held, see apply.
+      case PadAction::Look:
+      case PadAction::Count: break;
+    }
+  }
+  return presses;
+}
+
 std::vector<GamepadControls::Press> GamepadControls::button(PadButton button, bool down, const TouchFacts& facts) {
-  const bool before = secondaryHeld();
+  const auto input = bindable(button);
+  const bool before = input && held(*input);
   buttons_[static_cast<usize>(button)] = down;
   if (down) active_ = true;
-  if (button == PadButton::RightShoulder) return fights(facts) ? secondaryChange(before) : std::vector<Press>{};
-  if (!down) return {};
+  auto presses = input ? change(*input, before, facts) : std::vector<Press>{};
+  if (!down) return presses;
+  // These buttons keep their meaning outside of a fight, and Start everywhere.
   const auto stage = facts.stage;
+  const auto ask = [&](Press press) { presses.push_back(press); };
   switch (button) {
     case PadButton::South:
-      // scrKillShield in a fight. Everywhere else checkbutton counts A like Start.
-      if (stage == TouchStage::Fight) return {Press::Finish};
-      if (stage == TouchStage::Dead) return {Press::Restart};
-      if (stage == TouchStage::Puzzle) return {};
-      return {Press::Confirm};
+      // Outside of a fight checkbutton counts A like Start.
+      if (stage == TouchStage::Dead) ask(Press::Restart);
+      else if (stage != TouchStage::Fight && stage != TouchStage::Puzzle) ask(Press::Confirm);
+      break;
     case PadButton::Start:
-      if (stage == TouchStage::Dead) return {Press::Restart};
-      if (stage == TouchStage::Menu || stage == TouchStage::Pause) return {Press::Confirm};
-      return {Press::Back};
+      if (stage == TouchStage::Dead) ask(Press::Restart);
+      else if (stage == TouchStage::Menu || stage == TouchStage::Pause) ask(Press::Confirm);
+      else ask(Press::Back);
+      break;
     case PadButton::East:
-      if (stage == TouchStage::Menu || stage == TouchStage::Pause || stage == TouchStage::Puzzle) return {Press::Back};
-      return {};
-    case PadButton::RightStick:
-      if (stage == TouchStage::Fight) return {Press::Lock};
-      return {};
-    default: return {};
+      if (stage == TouchStage::Menu || stage == TouchStage::Pause || stage == TouchStage::Puzzle) ask(Press::Back);
+      break;
+    default: break;
   }
+  return presses;
 }
 
 std::vector<GamepadControls::Press> GamepadControls::axis(PadAxis axis, f32 value, const TouchFacts& facts) {
-  const bool secondary = secondaryHeld();
-  const bool attack = this->value(PadAxis::RightTrigger) > attackTrigger;
+  const auto trigger = axis == PadAxis::LeftTrigger ? std::optional(PadInput::LeftTrigger) :
+                       axis == PadAxis::RightTrigger ? std::optional(PadInput::RightTrigger) : std::nullopt;
+  const bool before = trigger && held(*trigger);
   axes_[static_cast<usize>(axis)] = value;
   // A stick that lies still trembles a little, so only a deliberate push counts as use.
   if (std::abs(value) > walkDead) active_ = true;
-  if (!fights(facts)) return {};
-  if (axis == PadAxis::LeftTrigger) return secondaryChange(secondary);
-  if (axis == PadAxis::RightTrigger && !attack && value > attackTrigger) return {Press::Attack};
-  return {};
-}
-
-std::vector<GamepadControls::Press> GamepadControls::secondaryChange(bool before) {
-  const bool now = secondaryHeld();
-  if (now == before) return {};
-  return {now ? Press::Secondary : Press::SecondaryRelease};
+  return trigger ? change(*trigger, before, facts) : std::vector<Press>{};
 }
 
 void GamepadControls::follow(const TouchFacts& facts) {
@@ -128,10 +180,10 @@ void GamepadControls::apply(PlayerInput& input, const TouchFacts& facts, f32 fac
   input.look.reset();
   input.movement = steps();
   if (!fights(facts)) return;
-  input.attackHeld = value(PadAxis::RightTrigger) > attackTrigger;
-  input.secondaryHeld = secondaryHeld();
-  // The left shoulder does what Shift does on the keys.
-  input.lookFurther = held(PadButton::LeftShoulder);
+  input.attackHeld = acts(PadAction::Attack);
+  input.secondaryHeld = acts(PadAction::Take);
+  // As Shift on the keys.
+  input.lookFurther = acts(PadAction::Look);
   // The pad walks in eight directions, the stick at any angle and always at full speed.
   const auto left = stick(PadAxis::LeftX);
   if (input.movement == glm::vec2(0) && glm::length(left) > walkDead) input.movement = glm::normalize(left);
@@ -158,6 +210,7 @@ bool GamepadControls::takeEvent(const SDL_Event& event, GameLoop& loop) {
   }
   std::vector<Press> presses;
   const auto facts = touchFacts(loop);
+  bind(loop.settings().buttons);
   if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || event.type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
     const auto pressed = padButton(event.gbutton.button);
     if (!pressed) return true;
@@ -179,6 +232,7 @@ bool GamepadControls::takeEvent(const SDL_Event& event, GameLoop& loop) {
       case Press::Back: loop.press(keyFor(escapeCode)); break;
       case Press::Confirm: loop.press(keyFor(returnCode)); break;
       case Press::Restart: loop.press(loop.settings().key(Control::Restart)); break;
+      case Press::Bind: loop.press(lastPressed_); break;
     }
   }
   return true;

@@ -19,6 +19,13 @@
     "on": "SÍ",
     "off": "NO",
     "language": "IDIOMA: {language}",
+    "gamepad": "MANDO",
+    "pad_attack": "ATAQUE: {button}",
+    "pad_take": "COGER Y LANZAR: {button}",
+    "pad_finish": "REMATAR: {button}",
+    "pad_look": "MIRAR MÁS LEJOS: {button}",
+    "pad_lock": "FIJAR: {button}",
+    "press_button": "PULSA UN BOTÓN",
     "credits": "MÚSICA DE"
   },
   "pause": {

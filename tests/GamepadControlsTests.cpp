@@ -70,11 +70,23 @@ TEST_F(GamepadTest, TriggersAttackAndThrow) {
 
   EXPECT_EQ(move(PadAxis::LeftTrigger, 0.5F), std::vector{Press::Secondary});
   EXPECT_TRUE(input().secondaryHeld) << "A held trigger drops the weapon beside him";
-  EXPECT_EQ(push(PadButton::RightShoulder), nothing) << "The shoulder does the same, so it adds nothing";
-  EXPECT_EQ(move(PadAxis::LeftTrigger, 0), nothing);
-  EXPECT_EQ(push(PadButton::RightShoulder, false), std::vector{Press::SecondaryRelease});
+  EXPECT_EQ(move(PadAxis::LeftTrigger, 0), std::vector{Press::SecondaryRelease});
+  EXPECT_EQ(push(PadButton::RightShoulder), nothing) << "The shoulder that also takes in GMX is free here";
+  push(PadButton::RightShoulder, false);
+}
+
+TEST_F(GamepadTest, ActionsFollowTheButtonsOfTheSettings) {
+  Settings settings;
+  settings.bind(PadAction::Take, PadInput::RightShoulder);
+  settings.bind(PadAction::Attack, PadInput::West);
+  pad.bind(settings.buttons);
   EXPECT_EQ(push(PadButton::RightShoulder), std::vector{Press::Secondary});
   EXPECT_EQ(push(PadButton::RightShoulder, false), std::vector{Press::SecondaryRelease});
+  EXPECT_EQ(move(PadAxis::LeftTrigger, 0.9F), nothing) << "The trigger has lost its action";
+  EXPECT_EQ(move(PadAxis::RightTrigger, 0.9F), nothing);
+  EXPECT_EQ(push(PadButton::West), std::vector{Press::Attack});
+  EXPECT_TRUE(input().attackHeld);
+  EXPECT_FALSE(input().secondaryHeld);
 }
 
 TEST_F(GamepadTest, ButtonsOfAFight) {
@@ -100,11 +112,15 @@ TEST_F(GamepadTest, MenusTakeTheStickAsThePad) {
   move(PadAxis::LeftY, 0.7F);
   EXPECT_EQ(input().movement, glm::vec2(0, 1));
   EXPECT_FALSE(input().look) << "A menu has no crosshair";
-  EXPECT_EQ(push(PadButton::South), std::vector{Press::Confirm});
+  // Each button that an action may have also tells the page of the gamepad which one it was.
+  EXPECT_EQ(push(PadButton::South), (std::vector{Press::Bind, Press::Confirm}));
+  EXPECT_EQ(pad.lastPressed(), PadInput::South);
   EXPECT_EQ(push(PadButton::Start), std::vector{Press::Confirm});
-  EXPECT_EQ(push(PadButton::East), std::vector{Press::Back});
-  EXPECT_EQ(move(PadAxis::LeftTrigger, 0.9F), nothing);
-  EXPECT_EQ(push(PadButton::RightStick), nothing);
+  EXPECT_EQ(push(PadButton::East), (std::vector{Press::Bind, Press::Back}));
+  EXPECT_EQ(move(PadAxis::LeftTrigger, 0.9F), std::vector{Press::Bind});
+  EXPECT_EQ(pad.lastPressed(), PadInput::LeftTrigger);
+  EXPECT_EQ(push(PadButton::RightStick), std::vector{Press::Bind});
+  EXPECT_EQ(push(PadButton::Up), nothing) << "The pad only chooses";
 
   facts.stage = TouchStage::Talk;
   EXPECT_EQ(push(PadButton::South), std::vector{Press::Confirm}) << "A talk goes on";

@@ -19,6 +19,13 @@
     "on": "オン",
     "off": "オフ",
     "language": "言語：{language}",
+    "gamepad": "ゲームパッド",
+    "pad_attack": "攻撃：{button}",
+    "pad_take": "取る・投げる：{button}",
+    "pad_finish": "とどめ：{button}",
+    "pad_look": "遠くを見る：{button}",
+    "pad_lock": "ロックオン：{button}",
+    "press_button": "ボタンを押して",
     "credits": "音楽"
   },
   "pause": {

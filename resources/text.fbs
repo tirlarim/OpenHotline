@@ -28,6 +28,14 @@ table Menu {
   off:string (required);
   // {language} is the name below.
   language:string (required);
+  // The page that binds the buttons of a gamepad anew. Each action names its {button}, or press_button while it waits.
+  gamepad:string (required);
+  pad_attack:string (required);
+  pad_take:string (required);
+  pad_finish:string (required);
+  pad_look:string (required);
+  pad_lock:string (required);
+  press_button:string (required);
   // Over the names of the musicians.
   credits:string (required);
 }

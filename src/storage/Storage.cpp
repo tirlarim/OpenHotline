@@ -107,6 +107,11 @@ constexpr std::array keyFields{&savedata::KeysT::up, &savedata::KeysT::left, &sa
                                &savedata::KeysT::look, &savedata::KeysT::execute, &savedata::KeysT::lock, &savedata::KeysT::restart};
 static_assert(keyFields.size() == controlCount);
 
+// In the order of PadAction.
+constexpr std::array buttonFields{&savedata::PadButtonsT::attack, &savedata::PadButtonsT::take, &savedata::PadButtonsT::finish,
+                                  &savedata::PadButtonsT::look, &savedata::PadButtonsT::lock};
+static_assert(buttonFields.size() == padActionCount);
+
 GunFire gunFireOf(savedata::GunFire saved) {
   switch (saved) {
     case savedata::GunFire::OnRelease: return GunFire::OnRelease;
@@ -158,6 +163,15 @@ Settings Storage::loadSettings() const {
   settings.skipBossTalk = saved.skip_boss_talk.value_or(settings.skipBossTalk);
   if (saved.gun_fire) settings.gunFire = gunFireOf(*saved.gun_fire);
   settings.language = saved.language;
+  if (saved.pad_buttons) {
+    auto buttons = settings.buttons;
+    for (usize index = 0; index < padActionCount; ++index) {
+      if (const auto button = (*saved.pad_buttons).*buttonFields[index]) buttons[index] = static_cast<PadInput>(*button);
+    }
+    // A button for two actions, or one that this game does not know, would leave an action without one.
+    const auto usable = [&](PadInput input) { return input < PadInput::Count && std::ranges::count(buttons, input) == 1; };
+    if (std::ranges::all_of(buttons, usable)) settings.buttons = buttons;
+  }
   if (!saved.keys) return settings;
   std::array<i32, controlCount> codes{};
   for (usize index = 0; index < controlCount; ++index) codes[index] = ((*saved.keys).*keyFields[index]).value_or(settings.keys[index].code);
@@ -216,6 +230,10 @@ void Storage::save(const Settings& settings) const {
   saved.language = settings.language;
   saved.keys = std::make_unique<savedata::KeysT>();
   for (usize index = 0; index < controlCount; ++index) (*saved.keys).*keyFields[index] = settings.keys[index].code;
+  saved.pad_buttons = std::make_unique<savedata::PadButtonsT>();
+  for (usize index = 0; index < padActionCount; ++index) {
+    (*saved.pad_buttons).*buttonFields[index] = static_cast<savedata::PadInput>(settings.buttons[index]);
+  }
   saveOrWarn(settings_, saved);
 }
 

@@ -19,6 +19,13 @@
     "on": "WŁĄCZONE",
     "off": "WYŁĄCZONE",
     "language": "JĘZYK: {language}",
+    "gamepad": "PAD",
+    "pad_attack": "ATAK: {button}",
+    "pad_take": "WEŹ I RZUĆ: {button}",
+    "pad_finish": "DOBIJ: {button}",
+    "pad_look": "PATRZ DALEJ: {button}",
+    "pad_lock": "NAMIERZ: {button}",
+    "press_button": "NACIŚNIJ PRZYCISK",
     "credits": "MUZYKĘ STWORZYLI"
   },
   "pause": {

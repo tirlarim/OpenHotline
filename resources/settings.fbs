@@ -13,6 +13,17 @@ table Keys {
   restart:int = null;
 }
 
+// The buttons of a gamepad by their place: South is A on an Xbox pad.
+enum PadInput : ubyte { South, East, West, North, LeftShoulder, RightShoulder, LeftTrigger, RightTrigger, LeftStick, RightStick }
+
+table PadButtons {
+  attack:PadInput = null;
+  take:PadInput = null;
+  finish:PadInput = null;
+  look:PadInput = null;
+  lock:PadInput = null;
+}
+
 // When a gun fires on a touch screen: as the finger leaves its button, as it lands, or while it holds the stick at its rim.
 enum GunFire : ubyte { OnRelease, OnTouch, AtRim }
 
@@ -28,6 +39,7 @@ table Settings {
   // The code of the language. An empty one follows the system.
   language:string;
   keys:Keys;
+  pad_buttons:PadButtons;
 }
 
 root_type Settings;

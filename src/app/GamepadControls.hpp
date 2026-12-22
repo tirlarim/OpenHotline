@@ -2,6 +2,7 @@
 #include "app/TouchControls.hpp"
 #include "scene/GameLoop.hpp"
 #include "scene/PlayerInput.hpp"
+#include "scene/Settings.hpp"
 #include <types/types.h>
 #include <glm/vec2.hpp>
 #include <array>
@@ -18,13 +19,20 @@ enum class PadButton : u8 { South, East, West, North, Back, Start, LeftStick, Ri
 enum class PadAxis : u8 { LeftX, LeftY, RightX, RightY, LeftTrigger, RightTrigger, Count };
 
 // The controls of a gamepad, after scrXboxPlayerMouse, scrXboxPlayerLook and scrXboxPlayerMove of GMX. The left stick walks,
-// at any angle, and the right one aims and turns the player. The right trigger attacks, the left trigger and the right
-// shoulder take and throw, the south button finishes or takes a shield, a click of the right stick locks on, and Start
-// pauses. In the menus the stick or the pad chooses, the south button or Start confirms and the east button goes back.
-// Whoever touches the keys, the mouse or the screen takes over again.
+// at any angle, and the right one aims and turns the player. The five actions of a fight have the buttons of the settings:
+// by default the right trigger attacks, the left one takes and throws, the south button finishes or takes a shield, the
+// left shoulder looks further and a click of the right stick locks on. Start pauses. In the menus the stick or the pad
+// chooses, the south button or Start confirms and the east button goes back. Whoever touches the keys, the mouse or the
+// screen takes over again.
 class GamepadControls {
 public:
-  enum class Press : u8 { Attack, Secondary, SecondaryRelease, Finish, Lock, Back, Confirm, Restart };
+  // Bind: a menu hears that a button or a trigger has gone down, see lastPressed.
+  enum class Press : u8 { Attack, Secondary, SecondaryRelease, Finish, Lock, Back, Confirm, Restart, Bind };
+
+  // The buttons of the five actions, as the settings have them.
+  void bind(const std::array<PadInput, padActionCount>& buttons) { bindings_ = buttons; }
+  // The button or the trigger of the last Bind.
+  PadInput lastPressed() const { return lastPressed_; }
 
   // A button goes down or up. Returns what it asks the game for.
   std::vector<Press> button(PadButton button, bool down, const TouchFacts& facts);
@@ -56,19 +64,22 @@ public:
 
 private:
   bool held(PadButton button) const { return buttons_[static_cast<usize>(button)]; }
+  bool held(PadInput input) const;
+  bool acts(PadAction action) const { return held(bindings_[static_cast<usize>(action)]); }
   f32 value(PadAxis axis) const { return axes_[static_cast<usize>(axis)]; }
   glm::vec2 stick(PadAxis x) const;
   // The pad, or the stick taken as one.
   glm::vec2 steps() const;
-  // The left trigger or the right shoulder holds the weapon to take or to throw.
-  bool secondaryHeld() const { return held(PadButton::RightShoulder) || value(PadAxis::LeftTrigger) > secondaryTrigger; }
-  std::vector<Press> secondaryChange(bool before);
+  // What a button or a trigger that went down or up asks for.
+  std::vector<Press> change(PadInput input, bool before, const TouchFacts& facts);
 
   bool active_ = false;
   std::array<bool, static_cast<usize>(PadButton::Count)> buttons_{};
   std::array<f32, static_cast<usize>(PadAxis::Count)> axes_{};
   // The right stick has aimed here last, from the middle of the view.
   std::optional<glm::vec2> aim_;
+  std::array<PadInput, padActionCount> bindings_ = Settings{}.buttons;
+  PadInput lastPressed_ = PadInput::Count;
 };
 
 }

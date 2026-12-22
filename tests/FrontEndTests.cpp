@@ -615,8 +615,9 @@ TEST_F(FrontEndTest, OptionsOfATouchScreenChooseWhenAGunFires) {
   press(confirm);
   EXPECT_EQ(front.settings().gunFire, GunFire::OnRelease) << "After the last choice comes the first";
   press(down);
+  press(down);
   press(confirm);
-  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Main) << "The last line leads back";
+  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Main) << "The last line leads back, after the gamepad";
 }
 
 TEST_F(FrontEndTest, BossesRepeatThemselvesUnlessTheOptionsSayNo) {
@@ -639,10 +640,53 @@ TEST_F(FrontEndTest, BossesRepeatThemselvesUnlessTheOptionsSayNo) {
   for (i32 tick = 0; tick < 30; ++tick) front.step({.direction = {1, 0}});
   EXPECT_FALSE(front.settings().skipBossTalk) << "A held key counts once";
   front.step({});
-  front.step(down);
-  front.step({});
+  for (i32 line = 0; line < 2; ++line) {
+    front.step(down);
+    front.step({});
+  }
   front.step(confirm);
-  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Main) << "The last line leads back";
+  EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Main) << "The last line leads back, after the gamepad";
+}
+
+TEST_F(FrontEndTest, GamepadPageBindsTheButtonsAnew) {
+  FrontEnd front(art, {});
+  settle(front);
+  const auto press = [&](MenuInput input) {
+    front.step(input);
+    front.step({});
+  };
+  for (i32 line = 0; line < 2; ++line) press(down);
+  press(confirm);
+  ASSERT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
+  for (i32 line = 0; line < 4; ++line) press(down);
+  press(confirm);
+  ASSERT_EQ(front.title()->menu(), TitleScreen::Menu::Gamepad);
+  EXPECT_EQ(front.title()->lines(front.settings()).size(), padActionCount + 1);
+  EXPECT_EQ(front.title()->lines(front.settings()).front(), "ATTACK: RT");
+
+  // A, which also confirms, picks the line and does not bind it at once.
+  press({.confirm = true, .button = PadInput::South});
+  ASSERT_EQ(front.title()->binding(), PadAction::Attack);
+  EXPECT_EQ(front.settings().button(PadAction::Attack), PadInput::RightTrigger);
+  EXPECT_EQ(front.title()->lines(front.settings()).front(), "ATTACK: PRESS A BUTTON");
+  press({.confirm = true, .button = PadInput::South});
+  EXPECT_FALSE(front.title()->binding());
+  EXPECT_EQ(front.settings().button(PadAction::Attack), PadInput::South);
+  EXPECT_EQ(front.settings().button(PadAction::Finish), PadInput::RightTrigger) << "The two actions change places";
+
+  press(down);
+  press(confirm);
+  ASSERT_EQ(front.title()->binding(), PadAction::Take);
+  press({.button = PadInput::RightShoulder});
+  EXPECT_EQ(front.settings().button(PadAction::Take), PadInput::RightShoulder) << "The free shoulder takes now";
+  press(confirm);
+  press(back);
+  EXPECT_FALSE(front.title()->binding()) << "Escape lets it be";
+  EXPECT_EQ(front.settings().button(PadAction::Take), PadInput::RightShoulder);
+
+  press(back);
+  ASSERT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
+  EXPECT_EQ(front.title()->line(), 4u) << "The way back lands on the line of the gamepad";
 }
 
 TEST_F(FrontEndTest, LanguageChangesInTheOptions) {

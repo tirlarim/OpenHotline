@@ -101,6 +101,8 @@ public:
   void begin();
   void press(const Key& key);
   void press(Button button);
+  // A button or a trigger of a gamepad, for the page of the options that binds them.
+  void press(PadInput input);
   void release(Button button);
   // A finger has tapped the picture at this place, from the center of the view.
   void tap(glm::vec2 place);
@@ -192,6 +194,7 @@ private:
   bool back_ = false;
   bool frontBack_ = false;
   std::optional<Key> frontKey_;
+  std::optional<PadInput> frontButton_;
 };
 
 }

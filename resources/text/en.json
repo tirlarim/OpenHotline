@@ -19,6 +19,13 @@
     "on": "ON",
     "off": "OFF",
     "language": "LANGUAGE: {language}",
+    "gamepad": "GAMEPAD",
+    "pad_attack": "ATTACK: {button}",
+    "pad_take": "TAKE AND THROW: {button}",
+    "pad_finish": "FINISH: {button}",
+    "pad_look": "LOOK FURTHER: {button}",
+    "pad_lock": "LOCK ON: {button}",
+    "press_button": "PRESS A BUTTON",
     "credits": "FEATURES MUSIC BY"
   },
   "pause": {

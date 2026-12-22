@@ -70,6 +70,10 @@ void GameLoop::press(Button button) {
   }
 }
 
+void GameLoop::press(PadInput input) {
+  if (mode() == Mode::Menu) frontButton_ = input;
+}
+
 void GameLoop::release(Button button) {
   if (button == Button::Right && !host_.inspector().mouse) pending_.secondaryReleased = true;
 }
@@ -187,6 +191,7 @@ GameLoop::Next GameLoop::stepMenu() {
                                     .confirm = pending_.attackPressed || pending_.executePressed,
                                     .back = std::exchange(frontBack_, false),
                                     .key = std::exchange(frontKey_, std::nullopt),
+                                    .button = std::exchange(frontButton_, std::nullopt),
                                     .touch = input_.assist,
                                     .click = menuClick(),
                                     .drag = input_.drag,

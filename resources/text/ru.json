@@ -19,6 +19,13 @@
     "on": "ВКЛ",
     "off": "ВЫКЛ",
     "language": "ЯЗЫК: {language}",
+    "gamepad": "ГЕЙМПАД",
+    "pad_attack": "АТАКА: {button}",
+    "pad_take": "ВЗЯТЬ И БРОСИТЬ: {button}",
+    "pad_finish": "ДОБИТЬ: {button}",
+    "pad_look": "СМОТРЕТЬ ДАЛЬШЕ: {button}",
+    "pad_lock": "ЗАХВАТ ЦЕЛИ: {button}",
+    "press_button": "НАЖМИ КНОПКУ",
     "credits": "МУЗЫКУ НАПИСАЛИ"
   },
   "pause": {

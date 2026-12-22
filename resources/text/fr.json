@@ -19,6 +19,13 @@
     "on": "ON",
     "off": "OFF",
     "language": "LANGUE : {language}",
+    "gamepad": "MANETTE",
+    "pad_attack": "ATTAQUE : {button}",
+    "pad_take": "PRENDRE ET LANCER : {button}",
+    "pad_finish": "ACHEVER : {button}",
+    "pad_look": "REGARDER PLUS LOIN : {button}",
+    "pad_lock": "VERROUILLER : {button}",
+    "press_button": "APPUIE SUR UN BOUTON",
     "credits": "MUSIQUE DE"
   },
   "pause": {

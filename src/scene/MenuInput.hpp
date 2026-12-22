@@ -14,6 +14,8 @@ struct MenuInput {
   bool back = false;
   // The key that was pressed in this step, for the page that changes the keys.
   std::optional<Key> key;
+  // The button or the trigger of a gamepad that went down in this step, for the page that binds them.
+  std::optional<PadInput> button;
   // The player uses a touch screen, so the options have a line for it.
   bool touch = false;
   // A click or a tap at this place, in GMX pixels from the center of the view. A tap only acts on what it hits, while a

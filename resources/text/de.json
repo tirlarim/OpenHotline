@@ -19,6 +19,13 @@
     "on": "EIN",
     "off": "AUS",
     "language": "SPRACHE: {language}",
+    "gamepad": "GAMEPAD",
+    "pad_attack": "ANGRIFF: {button}",
+    "pad_take": "NEHMEN UND WERFEN: {button}",
+    "pad_finish": "ERLEDIGEN: {button}",
+    "pad_look": "WEITER SEHEN: {button}",
+    "pad_lock": "ANVISIEREN: {button}",
+    "press_button": "TASTE DRÜCKEN",
     "credits": "MUSIK VON"
   },
   "pause": {

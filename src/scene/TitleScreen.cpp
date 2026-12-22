@@ -14,9 +14,11 @@ using namespace gm;
 
 // The lines of the menus, in their order.
 enum MainLine : usize { NewGame, Continue, Options, Exit };
-// Back is the last line. The line before it is only there for a touch screen.
+// Back is the last line. The line of the gun is only there for a touch screen, and the gamepad comes after it.
 enum OptionsLine : usize { Controls, Volume, Language, LessTalk, GunFires };
 enum VolumeLine : usize { Music, Sounds, Background, VolumeBack };
+// The lines of the gamepad are its actions in their order, and then Back.
+constexpr usize gamepadBack = padActionCount;
 
 std::string followingLanguage() {
   const auto all = languages();
@@ -88,11 +90,22 @@ std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings
                                      withValue(words.less_talk, "state", settings.skipBossTalk ? words.on : words.off)};
       // A mouse fires with its button, so only fingers have this choice.
       if (touch_) lines.push_back(withValue(words.gun_fires, "mode", gunFireName(settings.gunFire)));
+      lines.push_back(words.gamepad);
       lines.push_back(words.back);
       return lines;
     }
     case Menu::Volume: return {withValue(words.music, "percent", settings.music), withValue(words.sound, "percent", settings.sound),
                                withValue(words.background_sound, "state", settings.backgroundSound ? words.on : words.off), words.back};
+    case Menu::Gamepad: {
+      std::vector<std::string> lines;
+      for (const auto& [action, text] : {std::pair(PadAction::Attack, &words.pad_attack), std::pair(PadAction::Take, &words.pad_take),
+                                         std::pair(PadAction::Finish, &words.pad_finish), std::pair(PadAction::Look, &words.pad_look),
+                                         std::pair(PadAction::Lock, &words.pad_lock)}) {
+        lines.push_back(withValue(*text, "button", binding_ == action ? std::string_view(words.press_button) : padName(settings.button(action))));
+      }
+      lines.push_back(words.back);
+      return lines;
+    }
   }
   return {};
 }
@@ -117,6 +130,17 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
   const auto side = sidePress_.step(input.direction.x);
   const bool aside = side != 0;
 
+  if (menu_ == Menu::Gamepad) {
+    // A pressed button binds the waiting action, also A and B. Without a gamepad, Enter, Escape or a click lets it be.
+    if (binding_) {
+      if (input.button) settings.bind(*binding_, *input.button);
+      if (input.button || input.confirm || input.back || input.click) binding_.reset();
+      return std::nullopt;
+    }
+    if (input.back || (confirms && line_ == gamepadBack)) open(Menu::Options, labels(Menu::Options, settings).size() - 2);
+    else if (confirms) binding_ = static_cast<PadAction>(line_);
+    return std::nullopt;
+  }
   if (menu_ == Menu::Volume) {
     if (input.back || (confirms && line_ == VolumeBack)) {
       open(Menu::Options, Volume);
@@ -133,8 +157,9 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
   }
   if (menu_ == Menu::Options) {
     if (input.back || (confirms && line_ == count - 1)) open(Menu::Main, Options);
+    else if (confirms && line_ == count - 2) open(Menu::Gamepad, 0);
     else if (line_ == LessTalk && (confirms || aside)) settings.skipBossTalk = !settings.skipBossTalk;
-    else if (line_ == GunFires && (confirms || aside)) settings.gunFire = following(settings.gunFire, side < 0 ? -1 : 1);
+    else if (touch_ && line_ == GunFires && (confirms || aside)) settings.gunFire = following(settings.gunFire, side < 0 ? -1 : 1);
     else if (confirms && line_ == Volume) open(Menu::Volume, Music);
     else if (confirms && line_ == Language) settings.language = followingLanguage();
     else if (confirms && line_ == Controls) return TitleChoice::Controls;

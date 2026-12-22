@@ -21,12 +21,14 @@ public:
   // Controls opens the options with that line. A program that may not end itself has no line for it, see FrontEnd.
   explicit TitleScreen(TitleChoice selected = TitleChoice::NewGame, bool quits = true);
 
-  enum class Menu { Main, Options, Volume };
+  enum class Menu { Main, Options, Volume, Gamepad };
 
   // Returns a choice that leaves the title. The options stay here and change the settings.
   std::optional<TitleChoice> step(const MenuInput& input, Settings& settings);
   Menu menu() const { return menu_; }
   usize line() const { return line_; }
+  // The action of the gamepad that waits for its new button.
+  std::optional<PadAction> binding() const { return binding_; }
   // The lines of the page that is open, as they are drawn.
   std::vector<std::string> lines(const Settings& settings) const { return labels(menu_, settings); }
   // The sound volume has changed enough to let the player hear it.
@@ -51,6 +53,7 @@ private:
   bool testsSound_ = false;
   // The player uses a touch screen.
   bool touch_ = false;
+  std::optional<PadAction> binding_;
   // The main page has the line that leaves the game.
   bool quits_;
   DirectionPress press_;
