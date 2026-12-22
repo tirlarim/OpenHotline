@@ -627,6 +627,27 @@ protected:
   }
 };
 
+TEST_F(CrackdownStoryTest, TapThatTurnsThePageLeavesThePlayerAsHeStands) {
+  // The mouse turns the player in a talk, as in GMX. A finger only points at the words, so a tap must not.
+  GameRun run(rooms / "rmSequence10.room", {.totalScore = 100'000, .masks = 0b1111111111, .mask = tonyMask});
+  run.startWithMaskMenu();
+  for (i32 tick = 0; tick < 290; ++tick) run.step({});
+  for (const auto point : {glm::vec2{472, 384}, {472, 312}, {336, 296}, {265, 296}, {262, 204}, {262, 172}}) walkTo(run, point);
+  click(run, {260, 148});
+  ASSERT_TRUE(run.player().talking());
+  const auto before = run.player().facing();
+  run.step({.look = glm::vec2{-200, 100}});
+  const auto facing = run.player().facing();
+  EXPECT_NE(facing, before) << "The mouse still turns him";
+  for (const auto place : {glm::vec2{200, 100}, {0, -120}, {200, -100}}) {
+    ASSERT_TRUE(run.player().talking());
+    run.step({.look = place, .assist = true});
+    run.step({.look = place, .attackPressed = true, .assist = true});
+    run.step({.assist = true});
+    EXPECT_EQ(run.player().facing(), facing) << place.x << ' ' << place.y;
+  }
+}
+
 TEST_F(CrackdownStoryTest, CrackdownFromTheMorningToTheDriveHome) {
   GameRun run(rooms / "rmSequence10.room", {.totalScore = 100'000, .masks = 0b1111111111, .mask = tonyMask});
   EXPECT_EQ(run.music(), Music::DeepCover);

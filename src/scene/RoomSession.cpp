@@ -210,9 +210,11 @@ RoomSession::Control RoomSession::takeControl(const PlayerInput& requested, bool
   auto hold = sceneHold().player;
   if (listening) hold.limitTo(PlayerControl::Look);
   const bool locked = hold.control != PlayerControl::Full;
-  // The player looks around during the menu and the conversation but does nothing else.
+  // The player looks around during the menu and the conversation but does nothing else. A finger there only points at the
+  // words or taps to go on, so on a touch screen he stays as he stands.
   const bool onlyLooks = hold.control == PlayerControl::Look;
-  auto input = onlyLooks ? PlayerInput{.look = requested.look} : locked ? PlayerInput{} : requested;
+  const auto look = requested.assist ? std::nullopt : requested.look;
+  auto input = onlyLooks ? PlayerInput{.look = look} : locked ? PlayerInput{} : requested;
   if (player_.reversed()) input.movement = -input.movement;
   if (locked) {
     player_.velocity = {0, 0};
