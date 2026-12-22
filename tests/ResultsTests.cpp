@@ -278,6 +278,37 @@ TEST(ResultsTest, UnlocksUseGradeAndStrictCareerThresholds) {
   EXPECT_FALSE(ResultsScreen(result(13'808), {.totalScore = 805'000, .weapons = 16}).pointsToNextWeapon());
 }
 
+TEST(ResultsTest, EveryNewWeaponFlashesWithItsSound) {
+  // objWeaponUnlock plays sndSplashFace as each weapon shines: the first one when it has grown, the next ones at the
+  // click that brings them. GMX plays the second sound twice in the same moment, once in the click and once in the Draw
+  // event, which only makes it louder.
+  ResultsScreen screen(MissionResults{.kills = {26, 50'001}, .elapsedSteps = 18'000}, {.totalScore = 50'000});
+  ASSERT_EQ(screen.newWeapons(), 2);
+  while (screen.page() != ResultsPage::Weapon) {
+    for (i32 tick = 0; tick < 600 && !screen.canContinue(); ++tick) screen.step(true, false);
+    if (screen.page() == ResultsPage::Mask) {
+      screen.step(false, true);
+      for (i32 tick = 0; tick < 600 && !screen.canContinue(); ++tick) screen.step(false, false);
+    }
+    screen.nextPage();
+  }
+  usize splashes = 0;
+  const auto wait = [&](i32 steps) {
+    for (i32 tick = 0; tick < steps; ++tick) {
+      screen.step(false, false);
+      splashes += static_cast<usize>(screen.splashes());
+    }
+  };
+  screen.step(false, true);
+  wait(60);
+  EXPECT_EQ(splashes, 1u) << "The first weapon shines once it has grown";
+  ASSERT_TRUE(screen.canContinue());
+  EXPECT_FALSE(screen.step(false, true));
+  splashes += static_cast<usize>(screen.splashes());
+  wait(60);
+  EXPECT_EQ(splashes, 2u) << "The second weapon shines at the click";
+}
+
 TEST_F(GameTest, UnlockPreviewRevealsMaskBeforeTheWeaponWithoutSavingProgress) {
   const GameProgress saved{.totalScore = 2'000, .chapters = {{{2'000, 2}}}};
   GameRun run(rooms / "rmTrainstationEntrance.room", saved);
