@@ -4,6 +4,7 @@
 #include "scene/GmxScene.hpp"
 #include "scene/PlayerInput.hpp"
 #include "scene/SceneHold.hpp"
+#include "scene/Settings.hpp"
 #include <types/types.h>
 #include <glm/vec2.hpp>
 #include <array>
@@ -48,8 +49,8 @@ struct TouchFacts {
   CollisionBox weaponBounds{0, 0, 0, 0};
   // The rounds or the knives that he has left, as a text that ends at the origin.
   std::vector<SpriteDraw> rounds;
-  // A gun fires when the finger leaves the button, so the player aims first. Otherwise it fires when the finger lands.
-  bool fireOnRelease = true;
+  // When a gun fires, as the options say.
+  GunFire gunFire = GunFire::OnRelease;
   // The steps of the loop so far. An aim outlives its finger by some of them.
   u64 step = 0;
   // Something is open that the player can leave. On the first page of the title the way back would close the game.
@@ -73,7 +74,9 @@ TouchFacts touchFacts(const GameLoop& loop);
 //
 // In a fight a finger in the left part of the view walks with a stick that begins under it. The attack button is a stick too: fists and
 // blunt weapons hit when the finger lands, and pulling the finger away from where it landed aims by hand. A gun is loud, so
-// it fires only when the finger leaves, and a finger that came back to the middle has called the shot off. The second
+// it fires only when the finger leaves, and a finger that came back to the middle has called the shot off. The options can
+// make it fire as the finger lands instead, or while the finger holds the stick at its rim: then a smaller pull only aims,
+// and a tap without a pull is still a quick shot. The second
 // button takes and throws in the same way, and a finger that rests on it drops the weapon. A finger anywhere else turns the
 // player without an attack, and far from where it landed it looks further. A short tap on somebody locks the aim on him.
 //
@@ -125,6 +128,8 @@ private:
     u64 dragStep = 0;
     // The attack button used something as the finger landed, so it does not fire again when the finger leaves.
     bool used = false;
+    // It holds the stick of a gun at the rim, and the gun fires.
+    bool firing = false;
     // Where the finger began to drag a page that follows it.
     glm::vec2 grab{0, 0};
   };

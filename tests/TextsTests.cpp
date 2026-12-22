@@ -116,7 +116,7 @@ TEST_F(LanguageTest, LinesWithAChoiceFitIntoTheTitle) {
         EXPECT_LE(textWidth(font, withValue(line, "state", state)), 480 - 2 * 17) << language << ": " << line;
       }
     }
-    for (const auto& mode : {words.on_release, words.on_touch}) {
+    for (const auto& mode : {words.on_release, words.on_touch, words.at_the_rim}) {
       EXPECT_LE(textWidth(font, withValue(words.gun_fires, "mode", mode)), 480 - 2 * 17) << language << ": " << mode;
     }
   }

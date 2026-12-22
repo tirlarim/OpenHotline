@@ -115,7 +115,7 @@ TEST_F(TouchTest, FingerThatComesBackCallsTheShotOff) {
 
 TEST_F(TouchTest, GunFiresAtOnceIfTheOptionsSaySo) {
   facts.gun = facts.armed = true;
-  facts.fireOnRelease = false;
+  facts.gunFire = GunFire::OnTouch;
   EXPECT_EQ(touch(1, Phase::Down, attack), std::vector{Press::Attack});
   EXPECT_TRUE(input().attackHeld);
   touch(1, Phase::Move, attack + glm::vec2(20, 0));
@@ -123,6 +123,58 @@ TEST_F(TouchTest, GunFiresAtOnceIfTheOptionsSaySo) {
   EXPECT_GT(input().look->x, 40);
   EXPECT_EQ(touch(1, Phase::Up, attack + glm::vec2(20, 0)), nothing);
   EXPECT_FALSE(input().attackHeld);
+}
+
+TEST_F(TouchTest, GunFiresAtTheRimIfTheOptionsSaySo) {
+  facts.gun = facts.armed = true;
+  facts.gunFire = GunFire::AtRim;
+  const auto fuchsia = [&](std::string_view texture) {
+    const auto all = draws();
+    return std::ranges::any_of(all, [&](const SpriteDraw& draw) { return draw.texture == texture && draw.color == 0xff8c3cffU; });
+  };
+  EXPECT_EQ(touch(1, Phase::Down, attack), nothing);
+  EXPECT_EQ(touch(1, Phase::Move, attack + glm::vec2(12, 0)), nothing) << "A small pull only aims";
+  EXPECT_GT(input().look->x, 40);
+  EXPECT_FALSE(input().attackHeld);
+  EXPECT_FALSE(fuchsia("sprTouchDisc_3"));
+
+  EXPECT_EQ(touch(1, Phase::Move, attack + glm::vec2(22, 0)), std::vector{Press::Attack}) << "At the rim it fires";
+  EXPECT_TRUE(input().attackHeld);
+  EXPECT_TRUE(fuchsia("sprTouchDisc_0") && fuchsia("sprTouchDisc_3")) << "The button and its knob show the fire";
+  // Far outside of the ring the stick is still at its rim, and the middle has not followed the finger.
+  EXPECT_EQ(touch(1, Phase::Move, attack + glm::vec2(200, 0)), nothing) << "The gun goes on, it does not start again";
+  EXPECT_TRUE(input().attackHeld);
+  touch(1, Phase::Move, attack + glm::vec2(0, -150));
+  EXPECT_TRUE(input().attackHeld) << "Around the rim the fire turns with the finger";
+  EXPECT_LT(input().look->y, -90);
+  touch(1, Phase::Move, attack + glm::vec2(0, -20));
+  EXPECT_TRUE(input().attackHeld) << "A finger that trembles at the rim does not stop it";
+  touch(1, Phase::Move, attack + glm::vec2(0, -14));
+  EXPECT_FALSE(input().attackHeld) << "Back inside the ring it only aims again";
+  EXPECT_LT(input().look->y, -40);
+  EXPECT_EQ(touch(1, Phase::Move, attack + glm::vec2(0, -23)), std::vector{Press::Attack});
+  EXPECT_EQ(touch(1, Phase::Up, attack + glm::vec2(0, -23)), nothing) << "The finger leaves, and the fire ends";
+  EXPECT_FALSE(input().attackHeld);
+
+  // A finger that aimed and never got to the rim keeps the shot.
+  facts.step += 100;
+  touch(1, Phase::Down, attack);
+  touch(1, Phase::Move, attack + glm::vec2(12, 0));
+  EXPECT_EQ(touch(1, Phase::Up, attack + glm::vec2(12, 0)), nothing);
+  EXPECT_FALSE(input().attackHeld);
+  // A tap without a pull is a quick shot at the nearest enemy, as with a gun that fires when the finger leaves.
+  facts.step += 100;
+  touch(1, Phase::Down, attack);
+  EXPECT_EQ(touch(1, Phase::Up, attack), std::vector{Press::Attack});
+  EXPECT_TRUE(input().attackHeld);
+  facts.step += 8;
+  EXPECT_FALSE(input().attackHeld);
+
+  // Fists hit as the finger lands, whatever the gun does.
+  facts.gun = facts.armed = false;
+  EXPECT_EQ(touch(1, Phase::Down, attack), std::vector{Press::Attack});
+  EXPECT_EQ(touch(1, Phase::Move, attack + glm::vec2(24, 0)), nothing);
+  EXPECT_EQ(touch(1, Phase::Up, attack + glm::vec2(24, 0)), nothing);
 }
 
 TEST_F(TouchTest, FistsAndBatsHitAsTheFingerLands) {

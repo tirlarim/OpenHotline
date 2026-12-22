@@ -15,6 +15,7 @@
     "gun_fires": "TIR : {mode}",
     "on_release": "AU RELÂCHEMENT",
     "on_touch": "AU CONTACT",
+    "at_the_rim": "AU BORD",
     "on": "ON",
     "off": "OFF",
     "language": "LANGUE : {language}",

@@ -107,6 +107,25 @@ constexpr std::array keyFields{&savedata::KeysT::up, &savedata::KeysT::left, &sa
                                &savedata::KeysT::look, &savedata::KeysT::execute, &savedata::KeysT::lock, &savedata::KeysT::restart};
 static_assert(keyFields.size() == controlCount);
 
+GunFire gunFireOf(savedata::GunFire saved) {
+  switch (saved) {
+    case savedata::GunFire::OnRelease: return GunFire::OnRelease;
+    case savedata::GunFire::OnTouch: return GunFire::OnTouch;
+    case savedata::GunFire::AtRim: return GunFire::AtRim;
+  }
+  return Settings{}.gunFire;
+}
+
+savedata::GunFire saved(GunFire fire) {
+  switch (fire) {
+    case GunFire::OnRelease: return savedata::GunFire::OnRelease;
+    case GunFire::OnTouch: return savedata::GunFire::OnTouch;
+    case GunFire::AtRim: return savedata::GunFire::AtRim;
+    case GunFire::Count: break;
+  }
+  return savedata::GunFire::OnRelease;
+}
+
 }
 
 bool isShift(i32 code) { return code == SDL_SCANCODE_LSHIFT || code == SDL_SCANCODE_RSHIFT; }
@@ -137,7 +156,7 @@ Settings Storage::loadSettings() const {
   settings.sound = std::clamp(saved.sound.value_or(settings.sound), 0, 100);
   settings.backgroundSound = saved.background_sound.value_or(settings.backgroundSound);
   settings.skipBossTalk = saved.skip_boss_talk.value_or(settings.skipBossTalk);
-  settings.fireOnRelease = saved.fire_on_release.value_or(settings.fireOnRelease);
+  if (saved.gun_fire) settings.gunFire = gunFireOf(*saved.gun_fire);
   settings.language = saved.language;
   if (!saved.keys) return settings;
   std::array<i32, controlCount> codes{};
@@ -193,7 +212,7 @@ void Storage::save(const Settings& settings) const {
   saved.sound = settings.sound;
   saved.background_sound = settings.backgroundSound;
   saved.skip_boss_talk = settings.skipBossTalk;
-  saved.fire_on_release = settings.fireOnRelease;
+  saved.gun_fire = oh::saved(settings.gunFire);
   saved.language = settings.language;
   saved.keys = std::make_unique<savedata::KeysT>();
   for (usize index = 0; index < controlCount; ++index) (*saved.keys).*keyFields[index] = settings.keys[index].code;

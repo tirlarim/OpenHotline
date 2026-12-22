@@ -24,6 +24,23 @@ std::string followingLanguage() {
   return current == all.end() || current + 1 == all.end() ? all.front() : *(current + 1);
 }
 
+const std::string& gunFireName(GunFire fire) {
+  const auto& words = *texts().menu;
+  switch (fire) {
+    case GunFire::OnTouch: return words.on_touch;
+    case GunFire::AtRim: return words.at_the_rim;
+    case GunFire::OnRelease:
+    case GunFire::Count: break;
+  }
+  return words.on_release;
+}
+
+// The next choice in the direction of the step. After the last one comes the first.
+GunFire following(GunFire fire, i32 step) {
+  constexpr auto count = static_cast<i32>(GunFire::Count);
+  return static_cast<GunFire>((static_cast<i32>(fire) + count + step) % count);
+}
+
 }
 
 TitleScreen::TitleScreen(TitleChoice selected) {
@@ -70,7 +87,7 @@ std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings
       std::vector<std::string> lines{words.controls, words.volume, withValue(words.language, "language", texts().language),
                                      withValue(words.less_talk, "state", settings.skipBossTalk ? words.on : words.off)};
       // A mouse fires with its button, so only fingers have this choice.
-      if (touch_) lines.push_back(withValue(words.gun_fires, "mode", settings.fireOnRelease ? words.on_release : words.on_touch));
+      if (touch_) lines.push_back(withValue(words.gun_fires, "mode", gunFireName(settings.gunFire)));
       lines.push_back(words.back);
       return lines;
     }
@@ -98,7 +115,8 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
     }
   }
 
-  const bool aside = sidePress_.step(input.direction.x) != 0;
+  const auto side = sidePress_.step(input.direction.x);
+  const bool aside = side != 0;
 
   if (menu_ == Menu::Volume) {
     if (input.back || (confirms && line_ == VolumeBack)) {
@@ -117,7 +135,7 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
   if (menu_ == Menu::Options) {
     if (input.back || (confirms && line_ == count - 1)) open(Menu::Main, Options);
     else if (line_ == LessTalk && (confirms || aside)) settings.skipBossTalk = !settings.skipBossTalk;
-    else if (line_ == GunFires && (confirms || aside)) settings.fireOnRelease = !settings.fireOnRelease;
+    else if (line_ == GunFires && (confirms || aside)) settings.gunFire = following(settings.gunFire, side < 0 ? -1 : 1);
     else if (confirms && line_ == Volume) open(Menu::Volume, Music);
     else if (confirms && line_ == Language) settings.language = followingLanguage();
     else if (confirms && line_ == Controls) return TitleChoice::Controls;

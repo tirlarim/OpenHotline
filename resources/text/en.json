@@ -15,6 +15,7 @@
     "gun_fires": "GUN FIRES: {mode}",
     "on_release": "ON RELEASE",
     "on_touch": "ON TOUCH",
+    "at_the_rim": "AT THE RIM",
     "on": "ON",
     "off": "OFF",
     "language": "LANGUAGE: {language}",

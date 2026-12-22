@@ -19,6 +19,17 @@ struct Key {
 enum class Control : u8 { Up, Left, Down, Right, Look, Execute, Lock, Restart, Count };
 inline constexpr usize controlCount = static_cast<usize>(Control::Count);
 
+// When a gun fires on a touch screen. Its button is a stick that aims.
+enum class GunFire : u8 {
+  // As the finger leaves the button, so the player aims first: a shot is loud.
+  OnRelease,
+  // As soon as the finger lands, and for as long as it stays.
+  OnTouch,
+  // While the finger holds the stick at its rim. Nearer to the middle it only aims.
+  AtRim,
+  Count
+};
+
 struct Settings {
   std::array<Key, controlCount> keys{{{26, "W"}, {4, "A"}, {22, "S"}, {7, "D"}, {225, "Shift"}, {44, "Space"}, {8, "E"}, {21, "R"}}};
   // Percent.
@@ -28,9 +39,7 @@ struct Settings {
   bool backgroundSound = false;
   // A boss repeats his words before the fight after each death, as in the source. With this, noise takes their place.
   bool skipBossTalk = false;
-  // On a touch screen a gun fires when the finger leaves the attack button, so the player aims first: a shot is loud. Without
-  // this it fires as soon as the finger lands.
-  bool fireOnRelease = true;
+  GunFire gunFire = GunFire::OnRelease;
   // The code of the language. Until the player chooses one, it is empty and the game follows the system.
   std::string language;
 

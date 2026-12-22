@@ -13,6 +13,9 @@ table Keys {
   restart:int = null;
 }
 
+// When a gun fires on a touch screen: as the finger leaves its button, as it lands, or while it holds the stick at its rim.
+enum GunFire : ubyte { OnRelease, OnTouch, AtRim }
+
 table Settings {
   // Grows when the meaning of a value changes. A new value does not need it.
   version:int;
@@ -21,8 +24,7 @@ table Settings {
   sound:int = null;
   background_sound:bool = null;
   skip_boss_talk:bool = null;
-  // For a touch screen: a gun waits until the finger leaves its button.
-  fire_on_release:bool = null;
+  gun_fire:GunFire = null;
   // The code of the language. An empty one follows the system.
   language:string;
   keys:Keys;

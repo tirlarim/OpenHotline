@@ -15,6 +15,7 @@
     "gun_fires": "射撃：{mode}",
     "on_release": "指をはなしたとき",
     "on_touch": "ふれたとき",
+    "at_the_rim": "はしまで引いたとき",
     "on": "オン",
     "off": "オフ",
     "language": "言語：{language}",

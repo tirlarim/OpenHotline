@@ -15,6 +15,7 @@
     "gun_fires": "DISPARO: {mode}",
     "on_release": "AL SOLTAR",
     "on_touch": "AL TOCAR",
+    "at_the_rim": "EN EL BORDE",
     "on": "SÍ",
     "off": "NO",
     "language": "IDIOMA: {language}",

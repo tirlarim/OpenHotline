@@ -15,6 +15,7 @@
     "gun_fires": "ВЫСТРЕЛ: {mode}",
     "on_release": "ПО ОТПУСКАНИЮ",
     "on_touch": "ПО КАСАНИЮ",
+    "at_the_rim": "У КРАЯ СТИКА",
     "on": "ВКЛ",
     "off": "ВЫКЛ",
     "language": "ЯЗЫК: {language}",

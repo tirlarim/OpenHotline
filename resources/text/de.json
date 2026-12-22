@@ -15,6 +15,7 @@
     "gun_fires": "SCHUSS: {mode}",
     "on_release": "BEIM LOSLASSEN",
     "on_touch": "BEI BERÜHRUNG",
+    "at_the_rim": "AM RAND",
     "on": "EIN",
     "off": "AUS",
     "language": "SPRACHE: {language}",

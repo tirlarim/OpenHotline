@@ -31,6 +31,10 @@ constexpr u64 aimSteps = 45;
 // A gun that fires as the finger leaves goes on for a sixth of a second, like a short press of the mouse button: one shot
 // of most guns and a short burst of the fast ones.
 constexpr u64 fireSteps = 8;
+// A gun that fires at the rim of its stick starts there and goes on until the finger is this far back. The gap keeps a
+// finger that trembles at the rim from firing shot after shot.
+constexpr f32 rimFire = 0.9F;
+constexpr f32 rimHold = 0.7F;
 // A tap is short and stays where it landed.
 constexpr u64 tapSteps = 15;
 constexpr f32 tapSlack = 4;
@@ -107,17 +111,20 @@ void appendIcon(std::vector<SpriteDraw>& draws, Icon icon, glm::vec2 place, u32 
 }
 
 // The knob follows the finger to the rim of its stick.
-void appendKnob(std::vector<SpriteDraw>& draws, glm::vec2 middle, glm::vec2 pull) {
+void appendKnob(std::vector<SpriteDraw>& draws, glm::vec2 middle, glm::vec2 pull, u32 fill = lit) {
   const auto length = glm::length(pull);
   if (length > stickRadius) pull *= stickRadius / length;
-  appendRing(draws, Knob, middle + pull, white, lit);
+  appendRing(draws, Knob, middle + pull, white, fill);
 }
+
+// The finger on the attack button only aims at first, and the shot comes later.
+bool aimsFirst(const TouchFacts& facts) { return facts.gun && facts.gunFire != GunFire::OnTouch; }
 
 }
 
 TouchFacts touchFacts(const GameLoop& loop) {
   TouchFacts facts;
-  facts.fireOnRelease = loop.settings().fireOnRelease;
+  facts.gunFire = loop.settings().gunFire;
   facts.step = loop.steps();
   if (const auto* menu = loop.menu()) {
     const auto* title = menu->title();
@@ -286,8 +293,9 @@ std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm:
     if (stage == TouchStage::Puzzle) {
       if (take(Role::Pointer, id, place, facts)) asked.push_back({Press::Attack});
     } else if (fights && hits(Button::Attack, place)) {
-      // A gun that waits for the finger to leave only aims now. Something to use answers at once, as a click would.
-      if (take(Role::Attack, id, place, facts) && (facts.use || !(facts.gun && facts.fireOnRelease))) {
+      // A gun that waits for the finger to leave or to reach the rim only aims now. Something to use answers at once, as a
+      // click would.
+      if (take(Role::Attack, id, place, facts) && (facts.use || !aimsFirst(facts))) {
         finger(Role::Attack)->used = facts.use.has_value();
         asked.push_back({Press::Attack});
       }
@@ -313,7 +321,16 @@ std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm:
       held->dragged = true;
       held->dragStep = facts.step;
     }
-    if (phase == Phase::Move) return asked;
+    if (phase == Phase::Move) {
+      const bool atRim = role == Role::Attack && fights && facts.gun && facts.gunFire == GunFire::AtRim && !held->used;
+      if (atRim && !held->firing && pull.push >= rimFire) {
+        held->firing = true;
+        asked.push_back({Press::Attack});
+      } else if (held->firing && pull.push < rimHold) {
+        held->firing = false;
+      }
+      return asked;
+    }
     const auto finger = *held;
     held.reset();
     if (phase == Phase::Cancel) return asked;
@@ -323,7 +340,9 @@ std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm:
     switch (role) {
       case Role::Attack:
         keepAim(pull, facts);
-        if (fights && facts.gun && facts.fireOnRelease && !calledOff && !finger.used) {
+        // At the rim the gun has fired already, or the finger has only aimed. A finger that never left the middle is a
+        // quick shot there too.
+        if (fights && aimsFirst(facts) && !finger.used && (facts.gunFire == GunFire::AtRim ? !finger.dragged : !calledOff)) {
           asked.push_back({Press::Attack});
           fireUntil_ = facts.step + fireSteps;
         }
@@ -388,8 +407,8 @@ void TouchControls::apply(PlayerInput& input, const TouchFacts& facts) const {
   if (aim.aim) input.look = *aim.aim * glm::mix(nearAim, farAim, aim.push);
   if (look.aim && look.push >= farLook) input.lookFurther = true;
 
-  const bool waits = facts.gun && facts.fireOnRelease;
-  if ((finger(Role::Attack) && !waits) || facts.step < fireUntil_) input.attackHeld = true;
+  const auto& attack = finger(Role::Attack);
+  if ((attack && (!aimsFirst(facts) || attack->firing)) || facts.step < fireUntil_) input.attackHeld = true;
   if (const auto& secondary = finger(Role::Secondary); secondary && rests(*secondary)) input.secondaryHeld = true;
 }
 
@@ -443,8 +462,9 @@ void TouchControls::append(std::vector<SpriteDraw>& draws, const TouchFacts& fac
   const bool calledOff = attack && attack->dragged && !stick(Role::Attack).aim;
   const bool down = attack && !calledOff;
   // Where the button takes, puts, answers, speaks, opens or uses instead of a blow, it lights up in the fuchsia of the
-  // interface, like the finish button for somebody on the floor.
-  appendRing(draws, Large, first, white, down ? (facts.use ? fuchsia : lit) : facts.use ? lit : dark);
+  // interface, like the finish button for somebody on the floor. So does a gun that fires at the rim, while it fires.
+  const bool fires = attack && attack->firing;
+  appendRing(draws, Large, first, white, down ? (facts.use || fires ? fuchsia : lit) : facts.use ? lit : dark);
   if (facts.use) {
     appendIcon(draws, iconOf(*facts.use), first, white);
   } else if (facts.weapon) {
@@ -466,7 +486,7 @@ void TouchControls::append(std::vector<SpriteDraw>& draws, const TouchFacts& fac
   } else if (!facts.use) {
     appendIcon(draws, Fist, first, white);
   }
-  if (attack && attack->dragged) appendKnob(draws, first, attack->place - attack->origin);
+  if (attack && attack->dragged) appendKnob(draws, first, attack->place - attack->origin, fires ? fuchsia : lit);
   // The game counts the rounds in the bottom-left corner, where the thumb walks. Here they stand below the buttons.
   for (const auto& [shift, color] : {std::pair(glm::vec2(1, 1), fuchsia), std::pair(glm::vec2(0, 0), white)}) {
     for (auto letter : facts.rounds) {

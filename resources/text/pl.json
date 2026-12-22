@@ -15,6 +15,7 @@
     "gun_fires": "STRZAŁ: {mode}",
     "on_release": "PO PUSZCZENIU",
     "on_touch": "PO DOTKNIĘCIU",
+    "at_the_rim": "PRZY KRAWĘDZI",
     "on": "WŁĄCZONE",
     "off": "WYŁĄCZONE",
     "language": "JĘZYK: {language}",
