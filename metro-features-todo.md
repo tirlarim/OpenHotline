@@ -71,6 +71,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 
 - [ ] **Player movement parity**. Match acceleration, diagonal speed limiting, door/corner navigation, stair speed, and camera-look rules in the original script. Verify input at matching simulation steps and test against both open and locked doors.
   - [x] Apply the source's 8-pixel side probe to slide past door jambs during single-axis movement.
+  - [x] Slow the player to 2.25 on the shadows of the stairs, after the speeds of the masks and the bike, and move his legs a third faster there.
   - GMX reference — [scrPlayerMoveKeyboard](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrPlayerMoveKeyboard.gml>), [objPlayerMouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPlayerMouse.object.gmx>) Step and Draw
 
 ## P0 · Enemies and basic combat
@@ -101,9 +102,9 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - Execution references — [scrKillShield](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrKillShield.gml>), [objEnemyBash](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEnemyBash.object.gmx>), [objPBluntKill](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPBluntKill.object.gmx>), [objPKnifeKill](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objPKnifeKill.object.gmx>)
   - GMX reference — [objKnockedOut](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objKnockedOut.object.gmx>), [objSubwayKnockedOut](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objSubwayKnockedOut.object.gmx>), [scrEnemyDieMelee](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrEnemyDieMelee.gml>), [objDeadBody](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDeadBody.object.gmx>)
 
-- [ ] **Door slams as combat**. A rapidly swinging door can knock out an enemy, drop its weapon, and award a door-slam bonus. Compare player-driven and enemy-driven collisions, including the source's speed threshold of 3.5 and swinger state. Implement mask-dependent lethal slams with mask support.
+- [x] **Door slams as combat**. A rapidly swinging door can knock out an enemy, drop its weapon, and award a door-slam bonus. Compare player-driven and enemy-driven collisions, including the source's speed threshold of 3.5 and swinger state. Implement mask-dependent lethal slams with mask support.
   - [x] Normal player-driven door knockouts, enemy-driven safe swings, speed threshold, and the Metro-specific idle enemy bat/knife drops.
-  - [ ] Lethal mask powers, score bonuses, camera shake and hit audio.
+  - [x] Lethal mask powers, score bonuses, camera shake and hit audio.
   - GMX reference — Collision with `objEnemy` in [objDoorH](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDoorH.object.gmx>) and [objDoorV](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objDoorV.object.gmx>)
 
 - [x] **Pick up, drop, and throw weapons**. Transfer a dropped weapon to the player's hands, exchange melee weapons, and handle thrown-weapon movement, impacts, and settling. Verify that inventory state, visible weapon, and ground objects agree after each action.
@@ -118,11 +119,11 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 
 ## P0 · Mission progression
 
-- [ ] **Mask selection and start**. Set up the selected mask, player initial state, mask animation, and camera. Match the default Richard mask and prevent movement while selecting it.
+- [x] **Mask selection and start**. Set up the selected mask, player initial state, mask animation, and camera. Match the default Richard mask and prevent movement while selecting it.
   - [x] Draw the mask of Richard on the player in every walk, attack, execution and deposit frame, and throw it off on death.
   - [x] Choose a mask in the menu at the start of the mission, pull it on, save the choice and keep it between rooms. Locked masks stay black.
   - [x] Let Rasmus notice the hidden letter from any distance.
-  - [ ] Apply the powers of the masks that later chapters unlock.
+  - [x] Apply the powers of the masks that later chapters unlock. Rami fills the guns of the enemies too, and Zack has more time while `objEffectorHouse` counts the score. The bonus of Don Juan for an enemy who leans on a wall waits for that get-up, see the knockouts above.
   - GMX reference — [objMaskMenu](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objMaskMenu.object.gmx>), [scrDrawMaskMenu](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrDrawMaskMenu.gml>), [scrDrawMask](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrDrawMask.gml>)
 
 - [x] **Floor clear and stair transitions**. A solid gate spans the stairwell while any counted enemy remains, including idle and knocked-out enemies and the briefcase carrier. A visible train also blocks the entrance stairs. The GMX arrow bobs above an open trigger. Contact starts the automatic transition.
@@ -182,14 +183,14 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [ ] Reward sounds on the unlock screens.
   - GMX reference — [sndDoorOpen](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndDoorOpen.sound.gmx>), [sndSubwayDoor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndSubwayDoor.sound.gmx>), [sndTrain](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/sound/sndTrain.sound.gmx>), [sxeasy_play](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/sxeasy_play.gml>), [datafiles/](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/datafiles>)
 
-- [ ] **Animated lighting and effects**. Add the changing background gradient, character light circles, sprite shadows, smoke, blood, impact effects, train shake, and the original subtractive fade colors. Compare fixed-time captures at the logical 480 × 270 resolution.
+- [x] **Animated lighting and effects**. Add the changing background gradient, character light circles, sprite shadows, smoke, blood, impact effects, train shake, and the original subtractive fade colors. Compare fixed-time captures at the logical 480 × 270 resolution.
   - [x] Spill blood on lethal strikes, knife hits, executions and the player's death. Stains and pools stay on the floor and persist between floors. Shake the camera with the GMX strengths. A passing train shakes it after the briefcase pickup.
   - [x] Light standing characters with the flickering 48-pixel circle and flash the background after bold kills and combos.
   - [x] Blend shadows, scanlines, the dark edge and the colored room fades like the GMX `bm_subtract`, which multiplies by one minus the color.
   - [x] Draw the pulsing background gradient. Animate burning trash cans, open trash bags and clotheslines, and apply the random frames and angles of the Create events.
   - [x] The white glow on weapons, the briefcase, the package and the beer while the player can take them.
   - [x] Let one enemy in eleven crawl away after a blow on his back until the player ends it with Space, and show the rare deaths of blows and shots.
-  - [ ] The gore of the Jones mask. No chapter of this port gives that mask yet. The user has a recording of it.
+  - [x] The gore of the Jones mask, from the sewer of the sixth chapter.
   - GMX reference — [objBackgroundColor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBackgroundColor.object.gmx>), [objGoreSurface](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGoreSurface.object.gmx>), [objBloodDrop](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBloodDrop.object.gmx>), [objTrainshake](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrainshake.object.gmx>), Draw events in actors and effectors
 
 - [ ] **HUD and feedback**. Show the mission title, aim cursor, weapon state, contextual arrows, stage-clear feedback for briefcase pickup and wave completion, death/restart prompt, and score popups. Match visibility gates and animation timing.
