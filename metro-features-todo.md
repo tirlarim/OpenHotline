@@ -193,9 +193,9 @@ Build these features first. Enemies, weapons, and mission progression depend on 
   - [x] The gore of the Jones mask, from the sewer of the sixth chapter.
   - GMX reference — [objBackgroundColor](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBackgroundColor.object.gmx>), [objGoreSurface](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objGoreSurface.object.gmx>), [objBloodDrop](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objBloodDrop.object.gmx>), [objTrainshake](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objTrainshake.object.gmx>), Draw events in actors and effectors
 
-- [ ] **HUD and feedback**. Show the mission title, aim cursor, weapon state, contextual arrows, stage-clear feedback for briefcase pickup and wave completion, death/restart prompt, and score popups. Match visibility gates and animation timing.
+- [x] **HUD and feedback**. Show the mission title, aim cursor, weapon state, contextual arrows, stage-clear feedback for briefcase pickup and wave completion, death/restart prompt, and score popups. Match visibility gates and animation timing.
   - [x] Draw the crosshair with its execution and pickup signs, the running score, rising points and combos, control hints, the chapter title, the stage and chapter banners, and the prompts after death and at the end.
-  - [ ] Draw the crosshair additively and lock on to an enemy with the middle mouse button.
+  - [x] Draw the crosshair additively and lock on to an enemy with the middle mouse button. A crosshair that holds an enemy in a fight is red and plain, as in `scrLockInEffectStep`.
   - GMX reference — [objEffector](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objEffector.object.gmx>) Draw, [objCheckpoint](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objCheckpoint.object.gmx>), [objScore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objScore.object.gmx>)
 
 - [x] **Collectibles and optional masks**. Implement the station's token (letter 13). Track pickup and unlock state and apply the mask powers available for this mission.

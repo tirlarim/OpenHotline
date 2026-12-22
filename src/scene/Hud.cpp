@@ -257,20 +257,23 @@ void Hud::appendOverlay(std::vector<SpriteDraw>& draws, const HudArt& art, glm::
 }
 
 void Hud::appendCursor(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 position, CursorAction action, bool locked) const {
-  const auto append = [&](SpriteDraw pose, u32 color) {
+  // The shadow is always plain.
+  const auto append = [&](SpriteDraw pose, u32 color, bool additive) {
     pose.position = position + glm::vec2(1, 1);
     pose.color = 0x80000000;
     draws.push_back(pose);
     pose.position = position;
     pose.color = color;
+    pose.additive = additive;
     draws.push_back(std::move(pose));
   };
   const auto time = static_cast<f32>(steps_);
   if (action != CursorAction::None) {
     const auto hue = glm::mix(aqua, fuchsia, 0.5F + 0.5F * cosine(time * 3.27F));
-    append(art.actions.at(action == CursorAction::Execute ? 0 : 1), pack(glm::mix(hue, white, 0.5F - 0.5F * sine(time * 1.97F))));
+    append(art.actions.at(action == CursorAction::Execute ? 0 : 1), pack(glm::mix(hue, white, 0.5F - 0.5F * sine(time * 1.97F))), false);
   }
-  append(art.cursor[static_cast<usize>(time * 0.4F) % art.cursor.size()], pack(locked ? red : white));
+  // objEffector adds the white crosshair to the picture. scrLockInEffectStep draws one that holds an enemy red and plain.
+  append(art.cursor[static_cast<usize>(time * 0.4F) % art.cursor.size()], pack(locked ? red : white), !locked);
 }
 
 }

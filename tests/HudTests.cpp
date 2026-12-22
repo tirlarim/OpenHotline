@@ -163,6 +163,35 @@ TEST_F(GameTest, InterfaceStaysInsideEveryView) {
   }
 }
 
+TEST_F(GameTest, CrosshairGlowsUntilItLocksOn) {
+  // objEffector draws the crosshair white and additive. scrLockInEffectStep makes it red and plain while it holds an
+  // enemy in a fight, and white again once the player is dead.
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  auto player = makeAiTrial(room, AiTrial::MeleeAttack);
+  constexpr glm::vec2 view{480, 270};
+  const auto crosshair = [&] {
+    std::vector<SpriteDraw> draws;
+    const auto look = cursorOver(player, player.state().enemies.front().position);
+    player.appendHudDraws(draws, view, look);
+    return draws.back();
+  };
+  const auto look = [&] { return cursorOver(player, player.state().enemies.front().position); };
+  player.step({.look = look()});
+  const auto free = crosshair();
+  ASSERT_TRUE(free.texture.filename().string().starts_with("sprCursor_"));
+  EXPECT_TRUE(free.additive);
+  player.step({.look = look(), .lockPressed = true});
+  ASSERT_TRUE(player.lockedEnemy());
+  const auto held = crosshair();
+  EXPECT_FALSE(held.additive);
+  EXPECT_NE(held.color, free.color);
+  for (i32 tick = 0; tick < 200 && !player.dead(); ++tick) player.step({.look = look()});
+  ASSERT_TRUE(player.dead());
+  const auto dead = crosshair();
+  EXPECT_TRUE(dead.additive) << "Nobody fights any more";
+  EXPECT_EQ(dead.color, free.color);
+}
+
 TEST_F(GameTest, RoundsStandOnTheSignOfAMission) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   auto state = RoomSession(room, room.spawn).state();

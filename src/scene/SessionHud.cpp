@@ -104,7 +104,9 @@ void RoomSession::appendHudDraws(std::vector<SpriteDraw>& draws, glm::vec2 viewS
     const auto target = lockedPlace(player_, state_);
     const auto place = target ? *target :
                        dead() && view_.crosshair ? *view_.crosshair : player_.position + cursorOffset(view_, *cursor);
-    hud_.appendCursor(draws, room_->hudArt, view_.camera.toView(place, viewSize), cursorAction(), target.has_value());
+    // scrLockInEffectStep only shows the hold in a fight: not after death, and not while objEffectorHouse counts.
+    const bool holds = target && !dead() && !sceneHold().picture.lit;
+    hud_.appendCursor(draws, room_->hudArt, view_.camera.toView(place, viewSize), cursorAction(), holds);
   } else if (!cursor && view_.assist && showsCrosshair() && !dead()) {
     // Without a pointer the crosshair lies on whoever the next attack goes to. The buttons of the screen say what else he can do.
     if (const auto place = targetPlace(state_, *view_.assist)) {
