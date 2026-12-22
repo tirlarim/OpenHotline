@@ -1,4 +1,5 @@
 #include "TestSupport.hpp"
+#include "scene/Trials.hpp"
 
 namespace oh::test {
 namespace {
@@ -109,6 +110,19 @@ TEST_F(GameTest, HintsAndPromptsMatchTheSituation) {
   EXPECT_EQ(attack.hud().scoreText(), texts().hud->dead);
   EXPECT_EQ(attack.hud().prompt(), texts().hud->restart);
   EXPECT_TRUE(attack.hud().hint().empty());
+}
+
+TEST_F(GameTest, TouchScreenKeepsItsSignsWhileTheRoomFadesOut) {
+  // The player has no say while the picture fades, but the screen is still the same.
+  GameRun run(rooms / "rmTrainstationEntrance.room");
+  startTrial(run, RunTrial::Car);
+  const auto& car = run.player().car();
+  for (i32 tick = 0; tick < 200 && car.phase != CarPhase::Departing; ++tick) run.step({.movement = {0, 1}, .assist = true});
+  ASSERT_EQ(car.phase, CarPhase::Departing);
+  for (i32 tick = 0; tick < 17; ++tick) {
+    ASSERT_FALSE(run.step({.assist = true}));
+    EXPECT_TRUE(run.player().hud().touch()) << "Step " << tick << " of the fade";
+  }
 }
 
 TEST_F(GameTest, TouchScreenShowsTheRoundsAtItsButtons) {

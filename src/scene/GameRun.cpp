@@ -238,23 +238,25 @@ bool GameRun::advance(const PlayerInput& input) {
 }
 
 bool GameRun::stepRoom(const PlayerInput& input) {
+  // While the picture fades the player has no say, but the screen stays a touch screen and keeps its size.
+  const PlayerInput still{.view = input.view, .assist = input.assist};
   if (player_.storyEnds()) {
     // The music goes on, so this takes longer than any other way out.
-    player_.step({});
+    player_.step(still);
     fade_ = std::min(fadeLimit, fade_ + 2);
     if (fade_ < fadeLimit) return false;
     showCredits();
     return true;
   }
   if (player_.storyOver()) {
-    player_.step({});
+    player_.step(still);
     fade_ = std::min(fadeLimit, fade_ + player_.fadeSpeed());
     if (fade_ < fadeLimit) return false;
     endStory();
     return true;
   }
   if (player_.caught()) {
-    player_.step({});
+    player_.step(still);
     fade_ = std::min(fadeLimit, fade_ + 10);
     if (fade_ == fadeLimit) sendBack();
     return false;
@@ -274,8 +276,8 @@ bool GameRun::stepRoom(const PlayerInput& input) {
   if (!player_.dead() && !player_.talking()) ++elapsedSteps_;
   // objEffector decreases amount by 10 on exit and restores it by 5 on entry.
   if (leaving_ || player_.car().phase == CarPhase::Departing) {
-    if (leaving_) player_.stepStairs();
-    else player_.step({});
+    if (leaving_) player_.stepStairs(still);
+    else player_.step(still);
     fade_ = std::min(fadeLimit, fade_ + 10);
     if (fade_ < fadeLimit) return false;
     const auto& destination = !leaving_ ? (room_.bike ? room_.bike->destination : room_.car->destination) : player_.climbs() ? *progressOf(player_.state()).climbsTo :

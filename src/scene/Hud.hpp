@@ -94,6 +94,8 @@ public:
   std::string prompt() const;
   // The rounds or the knives that are left, for controls that show them at another place. Empty if he counts neither.
   std::string rounds() const;
+  // The signs are those of a touch screen.
+  bool touch() const { return status_.touch; }
   std::string_view bannerText() const { return banner_ ? banner_->text : std::string_view{}; }
   std::string_view title() const { return titleSteps_ > 0 ? title_ : std::string_view{}; }
   std::string_view hint() const { return status_.hint; }

@@ -52,7 +52,8 @@ public:
   bool stairsOpen() const { return oh::stairsOpen(*room_, state_); }
   // The index of the open stairs that the player stands on.
   std::optional<usize> stairsContact() const;
-  void stepStairs();
+  // Walks the player out of the room. He has no say, so still carries only what the screen is.
+  void stepStairs(const PlayerInput& still = {});
   // The player begins to leave by the stairs.
   void takeStairs(usize index) {
     state_.stairsUsed = true;

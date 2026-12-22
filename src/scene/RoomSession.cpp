@@ -330,12 +330,12 @@ bool RoomSession::wrongWay(const Stairway& stairs) const {
   return (missionDone() && room_->id == chapter.mission) || !std::ranges::all_of(room_->stairs, idle);
 }
 
-void RoomSession::stepStairs() {
+void RoomSession::stepStairs(const PlayerInput& still) {
   // Nothing hits a player who is on his way out. In the source the police can still shoot him while the picture fades,
   // and then the next room has no player.
   const bool trial = std::exchange(player_.invulnerable, true);
   if (climbs() || ride_) {
-    step({});
+    step(still);
   } else {
     // The persistent GMX player walks along addy * 3 while the room fades out.
     const auto direction = stairway().direction;
