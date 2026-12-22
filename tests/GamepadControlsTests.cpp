@@ -129,6 +129,38 @@ TEST_F(GamepadTest, MenusTakeTheStickAsThePad) {
   EXPECT_EQ(push(PadButton::East), std::vector{Press::Back});
 }
 
+TEST_F(GamepadTest, PuzzleCarriesALetterUnderItsCrosshair) {
+  // objPuzzle: the left stick moves the crosshair 3 pixels a step, and the right trigger carries the letter under it.
+  facts.stage = TouchStage::Pause;
+  facts.step = 10;
+  pad.follow(facts);
+  move(PadAxis::LeftX, 0.9F);
+  facts.stage = TouchStage::Puzzle;
+  pad.follow(facts);
+  EXPECT_EQ(*input().look, glm::vec2(0)) << "The puzzle opens with the crosshair in the middle";
+  facts.step = 14;
+  pad.follow(facts);
+  EXPECT_EQ(*input().look, glm::vec2(12, 0)) << "Four steps, whatever the frames";
+  move(PadAxis::LeftX, 0.3F);
+  move(PadAxis::LeftY, -0.3F);
+  facts.step = 15;
+  pad.follow(facts);
+  EXPECT_EQ(*input().look, glm::vec2(12, -3)) << "Up and down it moves sooner than sideways";
+  move(PadAxis::LeftX, 1);
+  facts.step = 1'000;
+  pad.follow(facts);
+  EXPECT_EQ(input().look->x, GamepadControls::puzzleReach.x) << "The crosshair stays in the picture";
+  EXPECT_EQ(input().movement, glm::vec2(0));
+
+  EXPECT_EQ(move(PadAxis::RightTrigger, 0.9F), std::vector{Press::Attack});
+  EXPECT_TRUE(input().attackHeld);
+  EXPECT_EQ(move(PadAxis::RightTrigger, 0), nothing);
+  EXPECT_FALSE(input().attackHeld) << "The letter stays where the trigger lets it go";
+  EXPECT_EQ(push(PadButton::South), nothing);
+  EXPECT_EQ(push(PadButton::Back), std::vector{Press::Back}) << "scrXboxPuzzleQuit";
+  EXPECT_EQ(push(PadButton::East), std::vector{Press::Back});
+}
+
 TEST_F(GamepadTest, MouseKeysAndFingersTakeOverAgain) {
   EXPECT_EQ(input().look, glm::vec2(5, 5)) << "An untouched gamepad changes nothing";
   move(PadAxis::LeftX, 0.1F);

@@ -22,8 +22,9 @@ enum class PadAxis : u8 { LeftX, LeftY, RightX, RightY, LeftTrigger, RightTrigge
 // at any angle, and the right one aims and turns the player. The five actions of a fight have the buttons of the settings:
 // by default the right trigger attacks, the left one takes and throws, the south button finishes or takes a shield, the
 // left shoulder looks further and a click of the right stick locks on. Start pauses. In the menus the stick or the pad
-// chooses, the south button or Start confirms and the east button goes back. Whoever touches the keys, the mouse or the
-// screen takes over again.
+// chooses, the south button or Start confirms and the east button goes back. In the puzzle of the letters the left stick
+// moves a crosshair and the button of the attack carries the letter under it, as in objPuzzle. Whoever touches the keys,
+// the mouse or the screen takes over again.
 class GamepadControls {
 public:
   // Bind: a menu hears that a button or a trigger has gone down, see lastPressed.
@@ -58,6 +59,12 @@ public:
   static constexpr f32 walkDead = 0.25F;
   // A menu takes a stick that is half down as a press of the pad.
   static constexpr f32 menuDead = 0.5F;
+  // objPuzzle moves its crosshair this far in a step, sideways beyond almost half of the stick and up or down beyond a
+  // sixth of it. The crosshair stays in the picture of the original.
+  static constexpr f32 puzzleSpeed = 3;
+  static constexpr f32 puzzleSideDead = 15'000.0F / 32'767;
+  static constexpr f32 puzzleUpDead = 5'000.0F / 32'767;
+  static constexpr glm::vec2 puzzleReach{240, 135};
   // gettrigger_r and gettrigger_l of GMX go to 255.
   static constexpr f32 attackTrigger = 20.0F / 255;
   static constexpr f32 secondaryTrigger = 50.0F / 255;
@@ -79,6 +86,10 @@ private:
   // The right stick has aimed here last, from the middle of the view.
   std::optional<glm::vec2> aim_;
   std::array<PadInput, padActionCount> bindings_ = Settings{}.buttons;
+  // The crosshair of the puzzle, from the middle of the view, and the step to which it has moved.
+  glm::vec2 cursor_{0, 0};
+  u64 cursorStep_ = 0;
+  TouchStage stage_ = TouchStage::Menu;
   PadInput lastPressed_ = PadInput::Count;
 };
 

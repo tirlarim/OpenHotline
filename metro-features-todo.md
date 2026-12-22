@@ -228,11 +228,11 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 - [x] Add the pre-mission apartment, phone message, travel to the station, and chapter title. See [rmSequence1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1.room.gmx>), [rmSequence1Downstairs](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmSequence1Downstairs.room.gmx>), [objAnsweringMachine](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objAnsweringMachine.object.gmx>), and [scrLoadLevel](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrLoadLevel.gml>).
 - [x] Open the store after the results. The clerk talks, gives beer away, and the car drives home through the city. See [rmStore1](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/rooms/rmStore1.room.gmx>), [objNicklasStore](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/objects/objNicklasStore.object.gmx>), and [scrCarNextInterlude](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrCarNextInterlude.gml>).
 - [x] Go on from the drive home to the next chapter. Every chapter below follows the one before it.
-- [ ] Add controller movement, aim, interaction, restart, and input remapping through SDL3. See [scrXboxPlayerMove](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMove.gml>), [scrXboxPlayerLook](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerLook.gml>), and [scrXboxPlayerMouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMouse.gml>).
+- [x] Add controller movement, aim, interaction, restart, and input remapping through SDL3. See [scrXboxPlayerMove](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMove.gml>), [scrXboxPlayerLook](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerLook.gml>), and [scrXboxPlayerMouse](<external/HotlineMiami.gmx/Source/GameMaker Studio 1.4/scripts/scrXboxPlayerMouse.gml>).
   - [x] Walk at any angle, aim with the right stick, attack, take, throw, finish, lock on, pause, restart and choose in the menus with any gamepad of SDL3, on the Mac and the iPad.
   - [x] Name the buttons of the gamepad in the hints at the bottom and after a death, as `scrScoreDrawStory` does. The talks of the tutorial and the results still name the keys.
   - [x] Bind the buttons of the five actions of a fight anew in **Options → Gamepad**. Start, the pad, the sticks and the buttons of the menus stay.
-  - [ ] Drag the letters of the puzzle with the gamepad.
+  - [x] Drag the letters of the puzzle with the gamepad, as `objPuzzle` does: the left stick moves the crosshair, and the button of the attack carries a letter.
 
 ## Later · Text rendering
 

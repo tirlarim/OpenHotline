@@ -2,6 +2,7 @@
 #include "scene/Angles.hpp"
 #include "storage/Storage.hpp"
 #include <SDL3/SDL.h>
+#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <cmath>
 
@@ -89,6 +90,11 @@ std::vector<GamepadControls::Press> GamepadControls::change(PadInput input, bool
     lastPressed_ = input;
     return {Press::Bind};
   }
+  // objPuzzle takes the letter under the crosshair as the trigger goes down, and lets it go as it comes up.
+  if (facts.stage == TouchStage::Puzzle) {
+    if (now && input == bindings_[static_cast<usize>(PadAction::Attack)]) return {Press::Attack};
+    return {};
+  }
   if (!fights(facts)) return {};
   std::vector<Press> presses;
   for (usize index = 0; index < padActionCount; ++index) {
@@ -131,6 +137,10 @@ std::vector<GamepadControls::Press> GamepadControls::button(PadButton button, bo
     case PadButton::East:
       if (stage == TouchStage::Menu || stage == TouchStage::Pause || stage == TouchStage::Puzzle) ask(Press::Back);
       break;
+    case PadButton::Back:
+      // scrXboxPuzzleQuit.
+      if (stage == TouchStage::Puzzle) ask(Press::Back);
+      break;
     default: break;
   }
   return presses;
@@ -151,6 +161,18 @@ void GamepadControls::follow(const TouchFacts& facts) {
   // point aside, so only where it rests at the end of a frame counts.
   if (!fights(facts)) aim_.reset();
   else if (const auto right = stick(PadAxis::RightX); glm::length(right) > aimDead) aim_ = right * aimReach;
+  // The crosshair of the puzzle moves with the steps of the game, whatever the rate of the screen.
+  if (facts.stage == TouchStage::Puzzle) {
+    if (stage_ != TouchStage::Puzzle) cursor_ = {0, 0};
+    else {
+      const auto left = stick(PadAxis::LeftX);
+      const glm::vec2 push{left.x > puzzleSideDead ? 1.0F : left.x < -puzzleSideDead ? -1.0F : 0.0F,
+                           left.y > puzzleUpDead ? 1.0F : left.y < -puzzleUpDead ? -1.0F : 0.0F};
+      cursor_ = glm::clamp(cursor_ + push * puzzleSpeed * static_cast<f32>(facts.step - cursorStep_), -puzzleReach, puzzleReach);
+    }
+    cursorStep_ = facts.step;
+  }
+  stage_ = facts.stage;
 }
 
 void GamepadControls::deactivate() {
@@ -179,6 +201,12 @@ void GamepadControls::apply(PlayerInput& input, const TouchFacts& facts, f32 fac
   input.pad = true;
   input.look.reset();
   input.movement = steps();
+  if (facts.stage == TouchStage::Puzzle) {
+    input.movement = {0, 0};
+    input.look = cursor_;
+    input.attackHeld = acts(PadAction::Attack);
+    return;
+  }
   if (!fights(facts)) return;
   input.attackHeld = acts(PadAction::Attack);
   input.secondaryHeld = acts(PadAction::Take);
