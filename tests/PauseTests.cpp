@@ -1,4 +1,5 @@
 #include "TestSupport.hpp"
+#include "gmx/RoomFile.hpp"
 #include "scene/PauseMenu.hpp"
 
 namespace oh::test {
@@ -137,6 +138,20 @@ TEST(LetterPuzzleTest, EqualLettersFitBothPlacesButNotTheSameOne) {
   EXPECT_EQ(puzzle.letters().size(), 1u);
   drag(puzzle, 0, LetterPuzzle::place(15));
   EXPECT_EQ(puzzle.placed(), found({2, 15}));
+}
+
+TEST_F(GameTest, EveryLetterOfTheSentenceHidesInSomeRoom) {
+  // The sentence glows only when all of them are found, so each one needs a room.
+  FoundLetters hidden;
+  for (const auto& path : std::filesystem::directory_iterator(rooms)) {
+    const gmx::RoomFile room(path.path());
+    for (const auto* placement : *room.data().objects()) {
+      if (placement->object()->string_view() != "objToken") continue;
+      ASSERT_LT(static_cast<usize>(placement->letter()), letterCount) << path.path().filename();
+      hidden.set(static_cast<usize>(placement->letter()));
+    }
+  }
+  EXPECT_TRUE(hidden.all()) << hidden.to_string();
 }
 
 TEST(LetterPuzzleTest, AllLettersCompleteTheSentence) {
