@@ -206,12 +206,12 @@ void MissionScore::pickUp(WeaponKind weapon, glm::vec2 position, i32 exposure) {
   if (index >= 0 && index < static_cast<i32>(pickups_.size())) pickups_.set(static_cast<usize>(index));
 }
 
-i32 MissionScore::advanceCombo(bool patient) {
+i32 MissionScore::advanceCombo(f32 tick) {
   // scrScoreDrawStory clamps the timer before ticking and settles the chain after it expires.
   if (comboSize_ == 0) {
     comboSteps_ = 0;
   } else if (comboSteps_ > 0) {
-    comboSteps_ = std::min(comboSteps_, 120.0F) - (patient ? 0.75F : 1.0F);
+    comboSteps_ = std::min(comboSteps_, 120.0F) - tick;
   } else {
     if (comboSize_ > 1) {
       comboPoints_ += comboPoints(comboSize_);

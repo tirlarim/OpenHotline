@@ -4,6 +4,7 @@
 #include "scene/Mask.hpp"
 #include "scene/Station.hpp"
 #include "scene/Wardrobe.hpp"
+#include "scene/WornMask.hpp"
 
 namespace oh::test {
 namespace {
@@ -729,16 +730,24 @@ TEST_F(GameTest, SilencedUziIsQuiet) {
 }
 
 TEST_F(GameTest, ZackWaitsLongerForTheNextKill) {
-  const auto window = [](bool patient) {
+  const auto window = [](f32 tick) {
     MissionScore score;
     score.record(CombatAward::MeleeKillArmedEnemy, {0, 0}, 1);
     score.record(CombatAward::MeleeKillArmedEnemy, {0, 0}, 1);
     i32 steps = 0;
-    while (score.advanceCombo(patient) == 0) ++steps;
+    while (score.advanceCombo(tick) == 0) ++steps;
     return steps;
   };
-  EXPECT_EQ(window(false), 120);
-  EXPECT_EQ(window(true), 160);
+  Player zack{.mask = zackMask, .masked = true};
+  Player richard{.mask = richardMask, .masked = true};
+  EXPECT_EQ(window(comboTick(richard, false)), 120);
+  EXPECT_EQ(window(comboTick(richard, true)), 120);
+  EXPECT_EQ(window(comboTick(zack, false)), 160);
+  // scrScoreDraw of objEffectorHouse, which counts during talks and the last fights, takes off 0.6 instead of 0.75. After
+  // 200 steps the doubles of GameMaker still have a little left, as the floats here do.
+  EXPECT_EQ(window(comboTick(zack, true)), 201);
+  zack.masked = false;
+  EXPECT_EQ(window(comboTick(zack, true)), 120) << "Only the mask on the face helps";
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   EXPECT_FALSE(room.maskSlipCovers[zackMask].empty());
 }

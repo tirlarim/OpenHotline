@@ -43,6 +43,11 @@ void fillEnemyGuns(const Player& player, RoomState& state) {
   }
 }
 
+f32 comboTick(const Player& player, bool house) {
+  if (!player.masked || player.mask != zackMask) return 1;
+  return house ? 0.6F : 0.75F;
+}
+
 void takeStartWeapon(Player& player, const Room& room) {
   if ((player.mask != dennisMask && player.mask != carlMask && player.mask != richterMask) || !player.inventory.unarmed()) return;
   // A night stick gets past the metal detectors of the police.

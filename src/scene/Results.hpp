@@ -83,8 +83,9 @@ public:
   void record(CombatAward award, glm::vec2 position, i32 exposure = 0, i32 bullets = 1);
   // Points appear over a weapon that is taken in front of alerted enemies.
   void pickUp(WeaponKind weapon, glm::vec2 position = {}, i32 exposure = 0);
-  // Returns the size of a chain that settles in this step, or zero. A patient player has a third more time for the next kill.
-  i32 advanceCombo(bool patient = false);
+  // Returns the size of a chain that settles in this step, or zero. The time for the next kill goes down by the tick, see
+  // comboTick.
+  i32 advanceCombo(f32 tick = 1);
   MissionResults summary(i32 elapsedSteps) const;
 
   struct Award {
