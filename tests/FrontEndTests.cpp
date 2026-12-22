@@ -407,18 +407,58 @@ TEST_F(FrontEndTest, EscapeReturnsToTheTitleAndThenToTheCredits) {
 
 TEST_F(FrontEndTest, TitleHasNoWayOutWhereTheSystemEndsTheGame) {
   // On iPadOS the player leaves through the home screen. A game that ends itself only turns the screen black.
-  FrontEnd front(art, {});
-  const MenuInput still{.quits = false};
-  for (i32 tick = 0; tick < 60; ++tick) front.step(still);
+  FrontEnd front(art, {}, {}, FrontEnd::Start::Title, false);
+  settle(front);
   ASSERT_TRUE(front.title());
+  EXPECT_EQ(front.title()->lines(front.settings()).size(), 3u) << "The title has no Exit from its first step";
   for (i32 line = 0; line < 3; ++line) {
-    front.step({.direction = {0, 1}, .quits = false});
-    for (i32 tick = 0; tick < 20; ++tick) front.step(still);
+    front.step(down);
+    settle(front, 20);
   }
   EXPECT_EQ(front.title()->line(), 0u) << "Three lines and no Exit after Options";
-  front.step({.back = true, .quits = false});
-  for (i32 tick = 0; tick < 60; ++tick) EXPECT_FALSE(front.step(still));
+  front.step(back);
+  for (i32 tick = 0; tick < 60; ++tick) EXPECT_FALSE(front.step({}));
   EXPECT_TRUE(front.title()) << "The way back leads nowhere from the title";
+}
+
+TEST_F(FrontEndTest, TitleShowsNoExitWhileItFadesOut) {
+  // The page that fades takes no more orders, but it is still the same device.
+  FrontEnd front(art, {}, {}, FrontEnd::Start::Splash, false);
+  for (i32 tick = 0; tick < 2'000 && !front.title(); ++tick) front.step(confirm);
+  ASSERT_TRUE(front.title());
+  settle(front);
+  front.step(down);
+  front.step({});
+  front.step(confirm);
+  for (i32 tick = 0; tick < 60 && front.title(); ++tick) {
+    ASSERT_EQ(front.title()->lines(front.settings()).size(), 3u) << "Step " << tick << " of the fade";
+    front.step({});
+  }
+  ASSERT_TRUE(front.chapters());
+  front.step(back);
+  while (!front.title()) front.step({});
+  EXPECT_EQ(front.title()->lines(front.settings()).size(), 3u) << "The title that comes back has no Exit either";
+}
+
+TEST_F(FrontEndTest, OptionsOfATouchScreenKeepTheirLinesWhileTheyFadeOut) {
+  FrontEnd front(art, {});
+  const MenuInput idle{.touch = true};
+  const auto press = [&](MenuInput input) {
+    input.touch = true;
+    front.step(input);
+    front.step(idle);
+  };
+  settle(front);
+  for (i32 line = 0; line < 2; ++line) press(down);
+  press(confirm);
+  ASSERT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
+  const auto count = front.title()->lines(front.settings()).size();
+  press(confirm);
+  for (i32 tick = 0; tick < 60 && front.title(); ++tick) {
+    ASSERT_EQ(front.title()->lines(front.settings()).size(), count) << "Step " << tick << " of the fade";
+    front.step(idle);
+  }
+  EXPECT_TRUE(front.controls());
 }
 
 TEST_F(FrontEndTest, SecondChapterOpensAfterTheFirst) {

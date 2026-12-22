@@ -18,8 +18,8 @@ enum class TitleChoice { NewGame, Continue, Options, Exit, Controls };
 // objTitleUpdated: the logo over the palm road and the main menu.
 class TitleScreen {
 public:
-  // Controls opens the options with that line.
-  explicit TitleScreen(TitleChoice selected = TitleChoice::NewGame);
+  // Controls opens the options with that line. A program that may not end itself has no line for it, see FrontEnd.
+  explicit TitleScreen(TitleChoice selected = TitleChoice::NewGame, bool quits = true);
 
   enum class Menu { Main, Options, Volume };
 
@@ -27,6 +27,8 @@ public:
   std::optional<TitleChoice> step(const MenuInput& input, Settings& settings);
   Menu menu() const { return menu_; }
   usize line() const { return line_; }
+  // The lines of the page that is open, as they are drawn.
+  std::vector<std::string> lines(const Settings& settings) const { return labels(menu_, settings); }
   // The sound volume has changed enough to let the player hear it.
   bool testsSound() const { return testsSound_; }
   void append(std::vector<SpriteDraw>& draws, const TitleArt& art, const Settings& settings, glm::vec2 view, f32 amount) const;
@@ -50,7 +52,7 @@ private:
   // The player uses a touch screen.
   bool touch_ = false;
   // The main page has the line that leaves the game.
-  bool quits_ = true;
+  bool quits_;
   DirectionPress press_;
   DirectionPress sidePress_;
   PalmRoad palms_{10};

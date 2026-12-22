@@ -43,7 +43,7 @@ GunFire following(GunFire fire, i32 step) {
 
 }
 
-TitleScreen::TitleScreen(TitleChoice selected) {
+TitleScreen::TitleScreen(TitleChoice selected, bool quits) : quits_(quits) {
   if (selected == TitleChoice::Controls) open(Menu::Options, Controls);
   else open(Menu::Main, static_cast<usize>(selected));
   std::mt19937 random{std::random_device{}()};
@@ -103,7 +103,6 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
   palms_.step();
   if (reveal_ < 180) reveal_ += reveal_ < 90 ? 5 : 2;
   touch_ = input.touch;
-  quits_ = input.quits;
   const auto count = labels(menu_, settings).size();
   line_ = (line_ + count + static_cast<usize>(press_.step(input.direction.y))) % count;
   // A click on a line chooses it. A tap does nothing beside the lines, and a click confirms the chosen line anywhere.

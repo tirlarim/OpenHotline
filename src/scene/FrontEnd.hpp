@@ -29,8 +29,9 @@ class FrontEnd {
 public:
   enum class Start { Title, Splash };
 
-  // The art must outlive the front end.
-  FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings = {}, Start start = Start::Title);
+  // The art must outlive the front end. The program may end itself where quits is true, so the title has a line for it.
+  // iPadOS has no such thing: the player leaves through the home screen, and the system ends the game later.
+  FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings = {}, Start start = Start::Title, bool quits = true);
 
   // Returns the choice in the step in which the picture has faded out.
   std::optional<FrontEndChoice> step(const MenuInput& input);
@@ -63,6 +64,7 @@ private:
   const FrontEndArt* art_;
   GameProgress progress_;
   Settings settings_;
+  bool quits_;
   std::variant<TitleScreen, ChapterScreen, CreditsScreen, ControlsScreen, SplashScreen> screen_;
   Target target_ = Target::None;
   // From 1 for black to 0 for a clear picture.

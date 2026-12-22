@@ -4,8 +4,8 @@
 
 namespace oh {
 
-FrontEnd::FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings, Start start)
-    : art_(&art), progress_(progress), settings_(std::move(settings)) {
+FrontEnd::FrontEnd(const FrontEndArt& art, const GameProgress& progress, Settings settings, Start start, bool quits)
+    : art_(&art), progress_(progress), settings_(std::move(settings)), quits_(quits), screen_(std::in_place_type<TitleScreen>, TitleChoice::NewGame, quits) {
   if (start == Start::Splash) screen_.emplace<SplashScreen>();
 }
 
@@ -23,14 +23,14 @@ void FrontEnd::leaveFor(Target target) {
 std::optional<FrontEndChoice> FrontEnd::step(const MenuInput& input) {
   // The logos have their own fades, and the title comes out of black after them.
   if (auto* splash = std::get_if<SplashScreen>(&screen_)) {
-    if (splash->step(input)) screen_.emplace<TitleScreen>();
+    if (splash->step(input)) screen_.emplace<TitleScreen>(TitleChoice::NewGame, quits_);
     return std::nullopt;
   }
   previousFade_ = fade_;
   const bool leaving = target_ != Target::None;
   fade_ = leaving ? std::min(1.0F, fade_ + 1.0F / 36) : std::max(0.0F, fade_ - 1.0F / 18);
-  // A page that fades keeps moving but takes no more orders.
-  const auto orders = leaving ? MenuInput{} : input;
+  // A page that fades keeps moving but takes no more orders. It still shows the lines of a touch screen.
+  const auto orders = leaving ? MenuInput{.touch = input.touch, .view = input.view} : input;
 
   if (auto* title = std::get_if<TitleScreen>(&screen_)) {
     if (const auto choice = title->step(orders, settings_)) {
@@ -56,8 +56,8 @@ std::optional<FrontEndChoice> FrontEnd::arrive() {
   const auto target = std::exchange(target_, Target::None);
   previousFade_ = fade_;
   switch (target) {
-    case Target::Title: screen_.emplace<TitleScreen>(TitleChoice::Continue); break;
-    case Target::Options: screen_.emplace<TitleScreen>(TitleChoice::Controls); break;
+    case Target::Title: screen_.emplace<TitleScreen>(TitleChoice::Continue, quits_); break;
+    case Target::Options: screen_.emplace<TitleScreen>(TitleChoice::Controls, quits_); break;
     case Target::Controls: screen_.emplace<ControlsScreen>(); break;
     case Target::Chapters: screen_.emplace<ChapterScreen>(progress_); break;
     case Target::Credits: screen_.emplace<CreditsScreen>(art_->credits.bands); break;
