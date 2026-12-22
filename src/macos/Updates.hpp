@@ -2,7 +2,6 @@
 #import <Foundation/Foundation.h>
 
 @class OpenHotlineUpdatePrompts;
-@class SPUStandardUpdaterController;
 
 namespace oh {
 
@@ -23,7 +22,6 @@ private:
 
   bool started_ = false;
   OpenHotlineUpdatePrompts* prompts_ = nil;
-  SPUStandardUpdaterController* updater_ = nil;
 };
 
 }
