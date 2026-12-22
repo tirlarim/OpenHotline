@@ -105,6 +105,36 @@ TEST_F(ThiefTest, JakeKillsWithEveryThrow) {
   EXPECT_TRUE(both.state().enemies[1].corpse) << "The pipe flies on";
 }
 
+TEST_F(ThiefTest, JakeLeavesAnIdleManTheWeaponOfHisRoom) {
+  // scrEnemyDieMelee arms an idle man with a melee weapon at the entrance of the station and with a shotgun or a rifle
+  // elsewhere. Idle men have no rounds, so in GMX that gun falls empty. The user wants it full.
+  auto elsewhere = room;
+  elsewhere.id = RoomId::Other;
+  const auto drop = [&](const Room& place) {
+    const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
+    auto state = trial.state();
+    EnemyState smoker{.kind = EnemyKind::Smoke};
+    smoker.mode = EnemyMode::Standby;
+    smoker.checkDelay = 1'000;
+    smoker.position = smoker.spawn = trial.position() + glm::vec2(40, 0);
+    state.enemies.front() = smoker;
+    RoomSession player(place, trial.position(), std::move(state), {.weapon = WeaponKind::NightStick});
+    player.wearMask(jakeMask);
+    for (i32 tick = 0; tick < 60; ++tick) {
+      player.step({.look = glm::vec2(60, 0), .secondaryPressed = tick == 0, .secondaryHeld = tick == 0, .secondaryReleased = tick == 1});
+    }
+    EXPECT_TRUE(player.state().enemies.front().corpse);
+    const auto left = std::ranges::find_if(player.state().weapons, [](const WeaponDrop& weapon) { return weapon.kind != WeaponKind::NightStick; });
+    EXPECT_NE(left, player.state().weapons.end());
+    return left == player.state().weapons.end() ? WeaponDrop{} : *left;
+  };
+  const auto station = drop(room);
+  EXPECT_TRUE(station.kind >= WeaponKind::Club && station.kind <= WeaponKind::Knife) << static_cast<i32>(station.kind);
+  const auto other = drop(elsewhere);
+  EXPECT_TRUE(other.kind == WeaponKind::Shotgun || other.kind == WeaponKind::Rifle) << static_cast<i32>(other.kind);
+  EXPECT_EQ(other.ammo, magazine(other.kind));
+}
+
 TEST_F(ThiefTest, BothMasksHaveTheirPictures) {
   for (const auto& [mask, cover] : {std::pair{willemMask, "sprMonkeyMask_"}, std::pair{jakeMask, "sprCobraMask_"}}) {
     const auto& frames = room.maskSlipCovers[static_cast<usize>(mask)];

@@ -68,8 +68,12 @@ void stepWeapons(const EnemyEnvironment& world, RoomState& state, MissionScore& 
         const bool armedVictim = armed(enemy);
         const i32 exposure = exposureFactor(state);
         const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
-        // scrEnemyDieMelee chooses one of four weapons for an idle man, and scrEnemyHit always a knife.
-        const auto idleWeapon = state.deadlyThrows ? static_cast<WeaponKind>(randomInt(random, 2, 5)) : WeaponKind::Knife;
+        // scrEnemyHit always gives an idle man a knife. scrEnemyDieMelee, which Jake's throws call, gives him one of four
+        // melee weapons at the entrance of the station and a shotgun or a rifle elsewhere. Idle men have no rounds, so in
+        // GMX that gun falls empty. Here it is full, as the gun of a man who has seen the player.
+        auto idleWeapon = WeaponKind::Knife;
+        if (state.deadlyThrows && room.id == RoomId::StationEntrance) idleWeapon = static_cast<WeaponKind>(randomInt(random, 2, 5));
+        else if (state.deadlyThrows) idleWeapon = randomInt(random, 0, 1) == 0 ? WeaponKind::Shotgun : WeaponKind::Rifle;
         dropEnemyWeapon(enemy, drops, random, dropDirection, randomBetween(random, 2, 4), idleWeapon);
         shakeCamera(state.effects, 3);
         const auto loseHat = [&] {
