@@ -270,12 +270,46 @@ TEST_F(TouchTest, OtherButtonsPressOnce) {
   EXPECT_EQ(touch(1, Phase::Up, controls.center(Button::Finish)), nothing);
   EXPECT_EQ(touch(1, Phase::Down, controls.center(Button::Back)), std::vector{Press::Back});
 
+}
+
+TEST_F(TouchTest, RestartWaitsForATapAfterTheDeath) {
+  // The thumbs are still on the screen when the player dies, and one of them often taps the attack button again.
+  touch(1, Phase::Down, attack);
+  touch(2, Phase::Down, {60, 200});
+  facts.step = 100;
   facts.stage = TouchStage::Dead;
+  controls.follow(facts);
+  EXPECT_EQ(touch(1, Phase::Up, attack), nothing) << "A finger of the fight does not try again";
+  EXPECT_EQ(touch(3, Phase::Down, attack), nothing);
+  EXPECT_EQ(touch(3, Phase::Up, attack), nothing) << "A tap at the moment of the death does not try again";
+  facts.step = 120;
+  controls.follow(facts);
+  EXPECT_EQ(touch(3, Phase::Down, attack), nothing);
+  EXPECT_EQ(touch(3, Phase::Up, attack), nothing) << "The player sees his death first";
+
+  facts.step = 130;
+  controls.follow(facts);
+  EXPECT_EQ(touch(2, Phase::Up, {60, 200}), nothing) << "Nor does a finger that has rested since the fight";
   for (const auto place : {open, attack, glm::vec2(60, 200)}) {
-    EXPECT_EQ(touch(1, Phase::Down, place), std::vector{Press::Restart}) << "A finger anywhere tries again";
-    touch(1, Phase::Up, place);
+    EXPECT_EQ(touch(4, Phase::Down, place), nothing) << "The finger tries again as it leaves";
+    EXPECT_EQ(touch(4, Phase::Up, place), std::vector{Press::Restart}) << "A tap anywhere tries again";
   }
-  EXPECT_EQ(touch(1, Phase::Down, controls.center(Button::Back)), std::vector{Press::Back});
+  touch(5, Phase::Down, open);
+  touch(5, Phase::Move, open + glm::vec2(80, 0));
+  EXPECT_EQ(touch(5, Phase::Up, open + glm::vec2(80, 0)), nothing) << "A finger that slides is no tap";
+  touch(6, Phase::Down, open);
+  EXPECT_EQ(touch(6, Phase::Cancel, open), nothing) << "Nor is one that the system takes away";
+  EXPECT_EQ(touch(7, Phase::Down, controls.center(Button::Back)), std::vector{Press::Back}) << "The pause opens at once";
+  touch(7, Phase::Up, controls.center(Button::Back));
+
+  // After the restart the next death waits again.
+  facts.step = 200;
+  facts.stage = TouchStage::Fight;
+  controls.follow(facts);
+  facts.stage = TouchStage::Dead;
+  controls.follow(facts);
+  touch(8, Phase::Down, open);
+  EXPECT_EQ(touch(8, Phase::Up, open), nothing);
 }
 
 TEST_F(TouchTest, MenusTakeTapsWhereTheyLand) {

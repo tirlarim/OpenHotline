@@ -169,6 +169,9 @@ private:
   // A finger that pointed in a talk still points until the game has read its click.
   glm::vec2 keptPointer_{0, 0};
   u64 pointerUntil_ = 0;
+  // The player is dead since this step.
+  bool dead_ = false;
+  u64 deadSince_ = 0;
 };
 
 }

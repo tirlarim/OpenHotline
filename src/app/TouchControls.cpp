@@ -50,6 +50,9 @@ constexpr u32 hiddenAlpha = 26;
 constexpr u64 pauseShowSteps = 180;
 // The controls of a fight come back half a second after a talk or a cut scene, so they do not flash between two lines.
 constexpr u64 calmSteps = 30;
+// A tap tries again only this long after the death. The thumbs are still on the screen when the player dies, and one of
+// them often taps the attack button once more: that tap must not start the room again before he has seen what happened.
+constexpr u64 restartSteps = 30;
 constexpr i32 escapeCode = 41;
 
 // The frames of sprTouchRing and sprTouchDisc, and those of sprTouchIcon. scripts/draw_touch_controls.py draws them.
@@ -215,6 +218,12 @@ bool TouchControls::take(Role role, u64 id, glm::vec2 place, const TouchFacts& f
 }
 
 void TouchControls::follow(const TouchFacts& facts) {
+  const bool dead = facts.stage == TouchStage::Dead;
+  if (dead && !dead_) {
+    deadSince_ = facts.step;
+    finger(Role::Pointer).reset();
+  }
+  dead_ = dead;
   if (facts.stage == TouchStage::Fight) return;
   calmUntil_ = facts.step + calmSteps;
   // Outside of a fight the menus read only their own fingers, so a finger of the fight would never leave: one that answered
@@ -285,8 +294,22 @@ std::vector<TouchControls::Asked> TouchControls::touch(u64 id, Phase phase, glm:
       pauseShownUntil_ = facts.step + pauseShowSteps;
       return {{Press::Back}};
     }
-    if (stage == TouchStage::Dead) return {{Press::Restart}};
+    // A finger that lands after the death tries again as it leaves, like a tap in a menu.
+    if (stage == TouchStage::Dead) {
+      if (facts.step >= deadSince_ + restartSteps) take(Role::Pointer, id, place, facts);
+      return {};
+    }
     if (stage == TouchStage::Scene) return {{Press::Attack}};
+  }
+  if (stage == TouchStage::Dead) {
+    auto& pointer = finger(Role::Pointer);
+    if (!pointer || pointer->id != id) return {};
+    if (glm::distance(place, pointer->origin) > menuSlack) pointer->dragged = true;
+    if (phase == Phase::Move) return {};
+    const bool taps = phase == Phase::Up && !pointer->dragged;
+    pointer.reset();
+    if (taps) return {{Press::Restart}};
+    return {};
   }
   if (stage == TouchStage::Menu || stage == TouchStage::Pause || stage == TouchStage::Talk) return touchMenu(id, phase, place, facts);
   if (phase == Phase::Down) {
