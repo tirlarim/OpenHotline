@@ -260,5 +260,6 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`scripts/compare_simulation.py`](../scripts/compare_simulation.py) | Checks that the game plays the same after a change of the code |
 | [`scripts/import_gmx.py`](../scripts/import_gmx.py) | Copies resources of the original game into `resources/` |
 | [`scripts/join_includes.py`](../scripts/join_includes.py) | Removes the empty lines between the includes, and between `#pragma once` and the first one |
+| [`scripts/check_update.py`](../scripts/check_update.py) | Lets a copy of the macOS app update itself through Sparkle, without GitHub |
 | [`scripts/make_release.sh`](../scripts/make_release.sh) | Packs the macOS app for a release and writes the appcast of Sparkle, see [Releases](building.md#releases) |
 | [`tests/`](../tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](../tests/TestSupport.hpp) has the shared fixture |

@@ -30,7 +30,7 @@ The preset uses the Xcode generator, because Xcode creates the certificate and t
 
 ## Releases
 
-The macOS app checks for updates with [Sparkle](https://sparkle-project.org), which the build downloads. It reads `appcast.xml` from the newest release on GitHub, and the appcast names the archive of the app in that release. The check is off while `OPENHOTLINE_RELEASES` in [`cmake/Updates.cmake`](../cmake/Updates.cmake) is empty. To turn it on, write the page of the releases there, such as `https://github.com/<owner>/<repo>/releases`, and build again. The iPad app does not check for updates.
+The macOS app checks for updates with [Sparkle](https://sparkle-project.org), which the build downloads. It reads `appcast.xml` from the newest release on GitHub, and the appcast names the archive of the app in that release. The check is off while `OPENHOTLINE_RELEASES` in [`cmake/Updates.cmake`](../cmake/Updates.cmake) is empty. To turn it on, write the page of the releases there, such as `https://github.com/<owner>/<repo>/releases`, and build again. The repository of the releases has to be public: Sparkle has no login, and GitHub answers 404 for the files of a private one. The iPad app does not check for updates.
 
 Sparkle asks on the second start of the game whether to check by itself, and then checks once a day. An update that it finds waits until the player is in a menu and the game is in front, because the player cannot click a window during the game. **Check for Updates…** in the menu of the app checks at once.
 
@@ -46,7 +46,9 @@ To make a release:
 
 Do not mark the release as a pre-release, because `latest/download` skips those. The script signs the update with the Ed25519 key in the keychain, account `openhotline`, and its public half is [`cmake/SparklePublicKey.txt`](../cmake/SparklePublicKey.txt). The first run asks for the password of the keychain. On another Mac, give the backup of the private key to the script as `OPENHOTLINE_SPARKLE_KEY=<file>`. The script stops when the key does not match the app, because Sparkle refuses an update without a valid signature.
 
-The app is signed ad hoc, without a Developer ID. On another Mac, Gatekeeper blocks the downloaded app at its first start until the player allows it in **System Settings → Privacy & Security**. Sparkle takes the quarantine off an update that it has checked, so the updates start without that question.
+To check the whole way without GitHub, run `./scripts/check_update.py` after an update of Sparkle or a change of the signature. It lets a copy of the built app update itself from a release that only this Mac serves, and makes sure that a changed archive is refused. With `--by-hand` you press the buttons of Sparkle yourself.
+
+The app is signed ad hoc, without a Developer ID. On another Mac, Gatekeeper blocks the downloaded app at its first start until the player allows it in **System Settings → Privacy & Security**. Sparkle takes the quarantine off an update that it has checked, so the updates start without that question. The player has to move the app out of the downloads first, for example to Applications: macOS runs a downloaded app from a temporary place that Sparkle cannot write to.
 
 ## Presets
 

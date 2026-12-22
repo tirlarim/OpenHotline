@@ -13,11 +13,11 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ElementTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+from check_update import TEST_KEY, TEST_PUBLIC_KEY
+
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "make_release.sh"
 SPARKLE = Path(sys.argv.pop(1)) if len(sys.argv) > 1 else None
-# A pair for this test only. Releases are signed with the key in the keychain.
-TEST_KEY = "9yM4+S96Izl/eT2JPSiZHxMNGd6qrKmeC34hng3i6S4="
-TEST_PUBLIC_KEY = "EmAAFV66qzL+rgsvwwTycLxIhEcfdnC0X++ZguGszlY="
 OTHER_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 RELEASES = "https://example.com/owner/repo/releases"
 SPARKLE_NAMESPACE = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
