@@ -30,7 +30,7 @@ The preset uses the Xcode generator, because Xcode creates the certificate and t
 
 ## Releases
 
-The macOS app checks for updates with [Sparkle](https://sparkle-project.org), which the build downloads. It reads `appcast.xml` from the newest release on GitHub, and the appcast names the archive of the app in that release. The check is off while `OPENHOTLINE_RELEASES` in [`cmake/Updates.cmake`](../cmake/Updates.cmake) is empty. To turn it on, write the page of the releases there, such as `https://github.com/<owner>/<repo>/releases`, and build again. The repository of the releases has to be public: Sparkle has no login, and GitHub answers 404 for the files of a private one. The iPad app does not check for updates.
+The macOS app checks for updates with [Sparkle](https://sparkle-project.org), which the build downloads. It reads `appcast.xml` from the newest release on GitHub, and the appcast names the archive of the app in that release. `OPENHOTLINE_RELEASES` in [`cmake/Updates.cmake`](../cmake/Updates.cmake) is the page of the releases, and without it the app has no check. The repository has to be public: Sparkle has no login, and GitHub answers 404 for the files of a private one. Until then the daily check fails without a word, and **Check for Updates…** shows an error. The iPad app does not check for updates.
 
 Sparkle asks on the second start of the game whether to check by itself, and then checks once a day. An update that it finds waits until the player is in a menu and the game is in front, because the player cannot click a window during the game. **Check for Updates…** in the menu of the app checks at once.
 

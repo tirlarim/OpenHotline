@@ -1,8 +1,8 @@
 # The macOS app checks for new releases with Sparkle, see "Releases" in docs/building.md.
 
-# The page with the releases of the game, such as https://github.com/<owner>/<repo>/releases. Each release has the app
-# and appcast.xml, which names it. Empty turns the check for updates off.
-set(OPENHOTLINE_RELEASES "")
+# The page with the releases of the game. Each release has the app and appcast.xml, which names it. Empty turns the check
+# for updates off.
+set(OPENHOTLINE_RELEASES "https://github.com/tirlarim/OpenHotline/releases")
 
 # The release archive holds the framework and the generate_keys and generate_appcast tools of scripts/make_release.sh.
 include(FetchContent)
