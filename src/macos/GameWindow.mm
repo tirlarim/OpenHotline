@@ -40,7 +40,8 @@ glm::dvec2 sizeOf(CGSize size) {
 
 struct GameWindow::State {
   State() {
-    SDL_SetAppMetadata("OpenHotline", "0.1.0", "org.openhotline.app");
+    NSString* version = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+    SDL_SetAppMetadata("OpenHotline", version.UTF8String, "org.openhotline.app");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) throw sdlError("Could not start SDL video");
     // SDL has to create the application object first, because it needs a class of its own.
     showSquareIcon();
