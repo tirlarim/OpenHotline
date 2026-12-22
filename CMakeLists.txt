@@ -57,6 +57,9 @@ FetchContent_Declare(imgui
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 FetchContent_MakeAvailable(SDL3 glm imgui)
+if(NOT OPENHOTLINE_IPADOS)
+  include(cmake/Updates.cmake)
+endif()
 add_library(openhotline_imgui STATIC
   "${imgui_SOURCE_DIR}/imgui.cpp"
   "${imgui_SOURCE_DIR}/imgui_draw.cpp"
@@ -180,6 +183,9 @@ target_link_libraries(project_core
     "-framework Metal"
     "-framework QuartzCore"
 )
+if(NOT OPENHOTLINE_IPADOS)
+  target_link_libraries(project_core PRIVATE "${sparkle_framework}")
+endif()
 apply_target_flags_for_stacktrace(project_core)
 enable_clang_time_trace(project_core)
 
@@ -233,16 +239,28 @@ apply_target_flags_for_stacktrace(${PROJECT_NAME})
 # Xcode signs the iPad app with a certificate of the team.
 if(NOT OPENHOTLINE_IPADOS)
   find_program(CODESIGN_EXECUTABLE codesign REQUIRED)
+  # The bundle carries Sparkle as its authors have signed it, and ditto keeps the links inside the framework. Sparkle's
+  # XPC services are only for sandboxed apps, and they stay unused.
+  set(app_sparkle "$<TARGET_BUNDLE_CONTENT_DIR:${PROJECT_NAME}>/Frameworks/Sparkle.framework")
+  # Only the copy in the bundle, so the app has no path of the build machine.
+  set_target_properties(${PROJECT_NAME} PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "@executable_path/../Frameworks")
   add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${app_sparkle}"
+    COMMAND ditto "${sparkle_framework}" "${app_sparkle}"
     COMMAND "${CODESIGN_EXECUTABLE}" --force --sign - "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>"
     VERBATIM
   )
+  # A new version or feed changes Info.plist without a new link, and the signature has to cover it.
+  set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/OpenHotline.app/Contents/Info.plist")
 endif()
 
 include(CTest)
 if(BUILD_TESTING)
   add_test(NAME app-startup COMMAND ${PROJECT_NAME} --help)
   set_tests_properties(app-startup PROPERTIES TIMEOUT 30)
+  # Sparkle installs an update only with a valid signature, and it covers the framework in the bundle.
+  add_test(NAME bundle-signature COMMAND "${CODESIGN_EXECUTABLE}" --verify --deep --strict "$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>")
+  set_tests_properties(bundle-signature PROPERTIES TIMEOUT 30)
   # The Khronos tool is not needed for the build, but it knows the format best.
   find_program(KTX_EXECUTABLE ktx)
   if(KTX_EXECUTABLE AND TARGET openhotline_game_resources)
@@ -285,7 +303,8 @@ if(BUILD_TESTING)
     add_test(NAME gmx-importer COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/import_gmx_test.py")
     add_test(NAME steam-importer COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/import_steam_test.py")
     add_test(NAME simulation-comparison COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_simulation_test.py")
-    set_tests_properties(gmx-importer steam-importer simulation-comparison PROPERTIES TIMEOUT 30)
+    add_test(NAME release-script COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/make_release_test.py" "${sparkle_SOURCE_DIR}")
+    set_tests_properties(gmx-importer steam-importer simulation-comparison release-script PROPERTIES TIMEOUT 30)
   endif()
   include(GoogleTest)
   # The validation of Metal ends a test at the first wrong command, which the GPU may forgive or answer with a hang.

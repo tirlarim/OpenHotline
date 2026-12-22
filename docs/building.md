@@ -28,6 +28,26 @@ xcrun devicectl device install app --device <name or UDID> cmake-build-release-a
 
 The preset uses the Xcode generator, because Xcode creates the certificate and the profile and registers a connected iPad. The team comes from the account that Xcode last used, or from `OPENHOTLINE_DEVELOPMENT_TEAM`. A free account signs an app for seven days, and the iPad starts it only after **Settings → General → VPN & Device Management** trusts the developer. [`build.sh`](../scripts/build.sh) configures the iPad build before each build, because Xcode would configure it again in an environment where vcpkg cannot build the tools for the Mac.
 
+## Releases
+
+The macOS app checks for updates with [Sparkle](https://sparkle-project.org), which the build downloads. It reads `appcast.xml` from the newest release on GitHub, and the appcast names the archive of the app in that release. The check is off while `OPENHOTLINE_RELEASES` in [`cmake/Updates.cmake`](../cmake/Updates.cmake) is empty. To turn it on, write the page of the releases there, such as `https://github.com/<owner>/<repo>/releases`, and build again. The iPad app does not check for updates.
+
+Sparkle asks on the second start of the game whether to check by itself, and then checks once a day. Its windows wait for a menu, because the player cannot click them during the game. **Check for Updates…** in the menu of the app checks at once.
+
+To make a release:
+
+1. Raise the version in `project()` of [`CMakeLists.txt`](../CMakeLists.txt). Sparkle offers only a higher version than the one that runs, so the builds of the same version never ask for an update.
+2. Build and test the release preset, as above.
+3. Run the script. It packs `OpenHotline-macOS.zip`, writes `appcast.xml` beside it in `cmake-build-release-arm64-apple/release/`, and prints the `gh release create` command that publishes both under the tag `v<version>`:
+
+   ```sh
+   ./scripts/make_release.sh
+   ```
+
+Do not mark the release as a pre-release, because `latest/download` skips those. The script signs the update with the Ed25519 key in the keychain, account `openhotline`, and its public half is [`cmake/SparklePublicKey.txt`](../cmake/SparklePublicKey.txt). The first run asks for the password of the keychain. On another Mac, give the backup of the private key to the script as `OPENHOTLINE_SPARKLE_KEY=<file>`. The script stops when the key does not match the app, because Sparkle refuses an update without a valid signature.
+
+The app is signed ad hoc, without a Developer ID. On another Mac, Gatekeeper blocks the downloaded app at its first start until the player allows it in **System Settings → Privacy & Security**. Sparkle takes the quarantine off an update that it has checked, so the updates start without that question.
+
 ## Presets
 
 The presets, toolchains and vcpkg triplets come from the pinned `cmake-helpers` submodule. Every preset builds with vcpkg, with Apple Clang (`*-apple`), Homebrew LLVM (`*-llvm`) or LLVM trunk (`*-llvm-trunk`), for `native`, `arm64` or `x86_64`, as `debug`, `release` or `relwithdebinfo`. The game needs Metal 4, so it runs only from a `native` or `arm64` build. Pass any preset to the build script:

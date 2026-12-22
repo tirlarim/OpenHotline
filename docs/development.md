@@ -249,6 +249,7 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`src/app/GameWindow.hpp`](../src/app/GameWindow.hpp) | The window, the input and the refreshes of the display, which each system implements |
 | [`src/macos/GameWindow.mm`](../src/macos/GameWindow.mm) | The window on macOS: full screen, the cursor and the mouse |
 | [`src/macos/DisplayLink.mm`](../src/macos/DisplayLink.mm) | Display refresh notifications |
+| [`src/macos/Updates.mm`](../src/macos/Updates.mm) | Sparkle: the check for updates, its menu item, and its windows, which wait for a menu |
 | [`src/ios/GameWindow.mm`](../src/ios/GameWindow.mm) | The window on iPadOS: the whole screen, the display link and the background |
 | [`src/app/TouchControls.cpp`](../src/app/TouchControls.cpp) | The sticks and the buttons of the touch screen: what each finger does, and their pictures |
 | [`src/app/HeldKeys.cpp`](../src/app/HeldKeys.cpp) | Walking and the further look from the keys that are down |
@@ -259,4 +260,5 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`scripts/compare_simulation.py`](../scripts/compare_simulation.py) | Checks that the game plays the same after a change of the code |
 | [`scripts/import_gmx.py`](../scripts/import_gmx.py) | Copies resources of the original game into `resources/` |
 | [`scripts/join_includes.py`](../scripts/join_includes.py) | Removes the empty lines between the includes, and between `#pragma once` and the first one |
+| [`scripts/make_release.sh`](../scripts/make_release.sh) | Packs the macOS app for a release and writes the appcast of Sparkle, see [Releases](building.md#releases) |
 | [`tests/`](../tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](../tests/TestSupport.hpp) has the shared fixture |

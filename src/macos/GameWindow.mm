@@ -1,6 +1,7 @@
 #include "app/GameWindow.hpp"
 #include "app/HeldKeys.hpp"
 #include "DisplayLink.hpp"
+#include "Updates.hpp"
 #include "errors/RuntimeError.hpp"
 #include "scene/ViewFit.hpp"
 #import <AppKit/AppKit.h>
@@ -225,6 +226,7 @@ struct GameWindow::State {
   std::string title;
   // Exists while the window is open.
   std::optional<DisplayLink> refreshes;
+  Updates updates;
 };
 
 GameWindow::GameWindow() : state_(std::make_unique<State>()) {}
@@ -258,6 +260,7 @@ void GameWindow::update(const GameLoop& loop) {
   state_->follow();
   state_->showCursor(loop.showsSystemCursor());
   state_->confineMouse(loop.confinesMouse());
+  state_->updates.follow(loop.mode() != GameLoop::Mode::Game && loop.showsSystemCursor());
 }
 
 bool GameWindow::takeRefresh() { return state_->refreshes->takeRefresh(); }
