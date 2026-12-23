@@ -118,8 +118,8 @@ std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> 
         state.sounds.push_back(Sound::Hit);
         continue;
       }
-      // One enemy in two has the energy for a single bullet, and even then every other bullet is enough.
-      if (pellets == 1 && !enemy.wounded && !state.sureShots && randomInt(random, 0, 3) == 0) {
+      // One enemy in two has the energy for a single bullet, and even then every other bullet is enough. A man who idles has none.
+      if (pellets == 1 && !enemy.wounded && !isIdle(enemy) && !state.sureShots && randomInt(random, 0, 3) == 0) {
         enemy.wounded = true;
         spillBlood(state.effects, enemy.position, direction, {.sprays = 2, .drops = 1, .clouds = 1});
         continue;

@@ -489,16 +489,17 @@ TEST_F(GameTest, GrahamAndBrandonWalkFaster) {
   for (const auto mask : {rickMask, brandonMask, charlieMask}) EXPECT_FALSE(room.maskSlipCovers[static_cast<usize>(mask)].empty());
 }
 
-// One bullet in four leaves an armed enemy standing, but not with the mask of Rick.
-TEST_F(GameTest, NobodySurvivesABulletOfRick) {
+// One bullet in four leaves an armed enemy standing, but not with the mask of Rick, and nobody who has not noticed anything.
+TEST_F(GameTest, NobodySurvivesABulletOfRickOrIdles) {
   const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");
-  const auto survivors = [&](i32 mask) {
+  const auto survivors = [&](i32 mask, EnemyKind kind = EnemyKind::Stationary) {
     i32 count = 0;
     for (u32 seed = 0; seed < 60; ++seed) {
       auto state = RoomSession(room, room.spawn).state();
       for (auto& enemy : state.enemies) enemy.active = false;
       const auto place = room.enemies.front().position;
-      state.enemies.front() = spawnEnemy({EnemyKind::Stationary, place, 0}, state.random);
+      state.enemies.front() = spawnEnemy({kind, place, 0}, state.random);
+      state.enemies.front().checkDelay = 600;
       state.random.seed(seed);
       state.bullets.push_back({place - glm::vec2(2, 0), place - glm::vec2(2, 0), place, 0, 2});
       RoomSession player(room, room.spawn, std::move(state));
@@ -510,6 +511,9 @@ TEST_F(GameTest, NobodySurvivesABulletOfRick) {
   };
   EXPECT_GT(survivors(richardMask), 0);
   EXPECT_EQ(survivors(rickMask), 0);
+  for (const auto kind : {EnemyKind::Pee, EnemyKind::Smoke, EnemyKind::Sitting, EnemyKind::Drinking, EnemyKind::Phoning, EnemyKind::Doorman}) {
+    EXPECT_EQ(survivors(richardMask, kind), 0) << static_cast<i32>(kind);
+  }
 }
 
 // The part of the players who live after some bullets. A gap lets them arrive one after another.
