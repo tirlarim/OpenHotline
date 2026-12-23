@@ -383,8 +383,8 @@ bool hunts(const EnemyState& enemy) {
   return combatTarget(enemy) && (armed(enemy) || enemy.kind == EnemyKind::Dog) && enemy.alerted();
 }
 
-bool hunted(const RoomState& state) {
-  return std::ranges::any_of(state.enemies, hunts);
+bool charged(const RoomState& state) {
+  return std::ranges::any_of(state.enemies, [](const EnemyState& enemy) { return hunts(enemy) && enemy.mode == EnemyMode::Charge; });
 }
 
 i32 exposureFactor(const RoomState& state) {

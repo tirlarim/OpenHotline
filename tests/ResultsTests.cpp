@@ -99,8 +99,8 @@ TEST(ResultsTest, TheFactorIsOneMoreThanTheHunters) {
     return enemy;
   };
   add(EnemyKind::Stationary, WeaponKind::Club, EnemyMode::Standby);
-  add(EnemyKind::Unarmed, WeaponKind::None, EnemyMode::Navigate);
-  EXPECT_FALSE(hunted(state));
+  add(EnemyKind::Unarmed, WeaponKind::None, EnemyMode::Charge);
+  EXPECT_FALSE(charged(state));
   EXPECT_EQ(exposureFactor(state), 1);
   add(EnemyKind::Stationary, WeaponKind::Club, EnemyMode::Charge);
   EXPECT_EQ(exposureFactor(state), 2);
@@ -120,7 +120,7 @@ TEST(ResultsTest, BrutesAndTheChiefSeeThePlayerButDoNotRaiseTheFactor) {
       RoomState state;
       auto& enemy = state.enemies.emplace_back(spawnEnemy({.kind = kind, .position = {0, 0}, .police = police}, state.random));
       enemy.mode = EnemyMode::Charge;
-      EXPECT_TRUE(hunted(state));
+      EXPECT_TRUE(charged(state));
       EXPECT_EQ(exposureFactor(state), 1);
     }
   }
