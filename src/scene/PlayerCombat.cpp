@@ -55,7 +55,7 @@ void changeWeapon(Player& player, const PlayerWorld& world, bool drop) {
     if (capacity(player, next.weapon) > magazine(next.weapon) && !pickup->used) next.ammo = std::min(capacity(player, next.weapon), moreAmmo(next.ammo));
     // Only a loaded weapon counts, and only in front of somebody who sees the player. The factor also has everybody else who
     // hunts him.
-    if (pickup->ammo > 0 && charged(world.state)) {
+    if (pickup->ammo > 0 && playerSeen(world.state)) {
       world.score.record(CombatAward::DangerousPickup, pickup->position, exposureFactor(world.state));
     }
     world.score.pickUp(pickup->kind);
