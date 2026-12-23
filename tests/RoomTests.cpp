@@ -36,6 +36,24 @@ TEST_F(GameTest, WeaponsOnTablesAreAboveTheTables) {
   EXPECT_EQ(spawnWeaponDrop(WeaponKind::Bat, {0, 0}, 0, 0, 0, random).depth, 1);
 }
 
+TEST_F(GameTest, ShelvesOfTheVideoStoreStandBackToBack) {
+  for (const auto id : {RoomId::VideoStore, RoomId::SecondVideoStore, RoomId::ThirdVideoStore}) {
+    SCOPED_TRACE(roomName(id));
+    const auto shelves = furnitureDraws(loadRoom(roomPath(rooms, id)), "sprVHSRackH_");
+    i32 pairs = 0;
+    for (const auto& upper : shelves) {
+      for (const auto& lower : shelves) {
+        const auto gap = lower.position.y - upper.position.y;
+        if (upper.position.x != lower.position.x || gap <= 0 || gap > 20) continue;
+        ++pairs;
+        EXPECT_EQ(upper.scale.y, -1) << upper.position.x << ", " << upper.position.y;
+        EXPECT_EQ(lower.scale.y, 1) << lower.position.x << ", " << lower.position.y;
+      }
+    }
+    EXPECT_EQ(pairs, 6);
+  }
+}
+
 // Nobody gets into the car through its bonnet.
 TEST_F(GameTest, EveryCarIsEnteredOnlyAtItsDoor) {
   for (const auto id : storyRooms) {

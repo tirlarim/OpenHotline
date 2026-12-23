@@ -140,6 +140,19 @@ TEST_F(ResolutionTest, PlaysFromTheFlatToTheEnd) {
   EXPECT_TRUE(run.finished()) << "Only the bonus chapters are left";
 }
 
+TEST_F(ResolutionTest, FlatKeepsItsStatueAndItsPlant) {
+  for (const auto id : {RoomId::BikerHome, RoomId::SecondBikerHome, RoomId::ThirdBikerHome}) {
+    SCOPED_TRACE(roomName(id));
+    const auto room = loadRoom(roomPath(rooms, id));
+    const auto statues = furnitureDraws(room, "sprMCStatue_");
+    ASSERT_EQ(statues.size(), 1u);
+    EXPECT_EQ(statues.front().rotation, 90);
+    const auto plants = furnitureDraws(room, "sprCyanPlant_");
+    ASSERT_EQ(plants.size(), 1u);
+    EXPECT_EQ(plants.front().rotation, 270) << "Its straight side belongs to the wall";
+  }
+}
+
 TEST_F(ResolutionTest, PasswordOpensTheOtherEnd) {
   GameRun run(house(), {.puzzleSolved = true});
   enter(run);

@@ -60,6 +60,27 @@ TEST_F(GameTest, BombHouseHasItsDogItsGuardsAndItsTraps) {
   EXPECT_EQ(upper.token->letter, chapterInfo(Chapter::Tension).letter);
 }
 
+// As in the project of version 1.1, which the GMX project does not follow here.
+TEST_F(GameTest, BombHouseHasItsFurnitureInOrder) {
+  const auto upper = loadRoom(rooms / upstairs);
+  // Their creation code sets a direction, but nothing turns the pictures.
+  const auto chairs = furnitureDraws(upper, "sprDiningChair_");
+  EXPECT_EQ(chairs.size(), 8u);
+  for (const auto& chair : chairs) EXPECT_EQ(chair.rotation, 0) << chair.position.x << ", " << chair.position.y;
+
+  const auto lower = loadRoom(rooms / entrance);
+  std::vector<std::pair<f32, f32>> turned;
+  for (const auto& table : furnitureDraws(lower, "sprBarTable_")) {
+    if (table.rotation != 0) turned.emplace_back(table.position.x, table.rotation);
+  }
+  std::ranges::sort(turned);
+  EXPECT_EQ(turned, (std::vector{std::pair(340.0F, -90.0F), std::pair(432.0F, 90.0F)})) << "They stand on two sides of the shaft";
+  // This is a repair of the GMX project. The tap was in the middle of the room, and in all other houses it is at the wall.
+  const auto baths = furnitureDraws(lower, "sprJacuzzi_");
+  ASSERT_EQ(baths.size(), 1u);
+  EXPECT_EQ(baths.front().rotation, -90);
+}
+
 TEST_F(BombTest, AShotAtTheDoorSetsItOffFromASafeDistance) {
   auto player = blast();
   ASSERT_TRUE(findScene<BombScene>(player.state().scenes)->blast);

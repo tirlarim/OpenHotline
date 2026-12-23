@@ -561,7 +561,7 @@
     {"object": "objMCCouch", "position": {"x": 344.0, "y": 72.0}, "scale": {"x": 1.0, "y": 1.0}},
     {"object": "objMCGlassTable", "position": {"x": 380.0, "y": 72.0}, "scale": {"x": 1.0, "y": 1.0}, "frame": 3.0},
     {"object": "objMCStereo", "position": {"x": 464.0, "y": 132.0}, "scale": {"x": 1.0, "y": 1.0}, "rotation": 270.0},
-    {"object": "objMCStatue", "position": {"x": 380.0, "y": 104.0}, "scale": {"x": 1.0, "y": 1.0}, "rotation": 270.0},
+    {"object": "objMCStatue", "position": {"x": 380.0, "y": 104.0}, "scale": {"x": 1.0, "y": 1.0}, "rotation": 90.0},
     {"object": "objMCStove", "position": {"x": 400.0, "y": 244.0}, "scale": {"x": 1.0, "y": 1.0}, "rotation": 180.0},
     {"object": "objMCRecords", "position": {"x": 464.0, "y": 184.0}, "scale": {"x": 1.0, "y": 1.0}, "rotation": 270.0},
     {"object": "objMCComputer", "position": {"x": 124.0, "y": 52.0}, "scale": {"x": 1.0, "y": 1.0}},
