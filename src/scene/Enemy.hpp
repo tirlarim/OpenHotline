@@ -247,7 +247,8 @@ WeaponKind playerMelee(const Room& room, glm::vec2 player, f32 direction, Player
                  RoomState& state, MissionScore& score, bool lethalFists = false);
 // The three closest guards come to look where the player has fired.
 void hearShot(const Room& room, glm::vec2 player, RoomState& state);
-// The bullets of the enemies pass a player who is not exposed. His own shots still tell everybody where he is.
+// The bullets of the enemies pass a player who is not exposed. Whoever sees a victim of his own shots through a thin wall
+// still learns where he is.
 std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> player,
                                      RoomState& state, MissionScore& score, bool exposed = true);
 // An enemy who has not picked up a weapon yet leaves the idle weapon.
