@@ -29,7 +29,7 @@ void alarmWitnesses(const Room& room, RoomState& state, glm::vec2 victim, glm::v
 
 }
 
-std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> player, RoomState& state, MissionScore& missionScore) {
+std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> player, RoomState& state, MissionScore& missionScore, bool exposed) {
   auto& random = state.random;
   std::optional<BulletHit> playerHit;
   // The collision lines of GMX use the same spacing, so a pellet cannot skip a wall or a door.
@@ -50,7 +50,7 @@ std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> 
       const auto shape = collisionShape(room.enemyAssets.bulletMask, bullet.position, bullet.direction);
       breakGlass(room, state, shape, along);
       if (!bullet.hostile) burstAquarium(room, state, shape);
-      if (bullet.hostile && player && overlaps(shape, collisionShape(room.playerMask, *player, 0, glm::vec2(playerHit ? 1.5F : 1.0F)))) {
+      if (bullet.hostile && exposed && player && overlaps(shape, collisionShape(room.playerMask, *player, 0, glm::vec2(playerHit ? 1.5F : 1.0F)))) {
         playerHit = BulletHit{playerHit ? playerHit->bullets + 1 : 1, bullet.direction};
         addBloodCloud(state.effects, *player, bullet.direction - 170, 1, bullet.direction - 170, 0.9F);
         return true;

@@ -196,7 +196,7 @@ void stepExecution(Player& player, const PlayerWorld& world, bool attackPressed)
   auto& execution = *player.execution;
   // The biker uses his boot, his cleaver or a knife like these weapons.
   const auto held = world.room.rider ? PlayerInventory{.weapon = execution.blow} : player.inventory;
-  const bool ambush = player.ambushes();
+  const bool ambush = execution.style != Player::ExecutionStyle::Finish;
   if (!(ambush ? stepAmbush(player, world) : finish(player, world.state, execution, held, attackPressed))) return;
 
   if (!ambush) finishEnemy(world.state.enemies[execution.target], held, world.state, world.score);

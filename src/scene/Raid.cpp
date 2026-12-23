@@ -362,9 +362,11 @@ void RaidScene::aimSniper(const SceneWorld& world) {
     });
   };
   while (!blocked(raid.beam.y - 1)) raid.beam.y -= 4;
-  // Bullets pass a player who holds somebody by the throat.
-  const bool ambush = world.player.ambushes();
-  if (world.player.death || world.player.invulnerable || ambush || world.player.position.y <= raid.beam.y || std::abs(world.player.position.x - raid.beam.x) >= beamWidth) return;
+  if (world.player.death || world.player.invulnerable || world.player.position.y <= raid.beam.y || std::abs(world.player.position.x - raid.beam.x) >= beamWidth) return;
+  // His bullets pass a player who executes somebody, but the beam stays on him, and the next one hits when he gets up.
+  // The source repeats the noise of the shot in every step until then.
+  const bool passes = world.player.execution.has_value();
+  if (passes && raid.fired) return;
   raid.fired = true;
   for (usize index = 0; index < windows.size(); ++index) {
     if (raid.brokenWindows[index] || raid.beam.x < windows[index].bounds.left || raid.beam.x >= windows[index].bounds.right) continue;
@@ -373,6 +375,7 @@ void RaidScene::aimSniper(const SceneWorld& world) {
     world.state.sounds.push_back(Sound::Glass);
   }
   world.state.sounds.push_back(Sound::WallHit);
+  if (passes) return;
   constexpr f32 upwards = 90;
   addBloodCloud(world.state.effects, world.player.position, upwards - 170, 1, upwards - 170, 0.9F);
   if (world.player.shield) {

@@ -416,6 +416,45 @@ TEST_F(CrackdownTest, SniperShootsOnlyThroughTheWindows) {
   EXPECT_TRUE(earl.dead());
 }
 
+TEST_F(CrackdownTest, SniperWaitsForTheEndOfAnExecution) {
+  constexpr glm::vec2 place{368, 400};
+  for (const bool throat : {false, true}) {
+    SCOPED_TRACE(throat);
+    auto state = den(1, place).state();
+    auto& victim = state.enemies.front();
+    victim = spawnEnemy({EnemyKind::Unarmed, place + glm::vec2(throat ? 18 : 0, 0), 0}, state.random);
+    victim.knockedOut = !throat;
+    victim.recovery = 600;
+    victim.checkDelay = 600;
+    // The beam comes to him in the next steps.
+    auto& raid = findScene<RaidScene>(state.scenes)->raid;
+    raid.phase = RaidPhase::Approach;
+    raid.beam.x = place.x + (throat ? 7.0F : 0.0F) - 9;
+    RoomSession player(upstairs, place, std::move(state));
+    player.step({.executePressed = true});
+    ASSERT_TRUE(player.executing());
+    i32 shots = 0;
+    f32 beam = 0;
+    for (i32 tick = 0; tick < 30; ++tick) {
+      player.step({});
+      const auto& sniper = CrackdownTest::raid(player);
+      shots += static_cast<i32>(std::ranges::count(player.state().sounds, Sound::WallHit));
+      if (beam != 0) EXPECT_EQ(sniper.beam.x, beam) << "The beam stays on him";
+      if (sniper.fired) beam = sniper.beam.x;
+    }
+    EXPECT_EQ(shots, 1);
+    EXPECT_TRUE(CrackdownTest::raid(player).brokenWindows[1]);
+    EXPECT_TRUE(player.executing());
+    EXPECT_FALSE(player.dead());
+    for (i32 tick = 0; tick < 100 && player.executing(); ++tick) {
+      EXPECT_FALSE(player.dead());
+      player.step({.attackPressed = tick % 16 == 0});
+    }
+    player.step({});
+    EXPECT_TRUE(player.dead());
+  }
+}
+
 TEST_F(CrackdownTest, BeamEndsAtTheFirstWall) {
   auto player = den(0, corner);
   bool outside = false;

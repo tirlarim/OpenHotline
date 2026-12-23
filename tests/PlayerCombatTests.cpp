@@ -75,6 +75,66 @@ TEST_F(GameTest, PlayerExecutesKnockedOutEnemies) {
   }
 }
 
+TEST_F(GameTest, BulletsPassAPlayerWhoExecutesSomebody) {
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  // The same room with a bullet that comes from the right and reaches the place after so many steps.
+  const auto shootAt = [&](const RoomSession& session, glm::vec2 place, i32 steps) {
+    constexpr f32 distance = 48;
+    auto state = session.state();
+    const auto muzzle = place + glm::vec2(distance, 0);
+    state.bullets.push_back({muzzle, muzzle, muzzle, 180, distance / static_cast<f32>(steps), true});
+    return RoomSession(room, session.position(), std::move(state), session.inventory());
+  };
+  const auto finish = [](RoomSession& player) {
+    i32 steps = 0;
+    for (; steps < 150 && (steps == 0 || player.executing()); ++steps) player.step({.attackPressed = steps % 16 == 1, .executePressed = steps == 0});
+    return steps;
+  };
+  // Not every bullet kills, but each one leaves a wound.
+  const auto hit = [](const RoomSession& player) { return player.dead() || player.wounds() > 0; };
+
+  constexpr std::array trials{std::pair{CombatTrial::Execution, WeaponKind::None}, std::pair{CombatTrial::Execution, WeaponKind::Bat},
+                              std::pair{CombatTrial::Execution, WeaponKind::Knife}, std::pair{CombatTrial::Strike, WeaponKind::None}};
+  for (const auto [trial, weapon] : trials) {
+    const bool throat = trial == CombatTrial::Strike;
+    for (u32 seed = 1; seed <= 6; ++seed) {
+      SCOPED_TRACE(testing::Message() << (throat ? "throat" : "floor") << ", weapon " << static_cast<i32>(weapon) << ", seed " << seed);
+      const auto initial = makeCombatTrial(room, trial, weapon);
+      auto state = initial.state();
+      state.random.seed(seed);
+      if (throat) state.enemies.front().position = initial.position() + glm::vec2(18, 0);
+      const RoomSession start(room, initial.position(), std::move(state), initial.inventory());
+      auto rehearsal = start;
+      const auto length = finish(rehearsal);
+      ASSERT_FALSE(rehearsal.executing());
+      ASSERT_TRUE(rehearsal.state().enemies.front().corpse);
+      const auto place = rehearsal.position();
+
+      // It passes him and flies on.
+      auto passed = shootAt(start, place, length / 2);
+      EXPECT_EQ(finish(passed), length);
+      EXPECT_FALSE(hit(passed));
+      ASSERT_EQ(passed.state().bullets.size(), 1u);
+      EXPECT_LT(passed.state().bullets.front().position.x, place.x - 32);
+
+      // This one is in the middle of him when the execution ends.
+      auto late = shootAt(start, place, length);
+      EXPECT_EQ(finish(late), length);
+      EXPECT_FALSE(hit(late));
+      EXPECT_EQ(late.state().bullets.size(), 1u);
+      late.step({});
+      EXPECT_TRUE(hit(late)) << "The execution is over";
+      EXPECT_TRUE(late.state().bullets.empty());
+
+      // The first bullet again, but he only stands there.
+      auto idle = shootAt(start, start.position(), length / 2);
+      for (i32 step = 0; step < length; ++step) idle.step({});
+      EXPECT_TRUE(hit(idle));
+      EXPECT_TRUE(idle.state().bullets.empty());
+    }
+  }
+}
+
 TEST_F(GameTest, PlayerMeleeAndExecutionsRespectDirectionAndWalls) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
   PlayerInput attack{.attackPressed = true};

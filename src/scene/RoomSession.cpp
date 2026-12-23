@@ -163,11 +163,12 @@ void RoomSession::stepGunfire() {
   }
   if (player_.muzzleLight > 3) player_.muzzleLight -= 3;
   else player_.muzzleLight = 0;
-  // Bullets pass a player who holds somebody by the throat.
-  const bool ambush = player_.ambushes();
+  // Bullets pass a player who executes somebody, as in the project of version 1.1. The conversion to GameMaker Studio lets
+  // them hit him while he uses his fists or a blunt weapon, which is a mistake.
   const auto hold = sceneHold();
-  const bool exposed = !player_.death && (!player_.invulnerable || hold.player.mortal) && !ambush && !hold.player.safe;
-  if (const auto hit = stepBullets(*room_, exposed ? std::optional(player_.position) : std::nullopt, state_, score_)) {
+  const bool exposed = (!player_.invulnerable || hold.player.mortal) && !executing() && !hold.player.safe;
+  const auto place = player_.death ? std::nullopt : std::optional(player_.position);
+  if (const auto hit = stepBullets(*room_, place, state_, score_, exposed)) {
     if (player_.shield) takeBulletsWithShield(player_, world(), *hit);
     else takeBullets(player_, world(), *hit);
   }

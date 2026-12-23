@@ -189,6 +189,23 @@ TEST_F(ThinWallTest, WitnessesOfAShotThroughTheWallComeForThePlayer) {
   EXPECT_TRUE(shooter.state().enemies[1].alerted());
 }
 
+TEST_F(ThinWallTest, ShotAlarmsWitnessesDuringAnExecution) {
+  auto state = besideWall({}, EnemySpawn{EnemyKind::Sentry, {244, 384}, 0}).state();
+  auto& body = state.enemies[2];
+  body = spawnEnemy({EnemyKind::Unarmed, player + glm::vec2(8, 0), 0}, state.random);
+  body.knockedOut = true;
+  body.recovery = 600;
+  // He has fired it right before.
+  state.bullets.push_back({player, player, player, 270, 16});
+  RoomSession killer(room, player, std::move(state));
+  killer.step({.executePressed = true});
+  EXPECT_FALSE(killer.state().enemies[1].alerted());
+  for (i32 tick = 0; tick < 10; ++tick) killer.step({});
+  ASSERT_TRUE(killer.executing());
+  ASSERT_TRUE(killer.state().enemies[0].corpse);
+  EXPECT_TRUE(killer.state().enemies[1].alerted());
+}
+
 TEST_F(ThinWallTest, ThrownWeaponsBounceOff) {
   auto thrower = besideWall({.weapon = WeaponKind::Bat});
   thrower.step({.look = below, .secondaryPressed = true, .secondaryHeld = true});
