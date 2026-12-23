@@ -75,7 +75,7 @@ enum class CombatAward {
   MeleeKillArmedEnemy, MeleeKillUnarmedEnemy, PunchExecution, WeaponExecution, HoboBatExecution,
   PunchKnockout, ThrowKnockout, DoorSlam, UnarmedDoorSlam, KnifeThrowKillArmedEnemy, KnifeThrowKillUnarmedEnemy, CarrierKill,
   GunKillArmedEnemy, GunKillUnarmedEnemy, LongShot, WallShot, SplinterExecution,
-  ThroatExecution, MercyKill, DogShot, AmbusherShot, GuestShot, BruteShot, DrillExecution, ThrowKill, ChiefShot,
+  ThroatExecution, MercyKill, DogShot, AmbusherShot, PlainShot, UnarmedPoliceShot, BruteShot, DrillExecution, ThrowKill, ChiefShot,
   DangerousPickup
 };
 

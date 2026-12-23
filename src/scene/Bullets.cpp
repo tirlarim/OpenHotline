@@ -123,7 +123,7 @@ std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> 
         continue;
       }
       if (isGuest(enemy.kind)) {
-        score.record(CombatAward::GuestShot, enemy.position, exposure, pellets);
+        score.record(CombatAward::PlainShot, enemy.position, exposure, pellets);
         const bool sits = enemy.kind != EnemyKind::ToiletGuest;
         spillBlood(state.effects, enemy.position, direction, {.sprays = (sits ? 6 : 2) * pellets, .drops = (sits ? 6 : 1) + pellets / 2, .clouds = pellets + (sits ? 4 : 0)});
         state.sounds.push_back(Sound::Hit);
@@ -134,6 +134,7 @@ std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> 
       const bool armedVictim = armed(enemy);
       const auto dropDirection = direction + randomBetween(random, -70, -30);
       const auto award = enemy.kind == EnemyKind::Ambusher || isWaiter(enemy) ? CombatAward::AmbusherShot :
+                         enemy.police ? (armedVictim ? CombatAward::PlainShot : CombatAward::UnarmedPoliceShot) :
                          armedVictim ? CombatAward::GunKillArmedEnemy : CombatAward::GunKillUnarmedEnemy;
       score.record(award, enemy.position, exposure, pellets);
       dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));

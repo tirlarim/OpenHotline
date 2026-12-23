@@ -186,7 +186,9 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
       recordComboKill(base, base * (exposure - 1), position);
       break;
     }
-    case CombatAward::GuestShot: recordComboKill(100 + 20 * bullets, 80 * exposure, position); break;
+    // A shot policeman or guest of the hotel brings points for every bullet, but he is no feat.
+    case CombatAward::PlainShot: recordComboKill(100 + 20 * bullets, 80 * exposure, position); break;
+    case CombatAward::UnarmedPoliceShot: recordComboKill(100 + 20 * bullets, 40 * exposure, position); break;
     case CombatAward::DogShot:
       recordComboKill(100 + 20 * bullets, 200 * exposure, position);
       recordExposure(exposure);

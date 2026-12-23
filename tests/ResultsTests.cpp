@@ -207,7 +207,8 @@ TEST(ResultsTest, EveryAwardGrowsWithTheFactor) {
       Formula{CombatAward::ThrowKnockout, 0, 0, 300}, Formula{CombatAward::ThrowKill, 300, 0, 500},
       Formula{CombatAward::DoorSlam, 0, 180, 300}, Formula{CombatAward::KnifeThrowKillUnarmedEnemy, 0, 0, 300},
       Formula{CombatAward::GunKillArmedEnemy, 100, 0, 80}, Formula{CombatAward::GunKillUnarmedEnemy, 100, 0, 40},
-      Formula{CombatAward::AmbusherShot, 160, 0, 80}, Formula{CombatAward::GuestShot, 160, 0, 80},
+      Formula{CombatAward::AmbusherShot, 160, 0, 80}, Formula{CombatAward::PlainShot, 160, 0, 80},
+      Formula{CombatAward::UnarmedPoliceShot, 160, 0, 40},
       Formula{CombatAward::DogShot, 160, 0, 200}, Formula{CombatAward::BruteShot, 560, 0, 150},
       // The factor multiplies the whole award here, so the boldness has everything above the first 2,060 points.
       Formula{CombatAward::ChiefShot, 2'060, -2'060, 2'060}};

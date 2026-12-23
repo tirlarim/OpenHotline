@@ -185,6 +185,29 @@ TEST_F(StationTest, PoliceDieInTheirOwnWay) {
   }
 }
 
+TEST_F(StationTest, EveryBulletInAPolicemanBringsPoints) {
+  const auto room = loadRoom(rooms / "rmPoliceHQFloor1.room");
+  for (const auto kind : {EnemyKind::Sentry, EnemyKind::Unarmed}) {
+    for (const i32 bullets : {1, 3}) {
+      SCOPED_TRACE(testing::Message() << static_cast<i32>(kind) << ", bullets " << bullets);
+      auto state = alone(room, {.kind = kind, .position = corridor, .direction = 0, .police = true});
+      state.sureShots = true;
+      // Another one hunts the player, so the factor is 2.
+      state.enemies[1] = spawnEnemy({.kind = EnemyKind::Sentry, .position = corridor + glm::vec2(0, -80), .direction = 0, .police = true}, state.random);
+      state.enemies[1].mode = EnemyMode::Charge;
+      state.bullets.assign(static_cast<usize>(bullets), {.position = corridor, .previous = corridor, .origin = corridor, .direction = 0, .speed = 16});
+      MissionScore score;
+      stepBullets(room, std::nullopt, state, score);
+      ASSERT_TRUE(state.enemies.front().corpse);
+      const auto results = score.summary(0);
+      EXPECT_EQ(results.kills.points, 100 + 20 * bullets);
+      EXPECT_EQ(results.boldness, (kind == EnemyKind::Unarmed ? 40 : 80) * 2) << "Half as much for a man without a weapon";
+      EXPECT_TRUE(results.feats.empty());
+      EXPECT_EQ(state.effects.flash, 0);
+    }
+  }
+}
+
 TEST_F(StationTest, PoliceLieDownAndAreFinishedButNeverHeld) {
   const auto room = loadRoom(rooms / "rmPoliceHQFloor1.room");
   const auto knockedOut = [&] {
