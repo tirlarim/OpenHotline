@@ -1026,6 +1026,6 @@
     {"object": "objRestaurantTable", "position": {"x": 80.0, "y": 288.0}, "scale": {"x": 1.0, "y": 1.0}},
     {"object": "objRestaurantTable", "position": {"x": 160.0, "y": 288.0}, "scale": {"x": 1.0, "y": 1.0}},
     {"object": "objRestaurantTable", "position": {"x": 272.0, "y": 288.0}, "scale": {"x": 1.0, "y": 1.0}},
-    {"object": "objRestaurantTable", "position": {"x": 587.0, "y": 139.0}, "scale": {"x": 1.0, "y": 1.0}}
+    {"object": "objRestaurantTable", "position": {"x": 587.0, "y": 139.0}, "scale": {"x": 1.0, "y": 1.0}, "frame": 0.0}
   ]
 }

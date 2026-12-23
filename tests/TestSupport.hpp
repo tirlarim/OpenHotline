@@ -121,6 +121,13 @@ inline std::vector<SpriteDraw> roomDraws(const RoomSession& session, std::string
   return draws;
 }
 
+// The furniture that stands still, by the start of its sprite and without the shadows.
+inline std::vector<SpriteDraw> furnitureDraws(const Room& room, std::string_view sprite) {
+  auto draws = room.scenery.draws;
+  std::erase_if(draws, [&](const SpriteDraw& draw) { return !draw.texture.string().starts_with(sprite) || draw.color != 0xffffffff; });
+  return draws;
+}
+
 // The file name of the player's body sprite, which lies under the mask.
 inline std::string bodySprite(const RoomSession& player) {
   std::vector<SpriteDraw> draws;

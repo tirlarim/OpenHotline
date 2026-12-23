@@ -75,6 +75,8 @@ CreateLook createLook(std::string_view object, glm::vec2 position, std::mt19937&
   // The arcade machine plays its demo after every few seconds.
   if (object == "objLoneSurvivor") return {.frameSpeed = 0.15F, .pause = 300};
   if (object == "objTable") return {.frame = 1 + pick(4)};
+  // Flowers and a candle. The project of version 1.1 leaves a table bare if weapons lie on it. The room gives such a table its frame.
+  if (object == "objRestaurantTable") return {.frame = 1 + pick(4)};
   if (object == "objPizzaOven") return {.frame = pick(7), .frameSpeed = 0.2F};
   // The pizzas do not move, but their glass is drawn over them like an animation.
   if (object == "objPizzaDisplay") return {.frameSpeed = 0.2F};

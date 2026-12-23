@@ -181,6 +181,22 @@ TEST_F(HotelTest, HasStaffGuestsAndGuards) {
   }
 }
 
+TEST_F(HotelTest, EveryTableWithoutWeaponsHasFlowers) {
+  i32 decorated = 0;
+  i32 bare = 0;
+  for (const auto& table : furnitureDraws(lower, "sprRestaurantTable_")) {
+    SCOPED_TRACE(std::to_string(table.position.x) + ", " + std::to_string(table.position.y));
+    const bool armed = std::ranges::any_of(lower.weapons, [&](const WeaponDrop& weapon) {
+      const auto place = weapon.position - table.position;
+      return place.x >= 0 && place.y >= 0 && place.x < static_cast<f32>(table.source.width) && place.y < static_cast<f32>(table.source.height);
+    });
+    EXPECT_EQ(table.texture == "sprRestaurantTable_0", armed);
+    ++(armed ? bare : decorated);
+  }
+  EXPECT_EQ(decorated, 8);
+  EXPECT_EQ(bare, 1) << "The table in the office has four guns on it";
+}
+
 TEST_F(HotelTest, WaiterDropsHisTrayAndDrawsAnUzi) {
   auto player = meet(lower, EnemyKind::Waiter, {0, 60}, {});
   player.setInvulnerable(true);
