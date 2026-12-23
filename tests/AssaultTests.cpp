@@ -178,6 +178,7 @@ TEST_F(StationTest, PoliceDieInTheirOwnWay) {
     RoomSession player(room, corridor, std::move(state), weapon);
     for (i32 tick = 0; tick < 90 && !first(player).corpse; ++tick) player.step({.look = glm::vec2(40, 0), .attackHeld = true});
     ASSERT_TRUE(first(player).corpse);
+    EXPECT_EQ(player.state().effects.flash > 0, weapon.weapon == WeaponKind::NightStick) << "The source has no flash for a shot policeman";
     EXPECT_TRUE(shows(player, body));
     EXPECT_TRUE(std::ranges::contains(player.state().weapons, gun, &WeaponDrop::kind));
     EXPECT_TRUE(std::ranges::contains(player.state().effects.stains, EffectSprite::PoliceHat, &Effect::sprite)) << "His hat falls off";

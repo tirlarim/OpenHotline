@@ -74,7 +74,9 @@ bool knifeHits(const PlayerWorld& world, const RiderKnife& knife) {
         !overlaps(blade, enemyShape(world.room, enemy, enemy.position))) continue;
     auto& random = world.state.random;
     const bool armed = enemy.weapon != WeaponKind::None || enemy.kind == EnemyKind::Smoke || enemy.kind == EnemyKind::Pee;
-    world.score.record(armed ? CombatAward::KnifeThrowKillArmedEnemy : CombatAward::KnifeThrowKillUnarmedEnemy, enemy.position, exposureFactor(world.state));
+    const i32 exposure = exposureFactor(world.state);
+    world.score.record(armed ? CombatAward::KnifeThrowKillArmedEnemy : CombatAward::KnifeThrowKillUnarmedEnemy, enemy.position, exposure);
+    flashBackground(world.state.effects, 12 + exposure * 4, false);
     dropEnemyWeapon(enemy, world.state.weapons, random, knife.direction + randomBetween(random, -70, -30), randomBetween(random, 2, 4));
     killEnemy(enemy, EnemySprite::BackCut, randomInt(random, 11, 12), knife.direction, randomBetween(random, 1.5F, 2.5F));
     spillBlood(world.state.effects, enemy.position, knife.direction, {.sprays = 2, .drops = 1, .clouds = 1});

@@ -64,6 +64,7 @@ TEST_F(BruteTest, OnlyBulletsStopHim) {
     EXPECT_TRUE(other(shooter).corpse) << bullets << " bullets";
     EXPECT_EQ(shooter.score().summary(0).boldness, 150) << "He hunts the player, but he does not count himself";
     EXPECT_TRUE(shooter.score().summary(0).feats.empty());
+    EXPECT_GT(shooter.state().effects.flash, 0);
     for (i32 tick = 0; tick < 100; ++tick) shooter.step({});
     EXPECT_EQ(other(shooter).corpse, EnemySprite::BruteDead);
     EXPECT_EQ(shooter.score().summary(0).kills.defeated, 1);

@@ -86,8 +86,10 @@ bool bleed(EnemyState& brute, RoomState& state, MissionScore& score) {
   if (chance(state.effects, 4)) sprinkleBlood(state.effects, brute.position, 16);
   if (brute.blood > 0 && brute.hits <= mostHits) return true;
   const bool chief = brute.kind == EnemyKind::Chief;
-  score.record(chief ? CombatAward::ChiefShot : CombatAward::BruteShot, brute.position, exposureFactor(state), brute.hits);
+  const i32 exposure = exposureFactor(state);
+  score.record(chief ? CombatAward::ChiefShot : CombatAward::BruteShot, brute.position, exposure, brute.hits);
   if (chief) dropEnemyWeapon(brute, state.weapons, state.random, 0, 0);
+  else flashBackground(state.effects, 12 + exposure * 4, false);
   if (brute.speed > 0 && brute.police) dropHat(state.effects, true, brute.position, brute.direction, brute.speed * 0.5F);
   if (brute.speed > 0) killEnemy(brute, EnemySprite::BruteDead, bruteFrame(brute, state.random), brute.direction, brute.speed);
   else killEnemy(brute, EnemySprite::BruteDying, 1, brute.direction, 0);

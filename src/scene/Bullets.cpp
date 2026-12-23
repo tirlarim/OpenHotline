@@ -138,7 +138,8 @@ std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> 
       score.record(award, enemy.position, exposure, pellets);
       dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));
       spillBlood(state.effects, enemy.position, direction, {.sprays = 2 * pellets, .drops = 1 + pellets / 2, .clouds = pellets});
-      flashBackground(state.effects, 12 + exposure * 4, false);
+      // Neither objPolice nor objWaiter has a flash.
+      if (!enemy.police && !isWaiter(enemy)) flashBackground(state.effects, 12 + exposure * 4, false);
       state.sounds.push_back(Sound::Hit);
       if (isWaiter(enemy)) {
         killEnemy(enemy, pellets > 1 ? EnemySprite::WaiterShotgun : EnemySprite::WaiterRifle, randomInt(random, 0, 2), direction,
