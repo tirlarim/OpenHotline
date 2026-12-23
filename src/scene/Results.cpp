@@ -159,7 +159,10 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
       recordComboKill(100, 80 * exposure, position);
       recordExposure(exposure);
       break;
-    case CombatAward::GunKillUnarmedEnemy: recordComboKill(100, 40 * exposure, position); break;
+    case CombatAward::GunKillUnarmedEnemy:
+      recordComboKill(100, 40 * exposure, position);
+      recordExposure(exposure);
+      break;
     case CombatAward::ThroatExecution:
       feats_.emplace_back(Feat::Kind::Execution);
       recordComboKill(200, 400 * exposure, position);
@@ -186,7 +189,7 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
       recordComboKill(base, base * (exposure - 1), position);
       break;
     }
-    // A shot policeman or guest of the hotel brings points for every bullet, but he is no feat.
+    // A shot policeman, waiter or guest of the hotel brings points for every bullet, but he is no feat.
     case CombatAward::PlainShot: recordComboKill(100 + 20 * bullets, 80 * exposure, position); break;
     case CombatAward::UnarmedPoliceShot: recordComboKill(100 + 20 * bullets, 40 * exposure, position); break;
     case CombatAward::DogShot:

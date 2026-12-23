@@ -189,6 +189,83 @@ TEST_F(GameTest, EverybodyWhoFallsInOneStepHasTheSameFactor) {
   }
 }
 
+TEST_F(GameTest, EveryVictimOfAShotHasHisOwnFeats) {
+  using Kind = Feat::Kind;
+  struct Victim {
+    EnemyKind kind;
+    bool police;
+    std::vector<Feat> feats;
+    // The points of the kill and the boldness for each factor. A brute, an inspector and the chief survive the bullet.
+    i32 kill;
+    i32 perFactor;
+    i32 flash;
+  };
+  // Another man hunts the player, so the factor is 2. A kill flashes for 12 steps and 4 times the factor, a feat for 12.
+  constexpr i32 factor = 2;
+  const std::vector<Feat> all{{Kind::SneakyShot}, {Kind::SharpShooter}, {Kind::Exposure}};
+  const std::vector<Feat> none;
+  const std::vector victims{
+      Victim{EnemyKind::Stationary, false, all, 100, 80, 20}, Victim{EnemyKind::Unarmed, false, all, 100, 40, 20},
+      Victim{EnemyKind::Ambusher, false, all, 120, 80, 20}, Victim{EnemyKind::Dog, false, {{Kind::SharpShooter}, {Kind::Exposure}}, 120, 200, 20},
+      Victim{EnemyKind::Brute, false, {{Kind::SneakyShot}, {Kind::SharpShooter}}, 0, 0, 12}, Victim{EnemyKind::Brute, true, {{Kind::SharpShooter}}, 0, 0, 12},
+      Victim{EnemyKind::Chief, false, none, 0, 0, 0}, Victim{EnemyKind::Sentry, true, none, 120, 80, 0},
+      Victim{EnemyKind::Unarmed, true, none, 120, 40, 0}, Victim{EnemyKind::Waiter, false, none, 120, 80, 0},
+      Victim{EnemyKind::EatingGuest, false, none, 120, 80, 0}, Victim{EnemyKind::CallingGuest, false, none, 120, 80, 0},
+      Victim{EnemyKind::ToiletGuest, false, none, 120, 80, 0}};
+  const auto room = loadRoom(rooms / "rmPoliceHQFloor1.room");
+  constexpr glm::vec2 place{276, 440};
+  for (const auto& victim : victims) {
+    SCOPED_TRACE(testing::Message() << "kind " << static_cast<i32>(victim.kind) << ", police " << victim.police);
+    auto state = RoomSession(room, room.spawn).state();
+    for (auto& enemy : state.enemies) enemy.active = false;
+    auto& target = state.enemies[0];
+    target = spawnEnemy({.kind = victim.kind, .position = place, .direction = 0, .police = victim.police}, state.random);
+    if (victim.kind == EnemyKind::Stationary) target.weapon = WeaponKind::Club;
+    // An ambusher stands up behind his barricade.
+    if (victim.kind == EnemyKind::Ambusher) target.frame = 0;
+    state.enemies[1] = spawnEnemy({.kind = EnemyKind::Sentry, .position = place - glm::vec2(0, 80), .direction = 0, .police = true}, state.random);
+    state.enemies[1].mode = EnemyMode::Charge;
+    state.sureShots = true;
+    // It comes from far away and through a thin wall.
+    state.bullets = {{.position = place, .previous = place, .origin = place + glm::vec2(200, 0), .direction = 180, .speed = 16, .entry = place}};
+    MissionScore score;
+    stepBullets(room, std::nullopt, state, score);
+    const auto results = score.summary(0);
+    EXPECT_TRUE(state.bullets.empty());
+    EXPECT_EQ(state.enemies[0].corpse.has_value(), victim.kill > 0);
+    EXPECT_EQ(results.feats, victim.feats);
+    EXPECT_EQ(results.kills.points, victim.kill);
+    EXPECT_EQ(results.boldness, victim.perFactor * factor);
+    EXPECT_EQ(state.effects.flash, victim.flash);
+  }
+}
+
+TEST_F(GameTest, FeatFlashesAlsoIfTheVictimSurvives) {
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
+  const auto shoot = [&](f32 distance, bool throughWall) {
+    // One in four survives the first bullet.
+    for (u32 seed = 0; seed < 100; ++seed) {
+      auto state = trial.state();
+      state.random.seed(seed);
+      const auto place = state.enemies.front().position;
+      state.bullets = {{.position = place, .previous = place, .origin = place + glm::vec2(distance, 0), .direction = 180, .speed = 16}};
+      if (throughWall) state.bullets.front().entry = place;
+      MissionScore score;
+      stepBullets(room, std::nullopt, state, score);
+      if (state.enemies.front().corpse) continue;
+      EXPECT_TRUE(state.enemies.front().wounded);
+      EXPECT_EQ(score.points(), 0);
+      return std::pair{state.effects.flash, score.summary(0).feats};
+    }
+    throw RuntimeError("Nobody survives a bullet");
+  };
+  using Feats = std::vector<Feat>;
+  EXPECT_EQ(shoot(100, false), std::pair(0, Feats{}));
+  EXPECT_EQ(shoot(200, false), std::pair(12, Feats{{Feat::Kind::SharpShooter}}));
+  EXPECT_EQ(shoot(100, true), std::pair(12, Feats{{Feat::Kind::SneakyShot}}));
+}
+
 TEST(ResultsTest, EveryAwardGrowsWithTheFactor) {
   // The points of the kill, the boldness that is always the same, and the boldness that the factor multiplies. The gun
   // kills are for three bullets.
@@ -232,7 +309,7 @@ TEST(ResultsTest, OneHunterIsAnExposure) {
     score.record(award, {0, 0}, 1 + hunters);
     return score.summary(0).feats;
   };
-  for (const auto award : {CombatAward::MeleeKillArmedEnemy, CombatAward::GunKillArmedEnemy, CombatAward::DogShot, CombatAward::AmbusherShot, CombatAward::BruteShot}) {
+  for (const auto award : {CombatAward::MeleeKillArmedEnemy, CombatAward::GunKillArmedEnemy, CombatAward::GunKillUnarmedEnemy, CombatAward::DogShot, CombatAward::AmbusherShot, CombatAward::BruteShot}) {
     SCOPED_TRACE(static_cast<i32>(award));
     EXPECT_TRUE(feats(award, 0).empty());
     EXPECT_EQ(feats(award, 1), std::vector{Feat{Kind::Exposure}});

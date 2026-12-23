@@ -27,6 +27,13 @@ void alarmWitnesses(const Room& room, RoomState& state, glm::vec2 victim, glm::v
   }
 }
 
+// A shot at him can be a feat and flashes the background. objPolice, objWaiter, objChief and the guests of the hotel have
+// neither.
+bool isFeat(const EnemyState& enemy) {
+  if (enemy.kind == EnemyKind::Dog || enemy.kind == EnemyKind::Brute) return true;
+  return !enemy.police && !isWaiter(enemy) && !isGuest(enemy.kind) && enemy.kind != EnemyKind::Chief;
+}
+
 }
 
 std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> player, RoomState& state, MissionScore& missionScore, bool exposed) {
@@ -94,11 +101,15 @@ std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> 
       MissionScore unused;
       auto& score = police ? unused : missionScore;
       const bool dog = enemy.kind == EnemyKind::Dog;
-      if (throughWall && !dog) {
-        score.record(CombatAward::WallShot, enemy.position);
-        if (player) alarmWitnesses(room, state, enemy.position, *player);
-      }
-      if (farShot) score.record(CombatAward::LongShot, enemy.position);
+      if (throughWall && !dog && player) alarmWitnesses(room, state, enemy.position, *player);
+      const bool feat = isFeat(enemy);
+      // objDogPatrol and objInspector have no Sneaky Shot.
+      const bool sneaky = throughWall && feat && !dog && !enemy.police;
+      const bool sharp = farShot && feat;
+      if (sneaky) score.record(CombatAward::WallShot, enemy.position);
+      if (sharp) score.record(CombatAward::LongShot, enemy.position);
+      // The hit is enough, also if he survives it.
+      if (sneaky || sharp) flashBackground(state.effects, 12, false);
       if (enemy.kind == EnemyKind::Brute || enemy.kind == EnemyKind::Chief) {
         enemy.hits += pellets;
         enemy.blasted |= pellets > 3;
@@ -133,14 +144,13 @@ std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> 
       }
       const bool armedVictim = armed(enemy);
       const auto dropDirection = direction + randomBetween(random, -70, -30);
-      const auto award = enemy.kind == EnemyKind::Ambusher || isWaiter(enemy) ? CombatAward::AmbusherShot :
-                         enemy.police ? (armedVictim ? CombatAward::PlainShot : CombatAward::UnarmedPoliceShot) :
+      const auto award = !feat ? (armedVictim ? CombatAward::PlainShot : CombatAward::UnarmedPoliceShot) :
+                         enemy.kind == EnemyKind::Ambusher ? CombatAward::AmbusherShot :
                          armedVictim ? CombatAward::GunKillArmedEnemy : CombatAward::GunKillUnarmedEnemy;
       score.record(award, enemy.position, exposure, pellets);
       dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));
       spillBlood(state.effects, enemy.position, direction, {.sprays = 2 * pellets, .drops = 1 + pellets / 2, .clouds = pellets});
-      // Neither objPolice nor objWaiter has a flash.
-      if (!enemy.police && !isWaiter(enemy)) flashBackground(state.effects, 12 + exposure * 4, false);
+      if (feat) flashBackground(state.effects, 12 + exposure * 4, false);
       state.sounds.push_back(Sound::Hit);
       if (isWaiter(enemy)) {
         killEnemy(enemy, pellets > 1 ? EnemySprite::WaiterShotgun : EnemySprite::WaiterRifle, randomInt(random, 0, 2), direction,
