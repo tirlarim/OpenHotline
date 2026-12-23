@@ -63,10 +63,10 @@ TEST_F(GameTest, BombHouseHasItsDogItsGuardsAndItsTraps) {
 // As in the project of version 1.1, which the GMX project does not follow here.
 TEST_F(GameTest, BombHouseHasItsFurnitureInOrder) {
   const auto upper = loadRoom(rooms / upstairs);
-  // Their creation code sets a direction, but nothing turns the pictures.
+  // Their creation code sets the direction by mistake, and not the angle as on the floor below. All of them stood sideways.
   const auto chairs = furnitureDraws(upper, "sprDiningChair_");
   EXPECT_EQ(chairs.size(), 8u);
-  for (const auto& chair : chairs) EXPECT_EQ(chair.rotation, 0) << chair.position.x << ", " << chair.position.y;
+  for (const auto& chair : chairs) EXPECT_EQ(chair.rotation, chair.position.y < 460 ? 270 : 90) << "Its back is away from the table";
 
   const auto lower = loadRoom(rooms / entrance);
   std::vector<std::pair<f32, f32>> turned;
