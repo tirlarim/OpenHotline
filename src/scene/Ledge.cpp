@@ -90,6 +90,8 @@ void HotelScene::walkOutside(const SceneWorld& world) {
       walk.reset();
       world.player.position += balcony;
       world.player.reload = 20;
+      // GMX creates a new player on the balcony.
+      world.player.wounds = 0;
       break;
   }
 }

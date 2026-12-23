@@ -240,6 +240,7 @@ TEST_F(HotelTest, WindowLeadsOverTheLedgeToTheBalcony) {
   auto state = RoomSession(upper, upper.spawn).state();
   for (auto& enemy : state.enemies) enemy.active = enemy.kind == EnemyKind::ToiletGuest;
   RoomSession player(upper, {464, 272}, std::move(state), {.weapon = WeaponKind::Bat});
+  player.setWounds(1);
   player.step({.attackPressed = true});
   ASSERT_TRUE(findScene<HotelScene>(player.state().scenes)->walk);
   EXPECT_TRUE(player.inventory().unarmed());
@@ -254,6 +255,7 @@ TEST_F(HotelTest, WindowLeadsOverTheLedgeToTheBalcony) {
   EXPECT_TRUE(met) << "The janitor behind the other window sees him";
   ASSERT_FALSE(findScene<HotelScene>(player.state().scenes)->walk);
   EXPECT_EQ(player.position(), glm::vec2(504, 498));
+  EXPECT_EQ(player.wounds(), 0) << "He can survive a bullet again";
   player.step({.movement = {0, 1}});
   EXPECT_GT(player.position().y, 498);
   EXPECT_FALSE(player.dead());
