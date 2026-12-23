@@ -64,7 +64,7 @@ TEST_F(AmbusherTest, OnlyABulletOverTheBarricadeKillsHim) {
   EXPECT_FALSE(enemyOf(shooter).corpse) << "He still kneels";
   for (i32 tick = 0; tick < 40 && !enemyOf(shooter).corpse; ++tick) shooter.step({.look = ahead, .attackHeld = true});
   ASSERT_TRUE(enemyOf(shooter).corpse);
-  EXPECT_EQ(shooter.score().points(), 120);
+  EXPECT_EQ(shooter.score().points(), 200) << "100 points, 20 for the bullet, and 80 times 1 because he does not hunt the player";
   ASSERT_EQ(shooter.state().weapons.size(), 1u);
   EXPECT_EQ(shooter.state().weapons.front().kind, WeaponKind::Rifle);
   EXPECT_EQ(shooter.state().weapons.front().ammo, 20);

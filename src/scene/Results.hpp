@@ -75,14 +75,16 @@ enum class CombatAward {
   MeleeKillArmedEnemy, MeleeKillUnarmedEnemy, PunchExecution, WeaponExecution, HoboBatExecution,
   PunchKnockout, ThrowKnockout, DoorSlam, UnarmedDoorSlam, KnifeThrowKillArmedEnemy, KnifeThrowKillUnarmedEnemy, CarrierKill,
   GunKillArmedEnemy, GunKillUnarmedEnemy, LongShot, WallShot, SplinterExecution,
-  ThroatExecution, MercyKill, DogShot, AmbusherShot, GuestShot, BruteShot, DrillExecution, ThrowKill, ChiefShot
+  ThroatExecution, MercyKill, DogShot, AmbusherShot, GuestShot, BruteShot, DrillExecution, ThrowKill, ChiefShot,
+  DangerousPickup
 };
 
 class MissionScore {
 public:
-  void record(CombatAward award, glm::vec2 position, i32 exposure = 0, i32 bullets = 1);
-  // Points appear over a weapon that is taken in front of alerted enemies.
-  void pickUp(WeaponKind weapon, glm::vec2 position = {}, i32 exposure = 0);
+  // The exposure is the exposureFactor of the room. It is 1 when nobody hunts the player.
+  void record(CombatAward award, glm::vec2 position, i32 exposure = 1, i32 bullets = 1);
+  // Every kind of weapon counts once for the flexibility.
+  void pickUp(WeaponKind weapon);
   // Returns the size of a chain that settles in this step, or zero. The time for the next kill goes down by the tick, see
   // comboTick.
   i32 advanceCombo(f32 tick = 1);

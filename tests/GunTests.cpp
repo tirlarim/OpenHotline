@@ -56,7 +56,7 @@ TEST_F(GunTest, ShotBreaksTheWindowAndKillsBehindIt) {
   ASSERT_TRUE(corpse);
   EXPECT_TRUE(std::ranges::contains(std::array{EnemySprite::BackShotgun, EnemySprite::FrontShotgun, EnemySprite::BackVomit, EnemySprite::BackJerk}, *corpse));
   EXPECT_FALSE(player.state().enemies[0].corpse);
-  EXPECT_EQ(player.score().points(), 140);
+  EXPECT_EQ(player.score().points(), 140) << "100 points, and 40 times 1 because he has no weapon and nobody hunts the player";
 }
 
 TEST_F(GunTest, WindowStopsPeopleEvenAfterItBreaks) {

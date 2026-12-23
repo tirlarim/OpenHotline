@@ -159,7 +159,7 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
       recordComboKill(100, 80 * exposure, position);
       recordExposure(exposure);
       break;
-    case CombatAward::GunKillUnarmedEnemy: recordComboKill(100, 40 * std::max(1, exposure), position); break;
+    case CombatAward::GunKillUnarmedEnemy: recordComboKill(100, 40 * exposure, position); break;
     case CombatAward::ThroatExecution:
       feats_.emplace_back(Feat::Kind::Execution);
       recordComboKill(200, 400 * exposure, position);
@@ -183,7 +183,7 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
     case CombatAward::ChiefShot: {
       // Everybody who hunts the player makes the whole kill worth as much again.
       const auto base = 2'000 + 20 * bullets;
-      recordComboKill(base, base * (std::max(1, exposure) - 1), position);
+      recordComboKill(base, base * (exposure - 1), position);
       break;
     }
     case CombatAward::GuestShot: recordComboKill(100 + 20 * bullets, 80 * exposure, position); break;
@@ -194,14 +194,14 @@ void MissionScore::record(CombatAward award, glm::vec2 position, i32 exposure, i
     case CombatAward::ThrowKill: recordComboKill(300, 500 * exposure, position); break;
     case CombatAward::LongShot: feats_.emplace_back(Feat::Kind::SharpShooter); break;
     case CombatAward::WallShot: feats_.emplace_back(Feat::Kind::SneakyShot); break;
+    case CombatAward::DangerousPickup:
+      addPoints(60 * exposure, position);
+      feats_.emplace_back(Feat::Kind::DangerousPickup);
+      break;
   }
 }
 
-void MissionScore::pickUp(WeaponKind weapon, glm::vec2 position, i32 exposure) {
-  if (exposure > 0) {
-    addPoints(60 * exposure, position);
-    feats_.emplace_back(Feat::Kind::DangerousPickup);
-  }
+void MissionScore::pickUp(WeaponKind weapon) {
   const auto index = static_cast<i32>(weapon);
   if (index >= 0 && index < static_cast<i32>(pickups_.size())) pickups_.set(static_cast<usize>(index));
 }

@@ -26,7 +26,8 @@ TEST_F(GameTest, PlayerMeleeHitsAndRespectsCooldown) {
     EXPECT_TRUE(weapon == WeaponKind::None ? enemy.knockedOut && !enemy.corpse : enemy.corpse.has_value())
         << "Fists must stun and an armed strike must kill";
     EXPECT_EQ(player.score().summary(0).kills.points, weapon == WeaponKind::None ? 0 : 200);
-    EXPECT_EQ(player.score().summary(0).boldness, weapon == WeaponKind::None ? 200 : 0);
+    // Nobody hunts the player, so the factor is 1.
+    EXPECT_EQ(player.score().summary(0).boldness, weapon == WeaponKind::None ? 200 + 400 : 200);
     EXPECT_TRUE(bodySprite(player).starts_with("sprPAttack"))
         << "The player attack sprite was not drawn";
     player.step(attack);

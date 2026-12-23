@@ -132,7 +132,7 @@ TEST_F(GameTest, EnemiesOpenDoorsAndPlayerSlamsKnockOut) {
         << "The knocked-out melee enemy did not drop its club exactly once";
     EXPECT_TRUE(slam.doors()[index].swinger == DoorState::Swinger::Player)
         << "The door lost its player swing attribution";
-    EXPECT_EQ(slam.score().summary(0).boldness, 180);
+    EXPECT_EQ(slam.score().summary(0).boldness, 480) << "180 points, and 300 times 1 because nobody hunts the player";
     EXPECT_EQ(slam.score().summary(0).kills.defeated, 0);
 
     auto state = slam.state();

@@ -11,7 +11,7 @@ TEST_F(GameTest, HitsShowTheirPointsAndRaiseTheCounter) {
   player.step({.look = glm::vec2(60, 0), .attackPressed = true});
   ASSERT_EQ(player.hud().popups().size(), 1u);
   const auto& popup = player.hud().popups().front();
-  EXPECT_EQ(popup.points, "+200pts");
+  EXPECT_EQ(popup.points, "+400pts") << "200 points for the kill, and 200 times 1 because nobody hunts the player";
   EXPECT_NEAR(popup.position.x, target.x, 0.1F);
   EXPECT_LT(popup.position.y, target.y - 11);
 
@@ -21,10 +21,11 @@ TEST_F(GameTest, HitsShowTheirPointsAndRaiseTheCounter) {
     EXPECT_GE(player.hud().shownScore(), previous) << "The counter must not run backwards";
     previous = player.hud().shownScore();
   }
-  EXPECT_EQ(player.hud().scoreText(), "200pts");
+  EXPECT_EQ(player.hud().scoreText(), "400pts");
   walk(player, {0, 0}, 60);
   EXPECT_TRUE(player.hud().popups().empty()) << "Points must fade away";
-  EXPECT_EQ(player.score().points(), player.score().summary(0).kills.points);
+  const auto results = player.score().summary(0);
+  EXPECT_EQ(player.score().points(), results.kills.points + results.boldness);
 }
 
 TEST_F(GameTest, RunningScoreMatchesTheResults) {
@@ -47,20 +48,30 @@ TEST_F(GameTest, RunningScoreMatchesTheResults) {
 
 TEST_F(GameTest, TakingAWeaponInFrontOfAnEnemyIsDangerous) {
   const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
-  const auto pickUp = [&](bool alerted) {
+  const auto pickUp = [&](usize witnesses, i32 ammo = 24) {
     auto state = makeCombatTrial(room, CombatTrial::Pickup, WeaponKind::Bat).state();
-    auto& enemy = state.enemies.front();
-    enemy = spawnEnemy({EnemyKind::Stationary, {500, 100}, 0.0F}, state.random);
-    if (alerted) enemy.mode = EnemyMode::Charge;
+    state.weapons.back().ammo = ammo;
+    for (usize index = 0; index < 2; ++index) {
+      auto& enemy = state.enemies[index];
+      enemy = spawnEnemy({EnemyKind::Stationary, {500, 100}, 0.0F}, state.random);
+      if (index < witnesses) enemy.mode = EnemyMode::Charge;
+    }
     RoomSession player(room, {300, 280}, std::move(state));
     player.step({.look = glm::vec2(60, 0), .secondaryReleased = true});
     EXPECT_EQ(player.inventory().weapon, WeaponKind::Bat);
     return player.score();
   };
-  EXPECT_EQ(pickUp(false).points(), 0);
-  const auto score = pickUp(true);
-  EXPECT_EQ(score.points(), 60);
-  EXPECT_EQ(score.summary(0).feats, std::vector{Feat{Feat::Kind::DangerousPickup}});
+  // 60 points times the factor, which is 1 more than the number of witnesses. Without a witness there is no danger at all.
+  for (const auto& safe : {pickUp(0), pickUp(1, 0)}) {
+    EXPECT_EQ(safe.points(), 0);
+    EXPECT_TRUE(safe.summary(0).feats.empty());
+    EXPECT_EQ(safe.summary(0).flexibility, 500) << "The weapon counts anyway";
+  }
+  for (const usize witnesses : {1u, 2u}) {
+    const auto score = pickUp(witnesses);
+    EXPECT_EQ(score.points(), witnesses == 1 ? 120 : 180);
+    EXPECT_EQ(score.summary(0).feats, std::vector{Feat{Feat::Kind::DangerousPickup}});
+  }
 }
 
 TEST_F(GameTest, BannersFollowTheMission) {

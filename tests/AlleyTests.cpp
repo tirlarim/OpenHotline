@@ -315,7 +315,8 @@ TEST_F(GameTest, AlleyDepartureBoardsNorthRollsLeftAndShowsFrozenResults) {
   const auto& summary = run.results()->summary;
   EXPECT_EQ(summary.kills.defeated, 1);
   EXPECT_EQ(summary.kills.points, 600);
-  EXPECT_EQ(summary.total(), summary.kills.points + (18'000 - summary.elapsedSteps) / 2);
+  EXPECT_EQ(summary.boldness, 400) << "An execution that nobody has seen";
+  EXPECT_EQ(summary.total(), summary.kills.points + summary.boldness + (18'000 - summary.elapsedSteps) / 2);
   const auto steps = summary.elapsedSteps;
   EXPECT_GT(steps, 18);
   const auto scene = run.results()->scene();

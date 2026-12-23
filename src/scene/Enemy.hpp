@@ -227,6 +227,9 @@ bool lockTarget(const EnemyState& enemy);
 bool isGuest(EnemyKind kind);
 
 // The number of armed enemies that are after the player.
+i32 countHunters(const RoomState& state);
+
+// The factor of every award: 1, and 1 more for everybody who hunts the player.
 i32 exposureFactor(const RoomState& state);
 
 struct EnemyHit {

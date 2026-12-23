@@ -84,7 +84,83 @@ TEST_F(GameTest, ArmedMeleeScoresAlertedEnemiesBeforeReplacingTheVictim) {
   const auto summary = player.score().summary(0);
   EXPECT_EQ(summary.kills.defeated, 1);
   EXPECT_EQ(summary.kills.points, 200);
-  EXPECT_EQ(summary.boldness, 200);
+  EXPECT_EQ(summary.boldness, 400) << "The victim himself doubles the factor, and a man without a weapon adds nothing";
+  EXPECT_EQ(summary.feats, std::vector{Feat{Feat::Kind::Exposure}});
+}
+
+TEST(ResultsTest, TheFactorIsOneMoreThanTheHunters) {
+  RoomState state;
+  EXPECT_EQ(exposureFactor(state), 1);
+  const auto add = [&](EnemyKind kind, WeaponKind weapon, EnemyMode mode) -> EnemyState& {
+    auto& enemy = state.enemies.emplace_back(spawnEnemy({kind, {0, 0}}, state.random));
+    enemy.weapon = weapon;
+    enemy.mode = mode;
+    return enemy;
+  };
+  add(EnemyKind::Stationary, WeaponKind::Club, EnemyMode::Standby);
+  add(EnemyKind::Unarmed, WeaponKind::None, EnemyMode::Navigate);
+  EXPECT_EQ(countHunters(state), 0);
+  EXPECT_EQ(exposureFactor(state), 1);
+  add(EnemyKind::Stationary, WeaponKind::Club, EnemyMode::Charge);
+  EXPECT_EQ(exposureFactor(state), 2);
+  add(EnemyKind::Gunman, WeaponKind::Rifle, EnemyMode::Aim).knockedOut = true;
+  EXPECT_EQ(exposureFactor(state), 2);
+  state.enemies.back().knockedOut = false;
+  EXPECT_EQ(countHunters(state), 2);
+  EXPECT_EQ(exposureFactor(state), 3);
+}
+
+TEST(ResultsTest, EveryAwardGrowsWithTheFactor) {
+  // The points of the kill, the boldness that is always the same, and the boldness that the factor multiplies. The gun
+  // kills are for three bullets.
+  struct Formula {
+    CombatAward award;
+    i32 kill;
+    i32 boldness;
+    i32 perFactor;
+  };
+  constexpr std::array formulas{
+      Formula{CombatAward::MeleeKillArmedEnemy, 200, 0, 200}, Formula{CombatAward::MeleeKillUnarmedEnemy, 100, 0, 100},
+      Formula{CombatAward::PunchExecution, 200, 0, 400}, Formula{CombatAward::WeaponExecution, 600, 0, 400},
+      Formula{CombatAward::DrillExecution, 600, 0, 500}, Formula{CombatAward::HoboBatExecution, 600, 0, 400},
+      Formula{CombatAward::SplinterExecution, 200, 800, 400}, Formula{CombatAward::ThroatExecution, 200, 0, 400},
+      Formula{CombatAward::MercyKill, 800, 0, 400}, Formula{CombatAward::PunchKnockout, 0, 200, 400},
+      Formula{CombatAward::ThrowKnockout, 0, 0, 300}, Formula{CombatAward::ThrowKill, 300, 0, 500},
+      Formula{CombatAward::DoorSlam, 0, 180, 300}, Formula{CombatAward::KnifeThrowKillUnarmedEnemy, 0, 0, 300},
+      Formula{CombatAward::GunKillArmedEnemy, 100, 0, 80}, Formula{CombatAward::GunKillUnarmedEnemy, 100, 0, 40},
+      Formula{CombatAward::AmbusherShot, 160, 0, 80}, Formula{CombatAward::GuestShot, 160, 0, 80},
+      Formula{CombatAward::DogShot, 160, 0, 200}, Formula{CombatAward::BruteShot, 560, 0, 150},
+      // The factor multiplies the whole award here, so the boldness has everything above the first 2,060 points.
+      Formula{CombatAward::ChiefShot, 2'060, -2'060, 2'060}};
+  for (const auto& formula : formulas) {
+    for (const i32 factor : {1, 2, 5}) {
+      SCOPED_TRACE(testing::Message() << "award " << static_cast<i32>(formula.award) << ", factor " << factor);
+      MissionScore score;
+      score.record(formula.award, {0, 0}, factor, 3);
+      const auto results = score.summary(0);
+      EXPECT_EQ(results.kills.points, formula.kill);
+      EXPECT_EQ(results.boldness, formula.boldness + formula.perFactor * factor);
+      EXPECT_EQ(score.points(), results.kills.points + results.boldness);
+    }
+  }
+}
+
+TEST(ResultsTest, OneHunterIsAnExposure) {
+  using Kind = Feat::Kind;
+  const auto feats = [](CombatAward award, i32 hunters) {
+    MissionScore score;
+    score.record(award, {0, 0}, 1 + hunters);
+    return score.summary(0).feats;
+  };
+  for (const auto award : {CombatAward::MeleeKillArmedEnemy, CombatAward::GunKillArmedEnemy, CombatAward::DogShot, CombatAward::AmbusherShot, CombatAward::BruteShot}) {
+    SCOPED_TRACE(static_cast<i32>(award));
+    EXPECT_TRUE(feats(award, 0).empty());
+    EXPECT_EQ(feats(award, 1), std::vector{Feat{Kind::Exposure}});
+    EXPECT_EQ(feats(award, 2), std::vector{Feat{Kind::DoubleExposure}});
+    EXPECT_EQ(feats(award, 3), std::vector{Feat{Kind::TripleExposure}});
+    EXPECT_EQ(feats(award, 4), std::vector{Feat{Kind::SevereExposure}});
+    EXPECT_EQ(feats(award, 9), std::vector{Feat{Kind::SevereExposure}});
+  }
 }
 
 TEST(ResultsTest, MetroParAndStrictGradeBoundaries) {

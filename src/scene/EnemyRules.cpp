@@ -378,11 +378,17 @@ bool lockTarget(const EnemyState& enemy) {
   return combatTarget(enemy) || ((enemy.kind == EnemyKind::Ambusher || isWaiter(enemy)) && enemy.active && !enemy.corpse);
 }
 
-i32 exposureFactor(const RoomState& state) {
-  // scrGetFactor counts alert objEnemy instances, including an armed victim until it is replaced.
+i32 countHunters(const RoomState& state) {
+  // An armed victim counts too until he falls.
   return static_cast<i32>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
     return combatTarget(enemy) && armed(enemy) && enemy.alerted();
   }));
+}
+
+i32 exposureFactor(const RoomState& state) {
+  // In the project of version 1.1, objSurfacer sets global.factor to 1 in every step, and then every alert armed enemy
+  // adds 1. scrGetFactor of the GMX forgets the 1, but the par scores are still those of version 1.1.
+  return 1 + countHunters(state);
 }
 
 WeaponKind randomPoliceGun(std::mt19937& random) {
