@@ -186,7 +186,7 @@ NSView* authorColumn() {
   auto* small = [NSFont systemFontOfSize:11];
   auto* author = column(@[
     label(@"Tirlarim", [NSFont systemFontOfSize:15 weight:NSFontWeightSemibold], textColor()),
-    link(@"GitHub", @"https://github.com/tirlarim/OpenHotline"),
+    link(@"GitHub", repositoryPage),
     link(@"stasromanov801@gmail.com", @"mailto:stasromanov801@gmail.com"),
   ], NSLayoutAttributeLeading, 5);
   auto* rights = column(@[
@@ -236,6 +236,12 @@ AboutFacts aboutFacts(NSDictionary* info, NSDictionary* build) {
   return facts;
 }
 
+AboutFacts aboutFacts() {
+  auto* bundle = NSBundle.mainBundle;
+  NSURL* stamp = [bundle URLForResource:@"Build" withExtension:@"plist"];
+  return aboutFacts(bundle.infoDictionary, stamp ? [NSDictionary dictionaryWithContentsOfURL:stamp error:nil] : nil);
+}
+
 NSView* makeAboutView(const AboutFacts& facts) {
   auto* columns = [NSStackView stackViewWithViews:@[applicationColumn(facts), divider(), authorColumn()]];
   columns.spacing = 23;
@@ -273,9 +279,7 @@ void replaceAboutPanel(NSMenu* mainMenu) {
 
 - (void)showAbout:(id)sender {
   if (!_panel) {
-    auto* bundle = NSBundle.mainBundle;
-    NSURL* stamp = [bundle URLForResource:@"Build" withExtension:@"plist"];
-    auto facts = oh::aboutFacts(bundle.infoDictionary, stamp ? [NSDictionary dictionaryWithContentsOfURL:stamp error:nil] : nil);
+    auto facts = oh::aboutFacts();
     facts.icon = NSApp.applicationIconImage;
     _panel = oh::makePanel(oh::makeAboutView(facts));
     [_panel center];

@@ -4,6 +4,8 @@
 
 namespace oh {
 
+inline NSString* const repositoryPage = @"https://github.com/tirlarim/OpenHotline";
+
 // What the About window says about the app and its build.
 struct AboutFacts {
   NSImage* icon = nil;
@@ -16,6 +18,9 @@ struct AboutFacts {
 
 // The facts from Info.plist and from Resources/Build.plist, which the build writes. The icon stays empty.
 AboutFacts aboutFacts(NSDictionary* info, NSDictionary* build);
+
+// The facts of the running app. The icon stays empty here too.
+AboutFacts aboutFacts();
 
 // The content of the About window, in its final size. A long version makes it wider.
 NSView* makeAboutView(const AboutFacts& facts);
