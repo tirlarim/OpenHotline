@@ -1,6 +1,7 @@
 #include "app/GameWindow.hpp"
 #include "app/HeldKeys.hpp"
 #include "AboutWindow.hpp"
+#include "BugReport.hpp"
 #include "DisplayLink.hpp"
 #include "Updates.hpp"
 #include "errors/RuntimeError.hpp"
@@ -48,6 +49,7 @@ struct GameWindow::State {
     // SDL has to create the application object and its menu first, because it needs a class of its own.
     showSquareIcon();
     replaceAboutPanel(NSApp.mainMenu);
+    addBugReportItem(NSApp.mainMenu);
   }
 
   ~State() {

@@ -1,0 +1,35 @@
+# Report a Bug… in the app menu opens this form and fills in version, system and device by their id, see
+# src/macos/BugReport.mm.
+name: Bug report
+description: Something in the game does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: And what did you expect instead? You can drop screenshots and videos here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The chapter, the floor, the mask and what you did, if you remember.
+  - type: input
+    id: version
+    attributes:
+      label: Version of OpenHotline
+      description: The game fills this in. On a Mac it is also in the About window.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: The version of macOS or iPadOS.
+  - type: input
+    id: device
+    attributes:
+      label: Mac or iPad
+      description: The model and the chip.
