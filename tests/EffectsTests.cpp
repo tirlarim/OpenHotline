@@ -54,6 +54,30 @@ TEST_F(GameTest, PunchShakesWithoutBloodUntilTheExecution) {
   }
 }
 
+TEST_F(GameTest, EveryHunterMakesTheFlashOfAKillLonger) {
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  // The flash in the step of the kill: 12 steps, and 4 times the factor.
+  const auto flash = [&](PlayerInventory inventory, bool hunted) {
+    const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::None);
+    auto state = trial.state();
+    if (hunted) state.enemies.front().mode = EnemyMode::Charge;
+    RoomSession player(room, trial.position(), std::move(state), inventory);
+    player.setInvulnerable(true);
+    for (i32 tick = 0; tick < 10 && !player.state().enemies.front().corpse; ++tick) {
+      player.step({.look = glm::vec2(60, 0), .attackHeld = true, .attackPressed = tick == 0});
+    }
+    EXPECT_EQ(player.state().enemies.front().corpse.has_value(), !inventory.unarmed());
+    return player.state().effects.flash;
+  };
+  // Nobody hears a silenced gun, so the victim does not notice the player before the bullet hits him.
+  for (const auto& inventory : {PlayerInventory{WeaponKind::Bat}, PlayerInventory{WeaponKind::SilencedUzi, 30}}) {
+    SCOPED_TRACE(static_cast<i32>(inventory.weapon));
+    EXPECT_EQ(flash(inventory, false), 16);
+    EXPECT_EQ(flash(inventory, true), 20);
+  }
+  EXPECT_EQ(flash({}, true), 0) << "A punch kills nobody";
+}
+
 TEST_F(GameTest, BloodStaysWhenReturningToAFloor) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Stairs);

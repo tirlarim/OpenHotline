@@ -112,17 +112,18 @@ std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> 
         spillBlood(state.effects, enemy.position, direction, {.sprays = 2, .drops = 1, .clouds = 1});
         continue;
       }
+      const i32 exposure = exposureFactor(state);
       if (dog) {
-        score.record(CombatAward::DogShot, enemy.position, exposureFactor(state), pellets);
+        score.record(CombatAward::DogShot, enemy.position, exposure, pellets);
         spillBlood(state.effects, enemy.position, direction, {.sprays = 2 * pellets, .drops = 1 + pellets / 2, .clouds = pellets});
-        flashBackground(state.effects, 12, false);
+        flashBackground(state.effects, 12 + exposure * 4, false);
         state.sounds.push_back(Sound::Hit);
         killEnemy(enemy, EnemySprite::DogShot, pellets > 1 ? 3 : randomInt(random, 1, 2), direction,
                   randomBetween(random, 1.5F, 2.5F) + static_cast<f32>(pellets) * 0.15F);
         continue;
       }
       if (isGuest(enemy.kind)) {
-        score.record(CombatAward::GuestShot, enemy.position, exposureFactor(state), pellets);
+        score.record(CombatAward::GuestShot, enemy.position, exposure, pellets);
         const bool sits = enemy.kind != EnemyKind::ToiletGuest;
         spillBlood(state.effects, enemy.position, direction, {.sprays = (sits ? 6 : 2) * pellets, .drops = (sits ? 6 : 1) + pellets / 2, .clouds = pellets + (sits ? 4 : 0)});
         state.sounds.push_back(Sound::Hit);
@@ -134,10 +135,10 @@ std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> 
       const auto dropDirection = direction + randomBetween(random, -70, -30);
       const auto award = enemy.kind == EnemyKind::Ambusher || isWaiter(enemy) ? CombatAward::AmbusherShot :
                          armedVictim ? CombatAward::GunKillArmedEnemy : CombatAward::GunKillUnarmedEnemy;
-      score.record(award, enemy.position, exposureFactor(state), pellets);
+      score.record(award, enemy.position, exposure, pellets);
       dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));
       spillBlood(state.effects, enemy.position, direction, {.sprays = 2 * pellets, .drops = 1 + pellets / 2, .clouds = pellets});
-      flashBackground(state.effects, 12, false);
+      flashBackground(state.effects, 12 + exposure * 4, false);
       state.sounds.push_back(Sound::Hit);
       if (isWaiter(enemy)) {
         killEnemy(enemy, pellets > 1 ? EnemySprite::WaiterShotgun : EnemySprite::WaiterRifle, randomInt(random, 0, 2), direction,

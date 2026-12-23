@@ -224,7 +224,7 @@ WeaponKind playerMelee(const Room& room, glm::vec2 player, f32 direction, Player
     } else {
       score.record(armedVictim ? CombatAward::MeleeKillArmedEnemy : CombatAward::MeleeKillUnarmedEnemy,
                    enemy.position, exposure);
-      if (armedVictim && exposure > 1) flashBackground(state.effects, 12 + exposure * 4, false);
+      if (armedVictim) flashBackground(state.effects, 12 + exposure * 4, false);
       spillBlood(state.effects, enemy.position, impactDirection);
       shakeCamera(state.effects, 7);
       if (enemy.police) dropHat(state.effects, false, enemy.position, impactDirection);
