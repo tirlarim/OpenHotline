@@ -84,10 +84,10 @@ struct Player {
   bool invulnerable = false;
   std::optional<Death> death;
   // The first murder by hand makes him sick. Steps until then, and the animation frame after that.
-  // He has put the letters of the secret sentence together, so the biker knows the password of the janitors.
-  bool knowsPassword = false;
   std::optional<i32> sicknessDelay;
   std::optional<f32> vomitFrame;
+  // He has put the letters of the secret sentence together, so the biker knows the password of the janitors.
+  bool knowsPassword = false;
 
   // Tony kills with one punch and finishes with one blow.
   bool strongFists() const { return masked && mask == tonyMask; }
