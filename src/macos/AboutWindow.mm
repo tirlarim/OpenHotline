@@ -7,7 +7,8 @@
 @property(nonatomic) NSGradient* gradient;
 @end
 
-// A line of text that opens a page in the browser. A label, not a button, so it lines up with the other lines.
+// A line of text that opens a page in the browser or a letter in the mail app. A label, not a button, so it lines up
+// with the other lines.
 @interface OpenHotlineAboutLink : NSTextField
 @property(nonatomic) NSURL* destination;
 @end
@@ -46,7 +47,7 @@
 - (void)mouseDown:(NSEvent*)event {
 }
 
-// Like a button: the page opens when the mouse is released over the link.
+// Like a button: it opens when the mouse is released over it.
 - (void)mouseUp:(NSEvent*)event {
   if (NSPointInRect([self convertPoint:event.locationInWindow fromView:nil], self.bounds)) [self accessibilityPerformPress];
 }
@@ -121,6 +122,11 @@ NSTextField* link(NSString* title, NSString* destination) {
   arrow.bounds = {{0, (font.capHeight - size.height) / 2}, size};
   [text appendAttributedString:[NSAttributedString attributedStringWithAttachment:arrow]];
 
+  // A label with attributes wraps, so it would rather break an address than make the column wider.
+  auto* line = [NSMutableParagraphStyle new];
+  line.lineBreakMode = NSLineBreakByClipping;
+  [text addAttribute:NSParagraphStyleAttributeName value:line range:NSMakeRange(0, text.length)];
+
   auto* field = [OpenHotlineAboutLink labelWithAttributedString:text];
   field.destination = [NSURL URLWithString:destination];
   field.toolTip = destination;
@@ -175,16 +181,17 @@ NSView* applicationColumn(const AboutFacts& facts) {
   return whole;
 }
 
-// The author, the original game and the rights.
+// The author with the links, and the rights.
 NSView* authorColumn() {
   auto* small = [NSFont systemFontOfSize:11];
   auto* author = column(@[
     label(@"Tirlarim", [NSFont systemFontOfSize:15 weight:NSFontWeightSemibold], textColor()),
-    link(@"Hotline Miami on Steam", @"https://store.steampowered.com/app/219150/"),
+    link(@"GitHub", @"https://github.com/tirlarim/OpenHotline"),
+    link(@"stasromanov801@gmail.com", @"mailto:stasromanov801@gmail.com"),
   ], NSLayoutAttributeLeading, 5);
   auto* rights = column(@[
-    label(@"Hotline Miami © 2012 Dennaton Games", small, secondaryColor()),
-    label(@"A fan port, not affiliated with them", small, secondaryColor()),
+    // TODO: The name of the license, once it is chosen.
+    label(@"License to be decided", small, secondaryColor()),
     label(@"© 2026 Tirlarim", small, secondaryColor()),
   ], NSLayoutAttributeLeading, 4);
   return column(@[author, rights], NSLayoutAttributeLeading, 12);

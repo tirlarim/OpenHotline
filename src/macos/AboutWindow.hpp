@@ -21,7 +21,7 @@ AboutFacts aboutFacts(NSDictionary* info, NSDictionary* build);
 NSView* makeAboutView(const AboutFacts& facts);
 
 // Points "About OpenHotline" in the app menu that SDL makes at the About window of the game, in place of the standard
-// panel of AppKit. The standard panel has no place for the author and the original game.
+// panel of AppKit. The standard panel has no place for the author and the links.
 void replaceAboutPanel(NSMenu* mainMenu);
 
 }
