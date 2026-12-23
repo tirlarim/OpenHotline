@@ -67,14 +67,13 @@ void fightAsRider(Player& player, const PlayerWorld& world, const PlayerInput& i
 }
 
 // scrKnifeThrowHits. The knife stays in the body.
-bool knifeHits(const PlayerWorld& world, const RiderKnife& knife) {
+bool knifeHits(const PlayerWorld& world, const RiderKnife& knife, i32 exposure) {
   const auto blade = collisionShape(world.room.rider->knifeMask, knife.position, knife.angle);
   for (auto& enemy : world.state.enemies) {
     if (!combatTarget(enemy) || enemy.kind == EnemyKind::Dog || enemy.kind == EnemyKind::Brute ||
         !overlaps(blade, enemyShape(world.room, enemy, enemy.position))) continue;
     auto& random = world.state.random;
     const bool armed = enemy.weapon != WeaponKind::None || enemy.kind == EnemyKind::Smoke || enemy.kind == EnemyKind::Pee;
-    const i32 exposure = exposureFactor(world.state);
     world.score.record(armed ? CombatAward::KnifeThrowKillArmedEnemy : CombatAward::KnifeThrowKillUnarmedEnemy, enemy.position, exposure);
     flashBackground(world.state.effects, 12 + exposure * 4, false);
     dropEnemyWeapon(enemy, world.state.weapons, random, knife.direction + randomBetween(random, -70, -30), randomBetween(random, 2, 4));
@@ -121,6 +120,7 @@ void RoomSession::stepKnives() {
   const auto& blade = room_->enemyAssets.weaponMask;
   const auto rules = world();
   const auto others = sceneWorld({});
+  const i32 exposure = exposureFactor(state_);
   std::erase_if(state_.knives, [&](RiderKnife& knife) {
     knife.previous = knife.position;
     if (knife.speed <= 0) {
@@ -164,7 +164,7 @@ void RoomSession::stepKnives() {
       const auto edge = collisionShape(blade, next);
       breakGlass(*room_, state_, edge, delta);
       burstAquarium(*room_, state_, edge);
-      if (knifeHits(rules, knife) || std::ranges::any_of(state_.scenes, [&](auto& scene) { return scene->stopKnife(knife, others); })) return true;
+      if (knifeHits(rules, knife, exposure) || std::ranges::any_of(state_.scenes, [&](auto& scene) { return scene->stopKnife(knife, others); })) return true;
     }
     return false;
   });

@@ -31,6 +31,7 @@ void alarmWitnesses(const Room& room, RoomState& state, glm::vec2 victim, glm::v
 
 std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> player, RoomState& state, MissionScore& missionScore, bool exposed) {
   auto& random = state.random;
+  const i32 exposure = exposureFactor(state);
   std::optional<BulletHit> playerHit;
   // The collision lines of GMX use the same spacing, so a pellet cannot skip a wall or a door.
   constexpr i32 parts = 4;
@@ -112,7 +113,6 @@ std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> 
         spillBlood(state.effects, enemy.position, direction, {.sprays = 2, .drops = 1, .clouds = 1});
         continue;
       }
-      const i32 exposure = exposureFactor(state);
       if (dog) {
         score.record(CombatAward::DogShot, enemy.position, exposure, pellets);
         spillBlood(state.effects, enemy.position, direction, {.sprays = 2 * pellets, .drops = 1 + pellets / 2, .clouds = pellets});

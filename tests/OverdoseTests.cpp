@@ -187,6 +187,7 @@ TEST_F(ThinWallTest, WitnessesOfAShotThroughTheWallComeForThePlayer) {
   for (i32 tick = 0; tick < 10; ++tick) shooter.step({.look = below});
   ASSERT_TRUE(shooter.state().enemies[0].corpse);
   EXPECT_TRUE(shooter.state().enemies[1].alerted());
+  EXPECT_EQ(shooter.score().summary(0).boldness, 80) << "The shot makes both of them hunt him, but its own factor is still 1";
 }
 
 TEST_F(ThinWallTest, ShotAlarmsWitnessesDuringAnExecution) {

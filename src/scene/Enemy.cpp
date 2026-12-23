@@ -487,9 +487,9 @@ std::optional<EnemyHit> strikeInCharge(const EnemyEnvironment& world, EnemyState
 }
 
 // The player has slammed this door into him.
-void slamDoor(const Room& room, EnemyState& enemy, usize index, RoomState& state, MissionScore& score) {
+void slamDoor(const Room& room, EnemyState& enemy, usize index, RoomState& state, MissionScore& score, i32 exposure) {
   const auto& door = room.doors[index];
-  score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam, door.draw.position, exposureFactor(state));
+  score.record(armed(enemy) ? CombatAward::DoorSlam : CombatAward::UnarmedDoorSlam, door.draw.position, exposure);
   // objDoorH gives a bat to everybody who idles behind a door at the entrance of the club, as in the Metro, and in the washroom of the mafia.
   if ((room.id == RoomId::ClubEntrance || room.id == RoomId::MafiaClubFloor3) && door.horizontal && isIdle(enemy)) enemy.weapon = WeaponKind::None;
   knockOut(enemy, door, state.doors[index], state.weapons, state.random);
@@ -504,7 +504,7 @@ void slamDoor(const Room& room, EnemyState& enemy, usize index, RoomState& state
 }
 
 // He opens the doors on his way, or one of them knocks him out.
-void touchDoors(const Room& room, EnemyState& enemy, RoomState& state, MissionScore& score) {
+void touchDoors(const Room& room, EnemyState& enemy, RoomState& state, MissionScore& score, i32 exposure) {
   const bool strong = enemy.kind == EnemyKind::Dog || enemy.kind == EnemyKind::Brute;
   const auto shape = enemyShape(room, enemy, enemy.position);
   for (usize index = 0; index < state.doors.size(); ++index) {
@@ -513,13 +513,13 @@ void touchDoors(const Room& room, EnemyState& enemy, RoomState& state, MissionSc
     const auto contact = door.contactEnemy(room.doors[index], enemy.position, shape, strong);
     if (contact == DoorState::EnemyContact::Opened && quiet) state.sounds.push_back(Sound::DoorOpen);
     if (contact != DoorState::EnemyContact::KnockedOut) continue;
-    slamDoor(room, enemy, index, state, score);
+    slamDoor(room, enemy, index, state, score, exposure);
     return;
   }
 }
 
 // One step of a dog or of somebody on his feet. Returns the blow if he hits the player.
-std::optional<EnemyHit> stepFighter(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, RoomState& state, MissionScore& score, bool lethal) {
+std::optional<EnemyHit> stepFighter(const EnemyEnvironment& world, EnemyState& enemy, std::optional<glm::vec2> player, RoomState& state, MissionScore& score, i32 exposure, bool lethal) {
   std::optional<EnemyHit> hit;
   const bool attacked = enemy.attacking;
   if (enemy.kind != EnemyKind::Dog) behave(world, enemy, player, state);
@@ -528,7 +528,7 @@ std::optional<EnemyHit> stepFighter(const EnemyEnvironment& world, EnemyState& e
   // objHobo does not touch doors and has no charge.
   if (enemy.kind == EnemyKind::Hobo) return player ? strikeAsHobo(world, enemy, *player) : std::nullopt;
   if (enemy.kind == EnemyKind::Brute && player) hit = strikeAsBrute(world, enemy, *player, state, lethal);
-  touchDoors(world.room, enemy, state, score);
+  touchDoors(world.room, enemy, state, score, exposure);
   return hit || !player ? hit : strikeInCharge(world, enemy, *player, state);
 }
 
@@ -590,6 +590,7 @@ void hearShot(const Room& room, glm::vec2 player, RoomState& state) {
 std::optional<EnemyHit> stepEnemies(const Room& room, std::optional<glm::vec2> player,
                                   RoomState& state, MissionScore& score, bool lethal) {
   const EnemyEnvironment house{room, room.geometry(state), state.doors};
+  const i32 exposure = exposureFactor(state);
   std::optional<EnemyHit> hit;
   stepWeapons(house, state, score);
   for (auto& enemy : state.enemies) {
@@ -600,7 +601,7 @@ std::optional<EnemyHit> stepEnemies(const Room& room, std::optional<glm::vec2> p
     } else if (enemy.knockedOut) {
       stepKnockedOut(world, enemy, state.doors);
     } else if (!stepStranger(world, enemy, player, state, score) && (enemy.kind != EnemyKind::Brute || bleed(enemy, state, score))) {
-      const auto blow = stepFighter(world, enemy, player, state, score, lethal);
+      const auto blow = stepFighter(world, enemy, player, state, score, exposure, lethal);
       if (!hit) hit = blow;
       // The others do not see a player whom this one has killed.
       if (blow && lethal) player.reset();

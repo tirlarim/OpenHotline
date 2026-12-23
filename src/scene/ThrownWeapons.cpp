@@ -13,6 +13,7 @@ void stepWeapons(const EnemyEnvironment& world, RoomState& state, MissionScore& 
   const auto& doors = world.doors;
   auto& weapons = state.weapons;
   auto& random = state.random;
+  const i32 exposure = exposureFactor(state);
   std::vector<WeaponDrop> drops;
   for (auto& weapon : weapons) {
     if (weapon.speed <= 0) continue;
@@ -66,7 +67,6 @@ void stepWeapons(const EnemyEnvironment& world, RoomState& state, MissionScore& 
           break;
         }
         const bool armedVictim = armed(enemy);
-        const i32 exposure = exposureFactor(state);
         const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
         // scrEnemyHit always gives an idle man a knife. scrEnemyDieMelee, which Jake's throws call, gives him one of four
         // melee weapons at the entrance of the station and a shotgun or a rifle elsewhere. Idle men have no rounds, so in

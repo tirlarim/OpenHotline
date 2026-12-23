@@ -224,6 +224,24 @@ TEST_F(RiderTest, CleaverKillsAtOnceButNotABrute) {
   }
 }
 
+TEST_F(RiderTest, TwoKnivesInOneStepHaveTheSameFactor) {
+  GameRun run(shop());
+  place(run, {528, 220}, 180, [&](RoomState& state) {
+    const auto victim = stand(state, EnemyKind::Gunman, {400, 200});
+    state.enemies[1] = victim;
+    state.enemies[1].position.y += 40;
+    for (usize index = 0; index < 2; ++index) {
+      auto& enemy = state.enemies[index];
+      enemy.mode = EnemyMode::Charge;
+      state.knives.push_back({.position = enemy.position, .previous = enemy.position, .direction = 180, .speed = 12});
+    }
+  });
+  run.setInvulnerable(true);
+  run.step({});
+  EXPECT_EQ(run.player().score().summary(0).kills.defeated, 2);
+  EXPECT_EQ(run.player().score().points(), 2 * 800 * 3) << "Two men hunt the biker, so the factor is 3 for both";
+}
+
 TEST_F(RiderTest, KnivesKillAndComeBack) {
   GameRun run(shop());
   place(run, {528, 220}, 180, [&](RoomState& state) { stand(state, EnemyKind::Stationary, {400, 220}); });

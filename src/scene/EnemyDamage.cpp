@@ -151,6 +151,7 @@ WeaponKind playerMelee(const Room& room, glm::vec2 player, f32 direction, Player
                  RoomState& state, MissionScore& score, bool lethalFists) {
   const EnemyEnvironment world{room, room.geometry(state), state.doors};
   auto& random = state.random;
+  const i32 exposure = exposureFactor(state);
   const auto weapon = inventory.weapon;
   const auto offset = directionVector(direction) * 12.0F;
   const auto probe = collisionShape(room.playerMask, player + offset * 2.0F);
@@ -197,7 +198,7 @@ WeaponKind playerMelee(const Room& room, glm::vec2 player, f32 direction, Player
       const auto body = enemyShape(room, enemy, enemy.position);
       if ((!overlaps(strike, body) && !overlaps(probe, body)) || !lineClear(world, enemy.position, player)) continue;
       // The source forgets to count him.
-      score.record(CombatAward::MeleeKillUnarmedEnemy, enemy.position, exposureFactor(state));
+      score.record(CombatAward::MeleeKillUnarmedEnemy, enemy.position, exposure);
       behead(state.effects, enemy.position);
       state.sounds.insert(state.sounds.end(), {Sound::Hit, Sound::Cut});
       killEnemy(enemy, EnemySprite::ToiletBeheaded, 0, 0, 0);
@@ -214,7 +215,6 @@ WeaponKind playerMelee(const Room& room, glm::vec2 player, f32 direction, Player
     const bool chief = enemy.kind == EnemyKind::Chief;
     if ((dog || chief || enemy.mode == EnemyMode::Surrender) && !lethal) continue;
     const bool armedVictim = armed(enemy) || dog;
-    const i32 exposure = exposureFactor(state);
     const auto impactDirection = directionOf(enemy.position - player);
     const auto dropDirection = enemy.direction + randomBetween(random, -70, -30);
     dropEnemyWeapon(enemy, state.weapons, random, dropDirection, randomBetween(random, 2, 4));

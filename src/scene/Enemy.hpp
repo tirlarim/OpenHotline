@@ -229,7 +229,8 @@ bool isGuest(EnemyKind kind);
 // Somebody with a weapon or a dog is after the player.
 bool hunted(const RoomState& state);
 
-// The factor of every award: 1, and 1 more for everybody who hunts the player, but not for brutes and the chief.
+// The factor of every award: 1, and 1 more for everybody who hunts the player, but not for brutes and the chief. The source
+// counts it once in a step, so take it before the first victim falls: everybody who falls in one step has the same factor.
 i32 exposureFactor(const RoomState& state);
 
 struct EnemyHit {

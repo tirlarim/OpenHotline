@@ -1,5 +1,6 @@
 #include "TestSupport.hpp"
 #include "scene/Alley.hpp"
+#include "scene/EnemyRules.hpp"
 
 namespace oh::test {
 namespace {
@@ -122,6 +123,69 @@ TEST(ResultsTest, BrutesAndTheChiefSeeThePlayerButDoNotRaiseTheFactor) {
       EXPECT_TRUE(hunted(state));
       EXPECT_EQ(exposureFactor(state), 1);
     }
+  }
+}
+
+TEST_F(GameTest, EverybodyWhoFallsInOneStepHasTheSameFactor) {
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  // Two armed men hunt the player, so the factor is 3 for both of them, although the first one falls before the second one.
+  constexpr i32 factor = 3;
+  const auto pair = [&](RoomState state, glm::vec2 place, glm::vec2 apart) {
+    for (usize index = 0; index < 2; ++index) {
+      auto& enemy = state.enemies[index];
+      enemy = spawnEnemy({EnemyKind::Stationary, place + static_cast<f32>(index) * apart, 0}, state.random);
+      enemy.weapon = WeaponKind::Club;
+      enemy.mode = EnemyMode::Charge;
+    }
+    return state;
+  };
+  const auto expectBoth = [](const MissionScore& score, i32 kill, i32 boldness, const std::vector<Feat>& feats) {
+    EXPECT_EQ(score.summary(0).kills.points, 2 * kill);
+    EXPECT_EQ(score.summary(0).boldness, 2 * boldness);
+    EXPECT_EQ(score.summary(0).feats, feats);
+  };
+  const std::vector exposures(2, Feat{Feat::Kind::DoubleExposure});
+  const auto trial = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat);
+  const auto place = trial.position() + glm::vec2(24, -4);
+  {
+    SCOPED_TRACE("blow");
+    auto state = pair(trial.state(), place, {0, 8});
+    MissionScore score;
+    playerMelee(room, trial.position(), 0, trial.inventory(), state, score);
+    expectBoth(score, 200, 200 * factor, exposures);
+  }
+  {
+    SCOPED_TRACE("blast");
+    auto state = pair(trial.state(), place, {0, 40});
+    state.sureShots = true;
+    for (usize index = 0; index < 2; ++index) {
+      const auto body = state.enemies[index].position;
+      state.bullets.push_back({.position = body, .previous = body, .origin = body, .direction = 0, .speed = 16});
+    }
+    MissionScore score;
+    stepBullets(room, std::nullopt, state, score);
+    expectBoth(score, 100, 80 * factor, exposures);
+  }
+  {
+    SCOPED_TRACE("throw");
+    auto state = pair(trial.state(), place, {0, 8});
+    state.deadlyThrows = true;
+    state.weapons = {{WeaponKind::Bat, place - glm::vec2(12, 0), 0, 8, 0, 1, 1, 0}};
+    MissionScore score;
+    stepWeapons({room, room.geometry(state), state.doors}, state, score);
+    expectBoth(score, 300, 500 * factor, {});
+  }
+  {
+    SCOPED_TRACE("door");
+    const auto index = doorAt(room, {288, 357});
+    const auto slam = makeDoorTrial(room, index, DoorTrial::PlayerSlam);
+    const auto behind = std::ranges::find(slam.state().enemies, true, &EnemyState::active)->position;
+    auto state = pair(slam.state(), behind + glm::vec2(-4, 10), {8, 0});
+    state.doors[index].swingSpeed = 7;
+    state.doors[index].swinger = DoorState::Swinger::Player;
+    MissionScore score;
+    stepEnemies(room, slam.position(), state, score);
+    expectBoth(score, 0, 180 + 300 * factor, std::vector(2, Feat{Feat::Kind::DoorSlam}));
   }
 }
 
