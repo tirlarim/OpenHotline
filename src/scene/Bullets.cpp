@@ -29,7 +29,7 @@ void alarmWitnesses(const Room& room, RoomState& state, glm::vec2 victim, glm::v
 
 // A shot at him can be a feat and flashes the background. objPolice, objWaiter, objChief and the guests of the hotel have
 // neither.
-bool isFeat(const EnemyState& enemy) {
+bool givesFeats(const EnemyState& enemy) {
   if (enemy.kind == EnemyKind::Dog || enemy.kind == EnemyKind::Brute) return true;
   return !enemy.police && !isWaiter(enemy) && !isGuest(enemy.kind) && enemy.kind != EnemyKind::Chief;
 }
@@ -102,14 +102,14 @@ std::optional<BulletHit> stepBullets(const Room& room, std::optional<glm::vec2> 
       auto& score = police ? unused : missionScore;
       const bool dog = enemy.kind == EnemyKind::Dog;
       if (throughWall && !dog && player) alarmWitnesses(room, state, enemy.position, *player);
-      const bool feat = isFeat(enemy);
+      const bool feat = givesFeats(enemy);
       // objDogPatrol and objInspector have no Sneaky Shot.
       const bool sneaky = throughWall && feat && !dog && !enemy.police;
       const bool sharp = farShot && feat;
       if (sneaky) score.record(CombatAward::WallShot, enemy.position);
       if (sharp) score.record(CombatAward::LongShot, enemy.position);
-      // The hit is enough, also if he survives it.
-      if (sneaky || sharp) flashBackground(state.effects, 12, false);
+      // The hit is enough, also if he survives it. It brings no points, so the color of a combo stays.
+      if (sneaky || sharp) flashBackground(state.effects, 12, state.effects.comboFlash);
       if (enemy.kind == EnemyKind::Brute || enemy.kind == EnemyKind::Chief) {
         enemy.hits += pellets;
         enemy.blasted |= pellets > 3;

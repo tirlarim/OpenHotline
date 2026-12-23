@@ -185,7 +185,7 @@ Build these features first. Enemies, weapons, and mission progression depend on 
 
 - [x] **Animated lighting and effects**. Add the changing background gradient, character light circles, sprite shadows, smoke, blood, impact effects, train shake, and the original subtractive fade colors. Compare fixed-time captures at the logical 480 × 270 resolution.
   - [x] Spill blood on lethal strikes, knife hits, executions and the player's death. Stains and pools stay on the floor and persist between floors. Shake the camera with the GMX strengths. A passing train shakes it after the briefcase pickup.
-  - [x] Light standing characters with the flickering 48-pixel circle and flash the background after bold kills and combos.
+  - [x] Light standing characters with the flickering 48-pixel circle and flash the background after bold kills, combos, and far shots or shots through a wall that hit.
   - [x] Blend shadows, scanlines, the dark edge and the colored room fades like the GMX `bm_subtract`, which multiplies by one minus the color.
   - [x] Draw the pulsing background gradient. Animate burning trash cans, open trash bags and clotheslines, and apply the random frames and angles of the Create events.
   - [x] The white glow on weapons, the briefcase, the package and the beer while the player can take them.

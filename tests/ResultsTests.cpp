@@ -266,6 +266,21 @@ TEST_F(GameTest, FeatFlashesAlsoIfTheVictimSurvives) {
   EXPECT_EQ(shoot(100, true), std::pair(12, Feats{{Feat::Kind::SneakyShot}}));
 }
 
+TEST_F(GameTest, FeatWithoutPointsKeepsTheColorOfTheCombo) {
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  auto state = makeCombatTrial(room, CombatTrial::Strike, WeaponKind::Bat).state();
+  const auto place = state.enemies.front().position;
+  // A brute survives a single bullet always.
+  state.enemies.front() = spawnEnemy({EnemyKind::Brute, place, 0}, state.random);
+  flashBackground(state.effects, 40, true);
+  state.bullets = {{.position = place, .previous = place, .origin = place + glm::vec2(200, 0), .direction = 180, .speed = 16}};
+  MissionScore score;
+  stepBullets(room, std::nullopt, state, score);
+  EXPECT_EQ(score.summary(0).feats, (std::vector<Feat>{{Feat::Kind::SharpShooter}}));
+  EXPECT_EQ(state.effects.flash, 40);
+  EXPECT_TRUE(state.effects.comboFlash);
+}
+
 TEST(ResultsTest, EveryAwardGrowsWithTheFactor) {
   // The points of the kill, the boldness that is always the same, and the boldness that the factor multiplies. The gun
   // kills are for three bullets.
