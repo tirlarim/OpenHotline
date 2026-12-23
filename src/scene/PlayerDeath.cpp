@@ -38,6 +38,17 @@ void dieOfBite(Player& player, const PlayerWorld& world, const EnemyHit& hit) {
   dog.recovery = 1;
 }
 
+// Whether the player can take one more single bullet.
+bool survivesBullet(const Player& player, const PlayerWorld& world) {
+  // The game promises this to whoever wears these masks. In the original of 2012 every other bullet was enough even then.
+  if (player.masked && player.mask == earlMask) return player.wounds < Player::maxWounds;
+  if (player.wounds > 0) return false;
+  if (player.masked && player.mask == rufusMask) return true;
+  // As in the original of 2012, one player in two has the energy for a single bullet, and even then every other bullet is
+  // enough. The biker always has the energy.
+  return std::uniform_int_distribution<i32>(0, world.room.rider ? 1 : 3)(world.state.random) == 0;
+}
+
 }
 
 void fall(Player& player, const Room& room, RoomState& state, usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY) {
@@ -90,11 +101,7 @@ void die(Player& player, const PlayerWorld& world, const EnemyHit& hit) {
 void takeBullets(Player& player, const PlayerWorld& world, const BulletHit& hit) {
   shakeCamera(world.state.effects, 10);
   spillBlood(world.state.effects, player.position, hit.direction, {.sprays = 2 * hit.bullets, .drops = 1 + hit.bullets / 2, .clouds = hit.bullets});
-  // Everybody else survives one single bullet every other time. Rufus always does.
-  const bool earl = player.masked && player.mask == earlMask;
-  const bool rufus = player.masked && player.mask == rufusMask;
-  const bool survives = earl ? player.wounds < Player::maxWounds : player.wounds == 0 && (rufus || std::uniform_int_distribution<i32>(0, 1)(world.state.random) == 0);
-  if (hit.bullets == 1 && survives) {
+  if (hit.bullets == 1 && survivesBullet(player, world)) {
     ++player.wounds;
     return;
   }

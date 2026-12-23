@@ -44,7 +44,7 @@ void stepShield(Player& player, const PlayerWorld& world, const PlayerInput& inp
 void moveWithShield(Player& player, const Ground& ground, glm::vec2 direction);
 void takeBulletsWithShield(Player& player, const PlayerWorld& world, const BulletHit& hit);
 
-// One bullet kills every other time, and the next one always does.
+// One bullet kills three times out of four, or every other time if it hits the biker. The next one always does.
 void takeBullets(Player& player, const PlayerWorld& world, const BulletHit& hit);
 void die(Player& player, const PlayerWorld& world, const EnemyHit& hit);
 void fall(Player& player, const Room& room, RoomState& state, usize sprite, usize frame, f32 direction, f32 speed, f32 scaleY);

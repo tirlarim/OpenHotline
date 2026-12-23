@@ -512,6 +512,55 @@ TEST_F(GameTest, NobodySurvivesABulletOfRick) {
   EXPECT_EQ(survivors(rickMask), 0);
 }
 
+// The part of the players who live after some bullets. A gap lets them arrive one after another.
+f32 survivalRate(const Room& room, std::optional<i32> mask, i32 bullets, f32 gap = 48) {
+  constexpr u32 players = 1'000;
+  const auto quiet = movementSession(room, room.spawn).state();
+  u32 alive = 0;
+  for (u32 seed = 0; seed < players; ++seed) {
+    auto state = quiet;
+    state.random.seed(seed);
+    for (i32 index = 0; index < bullets; ++index) {
+      const auto origin = room.spawn + glm::vec2(8.0F + static_cast<f32>(index) * gap, 0);
+      state.bullets.push_back({origin, origin, origin, 180, 16, true});
+    }
+    RoomSession player(room, room.spawn, std::move(state));
+    if (mask) player.wearMask(*mask);
+    for (i32 tick = 0; tick < 4 * bullets; ++tick) player.step({});
+    if (player.dead()) continue;
+    EXPECT_EQ(player.wounds(), bullets) << "Every bullet hits him";
+    ++alive;
+  }
+  return static_cast<f32>(alive) / static_cast<f32>(players);
+}
+
+TEST_F(GameTest, PlayerSurvivesOneBulletInFour) {
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  EXPECT_NEAR(survivalRate(room, richardMask, 1), 0.25F, 0.06F);
+  EXPECT_EQ(survivalRate(room, richardMask, 2), 0) << "The next bullet always kills";
+}
+
+TEST_F(GameTest, BikerSurvivesEveryOtherBullet) {
+  const auto room = loadRoom(rooms / "rmPhoneHomEntranceBiker.room");
+  ASSERT_TRUE(room.rider);
+  EXPECT_NEAR(survivalRate(room, std::nullopt, 1), 0.5F, 0.06F);
+  EXPECT_EQ(survivalRate(room, std::nullopt, 2), 0) << "The next bullet always kills";
+}
+
+TEST_F(GameTest, RufusAndEarlNeedNoLuck) {
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  EXPECT_EQ(survivalRate(room, rufusMask, 1), 1);
+  EXPECT_EQ(survivalRate(room, rufusMask, 2), 0);
+  EXPECT_EQ(survivalRate(room, earlMask, 2), 1);
+  EXPECT_EQ(survivalRate(room, earlMask, 3), 0);
+}
+
+TEST_F(GameTest, NobodySurvivesTwoPelletsAtOnce) {
+  const auto room = loadRoom(rooms / "rmTrainstationEntrance.room");
+  for (const auto mask : {richardMask, rufusMask, earlMask}) EXPECT_EQ(survivalRate(room, mask, 2, 0), 0) << mask;
+  EXPECT_EQ(survivalRate(loadRoom(rooms / "rmPhoneHomEntranceBiker.room"), std::nullopt, 2, 0), 0);
+}
+
 // Somebody who stands sees Louie only from near. Whoever has seen him once looks as far as ever.
 TEST_F(GameTest, NobodySpotsLouieFromAfar) {
   const auto room = loadRoom(rooms / "rmApartment2Upstairs.room");

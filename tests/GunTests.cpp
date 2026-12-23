@@ -259,23 +259,6 @@ TEST_F(GunmanTest, EmptyGunIsHarmless) {
   EXPECT_TRUE(player.state().enemies.front().alerted());
 }
 
-TEST_F(GunmanTest, SingleBulletSometimesLeavesThePlayerAlive) {
-  i32 survived = 0;
-  for (u32 seed = 1; seed <= 40; ++seed) {
-    auto state = meet(EnemyKind::Gunman, WeaponKind::Rifle, 0, 100, seed).state();
-    state.enemies.front().active = false;
-    const glm::vec2 muzzle{190, 230};
-    const Bullet bullet{muzzle, muzzle, muzzle, 180, 14, true};
-    state.bullets.push_back(bullet);
-    RoomSession player(room, {160, 230}, state);
-    for (i32 tick = 0; tick < 6; ++tick) player.step({});
-    if (player.dead()) continue;
-    ++survived;
-  }
-  EXPECT_GT(survived, 8);
-  EXPECT_LT(survived, 32);
-}
-
 TEST_F(GunmanTest, SittingEnemyGetsUpWithAWeapon) {
   std::set<EnemyKind> kinds;
   for (u32 seed = 1; seed <= 12; ++seed) {
