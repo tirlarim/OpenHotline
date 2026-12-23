@@ -30,6 +30,8 @@ struct RoomDraft {
   }
   // An animation at the place of this instance. Without an angle it also turns like it.
   std::vector<SpriteDraw> placed(const RoomInstance& instance, std::string_view sprite, i32 depth, std::optional<f32> angle = {}) const;
+  // The animation of an object that finishes somebody off. The room keeps the mask of each frame.
+  std::vector<SpriteDraw> execution(std::string_view sprite, std::string_view object) const;
 };
 
 }

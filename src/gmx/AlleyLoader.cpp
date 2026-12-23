@@ -45,7 +45,7 @@ std::shared_ptr<const SceneArt> AlleyLoader::finish(const RoomDraft& draft) {
   loadActors(draft, hoboArt);
   auto& assets = draft.room.enemyAssets;
   assets.hoboLegs = draft.resources.animation("sprHoboLegs", draft.resources.object("objHobo").depth);
-  assets.hoboBash = draft.resources.animation("sprPBashHobo", draft.resources.object("objPHoboBash").depth);
+  assets.hoboBash = draft.execution("sprPBashHobo", "objPHoboBash");
   assets.hoboArrow = alley_->arrow;
   draft.walker = assets.art(EnemySprite::HoboBat).mask;
   return std::move(alley_);

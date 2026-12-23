@@ -34,6 +34,8 @@ bool placeFree(const Player& player, const Ground& ground, glm::vec2 position);
 void moveAxis(Player& player, const Ground& ground, bool horizontal, f32 walkSpeed, glm::vec2 direction);
 // One step on his feet. The direction is not longer than one.
 void walk(Player& player, const Ground& ground, glm::vec2 direction, f32 speed);
+// Every door that he touches swings away from him, also while he finishes somebody.
+void pushDoors(const Player& player, const Room& room, RoomState& state);
 // Nobody leaves the house any more when he is in it.
 void watchExits(const Player& player, const Room& room, RoomState& state);
 // The body of the dead player comes to rest.

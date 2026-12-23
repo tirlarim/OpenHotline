@@ -47,14 +47,14 @@ void loadPlayerArt(const RoomDraft& draft) {
   for (const auto& [mask, sprite] : covers) draft.room.maskSlipCovers[static_cast<usize>(mask)] = draft.resources.animation(sprite, depth);
   draft.room.bagWalk = draft.resources.animation("sprPWalkBag", depth);
   draft.room.bagAttack = draft.resources.animation("sprPAttackBag", depth);
-  draft.room.bagExecution = draft.resources.animation("sprPBagKill", draft.resources.object("objPBluntKill").depth);
+  draft.room.bagExecution = draft.execution("sprPBagKill", "objPBluntKill");
   draft.room.attacks[0] = draft.resources.animation("sprPAttackPunch", depth);
-  draft.room.executions[0] = draft.resources.animation("sprPAttackBash", draft.resources.object("objEnemyBash").depth);
+  draft.room.executions[0] = draft.execution("sprPAttackBash", "objEnemyBash");
   draft.room.heldKnife = draft.resources.animation("sprThrowWeapons", depth).at(7);
   draft.room.bullet = draft.resources.animation("sprBullet", draft.resources.object("objBullet").depth);
   const auto shieldDepth = draft.resources.object("objPlayerShieldMouse").depth;
-  draft.room.throat = draft.resources.animation("sprPAttackThroat", draft.resources.object("objPAttackThroat").depth);
-  draft.room.snap = draft.resources.animation("sprPAttackSnap", draft.resources.object("objPAttackSnap").depth);
+  draft.room.throat = draft.execution("sprPAttackThroat", "objPAttackThroat");
+  draft.room.snap = draft.execution("sprPAttackSnap", "objPAttackSnap");
   draft.room.secondBarrel = draft.resources.animation("sprPAttackDoubleBarrel2", depth);
   draft.room.water = draft.resources.animation("sprBloodDrop2", draft.resources.object("objPWater").depth);
   for (const auto& [kind, name] : weapons) {
@@ -73,7 +73,7 @@ void loadPlayerArt(const RoomDraft& draft) {
     }
     // Nobody is on the floor where these knives are.
     if (isGun(kind) || kind == WeaponKind::ThrowingKnife) continue;
-    draft.room.executions[slot] = draft.resources.animation(kind == WeaponKind::BrokenCue ? "sprPBrokenPoolKill" : tool ? fmt::format("sprPKill{}", name) : fmt::format("sprP{}Kill", name), draft.resources.object(execution).depth);
+    draft.room.executions[slot] = draft.execution(kind == WeaponKind::BrokenCue ? "sprPBrokenPoolKill" : tool ? fmt::format("sprPKill{}", name) : fmt::format("sprP{}Kill", name), execution);
   }
 }
 

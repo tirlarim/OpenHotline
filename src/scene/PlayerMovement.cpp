@@ -4,6 +4,7 @@
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <algorithm>
+#include <cmath>
 
 namespace oh {
 namespace {
@@ -122,6 +123,16 @@ void walk(Player& player, const Ground& ground, glm::vec2 direction, f32 speed) 
   player.velocity += glm::clamp(direction * speed - player.velocity, -acceleration, acceleration);
   moveAxis(player, ground, true, speed, direction);
   moveAxis(player, ground, false, speed, direction);
+}
+
+void pushDoors(const Player& player, const Room& room, RoomState& state) {
+  const auto body = touchingShape(player, room, state);
+  for (usize index = 0; index < state.doors.size(); ++index) {
+    auto& door = state.doors[index];
+    const bool quiet = std::abs(door.swingSpeed) < DoorState::quietSpeed;
+    door.contactPlayer(room.doors[index], player.position, body);
+    if (quiet && std::abs(door.swingSpeed) > DoorState::quietSpeed) state.sounds.push_back(Sound::DoorOpen);
+  }
 }
 
 // In the source whoever is outside when the barrier closes can never be reached again, and the mission never ends.

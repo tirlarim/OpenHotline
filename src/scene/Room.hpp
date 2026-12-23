@@ -20,6 +20,7 @@
 #include "Water.hpp"
 #include <types/types.h>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -60,7 +61,7 @@ struct DoorState {
   bool destroyed = false;
 
   void step(const DoorDefinition& door, std::span<const CollisionBox> furniture);
-  void contactPlayer(const DoorDefinition& door, glm::vec2 position, CollisionBox playerMask);
+  void contactPlayer(const DoorDefinition& door, glm::vec2 position, const CollisionShape& body);
   // Nothing knocks out somebody sturdy. He always pushes the door away.
   EnemyContact contactEnemy(const DoorDefinition& door, glm::vec2 position, const CollisionShape& shape, bool sturdy = false);
   // A shot pushes the door along its direction.
@@ -364,6 +365,8 @@ struct Room {
   // The player kills somebody on his feet, and somebody who crawls.
   std::vector<SpriteDraw> throat;
   std::vector<SpriteDraw> snap;
+  // What collides in every frame of an execution, by the name of its image. It turns with the body.
+  std::map<std::filesystem::path, CollisionBox> executionMasks;
   std::vector<SpriteDraw> bullet;
   std::vector<SpriteDraw> water;
   // Blunt from behind and from the front, cut, shotgun, rifle, eaten by a dog, torn by a bomb, run over by a van, and with a knife.

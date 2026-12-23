@@ -272,14 +272,14 @@ void RoomSession::appendRiderDraws(std::vector<SpriteDraw>& draws) const {
   const auto body = [&](const std::vector<SpriteDraw>& frames, f32 frame) { appendWithShadow(draws, placed(frameAt(frames, frame), player_.position, player_.facing)); };
   if (player_.execution) {
     const auto& assets = room_->enemyAssets;
+    const auto& frames = executionFrames(player_, *room_, state_);
     if (player_.execution->blow == WeaponKind::Knife) {
-      body(art.slit, player_.execution->frame);
+      body(frames, player_.execution->frame);
       return;
     }
     const bool stomps = player_.execution->blow == WeaponKind::Axe;
     auto bottom = placed(frameAt(assets.art(stomps ? EnemySprite::Hewn : EnemySprite::BluntKill).frames, stomps ? player_.execution->frame : player_.execution->hurt),
                          player_.position, player_.facing);
-    const auto& frames = stomps ? art.stomp : art.chop;
     bottom.depth = frames.front().depth;
     appendWithShadow(draws, std::move(bottom));
     body(frames, player_.execution->frame);

@@ -6,7 +6,7 @@ namespace {
 void checkSwing(const DoorDefinition& door, CollisionBox playerMask,
                 glm::vec2 contact, f32 expectedSpeed) {
   DoorState state;
-  state.contactPlayer(door, contact, playerMask);
+  state.contactPlayer(door, contact, collisionShape(playerMask, contact));
   EXPECT_EQ(state.swingSpeed, expectedSpeed) << "Door collision selects the wrong swing direction";
   state.step(door, {});
   EXPECT_EQ(state.angle, expectedSpeed) << "Door does not rotate by its GMX swing speed";
@@ -44,14 +44,14 @@ TEST_F(GameTest, UnlockedDoorsSwingAndPersist) {
   checkSwing(right, shop.playerMask, {240, 333}, -8);
   checkSwing(right, shop.playerMask, {240, 317}, 8);
   DoorState half{-60, 0};
-  half.contactPlayer(right, {250, 304}, shop.playerMask);
+  half.contactPlayer(right, {250, 304}, collisionShape(shop.playerMask, {250, 304}));
   EXPECT_EQ(half.swingSpeed, -8) << "The player stands below the end of the open leaf";
 
   // A rotated rectangle must leave the empty corner of its enclosing AABB free.
   DoorState rotated{45, 0};
-  rotated.contactPlayer(horizontal, {280, 195}, room.playerMask);
+  rotated.contactPlayer(horizontal, {280, 195}, collisionShape(room.playerMask, {280, 195}));
   EXPECT_EQ(rotated.swingSpeed, 0) << "Door collision used its enclosing AABB";
-  rotated.contactPlayer(horizontal, {270, 182}, room.playerMask);
+  rotated.contactPlayer(horizontal, {270, 182}, collisionShape(room.playerMask, {270, 182}));
   EXPECT_NE(rotated.swingSpeed, 0) << "Door collision missed its rotated leaf";
 
   // Both bounce branches and the near-closed snap in the GMX Step event.
@@ -180,6 +180,146 @@ TEST_F(GameTest, LowerFloorAndAlleyDoorsStayLocked) {
       << "The alley door solid overrides were lost";
   checkLockedDoor(alley, {128, 261}, {144, 284}, {0, -1}, {144, 271});
   checkLockedDoor(alley, {128, 261}, {144, 237}, {0, 1}, {144, 251});
+}
+
+// The door of the bathroom has its hinge at (256, 197). Its leaf reaches to x = 288 and is 4 pixels thick.
+class ExecutionDoorTest : public GameTest {
+protected:
+  static constexpr glm::vec2 hinge{256, 197};
+  static constexpr glm::vec2 below{280, 222};
+
+  void SetUp() override {
+    GameTest::SetUp();
+    if (IsSkipped()) return;
+    room = loadRoom(rooms / "rmTrainstationEntrance.room");
+    door = doorAt(room, hinge);
+    ASSERT_FALSE(overlaps(room, below));
+  }
+
+  const DoorState& leaf(const RoomSession& player) const { return player.doors()[door]; }
+  static i32 creaks(const RoomSession& player) { return static_cast<i32>(std::ranges::count(player.state().sounds, Sound::DoorOpen)); }
+
+  Room room;
+  usize door = 0;
+};
+
+TEST_F(ExecutionDoorTest, TheDoorSwingsAwayFromBothBodies) {
+  // The mask of a player who stands ends 8 pixels above his place, at y = 214. The pictures of these executions show both
+  // men, and the head lies 28 pixels above it with fists and 26 with a knife. So only an execution reaches the door.
+  for (const auto weapon : {WeaponKind::None, WeaponKind::Knife}) {
+    SCOPED_TRACE(static_cast<i32>(weapon));
+    auto player = overVictim(room, below, 90, weapon);
+    walk(player, {0, 0}, 10);
+    EXPECT_EQ(leaf(player).swingSpeed, 0);
+    player.step({.executePressed = true});
+    ASSERT_TRUE(player.executing());
+    player.step({});
+    // objDoorH: he is not left of the hinge and stands below the end of the leaf, so swingspeed=7.
+    EXPECT_EQ(leaf(player).swingSpeed, 7);
+    EXPECT_EQ(leaf(player).swinger, DoorState::Swinger::Player);
+    EXPECT_EQ(creaks(player), 1);
+    // It turns by 7, 6.75, 6.5 and so on, and has left both of them long before it is slow enough for another push.
+    constexpr i32 steps = 7 * 4;
+    i32 sounds = 0;
+    for (i32 tick = 0; tick < steps; ++tick) {
+      ASSERT_TRUE(player.executing());
+      player.step({.movement = {0, -1}});
+      sounds += creaks(player);
+    }
+    EXPECT_EQ(leaf(player).swingSpeed, 0);
+    EXPECT_EQ(leaf(player).angle, steps * (7 + 0.25F) / 2);
+    EXPECT_EQ(sounds, 0);
+    EXPECT_EQ(player.position(), below) << "He walks while he finishes somebody";
+    for (i32 tick = 0; tick < 200 && player.executing(); ++tick) player.step({.attackPressed = true});
+    ASSERT_FALSE(player.executing());
+    walk(player, {0, 0}, 40);
+    EXPECT_EQ(leaf(player).angle, steps * (7 + 0.25F) / 2) << "The open door moves again";
+    EXPECT_EQ(player.position(), below);
+  }
+}
+
+TEST_F(ExecutionDoorTest, TheDoorStaysClosedBesideAnExecutionThatDoesNotReachIt) {
+  // The bodies lie along the wall, or the head points away: 21 pixels of the player are left above his place, up to y = 201.
+  for (const f32 direction : {0.0F, 180.0F, 270.0F}) {
+    SCOPED_TRACE(direction);
+    auto player = overVictim(room, below, direction);
+    player.step({.executePressed = true});
+    ASSERT_TRUE(player.executing());
+    for (i32 tick = 0; tick < 200 && player.executing(); ++tick) {
+      player.step({.attackPressed = true});
+      EXPECT_EQ(leaf(player).swingSpeed, 0);
+      EXPECT_EQ(creaks(player), 0);
+    }
+    EXPECT_FALSE(player.executing());
+    EXPECT_EQ(leaf(player).angle, 0);
+  }
+}
+
+TEST_F(ExecutionDoorTest, ABatReachesTheDoorOnlyWithABlow) {
+  // sprPBatKill shows only the player. He holds the bat behind himself, and the blow swings it 27 pixels to the front.
+  auto player = overVictim(room, below, 90, WeaponKind::Bat);
+  player.step({.executePressed = true});
+  walk(player, {0, 0}, 10);
+  ASSERT_TRUE(player.executing());
+  EXPECT_EQ(leaf(player).swingSpeed, 0);
+  player.step({.attackPressed = true});
+  player.step({});
+  EXPECT_EQ(leaf(player).swingSpeed, 7);
+}
+
+TEST_F(ExecutionDoorTest, TheDoorKnocksOutWhoeverStandsBehindIt) {
+  auto state = overVictim(room, below, 90).state();
+  auto& guard = state.enemies.at(1);
+  guard = spawnEnemy({EnemyKind::Stationary, hinge + glm::vec2(16, -18), 270}, state.random);
+  guard.weapon = WeaponKind::Club;
+  guard.checkDelay = 30;
+  RoomSession player(room, below, std::move(state));
+  player.step({.executePressed = true});
+  walk(player, {0, 0}, 8);
+  ASSERT_TRUE(player.executing());
+  EXPECT_TRUE(player.state().enemies[1].knockedOut);
+  EXPECT_EQ(player.state().weapons.size(), 1u);
+  EXPECT_EQ(player.score().summary(0).boldness, 480) << "180 points, and 300 times 1 because nobody hunts the player";
+}
+
+TEST_F(ExecutionDoorTest, ALeafInTheWaySwingsUntilTheEnd) {
+  // This close to the hinge the leaf cannot leave the two of them: it turns back at 135 degrees and gets a new push as soon
+  // as it is slow. The source does that too. Whoever stands there leaves room for it.
+  constexpr glm::vec2 close{266, 215};
+  auto player = overVictim(room, close, 90);
+  player.step({.executePressed = true});
+  walk(player, {0, 0}, 1);
+  i32 sounds = creaks(player);
+  for (i32 tick = 0; tick < 300; ++tick) {
+    player.step({});
+    ASSERT_NE(leaf(player).swingSpeed, 0) << tick;
+    sounds += creaks(player);
+  }
+  EXPECT_EQ(sounds, 1) << "It creaks only when it starts from rest";
+  for (i32 tick = 0; tick < 200 && player.executing(); ++tick) player.step({.attackPressed = true});
+  ASSERT_FALSE(player.executing());
+  // A free door loses 0.25 of at most 8 in every step.
+  walk(player, {0, 0}, 8 * 4);
+  EXPECT_EQ(leaf(player).swingSpeed, 0);
+  EXPECT_FALSE(overlaps(leaf(player).shape(room.doors[door]), collisionShape(room.playerMask, player.position())));
+  EXPECT_EQ(player.position(), close);
+}
+
+TEST_F(ExecutionDoorTest, LockedAndBrokenDoorsStayAsTheyAre) {
+  for (const bool locked : {true, false}) {
+    SCOPED_TRACE(locked);
+    auto state = overVictim(room, below, 90).state();
+    (locked ? state.doors[door].barred : state.doors[door].destroyed) = true;
+    RoomSession player(room, below, std::move(state));
+    player.step({.executePressed = true});
+    ASSERT_TRUE(player.executing());
+    for (i32 tick = 0; tick < 30; ++tick) {
+      player.step({});
+      EXPECT_EQ(creaks(player), 0);
+    }
+    EXPECT_EQ(leaf(player).angle, 0);
+    EXPECT_EQ(leaf(player).swingSpeed, 0);
+  }
 }
 
 }

@@ -66,8 +66,8 @@ void DoorState::push(const DoorDefinition& door, f32 direction, f32 strength) {
   if (std::abs(swingSpeed) > 3.5F) swinger = Swinger::Player;
 }
 
-void DoorState::contactPlayer(const DoorDefinition& door, glm::vec2 position, CollisionBox playerMask) {
-  if (locked(door) || !overlaps(shape(door), collisionShape(playerMask, position))) return;
+void DoorState::contactPlayer(const DoorDefinition& door, glm::vec2 position, const CollisionShape& body) {
+  if (locked(door) || !overlaps(shape(door), body)) return;
   swinger = Swinger::Player;
   if (std::abs(swingSpeed) > 3.5F) return;
 

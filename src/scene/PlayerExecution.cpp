@@ -3,6 +3,7 @@
 #include "Gunfire.hpp"
 #include "PlayerMovement.hpp"
 #include "Results.hpp"
+#include "SpriteDraws.hpp"
 #include <glm/geometric.hpp>
 #include <algorithm>
 #include <array>
@@ -218,6 +219,26 @@ void stepExecution(Player& player, const PlayerWorld& world, bool attackPressed)
   }
   standUp(player, world.ground(), execution.previousPosition);
   player.execution.reset();
+}
+
+const std::vector<SpriteDraw>& executionFrames(const Player& player, const Room& room, const RoomState& state) {
+  const auto& execution = *player.execution;
+  if (execution.style != Player::ExecutionStyle::Finish) return execution.style == Player::ExecutionStyle::Throat ? room.throat : room.snap;
+  if (room.rider) return execution.blow == WeaponKind::Knife ? room.rider->slit : execution.blow == WeaponKind::Axe ? room.rider->stomp : room.rider->chop;
+  const auto& victim = state.enemies[execution.target];
+  const bool fists = player.inventory.unarmed();
+  if (victim.police && fists) return room.policeBash;
+  if (victim.police && player.inventory.weapon == WeaponKind::Drill) return room.policeDrill;
+  if (victim.kind == EnemyKind::Hobo && fists) return room.enemyAssets.hoboBash;
+  return player.inventory.briefcase ? room.bagExecution : room.executions[weaponSlot(player.throwsKnife ? WeaponKind::ThrowingKnife : player.inventory.weapon)];
+}
+
+CollisionShape touchingShape(const Player& player, const Room& room, const RoomState& state) {
+  if (!player.execution) return collisionShape(room.playerMask, player.position);
+  // The execution objects of the source have no mask of their own, so their sprites collide: he with his weapon, and with
+  // fists, a knife or a drill also the victim. GameMaker tests the pixels, and this is the box around them.
+  const auto& frame = frameAt(executionFrames(player, room, state), player.execution->frame);
+  return collisionShape(room.executionMasks.at(frame.texture), player.position, player.facing);
 }
 
 }

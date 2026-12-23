@@ -107,7 +107,8 @@ void BombScene::explode(const SceneWorld& world) {
   blast = std::move(bomb);
 
   if (world.player.death || world.player.invulnerable) return;
-  const auto player = collisionShape(world.room.playerMask, world.player.position - art.position);
+  auto player = touchingShape(world.player, world.room, world.state);
+  player.center -= art.position;
   if (std::ranges::any_of(deadly, [&](const auto& box) { return overlaps(player, box); })) killPlayer(world);
 }
 

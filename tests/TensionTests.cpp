@@ -118,6 +118,32 @@ TEST_F(BombTest, KillsWhoeverOpensTheDoor) {
   EXPECT_LT(player.position().y, before.y - 20) << "The blast throws him back";
 }
 
+TEST_F(BombTest, KillsWhoeverExecutesSomebodyInTheDoorway) {
+  // The door in the north has its hinge at (160, 165) and reaches to x = 128. A head 28 pixels in front of the player moves
+  // it. The second man lies along the wall: the player himself is out of the flames there, but the head is not.
+  for (const auto& [place, direction] : {std::pair{glm::vec2(144, 140), 270.0F}, std::pair{glm::vec2(186, 152), 180.0F}}) {
+    SCOPED_TRACE(place.x);
+    ASSERT_FALSE(overlaps(room, place));
+    auto player = overVictim(room, place, direction);
+    walk(player, {0, 0}, 10);
+    EXPECT_FALSE(findScene<BombScene>(player.state().scenes)->blast) << "Whoever only stands there does not touch the door";
+    player.step({.executePressed = true});
+    ASSERT_TRUE(player.executing());
+    // The push, and then the first move.
+    walk(player, {0, 0}, 2);
+    EXPECT_TRUE(findScene<BombScene>(player.state().scenes)->blast);
+    EXPECT_TRUE(player.dead());
+    EXPECT_FALSE(player.executing());
+  }
+
+  // With the head away from the door nothing happens.
+  auto player = overVictim(room, {144, 130}, 90);
+  player.step({.executePressed = true});
+  for (i32 tick = 0; tick < 200 && player.executing(); ++tick) player.step({.attackPressed = true});
+  EXPECT_FALSE(findScene<BombScene>(player.state().scenes)->blast);
+  EXPECT_FALSE(player.dead());
+}
+
 TEST_F(BombTest, HidesTheLetter) {
   auto state = blast().state();
   const auto letter = room.token->frames.front().position;

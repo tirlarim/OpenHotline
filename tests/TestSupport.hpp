@@ -97,6 +97,18 @@ inline RoomSession movementSession(const Room& room, glm::vec2 position) {
   return RoomSession(room, position, std::move(state));
 }
 
+// The only enemy lies knocked out at this place with his head in this direction, and the player stands over him.
+inline RoomSession overVictim(const Room& room, glm::vec2 place, f32 direction, WeaponKind weapon = WeaponKind::None) {
+  auto state = movementSession(room, place).state();
+  auto& victim = state.enemies.front();
+  victim = spawnEnemy({EnemyKind::Stationary, place, direction}, state.random);
+  victim.knockedOut = true;
+  victim.weapon = WeaponKind::None;
+  victim.recovery = 2'000;
+  victim.frame = 1;
+  return RoomSession(room, place, std::move(state), {weapon});
+}
+
 inline bool overlaps(const Room& room, glm::vec2 player) {
   const auto& mask = room.playerMask;
   for (const auto& solid : room.obstacles) {

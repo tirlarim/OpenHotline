@@ -1,6 +1,7 @@
 #include "RoomSession.hpp"
 #include "Angles.hpp"
 #include "Mask.hpp"
+#include "PlayerCombat.hpp"
 #include "WornMask.hpp"
 #include <glm/trigonometric.hpp>
 #include <algorithm>
@@ -59,9 +60,9 @@ PlayerPose RoomSession::playerPose() const {
 
 PlayerPose RoomSession::executionPose() const {
   PlayerPose pose;
+  const auto& frames = executionFrames(player_, *room_, state_);
   if (player_.execution->style != Player::ExecutionStyle::Finish) {
     const bool throat = player_.execution->style == Player::ExecutionStyle::Throat;
-    const auto& frames = throat ? room_->throat : room_->snap;
     const auto frame = std::min(static_cast<usize>(player_.execution->frame), frames.size() - 1);
     addMasked(pose, *room_, player_, frames[frame], throat ? MaskPose::Throat : MaskPose::Snap, frame);
     return pose;
@@ -69,10 +70,6 @@ PlayerPose RoomSession::executionPose() const {
   const auto weapon = player_.inventory.weapon;
   const bool hobo = state_.enemies[player_.execution->target].kind == EnemyKind::Hobo;
   const bool police = state_.enemies[player_.execution->target].police;
-  const auto& frames = police && player_.inventory.unarmed() ? room_->policeBash :
-                       police && weapon == WeaponKind::Drill ? room_->policeDrill :
-                       hobo && player_.inventory.unarmed() ? room_->enemyAssets.hoboBash :
-                       player_.inventory.briefcase ? room_->bagExecution : room_->executions[weaponSlot(player_.throwsKnife ? WeaponKind::ThrowingKnife : weapon)];
   if (!player_.inventory.unarmed() && weapon != WeaponKind::Knife && weapon != WeaponKind::Drill) {
     // The victim lies below him, in a picture of its own.
     const auto& victim = room_->enemyAssets.art(hobo ? EnemySprite::HoboGround :

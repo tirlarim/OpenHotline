@@ -11,4 +11,10 @@ std::vector<SpriteDraw> RoomDraft::placed(const RoomInstance& instance, std::str
   return frames;
 }
 
+std::vector<SpriteDraw> RoomDraft::execution(std::string_view sprite, std::string_view object) const {
+  auto frames = resources.animation(sprite, resources.object(object).depth);
+  for (const auto& frame : frames) room.executionMasks[frame.texture] = opaqueBounds(atlas, frame);
+  return frames;
+}
+
 }

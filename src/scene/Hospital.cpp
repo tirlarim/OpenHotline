@@ -175,12 +175,7 @@ void HospitalScene::stepPlay(const SceneWorld& world) {
     } else {
       world.player.velocity = {0, 0};
     }
-    for (usize index = 0; index < world.state.doors.size(); ++index) {
-      auto& door = world.state.doors[index];
-      const bool quiet = std::abs(door.swingSpeed) < DoorState::quietSpeed;
-      door.contactPlayer(world.room.doors[index], world.player.position, world.room.playerMask);
-      if (quiet && std::abs(door.swingSpeed) > DoorState::quietSpeed) world.state.sounds.push_back(Sound::DoorOpen);
-    }
+    pushDoors(world.player, world.room, world.state);
     if (input.look && patientTurns()) {
       const auto aim = cursorOffset(world.view, *input.look);
       if (glm::length(aim) > 0.5F) world.player.facing = directionOf(aim);

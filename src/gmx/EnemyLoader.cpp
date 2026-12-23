@@ -204,8 +204,8 @@ void loadEnemyArt(const RoomDraft& draft) {
     assets.actors[static_cast<usize>(pose)].mask = assets.art(EnemySprite::ChiefTalk).mask;
   }
   assets.policeLegs = draft.resources.animation("sprPoliceLegs", draft.resources.object("objPolice").depth);
-  draft.room.policeBash = draft.resources.animation("sprPAttackBashPolice", draft.resources.object("objEnemyBash").depth);
-  draft.room.policeDrill = draft.resources.animation("sprPDrillKillPolice", draft.resources.object("objPDrillKill").depth);
+  draft.room.policeBash = draft.execution("sprPAttackBashPolice", "objEnemyBash");
+  draft.room.policeDrill = draft.execution("sprPDrillKillPolice", "objPDrillKill");
 }
 
 }

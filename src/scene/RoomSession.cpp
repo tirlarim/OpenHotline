@@ -242,14 +242,9 @@ void RoomSession::stepWalk(const Control& control) {
   stepScenesAt(SceneStage::Walk, control.input);
   if (script_) player_.position += script_->move;
   if (player_.shield) moveWithShield(player_, ground(), control.input.movement);
-  if (!executing() && !hold.player.pinned) {
-    if (!player_.shield) walk(player_, ground(), control.direction, walkSpeed);
-    for (usize index = 0; index < state_.doors.size(); ++index) {
-      auto& door = state_.doors[index];
-      const bool quiet = std::abs(door.swingSpeed) < DoorState::quietSpeed;
-      door.contactPlayer(room_->doors[index], player_.position, room_->playerMask);
-      if (quiet && std::abs(door.swingSpeed) > DoorState::quietSpeed) state_.sounds.push_back(Sound::DoorOpen);
-    }
+  if (!hold.player.pinned) {
+    if (!executing() && !player_.shield) walk(player_, ground(), control.direction, walkSpeed);
+    pushDoors(player_, *room_, state_);
   }
   const auto movement = player_.position - previousPosition;
   const f32 travel = glm::length(movement);

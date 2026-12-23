@@ -21,10 +21,9 @@ bool placeRider(const RoomInstance& instance, const RoomDraft& draft) {
 void loadRiderArt(const RoomDraft& draft) {
   const auto depth = draft.room.body.front().depth;
   const auto self = [&](std::string_view sprite) { return draft.resources.animation(sprite, depth); };
-  const auto kill = [&](std::string_view sprite, std::string_view object) { return draft.resources.animation(sprite, draft.resources.object(object).depth); };
   draft.room.rider = RiderArt{.armed = self("sprBoss2WalkCleaver"), .unarmed = self("sprBoss2Walk"), .bare = self("sprMCWalkNoHelmet"), .helmet = self("sprMCPutOnHelmet"),
-                              .swing = self("sprBoss2AttackCleaver"), .toss = self("sprBoss2ThrowKnife"), .slit = kill("sprMCKillCut", "objMCKnifeKill"),
-                              .chop = kill("sprMCKillChop", "objMCChopKill"), .stomp = kill("sprMCKillStomp", "objMCStompKill"),
+                              .swing = self("sprBoss2AttackCleaver"), .toss = self("sprBoss2ThrowKnife"), .slit = draft.execution("sprMCKillCut", "objMCKnifeKill"),
+                              .chop = draft.execution("sprMCKillChop", "objMCChopKill"), .stomp = draft.execution("sprMCKillStomp", "objMCStompKill"),
                               .knife = draft.resources.animation("sprBikerKnife", draft.resources.object("objThrowingKnife").depth).front(), .knifeMask = draft.resources.sprite("sprBikerKnife").mask};
   draft.room.legs = self("sprBikerLegs");
   draft.room.spawnInventory.knives = riderKnives;
