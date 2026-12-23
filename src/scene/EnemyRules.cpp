@@ -378,17 +378,22 @@ bool lockTarget(const EnemyState& enemy) {
   return combatTarget(enemy) || ((enemy.kind == EnemyKind::Ambusher || isWaiter(enemy)) && enemy.active && !enemy.corpse);
 }
 
-i32 countHunters(const RoomState& state) {
-  // An armed victim counts too until he falls.
-  return static_cast<i32>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
-    return combatTarget(enemy) && armed(enemy) && enemy.alerted();
-  }));
+// An armed victim hunts the player too until he falls.
+bool hunts(const EnemyState& enemy) {
+  return combatTarget(enemy) && (armed(enemy) || enemy.kind == EnemyKind::Dog) && enemy.alerted();
+}
+
+bool hunted(const RoomState& state) {
+  return std::ranges::any_of(state.enemies, hunts);
 }
 
 i32 exposureFactor(const RoomState& state) {
-  // In the project of version 1.1, objSurfacer sets global.factor to 1 in every step, and then every alert armed enemy
-  // adds 1. scrGetFactor of the GMX forgets the 1, but the par scores are still those of version 1.1.
-  return 1 + countHunters(state);
+  // In the project of version 1.1, objSurfacer sets global.factor to 1 in every step, and then every alert armed enemy and
+  // every alert dog adds 1. objEnemyFat, objInspector and objChief only read it. scrGetFactor of the GMX forgets the 1 and
+  // the dogs, but the par scores are still those of version 1.1.
+  return 1 + static_cast<i32>(std::ranges::count_if(state.enemies, [](const EnemyState& enemy) {
+    return hunts(enemy) && enemy.kind != EnemyKind::Brute && enemy.kind != EnemyKind::Chief;
+  }));
 }
 
 WeaponKind randomPoliceGun(std::mt19937& random) {

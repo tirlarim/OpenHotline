@@ -54,7 +54,7 @@ void changeWeapon(Player& player, const PlayerWorld& world, bool drop) {
     // Rami finds a third more in every gun. In the source the same gun gave more each time that it was thrown.
     if (capacity(player, next.weapon) > magazine(next.weapon) && !pickup->used) next.ammo = std::min(capacity(player, next.weapon), moreAmmo(next.ammo));
     // Only a loaded weapon counts, and only while somebody hunts the player. The factor cannot tell that: it is never 0.
-    if (pickup->ammo > 0 && countHunters(world.state) > 0) {
+    if (pickup->ammo > 0 && hunted(world.state)) {
       world.score.record(CombatAward::DangerousPickup, pickup->position, exposureFactor(world.state));
     }
     world.score.pickUp(pickup->kind);

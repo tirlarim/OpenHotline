@@ -447,6 +447,7 @@ TEST_F(StationTest, ChiefFiresTwoGunsUntilHeIsFullOfBullets) {
   ASSERT_TRUE(chief.corpse);
   EXPECT_EQ(std::ranges::count(player.state().weapons, WeaponKind::SubmachineGun, &WeaponDrop::kind), 2);
   EXPECT_GE(player.score().points(), 2'000);
+  EXPECT_EQ(player.score().summary(0).boldness, 0) << "He does not double his own points";
   for (i32 tick = 0; tick < 120; ++tick) player.step({});
   EXPECT_EQ(chief.corpse, EnemySprite::ChiefDead);
   EXPECT_EQ(player.remainingEnemies(), 0u);

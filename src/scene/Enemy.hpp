@@ -226,10 +226,10 @@ bool lockTarget(const EnemyState& enemy);
 // Only bullets kill the waiters and the guests of the hotel.
 bool isGuest(EnemyKind kind);
 
-// The number of armed enemies that are after the player.
-i32 countHunters(const RoomState& state);
+// Somebody with a weapon or a dog is after the player.
+bool hunted(const RoomState& state);
 
-// The factor of every award: 1, and 1 more for everybody who hunts the player.
+// The factor of every award: 1, and 1 more for everybody who hunts the player, but not for brutes and the chief.
 i32 exposureFactor(const RoomState& state);
 
 struct EnemyHit {

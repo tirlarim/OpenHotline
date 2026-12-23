@@ -99,15 +99,30 @@ TEST(ResultsTest, TheFactorIsOneMoreThanTheHunters) {
   };
   add(EnemyKind::Stationary, WeaponKind::Club, EnemyMode::Standby);
   add(EnemyKind::Unarmed, WeaponKind::None, EnemyMode::Navigate);
-  EXPECT_EQ(countHunters(state), 0);
+  EXPECT_FALSE(hunted(state));
   EXPECT_EQ(exposureFactor(state), 1);
   add(EnemyKind::Stationary, WeaponKind::Club, EnemyMode::Charge);
   EXPECT_EQ(exposureFactor(state), 2);
   add(EnemyKind::Gunman, WeaponKind::Rifle, EnemyMode::Aim).knockedOut = true;
   EXPECT_EQ(exposureFactor(state), 2);
   state.enemies.back().knockedOut = false;
-  EXPECT_EQ(countHunters(state), 2);
   EXPECT_EQ(exposureFactor(state), 3);
+  add(EnemyKind::Dog, WeaponKind::None, EnemyMode::Patrol);
+  EXPECT_EQ(exposureFactor(state), 3);
+  state.enemies.back().mode = EnemyMode::Charge;
+  EXPECT_EQ(exposureFactor(state), 4);
+}
+
+TEST(ResultsTest, BrutesAndTheChiefSeeThePlayerButDoNotRaiseTheFactor) {
+  for (const auto kind : {EnemyKind::Brute, EnemyKind::Chief}) {
+    for (const bool police : {false, true}) {
+      RoomState state;
+      auto& enemy = state.enemies.emplace_back(spawnEnemy({.kind = kind, .position = {0, 0}, .police = police}, state.random));
+      enemy.mode = EnemyMode::Charge;
+      EXPECT_TRUE(hunted(state));
+      EXPECT_EQ(exposureFactor(state), 1);
+    }
+  }
 }
 
 TEST(ResultsTest, EveryAwardGrowsWithTheFactor) {

@@ -91,7 +91,7 @@ TEST_F(DogTest, OnlyWeaponsHurtIt) {
   EXPECT_EQ(dogOf(strike(WeaponKind::None, tonyMask)).corpse, EnemySprite::DogBlunt);
   const auto beaten = strike(WeaponKind::Bat);
   EXPECT_EQ(dogOf(beaten).corpse, EnemySprite::DogBlunt);
-  EXPECT_EQ(beaten.score().points(), 400) << "200 points, and 200 times 1 for the boldness";
+  EXPECT_EQ(beaten.score().points(), 400) << "200 points, and 200 times 1 for the boldness, because the dog has not noticed him yet";
   EXPECT_EQ(dogOf(strike(WeaponKind::Knife)).corpse, EnemySprite::DogCut);
   const auto pierced = strike(WeaponKind::Cue);
   EXPECT_EQ(dogOf(pierced).corpse, EnemySprite::DogBlunt);
@@ -103,7 +103,8 @@ TEST_F(DogTest, BulletsKillItButThrownWeaponsPass) {
   shooter.setInvulnerable(true);
   for (i32 tick = 0; tick < 10 && !dogOf(shooter).corpse; ++tick) shooter.step({.look = ahead, .attackHeld = true, .attackPressed = tick == 0});
   EXPECT_EQ(dogOf(shooter).corpse, EnemySprite::DogShot);
-  EXPECT_EQ(shooter.score().points(), 320) << "100 points, 20 for the bullet, and 200 times 1 for the boldness";
+  EXPECT_EQ(shooter.score().points(), 520) << "100 points, 20 for the bullet, and 200 times 2 for the boldness, because the dog attacks";
+  EXPECT_EQ(shooter.score().summary(0).feats, std::vector{Feat{Feat::Kind::Exposure}});
 
   auto thrower = meet(90, {.weapon = WeaponKind::Knife});
   thrower.setInvulnerable(true);
