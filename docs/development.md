@@ -250,6 +250,8 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`src/inspector/Inspector.mm`](../src/inspector/Inspector.mm) | Dear ImGui inspection, paths and collision outlines, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
 | [`resources/`](../resources/README.md) | JSON, images, sounds and music of the game, the schemas, and the programs that bake the music and pack the app bundle |
 | [`scripts/import_gmx.py`](../scripts/import_gmx.py) | Copies resources of the original game into `resources/` |
+| [`external/`](../external/README.md) | Copies of the libraries and the CMake helpers of the same author |
+| [`scripts/sync-external.sh`](../scripts/sync-external.sh) | Takes new versions of these copies from their own repositories |
 | [`scripts/check_update.py`](../scripts/check_update.py) | Lets a copy of the macOS app update itself through Sparkle, without GitHub |
 | [`scripts/make_release.sh`](../scripts/make_release.sh) | Packs the macOS app for a release and writes the appcast of Sparkle, see [Releases](building.md#releases) |
 | [`tests/`](../tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](../tests/TestSupport.hpp) has the shared fixture |

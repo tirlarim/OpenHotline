@@ -109,3 +109,5 @@ deps/stb_image.h   linguist-vendored
 deps/glad/**       linguist-generated
 deps/GLFW/**       linguist-generated
 deps/KHR/**        linguist-generated
+# Copies from other repositories, see external/README.md
+external/**        linguist-vendored

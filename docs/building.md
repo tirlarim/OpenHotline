@@ -1,9 +1,8 @@
 # Building
 
-Use Apple Silicon, macOS 26 or later, Xcode with its Metal Toolchain component, CMake 4.4 or later, and Ninja. The vcpkg preset also needs `VCPKG_ROOT` and access to the repositories listed in `.gitmodules` and `vcpkg-configuration.json`. CMake downloads the pinned SDL3, GLM, and Dear ImGui releases on the first configure.
+Use Apple Silicon, macOS 26 or later, Xcode with its Metal Toolchain component, CMake 4.4 or later, and Ninja. The vcpkg preset also needs `VCPKG_ROOT`. CMake downloads the pinned SDL3, GLM, and Dear ImGui releases on the first configure.
 
 ```sh
-git submodule update --init --recursive
 ./scripts/build.sh release-arm64-apple
 ctest --test-dir cmake-build-release-arm64-apple --output-on-failure
 ```
@@ -52,7 +51,7 @@ The app is signed ad hoc, without a Developer ID. On another Mac, Gatekeeper blo
 
 ## Presets
 
-The presets, toolchains and vcpkg triplets come from the pinned `cmake-helpers` submodule. Every preset builds with vcpkg, with Apple Clang (`*-apple`), Homebrew LLVM (`*-llvm`) or LLVM trunk (`*-llvm-trunk`), for `native`, `arm64` or `x86_64`, as `debug`, `release` or `relwithdebinfo`. The game needs Metal 4, so it runs only from a `native` or `arm64` build. Pass any preset to the build script:
+The presets, toolchains and vcpkg triplets come from [`external/cmake-helpers`](../external/README.md). Every preset builds with vcpkg, with Apple Clang (`*-apple`), Homebrew LLVM (`*-llvm`) or LLVM trunk (`*-llvm-trunk`), for `native`, `arm64` or `x86_64`, as `debug`, `release` or `relwithdebinfo`. The game needs Metal 4, so it runs only from a `native` or `arm64` build. Pass any preset to the build script:
 
 ```sh
 ./scripts/build.sh debug-arm64-llvm
