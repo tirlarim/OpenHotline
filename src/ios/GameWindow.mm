@@ -44,7 +44,8 @@ glm::dvec2 sizeOf(CGSize size) {
 
 struct GameWindow::State {
   State() {
-    SDL_SetAppMetadata("OpenHotline", "0.1.0", "org.openhotline.app");
+    NSString* version = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+    SDL_SetAppMetadata("OpenHotline", version.UTF8String, "org.openhotline.app");
     // The controls of the touch screen read the fingers themselves. A finger must not also click like a mouse.
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     // A swipe from an edge of the screen asks twice before it leaves the game.
