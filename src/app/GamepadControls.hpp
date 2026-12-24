@@ -49,8 +49,8 @@ public:
   // that of RoomSession::cursorLean: a mouse points at a place in the picture, but a stick at a direction from the player.
   void apply(PlayerInput& input, const TouchFacts& facts, f32 facing, glm::vec2 lean = {0, 0}) const;
 
-  // The same with SDL and the game: opens and closes the pads, and the game hears the presses. Returns whether the event
-  // was one of a gamepad.
+  // The same with SDL and the game: opens and closes the pads, and the game hears the presses. A room pauses when the gamepad
+  // that plays is gone, such as one with an empty battery. Returns whether the event was one of a gamepad.
   bool takeEvent(const SDL_Event& event, GameLoop& loop);
   void apply(PlayerInput& input, const GameLoop& loop) const;
 
@@ -83,6 +83,8 @@ private:
   std::vector<Press> change(PadInput input, bool before, const TouchFacts& facts);
 
   bool active_ = false;
+  // The gamepad that has been used last, by its number in SDL.
+  u32 pad_ = 0;
   std::array<bool, static_cast<usize>(PadButton::Count)> buttons_{};
   std::array<f32, static_cast<usize>(PadAxis::Count)> axes_{};
   // The right stick has aimed here last, from the middle of the view.

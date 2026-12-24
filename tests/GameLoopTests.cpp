@@ -657,6 +657,8 @@ TEST_F(TouchLoopTest, FingerDragsTheMasksAndTapsOne) {
 // A player with nothing but a gamepad. The app does the same with the events of SDL.
 class PadLoopTest : public GameLoopTest {
 protected:
+  // The number that SDL gives to the gamepad.
+  static constexpr u32 padNumber = 3;
   GamepadControls pad;
 
   TouchFacts facts() const { return touchFacts(*loop); }
@@ -673,6 +675,7 @@ protected:
   void button(SDL_GamepadButton button, bool down) {
     SDL_Event event{};
     event.type = down ? SDL_EVENT_GAMEPAD_BUTTON_DOWN : SDL_EVENT_GAMEPAD_BUTTON_UP;
+    event.gbutton.which = padNumber;
     event.gbutton.button = static_cast<Uint8>(button);
     EXPECT_TRUE(pad.takeEvent(event, *loop));
   }
@@ -680,6 +683,7 @@ protected:
   void axis(SDL_GamepadAxis axis, f32 value) {
     SDL_Event event{};
     event.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
+    event.gaxis.which = padNumber;
     event.gaxis.axis = static_cast<Uint8>(axis);
     event.gaxis.value = static_cast<Sint16>(value * 32'767);
     EXPECT_TRUE(pad.takeEvent(event, *loop));
@@ -768,6 +772,28 @@ TEST_F(PadLoopTest, PlayerKeepsHisAimWhileHeWalksInAFight) {
   leftStick({1, 0});
   padFrames(10);
   EXPECT_LT(turnBetween(loop->run().player().facing(), 90), 0.1F) << "scrXboxPlayerLook of objPlayerMouse";
+}
+
+TEST_F(PadLoopTest, RoomPausesWhenTheGamepadThatPlaysIsGone) {
+  const auto unplug = [&](u32 which) {
+    SDL_Event event{};
+    event.type = SDL_EVENT_GAMEPAD_REMOVED;
+    event.gdevice.which = which;
+    EXPECT_TRUE(pad.takeEvent(event, *loop));
+    padFrames(2);
+  };
+  play(RoomId::StationEntrance);
+  unplug(padNumber);
+  EXPECT_EQ(loop->mode(), GameLoop::Mode::Game) << "The mouse plays";
+  leftStick({0, -1});
+  padFrames(5);
+  unplug(padNumber + 1);
+  EXPECT_EQ(loop->mode(), GameLoop::Mode::Game) << "That one lay on the table";
+  unplug(padNumber);
+  EXPECT_EQ(loop->mode(), GameLoop::Mode::Pause);
+  EXPECT_EQ(host.held.movement, glm::vec2(0)) << "Nobody holds the stick any more";
+  unplug(padNumber);
+  EXPECT_EQ(loop->mode(), GameLoop::Mode::Pause) << "A second one does not go on with the game";
 }
 
 TEST_F(GameLoopTest, StepsDoNotDependOnTheDisplay) {

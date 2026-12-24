@@ -15,6 +15,9 @@ constexpr i32 returnCode = 40;
 // Only a fight takes the triggers, the sticks and the shoulders.
 bool fights(const TouchFacts& facts) { return facts.stage == TouchStage::Fight; }
 
+// A stick that lies still trembles a little, so only this counts as use.
+bool deliberate(f32 value) { return std::abs(value) > GamepadControls::walkDead; }
+
 std::optional<PadButton> padButton(Uint8 button) {
   switch (static_cast<SDL_GamepadButton>(button)) {
     case SDL_GAMEPAD_BUTTON_SOUTH: return PadButton::South;
@@ -151,8 +154,7 @@ std::vector<GamepadControls::Press> GamepadControls::axis(PadAxis axis, f32 valu
                        axis == PadAxis::RightTrigger ? std::optional(PadInput::RightTrigger) : std::nullopt;
   const bool before = trigger && held(*trigger);
   axes_[static_cast<usize>(axis)] = value;
-  // A stick that lies still trembles a little, so only a deliberate push counts as use.
-  if (std::abs(value) > walkDead) active_ = true;
+  if (deliberate(value)) active_ = true;
   return trigger ? change(*trigger, before, facts) : std::vector<Press>{};
 }
 
@@ -226,11 +228,15 @@ void GamepadControls::apply(PlayerInput& input, const TouchFacts& facts, f32 fac
 bool GamepadControls::takeEvent(const SDL_Event& event, GameLoop& loop) {
   switch (event.type) {
     case SDL_EVENT_GAMEPAD_ADDED: SDL_OpenGamepad(event.gdevice.which); return true;
-    case SDL_EVENT_GAMEPAD_REMOVED:
+    case SDL_EVENT_GAMEPAD_REMOVED: {
       if (auto* pad = SDL_GetGamepadFromID(event.gdevice.which)) SDL_CloseGamepad(pad);
+      if (event.gdevice.which != pad_) return true;
       buttons_ = {};
       axes_ = {};
+      const auto stage = touchFacts(loop).stage;
+      if (active_ && (stage == TouchStage::Fight || stage == TouchStage::Talk)) loop.press(keyFor(escapeCode));
       return true;
+    }
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_MOUSE_MOTION:
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -245,11 +251,14 @@ bool GamepadControls::takeEvent(const SDL_Event& event, GameLoop& loop) {
   if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || event.type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
     const auto pressed = padButton(event.gbutton.button);
     if (!pressed) return true;
+    pad_ = event.gbutton.which;
     presses = button(*pressed, event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN, facts);
   } else if (event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
     const auto moved = padAxis(event.gaxis.axis);
     if (!moved) return true;
-    presses = axis(*moved, std::clamp(static_cast<f32>(event.gaxis.value) / 32'767, -1.0F, 1.0F), facts);
+    const auto value = std::clamp(static_cast<f32>(event.gaxis.value) / 32'767, -1.0F, 1.0F);
+    if (deliberate(value)) pad_ = event.gaxis.which;
+    presses = axis(*moved, value, facts);
   } else {
     return false;
   }

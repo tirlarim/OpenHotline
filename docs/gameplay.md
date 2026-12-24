@@ -322,7 +322,7 @@ The pictures of the buttons are the only sprites that do not come from the origi
 
 ## Gamepad
 
-Any gamepad that the system knows plays on the Mac and on the iPad, with the buttons of the original. Its buttons are named here by their place, as on an Xbox pad. The gamepad takes over as soon as a button is pressed or a stick is pushed, and hides the controls of the touch screen. A key, the mouse or a touch takes over again.
+Any gamepad that the system knows plays on the Mac and on the iPad, with the buttons of the original. Its buttons are named here by their place, as on an Xbox pad. The gamepad takes over as soon as a button is pressed or a stick is pushed, and hides the controls of the touch screen. A key, the mouse or a touch takes over again. If the gamepad that plays goes away, for example with an empty battery, the game pauses.
 
 | Gamepad | In a room | In the menus |
 | --- | --- | --- |
