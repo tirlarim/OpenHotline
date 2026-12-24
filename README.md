@@ -63,6 +63,10 @@ Rely on your wits to choreograph your way through seemingly impossible situation
   <tr><td><strong>iPad</strong></td><td>iPadOS 26 or later with an M1 or later, played with the touch screen or a gamepad</td></tr>
 </table>
 
+## Contributing
+
+**We only accept changes written by frontier models:** the latest Claude Fable, Claude Opus or GPT Astra. No human-written code, tests included. Human review is optional. See the [contribution guide](CONTRIBUTING.md).
+
 ## License
 
 [PolyForm Noncommercial License 1.0.0](LICENSE.md) · [Copyright notice](NOTICE)
