@@ -2,16 +2,6 @@
 
 [The architecture](architecture.md) explains how the code is put together, and [Building](building.md) how to build it. [How the game plays](gameplay.md) describes what each chapter and screen does.
 
-## Compare with an earlier commit
-
-After a change that must not change the game, such as a refactoring, compare it with an earlier commit:
-
-```sh
-./scripts/compare_simulation.py HEAD
-```
-
-The script builds that commit beside the working tree, plays all tests in both versions, and names the first step that differs. It takes about a minute, and a few more the first time. It does not see the full-screen scenes and the menus.
-
 ## Edit rooms and sprites
 
 The rooms are JSON files in [`resources/rooms/`](../resources/rooms/README.md). Edit one and rebuild:
@@ -259,9 +249,7 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`src/storage/OldProfile.mm`](../src/storage/OldProfile.mm) | Copies the profile of earlier versions out of the defaults of macOS |
 | [`src/inspector/Inspector.mm`](../src/inspector/Inspector.mm) | Dear ImGui inspection, paths and collision outlines, and repeatable door, AI, combat, stair, briefcase, train, car, and alley scenarios |
 | [`resources/`](../resources/README.md) | JSON, images, sounds and music of the game, the schemas, and the programs that bake the music and pack the app bundle |
-| [`scripts/compare_simulation.py`](../scripts/compare_simulation.py) | Checks that the game plays the same after a change of the code |
 | [`scripts/import_gmx.py`](../scripts/import_gmx.py) | Copies resources of the original game into `resources/` |
-| [`scripts/join_includes.py`](../scripts/join_includes.py) | Removes the empty lines between the includes, and between `#pragma once` and the first one |
 | [`scripts/check_update.py`](../scripts/check_update.py) | Lets a copy of the macOS app update itself through Sparkle, without GitHub |
 | [`scripts/make_release.sh`](../scripts/make_release.sh) | Packs the macOS app for a release and writes the appcast of Sparkle, see [Releases](building.md#releases) |
 | [`tests/`](../tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](../tests/TestSupport.hpp) has the shared fixture |

@@ -1,7 +1,6 @@
 #include "TestSupport.hpp"
 #include "scene/Rooms.hpp"
 #include <algorithm>
-#include <cstdlib>
 #include <vector>
 
 namespace oh::test {
@@ -11,8 +10,6 @@ namespace {
 // a scene to its end shows best what appears in it.
 class LayerProbe final : public StepProbe {
 public:
-  void before(RoomSession&, PlayerInput&) override {}
-
   void after(const RoomSession& session) override {
     const auto& room = session.room();
     // Some tests build a room of their own, which nobody draws.
@@ -30,9 +27,7 @@ private:
   std::vector<SpriteDraw> draws_;
 };
 
-// scripts/compare_simulation.py needs the place for a probe of its own.
 const bool installed = [] {
-  if (std::getenv("OPENHOTLINE_TRACE")) return false;
   static LayerProbe probe;
   RoomSession::stepProbe = &probe;
   return true;

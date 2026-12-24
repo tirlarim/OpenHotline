@@ -364,7 +364,6 @@ Then add the files to the project map in the README.
 - Does everything that moves have a line in `blend`? Otherwise it jerks at 120 Hz. `blend` gets the same scene as it was one step before. Only things that come and go in a list need a `previous` place of their own, because their index changes.
 - If the player has nothing to aim at, is the crosshair hidden?
 - Can the player die at every moment of it?
-- Did all scenes of other rooms stay as they were? `./scripts/compare_simulation.py` tells.
 
 ## Checkpoints and frames between two steps
 
@@ -402,7 +401,7 @@ Most tests press keys and look at what happens, through the same functions as th
 - `GameRun::setTrial` puts a prepared session into a run. `Trials.cpp` has set-ups that the inspector uses too.
 - `LayerTests.cpp` watches every step of all these tests and fails if something is drawn at a depth without a layer.
 
-**After a change that must not change the game**, run `./scripts/compare_simulation.py`. It builds the last commit beside the working tree, plays all tests in both, in four ways, and names the first step that differs. `--profile` then loads and draws every room once.
+`--profile` loads and draws every room once.
 
 ## What the code does not do
 

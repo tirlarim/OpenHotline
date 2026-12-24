@@ -66,9 +66,7 @@ const Settings& RoomSession::defaultSettings() {
   return settings;
 }
 
-void RoomSession::step(const PlayerInput& requested) {
-  auto input = requested;
-  if (stepProbe) stepProbe->before(*this, input);
+void RoomSession::step(const PlayerInput& input) {
   touch_ = input.assist;
   pad_ = input.pad;
   state_.sounds.clear();
