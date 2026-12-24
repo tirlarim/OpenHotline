@@ -164,6 +164,8 @@ public:
   bool talking() const { return talk_.talking(); }
   // A scene has taken the player out of the hands of the player for a while, such as a cut scene.
   bool heldByScene() const;
+  // The player only walks, looks and listens for now, in a peaceful room or before a fight.
+  bool calm() const;
   const std::optional<Conversation>& conversation() const { return talk_.conversation; }
   // The last talk of the biker.
   const std::optional<Interrogation>& interrogation() const { return talk_.interrogation; }

@@ -43,6 +43,10 @@ bool RoomSession::heldByScene() const {
   return sceneHold().player.control != PlayerControl::Full;
 }
 
+bool RoomSession::calm() const {
+  return (peaceful(room_->id) && !riderArmed()) || sceneHold().player.noCombat;
+}
+
 bool RoomSession::takesFind() const {
   if (dead() || executing() || player_.shield) return false;
   if (state_.briefcase && !player_.inventory.briefcase &&

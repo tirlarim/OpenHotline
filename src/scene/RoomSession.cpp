@@ -269,7 +269,7 @@ void RoomSession::stepActions(const Control& control) {
     stepShield(player_, world(), input);
     return;
   }
-  if (control.locked || player_.maskSlip || (peaceful(room_->id) && !riderArmed()) || sceneHold().player.noCombat) return;
+  if (control.locked || player_.maskSlip || calm()) return;
   if (!stepScenesAt(SceneStage::Press, input)) stepCombat(input);
 }
 

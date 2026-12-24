@@ -1,6 +1,10 @@
 #include "TestSupport.hpp"
+#include "app/GamepadControls.hpp"
 #include "app/TouchControls.hpp"
+#include "scene/Angles.hpp"
 #include "scene/GameLoop.hpp"
+#include "scene/Home.hpp"
+#include <SDL3/SDL_events.h>
 
 namespace oh::test {
 namespace {
@@ -648,6 +652,122 @@ TEST_F(TouchLoopTest, FingerDragsTheMasksAndTapsOne) {
   tapOn(chosen);
   framesUntil([&] { return !loop->run().player().choosingMask(); });
   EXPECT_EQ(loop->run().player().mask(), richardMask) << "A tap on the chosen mask puts it on";
+}
+
+// A player with nothing but a gamepad. The app does the same with the events of SDL.
+class PadLoopTest : public GameLoopTest {
+protected:
+  GamepadControls pad;
+
+  TouchFacts facts() const { return touchFacts(*loop); }
+
+  void padFrames(i32 count) {
+    for (i32 index = 0; index < count && !HasFatalFailure(); ++index) {
+      host.held = {};
+      pad.apply(host.held, *loop);
+      ASSERT_TRUE(frame());
+      pad.follow(facts());
+    }
+  }
+
+  void button(SDL_GamepadButton button, bool down) {
+    SDL_Event event{};
+    event.type = down ? SDL_EVENT_GAMEPAD_BUTTON_DOWN : SDL_EVENT_GAMEPAD_BUTTON_UP;
+    event.gbutton.button = static_cast<Uint8>(button);
+    EXPECT_TRUE(pad.takeEvent(event, *loop));
+  }
+
+  void axis(SDL_GamepadAxis axis, f32 value) {
+    SDL_Event event{};
+    event.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
+    event.gaxis.axis = static_cast<Uint8>(axis);
+    event.gaxis.value = static_cast<Sint16>(value * 32'767);
+    EXPECT_TRUE(pad.takeEvent(event, *loop));
+  }
+
+  void push(SDL_GamepadButton which) {
+    button(which, true);
+    padFrames(2);
+    button(which, false);
+    padFrames(2);
+  }
+
+  void pull(SDL_GamepadAxis trigger) {
+    axis(trigger, 1);
+    padFrames(2);
+    axis(trigger, 0);
+    padFrames(2);
+  }
+
+  void leftStick(glm::vec2 way) {
+    axis(SDL_GAMEPAD_AXIS_LEFTX, way.x);
+    axis(SDL_GAMEPAD_AXIS_LEFTY, way.y);
+  }
+
+  void rightStick(glm::vec2 way) {
+    axis(SDL_GAMEPAD_AXIS_RIGHTX, way.x);
+    axis(SDL_GAMEPAD_AXIS_RIGHTY, way.y);
+  }
+
+  // Walks with the left stick alone.
+  void walkTo(glm::vec2 point) {
+    for (i32 tick = 0; tick < 400 && glm::distance(loop->run().player().position(), point) > 4; ++tick) {
+      leftStick(glm::normalize(point - loop->run().player().position()));
+      padFrames(1);
+    }
+    leftStick({0, 0});
+    ASSERT_LE(glm::distance(loop->run().player().position(), point), 4);
+  }
+
+  static f32 turnBetween(f32 first, f32 second) { return std::abs(std::remainder(first - second, 360.0F)); }
+};
+
+TEST_F(PadLoopTest, LeftStickAloneAnswersTheTelephoneAtHome) {
+  begin(RoomId::Apartment);
+  push(SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+  // The date has to go first.
+  padFrames(300);
+  ASSERT_EQ(facts().stage, TouchStage::Fight);
+  EXPECT_TRUE(facts().calm);
+  const auto& player = loop->run().player();
+  const auto facing = player.facing();
+  padFrames(60);
+  EXPECT_EQ(player.facing(), facing) << "Nothing turns him while both sticks rest";
+  EXPECT_FALSE(loop->showsSystemCursor()) << "No arrow lies over the room, although there is no crosshair";
+
+  for (const auto point : {glm::vec2(464, 384), glm::vec2(456, 366), glm::vec2(456, 312), glm::vec2(265, 312), glm::vec2(265, 184), glm::vec2(262, 172)}) walkTo(point);
+  EXPECT_LT(turnBetween(player.facing(), 90), 45) << "He looks where he walks, as objPlayerMouseHouse does";
+  push(SDL_GAMEPAD_BUTTON_SOUTH);
+  EXPECT_TRUE(player.talking()) << "The telephone is in front of him";
+  EXPECT_TRUE(findScene<HomeScene>(player.state().scenes)->home.onPhone);
+}
+
+TEST_F(PadLoopTest, RightStickTurnsThePlayerAtHomeUntilHeWalks) {
+  begin(RoomId::Apartment);
+  push(SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+  padFrames(300);
+  const auto& player = loop->run().player();
+  rightStick({0, -1});
+  padFrames(30);
+  EXPECT_LT(turnBetween(player.facing(), 90), 0.1F) << "The stick points from him, wherever the view rests";
+  rightStick({0, 0});
+  padFrames(30);
+  EXPECT_LT(turnBetween(player.facing(), 90), 0.1F);
+  leftStick({-1, 0});
+  padFrames(5);
+  EXPECT_LT(turnBetween(player.facing(), 180), 0.1F);
+}
+
+TEST_F(PadLoopTest, PlayerKeepsHisAimWhileHeWalksInAFight) {
+  play(RoomId::StationEntrance);
+  push(SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+  EXPECT_FALSE(facts().calm);
+  rightStick({0, -1});
+  padFrames(3);
+  rightStick({0, 0});
+  leftStick({1, 0});
+  padFrames(10);
+  EXPECT_LT(turnBetween(loop->run().player().facing(), 90), 0.1F) << "scrXboxPlayerLook of objPlayerMouse";
 }
 
 TEST_F(GameLoopTest, StepsDoNotDependOnTheDisplay) {

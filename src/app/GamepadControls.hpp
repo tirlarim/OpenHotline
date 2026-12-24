@@ -19,7 +19,8 @@ enum class PadButton : u8 { South, East, West, North, Back, Start, LeftStick, Ri
 enum class PadAxis : u8 { LeftX, LeftY, RightX, RightY, LeftTrigger, RightTrigger, Count };
 
 // The controls of a gamepad, after scrXboxPlayerMouse, scrXboxPlayerLook and scrXboxPlayerMove of GMX. The left stick walks,
-// at any angle, and the right one aims and turns the player. The five actions of a fight have the buttons of the settings:
+// at any angle, and the right one aims and turns the player. Where nobody fights, he turns to where he walks while the right
+// stick rests. The five actions of a fight have the buttons of the settings:
 // by default the right trigger attacks, the left one takes and throws, the south button finishes or takes a shield, the
 // left shoulder looks further and a click of the right stick locks on. Start pauses. In the menus the stick or the pad
 // chooses, the south button or Start confirms and the east button goes back. In the puzzle of the letters the left stick
@@ -44,8 +45,9 @@ public:
   // The gamepad has been used last. Then its walk and aim take the place of those of the mouse and the screen.
   bool active() const { return active_; }
   void deactivate();
-  // Walking, aiming and the triggers that are held. The player faces this way before the right stick has aimed.
-  void apply(PlayerInput& input, const TouchFacts& facts, f32 facing) const;
+  // Walking, aiming and the triggers that are held. The player faces this way before the right stick has aimed. The lean is
+  // that of RoomSession::cursorLean: a mouse points at a place in the picture, but a stick at a direction from the player.
+  void apply(PlayerInput& input, const TouchFacts& facts, f32 facing, glm::vec2 lean = {0, 0}) const;
 
   // The same with SDL and the game: opens and closes the pads, and the game hears the presses. Returns whether the event
   // was one of a gamepad.

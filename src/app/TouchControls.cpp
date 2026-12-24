@@ -150,6 +150,7 @@ TouchFacts touchFacts(const GameLoop& loop) {
   facts.scrolls = facts.stage == TouchStage::Talk && player.choosingMask();
   if (facts.stage != TouchStage::Fight) return facts;
 
+  facts.calm = player.calm();
   const auto weapon = player.inventory().weapon;
   facts.gun = isGun(weapon);
   facts.armed = weapon != WeaponKind::None;

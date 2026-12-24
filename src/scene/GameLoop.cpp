@@ -164,8 +164,8 @@ void GameLoop::readInput() {
     input_.look.reset();
     input_.attackHeld = input_.secondaryHeld = false;
   }
-  // A click outside of the picture is no click in the game. A finger always touches the picture.
-  if (!input_.look && !input_.assist) pending_.attackPressed = pending_.secondaryPressed = pending_.secondaryReleased = pending_.lockPressed = false;
+  // A click outside of the picture is no click in the game. A finger always touches the picture, and a gamepad has no pointer.
+  if (!input_.look && !input_.assist && !input_.pad) pending_.attackPressed = pending_.secondaryPressed = pending_.secondaryReleased = pending_.lockPressed = false;
   if (inspector.keyboard || !host_.focused()) pending_.executePressed = false;
 }
 
@@ -308,6 +308,8 @@ std::string GameLoop::title() const {
 }
 
 bool GameLoop::showsSystemCursor() const {
+  // Nobody points with the mouse while a gamepad plays, also where it shows no crosshair.
+  if (input_.pad && mode() == Mode::Game) return host_.inspector().mouse;
   return host_.inspector().mouse || (pause_ ? !pause_->menu.puzzle() : !showsCrosshair());
 }
 

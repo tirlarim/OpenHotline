@@ -159,7 +159,7 @@ std::vector<GamepadControls::Press> GamepadControls::axis(PadAxis axis, f32 valu
 void GamepadControls::follow(const TouchFacts& facts) {
   // GMX reads the stick once a step. A stick that springs back sends one axis after the other, and between them it may
   // point aside, so only where it rests at the end of a frame counts.
-  if (!fights(facts)) aim_.reset();
+  if (!fights(facts) || facts.calm) aim_.reset();
   else if (const auto right = stick(PadAxis::RightX); glm::length(right) > aimDead) aim_ = right * aimReach;
   // The crosshair of the puzzle moves with the steps of the game, whatever the rate of the screen.
   if (facts.stage == TouchStage::Puzzle) {
@@ -194,7 +194,7 @@ glm::vec2 GamepadControls::steps() const {
   return {step(left.x), step(left.y)};
 }
 
-void GamepadControls::apply(PlayerInput& input, const TouchFacts& facts, f32 facing) const {
+void GamepadControls::apply(PlayerInput& input, const TouchFacts& facts, f32 facing, glm::vec2 lean) const {
   if (!active_) return;
   // Nothing of the screen or the mouse stays behind the gamepad.
   input.assist = false;
@@ -215,9 +215,12 @@ void GamepadControls::apply(PlayerInput& input, const TouchFacts& facts, f32 fac
   // The pad walks in eight directions, the stick at any angle and always at full speed.
   const auto left = stick(PadAxis::LeftX);
   if (input.movement == glm::vec2(0) && glm::length(left) > walkDead) input.movement = glm::normalize(left);
-  // Before the right stick has aimed, the crosshair lies where the player looks, as near as the stick begins to turn him.
   const auto right = stick(PadAxis::RightX);
-  input.look = glm::length(right) > aimDead ? right * aimReach : aim_ ? *aim_ : directionVector(facing) * (aimDead * aimReach);
+  if (glm::length(right) > aimDead) input.look = right * aimReach - lean;
+  // scrXboxPlayerLook turns objPlayerMouseHouse to where he walks. Without a look the room does the same.
+  else if (facts.calm) return;
+  // Before the right stick has aimed, the crosshair lies where the player looks, as near as the stick begins to turn him.
+  else input.look = aim_.value_or(directionVector(facing) * (aimDead * aimReach)) - lean;
 }
 
 bool GamepadControls::takeEvent(const SDL_Event& event, GameLoop& loop) {
@@ -269,7 +272,9 @@ bool GamepadControls::takeEvent(const SDL_Event& event, GameLoop& loop) {
 void GamepadControls::apply(PlayerInput& input, const GameLoop& loop) const {
   if (!active_) return;
   const auto facts = touchFacts(loop);
-  apply(input, facts, facts.stage == TouchStage::Fight ? loop.run().player().facing() : 0);
+  const auto& player = loop.run().player();
+  if (fights(facts)) apply(input, facts, player.facing(), player.cursorLean());
+  else apply(input, facts, 0);
 }
 
 }
