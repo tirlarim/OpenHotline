@@ -16,7 +16,7 @@ if(CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "26.0")
   message(FATAL_ERROR "OpenHotline requires macOS or iPadOS 26 or later for Metal 4.")
 endif()
 
-project(openhotline VERSION 0.1.0 LANGUAGES C CXX OBJC OBJCXX)
+project(openhotline VERSION 1.0.0 LANGUAGES C CXX OBJC OBJCXX)
 set(CMAKE_OBJCXX_STANDARD ${CMAKE_CXX_STANDARD})
 set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
 # The Xcode generator drops options under $<COMPILE_LANGUAGE:OBJCXX>, so -fobjc-arc never reaches the iPad build.
