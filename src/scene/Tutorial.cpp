@@ -50,7 +50,7 @@ void TutorialScene::explain(const SceneWorld& world) {
   switch (stage) {
     case Arrive:
       if (!waited()) break;
-      world.talk.say(world.player, {texts().speeches->tutorial_welcome, Face::Hobo});
+      world.talk.say(world.player, {.pages = texts().speeches->tutorial_welcome, .face = Face::Hobo, .gamepadPages = texts().speeches->tutorial_welcome_gamepad});
       next(Welcome);
       break;
     case Welcome:
@@ -58,7 +58,7 @@ void TutorialScene::explain(const SceneWorld& world) {
       break;
     case PunchSomebody:
       if (remainingEnemies(world.state) >= 3 || world.player.execution || !waited()) break;
-      world.talk.say(world.player, {texts().speeches->tutorial_bat, Face::Hobo});
+      world.talk.say(world.player, {.pages = texts().speeches->tutorial_bat, .face = Face::Hobo, .gamepadPages = texts().speeches->tutorial_bat_gamepad});
       aimLight(world.room, world.state, gm::red, 1);
       next(ExplainBat);
       break;
@@ -70,7 +70,7 @@ void TutorialScene::explain(const SceneWorld& world) {
       break;
     case UseBat:
       if (remainingEnemies(world.state) >= 2 || world.player.execution || !waited()) break;
-      world.talk.say(world.player, {texts().speeches->tutorial_gun, Face::Hobo});
+      world.talk.say(world.player, {.pages = texts().speeches->tutorial_gun, .face = Face::Hobo, .gamepadPages = texts().speeches->tutorial_gun_gamepad});
       aimLight(world.room, world.state, gm::aqua, 1);
       next(ExplainGun);
       break;
@@ -84,7 +84,7 @@ void TutorialScene::explain(const SceneWorld& world) {
     case UseGun:
       if (world.player.inventory.weapon == WeaponKind::Shotgun) aimLight(world.room, world.state, gm::yellow, 0.8F);
       if (remainingEnemies(world.state) > 0 || world.player.execution) break;
-      world.talk.say(world.player, {texts().speeches->tutorial_farewell, Face::Hobo});
+      world.talk.say(world.player, {.pages = texts().speeches->tutorial_farewell, .face = Face::Hobo, .gamepadPages = texts().speeches->tutorial_farewell_gamepad});
       next(Farewell);
       break;
     case Farewell:

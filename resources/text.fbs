@@ -212,6 +212,11 @@ table Speeches {
   tutorial_bat:[string] (required);
   tutorial_gun:[string] (required);
   tutorial_farewell:[string] (required);
+  // The same pages for a player with a gamepad. Here {attack} and {take} are buttons as well.
+  tutorial_welcome_gamepad:[string] (required);
+  tutorial_bat_gamepad:[string] (required);
+  tutorial_gun_gamepad:[string] (required);
+  tutorial_farewell_gamepad:[string] (required);
   dream_horse_greets:[string] (required);
   dream_rooster_knows:[string] (required);
   dream_owl_rejects:[string] (required);

@@ -65,7 +65,7 @@ std::string withKeys(std::string_view text, const Settings& settings, std::optio
   auto result = withValue(text, "move", move());
   if (pad) {
     // scrScoreDrawStory names the left shoulder for the look and A for the finish, which the player may bind anew.
-    for (const auto& [name, action] : {std::pair("look", PadAction::Look), std::pair("execute", PadAction::Finish), std::pair("lock", PadAction::Lock),
+    for (const auto& [name, action] : {std::pair("attack", PadAction::Attack), std::pair("look", PadAction::Look), std::pair("execute", PadAction::Finish), std::pair("lock", PadAction::Lock),
                                        std::pair("take", PadAction::Take)}) {
       result = withValue(result, name, padName(settings.button(action), *pad));
     }

@@ -82,7 +82,7 @@ struct Settings {
 std::string_view keyName(const Key& key);
 
 // Replaces {move}, {look}, {execute}, {lock}, {restart} and {take} with the names of the keys. With a gamepad they are
-// the names of its buttons, except {move}, which only the first talk of the tutorial has.
+// the names of its buttons, and so is {attack}, but {move} stays the names of the keys.
 std::string withKeys(std::string_view text, const Settings& settings, std::optional<PadBrand> pad = {});
 
 }

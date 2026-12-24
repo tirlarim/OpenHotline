@@ -609,6 +609,48 @@
       "Goddamn it, you'll just get\nyourself killed anyway...",
       "Won't you?\n..."
     ],
+    "tutorial_welcome_gamepad": [
+      "I'm here to tell you how\nto kill people.",
+      "This game is controlled with\nthe left and right stick.",
+      "Press {attack}\nto punch. Aim for the face!",
+      "Once you've knocked someone\nout you have to finish him!",
+      "To do this you press {execute}.\nYou got it? Are you sure?",
+      "{attack} to punch!\n{execute} to finish!",
+      "Do you understand me?\nDon't mess this up!"
+    ],
+    "tutorial_bat_gamepad": [
+      "Alright, now you should try\nkilling the next guy.",
+      "But use the bat in the\nred room over here, ok?",
+      "Press {take}\nwhen next to it to take it.",
+      "Then you press {attack}\nto swing it!",
+      "Did that get through your\nthick skull? Did it?",
+      "{take} to pick up!\n{attack} to swing it!",
+      "Are you even listening?\nWell get to it then!"
+    ],
+    "tutorial_gun_gamepad": [
+      "Well done! so let's get\nto the guns, shall we?",
+      "You go and get the shotgun\nin the blue room.",
+      "You do it the same way you\npicked up the bat...",
+      "Just press {take},\ncan you handle that?",
+      "Use {look} to look\nfor enemies out of view!",
+      "It is very useful for not\ngetting yourself killed!",
+      "You can press {lock}\nto lock on to enemies.",
+      "Just make sure to place your\ncrosshair close to them first!",
+      "{take} to grab!\n{look} to look!",
+      "{attack} to shoot!\n{lock} to lock on!",
+      "Now go ahead and kill the\nguy in the yellow room!"
+    ],
+    "tutorial_farewell_gamepad": [
+      "Alright, that about sums\nup the basics. However...",
+      "There's always more tricks\nto learn!",
+      "You can throw any weapon\nyou pick up...",
+      "By pressing {take}.",
+      "You can use doors to\nknock enemies over.",
+      "Guns are very loud, and will\nalert your foes.",
+      "So plan your moves and use\nmelee weapons when you can.",
+      "Goddamn it, you'll just get\nyourself killed anyway...",
+      "Won't you?\n..."
+    ],
     "dream_horse_greets": [
       "AND WHO DO WE HAVE HERE?",
       "OH, YOU DON'T KNOW\nWHO YOU ARE..?",

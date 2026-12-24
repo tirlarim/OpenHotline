@@ -609,6 +609,48 @@
       "Cholera, przecież ty i tak\nzaraz dasz się zabić…",
       "Mam rację?\n..."
     ],
+    "tutorial_welcome_gamepad": [
+      "Jestem tu, żeby powiedzieć ci,\njak zabijać ludzi.",
+      "W grze sterujesz\nlewym i prawym drążkiem.",
+      "Wciśnij {attack},\naby uderzyć. Celuj w twarz!",
+      "Kiedy już kogoś znokautujesz,\nmusisz go dobić!",
+      "W tym celu naciśnij {execute}.\nRozumiesz? Na pewno?",
+      "{attack} – bijesz!\n{execute} – dobijasz!",
+      "Rozumiemy się?\nTylko nie spieprz tego!"
+    ],
+    "tutorial_bat_gamepad": [
+      "Świetnie, teraz spróbuj\nzabić kolejną osobę.",
+      "Użyj kija baseballowego\nw czerwonym pokoju.",
+      "Naciśnij {take}, gdy będziesz\nobok kija, by go podnieść.",
+      "Potem wciśnij {attack},\nżeby wziąć zamach!",
+      "Dotarło do twojego\nzakutego łba? Dotarło?",
+      "{take} – podnosisz!\n{attack} – zamach!",
+      "Czy ty mnie w ogóle słuchasz?\nA więc do dzieła!"
+    ],
+    "tutorial_gun_gamepad": [
+      "Dobra robota!\nPrzejdźmy do broni.",
+      "Idź do niebieskiego pokoju\ni weź strzelbę.",
+      "Robisz to tak samo\njak z kijem baseballowym...",
+      "Naciśnij {take}.\nPoradzisz sobie?",
+      "Wciśnij {look}, aby znaleźć\ncele poza zasięgiem wzroku.",
+      "To bardzo przydatne,\njeśli sam nie chcesz zginąć.",
+      "Możesz nacisnąć {lock},\nżeby namierzać wrogów.",
+      "Tylko pamiętaj, że najpierw\nmusisz skierować na nich celownik!",
+      "{take} – chwytasz!\n{look} – rozglądasz się!",
+      "{attack} – strzelasz!\n{lock} – namierzasz!",
+      "A teraz do roboty.\nRozwal kolesia w żółtym pokoju!"
+    ],
+    "tutorial_farewell_gamepad": [
+      "Dobra, tyle na początek.\nAle...",
+      "Zawsze można się nauczyć\nnowych sztuczek!",
+      "Możesz rzucić dowolną\nbronią, którą podniesiesz...",
+      "Po prostu naciśnij {take}.",
+      "Możesz ogłuszać wrogów\ndrzwiami.",
+      "Broń palna jest bardzo głośna,\nmoże zaalarmować przeciwników.",
+      "Dlatego musisz planować swoje posunięcia\ni używać broni białej, gdy masz taką możliwość.",
+      "Cholera, przecież ty i tak\nzaraz dasz się zabić…",
+      "Mam rację?\n..."
+    ],
     "dream_horse_greets": [
       "A KOGO MY TU MAMY?",
       "NIE WIESZ,\nKIM JESTEŚ...?",

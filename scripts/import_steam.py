@@ -66,6 +66,8 @@ GLYPH_GAP = 2
 
 # The Steam version names keys in its own way.
 KEYS = {"{look}": ("%AIM_CONTROL%", "SHIFT"), "{execute}": ("SPACE",), "{move}": ("%MOVEMENT_KEYS%",)}
+# And the buttons of a gamepad. The character is a picture of the A.
+BUTTONS = {"%ATTACK_CONTROL%": "{attack}", "%THROW_CONTROL%": "{take}", "%LOCK_CONTROL%": "{lock}", "\x08": "{execute}"}
 
 
 class SteamError(Exception):
@@ -123,7 +125,7 @@ class Translator:
     """Finds a translation by the English text."""
 
     def __init__(self, english, translated):
-        self.lines = [(spaced(english[key]), cleaned(translated[key])) for key in sorted(english) if key in translated]
+        self.lines = [(spaced(with_buttons(english[key])), cleaned(translated[key])) for key in sorted(english) if key in translated]
         self.words = {}
         for source, target in [*self.lines, *((source.lower(), target) for source, target in self.lines)]:
             # "#" is a line break of GameMaker.
@@ -186,6 +188,12 @@ class Translator:
 def cleaned(text):
     """The Japanese breaks lines with a wide "＃", some texts name keys in their own way, and some have invisible spaces."""
     for old, new in (("＃", "#"), ("%MOVEMENT_KEYS%", "{move}"), ("%AIM_CONTROL%", "{look}"), ("\u200b", "")):
+        text = text.replace(old, new)
+    return with_buttons(text)
+
+
+def with_buttons(text):
+    for old, new in BUTTONS.items():
         text = text.replace(old, new)
     return text
 

@@ -17,6 +17,8 @@ struct Speech {
   Face face = Face::Hobo;
   // Without a frame the face moves.
   std::optional<usize> frame;
+  // As many pages for a player with a gamepad, if the ones above name keys.
+  std::span<const std::string> gamepadPages;
 };
 
 // What the bosses say before their fights. It lies behind the checkpoint, so the player comes to it again after each death.
@@ -39,10 +41,12 @@ public:
   bool finished() const { return !talking_ && panel_ <= 0; }
   usize page() const { return page_; }
   std::span<const std::string> words() const { return speech_.pages; }
+  // The page on the screen, in the words for a gamepad while one plays.
+  const std::string& shownPage(std::optional<PadBrand> pad) const;
 
   // A spotlight can replace the colors of the panel.
   void append(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Settings& settings,
-              std::optional<glm::vec3> light = {}) const;
+              std::optional<glm::vec3> light = {}, std::optional<PadBrand> pad = {}) const;
   // The colored panel with the talking head, between the black bars.
   struct Panel {
     f32 width = 0;
@@ -54,7 +58,8 @@ public:
   };
   static void appendPanel(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, const Panel& panel);
   // One page of words. Hidden goes from 1 for black to 0 for their own colors.
-  static void appendWords(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, std::string_view page, const Settings& settings, f32 phase, f32 hidden);
+  static void appendWords(std::vector<SpriteDraw>& draws, const HudArt& art, glm::vec2 view, std::string_view page, const Settings& settings, f32 phase, f32 hidden,
+                          std::optional<PadBrand> pad = {});
   // Only the black bars at the top and at the bottom.
   static void appendBars(std::vector<SpriteDraw>& draws, glm::vec2 view, f32 height);
   f32 bars() const { return bars_; }

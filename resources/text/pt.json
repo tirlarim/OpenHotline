@@ -609,6 +609,48 @@
       "Não tem jeito, você vai acabar\nse matando de qualquer jeito...",
       "Não é mesmo?\n..."
     ],
+    "tutorial_welcome_gamepad": [
+      "Estou aqui para te dizer como\nmatar pessoas.",
+      "Este jogo é controlado com\nos analógicos esquerdo e direito.",
+      "Pressione {attack} para dar\num soco. Mira na cara!",
+      "Uma vez que você surra alguém\ntem que acabar com ele!",
+      "Para fazer isso, aperte {execute}.\nEntendeu? Tem certeza?",
+      "{attack} para bater!\n{execute} para acabar com ele!",
+      "Você me entendeu?\nNão estrague tudo!"
+    ],
+    "tutorial_bat_gamepad": [
+      "Muito bem, agora você deve tentar\nmatar o próximo cara.",
+      "Mas use o taco no\nquarto vermelho aqui, ok?",
+      "Pressione {take} quando\nestiver perto para pegá-lo.",
+      "Então você pressiona {attack}\npara golpear!",
+      "Dessa vez entrou na sua\ncabeça dura? Heim?",
+      "{take} para pegar!\n{attack} para golpear!",
+      "Você esta escutando?\nEntão faça isso!"
+    ],
+    "tutorial_gun_gamepad": [
+      "Bom trabalho! Agora vamos\npara as armas, ok?",
+      "Você vai e pega a espingarda\nna sala azul.",
+      "Você faz do mesmo jeito que fez\nquando pegou o taco...",
+      "Apenas pressione {take},\nvocê consegue fazer isso?",
+      "Use {look} para procurar\ninimigos fora de vista!",
+      "É muito útil para evitar\nque te matem!",
+      "Você pode pressionar {lock}\npara mirar nos inimigos.",
+      "Apenas certifique-se de colocar sua\nmira sobre eles primeiro!",
+      "{take} para agarrar!\n{look} para olhar!",
+      "{attack} para atirar!\n{lock} para mirar!",
+      "Agora vá em frente e mate o\ncara na sala amarela!"
+    ],
+    "tutorial_farewell_gamepad": [
+      "Certo, isso foi mais ou menos\num resumo básico. Porém...",
+      "Há sempre mais truques\npara aprender!",
+      "Você pode arremessar qualquer arma\nque você pegar...",
+      "Pressionando {take}.",
+      "Você pode usar as portas para\nbater nos inimigos.",
+      "Armas são muito barulhentas e\nirão alertar seus inimigos.",
+      "Assim planeje seus movimentos e use\narmas brancas quando puder.",
+      "Não tem jeito, você vai acabar\nse matando de qualquer jeito...",
+      "Não é mesmo?\n..."
+    ],
     "dream_horse_greets": [
       "E QUEM TEMOS AQUI?",
       "AH, VOCÊ NÃO SABE\nQUEM É VOCÊ..?",

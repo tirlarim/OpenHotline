@@ -804,6 +804,8 @@ TEST_F(PadLoopTest, TriggersGoOnInTalksAndSkipThem) {
   ASSERT_EQ(player.conversation()->page(), 0u);
   pull(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
   EXPECT_EQ(player.conversation()->page(), 1u);
+  EXPECT_EQ(player.conversation()->shownPage(player.hud().pad()), "This game is controlled with\nthe left and right stick.");
+  EXPECT_EQ(player.conversation()->shownPage({}), "This game is controlled with\nyour {move}-keys and MOUSE.") << "The mouse has its own words";
   padFrames(15);
   push(SDL_GAMEPAD_BUTTON_SOUTH);
   EXPECT_EQ(player.conversation()->page(), 2u);

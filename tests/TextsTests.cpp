@@ -67,7 +67,8 @@ TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
   for (const auto& [language, file] : files()) {
     loadTexts(rooms.parent_path(), language);
     const auto& all = *texts().speeches;
-    for (const auto* speech : {&all.tutorial_welcome, &all.tutorial_bat, &all.tutorial_gun, &all.tutorial_farewell, &all.dream_horse_greets,
+    for (const auto* speech : {&all.tutorial_welcome, &all.tutorial_bat, &all.tutorial_gun, &all.tutorial_farewell, &all.tutorial_welcome_gamepad,
+                               &all.tutorial_bat_gamepad, &all.tutorial_gun_gamepad, &all.tutorial_farewell_gamepad, &all.dream_horse_greets,
                                &all.dream_rooster_knows, &all.dream_owl_rejects, &all.dream_horse_warns, &all.dream_rooster_hints, &all.phone_bakery,
                                &all.phone_babysitter, &all.phone_clinic, &all.letter_order, &all.newsletter, &all.cutting_six_bodies,
                                &all.cutting_monster, &all.store_clerk, &all.pizza_clerk, &all.video_clerk, &all.alley_hobo, &all.phone_date,
@@ -97,10 +98,29 @@ TEST_F(LanguageTest, EverySpeechFitsIntoTheView) {
       ASSERT_FALSE(speech->empty());
       for (const auto& page : *speech) {
         EXPECT_LE(std::ranges::count(page, '\n'), 1) << language << ": " << page;
-        for (const auto line : std::views::split(upperCase(withKeys(page, {})), '\n')) {
-          // The text begins 17 pixels from the left edge, and the view is 480 pixels wide.
-          EXPECT_LE(textWidth(font, std::string_view(line)), 480 - 2 * 17) << language << ": " << page;
+        for (const auto pad : {std::optional<PadBrand>(), std::optional(PadBrand::Xbox), std::optional(PadBrand::PlayStation), std::optional(PadBrand::Nintendo)}) {
+          for (const auto line : std::views::split(upperCase(withKeys(page, {}, pad)), '\n')) {
+            // The text begins 17 pixels from the left edge, and the view is 480 pixels wide.
+            EXPECT_LE(textWidth(font, std::string_view(line)), 480 - 2 * 17) << language << ": " << page;
+          }
         }
+      }
+    }
+  }
+}
+
+TEST_F(LanguageTest, TutorialForAGamepadNamesOnlyItsButtons) {
+  for (const auto& [language, file] : files()) {
+    loadTexts(rooms.parent_path(), language);
+    const auto& all = *texts().speeches;
+    // The keyboard and the words for a mouse in the eight languages.
+    constexpr std::array keys{"{move}", "MOUSE", "MAUS", "RATÓN", "SOURIS", "CLIC", "МЫШ", "КЛАВИШ", "MYSZ", "マウス"};
+    for (const auto& [plain, gamepad] : {std::pair(&all.tutorial_welcome, &all.tutorial_welcome_gamepad), std::pair(&all.tutorial_bat, &all.tutorial_bat_gamepad),
+                                         std::pair(&all.tutorial_gun, &all.tutorial_gun_gamepad), std::pair(&all.tutorial_farewell, &all.tutorial_farewell_gamepad)}) {
+      ASSERT_EQ(plain->size(), gamepad->size()) << language << ": the pages change places while the player reads";
+      for (const auto& page : *gamepad) {
+        for (const std::string_view key : keys) EXPECT_FALSE((page + upperCase(page)).contains(key)) << language << ": " << page;
+        EXPECT_FALSE(withKeys(page, {}, PadBrand::Xbox).contains('{')) << language << ": " << page;
       }
     }
   }

@@ -609,6 +609,48 @@
       "Mais on s'en fout, tu te feras tuer\nde toute manière...",
       "Pas vrai ?\n..."
     ],
+    "tutorial_welcome_gamepad": [
+      "Je suis là pour t’expliquer\ncomment tuer.",
+      "Ce jeu se joue avec les\nsticks gauche et droit.",
+      "Appuie sur {attack}\npour cogner. Vise la tête !",
+      "Une fois que tu as mis quelqu’un KO,\nil faut l’achever !",
+      "Appuie sur {execute} pour cela.\nCompris ? Sûr ?",
+      "{attack} pour cogner !\n{execute} pour achever !",
+      "T’as pigé ?\nIl ne faut pas déconner avec ça !"
+    ],
+    "tutorial_bat_gamepad": [
+      "Ok, maintenant tu peux essayer de\ntuer le prochain type.",
+      "Mais utilise la batte placée dans la\npièce rouge par là, ok ?",
+      "Appuie sur {take} quand tu es\nà côté pour la ramasser.",
+      "Puis appuie sur {attack}\npour la faire tournoyer !",
+      "C’est rentré dans ta\npetite tête ? Oui ou non ?",
+      "{take} pour ramasser !\n{attack} pour la faire tournoyer !",
+      "Tu écoutes au moins ?\nBien, vas-y maintenant !"
+    ],
+    "tutorial_gun_gamepad": [
+      "Bien joué ! alors passons\naux armes à feu, d’accord ?",
+      "Va chercher le fusil\ndans la pièce bleue.",
+      "Pour les armes à feu, c’est\ncomme avec la batte...",
+      "Il suffit d’appuyer sur {take},\ntu crois que tu peux y arriver ?",
+      "Utilise {look} pour\nrepérer les ennemis !",
+      "C’est très utile pour éviter\nde te faire tuer !",
+      "Tu peux appuyer sur {lock}\npour verrouiller une cible.",
+      "Mais pense à placer ton viseur\nsur eux d’abord !",
+      "{take} pour ramasser !\n{look} pour repérer !",
+      "{attack} pour tirer !\n{lock} pour verrouiller une cible !",
+      "Tu peux maintenant tuer le\ntype dans la pièce jaune !"
+    ],
+    "tutorial_farewell_gamepad": [
+      "Voilà pour les\nbases. Mais...",
+      "Il y a toujours de petites astuces\nà apprendre !",
+      "Tu peux lancer toutes les armes\nque tu ramasses...",
+      "En appuyant sur {take}.",
+      "Tu peux utiliser les portes\npour frapper tes ennemis.",
+      "Les armes à feu sont très bruyantes, et attirent\nl’attention de tes ennemis.",
+      "Alors anticipe tes déplacements et utilise\nles armes de mêlée quand tu peux.",
+      "Mais on s'en fout, tu te feras tuer\nde toute manière...",
+      "Pas vrai ?\n..."
+    ],
     "dream_horse_greets": [
       "MAIS QUI AVONS-NOUS LA ?",
       "OH, TU NE SAIS PAS\nQUI TU ES... ?",

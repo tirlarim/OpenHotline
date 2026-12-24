@@ -609,6 +609,48 @@
       "Himmel, Arsch und Zwirn, du wirst\nohnehin bald selbst umgelegt...",
       "Oder etwa nicht?\n..."
     ],
+    "tutorial_welcome_gamepad": [
+      "Meine Aufgabe ist es, dir zu\nsagen, wie man Leute umlegt.",
+      "Das Spiel wird mit dem linken\nund rechten Stick gesteuert.",
+      "Drücke {attack}, um\nzu schlagen. Ziele aufs Gesicht!",
+      "Sobald du einen K.o. geschlagen\nhast, musst du ihn noch erledigen!",
+      "Drücke dazu {execute}.\nKapiert? Alles klar?",
+      "{attack} zum Schlagen!\n{execute} zum Fertigmachen!",
+      "Hast du mich verstanden?\nBring das nicht durcheinander!"
+    ],
+    "tutorial_bat_gamepad": [
+      "Ok, jetzt solltest du versuchen,\nden nächsten Kerl umzulegen.",
+      "Nimm aber den Baseballschläger\naus dem roten Zimmer, ok?",
+      "Drücke {take}, wenn\ndu daneben stehst, um ihn zu nehmen.",
+      "Drücke dann {attack},\num ihn zu schwingen!",
+      "Kam das in deinem Dickschädel\nan? Ist das angekommen, ja?",
+      "{take} zum Aufnehmen!\n{attack} zum Schwingen!",
+      "Hörst du mir überhaupt zu?\nDann mach mal endlich!"
+    ],
+    "tutorial_gun_gamepad": [
+      "Gut gemacht! Widmen wir uns\njetzt den Feuerwaffen zu.",
+      "Hol dir die Schrotflinte\naus dem blauen Zimmer.",
+      "Das funktioniert so wie\nmit dem Baseballschläger...",
+      "Einfach {take} drücken,\nschaffst du das, ja?",
+      "Benutze {look}, um Feinde außerhalb\ndes Sichtbereichs zu suchen!",
+      "Das ist sehr hilfreich, um\nnicht selbst getötet zu werden!",
+      "Mit {lock} kannst du\ndich auf Feinde aufschalten.",
+      "Du musst einfach nur zuerst\ndas Fadenkreuz über sie bringen!",
+      "{take} zum Greifen!\n{look} zum Umsehen!",
+      "{attack} zum Schießen!\n{lock} zum Aufschalten!",
+      "Auf geht’s, leg den Kerl\nim gelben Zimmer flach!"
+    ],
+    "tutorial_farewell_gamepad": [
+      "Gut, damit hätten wir die\nGrundlagen durch. Allerdings...",
+      "Es gibt noch eine Menge Tricks,\ndie du erlernen kannst!",
+      "Du kannst jede Waffe,\ndie du aufnimmst, werfen...",
+      "Drücke dazu {take}.",
+      "Du kannst Feinde auch mit Türen\nK.o. schlagen",
+      "Schusswaffen sind sehr laut und\nwerden deine Feinde alarmieren.",
+      "Plane daher dein Vorgehen und\nverwende möglichst Nahkampfwaffen.",
+      "Himmel, Arsch und Zwirn, du wirst\nohnehin bald selbst umgelegt...",
+      "Oder etwa nicht?\n..."
+    ],
     "dream_horse_greets": [
       "UND WEN HABEN WIR DENN DA?",
       "ACH, DU WEISST GAR NICHT,\nWER DU BIST...?",

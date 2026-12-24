@@ -609,6 +609,48 @@
       "Maldita sea, de todas maneras\nvas a conseguir que te maten...",
       "¿A que sí?\n..."
     ],
+    "tutorial_welcome_gamepad": [
+      "Estoy aquí para enseñarte\na matar gente.",
+      "El juego se controla con\nel stick izquierdo y el derecho.",
+      "Pulsa {attack} para dar\nun puñetazo. ¡Apunta a la cara!",
+      "¡Cuando hayas golpeado a alguien\ntienes que acabar con él!",
+      "Para hacerlo, pulsa {execute}.\n¿Lo tienes? ¿Seguro?",
+      "¡{attack} para golpear!\n¡{execute} para rematar!",
+      "¿Entendido?\n¡No te equivoques!"
+    ],
+    "tutorial_bat_gamepad": [
+      "Vale, ahora deberías intentar\neliminar al siguiente tipo.",
+      "Pero usa el bate de la\nhabitación roja de aquí, ¿vale?",
+      "Pulsa {take} cuando estés\njunto a él para cogerlo.",
+      "¡Después pulsa {attack}\npara balancearlo!",
+      "¿Te ha entrado en esa\ndura cabeza? ¿Seguro?",
+      "¡{take} para recoger!\n¡{attack} para usarlo!",
+      "¿Me escuchas?\n¡Venga, a ello entonces!"
+    ],
+    "tutorial_gun_gamepad": [
+      "¡Bien hecho! Ahora vamos\na por las armas, ¿vale?",
+      "Ve a por la escopeta\nen la sala azul.",
+      "Se hace igual que con el\nbate...",
+      "Solo pulsa {take},\n¿podrás?",
+      "¡Usa {look} para buscar\nenemigos fuera de la vista!",
+      "Es muy útil para que\nno te maten.",
+      "Puedes pulsar {lock} para fijar\nel objetivo en los enemigos.",
+      "Pero asegúrate de poner la\nmirilla cerca de ellos antes.",
+      "¡{take} para recoger!\n¡{look} para mirar!",
+      "¡{attack} para disparar!\n¡{lock} para fijar!",
+      "¡Ahora debes eliminar al tipo\nde la habitación amarilla!"
+    ],
+    "tutorial_farewell_gamepad": [
+      "Vale, eso resume las\nnociones básicas. Pero...",
+      "¡Siempre hay más trucos\nque aprender!",
+      "Puedes lanzar cualquier arma\nque recojas...",
+      "Solo debes pulsar {take}.",
+      "Puedes usar las puertas para\nderribar a los enemigos.",
+      "Las armas son muy ruidosas,\nalertarán a tus enemigos.",
+      "Planifica tus movimientos y usa\nlas armas cuerpo a cuerpo si puedes.",
+      "Maldita sea, de todas maneras\nvas a conseguir que te maten...",
+      "¿A que sí?\n..."
+    ],
     "dream_horse_greets": [
       "¿Y A QUIÉN TENEMOS AQUÍ?",
       "VAYA, ¿NO SABES\nQUIÉN ERES...?",
