@@ -117,7 +117,9 @@
       "Ziel erfassen",
       "neu starten"
     ],
-    "space": "Leertaste"
+    "space": "Leertaste",
+    "left_stick": "Linker Stick",
+    "hold": "{button} gedrückt halten"
   },
   "levels": {
     "high_score": "REKORD:",

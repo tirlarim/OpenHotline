@@ -20,7 +20,7 @@ struct ControlsArt {
   std::array<SpriteDraw, ItemCount> items;
 };
 
-// objShowControls: one page for each control. Some of them can get other keys.
+// objShowControls: one page for each control. Some of them can get other keys. A gamepad gets its buttons in the options.
 class ControlsScreen {
 public:
   // Returns true when the player goes back.
@@ -28,6 +28,8 @@ public:
   usize page() const { return page_; }
   // The control that waits for its new key.
   std::optional<Control> editing() const;
+  // What the page names for its control, with the keys or with the buttons of the gamepad that plays.
+  std::string input(const Settings& settings) const;
   void append(std::vector<SpriteDraw>& draws, const ControlsArt& art, const Settings& settings, glm::vec2 view, f32 amount) const;
 
 private:
@@ -39,6 +41,7 @@ private:
   usize page_ = 0;
   // The position in the list of controls of this page.
   std::optional<usize> edited_;
+  std::optional<PadBrand> pad_;
   // Comes back when the player cancels.
   Settings before_;
   i32 calm_ = 0;

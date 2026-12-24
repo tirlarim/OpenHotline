@@ -117,7 +117,9 @@
       "lock",
       "restart"
     ],
-    "space": "Space"
+    "space": "Space",
+    "left_stick": "Left Stick",
+    "hold": "Hold {button}"
   },
   "levels": {
     "high_score": "HIGHSCORE:",

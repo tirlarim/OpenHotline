@@ -117,7 +117,9 @@
       "fijar objetivo",
       "reiniciar"
     ],
-    "space": "Espacio"
+    "space": "Espacio",
+    "left_stick": "Stick izquierdo",
+    "hold": "Mantén {button}"
   },
   "levels": {
     "high_score": "MEJOR PUNTUACIÓN:",

@@ -117,7 +117,9 @@
       "namierzanie",
       "kolejne podejście"
     ],
-    "space": "Spacja"
+    "space": "Spacja",
+    "left_stick": "Lewy drążek",
+    "hold": "Przytrzymaj {button}"
   },
   "levels": {
     "high_score": "NAJLEPSZY WYNIK:",

@@ -117,7 +117,9 @@
       "ロックオン",
       "リスタート"
     ],
-    "space": "スペース"
+    "space": "スペース",
+    "left_stick": "左スティック",
+    "hold": "{button}を押したまま"
   },
   "levels": {
     "high_score": "ハイスコア：",

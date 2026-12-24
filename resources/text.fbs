@@ -79,6 +79,9 @@ table Controls {
   names:[string] (required);
   // The space bar. The other keys keep the names on the keyboard.
   space:string (required);
+  // For a player with a gamepad. The other pages name only the {button}.
+  left_stick:string (required);
+  hold:string (required);
 }
 
 // The list of the chapters.

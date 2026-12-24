@@ -117,7 +117,9 @@
       "travar a mira",
       "reiniciar"
     ],
-    "space": "Espaço"
+    "space": "Espaço",
+    "left_stick": "Analógico esquerdo",
+    "hold": "Segure {button}"
   },
   "levels": {
     "high_score": "PONTUAÇÃO MÁXIMA:",

@@ -29,24 +29,28 @@ struct Page {
   glm::vec2 speed{0, 0};
   // A page without an action shows a figure that stands still.
   bool still = false;
+  // The buttons of a gamepad, for withKeys. The first page has none, but the left stick.
+  std::string_view pad;
+  // The button has to stay down.
+  bool holds = false;
 };
 
 constexpr Page pages[]{
-    {&textdata::ControlsT::walk, walkKeys, Pose::Walk, Pose::Walk, {}},
-    {&textdata::ControlsT::interact, {}, Pose::Walk, Pose::Call, Item::Machine, {32, 0}},
-    {&textdata::ControlsT::punch, {}, Pose::Punch, Pose::Punch, {}},
-    {&textdata::ControlsT::pick_up, {}, Pose::Walk, Pose::WithBat, Item::Bat, {16, 16}},
-    {&textdata::ControlsT::swing, {}, Pose::SwingBat, Pose::SwingBat, {}},
-    {&textdata::ControlsT::shoot, {}, Pose::Shoot, Pose::Shoot, {}},
-    {&textdata::ControlsT::throw_weapon, {}, Pose::Walk, Pose::WithKnife, Item::Knife, {16, 0}, {6, 0}},
-    {&textdata::ControlsT::drop_weapon, {}, Pose::Walk, Pose::WithBat, Item::Bat, {8, 16}},
-    {&textdata::ControlsT::finish, executeKey, Pose::Walk, Pose::Execution, Item::Enemy},
-    {&textdata::ControlsT::look, lookKey, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
-    {&textdata::ControlsT::lock_on, lockKey, Pose::Walk, Pose::Walk, {}},
-    {&textdata::ControlsT::advance_dialogue, {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
-    {&textdata::ControlsT::skip_dialogue, {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
-    {&textdata::ControlsT::pause, {}, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true},
-    {&textdata::ControlsT::restart, restartKey, Pose::Walk, Pose::Walk, {}, {0, 0}, {0, 0}, true}};
+    {.text = &textdata::ControlsT::walk, .keys = walkKeys, .pose = Pose::Walk, .other = Pose::Walk},
+    {.text = &textdata::ControlsT::interact, .pose = Pose::Walk, .other = Pose::Call, .item = Item::Machine, .place = {32, 0}, .pad = "{attack}/{take}"},
+    {.text = &textdata::ControlsT::punch, .pose = Pose::Punch, .other = Pose::Punch, .pad = "{attack}"},
+    {.text = &textdata::ControlsT::pick_up, .pose = Pose::Walk, .other = Pose::WithBat, .item = Item::Bat, .place = {16, 16}, .pad = "{take}"},
+    {.text = &textdata::ControlsT::swing, .pose = Pose::SwingBat, .other = Pose::SwingBat, .pad = "{attack}"},
+    {.text = &textdata::ControlsT::shoot, .pose = Pose::Shoot, .other = Pose::Shoot, .pad = "{attack}"},
+    {.text = &textdata::ControlsT::throw_weapon, .pose = Pose::Walk, .other = Pose::WithKnife, .item = Item::Knife, .place = {16, 0}, .speed = {6, 0}, .pad = "{take}"},
+    {.text = &textdata::ControlsT::drop_weapon, .pose = Pose::Walk, .other = Pose::WithBat, .item = Item::Bat, .place = {8, 16}, .pad = "{take}", .holds = true},
+    {.text = &textdata::ControlsT::finish, .keys = executeKey, .pose = Pose::Walk, .other = Pose::Execution, .item = Item::Enemy, .pad = "{execute}"},
+    {.text = &textdata::ControlsT::look, .keys = lookKey, .pose = Pose::Walk, .other = Pose::Walk, .still = true, .pad = "{look}"},
+    {.text = &textdata::ControlsT::lock_on, .keys = lockKey, .pose = Pose::Walk, .other = Pose::Walk, .pad = "{lock}"},
+    {.text = &textdata::ControlsT::advance_dialogue, .pose = Pose::Walk, .other = Pose::Walk, .still = true, .pad = "{confirm}/{attack}"},
+    {.text = &textdata::ControlsT::skip_dialogue, .pose = Pose::Walk, .other = Pose::Walk, .still = true, .pad = "{take}", .holds = true},
+    {.text = &textdata::ControlsT::pause, .pose = Pose::Walk, .other = Pose::Walk, .still = true, .pad = "{pause}"},
+    {.text = &textdata::ControlsT::restart, .keys = restartKey, .pose = Pose::Walk, .other = Pose::Walk, .still = true, .pad = "{restart}/{confirm}"}};
 
 constexpr i32 poseSteps = 90;
 // The line that offers to change the keys, as a share of the height of the view.
@@ -65,7 +69,20 @@ std::optional<Control> ControlsScreen::editing() const {
   return edited_ ? std::optional(pages[page_].keys[*edited_]) : std::nullopt;
 }
 
+std::string ControlsScreen::input(const Settings& settings) const {
+  const auto& page = pages[page_];
+  const auto& words = *texts().controls;
+  if (pad_ && !edited_) return withKeys(page.pad.empty() ? words.left_stick : page.holds ? withValue(words.hold, "button", page.pad) : page.pad, settings, pad_);
+  std::string keys;
+  for (const auto key : page.keys) {
+    if (!keys.empty()) keys += ", ";
+    keys += keyName(settings.key(key));
+  }
+  return withValue((words.*page.text)->input, "keys", keys);
+}
+
 bool ControlsScreen::step(const MenuInput& input, Settings& settings) {
+  pad_ = input.pad;
   ++steps_;
   ++pageSteps_;
   palms_.step();
@@ -90,7 +107,7 @@ bool ControlsScreen::step(const MenuInput& input, Settings& settings) {
   if (turn != 0) {
     page_ = (page_ + std::size(pages) + static_cast<usize>(turn)) % std::size(pages);
     pageSteps_ = 0;
-  } else if ((input.confirm || clicksChange(input)) && !pages[page_].keys.empty()) {
+  } else if ((input.confirm || clicksChange(input)) && !pages[page_].keys.empty() && !pad_) {
     before_ = settings;
     edited_ = 0;
   }
@@ -132,15 +149,10 @@ void ControlsScreen::append(std::vector<SpriteDraw>& draws, const ControlsArt& a
     appendText(text, art.menu, value, shifted, lit(glm::mix(color, white, 0.5F + 0.5F * cosine(dir * 16))));
     appendText(text, art.menu, value, place, lit(glm::mix(color, white, 0.5F - 0.5F * cosine(dir * 16))));
   };
-  std::string control;
-  for (const auto key : page.keys) {
-    if (!control.empty()) control += ", ";
-    control += keyName(settings.key(key));
-  }
   const auto edited = editing();
-  line(withValue(shown.input, "keys", control), view.y * 0.67F, edited ? lime : orange);
+  line(input(settings), view.y * 0.67F, edited ? lime : orange);
   if (edited) line(withValue(words.press_key, "control", words.names[static_cast<usize>(*edited)]), view.y * changeLine, lime);
-  else if (!page.keys.empty()) line(words.change, view.y * changeLine, lime);
+  else if (!page.keys.empty() && !pad_) line(words.change, view.y * changeLine, lime);
   else if (!shown.condition.empty()) line(shown.condition, view.y * changeLine, lime);
   appendOutlined(draws, std::move(text));
 

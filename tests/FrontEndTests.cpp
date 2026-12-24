@@ -786,6 +786,27 @@ TEST_F(FrontEndTest, ControlsGetNewKeysOneAfterTheOther) {
   EXPECT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
 }
 
+TEST_F(FrontEndTest, ControlsNameTheButtonsOfTheGamepadThatPlays) {
+  ControlsScreen controls;
+  Settings settings;
+  const MenuInput hands{.pad = PadBrand::PlayStation};
+  controls.step(hands, settings);
+  std::vector<std::string> pages;
+  do {
+    pages.push_back(controls.input(settings));
+    controls.step({.direction = {1, 0}, .pad = PadBrand::PlayStation}, settings);
+    controls.step(hands, settings);
+  } while (controls.page() != 0);
+  EXPECT_EQ(pages, (std::vector<std::string>{"Left Stick", "R2/L2", "R2", "L2", "R2", "R2", "L2", "Hold L2", "X", "L1", "R3", "X/R2", "Hold L2", "OPTIONS", "OPTIONS/X"}));
+
+  controls.step({.confirm = true, .pad = PadBrand::PlayStation}, settings);
+  EXPECT_FALSE(controls.editing()) << "A gamepad cannot press a key";
+  controls.step({}, settings);
+  EXPECT_EQ(controls.input(settings), "W, A, S, D") << "The keys come back with the keyboard";
+  controls.step(confirm, settings);
+  EXPECT_EQ(controls.editing(), Control::Up);
+}
+
 TEST_F(GameTest, HintsNameTheBoundKeys) {
   GameRun run(rooms / "rmTrainstationEntrance.room");
   run.step({});

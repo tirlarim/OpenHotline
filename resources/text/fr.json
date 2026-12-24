@@ -117,7 +117,9 @@
       "verrouiller",
       "recommencer"
     ],
-    "space": "Espace"
+    "space": "Espace",
+    "left_stick": "Stick gauche",
+    "hold": "Maintenir {button}"
   },
   "levels": {
     "high_score": "MEILLEUR SCORE :",
