@@ -80,7 +80,7 @@ void text(GmxScene& scene, const Font& font, std::string_view label, glm::vec2 a
 
 }
 
-GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Settings& settings) const {
+GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Settings& settings, std::optional<PadBrand> pad) const {
   GmxScene scene{sceneCamera(visible), 0xff2b55ed};
   const auto width = static_cast<f32>(scene.camera.width);
   const auto height = static_cast<f32>(scene.camera.height);
@@ -220,7 +220,7 @@ GmxScene ResultsScreen::scene(f32 fade, f32 amount, glm::vec2 visible, const Set
     label("fntChapter", words.chapter_complete, {center, height * 0.5F - 50}, 0.67F, 0.5F, yellow);
     points(withValue(words.best_score, "points", progress_.record(summary.chapter).highScore), {center, height * 0.5F + 13}, 0.85F, 0.5F, mint);
     points(withValue(words.career_score, "points", progress_.totalScore), {center, height * 0.5F + 41}, 0.8F, 0.5F, white);
-    prompt = withKeys(words.prompt, settings);
+    prompt = withKeys(pad ? words.gamepad_prompt : words.prompt, settings, pad);
   } else if (page_ == ResultsPage::Details) {
     scene.clearColor = 0xff000000;
     const auto horizon = scene.camera.height * 3 / 5;

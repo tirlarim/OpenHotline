@@ -204,6 +204,8 @@ table Results {
   best_score:string (required);
   career_score:string (required);
   prompt:string (required);
+  // The same with the buttons of a gamepad: {confirm} and {replay}.
+  gamepad_prompt:string (required);
 }
 
 // What people say and what the player reads. Each text is one page on the screen.

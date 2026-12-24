@@ -143,7 +143,9 @@ std::vector<GamepadControls::Press> GamepadControls::button(PadButton button, bo
   const bool rightConfirms = padConfirm(brand_) == PadInput::East;
   const auto confirm = rightConfirms ? PadButton::East : PadButton::South;
   const auto back = rightConfirms ? PadButton::South : PadButton::East;
-  if (button == confirm) {
+  if (input == padReplay && facts.replays) {
+    ask(Press::Restart);
+  } else if (button == confirm) {
     // Outside of a fight checkbutton counts A like Start.
     if (stage == TouchStage::Dead) ask(Press::Restart);
     else if (stage != TouchStage::Fight && stage != TouchStage::Puzzle) ask(Press::Confirm);

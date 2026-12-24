@@ -564,7 +564,8 @@
     "chapter_complete": "チャプタークリア",
     "best_score": "ハイスコア {points}",
     "career_score": "合計スコア {points}",
-    "prompt": "左クリック：コンティニュー     {restart}：リプレイ"
+    "prompt": "左クリック：コンティニュー     {restart}：リプレイ",
+    "gamepad_prompt": "{confirm}：コンティニュー     {replay}：リプレイ"
   },
   "speeches": {
     "tutorial_welcome": [

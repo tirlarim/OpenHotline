@@ -44,6 +44,8 @@ struct TouchFacts {
   bool finishes = false;
   // Nobody fights here, see RoomSession::calm.
   bool calm = false;
+  // The last page of the results offers the mission again.
+  bool replays = false;
   // The attack button does this here instead of a blow, and shows it.
   std::optional<UseAction> use;
   // The picture of his weapon, for the attack button, and the part of it that is not transparent, from its origin.

@@ -35,6 +35,8 @@ std::string_view padStartName(PadBrand brand);
 // The button that confirms in the menus and goes on in talks. A is at the right on a pad of Nintendo, and its players
 // confirm with it. The other one of the two goes back.
 constexpr PadInput padConfirm(PadBrand brand) { return brand == PadBrand::Nintendo ? PadInput::East : PadInput::South; }
+// The button that begins the mission again on the last page of the results.
+inline constexpr PadInput padReplay = PadInput::West;
 
 // When a gun fires on a touch screen. Its button is a stick that aims.
 enum class GunFire : u8 {
@@ -82,7 +84,7 @@ struct Settings {
 std::string_view keyName(const Key& key);
 
 // Replaces {move}, {look}, {execute}, {lock}, {restart} and {take} with the names of the keys. With a gamepad they are
-// the names of its buttons, and so is {attack}, but {move} stays the names of the keys.
+// the names of its buttons, and so are {attack}, {confirm} and {replay}, but {move} stays the names of the keys.
 std::string withKeys(std::string_view text, const Settings& settings, std::optional<PadBrand> pad = {});
 
 }

@@ -151,6 +151,9 @@ TEST_F(GameTest, HintsNameTheButtonsOfAGamepad) {
   EXPECT_EQ(withKeys(texts().hud->restart, settings, PadBrand::Xbox), "START TO RESTART!");
   EXPECT_EQ(withKeys("{take} {look} {execute} {lock} {restart}", settings, PadBrand::PlayStation), "L2 L1 X R3 OPTIONS");
   EXPECT_EQ(withKeys("{take} {look} {execute} {lock} {restart}", settings, PadBrand::Nintendo), "ZL L B RS +");
+  EXPECT_EQ(withKeys(texts().results->gamepad_prompt, settings, PadBrand::Xbox), "A CONTINUE     X REPLAY");
+  EXPECT_EQ(withKeys(texts().results->gamepad_prompt, settings, PadBrand::PlayStation), "X CONTINUE     SQUARE REPLAY");
+  EXPECT_EQ(withKeys(texts().results->gamepad_prompt, settings, PadBrand::Nintendo), "A CONTINUE     Y REPLAY");
 
   // The player has no say while the picture fades, but the gamepad is still in his hands.
   GameRun run(rooms / "rmTrainstationEntrance.room");

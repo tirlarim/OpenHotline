@@ -564,7 +564,8 @@
     "chapter_complete": "CHAPITRE TERMINÉ",
     "best_score": "MEILLEUR SCORE {points}",
     "career_score": "SCORE DE CARRIÈRE {points}",
-    "prompt": "CLIC GAUCHE : CONTINUER     {restart} : REJOUER"
+    "prompt": "CLIC GAUCHE : CONTINUER     {restart} : REJOUER",
+    "gamepad_prompt": "{confirm} : CONTINUER     {replay} : REJOUER"
   },
   "speeches": {
     "tutorial_welcome": [

@@ -166,6 +166,8 @@ private:
   std::optional<Fallen> fallen_;
   GameProgress progress_;
   Settings settings_;
+  // The gamepad that plays, for the words of the results.
+  std::optional<PadBrand> pad_;
   // A chapter that starts with its title forgets them.
   Openings heardOpenings_;
   i32 elapsedSteps_ = 0;

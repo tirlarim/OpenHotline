@@ -564,7 +564,8 @@
     "chapter_complete": "ROZDZIAŁ UKOŃCZONY",
     "best_score": "NAJLEPSZY WYNIK {points}",
     "career_score": "WYNIK KARIERY {points}",
-    "prompt": "LPM: DALEJ     {restart}: JESZCZE RAZ"
+    "prompt": "LPM: DALEJ     {restart}: JESZCZE RAZ",
+    "gamepad_prompt": "{confirm}: DALEJ     {replay}: JESZCZE RAZ"
   },
   "speeches": {
     "tutorial_welcome": [

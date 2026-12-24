@@ -564,7 +564,8 @@
     "chapter_complete": "CAPÍTULO COMPLETADO",
     "best_score": "MEJOR PUNTUACIÓN {points}",
     "career_score": "PUNTUACIÓN TOTAL {points}",
-    "prompt": "CLIC IZQ.: CONTINUAR     {restart}: REPETIR"
+    "prompt": "CLIC IZQ.: CONTINUAR     {restart}: REPETIR",
+    "gamepad_prompt": "{confirm}: CONTINUAR     {replay}: REPETIR"
   },
   "speeches": {
     "tutorial_welcome": [

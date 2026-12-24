@@ -564,7 +564,8 @@
     "chapter_complete": "KAPITEL ABGESCHLOSSEN",
     "best_score": "REKORD {points}",
     "career_score": "GESAMTPUNKTZAHL {points}",
-    "prompt": "LMT: WEITER     {restart}: NOCHMAL"
+    "prompt": "LMT: WEITER     {restart}: NOCHMAL",
+    "gamepad_prompt": "{confirm}: WEITER     {replay}: NOCHMAL"
   },
   "speeches": {
     "tutorial_welcome": [

@@ -69,6 +69,7 @@ void GameRun::showTitle() {
 }
 
 bool GameRun::step(const PlayerInput& input) {
+  pad_ = input.pad;
   if (!results()) previous_ = player_;
   previousFade_ = fade_;
   previousResultsLeaving_ = resultsLeaving_;
@@ -103,7 +104,7 @@ f32 GameRun::resultsFade(f32 amount) const {
 GmxScene GameRun::scene(f32 amount, glm::vec2 visible) const {
   return std::visit(Overloaded{
     [](std::monostate) -> GmxScene { throw RuntimeError("The room fills the view, not a scene"); },
-    [&](const ResultsScreen& results) { return results.scene(resultsFade(amount), amount, visible, settings_); },
+    [&](const ResultsScreen& results) { return results.scene(resultsFade(amount), amount, visible, settings_, pad_); },
     [&](const auto& scene) { return scene.scene(amount, visible); },
   }, screen_);
 }

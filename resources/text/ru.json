@@ -564,7 +564,8 @@
     "chapter_complete": "ГЛАВА ПРОЙДЕНА",
     "best_score": "РЕКОРД {points}",
     "career_score": "ВСЕГО ОЧКОВ {points}",
-    "prompt": "ЛКМ – ПРОДОЛЖИТЬ     {restart} – ЗАНОВО"
+    "prompt": "ЛКМ – ПРОДОЛЖИТЬ     {restart} – ЗАНОВО",
+    "gamepad_prompt": "{confirm} – ПРОДОЛЖИТЬ     {replay} – ЗАНОВО"
   },
   "speeches": {
     "tutorial_welcome": [

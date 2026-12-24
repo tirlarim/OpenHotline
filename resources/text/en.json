@@ -564,7 +564,8 @@
     "chapter_complete": "CHAPTER COMPLETE",
     "best_score": "HIGH SCORE {points}",
     "career_score": "CAREER SCORE {points}",
-    "prompt": "LMB CONTINUE     {restart} REPLAY"
+    "prompt": "LMB CONTINUE     {restart} REPLAY",
+    "gamepad_prompt": "{confirm} CONTINUE     {replay} REPLAY"
   },
   "speeches": {
     "tutorial_welcome": [

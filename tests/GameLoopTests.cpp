@@ -796,6 +796,22 @@ TEST_F(PadLoopTest, RoomPausesWhenTheGamepadThatPlaysIsGone) {
   EXPECT_EQ(loop->mode(), GameLoop::Mode::Pause) << "A second one does not go on with the game";
 }
 
+TEST_F(PadLoopTest, ResultsGoOnOrBeginTheMissionAgain) {
+  for (const bool again : {true, false}) {
+    play(RoomId::BuildingEntrance);
+    host.request.runTrial = RunTrial::Score;
+    padFrames(1);
+    ASSERT_TRUE(loop->run().results());
+    for (i32 tries = 0; tries < 400 && !facts().replays; ++tries) push(SDL_GAMEPAD_BUTTON_SOUTH);
+    ASSERT_TRUE(facts().replays);
+    padFrames(40);
+    push(again ? SDL_GAMEPAD_BUTTON_WEST : SDL_GAMEPAD_BUTTON_SOUTH);
+    padFrames(60);
+    EXPECT_FALSE(loop->run().results());
+    EXPECT_EQ(loop->run().room().id == RoomId::PizzaShop, !again);
+  }
+}
+
 TEST_F(PadLoopTest, TriggersGoOnInTalksAndSkipThem) {
   begin(RoomId::Tutorial);
   const auto& player = loop->run().player();

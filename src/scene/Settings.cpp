@@ -69,7 +69,9 @@ std::string withKeys(std::string_view text, const Settings& settings, std::optio
                                        std::pair("take", PadAction::Take)}) {
       result = withValue(result, name, padName(settings.button(action), *pad));
     }
-    // After a death checkbutton takes Start or A, which nobody binds anew.
+    // Nobody binds the other buttons anew. After a death checkbutton takes Start or A.
+    result = withValue(result, "confirm", padName(padConfirm(*pad), *pad));
+    result = withValue(result, "replay", padName(padReplay, *pad));
     return withValue(result, "restart", padStartName(*pad));
   }
   for (const auto& [name, control] : {std::pair("look", Control::Look), std::pair("execute", Control::Execute), std::pair("lock", Control::Lock),

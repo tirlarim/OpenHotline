@@ -143,6 +143,7 @@ TouchFacts touchFacts(const GameLoop& loop) {
   }
   const auto& run = loop.run();
   facts.stage = TouchStage::Scene;
+  if (const auto results = run.results()) facts.replays = results->page() == ResultsPage::Complete;
   if (run.showsScene()) return facts;
   const auto& player = run.player();
   const bool watches = player.talking() || player.choosingMask() || player.heldByScene();

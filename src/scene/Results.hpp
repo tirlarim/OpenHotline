@@ -181,7 +181,7 @@ public:
   ResultsPage followingPage() const;
   // An amount below 1 draws the motion between the previous step and this one.
   // Gets everything that the window shows. See sceneCamera.
-  GmxScene scene(f32 fade = 0, f32 amount = 1, glm::vec2 visible = {}, const Settings& settings = {}) const;
+  GmxScene scene(f32 fade = 0, f32 amount = 1, glm::vec2 visible = {}, const Settings& settings = {}, std::optional<PadBrand> pad = {}) const;
   PixelRect view() const { return art_.view; }
   ResultsPage page() const { return page_; }
   const GameProgress& progress() const { return progress_; }

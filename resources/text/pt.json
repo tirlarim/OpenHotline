@@ -564,7 +564,8 @@
     "chapter_complete": "CAPÍTULO CONCLUÍDO",
     "best_score": "PONTUAÇÃO MÁXIMA {points}",
     "career_score": "PONTUAÇÃO DA CARREIRA {points}",
-    "prompt": "CLIQUE ESQ.: CONTINUAR     {restart}: REPETIR"
+    "prompt": "CLIQUE ESQ.: CONTINUAR     {restart}: REPETIR",
+    "gamepad_prompt": "{confirm}: CONTINUAR     {replay}: REPETIR"
   },
   "speeches": {
     "tutorial_welcome": [

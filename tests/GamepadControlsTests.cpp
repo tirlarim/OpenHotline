@@ -133,6 +133,15 @@ TEST_F(GamepadTest, MenusTakeTheStickAsThePad) {
   EXPECT_EQ(push(PadButton::East), std::vector{Press::Back});
 }
 
+TEST_F(GamepadTest, ResultsOfferTheMissionAgainOnTheirLastPage) {
+  facts.stage = TouchStage::Scene;
+  EXPECT_EQ(push(PadButton::West), nothing) << "Nobody loses his points by a wrong button before";
+  push(PadButton::West, false);
+  facts.replays = true;
+  EXPECT_EQ(push(PadButton::West), std::vector{Press::Restart});
+  EXPECT_EQ(push(PadButton::South), std::vector{Press::Confirm});
+}
+
 TEST_F(GamepadTest, NintendoConfirmsWithItsA) {
   // SDL names the buttons by their place, and the A of this pad is at the right.
   pad.setBrand(PadBrand::Nintendo);
