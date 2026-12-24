@@ -70,6 +70,16 @@ class MakeReleaseTest(unittest.TestCase):
         self.assertEqual(item.findtext("link"), f"{RELEASES}/tag/v1.2.3")
         self.assertIn("gh release create v1.2.3", result.stdout)
 
+    def test_fills_in_the_text_of_the_release(self):
+        result = self.release()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        notes = self.build / "release" / "notes.md"
+        text = notes.read_text()
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=SCRIPT.parent, check=True, capture_output=True, text=True).stdout.strip()
+        self.assertNotIn("{{", text)
+        self.assertIn("/releases/download/v1.2.3/OpenHotline-macOS.zip", text)
+        self.assertIn(f'--target {commit} --title "OpenHotline v1.2.3" --notes-file "{notes}"', result.stdout)
+
     def test_keeps_the_signature_of_the_app(self):
         self.assertEqual(self.release().returncode, 0)
         unpacked = self.build / "unpacked"

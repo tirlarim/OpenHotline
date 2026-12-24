@@ -1,6 +1,6 @@
 #!/bin/sh
-# Packs the macOS app for a release and writes the Sparkle appcast that names it. The game reads appcast.xml from the
-# newest release, see "Releases" in docs/building.md.
+# Packs the macOS app for a release, writes the Sparkle appcast that names it, and fills in the text of the release from
+# .github/RELEASE_TEMPLATE.md. The game reads appcast.xml from the newest release, see "Releases" in docs/building.md.
 #
 # Usage: scripts/make_release.sh [build-directory]
 #
@@ -29,6 +29,12 @@ case $feed in
 esac
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
 tag=v$version
+# The tag goes to the newest commit, so the app has to come from it.
+commit=$(git -C "$root" rev-parse HEAD)
+built=$(/usr/libexec/PlistBuddy -c 'Print :Number' "$app/Contents/Resources/Build.plist" 2>/dev/null || echo unknown)
+if [ "$built" != "$(git -C "$root" rev-list --count HEAD)" ]; then
+  printf 'Warning: the app is build %s, not the newest commit. Build it again before you publish it.\n' "$built" >&2
+fi
 # Sparkle installs an update only with a valid signature.
 codesign --verify --deep --strict "$app" || fail "The signature of $app is broken. Build it again."
 
@@ -41,8 +47,9 @@ fi
 # generate_appcast adds to an appcast that it finds, and the feed should name only this release.
 out=$build/release
 archive=$out/OpenHotline-macOS.zip
+notes=$out/notes.md
 mkdir -p "$out"
-rm -f "$archive" "$out/appcast.xml"
+rm -f "$archive" "$out/appcast.xml" "$notes"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$archive"
 "$tools/generate_appcast" "$@" --download-url-prefix "$releases/download/$tag/" --link "$releases/tag/$tag" "$out"
 # With another key generate_appcast only warns and leaves the update unsigned, which Sparkle would refuse.
@@ -51,5 +58,11 @@ if ! grep -q 'sparkle:edSignature=' "$out/appcast.xml"; then
   fail "The key does not match SUPublicEDKey of the app, see cmake/SparklePublicKey.txt."
 fi
 
-printf '%s\n%s\n' "$archive" "$out/appcast.xml"
-printf 'Publish them with: gh release create %s --title "OpenHotline %s" "%s" "%s"\n' "$tag" "$version" "$archive" "$out/appcast.xml"
+size=$(stat -f %z "$archive" | awk '{ printf "%.1f", $1 / 1048576 }')
+sed -e "s|{{TAG}}|$tag|g" -e "s|{{SIZE}}|$size|g" "$root/.github/RELEASE_TEMPLATE.md" >"$notes"
+! grep '{{' "$notes" >&2 || fail "The script does not know these fields of .github/RELEASE_TEMPLATE.md."
+
+printf '%s\n%s\n%s\n' "$archive" "$out/appcast.xml" "$notes"
+# --target keeps the tag at the commit of the build, and GitHub refuses it when the commit is not pushed.
+printf 'Publish them with: gh release create %s --target %s --title "OpenHotline %s" --notes-file "%s" "%s" "%s"\n' \
+  "$tag" "$commit" "$tag" "$notes" "$archive" "$out/appcast.xml"

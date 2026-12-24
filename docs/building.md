@@ -36,8 +36,8 @@ Sparkle asks on the second start of the game whether to check by itself, and the
 To make a release:
 
 1. Raise the version in `project()` of [`CMakeLists.txt`](../CMakeLists.txt). Sparkle offers only a higher version than the one that runs, so the builds of the same version never ask for an update.
-2. Build and test the release preset, as above.
-3. Run the script. It packs `OpenHotline-macOS.zip`, writes `appcast.xml` beside it in `cmake-build-release-arm64-apple/release/`, and prints the `gh release create` command that publishes both under the tag `v<version>`:
+2. Commit and push, then build and test the release preset, as above.
+3. Run the script. It packs `OpenHotline-macOS.zip`, writes `appcast.xml` and the text of the release, `notes.md`, beside it in `cmake-build-release-arm64-apple/release/`, and prints the `gh release create` command that publishes them under the tag `v<version>`. The text comes from [`.github/RELEASE_TEMPLATE.md`](../.github/RELEASE_TEMPLATE.md):
 
    ```sh
    ./scripts/make_release.sh
