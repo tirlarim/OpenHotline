@@ -98,6 +98,11 @@ std::vector<GamepadControls::Press> GamepadControls::change(PadInput input, bool
     if (now && input == bindings_[static_cast<usize>(PadAction::Attack)]) return {Press::Attack};
     return {};
   }
+  // The button of the attack goes on in talks and in the pictures between the rooms, like the left mouse button.
+  if (facts.stage == TouchStage::Talk || facts.stage == TouchStage::Scene) {
+    if (now && input == bindings_[static_cast<usize>(PadAction::Attack)]) return {Press::Confirm};
+    return {};
+  }
   if (!fights(facts)) return {};
   std::vector<Press> presses;
   for (usize index = 0; index < padActionCount; ++index) {
@@ -209,6 +214,9 @@ void GamepadControls::apply(PlayerInput& input, const TouchFacts& facts, f32 fac
     input.attackHeld = acts(PadAction::Attack);
     return;
   }
+  // As with the mouse: one button held skips a talk, and the other one lets the results count faster.
+  if (facts.stage == TouchStage::Talk) input.secondaryHeld = acts(PadAction::Take);
+  if (facts.stage == TouchStage::Scene) input.attackHeld = acts(PadAction::Attack);
   if (!fights(facts)) return;
   input.attackHeld = acts(PadAction::Attack);
   input.secondaryHeld = acts(PadAction::Take);

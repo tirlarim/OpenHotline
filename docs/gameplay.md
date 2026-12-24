@@ -329,8 +329,8 @@ Any gamepad that the system knows plays on the Mac and on the iPad, with the but
 | Left stick | Walks at any angle, always at full speed | Chooses, like the pad |
 | Pad | Walks in eight directions | Chooses |
 | Right stick | Aims and turns the player. The crosshair stays where the stick leaves it. At home, in shops and in other calm places he turns to where he walks while the stick rests | — |
-| Right trigger | Attacks. Hold it to attack again or to fire on | — |
-| Left trigger | Takes a weapon or throws the one in your hands. Hold it to drop the weapon beside you | — |
+| Right trigger | Attacks. Hold it to attack again or to fire on. Goes on in talks and in the results | — |
+| Left trigger | Takes a weapon or throws the one in your hands. Hold it to drop the weapon beside you, or to skip a talk | — |
 | **A** | Finishes an enemy on the floor or takes a human shield. Press it or the right trigger again for each blow. Goes on in talks, tries again after a death | Confirms |
 | Click of the right stick | Locks the aim on the enemy in the picture who is nearest to the crosshair, or lets him go | — |
 | Left shoulder | Looks further, like **Shift** | — |

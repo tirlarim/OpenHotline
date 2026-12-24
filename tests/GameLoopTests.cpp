@@ -796,6 +796,24 @@ TEST_F(PadLoopTest, RoomPausesWhenTheGamepadThatPlaysIsGone) {
   EXPECT_EQ(loop->mode(), GameLoop::Mode::Pause) << "A second one does not go on with the game";
 }
 
+TEST_F(PadLoopTest, TriggersGoOnInTalksAndSkipThem) {
+  begin(RoomId::Tutorial);
+  const auto& player = loop->run().player();
+  framesUntil([&] { return player.talking(); });
+  padFrames(30);
+  ASSERT_EQ(player.conversation()->page(), 0u);
+  pull(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+  EXPECT_EQ(player.conversation()->page(), 1u);
+  padFrames(15);
+  push(SDL_GAMEPAD_BUTTON_SOUTH);
+  EXPECT_EQ(player.conversation()->page(), 2u);
+  axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1);
+  padFrames(20);
+  EXPECT_TRUE(player.talking()) << "Only a long pull skips the words";
+  padFrames(20);
+  EXPECT_FALSE(player.talking());
+}
+
 TEST_F(GameLoopTest, StepsDoNotDependOnTheDisplay) {
   for (const u64 rate : {30, 60, 144}) {
     SCOPED_TRACE(rate);

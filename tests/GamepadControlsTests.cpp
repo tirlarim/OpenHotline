@@ -125,6 +125,10 @@ TEST_F(GamepadTest, MenusTakeTheStickAsThePad) {
   facts.stage = TouchStage::Talk;
   EXPECT_EQ(push(PadButton::South), std::vector{Press::Confirm}) << "A talk goes on";
   EXPECT_EQ(push(PadButton::Start), std::vector{Press::Back}) << "and Start pauses it";
+  EXPECT_EQ(move(PadAxis::LeftTrigger, 0), nothing);
+  EXPECT_EQ(move(PadAxis::RightTrigger, 0.9F), std::vector{Press::Confirm}) << "The attack goes on as well, like the left mouse button";
+  EXPECT_EQ(move(PadAxis::LeftTrigger, 0.9F), nothing);
+  EXPECT_TRUE(input().secondaryHeld) << "Held, it skips the talk";
   facts.stage = TouchStage::Puzzle;
   EXPECT_EQ(push(PadButton::East), std::vector{Press::Back});
 }
