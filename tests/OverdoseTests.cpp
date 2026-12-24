@@ -105,7 +105,7 @@ TEST_F(OverdoseTest, WholeMissionCountsForTheProfile) {
       }
       if (!target) break;
       run.step({.movement = (way.empty() ? target->position : way.front()) - player.position(), .look = cursorOver(player, target->position),
-                .attackHeld = true, .attackPressed = tick % 20 == 0, .executePressed = target->knockedOut && tick % 10 == 0});
+                .attackHeld = true, .attackPressed = tick % 20 == 0, .executePressed = target->knockedOut && !player.executing() && tick % 10 == 0});
     }
     EXPECT_EQ(run.player().remainingEnemies(), 0u);
   };

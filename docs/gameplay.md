@@ -23,7 +23,7 @@ Lethal hits spill blood and shake the camera. Stains and pools stay on the floor
 
 Press the **scroll wheel** or **E** with the crosshair over an enemy to lock on to him. The crosshair turns red and stays on him, and the player keeps aiming there while he moves. Press again to release. The lock ends when the enemy falls. The briefcase carrier and the hobo cannot be locked.
 
-Press **Space** near a knocked-out enemy to begin an execution. With fists or a blunt weapon, click the left mouse button again between strikes until the execution finishes. With a knife, the execution completes automatically. Bullets pass you until the end of an execution, but blows and dogs still kill you. A door that you touch meanwhile swings as if you walked into it, and with bare hands, a knife or a drill your victim moves it too. It can knock out somebody behind it. Space also kills an enemy on his feet right in front of you, from any side. Your weapon falls to the floor, because it takes both hands. Now and then somebody crawls away after a blow. He is out of the fight, and **Space** beside him ends it.
+Press **Space** near a knocked-out enemy to begin an execution. With fists or a blunt weapon, click the left mouse button again between strikes until the execution finishes. **Space** strikes as well, which the original leaves to the mouse. With a knife, the execution completes automatically. Bullets pass you until the end of an execution, but blows and dogs still kill you. A door that you touch meanwhile swings as if you walked into it, and with bare hands, a knife or a drill your victim moves it too. It can knock out somebody behind it. Space also kills an enemy on his feet right in front of you, from any side. Your weapon falls to the floor, because it takes both hands. Now and then somebody crawls away after a blow. He is out of the fight, and **Space** beside him ends it.
 
 Tap **right mouse button** to pick up a settled weapon within 32 world pixels. If you are holding a weapon, a tap throws it toward the cursor and picks up another nearby weapon if available. Hold the right button for 20 simulation steps (about one third of a second) to drop the held weapon to the side. Fast blunt throws knock out enemies. A knife throw can kill or knock out. Held weapons, enemy corpses, and dropped weapons persist through stair travel.
 
@@ -331,7 +331,7 @@ Any gamepad that the system knows plays on the Mac and on the iPad, with the but
 | Right stick | Aims and turns the player. The crosshair stays where the stick leaves it. At home, in shops and in other calm places he turns to where he walks while the stick rests | — |
 | Right trigger | Attacks. Hold it to attack again or to fire on | — |
 | Left trigger | Takes a weapon or throws the one in your hands. Hold it to drop the weapon beside you | — |
-| **A** | Finishes an enemy on the floor or takes a human shield. Goes on in talks, tries again after a death | Confirms |
+| **A** | Finishes an enemy on the floor or takes a human shield. Press it or the right trigger again for each blow. Goes on in talks, tries again after a death | Confirms |
 | Click of the right stick | Locks the aim on the enemy in the picture who is nearest to the crosshair, or lets him go | — |
 | Left shoulder | Looks further, like **Shift** | — |
 | **Start** | Pauses. Tries again after a death | Confirms |

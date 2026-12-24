@@ -103,7 +103,7 @@ void RoomSession::riderHolds(SceneHold& hold) const {
 
 void RoomSession::stepRider(const PlayerInput& input) {
   if (player_.execution) {
-    stepExecution(player_, world(), input.attackPressed);
+    stepExecution(player_, world(), input.attackPressed || input.executePressed);
     return;
   }
   if (!riderArmed()) {

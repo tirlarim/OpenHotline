@@ -267,6 +267,21 @@ TEST_F(GameTest, LockKeepsTheAimOnAnEnemy) {
   EXPECT_LT(std::abs(std::remainder(player.facing() - 270, 360.0F)), 40) << "The mouse aims again";
 }
 
+TEST_F(GameTest, ButtonThatBeginsAnExecutionAlsoStrikes) {
+  const auto room = loadRoom(rooms / "rmTutorial.room");
+  for (const auto weapon : {WeaponKind::None, WeaponKind::Bat}) {
+    auto player = overVictim(room, {260, 178}, 0, weapon);
+    player.step({.executePressed = true});
+    ASSERT_TRUE(player.executing());
+    for (i32 tick = 0; tick < 60; ++tick) player.step({});
+    EXPECT_TRUE(player.executing()) << "The man waits for the blows";
+    // Whoever knows only this one button gets up again too.
+    for (i32 tick = 0; tick < 200 && player.executing(); ++tick) player.step({.executePressed = tick % 16 == 0});
+    EXPECT_FALSE(player.executing());
+    EXPECT_TRUE(player.state().enemies.front().corpse);
+  }
+}
+
 TEST_F(GameTest, GamepadLocksOnWhoeverIsNearestInThePicture) {
   const auto room = loadRoom(rooms / "rmTutorial.room");
   RoomSession player(room, {260, 178});

@@ -281,7 +281,7 @@ void RoomSession::stepCombat(const PlayerInput& input) {
   // The revolver is only for the old man.
   if (player_.inventory.lastGun) return;
   if (player_.execution) {
-    stepExecution(player_, world(), input.attackPressed);
+    stepExecution(player_, world(), input.attackPressed || input.executePressed);
     return;
   }
   if (player_.reload > 0) --player_.reload;

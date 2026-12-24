@@ -17,11 +17,12 @@ namespace {
 constexpr f32 pourFrame = 4;
 
 // Each of these makes one step of its execution and returns true when the victim is dead.
-bool bash(const Player& player, RoomState& state, Player::Execution& execution, bool attackPressed) {
+bool bash(const Player& player, RoomState& state, Player::Execution& execution, bool strikes) {
   bool finished = false;
-  // objEnemyBash waits at frame 3 for each new left mouse press.
+  // objEnemyBash waits at frame 3 for each new left mouse press. Here the button that began the execution strikes as well, or
+  // the player would kneel on the man for as long as he presses the wrong one.
   if (execution.frame < 3) execution.frame = std::min(3.0F, execution.frame + 0.25F);
-  else if (attackPressed) {
+  else if (strikes) {
     shakeCamera(state.effects, execution.punches == 0 ? 5 : 3);
     state.sounds.push_back(Sound::WeaponHit);
     if (execution.punches == 0) {
@@ -89,10 +90,10 @@ bool pierce(const Player& player, RoomState& state, Player::Execution& execution
   return finished;
 }
 
-bool club(const Player& player, RoomState& state, Player::Execution& execution, bool attackPressed) {
+bool club(const Player& player, RoomState& state, Player::Execution& execution, bool strikes) {
   // objPHoboBlunt needs one swing. objPBluntKill uses three.
   const i32 lastHurt = state.enemies[execution.target].kind == EnemyKind::Hobo ? 4 : 11;
-  if (execution.frame == 0 && execution.hurt == static_cast<f32>(execution.targetHurt) && attackPressed) {
+  if (execution.frame == 0 && execution.hurt == static_cast<f32>(execution.targetHurt) && strikes) {
     const bool once = player.strongFists() && lastHurt == 11;
     execution.targetHurt = once ? lastHurt : std::min(lastHurt, execution.targetHurt + 4);
     execution.hurt = once ? 8 : execution.hurt + 1;
@@ -107,8 +108,8 @@ bool club(const Player& player, RoomState& state, Player::Execution& execution, 
   return finished;
 }
 
-bool finish(const Player& player, RoomState& state, Player::Execution& execution, const PlayerInventory& held, bool attackPressed) {
-  if (held.unarmed()) return bash(player, state, execution, attackPressed);
+bool finish(const Player& player, RoomState& state, Player::Execution& execution, const PlayerInventory& held, bool strikes) {
+  if (held.unarmed()) return bash(player, state, execution, strikes);
   switch (held.weapon) {
     case WeaponKind::Knife: return slit(player, state, execution);
     case WeaponKind::Drill: return drill(player, state, execution);
@@ -116,7 +117,7 @@ bool finish(const Player& player, RoomState& state, Player::Execution& execution
     case WeaponKind::Cue:
     case WeaponKind::BrokenCue:
     case WeaponKind::Axe: return pierce(player, state, execution, held.weapon);
-    default: return club(player, state, execution, attackPressed);
+    default: return club(player, state, execution, strikes);
   }
 }
 
@@ -193,12 +194,12 @@ void startExecution(Player& player, const PlayerWorld& world) {
   if (!world.room.rider) snapNeckOfCrawler(player, world);
 }
 
-void stepExecution(Player& player, const PlayerWorld& world, bool attackPressed) {
+void stepExecution(Player& player, const PlayerWorld& world, bool strikes) {
   auto& execution = *player.execution;
   // The biker uses his boot, his cleaver or a knife like these weapons.
   const auto held = world.room.rider ? PlayerInventory{.weapon = execution.blow} : player.inventory;
   const bool ambush = execution.style != Player::ExecutionStyle::Finish;
-  if (!(ambush ? stepAmbush(player, world) : finish(player, world.state, execution, held, attackPressed))) return;
+  if (!(ambush ? stepAmbush(player, world) : finish(player, world.state, execution, held, strikes))) return;
 
   if (!ambush) finishEnemy(world.state.enemies[execution.target], held, world.state, world.score);
   // The cleaver and the boot have pictures of their own, and the last one shows the body.

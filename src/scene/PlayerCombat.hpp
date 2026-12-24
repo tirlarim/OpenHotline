@@ -34,7 +34,7 @@ const HiddenMask* reachedHiddenMask(const Player& player, const Room& room, cons
 void steamPots(const Player& player, RoomState& state);
 
 void startExecution(Player& player, const PlayerWorld& world);
-void stepExecution(Player& player, const PlayerWorld& world, bool attackPressed);
+void stepExecution(Player& player, const PlayerWorld& world, bool strikes);
 // An enemy on his feet, from behind, and one who crawls away. Both return false if nobody is there.
 bool cutThroatOfEnemy(Player& player, const PlayerWorld& world);
 bool snapNeckOfCrawler(Player& player, const PlayerWorld& world);
