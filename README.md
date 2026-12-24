@@ -9,8 +9,7 @@
 <p align="center">
   <a href="docs/building.md"><strong>Build from source</strong></a> ·
   <a href="docs/development.md">Development</a> ·
-  <a href="docs/architecture.md">Architecture</a> ·
-  <a href="metro-features-todo.md">Progress</a>
+  <a href="docs/architecture.md">Architecture</a>
 </p>
 
 <p align="center">

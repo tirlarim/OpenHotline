@@ -1,6 +1,6 @@
 # Architecture of OpenHotline
 
-This document explains how the code is put together and why, and how to add a scene. [Building](building.md) explains how to build, [How the game plays](gameplay.md) what each screen does, and the project map in [Development](development.md#project-map) says what each file is for. The [review](architecture-review.md) and the [tasks](architecture-tasks.md) tell how the code came to this state.
+This document explains how the code is put together and why, and how to add a scene. [Building](building.md) explains how to build, [How the game plays](gameplay.md) what each screen does, and the project map in [Development](development.md#project-map) says what each file is for.
 
 - [Layers](#layers)
 - [From a key to a picture](#from-a-key-to-a-picture)

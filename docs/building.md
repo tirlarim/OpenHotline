@@ -73,8 +73,6 @@ brew install --HEAD tirlarim/llvm-trunk/llvm-trunk
 
 The presets resolve exact Cellar paths, so the compiler that `PATH`, `ccache` or `brew link` selects does not affect them. Each compiler and architecture has its own vcpkg triplet and installed tree, so Apple Clang and the two LLVM channels never mix.
 
-Known-good paths, workarounds, and limitations that should wait for an upstream fix are in the [compiler notes](compiler-notes/README.md).
-
 ### Compile-time trace
 
 `enable_clang_time_trace(project_core)` turns on the trace of every Clang build. Create one Perfetto timeline from a clean LLVM trunk build:
