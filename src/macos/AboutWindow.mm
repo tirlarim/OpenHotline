@@ -190,8 +190,7 @@ NSView* authorColumn() {
     link(@"stasromanov801@gmail.com", @"mailto:stasromanov801@gmail.com"),
   ], NSLayoutAttributeLeading, 5);
   auto* rights = column(@[
-    // TODO: The name of the license, once it is chosen.
-    label(@"License to be decided", small, secondaryColor()),
+    label(@"PolyForm Noncommercial 1.0.0", small, secondaryColor()),
     label(@"© 2026 Tirlarim", small, secondaryColor()),
   ], NSLayoutAttributeLeading, 4);
   return column(@[author, rights], NSLayoutAttributeLeading, 12);

@@ -64,4 +64,10 @@ Rely on your wits to choreograph your way through seemingly impossible situation
   <tr><td><strong>iPad</strong></td><td>iPadOS 26 or later with an M1 or later, played with the touch screen or a gamepad</td></tr>
 </table>
 
+## License
+
+[PolyForm Noncommercial License 1.0.0](LICENSE.md) · [Copyright notice](NOTICE)
+
+The license covers the code of OpenHotline. The images, sounds, music, rooms and words of Hotline Miami in [`resources/`](resources/README.md) belong to their owners, and the license gives no rights to them.
+
 <p align="center"><sub>Hotline Miami © 2012 Dennaton Games, published by Devolver Digital. OpenHotline is a fan port and is not affiliated with them.</sub></p>
