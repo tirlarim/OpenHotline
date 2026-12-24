@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 320 200">
+  <!-- Enlarges the picture without blending its pixels. -->
+  <image href="dmg-background.png" width="320" height="200" image-rendering="pixelated"/>
+</svg>

@@ -44,7 +44,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         super().do_GET()
-        if self.path.endswith(".zip"):
+        if self.path.endswith(".dmg"):
             self.sent.add(self.path)
 
     def log_message(self, *_):
@@ -91,9 +91,9 @@ def publish(work, name, releases):
     key = build / "key"
     key.write_text(TEST_KEY)
     subprocess.run([REPOSITORY / "scripts/make_release.sh", build], check=True, stdout=subprocess.DEVNULL,
-                   env=dict(os.environ, OPENHOTLINE_SPARKLE_KEY=str(key)))
+                   env=dict(os.environ, OPENHOTLINE_SPARKLE_KEY=str(key), OPENHOTLINE_DMG_NO_FINDER="1"))
     site = work / "site" / name
-    for file, folder in {"appcast.xml": "latest/download", "OpenHotline-macOS.zip": f"download/v{NEW_VERSION}"}.items():
+    for file, folder in {"appcast.xml": "latest/download", "OpenHotline-macOS.dmg": f"download/v{NEW_VERSION}"}.items():
         (site / folder).mkdir(parents=True)
         shutil.move(build / "release" / file, site / folder / file)
 
@@ -104,7 +104,7 @@ def publish_changed(work, name, original, address):
     subprocess.run(["cp", "-cR", work / "site" / original, site], check=True)
     appcast = site / "latest/download/appcast.xml"
     appcast.write_text(appcast.read_text().replace(f"{address}/{original}/", f"{address}/{name}/"))
-    archive = site / f"download/v{NEW_VERSION}/OpenHotline-macOS.zip"
+    archive = site / f"download/v{NEW_VERSION}/OpenHotline-macOS.dmg"
     with open(archive, "r+b") as file:
         file.seek(archive.stat().st_size // 2)
         byte = file.read(1)

@@ -318,7 +318,9 @@ if(BUILD_TESTING)
     add_test(NAME gmx-importer COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/import_gmx_test.py")
     add_test(NAME steam-importer COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/import_steam_test.py")
     add_test(NAME release-script COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/make_release_test.py" "${sparkle_SOURCE_DIR}")
-    set_tests_properties(gmx-importer steam-importer release-script PROPERTIES TIMEOUT 30)
+    set_tests_properties(gmx-importer steam-importer PROPERTIES TIMEOUT 30)
+    # It packs two disk images, and hdiutil needs up to ten seconds for each.
+    set_tests_properties(release-script PROPERTIES TIMEOUT 90)
   endif()
   include(GoogleTest)
   # The validation of Metal ends a test at the first wrong command, which the GPU may forgive or answer with a hang.

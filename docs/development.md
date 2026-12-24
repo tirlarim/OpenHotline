@@ -253,5 +253,5 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`external/`](../external/README.md) | Copies of the libraries and the CMake helpers of the same author |
 | [`scripts/sync-external.sh`](../scripts/sync-external.sh) | Takes new versions of these copies from their own repositories |
 | [`scripts/check_update.py`](../scripts/check_update.py) | Lets a copy of the macOS app update itself through Sparkle, without GitHub |
-| [`scripts/make_release.sh`](../scripts/make_release.sh) | Packs the macOS app for a release, writes the appcast of Sparkle and fills in the text of the release, see [Releases](building.md#releases) |
+| [`scripts/make_release.sh`](../scripts/make_release.sh) | Packs the macOS app into a disk image for a release, writes the appcast of Sparkle and fills in the text of the release, see [Releases](building.md#releases) |
 | [`tests/`](../tests) | One file per area: doors, enemies, navigation, player combat, rooms, briefcase, subway, alley, and results. [`TestSupport.hpp`](../tests/TestSupport.hpp) has the shared fixture |

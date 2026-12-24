@@ -32,6 +32,10 @@ The build turns the PNG file into `OpenHotline.icns` with all sizes that macOS n
 
 macOS rounds the corners of the icon in Finder, and in the Dock while the game is closed. The game sets the square picture itself when it starts, see [the workarounds for macOS](../docs/macos-workarounds.md#rounded-icon).
 
+## Disk image
+
+[`packaging/dmg-background.png`](packaging/dmg-background.png) is the background of the window of the disk image that [`make_release.sh`](../scripts/make_release.sh) packs for a release. It has 320 × 200 large pixels, and the palms, the arrow and the letters come from the sprites and fonts of the game. [`dmg-background.svg`](packaging/dmg-background.svg) enlarges it without blending. Finder writes the names of the icons in black or in white, depending on the appearance of the Mac, and the pink under them has enough contrast with both.
+
 ## Words
 
 [`text/en.json`](text/en.json) has everything that the player reads: the menus, the hints, the results, and what people say. The C++ code never contains these words and never depends on them. [`text.fbs`](text.fbs) lists the fields. The build stops if a file misses one, so a translation is always complete.

@@ -25,6 +25,7 @@ SPARKLE_NAMESPACE = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
 
 
 @unittest.skipUnless(SPARKLE, "Pass the directory of the Sparkle release archive")
+@unittest.skipUnless(shutil.which("create-dmg") and shutil.which("rsvg-convert"), "Install create-dmg and librsvg")
 class MakeReleaseTest(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -55,39 +56,37 @@ class MakeReleaseTest(unittest.TestCase):
     def release(self, key=TEST_KEY):
         key_file = self.build / "key"
         key_file.write_text(key)
-        environment = dict(os.environ, OPENHOTLINE_SPARKLE_KEY=str(key_file))
+        environment = dict(os.environ, OPENHOTLINE_SPARKLE_KEY=str(key_file), OPENHOTLINE_DMG_NO_FINDER="1")
         return subprocess.run([SCRIPT, self.build], env=environment, capture_output=True, text=True)
 
-    def test_names_the_signed_archive_of_the_release(self):
+    # One release for all of its files, because packing a disk image takes seconds.
+    def test_packs_signs_and_describes_the_release(self):
         result = self.release()
         self.assertEqual(result.returncode, 0, result.stderr)
-        archive = self.build / "release" / "OpenHotline-macOS.zip"
-        item = ElementTree.parse(self.build / "release" / "appcast.xml").find("channel/item")
-        enclosure = item.find("enclosure")
-        self.assertEqual(enclosure.get("url"), f"{RELEASES}/download/v1.2.3/OpenHotline-macOS.zip")
-        self.assertEqual(int(enclosure.get("length")), archive.stat().st_size)
-        self.assertTrue(enclosure.get(SPARKLE_NAMESPACE + "edSignature"))
-        self.assertEqual(item.findtext(SPARKLE_NAMESPACE + "version"), "1.2.3")
-        self.assertEqual(item.findtext("link"), f"{RELEASES}/tag/v1.2.3")
-        self.assertIn("gh release create v1.2.3", result.stdout)
-
-    def test_fills_in_the_text_of_the_release(self):
-        result = self.release()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        notes = self.build / "release" / "notes.md"
-        text = notes.read_text()
-        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=SCRIPT.parent, check=True, capture_output=True, text=True).stdout.strip()
-        self.assertNotIn("{{", text)
-        self.assertIn("/releases/download/v1.2.3/OpenHotline-macOS.zip", text)
-        icon = re.search(r"/raw/v1\.2\.3/([^\"]+)", text)
-        self.assertTrue(icon and (SCRIPT.parent.parent / icon[1]).is_file(), "The icon of the release is not in the repository")
-        self.assertIn(f'--target {commit} --title "OpenHotline v1.2.3" --notes-file "{notes}"', result.stdout)
-
-    def test_keeps_the_signature_of_the_app(self):
-        self.assertEqual(self.release().returncode, 0)
-        unpacked = self.build / "unpacked"
-        subprocess.run(["ditto", "-x", "-k", self.build / "release" / "OpenHotline-macOS.zip", unpacked], check=True)
-        subprocess.run(["codesign", "--verify", "--deep", "--strict", unpacked / "OpenHotline.app"], check=True, capture_output=True)
+        image = self.build / "release" / "OpenHotline-macOS.dmg"
+        with self.subTest("The appcast names the signed image"):
+            item = ElementTree.parse(self.build / "release" / "appcast.xml").find("channel/item")
+            enclosure = item.find("enclosure")
+            self.assertEqual(enclosure.get("url"), f"{RELEASES}/download/v1.2.3/OpenHotline-macOS.dmg")
+            self.assertEqual(int(enclosure.get("length")), image.stat().st_size)
+            self.assertTrue(enclosure.get(SPARKLE_NAMESPACE + "edSignature"))
+            self.assertEqual(item.findtext(SPARKLE_NAMESPACE + "version"), "1.2.3")
+            self.assertEqual(item.findtext("link"), f"{RELEASES}/tag/v1.2.3")
+        with self.subTest("The text of the release is complete"):
+            notes = self.build / "release" / "notes.md"
+            text = notes.read_text()
+            commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=SCRIPT.parent, check=True, capture_output=True, text=True).stdout.strip()
+            self.assertNotIn("{{", text)
+            self.assertIn("/releases/download/v1.2.3/OpenHotline-macOS.dmg", text)
+            icon = re.search(r"/raw/v1\.2\.3/([^\"]+)", text)
+            self.assertTrue(icon and (SCRIPT.parent.parent / icon[1]).is_file(), "The icon of the release is not in the repository")
+            self.assertIn(f'gh release create v1.2.3 --target {commit} --title "OpenHotline v1.2.3" --notes-file "{notes}"', result.stdout)
+        with self.subTest("The image holds the signed app and the link to Applications"):
+            volume = self.build / "volume"
+            subprocess.run(["hdiutil", "attach", "-quiet", "-nobrowse", "-readonly", "-mountpoint", volume, image], check=True, capture_output=True)
+            self.addCleanup(subprocess.run, ["hdiutil", "detach", "-quiet", "-force", volume], check=True)
+            subprocess.run(["codesign", "--verify", "--deep", "--strict", volume / "OpenHotline.app"], check=True, capture_output=True)
+            self.assertEqual(os.readlink(volume / "Applications"), "/Applications")
 
     def test_stops_without_a_feed(self):
         self.write_app(feed="")

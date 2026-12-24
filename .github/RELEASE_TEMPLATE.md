@@ -6,7 +6,7 @@
 
 | Platform | Architecture | File | Size | Notes |
 | :-- | :-- | :-- | --: | :-- |
-| **macOS** | `arm64` | [**OpenHotline-macOS.zip**](https://github.com/tirlarim/OpenHotline/releases/download/{{TAG}}/OpenHotline-macOS.zip) | {{SIZE}}&nbsp;MiB | macOS 26+, M1 or later |
+| **macOS** | `arm64` | [**OpenHotline-macOS.dmg**](https://github.com/tirlarim/OpenHotline/releases/download/{{TAG}}/OpenHotline-macOS.dmg) | {{SIZE}}&nbsp;MiB | macOS 26+, M1 or later |
 | **iPadOS** | `arm64` | [**Build from source**](https://github.com/tirlarim/OpenHotline/blob/{{TAG}}/docs/building.md#ipad) | – | iPadOS 26+, M1 or later |
 
 > [!TIP]
