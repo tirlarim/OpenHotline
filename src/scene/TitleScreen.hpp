@@ -54,6 +54,8 @@ private:
   // The player uses a touch screen.
   bool touch_ = false;
   std::optional<PadAction> binding_;
+  // The gamepad that has been used last here.
+  PadBrand pad_ = PadBrand::Xbox;
   // The main page has the line that leaves the game.
   bool quits_;
   DirectionPress press_;

@@ -342,7 +342,7 @@ void RoomSession::stepStairs(const PlayerInput& still) {
     // The persistent GMX player walks along addy * 3 while the room fades out.
     const auto direction = stairway().direction;
     player_.velocity = direction * 3.0F;
-    step({player_.reversed() ? -direction : direction});
+    step({.movement = player_.reversed() ? -direction : direction, .view = still.view, .assist = still.assist, .pad = still.pad});
   }
   player_.invulnerable = trial;
 }

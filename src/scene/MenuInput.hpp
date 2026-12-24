@@ -18,6 +18,8 @@ struct MenuInput {
   std::optional<PadInput> button;
   // The player uses a touch screen, so the options have a line for it.
   bool touch = false;
+  // The player uses a gamepad, so the pages name its buttons.
+  std::optional<PadBrand> pad;
   // A click or a tap at this place, in GMX pixels from the center of the view. A tap only acts on what it hits, while a
   // click also confirms.
   std::optional<glm::vec2> click;

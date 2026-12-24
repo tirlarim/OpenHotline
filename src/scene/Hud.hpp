@@ -50,7 +50,7 @@ struct HudStatus {
   // The player uses a touch screen. Its controls show the rounds, and no key restarts.
   bool touch = false;
   // The player uses a gamepad, so the hints name its buttons.
-  bool pad = false;
+  std::optional<PadBrand> pad;
 };
 
 // Points that rise from a hit in the room. The second line is empty for a single award.
@@ -99,7 +99,7 @@ public:
   // The signs are those of a touch screen.
   bool touch() const { return status_.touch; }
   // The hints name the buttons of a gamepad.
-  bool pad() const { return status_.pad; }
+  std::optional<PadBrand> pad() const { return status_.pad; }
   std::string_view bannerText() const { return banner_ ? banner_->text : std::string_view{}; }
   std::string_view title() const { return titleSteps_ > 0 ? title_ : std::string_view{}; }
   std::string_view hint() const { return status_.hint; }

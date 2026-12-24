@@ -19,10 +19,24 @@ void Settings::bind(PadAction action, PadInput input) {
   target = input;
 }
 
-std::string_view padName(PadInput input) {
-  static constexpr std::array<std::string_view, static_cast<usize>(PadInput::Count)> names{"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "LS", "RS"};
-  const auto index = static_cast<usize>(input);
-  return index < names.size() ? names[index] : std::string_view{};
+std::string_view padName(PadInput input, PadBrand brand) {
+  using Names = std::array<std::string_view, static_cast<usize>(PadInput::Count)>;
+  static constexpr std::array<Names, static_cast<usize>(PadBrand::Count)> names{{
+      {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "LS", "RS"},
+      {"X", "O", "SQUARE", "TRIANGLE", "L1", "R1", "L2", "R2", "L3", "R3"},
+      {"B", "A", "Y", "X", "L", "R", "ZL", "ZR", "LS", "RS"},
+  }};
+  return input < PadInput::Count && brand < PadBrand::Count ? names[static_cast<usize>(brand)][static_cast<usize>(input)] : std::string_view{};
+}
+
+std::string_view padStartName(PadBrand brand) {
+  switch (brand) {
+    case PadBrand::PlayStation: return "OPTIONS";
+    case PadBrand::Nintendo: return "+";
+    case PadBrand::Xbox:
+    case PadBrand::Count: break;
+  }
+  return "START";
 }
 
 bool Settings::bindable(const Key& key) {
@@ -37,7 +51,7 @@ std::string_view keyName(const Key& key) {
   return key.code == space ? std::string_view(texts().controls->space) : key.name;
 }
 
-std::string withKeys(std::string_view text, const Settings& settings, bool pad) {
+std::string withKeys(std::string_view text, const Settings& settings, std::optional<PadBrand> pad) {
   const auto move = [&] {
     std::string names;
     bool letters = true;
@@ -53,10 +67,10 @@ std::string withKeys(std::string_view text, const Settings& settings, bool pad) 
     // scrScoreDrawStory names the left shoulder for the look and A for the finish, which the player may bind anew.
     for (const auto& [name, action] : {std::pair("look", PadAction::Look), std::pair("execute", PadAction::Finish), std::pair("lock", PadAction::Lock),
                                        std::pair("take", PadAction::Take)}) {
-      result = withValue(result, name, padName(settings.button(action)));
+      result = withValue(result, name, padName(settings.button(action), *pad));
     }
     // After a death checkbutton takes Start or A, which nobody binds anew.
-    return withValue(result, "restart", "START");
+    return withValue(result, "restart", padStartName(*pad));
   }
   for (const auto& [name, control] : {std::pair("look", Control::Look), std::pair("execute", Control::Execute), std::pair("lock", Control::Lock),
                                       std::pair("restart", Control::Restart)}) {

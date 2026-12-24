@@ -101,7 +101,7 @@ std::vector<std::string> TitleScreen::labels(Menu menu, const Settings& settings
       for (const auto& [action, text] : {std::pair(PadAction::Attack, &words.pad_attack), std::pair(PadAction::Take, &words.pad_take),
                                          std::pair(PadAction::Finish, &words.pad_finish), std::pair(PadAction::Look, &words.pad_look),
                                          std::pair(PadAction::Lock, &words.pad_lock)}) {
-        lines.push_back(withValue(*text, "button", binding_ == action ? std::string_view(words.press_button) : padName(settings.button(action))));
+        lines.push_back(withValue(*text, "button", binding_ == action ? std::string_view(words.press_button) : padName(settings.button(action), pad_)));
       }
       lines.push_back(words.back);
       return lines;
@@ -116,6 +116,7 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
   palms_.step();
   if (reveal_ < 180) reveal_ += reveal_ < 90 ? 5 : 2;
   touch_ = input.touch;
+  pad_ = input.pad.value_or(pad_);
   const auto count = labels(menu_, settings).size();
   line_ = (line_ + count + static_cast<usize>(press_.step(input.direction.y))) % count;
   // A click on a line chooses it. A tap does nothing beside the lines, and a click confirms the chosen line anywhere.

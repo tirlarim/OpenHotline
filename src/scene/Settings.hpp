@@ -1,6 +1,7 @@
 #pragma once
 #include <types/types.h>
 #include <array>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -26,8 +27,14 @@ enum class PadInput : u8 { South, East, West, North, LeftShoulder, RightShoulder
 enum class PadAction : u8 { Attack, Take, Finish, Look, Lock, Count };
 inline constexpr usize padActionCount = static_cast<usize>(PadAction::Count);
 
-// The name on that button of an Xbox pad, the same in every language.
-std::string_view padName(PadInput input);
+// Whose names the buttons of a gamepad have. An unknown one has those of Xbox.
+enum class PadBrand : u8 { Xbox, PlayStation, Nintendo, Count };
+// The name on that button, the same in every language. The fonts have no pictures of the four shapes of PlayStation.
+std::string_view padName(PadInput input, PadBrand brand = PadBrand::Xbox);
+std::string_view padStartName(PadBrand brand);
+// The button that confirms in the menus and goes on in talks. A is at the right on a pad of Nintendo, and its players
+// confirm with it. The other one of the two goes back.
+constexpr PadInput padConfirm(PadBrand brand) { return brand == PadBrand::Nintendo ? PadInput::East : PadInput::South; }
 
 // When a gun fires on a touch screen. Its button is a stick that aims.
 enum class GunFire : u8 {
@@ -76,6 +83,6 @@ std::string_view keyName(const Key& key);
 
 // Replaces {move}, {look}, {execute}, {lock}, {restart} and {take} with the names of the keys. With a gamepad they are
 // the names of its buttons, except {move}, which only the first talk of the tutorial has.
-std::string withKeys(std::string_view text, const Settings& settings, bool pad = false);
+std::string withKeys(std::string_view text, const Settings& settings, std::optional<PadBrand> pad = {});
 
 }

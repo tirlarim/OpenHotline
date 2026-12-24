@@ -193,6 +193,7 @@ GameLoop::Next GameLoop::stepMenu() {
                                     .key = std::exchange(frontKey_, std::nullopt),
                                     .button = std::exchange(frontButton_, std::nullopt),
                                     .touch = input_.assist,
+                                    .pad = input_.pad,
                                     .click = menuClick(),
                                     .drag = input_.drag,
                                     .view = input_.view});
@@ -301,7 +302,7 @@ std::string GameLoop::title() const {
   if (front_) return "OpenHotline";
   if (run_.results()) return "OpenHotline — " + words.results;
   auto title = fmt::format("OpenHotline — {}", run_.room().title());
-  if (player.dead()) return title + " — " + withKeys(words.retry, settings_);
+  if (player.dead()) return title + " — " + withKeys(words.retry, settings_, player.hud().pad());
   if (run_.room().id == RoomId::Alley && player.missionDone()) title += " — " + words.alley_cleared;
   if (player.carReady() && player.car().phase == CarPhase::Parked) title += " — " + words.enter_car;
   return title;

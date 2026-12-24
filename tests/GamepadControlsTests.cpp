@@ -133,6 +133,23 @@ TEST_F(GamepadTest, MenusTakeTheStickAsThePad) {
   EXPECT_EQ(push(PadButton::East), std::vector{Press::Back});
 }
 
+TEST_F(GamepadTest, NintendoConfirmsWithItsA) {
+  // SDL names the buttons by their place, and the A of this pad is at the right.
+  pad.setBrand(PadBrand::Nintendo);
+  facts.stage = TouchStage::Menu;
+  EXPECT_EQ(push(PadButton::East), (std::vector{Press::Bind, Press::Confirm}));
+  EXPECT_EQ(push(PadButton::South), (std::vector{Press::Bind, Press::Back}));
+  facts.stage = TouchStage::Talk;
+  EXPECT_EQ(push(PadButton::East, false), nothing);
+  EXPECT_EQ(push(PadButton::East), std::vector{Press::Confirm});
+  facts.stage = TouchStage::Dead;
+  EXPECT_EQ(push(PadButton::East), std::vector{Press::Restart});
+  facts.stage = TouchStage::Fight;
+  push(PadButton::South, false);
+  EXPECT_EQ(push(PadButton::South), std::vector{Press::Finish}) << "The actions of a fight keep their places";
+  EXPECT_EQ(input().pad, PadBrand::Nintendo);
+}
+
 TEST_F(GamepadTest, PuzzleCarriesALetterUnderItsCrosshair) {
   // objPuzzle: the left stick moves the crosshair 3 pixels a step, and the right trigger carries the letter under it.
   facts.stage = TouchStage::Pause;

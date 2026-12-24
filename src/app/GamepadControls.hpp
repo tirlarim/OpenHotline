@@ -23,7 +23,7 @@ enum class PadAxis : u8 { LeftX, LeftY, RightX, RightY, LeftTrigger, RightTrigge
 // stick rests. The five actions of a fight have the buttons of the settings:
 // by default the right trigger attacks, the left one takes and throws, the south button finishes or takes a shield, the
 // left shoulder looks further and a click of the right stick locks on. Start pauses. In the menus the stick or the pad
-// chooses, the south button or Start confirms and the east button goes back. In the puzzle of the letters the left stick
+// chooses, the south button or Start confirms and the east button goes back; a pad of Nintendo has these two the other way. In the puzzle of the letters the left stick
 // moves a crosshair and the button of the attack carries the letter under it, as in objPuzzle. Whoever touches the keys,
 // the mouse or the screen takes over again.
 class GamepadControls {
@@ -33,6 +33,8 @@ public:
 
   // The buttons of the five actions, as the settings have them.
   void bind(const std::array<PadInput, padActionCount>& buttons) { bindings_ = buttons; }
+  // Whose gamepad plays: the menus and the names of the buttons depend on it.
+  void setBrand(PadBrand brand) { brand_ = brand; }
   // The button or the trigger of the last Bind.
   PadInput lastPressed() const { return lastPressed_; }
 
@@ -72,6 +74,8 @@ public:
   static constexpr f32 secondaryTrigger = 50.0F / 255;
 
 private:
+  // Remembers which gamepad has been used last.
+  void use(u32 pad);
   bool held(PadButton button) const { return buttons_[static_cast<usize>(button)]; }
   bool held(PadInput input) const;
   bool acts(PadAction action) const { return held(bindings_[static_cast<usize>(action)]); }
@@ -85,6 +89,7 @@ private:
   bool active_ = false;
   // The gamepad that has been used last, by its number in SDL.
   u32 pad_ = 0;
+  PadBrand brand_ = PadBrand::Xbox;
   std::array<bool, static_cast<usize>(PadButton::Count)> buttons_{};
   std::array<f32, static_cast<usize>(PadAxis::Count)> axes_{};
   // The right stick has aimed here last, from the middle of the view.

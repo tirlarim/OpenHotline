@@ -1,4 +1,5 @@
 #pragma once
+#include "Settings.hpp"
 #include <types/types.h>
 #include <glm/vec2.hpp>
 #include <optional>
@@ -23,7 +24,7 @@ struct PlayerInput {
   // enemy in sight.
   bool assist = false;
   // A gamepad plays, so the hints name its buttons.
-  bool pad = false;
+  std::optional<PadBrand> pad;
   // A finger has tapped the picture here, from the center of the view. It locks the aim on whoever stands there, and a
   // second tap on him lets him go.
   std::optional<glm::vec2> tap;

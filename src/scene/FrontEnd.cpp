@@ -29,8 +29,8 @@ std::optional<FrontEndChoice> FrontEnd::step(const MenuInput& input) {
   previousFade_ = fade_;
   const bool leaving = target_ != Target::None;
   fade_ = leaving ? std::min(1.0F, fade_ + 1.0F / 36) : std::max(0.0F, fade_ - 1.0F / 18);
-  // A page that fades keeps moving but takes no more orders. It still shows the lines of a touch screen.
-  const auto orders = leaving ? MenuInput{.touch = input.touch, .view = input.view} : input;
+  // A page that fades keeps moving but takes no more orders. It still shows the words for a touch screen or a gamepad.
+  const auto orders = leaving ? MenuInput{.touch = input.touch, .pad = input.pad, .view = input.view} : input;
 
   if (auto* title = std::get_if<TitleScreen>(&screen_)) {
     if (const auto choice = title->step(orders, settings_)) {

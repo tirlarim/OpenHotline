@@ -144,21 +144,23 @@ TEST_F(GameTest, HintsNameTheButtonsOfAGamepad) {
   // scrScoreDrawStory names the left trigger, the left shoulder, A and Start when a gamepad plays.
   const Settings settings;
   EXPECT_EQ(withKeys(texts().hud->hint_take, settings), "[RIGHT MOUSE] TO TAKE WEAPON");
-  EXPECT_EQ(withKeys(texts().hud->hint_take, settings, true), "[LT] TO TAKE WEAPON");
-  EXPECT_EQ(withKeys(texts().hud->hint_throw, settings, true), "[LT] TO THROW WEAPON");
-  EXPECT_EQ(withKeys(texts().hud->hint_execute, settings, true), "[A] FOR GROUND KILLS");
-  EXPECT_EQ(withKeys(texts().hud->hint_aim, settings, true), "[LB] TO AIM");
-  EXPECT_EQ(withKeys(texts().hud->restart, settings, true), "START TO RESTART!");
+  EXPECT_EQ(withKeys(texts().hud->hint_take, settings, PadBrand::Xbox), "[LT] TO TAKE WEAPON");
+  EXPECT_EQ(withKeys(texts().hud->hint_throw, settings, PadBrand::Xbox), "[LT] TO THROW WEAPON");
+  EXPECT_EQ(withKeys(texts().hud->hint_execute, settings, PadBrand::Xbox), "[A] FOR GROUND KILLS");
+  EXPECT_EQ(withKeys(texts().hud->hint_aim, settings, PadBrand::Xbox), "[LB] TO AIM");
+  EXPECT_EQ(withKeys(texts().hud->restart, settings, PadBrand::Xbox), "START TO RESTART!");
+  EXPECT_EQ(withKeys("{take} {look} {execute} {lock} {restart}", settings, PadBrand::PlayStation), "L2 L1 X R3 OPTIONS");
+  EXPECT_EQ(withKeys("{take} {look} {execute} {lock} {restart}", settings, PadBrand::Nintendo), "ZL L B RS +");
 
   // The player has no say while the picture fades, but the gamepad is still in his hands.
   GameRun run(rooms / "rmTrainstationEntrance.room");
   startTrial(run, RunTrial::Car);
   const auto& car = run.player().car();
-  for (i32 tick = 0; tick < 200 && car.phase != CarPhase::Departing; ++tick) run.step({.movement = {0, 1}, .pad = true});
+  for (i32 tick = 0; tick < 200 && car.phase != CarPhase::Departing; ++tick) run.step({.movement = {0, 1}, .pad = PadBrand::Xbox});
   ASSERT_EQ(car.phase, CarPhase::Departing);
   EXPECT_TRUE(run.player().hud().pad());
   for (i32 tick = 0; tick < 17; ++tick) {
-    ASSERT_FALSE(run.step({.pad = true}));
+    ASSERT_FALSE(run.step({.pad = PadBrand::Xbox}));
     EXPECT_TRUE(run.player().hud().pad()) << "Step " << tick << " of the fade";
   }
 }

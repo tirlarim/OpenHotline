@@ -663,6 +663,9 @@ TEST_F(FrontEndTest, GamepadPageBindsTheButtonsAnew) {
   ASSERT_EQ(front.title()->menu(), TitleScreen::Menu::Gamepad);
   EXPECT_EQ(front.title()->lines(front.settings()).size(), padActionCount + 1);
   EXPECT_EQ(front.title()->lines(front.settings()).front(), "ATTACK: RT");
+  press({.pad = PadBrand::PlayStation});
+  EXPECT_EQ(front.title()->lines(front.settings()).front(), "ATTACK: R2") << "The names are those of the gamepad in the hands";
+  press({.pad = PadBrand::Xbox});
 
   // A, which also confirms, picks the line and does not bind it at once.
   press({.confirm = true, .button = PadInput::South});

@@ -291,15 +291,15 @@ TEST_F(GameTest, GamepadLocksOnWhoeverIsNearestInThePicture) {
   const auto beside = place + glm::vec2(0, 45);
   player.step({.look = cursorOver(player, beside), .lockPressed = true});
   EXPECT_FALSE(player.lockedEnemy());
-  player.step({.look = cursorOver(player, beside), .lockPressed = true, .pad = true});
+  player.step({.look = cursorOver(player, beside), .lockPressed = true, .pad = PadBrand::Xbox});
   ASSERT_TRUE(player.lockedEnemy());
   const auto locked = enemies[*player.lockedEnemy()].position;
   for (const auto& enemy : enemies) EXPECT_LE(glm::distance(locked, beside), glm::distance(enemy.position, beside) + 2);
-  player.step({.look = cursorOver(player, beside), .lockPressed = true, .pad = true});
+  player.step({.look = cursorOver(player, beside), .lockPressed = true, .pad = PadBrand::Xbox});
   EXPECT_FALSE(player.lockedEnemy()) << "The next click lets him go";
 
   // The view is so small that it shows nobody.
-  player.step({.look = cursorOver(player, beside), .lockPressed = true, .view = {4, 4}, .pad = true});
+  player.step({.look = cursorOver(player, beside), .lockPressed = true, .view = {4, 4}, .pad = PadBrand::Xbox});
   EXPECT_FALSE(player.lockedEnemy()) << "He does not turn to somebody whom he does not see";
 }
 

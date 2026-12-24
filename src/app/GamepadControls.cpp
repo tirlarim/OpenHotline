@@ -53,6 +53,15 @@ std::optional<PadInput> bindable(PadButton button) {
   }
 }
 
+// By the label of the lower button, which SDL knows for every gamepad.
+PadBrand brandOf(u32 pad) {
+  switch (SDL_GetGamepadButtonLabel(SDL_GetGamepadFromID(pad), SDL_GAMEPAD_BUTTON_SOUTH)) {
+    case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return PadBrand::PlayStation;
+    case SDL_GAMEPAD_BUTTON_LABEL_B: return PadBrand::Nintendo;
+    default: return PadBrand::Xbox;
+  }
+}
+
 std::optional<PadAxis> padAxis(Uint8 axis) {
   switch (static_cast<SDL_GamepadAxis>(axis)) {
     case SDL_GAMEPAD_AXIS_LEFTX: return PadAxis::LeftX;
@@ -131,25 +140,22 @@ std::vector<GamepadControls::Press> GamepadControls::button(PadButton button, bo
   // These buttons keep their meaning outside of a fight, and Start everywhere.
   const auto stage = facts.stage;
   const auto ask = [&](Press press) { presses.push_back(press); };
-  switch (button) {
-    case PadButton::South:
-      // Outside of a fight checkbutton counts A like Start.
-      if (stage == TouchStage::Dead) ask(Press::Restart);
-      else if (stage != TouchStage::Fight && stage != TouchStage::Puzzle) ask(Press::Confirm);
-      break;
-    case PadButton::Start:
-      if (stage == TouchStage::Dead) ask(Press::Restart);
-      else if (stage == TouchStage::Menu || stage == TouchStage::Pause) ask(Press::Confirm);
-      else ask(Press::Back);
-      break;
-    case PadButton::East:
-      if (stage == TouchStage::Menu || stage == TouchStage::Pause || stage == TouchStage::Puzzle) ask(Press::Back);
-      break;
-    case PadButton::Back:
-      // scrXboxPuzzleQuit.
-      if (stage == TouchStage::Puzzle) ask(Press::Back);
-      break;
-    default: break;
+  const bool rightConfirms = padConfirm(brand_) == PadInput::East;
+  const auto confirm = rightConfirms ? PadButton::East : PadButton::South;
+  const auto back = rightConfirms ? PadButton::South : PadButton::East;
+  if (button == confirm) {
+    // Outside of a fight checkbutton counts A like Start.
+    if (stage == TouchStage::Dead) ask(Press::Restart);
+    else if (stage != TouchStage::Fight && stage != TouchStage::Puzzle) ask(Press::Confirm);
+  } else if (button == back) {
+    if (stage == TouchStage::Menu || stage == TouchStage::Pause || stage == TouchStage::Puzzle) ask(Press::Back);
+  } else if (button == PadButton::Start) {
+    if (stage == TouchStage::Dead) ask(Press::Restart);
+    else if (stage == TouchStage::Menu || stage == TouchStage::Pause) ask(Press::Confirm);
+    else ask(Press::Back);
+  } else if (button == PadButton::Back) {
+    // scrXboxPuzzleQuit.
+    if (stage == TouchStage::Puzzle) ask(Press::Back);
   }
   return presses;
 }
@@ -205,7 +211,7 @@ void GamepadControls::apply(PlayerInput& input, const TouchFacts& facts, f32 fac
   if (!active_) return;
   // Nothing of the screen or the mouse stays behind the gamepad.
   input.assist = false;
-  input.pad = true;
+  input.pad = brand_;
   input.look.reset();
   input.movement = steps();
   if (facts.stage == TouchStage::Puzzle) {
@@ -231,6 +237,12 @@ void GamepadControls::apply(PlayerInput& input, const TouchFacts& facts, f32 fac
   else if (facts.calm) return;
   // Before the right stick has aimed, the crosshair lies where the player looks, as near as the stick begins to turn him.
   else input.look = aim_.value_or(directionVector(facing) * (aimDead * aimReach)) - lean;
+}
+
+void GamepadControls::use(u32 pad) {
+  if (pad == pad_) return;
+  pad_ = pad;
+  setBrand(brandOf(pad));
 }
 
 bool GamepadControls::takeEvent(const SDL_Event& event, GameLoop& loop) {
@@ -259,13 +271,13 @@ bool GamepadControls::takeEvent(const SDL_Event& event, GameLoop& loop) {
   if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || event.type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
     const auto pressed = padButton(event.gbutton.button);
     if (!pressed) return true;
-    pad_ = event.gbutton.which;
+    use(event.gbutton.which);
     presses = button(*pressed, event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN, facts);
   } else if (event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
     const auto moved = padAxis(event.gaxis.axis);
     if (!moved) return true;
     const auto value = std::clamp(static_cast<f32>(event.gaxis.value) / 32'767, -1.0F, 1.0F);
-    if (deliberate(value)) pad_ = event.gaxis.which;
+    if (deliberate(value)) use(event.gaxis.which);
     presses = axis(*moved, value, facts);
   } else {
     return false;
