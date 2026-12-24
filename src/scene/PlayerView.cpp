@@ -6,6 +6,7 @@
 #include <glm/geometric.hpp>
 #include <algorithm>
 #include <cmath>
+#include <concepts>
 #include <limits>
 
 namespace oh {
@@ -109,28 +110,40 @@ void stepLock(Player& player, const PlayerView& view, const Room& room, RoomStat
     state.sounds.push_back(Sound::Release);
   }
   if ((!input.lockPressed && !input.tap) || player.shield) return;
-  // The player's mask at twice its size makes it easy to catch somebody. The closest enemy in it counts.
-  const auto under = [&](glm::vec2 cursor) {
+  // The closest of all targets that the cursor catches: it tests the place of each one and its shape.
+  const auto closest = [&](glm::vec2 cursor, const std::predicate<glm::vec2, const CollisionShape&> auto& caught) {
     std::optional<usize> found;
-    const auto reach = collisionShape(room.playerMask, cursor, 0, glm::vec2(2));
     f32 nearest = std::numeric_limits<f32>::infinity();
+    const auto consider = [&](usize index, glm::vec2 place, const CollisionShape& shape) {
+      const auto distance = glm::distance(place, cursor);
+      if (distance >= nearest || !caught(place, shape)) return;
+      found = index;
+      nearest = distance;
+    };
     for (usize index = 0; index < state.enemies.size(); ++index) {
       const auto& enemy = state.enemies[index];
       if (!lockTarget(enemy)) continue;
-      const auto distance = glm::distance(enemy.position, cursor);
       const auto& mask = room.enemyAssets.art(enemy.sprite()).mask;
-      if (distance >= nearest || !overlaps(reach, collisionShape(mask, enemy.position, enemy.direction, {1, enemy.scaleY}))) continue;
-      found = index;
-      nearest = distance;
+      consider(index, enemy.position, collisionShape(mask, enemy.position, enemy.direction, {1, enemy.scaleY}));
     }
     const auto others = sceneTargets(state);
     for (usize index = 0; index < others.size(); ++index) {
-      const auto& target = others[index];
-      if (!target || glm::distance(*target, cursor) >= nearest || !overlaps(reach, collisionShape(room.playerMask, *target))) continue;
-      found = state.enemies.size() + index;
-      nearest = glm::distance(*target, cursor);
+      if (others[index]) consider(state.enemies.size() + index, *others[index], collisionShape(room.playerMask, *others[index]));
     }
     return found;
+  };
+  // The player's mask at twice its size makes it easy to catch somebody with a mouse or a finger.
+  const auto under = [&](glm::vec2 cursor) {
+    const auto reach = collisionShape(room.playerMask, cursor, 0, glm::vec2(2));
+    return closest(cursor, [&](glm::vec2, const CollisionShape& shape) { return overlaps(reach, shape); });
+  };
+  // A stick does not point that exactly, so scrXboxPlayerLockOn takes whoever is closest, however far he is. Here he has to
+  // be in the picture, or the player would turn to somebody whom he does not see.
+  const auto inPicture = [&](glm::vec2 cursor) {
+    return closest(cursor, [&](glm::vec2 place, const CollisionShape&) {
+      const auto offset = glm::abs(view.camera.rotation() * (place - view.camera.center)) * 2.0F;
+      return offset.x <= input.view.x && offset.y <= input.view.y;
+    });
   };
   if (input.tap) {
     // A finger points at the picture, and the view lags behind the player and leans. So the place comes from the camera,
@@ -148,7 +161,8 @@ void stepLock(Player& player, const PlayerView& view, const Room& room, RoomStat
     return;
   }
   if (!input.look) return;
-  player.lock = under(player.position + cursorOffset(view, *input.look));
+  const auto cursor = player.position + cursorOffset(view, *input.look);
+  player.lock = input.pad ? inPicture(cursor) : under(cursor);
   if (player.lock) state.sounds.push_back(Sound::Lock);
 }
 

@@ -332,7 +332,7 @@ Any gamepad that the system knows plays on the Mac and on the iPad, with the but
 | Right trigger | Attacks. Hold it to attack again or to fire on | — |
 | Left trigger | Takes a weapon or throws the one in your hands. Hold it to drop the weapon beside you | — |
 | **A** | Finishes an enemy on the floor or takes a human shield. Goes on in talks, tries again after a death | Confirms |
-| Click of the right stick | Locks the aim on the enemy nearest to the crosshair, or lets him go | — |
+| Click of the right stick | Locks the aim on the enemy in the picture who is nearest to the crosshair, or lets him go | — |
 | Left shoulder | Looks further, like **Shift** | — |
 | **Start** | Pauses. Tries again after a death | Confirms |
 | **B** | — | Goes back |

@@ -267,6 +267,27 @@ TEST_F(GameTest, LockKeepsTheAimOnAnEnemy) {
   EXPECT_LT(std::abs(std::remainder(player.facing() - 270, 360.0F)), 40) << "The mouse aims again";
 }
 
+TEST_F(GameTest, GamepadLocksOnWhoeverIsNearestInThePicture) {
+  const auto room = loadRoom(rooms / "rmTutorial.room");
+  RoomSession player(room, {260, 178});
+  const auto& enemies = player.state().enemies;
+  const auto place = enemies[1].position;
+  // A mouse has to point at somebody, but nobody can do that with a stick.
+  const auto beside = place + glm::vec2(0, 45);
+  player.step({.look = cursorOver(player, beside), .lockPressed = true});
+  EXPECT_FALSE(player.lockedEnemy());
+  player.step({.look = cursorOver(player, beside), .lockPressed = true, .pad = true});
+  ASSERT_TRUE(player.lockedEnemy());
+  const auto locked = enemies[*player.lockedEnemy()].position;
+  for (const auto& enemy : enemies) EXPECT_LE(glm::distance(locked, beside), glm::distance(enemy.position, beside) + 2);
+  player.step({.look = cursorOver(player, beside), .lockPressed = true, .pad = true});
+  EXPECT_FALSE(player.lockedEnemy()) << "The next click lets him go";
+
+  // The view is so small that it shows nobody.
+  player.step({.look = cursorOver(player, beside), .lockPressed = true, .view = {4, 4}, .pad = true});
+  EXPECT_FALSE(player.lockedEnemy()) << "He does not turn to somebody whom he does not see";
+}
+
 TEST_F(GameTest, LockEndsWithItsEnemyAndIgnoresTheHobo) {
   const auto room = loadRoom(rooms / "rmTutorial.room");
   auto state = RoomSession(room, room.spawn).state();
