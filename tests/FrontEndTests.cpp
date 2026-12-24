@@ -713,6 +713,32 @@ TEST_F(FrontEndTest, LanguageChangesInTheOptions) {
   loadTexts(rooms.parent_path(), "en");
 }
 
+TEST_F(FrontEndTest, LanguageOfTheStartLastsUntilTheNextChoice) {
+  ASSERT_EQ(language(), "en");
+  // The language of the player comes right after the one of the start, so the choice leaves it as it is.
+  const auto next = *(std::ranges::find(languages(), "en") + 1);
+  FrontEnd front(art, {}, {.language = next, .startLanguage = "en"});
+  settle(front);
+  const auto press = [&](MenuInput input) {
+    front.step(input);
+    front.step({});
+  };
+  for (i32 line = 0; line < 2; ++line) press(down);
+  press(confirm);
+  ASSERT_EQ(front.title()->menu(), TitleScreen::Menu::Options);
+
+  for (i32 line = 0; line < 3; ++line) press(down);
+  press(confirm);
+  EXPECT_TRUE(front.settings().skipBossTalk);
+  EXPECT_EQ(front.settings().startLanguage, "en") << "Another line does not end it";
+  EXPECT_EQ(front.settings().language, next);
+
+  press({.direction = {0, -1}});
+  press(confirm);
+  EXPECT_TRUE(front.settings().startLanguage.empty());
+  EXPECT_EQ(front.settings().language, next);
+}
+
 TEST_F(FrontEndTest, ControlsGetNewKeysOneAfterTheOther) {
   FrontEnd front(art, {});
   settle(front);

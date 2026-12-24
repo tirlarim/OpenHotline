@@ -16,7 +16,7 @@ i32 runStaticView(const GmxScene& scene, const std::filesystem::path& rooms, con
 // Measures one room, or all of them without a room.
 i32 runProfile(const std::filesystem::path& rooms, std::optional<RoomId> room);
 struct GameOptions {
-  // Without a language the game follows the options and the system.
+  // Without a language the game follows the options and the system. A language is not remembered.
   std::string language;
   // Without a choice the game opens as the player has closed it, and in full screen the first time. A choice is not remembered.
   std::optional<bool> fullScreen;

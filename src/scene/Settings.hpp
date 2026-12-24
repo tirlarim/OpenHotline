@@ -55,6 +55,9 @@ struct Settings {
   GunFire gunFire = GunFire::OnRelease;
   // The code of the language. Until the player chooses one, it is empty and the game follows the system.
   std::string language;
+  // From the command line, for this start only: it comes before the language above, and nobody saves it. A choice of the
+  // player in the options ends it.
+  std::string startLanguage;
 
   const Key& key(Control control) const { return keys[static_cast<usize>(control)]; }
   // A key that another control uses changes places with the old one, so no control loses its key.

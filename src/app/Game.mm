@@ -46,8 +46,9 @@ bool windowEvent(const SDL_Event& event, bool& needsFrame) {
   return true;
 }
 
-// The language of the player, or the first one in the settings of the system that the game has.
+// The language of this start or of the player, or the first one in the settings of the system that the game has.
 std::string_view chosenLanguage(const Settings& settings) {
+  if (!settings.startLanguage.empty()) return settings.startLanguage;
   if (std::ranges::contains(languages(), settings.language)) return settings.language;
   std::vector<std::string> preferred;
   for (NSString* name in NSLocale.preferredLanguages) preferred.emplace_back(name.UTF8String);
@@ -67,7 +68,7 @@ Settings startSettings(const Storage& storage, const std::filesystem::path& room
     settings.skipBossTalk = *options.skipBossTalk;
     storage.save(settings);
   }
-  if (!options.language.empty()) settings.language = options.language;
+  settings.startLanguage = options.language;
   loadTexts(rooms.parent_path(), chosenLanguage(settings));
   return settings;
 }

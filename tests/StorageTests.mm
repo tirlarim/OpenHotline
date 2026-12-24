@@ -44,6 +44,13 @@ TEST_F(StorageTest, SettingsComeBack) {
   EXPECT_EQ(storage.loadSettings(), settings);
 }
 
+TEST_F(StorageTest, LanguageOfOneStartIsNotSaved) {
+  for (const auto* language : {"", "de"}) {
+    storage.save(Settings{.music = 35, .language = language, .startLanguage = "ru"});
+    EXPECT_EQ(storage.loadSettings(), (Settings{.music = 35, .language = language}));
+  }
+}
+
 TEST_F(StorageTest, ProgressComesBack) {
   GameProgress progress{.totalScore = 5'000'000'000, .weapons = 7, .mask = tonyMask, .puzzleSolved = true};
   progress.record(Chapter::Metro) = {16'200, 9, true};

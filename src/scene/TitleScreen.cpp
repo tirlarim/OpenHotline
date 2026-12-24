@@ -161,8 +161,10 @@ std::optional<TitleChoice> TitleScreen::step(const MenuInput& input, Settings& s
     else if (line_ == LessTalk && (confirms || aside)) settings.skipBossTalk = !settings.skipBossTalk;
     else if (touch_ && line_ == GunFires && (confirms || aside)) settings.gunFire = following(settings.gunFire, side < 0 ? -1 : 1);
     else if (confirms && line_ == Volume) open(Menu::Volume, Music);
-    else if (confirms && line_ == Language) settings.language = followingLanguage();
-    else if (confirms && line_ == Controls) return TitleChoice::Controls;
+    else if (confirms && line_ == Language) {
+      settings.language = followingLanguage();
+      settings.startLanguage.clear();
+    } else if (confirms && line_ == Controls) return TitleChoice::Controls;
     return std::nullopt;
   }
   // Without the line that leaves, the way back leads nowhere from here.
