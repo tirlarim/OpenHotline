@@ -6,6 +6,7 @@ Usage: make_release_test.py <sparkle-release-archive-directory>
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -78,6 +79,8 @@ class MakeReleaseTest(unittest.TestCase):
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=SCRIPT.parent, check=True, capture_output=True, text=True).stdout.strip()
         self.assertNotIn("{{", text)
         self.assertIn("/releases/download/v1.2.3/OpenHotline-macOS.zip", text)
+        icon = re.search(r"/raw/v1\.2\.3/([^\"]+)", text)
+        self.assertTrue(icon and (SCRIPT.parent.parent / icon[1]).is_file(), "The icon of the release is not in the repository")
         self.assertIn(f'--target {commit} --title "OpenHotline v1.2.3" --notes-file "{notes}"', result.stdout)
 
     def test_keeps_the_signature_of_the_app(self):

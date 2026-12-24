@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://github.com/tirlarim/OpenHotline/raw/{{TAG}}/resources/icons/OpenHotline.png" width="96" height="96" alt="OpenHotline"/>
+</p>
+
 ## Download
 
 | Platform | Architecture | File | Size | Notes |
