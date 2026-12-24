@@ -65,7 +65,7 @@ Rely on your wits to choreograph your way through seemingly impossible situation
 
 ## Contributing
 
-**We only accept changes written by frontier models:** the latest Claude Fable, Claude Opus or GPT Astra. No human-written code, tests included. Human review is optional. See the [contribution guide](CONTRIBUTING.md).
+**OpenHotline only accepts changes written by frontier models:** the latest Claude Fable, Claude Opus or GPT Astra. No human-written code, tests included. Human review is optional. See the [contribution guide](CONTRIBUTING.md).
 
 ## License
 

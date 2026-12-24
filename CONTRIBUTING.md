@@ -1,6 +1,6 @@
 # Contributing
 
-**We only accept changes written by frontier models:** the latest Claude Fable, Claude Opus or GPT Astra. No human-written code, tests included.
+**OpenHotline only accepts changes written by frontier models:** the latest Claude Fable, Claude Opus or GPT Astra. No human-written code, tests included.
 
 *Latest* means on the day you open the pull request. Last month's best model had its chance.
 
