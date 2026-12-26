@@ -238,7 +238,7 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`src/render/MetalView.mm`](../src/render/MetalView.mm) | Draws every frame of the game into the layer of the window |
 | [`src/app/Game.mm`](../src/app/Game.mm) | Connects the game to the window, the renderer, the speakers and the saved files |
 | [`src/app/GameWindow.hpp`](../src/app/GameWindow.hpp) | The window, the input and the refreshes of the display, which each system implements |
-| [`src/macos/GameWindow.mm`](../src/macos/GameWindow.mm) | The window on macOS: full screen, the cursor and the mouse |
+| [`src/macos/GameWindow.mm`](../src/macos/GameWindow.mm) | The window on macOS: full screen, the menu bar, the cursor and the mouse. `MenuBarTest` checks the menu bar in full screen. It takes the screen for a few seconds, so it runs only by hand, as [`MenuBarTests.mm`](../tests/MenuBarTests.mm) says |
 | [`src/macos/DisplayLink.mm`](../src/macos/DisplayLink.mm) | Display refresh notifications |
 | [`src/macos/AboutWindow.mm`](../src/macos/AboutWindow.mm) | The About window behind the app menu, with the version and the number and the day of the build |
 | [`src/macos/BugReport.mm`](../src/macos/BugReport.mm) | **Report a Bug…** in the app menu. It opens [the form of a new issue](../.github/ISSUE_TEMPLATE/bug_report.yml) on GitHub with the version, the system and the Mac filled in |

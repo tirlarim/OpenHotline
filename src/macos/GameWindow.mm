@@ -186,6 +186,15 @@ struct GameWindow::State {
     }
   }
 
+  // The menu bar of macOS has the About window, the bug report and the way out of full screen. SDL locks it as long as the
+  // game itself has filled the screen, so the game opens it wherever the player has a cursor to point with. During a
+  // fight it stays locked, because the aim often goes to the top of the screen.
+  void offerMenuBar(bool offered) {
+    if (menuBarOffered_ == offered) return;
+    menuBarOffered_ = offered;
+    SDL_SetHint(SDL_HINT_VIDEO_MAC_FULLSCREEN_MENU_VISIBILITY, offered ? "1" : "0");
+  }
+
   SDL_Window* handle() const { return window_; }
   NSView* view() const { return (__bridge NSView*)view_; }
 
@@ -224,6 +233,8 @@ struct GameWindow::State {
   bool cursorHidden_ = false;
   bool cursorOverView_ = false;
   u64 cursorChecked_ = 0;
+  // Empty before the first frame.
+  std::optional<bool> menuBarOffered_;
   // Empty while the mouse can go everywhere.
   SDL_Rect mouseArea_{};
   WindowPlace windowed_;
@@ -263,6 +274,7 @@ void GameWindow::update(const GameLoop& loop) {
   }
   state_->follow();
   state_->showCursor(loop.showsSystemCursor());
+  state_->offerMenuBar(loop.showsSystemCursor());
   state_->confineMouse(loop.confinesMouse());
   state_->updates.follow(loop.mode() != GameLoop::Mode::Game && loop.showsSystemCursor());
 }

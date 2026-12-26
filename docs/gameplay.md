@@ -364,6 +364,8 @@ The music follows the mission: **Paris2** in the station, **Static** in the alle
 
 The game fills a window of any shape with square pixels. It always shows at least the 480 × 270 GMX view, and more of the room in the longer direction. The full-screen pages, such as the title, the results and the credits, fill the window in the same way. The game opens in full screen the first time. After that it opens as it was closed: in full screen, or in a window with the same size and place. `--full-screen` and `--window` choose for one start and change nothing that the game remembers.
 
+In full screen on the Mac the menu bar appears when the mouse touches the top of the screen, as in other apps. It has the About window with the version, **Report a Bug…**, the check for updates, and **Window → Exit Full Screen** (**Ctrl+Cmd+F**). This works wherever the cursor is visible: in the main menu, in the pause and on the full-screen pages. While the crosshair replaces the cursor, the menu bar stays away, so press **Esc** first.
+
 The game avoids a few problems of macOS in full screen, such as purple stripes. After an update of macOS run `./scripts/check_full_screen.sh` and follow [Workarounds for macOS](macos-workarounds.md) to find out whether the game still needs that.
 
 ## Frame rate
