@@ -14,7 +14,6 @@ struct PauseRenderer::Resources {
   static_assert(sizeof(PauseUniforms) <= stride);
 
   id<MTLDevice> device;
-  id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> pipeline;
   id<MTLResidencySet> residency;
   id<MTLBuffer> uniforms;
@@ -22,11 +21,10 @@ struct PauseRenderer::Resources {
   id<MTL4ArgumentTable> arguments;
 };
 
-PauseRenderer::PauseRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline)
+PauseRenderer::PauseRenderer(id<MTLDevice> device, id<MTLRenderPipelineState> pipeline)
     : resources_(std::make_unique<Resources>()) {
   auto& state = *resources_;
   state.device = device;
-  state.queue = queue;
   state.pipeline = pipeline;
   state.uniforms = [device newBufferWithLength:maxFramesInFlight * Resources::stride options:MTLResourceStorageModeShared];
   state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
@@ -37,11 +35,12 @@ PauseRenderer::PauseRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, i
   if (!state.uniforms || !state.residency || !state.arguments) throw RuntimeError("Could not bind the pause picture");
   [state.residency addAllocation:state.uniforms];
   [state.residency commit];
-  [queue addResidencySet:state.residency];
 }
 
-PauseRenderer::~PauseRenderer() {
-  [resources_->queue removeResidencySet:resources_->residency];
+PauseRenderer::~PauseRenderer() = default;
+
+void PauseRenderer::use(id<MTL4CommandBuffer> commands) const {
+  [commands useResidencySet:resources_->residency];
 }
 
 bool PauseRenderer::holds(glm::uvec2 size) const {

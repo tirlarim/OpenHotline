@@ -28,6 +28,8 @@ public:
   // See screenFade for the fade.
   void encode(id<MTL4RenderCommandEncoder> encoder, const RoomSession& player, bool leaving, glm::vec2 viewSize,
               std::optional<glm::vec2> cursor, f32 fade, FrameTime time);
+  // Names the memory of this renderer to a frame. Call it once per frame, after everything is encoded.
+  void use(id<MTL4CommandBuffer> commands) const;
 
 private:
   // Collects the vertices of a frame.

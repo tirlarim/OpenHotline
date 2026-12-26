@@ -6,12 +6,11 @@
 namespace oh {
 
 // All images of the game in one array texture, and one more layer with the generated images. The game loads it once at the start.
-// The renderers keep a reference to it.
+// The renderers keep a reference to it. It stays resident for the queue, so it lasts as long as the queue.
 class TextureAtlas {
 public:
   // The root is the directory above the rooms.
   TextureAtlas(id<MTLDevice> device, id<MTL4CommandQueue> queue, const std::filesystem::path& root);
-  ~TextureAtlas();
   TextureAtlas(const TextureAtlas&) = delete;
   TextureAtlas& operator=(const TextureAtlas&) = delete;
 

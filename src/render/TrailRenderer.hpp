@@ -19,6 +19,8 @@ public:
   void advance(id<MTL4CommandBuffer> commands, const PictureTrail& trail, usize slot);
   // Adds the picture to the scene.
   void encode(id<MTL4RenderCommandEncoder> encoder, const PictureTrail& trail, glm::vec2 viewSize, usize slot);
+  // Names the memory of this renderer to a frame. Call it once per frame, after everything is encoded.
+  void use(id<MTL4CommandBuffer> commands) const;
 
 private:
   struct Resources;

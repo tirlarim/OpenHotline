@@ -1,4 +1,5 @@
 #include "Profile.hpp"
+#include "GpuGate.hpp"
 #include "Pipeline.hpp"
 #include "RoomRenderer.hpp"
 #include "TextureAtlas.hpp"
@@ -53,12 +54,12 @@ public:
     if (!allocator_ || !commands_ || !residency_ || !target_) throw RuntimeError("Could not allocate the profiled frame");
     [residency_ addAllocation:target_];
     [residency_ commit];
-    [queue addResidencySet:residency_];
+    keepResident(queue, residency_);
   }
 
   // Returns the milliseconds on the GPU.
   template<std::invocable<id<MTL4RenderCommandEncoder>> Encode>
-  f64 render(Encode encode) {
+  f64 render(const RoomRenderer& renderer, Encode encode) {
     [allocator_ reset];
     [commands_ beginCommandBufferWithAllocator:allocator_];
     auto* pass = [MTL4RenderPassDescriptor new];
@@ -69,17 +70,15 @@ public:
     if (!encoder) throw RuntimeError("Could not encode the profiled frame");
     encode(encoder);
     [encoder endEncoding];
+    renderer.use(commands_);
     [commands_ endCommandBuffer];
 
     __block f64 milliseconds = 0;
     auto finished = dispatch_semaphore_create(0);
-    auto* options = [MTL4CommitOptions new];
-    [options addFeedbackHandler:^(id<MTL4CommitFeedback> feedback) {
+    submit(queue_, commands_, ^(id<MTL4CommitFeedback> feedback) {
       milliseconds = (feedback.GPUEndTime - feedback.GPUStartTime) * 1'000;
       dispatch_semaphore_signal(finished);
-    }];
-    id<MTL4CommandBuffer> list[] = {commands_};
-    [queue_ commit:list count:1 options:options];
+    });
     if (dispatch_semaphore_wait(finished, dispatch_time(DISPATCH_TIME_NOW, 3 * static_cast<i64>(NSEC_PER_SEC)))) {
       throw RuntimeError("The profiled frame timed out");
     }
@@ -138,7 +137,7 @@ void profileRooms(const std::filesystem::path& rooms, std::span<const RoomId> or
           if (left) break;
           const auto stepped = lap(start);
           f64 encoded = 0;
-          gpu.add(target.render([&](id<MTL4RenderCommandEncoder> encoder) {
+          gpu.add(target.render(renderer, [&](id<MTL4RenderCommandEncoder> encoder) {
             auto begin = Clock::now();
             renderer.encode(encoder, run.view(1, look), false, view, look, 0, {0, static_cast<u64>(frame)});
             encoded = lap(begin);

@@ -15,11 +15,13 @@ enum class Darkness : u8;
 // Covers a dark room except around its lights.
 class DarknessRenderer {
 public:
-  DarknessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline, Darkness darkness);
+  DarknessRenderer(id<MTLDevice> device, id<MTLRenderPipelineState> pipeline, Darkness darkness);
   ~DarknessRenderer();
 
   void encode(id<MTL4RenderCommandEncoder> encoder, std::span<const ViewLight> lights, std::span<const ViewBeam> beams, glm::vec2 view,
               FrameTime time);
+  // Names the memory of this renderer to a frame. Call it once per frame, after everything is encoded.
+  void use(id<MTL4CommandBuffer> commands) const;
 
 private:
   struct Resources;

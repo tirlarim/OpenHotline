@@ -1,5 +1,6 @@
 #include "MetalView.hpp"
 #include "errors/RuntimeError.hpp"
+#include "render/GpuGate.hpp"
 #include "render/Pipeline.hpp"
 #include "render/StaticScene.hpp"
 #include <logger/Logger.hpp>
@@ -17,7 +18,7 @@ id<MTLLibrary> bundledShaders(id<MTLDevice> device) {
 
 MetalView::MetalView(const std::filesystem::path& root, CAMetalLayer* layer, const ScanlineArt* scanlineArt,
                      const PauseArt* pauseArt, bool compressFrames)
-    : layer_(layer), device_(MTLCreateSystemDefaultDevice()), pauseArt_(pauseArt) {
+    : layer_(layer), device_(openDevice()), pauseArt_(pauseArt) {
   if (!device_ || ![device_ supportsFamily:MTLGPUFamilyMetal4]) {
     throw RuntimeError("The current GPU does not support Metal 4");
   }
@@ -61,7 +62,7 @@ MetalView::MetalView(const std::filesystem::path& root, CAMetalLayer* layer, con
   if (!commands_ || !finished_) {
     throw RuntimeError("Could not allocate Metal 4 submission resources");
   }
-  [queue_ addResidencySet:layer_.residencySet];
+  keepResident(queue_, layer_.residencySet);
   presentPipeline_ = makePipeline(compiler, library, @"presentVertex", @"presentFragment", BlendMode::Replace);
   controlsRenderer_ = std::make_unique<SceneRenderer>(*atlas_, spritePipeline_, shadowPipeline_);
   if (pauseArt_) {
@@ -78,7 +79,6 @@ MetalView::MetalView(const std::filesystem::path& root, CAMetalLayer* layer, con
 void MetalView::showStatic(const GmxScene& scene) {
   waitForFrame(submitted_);
   walker_.reset();
-  if (residency_) [queue_ removeResidencySet:residency_];
   view_ = scene.camera;
   scene_ = renderStaticScene(scene, *atlas_, spritePipeline_, shadowPipeline_);
   auto* arguments = [MTL4ArgumentTableDescriptor new];
@@ -90,18 +90,14 @@ void MetalView::showStatic(const GmxScene& scene) {
   [presentArguments_ setTexture:scene_.gpuResourceID atIndex:0];
   [residency_ addAllocation:scene_];
   [residency_ commit];
-  [queue_ addResidencySet:residency_];
 }
 
 void MetalView::showRoom(const Room& room) {
   waitForFrame(submitted_);
   sceneRenderer_.reset();
-  if (residency_) {
-    [queue_ removeResidencySet:residency_];
-    residency_ = nil;
-    presentArguments_ = nil;
-    scene_ = nil;
-  }
+  residency_ = nil;
+  presentArguments_ = nil;
+  scene_ = nil;
   walker_ = std::make_unique<RoomRenderer>(room, *atlas_, spritePipeline_, shadowPipeline_, darknessPipeline_, dizzinessPipeline_);
   view_ = room.view;
 }
@@ -168,7 +164,7 @@ bool MetalView::draw(CGSize size, const Frame& content) {
   } else if (!pauseRenderer_ || !pauseRenderer_->holds(pixels)) {
     // The game stands still, so one picture lasts until the window changes.
     waitForFrame(submitted_);
-    if (!pauseRenderer_) pauseRenderer_ = std::make_unique<PauseRenderer>(device_, queue_, pausePipeline_);
+    if (!pauseRenderer_) pauseRenderer_ = std::make_unique<PauseRenderer>(device_, pausePipeline_);
     prepare();
     id<MTL4RenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:
         renderPass(pauseRenderer_->createPicture(pixels))];
@@ -203,15 +199,11 @@ bool MetalView::draw(CGSize size, const Frame& content) {
   if (scanlines_) scanlines_->encode(encoder, fit.view / glm::vec2(view_.width, view_.height), time);
   if (inspector_ && room) inspector_->render(pass, commands_, encoder, viewport, fit.view, *room, walk ? &*walk : nullptr, slot);
   [encoder endEncoding];
+  useResources();
   [commands_ endCommandBuffer];
 
-  [queue_ waitForDrawable:drawable];
-  id<MTL4CommandBuffer> list[] = {commands_};
-  [queue_ commit:list count:1];
-  [queue_ signalDrawable:drawable];
-  [drawable present];
   submitted_ = frame;
-  [queue_ signalEvent:finished_ value:submitted_];
+  submit(queue_, commands_, finished_, submitted_, drawable);
   return true;
 }
 
@@ -240,6 +232,20 @@ void MetalView::encodeContent(id<MTL4RenderCommandEncoder> encoder, const Frame&
     [encoder setArgumentTable:presentArguments_ atStages:MTLRenderStageFragment];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
   }
+}
+
+void MetalView::useResources() const {
+  if (residency_) [commands_ useResidencySet:residency_];
+  const auto use = [&](const auto& renderer) {
+    if (renderer) renderer->use(commands_);
+  };
+  use(walker_);
+  use(sceneRenderer_);
+  use(trailRenderer_);
+  use(scanlines_);
+  use(pauseRenderer_);
+  use(menuRenderer_);
+  use(controlsRenderer_);
 }
 
 void MetalView::waitForFrame(u64 frame) const {

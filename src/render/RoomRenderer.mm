@@ -65,11 +65,10 @@ RoomRenderer::RoomRenderer(const Room& room, const TextureAtlas& atlas, id<MTLRe
     : resources_(new Resources{.atlas = atlas, .pipeline = sprites, .subtract = shadows}) {
   auto& resources = *resources_;
   id<MTLDevice> device = atlas.device();
-  id<MTL4CommandQueue> queue = atlas.queue();
   if (!room.lights.empty() || room.danceFloor) {
-    resources.darkness = std::make_unique<DarknessRenderer>(device, queue, darkness, room.danceFloor ? Darkness::Dusk : room.darkness);
+    resources.darkness = std::make_unique<DarknessRenderer>(device, darkness, room.danceFloor ? Darkness::Dusk : room.darkness);
   }
-  if (room.dizzy && dizziness) resources.dizziness = std::make_unique<DizzinessRenderer>(device, queue, dizziness);
+  if (room.dizzy && dizziness) resources.dizziness = std::make_unique<DizzinessRenderer>(device, dizziness);
   std::map<i32, Resources::Layer, std::greater<>> layers;
   for (const auto depth : room.depths) layers.try_emplace(depth);
   for (usize index = 0; index < room.doors.size(); ++index) {
@@ -127,11 +126,14 @@ RoomRenderer::RoomRenderer(const Room& room, const TextureAtlas& atlas, id<MTLRe
     resources.openDoors.push_back(door.openTexture);
   }
   [resources.residency commit];
-  [queue addResidencySet:resources.residency];
 }
 
-RoomRenderer::~RoomRenderer() {
-  [resources_->atlas.queue() removeResidencySet:resources_->residency];
+RoomRenderer::~RoomRenderer() = default;
+
+void RoomRenderer::use(id<MTL4CommandBuffer> commands) const {
+  [commands useResidencySet:resources_->residency];
+  if (resources_->darkness) resources_->darkness->use(commands);
+  if (resources_->dizziness) resources_->dizziness->use(commands);
 }
 
 void RoomRenderer::build(const RoomSession& player, bool leaving, glm::vec2 viewSize, std::optional<glm::vec2> cursor, f32 fade, FrameTime time) {

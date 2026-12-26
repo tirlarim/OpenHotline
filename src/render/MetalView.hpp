@@ -50,6 +50,8 @@ public:
 private:
   static MTL4RenderPassDescriptor* renderPass(id<MTLTexture> target);
   void encodeContent(id<MTL4RenderCommandEncoder> encoder, const Frame& content, const std::optional<GmxScene>& picture, const ViewFit& fit, FrameTime time);
+  // Names the memory of everything that a frame can draw. The atlas and the layer stay on the queue.
+  void useResources() const;
   void waitForFrame(u64 frame) const;
 
   CAMetalLayer* layer_;

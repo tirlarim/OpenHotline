@@ -39,6 +39,20 @@ The game avoids the problems below. It does not solve them, because their causes
 
 **Check it after changes to the window.** Put a browser in full screen and then start the game with `--full-screen`. Press **Cmd+Q**. The desktop must show neither the browser nor a small window of the game.
 
+## Restart of the Mac after the game closes
+
+**What happens without the workaround.** The graphics driver can bring the whole Mac down when a program with Metal ends. This is rare and needs bad luck: one thread of Metal still has to be inside the driver, busy with the residency sets of a queue, while the kernel takes the program apart. Other programs with the same code have done it four times on macOS 27.2.1 with an M3 Max. The reports in `/Library/Logs/DiagnosticReports/panic-full-*.panic` name `IOGPUCommandQueue::set_resource_groups`. Nobody has seen it with this game, but it ended in the same way: its last act was to take the residency sets off the queue.
+
+**The workaround.** It has three parts, and [`GpuGate.mm`](../src/render/GpuGate.mm) has two of them:
+
+- Nobody calls `removeResidencySet:`. The atlas and the layer of the window stay on the queue, and each frame names the sets of the renderers that it uses. The build takes the call out of the backend of Dear ImGui as well.
+- Every submission goes through `submit`, which counts the ones that the GPU has not answered yet.
+- Before the program ends, it waits for these answers, and then until no other thread is inside the kernel. This takes about 40 ms.
+
+A crash, `kill -9` and a memory limit of the kernel end the game without the wait. Scripts have to stop it with SIGTERM, and may send SIGKILL only after 16 seconds.
+
+**Do not check it.** A failed check takes the Mac down, and most ends go well even without the workaround. So keep it until Apple says that the driver is repaired. New code with Metal gets its device from `openDevice` and gives its work to `submit`.
+
 ## Arrow over the game
 
 **What happens without the workaround.** SDL hides the cursor with the cursor rectangles of AppKit. AppKit loses the request while the window becomes active or enters full screen, and the arrow stays over the crosshair. `NSCursor` alone is not enough either: in full screen the arrow came back after the mouse had touched the bottom edge of the screen, where the Dock waits.

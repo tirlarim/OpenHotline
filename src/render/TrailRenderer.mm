@@ -72,11 +72,12 @@ TrailRenderer::TrailRenderer(const TextureAtlas& atlas, id<MTLRenderPipelineStat
   state.vertices = FrameVertices(device, state.residency);
   [state.residency addAllocation:state.uniforms];
   [state.residency commit];
-  [atlas.queue() addResidencySet:state.residency];
 }
 
-TrailRenderer::~TrailRenderer() {
-  [resources_->atlas.queue() removeResidencySet:resources_->residency];
+TrailRenderer::~TrailRenderer() = default;
+
+void TrailRenderer::use(id<MTL4CommandBuffer> commands) const {
+  [commands useResidencySet:resources_->residency];
 }
 
 void TrailRenderer::advance(id<MTL4CommandBuffer> commands, const PictureTrail& trail, usize slot) {

@@ -1,5 +1,6 @@
 #include "render/DizzinessRenderer.hpp"
 #include "render/DarknessRenderer.hpp"
+#include "render/GpuGate.hpp"
 #include "render/Pipeline.hpp"
 #include "render/SceneRenderer.hpp"
 #include "render/StaticScene.hpp"
@@ -16,9 +17,13 @@
 #import <Metal/Metal.h>
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <set>
+#include <thread>
 #include <vector>
+#include <unistd.h>
 
 namespace oh {
 namespace {
@@ -30,7 +35,7 @@ class RenderTest : public testing::Test {
 protected:
   void SetUp() override {
     if (!std::filesystem::is_directory(game)) GTEST_SKIP() << "Missing game resources at " << game;
-    device = MTLCreateSystemDefaultDevice();
+    device = openDevice();
     if (!device || ![device supportsFamily:MTLGPUFamilyMetal4]) GTEST_SKIP() << "The tests need a GPU with Metal 4";
     auto* url = [NSURL fileURLWithPath:@((game.parent_path() / "OpenHotline.metallib").c_str())];
     id<MTLLibrary> library = [device newLibraryWithURL:url error:nil];
@@ -115,7 +120,7 @@ TEST_F(RenderTest, DuskLeavesTheColorsOfTheLights) {
   id<MTLResidencySet> residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
   [residency addAllocation:picture];
   [residency commit];
-  DarknessRenderer dusk(device, queue, darkness, Darkness::Dusk);
+  DarknessRenderer dusk(device, darkness, Darkness::Dusk);
   id<MTL4CommandAllocator> allocator = [device newCommandAllocator];
   id<MTL4CommandBuffer> commands = [device newCommandBuffer];
   [commands beginCommandBufferWithAllocator:allocator];
@@ -131,11 +136,10 @@ TEST_F(RenderTest, DuskLeavesTheColorsOfTheLights) {
   const std::array beams{ViewBeam{{glm::vec2(4, 48), glm::vec2(60, 36), glm::vec2(60, 60)}, {1, 0, 0}, {0, 0, 0}}};
   dusk.encode(encoder, lights, beams, glm::vec2(size), {0, 1});
   [encoder endEncoding];
+  dusk.use(commands);
   [commands endCommandBuffer];
   id<MTLSharedEvent> finished = [device newSharedEvent];
-  id<MTL4CommandBuffer> list[] = {commands};
-  [queue commit:list count:1];
-  [queue signalEvent:finished value:1];
+  submit(queue, commands, finished, 1);
   ASSERT_TRUE([finished waitUntilSignaledValue:1 timeoutMS:3000]);
 
   const auto at = [&](NSUInteger x, NSUInteger y) {
@@ -166,7 +170,7 @@ TEST_F(RenderTest, DizzinessShowsTheRoomInTwoColors) {
   id<MTLResidencySet> residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
   [residency addAllocation:picture];
   [residency commit];
-  DizzinessRenderer renderer(device, queue, dizziness);
+  DizzinessRenderer renderer(device, dizziness);
   id<MTL4CommandAllocator> allocator = [device newCommandAllocator];
   id<MTL4CommandBuffer> commands = [device newCommandBuffer];
   [commands beginCommandBufferWithAllocator:allocator];
@@ -186,11 +190,11 @@ TEST_F(RenderTest, DizzinessShowsTheRoomInTwoColors) {
   encoder = begin(picture);
   renderer.encode(encoder, {.ghosts = {DizzyView::Ghost{{16, 0}, {1, 0, 0}}, DizzyView::Ghost{{0, 0}, {0, 1, 1}}}, .dizziness = 1}, glm::vec2(size), 0);
   [encoder endEncoding];
+  room.use(commands);
+  renderer.use(commands);
   [commands endCommandBuffer];
   id<MTLSharedEvent> finished = [device newSharedEvent];
-  id<MTL4CommandBuffer> list[] = {commands};
-  [queue commit:list count:1];
-  [queue signalEvent:finished value:1];
+  submit(queue, commands, finished, 1);
   ASSERT_TRUE([finished waitUntilSignaledValue:1 timeoutMS:3000]);
 
   const auto at = [&](NSUInteger x, NSUInteger y) {
@@ -235,11 +239,10 @@ TEST_F(RenderTest, OscarSeesOnlyRed) {
     id<MTL4RenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
     renderer.encode(encoder, player, false, {width, height}, glm::vec2(40, 0), 0, {0, step});
     [encoder endEncoding];
+    renderer.use(commands);
     [commands endCommandBuffer];
     id<MTLSharedEvent> finished = [device newSharedEvent];
-    id<MTL4CommandBuffer> list[] = {commands};
-    [atlas->queue() commit:list count:1];
-    [atlas->queue() signalEvent:finished value:1];
+    submit(atlas->queue(), commands, finished, 1);
     EXPECT_TRUE([finished waitUntilSignaledValue:1 timeoutMS:3000]);
     std::vector<std::array<u8, 4>> pixels(width * height);
     [picture getBytes:pixels.data() bytesPerRow:width * 4 fromRegion:MTLRegionMake2D(0, 0, width, height) mipmapLevel:0];
@@ -322,7 +325,6 @@ TEST_F(RenderTest, TrailSurvivesAnotherSize) {
   auto* residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
   [residency addAllocation:target];
   [residency commit];
-  [atlas->queue() addResidencySet:residency];
   u64 step = 0;
   // Returns how bright the middle of the trail is.
   const auto play = [&](glm::ivec2 size, bool paints) {
@@ -339,10 +341,10 @@ TEST_F(RenderTest, TrailSurvivesAnotherSize) {
     id<MTL4RenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
     renderer.encode(encoder, trail, {16, 16}, static_cast<usize>(step % maxFramesInFlight));
     [encoder endEncoding];
+    [commands useResidencySet:residency];
+    renderer.use(commands);
     [commands endCommandBuffer];
-    id<MTL4CommandBuffer> list[] = {commands};
-    [atlas->queue() commit:list count:1];
-    [atlas->queue() signalEvent:finished value:step];
+    submit(atlas->queue(), commands, finished, step);
     EXPECT_TRUE([finished waitUntilSignaledValue:step timeoutMS:2000]);
     std::array<u8, 4> bytes{};
     [target getBytes:bytes.data() bytesPerRow:4 fromRegion:MTLRegionMake2D(8, 8, 1, 1) mipmapLevel:0];
@@ -353,7 +355,6 @@ TEST_F(RenderTest, TrailSurvivesAnotherSize) {
   for (const glm::ivec2 size : {glm::ivec2(48, 27), glm::ivec2(48, 31), glm::ivec2(64, 27), glm::ivec2(64, 27)}) {
     EXPECT_GT(play(size, false), 200) << "The trail must not begin again";
   }
-  [atlas->queue() removeResidencySet:residency];
 }
 
 // The atlas has no transparent edges, so the sprite must keep its place and its origin.
@@ -366,6 +367,65 @@ TEST_F(RenderTest, SpriteKeepsItsTransparentEdges) {
   i32 covered = 0;
   for (NSUInteger x = 4; x < 4 + static_cast<NSUInteger>(image.place.width); ++x) covered += pixel(draw, x, 4)[3] > 0;
   EXPECT_GT(covered, 0) << "The first visible row starts at the offset of the image";
+}
+
+// The end of the program waits for this, see GpuGate.hpp.
+TEST(GpuGateTest, EndWaitsForThreadsInTheKernel) {
+  using namespace std::chrono_literals;
+  using Clock = std::chrono::steady_clock;
+  std::array<i32, 2> pipe{};
+  ASSERT_EQ(::pipe(pipe.data()), 0);
+  std::atomic<bool> stop = false;
+  std::atomic<u32> sum = 0;
+  std::thread sleeper([&] {
+    char byte = 0;
+    static_cast<void>(::read(pipe[0], &byte, 1));
+  });
+  std::thread computer([&] {
+    while (!stop) ++sum;
+  });
+  EXPECT_TRUE(waitUntilOthersLeftTheKernel(5s)) << "Neither a sleeping nor a computing thread is in the way";
+
+  const auto start = Clock::now();
+  std::thread caller([&] {
+    while (Clock::now() - start < 300ms) {
+      for (i32 call = 0; call < 100; ++call) static_cast<void>(::getppid());
+    }
+  });
+  EXPECT_TRUE(waitUntilOthersLeftTheKernel(5s));
+  EXPECT_GE(Clock::now() - start, 290ms);
+  caller.join();
+
+  std::thread guest([&] {
+    while (!stop) static_cast<void>(::getppid());
+  });
+  EXPECT_FALSE(waitUntilOthersLeftTheKernel(200ms)) << "The wait has an end";
+  stop = true;
+  static_cast<void>(::write(pipe[1], "x", 1));
+  for (auto* thread : {&sleeper, &computer, &guest}) thread->join();
+  ::close(pipe[0]);
+  ::close(pipe[1]);
+}
+
+// With more work than cores, a thread can stand in the kernel for long without getting on.
+TEST(GpuGateTest, EndSeesAThreadThatWaitsForACore) {
+  using namespace std::chrono_literals;
+  std::atomic<bool> stop = false;
+  std::atomic<u32> sum = 0;
+  std::vector<std::thread> threads;
+  threads.emplace_back([&] {
+    while (!stop) static_cast<void>(::getppid());
+  });
+  for (u32 index = 0; index < 6 * std::max(2u, std::thread::hardware_concurrency()); ++index) {
+    threads.emplace_back([&] {
+      while (!stop) ++sum;
+    });
+  }
+  std::this_thread::sleep_for(50ms);
+  for (i32 round = 0; round < 3; ++round) EXPECT_FALSE(waitUntilOthersLeftTheKernel(150ms));
+  stop = true;
+  for (auto& thread : threads) thread.join();
+  EXPECT_TRUE(waitUntilOthersLeftTheKernel(5s));
 }
 
 }

@@ -1,4 +1,5 @@
 #include "TextureAtlas.hpp"
+#include "GpuGate.hpp"
 #include "KtxFile.hpp"
 #include "errors/RuntimeError.hpp"
 #include <types/types.h>
@@ -80,11 +81,7 @@ TextureAtlas::TextureAtlas(id<MTLDevice> device, id<MTL4CommandQueue> queue, con
   arguments_ = makeSpriteArguments(device, texture_);
   [residency_ addAllocation:texture_];
   [residency_ commit];
-  [queue addResidencySet:residency_];
-}
-
-TextureAtlas::~TextureAtlas() {
-  [queue_ removeResidencySet:residency_];
+  keepResident(queue, residency_);
 }
 
 const gmx::AtlasImage& TextureAtlas::image(const std::filesystem::path& name) const {

@@ -26,11 +26,12 @@ SceneRenderer::SceneRenderer(const TextureAtlas& atlas, id<MTLRenderPipelineStat
   state.residency = [atlas.device() newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
   if (!state.residency) throw RuntimeError("Could not allocate the scene renderer resources");
   state.vertices = FrameVertices(atlas.device(), state.residency);
-  [atlas.queue() addResidencySet:state.residency];
 }
 
-SceneRenderer::~SceneRenderer() {
-  [resources_->atlas.queue() removeResidencySet:resources_->residency];
+SceneRenderer::~SceneRenderer() = default;
+
+void SceneRenderer::use(id<MTL4CommandBuffer> commands) const {
+  [commands useResidencySet:resources_->residency];
 }
 
 void SceneRenderer::encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time, TrailRenderer* trail) {

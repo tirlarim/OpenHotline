@@ -26,7 +26,6 @@ struct DarknessRenderer::Resources {
   static constexpr usize stride = (sizeof(DarknessUniforms) + 255) / 256 * 256;
 
   Darkness darkness;
-  id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> pipeline;
   id<MTLResidencySet> residency;
   id<MTLBuffer> uniforms;
@@ -40,11 +39,10 @@ struct DarknessRenderer::Resources {
   std::mt19937 random{std::random_device{}()};
 };
 
-DarknessRenderer::DarknessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline, Darkness darkness)
+DarknessRenderer::DarknessRenderer(id<MTLDevice> device, id<MTLRenderPipelineState> pipeline, Darkness darkness)
     : resources_(std::make_unique<Resources>()) {
   auto& state = *resources_;
   state.darkness = darkness;
-  state.queue = queue;
   state.pipeline = pipeline;
   state.uniforms = [device newBufferWithLength:maxFramesInFlight * Resources::stride options:MTLResourceStorageModeShared];
   state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
@@ -54,7 +52,6 @@ DarknessRenderer::DarknessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> qu
   if (!state.uniforms || !state.residency || !state.arguments) throw RuntimeError("Could not bind the lights of a dark room");
   [state.residency addAllocation:state.uniforms];
   [state.residency commit];
-  [queue addResidencySet:state.residency];
   std::uniform_real_distribution<f32> amount(0, 1);
   for (auto& speck : state.specks) {
     speck = {{amount(state.random) * 480, amount(state.random) * 270}, amount(state.random) * 360, amount(state.random) * 8 - 4,
@@ -62,8 +59,10 @@ DarknessRenderer::DarknessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> qu
   }
 }
 
-DarknessRenderer::~DarknessRenderer() {
-  [resources_->queue removeResidencySet:resources_->residency];
+DarknessRenderer::~DarknessRenderer() = default;
+
+void DarknessRenderer::use(id<MTL4CommandBuffer> commands) const {
+  [commands useResidencySet:resources_->residency];
 }
 
 void DarknessRenderer::encode(id<MTL4RenderCommandEncoder> encoder, std::span<const ViewLight> lights, std::span<const ViewBeam> beams,

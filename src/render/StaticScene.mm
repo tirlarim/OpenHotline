@@ -1,4 +1,5 @@
 #include "StaticScene.hpp"
+#include "GpuGate.hpp"
 #include "Pipeline.hpp"
 #include "SpriteQuads.hpp"
 #include "TextureAtlas.hpp"
@@ -70,9 +71,7 @@ void renderScenes(std::span<const GmxScene> scenes, id<MTLTexture> target, const
     [encoder endEncoding];
   }
   [commands endCommandBuffer];
-  id<MTL4CommandBuffer> list[] = {commands};
-  [atlas.queue() commit:list count:1];
-  [atlas.queue() signalEvent:finished value:1];
+  submit(atlas.queue(), commands, finished, 1);
   if (![finished waitUntilSignaledValue:1 timeoutMS:3000]) throw RuntimeError("Rendering of a static scene timed out");
 }
 

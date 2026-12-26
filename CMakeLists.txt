@@ -60,13 +60,24 @@ FetchContent_MakeAvailable(SDL3 glm imgui)
 if(NOT OPENHOTLINE_IPADOS)
   include(cmake/Updates.cmake)
 endif()
+# At the end of the game this backend takes its residency set off the queue. That can bring the whole Mac down, see
+# docs/macos-workarounds.md. The queue lets go of the set by itself, so the build takes a copy that leaves it there.
+set(imgui_metal4 "${CMAKE_CURRENT_BINARY_DIR}/generated/imgui_impl_metal4.mm")
+file(READ "${imgui_SOURCE_DIR}/backends/imgui_impl_metal4.mm" imgui_metal4_code)
+set(imgui_removal "[bd->SharedMetalContext.commandQueue removeResidencySet:bd->SharedMetalContext.residencySet]")
+string(FIND "${imgui_metal4_code}" "${imgui_removal}" imgui_removal_place)
+if(imgui_removal_place EQUAL -1)
+  message(FATAL_ERROR "The Metal 4 backend of Dear ImGui has changed. Look for removeResidencySet in it.")
+endif()
+string(REPLACE "${imgui_removal}" "bd->SharedMetalContext.residencySet = nil" imgui_metal4_code "${imgui_metal4_code}")
+file(GENERATE OUTPUT "${imgui_metal4}" CONTENT "${imgui_metal4_code}")
 add_library(openhotline_imgui STATIC
   "${imgui_SOURCE_DIR}/imgui.cpp"
   "${imgui_SOURCE_DIR}/imgui_draw.cpp"
   "${imgui_SOURCE_DIR}/imgui_tables.cpp"
   "${imgui_SOURCE_DIR}/imgui_widgets.cpp"
   "${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp"
-  "${imgui_SOURCE_DIR}/backends/imgui_impl_metal4.mm"
+  "${imgui_metal4}"
 )
 target_include_directories(openhotline_imgui SYSTEM PUBLIC "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends")
 target_compile_options(openhotline_imgui PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
@@ -283,7 +294,7 @@ if(BUILD_TESTING)
   endif()
   if(TARGET openhotline_game_resources)
     add_test(NAME bundled-room-capture COMMAND ${PROJECT_NAME} --capture "${CMAKE_CURRENT_BINARY_DIR}/bundle-entrance.png")
-    set_tests_properties(bundled-room-capture PROPERTIES TIMEOUT 30)
+    set_tests_properties(bundled-room-capture PROPERTIES TIMEOUT 30 TIMEOUT_SIGNAL_NAME SIGTERM TIMEOUT_SIGNAL_GRACE_PERIOD 16)
   endif()
 
   FetchContent_Declare(googletest
@@ -324,5 +335,7 @@ if(BUILD_TESTING)
   endif()
   include(GoogleTest)
   # The validation of Metal ends a test at the first wrong command, which the GPU may forgive or answer with a hang.
-  gtest_discover_tests(metro_walk_test DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 30 ENVIRONMENT MTL_DEBUG_LAYER=1)
+  # A test that takes too long gets the time to leave the graphics driver, see src/render/GpuGate.hpp.
+  gtest_discover_tests(metro_walk_test DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 30 TIMEOUT_SIGNAL_NAME SIGTERM
+                       TIMEOUT_SIGNAL_GRACE_PERIOD 16 ENVIRONMENT MTL_DEBUG_LAYER=1)
 endif()

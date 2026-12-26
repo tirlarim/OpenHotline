@@ -11,12 +11,14 @@ struct DizzyView;
 // Draws the picture of the room as a dizzy player sees it.
 class DizzinessRenderer {
 public:
-  DizzinessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline);
+  DizzinessRenderer(id<MTLDevice> device, id<MTLRenderPipelineState> pipeline);
   ~DizzinessRenderer();
 
   // A render target for the room in this frame. Its slot must be finished.
   id<MTLTexture> picture(glm::uvec2 size, usize slot);
   void encode(id<MTL4RenderCommandEncoder> encoder, const DizzyView& look, glm::vec2 view, usize slot);
+  // Names the memory of this renderer to a frame. Call it once per frame, after everything is encoded.
+  void use(id<MTL4CommandBuffer> commands) const;
 
 private:
   struct Resources;

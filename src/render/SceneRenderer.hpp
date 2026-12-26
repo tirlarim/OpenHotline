@@ -17,6 +17,8 @@ public:
   ~SceneRenderer();
 
   void encode(id<MTL4RenderCommandEncoder> encoder, const GmxScene& scene, FrameTime time, TrailRenderer* trail = nullptr);
+  // Names the memory of this renderer to a frame. Call it once per frame, after everything is encoded.
+  void use(id<MTL4CommandBuffer> commands) const;
 
 private:
   struct Resources;

@@ -234,6 +234,7 @@ This is what each file is for. How they work together is in [the architecture](a
 | [`src/render/StaticScene.mm`](../src/render/StaticScene.mm) | A scene in a texture: the scenery of a room, and the PNG files |
 | [`src/render/SpriteQuads.mm`](../src/render/SpriteQuads.mm) | The vertices of a sprite. All renderers use them |
 | [`src/render/`](../src/render) | The atlas, the pipelines, the buffers of the frames in flight, and the profile |
+| [`src/render/GpuGate.mm`](../src/render/GpuGate.mm) | The only way to the GPU, and the wait for the graphics driver before the program ends |
 | [`src/render/MetalView.mm`](../src/render/MetalView.mm) | Draws every frame of the game into the layer of the window |
 | [`src/app/Game.mm`](../src/app/Game.mm) | Connects the game to the window, the renderer, the speakers and the saved files |
 | [`src/app/GameWindow.hpp`](../src/app/GameWindow.hpp) | The window, the input and the refreshes of the display, which each system implements |

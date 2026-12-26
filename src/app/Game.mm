@@ -7,6 +7,7 @@
 #include "audio/SoundPlayer.hpp"
 #include "errors/RuntimeError.hpp"
 #include "inspector/Inspector.hpp"
+#include "render/GpuGate.hpp"
 #include "render/MetalView.hpp"
 #include "render/Profile.hpp"
 #include "scene/GameLoop.hpp"
@@ -219,7 +220,7 @@ std::filesystem::path bundledRooms() {
 
 i32 runProfile(const std::filesystem::path& rooms, std::optional<RoomId> room) {
   @autoreleasepool {
-    id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+    id<MTLDevice> device = openDevice();
     if (!device) throw RuntimeError("There is no GPU to profile");
     profileRooms(rooms, room ? std::span(&*room, 1) : std::span<const RoomId>(storyRooms), bundledShaders(device));
     return 0;

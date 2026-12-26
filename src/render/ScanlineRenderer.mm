@@ -14,7 +14,6 @@ struct ScanlineRenderer::Resources {
   static constexpr usize stride = 256;
   static_assert(sizeof(ScanlineUniforms) <= stride);
 
-  id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> pipeline;
   id<MTLResidencySet> residency;
   id<MTLBuffer> uniforms;
@@ -30,7 +29,6 @@ ScanlineRenderer::ScanlineRenderer(const ScanlineArt& art, const TextureAtlas& a
     : resources_(std::make_unique<Resources>()) {
   auto& state = *resources_;
   id<MTLDevice> device = atlas.device();
-  state.queue = atlas.queue();
   state.pipeline = pipeline;
   state.tile = atlas.copy(art.tile.texture);
   state.guiSize = {static_cast<f32>(art.gui.width), static_cast<f32>(art.gui.height)};
@@ -47,11 +45,12 @@ ScanlineRenderer::ScanlineRenderer(const ScanlineArt& art, const TextureAtlas& a
   [state.residency addAllocation:state.tile];
   [state.residency addAllocation:state.uniforms];
   [state.residency commit];
-  [state.queue addResidencySet:state.residency];
 }
 
-ScanlineRenderer::~ScanlineRenderer() {
-  [resources_->queue removeResidencySet:resources_->residency];
+ScanlineRenderer::~ScanlineRenderer() = default;
+
+void ScanlineRenderer::use(id<MTL4CommandBuffer> commands) const {
+  [commands useResidencySet:resources_->residency];
 }
 
 void ScanlineRenderer::encode(id<MTL4RenderCommandEncoder> encoder, glm::vec2 viewScale, FrameTime time) {

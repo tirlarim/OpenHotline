@@ -15,7 +15,6 @@ struct DizzinessRenderer::Resources {
   static_assert(sizeof(DizzinessUniforms) <= stride);
 
   id<MTLDevice> device;
-  id<MTL4CommandQueue> queue;
   id<MTLRenderPipelineState> pipeline;
   id<MTLResidencySet> residency;
   id<MTLBuffer> uniforms;
@@ -24,11 +23,10 @@ struct DizzinessRenderer::Resources {
   id<MTL4ArgumentTable> arguments;
 };
 
-DizzinessRenderer::DizzinessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> queue, id<MTLRenderPipelineState> pipeline)
+DizzinessRenderer::DizzinessRenderer(id<MTLDevice> device, id<MTLRenderPipelineState> pipeline)
     : resources_(std::make_unique<Resources>()) {
   auto& state = *resources_;
   state.device = device;
-  state.queue = queue;
   state.pipeline = pipeline;
   state.uniforms = [device newBufferWithLength:maxFramesInFlight * Resources::stride options:MTLResourceStorageModeShared];
   state.residency = [device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:nil];
@@ -39,11 +37,12 @@ DizzinessRenderer::DizzinessRenderer(id<MTLDevice> device, id<MTL4CommandQueue> 
   if (!state.uniforms || !state.residency || !state.arguments) throw RuntimeError("Could not bind the picture of a dizzy player");
   [state.residency addAllocation:state.uniforms];
   [state.residency commit];
-  [queue addResidencySet:state.residency];
 }
 
-DizzinessRenderer::~DizzinessRenderer() {
-  [resources_->queue removeResidencySet:resources_->residency];
+DizzinessRenderer::~DizzinessRenderer() = default;
+
+void DizzinessRenderer::use(id<MTL4CommandBuffer> commands) const {
+  [commands useResidencySet:resources_->residency];
 }
 
 id<MTLTexture> DizzinessRenderer::picture(glm::uvec2 size, usize slot) {
